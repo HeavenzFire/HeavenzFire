@@ -42,3 +42,18 @@ test('submission is a user-click action and no automatic page script is register
   assert.equal(Object.prototype.hasOwnProperty.call(manifest, 'content_scripts'), false);
   assert.equal(SCHEMA, 'heavenzfire.shared-task.v1');
 });
+
+test('popup status displays the configured loopback inbox port accessibly', () => {
+  const popupHtml = fs.readFileSync(path.join(__dirname, 'popup.html'), 'utf8');
+  const popupJs = fs.readFileSync(path.join(__dirname, 'popup.js'), 'utf8');
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, 'manifest.json'), 'utf8'));
+  const endpointMatch = popupJs.match(/const UNIFIED_FIELD_TASK_ENDPOINT = '(http:\/\/127\.0\.0\.1:\\d+\/api\/tasks)';/);
+  assert.ok(endpointMatch, 'popup must declare its loopback task endpoint');
+  const endpoint = new URL(endpointMatch[1]);
+  const statusMatch = popupHtml.match(/<p id="status"([^>]*)>([\\s\\S]*?)<\\/p>/);
+  assert.ok(statusMatch, 'popup must include a visible status element');
+  assert.match(statusMatch[1], /\\brole="status"/);
+  assert.match(statusMatch[1], /\\baria-live="polite"/);
+  assert.equal(statusMatch[2].trim(), 'Local inbox: 127.0.0.1:' + endpoint.port);
+  assert.deepEqual(manifest.host_permissions, [endpoint.origin + '/*']);
+});
