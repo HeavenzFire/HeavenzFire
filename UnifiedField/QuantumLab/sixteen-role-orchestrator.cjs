@@ -206,8 +206,17 @@ async function runSixteenRoleField(options = {}) {
   const progressObserverErrors = [];
   const emitProgress = event => {
     if (!onProgress) return;
-    try { onProgress(Object.freeze({ runId, at: new Date().toISOString(), ...event })); }
-    catch (error) { progressObserverErrors.push(String(error && error.message || error).slice(0, 200)); }
+    const recordObserverError = error => {
+      progressObserverErrors.push(String(error && error.message || error).slice(0, 200));
+    };
+    try {
+      const observerResult = onProgress(Object.freeze({ runId, at: new Date().toISOString(), ...event }));
+      if (observerResult && typeof observerResult.then === 'function') {
+        Promise.resolve(observerResult).catch(recordObserverError);
+      }
+    } catch (error) {
+      recordObserverError(error);
+    }
   };
   emitProgress({ type: 'run_started', roleCount: ROLES.length, maxParallel, timeoutMs });
 
