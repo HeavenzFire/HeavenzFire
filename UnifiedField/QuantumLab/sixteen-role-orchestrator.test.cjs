@@ -264,3 +264,27 @@ test('worker exceptions are recorded as failures and never become success', asyn
   assert.equal(result.counts.blocked, 15);
   assert.match(result.roleRecords[0].error, /synthetic worker crash/);
 });
+
+
+test('progress observer failures are recorded without corrupting role execution', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Verify progress telemetry failures are isolated from task execution.',
+    maxParallel: 2,
+    invoke: async task => ({
+      response: validRoleResponse(task.roleId),
+      finishReason: 'stop',
+      durationMs: 1
+    }),
+    onProgress: () => {
+      throw new Error('synthetic progress observer failure');
+    }
+  });
+
+  assert.equal(result.counts.completed, 16);
+  assert.equal(result.counts.failed, 0);
+  assert.equal(result.counts.blocked, 0);
+  assert.equal(result.status, 'review_required');
+  assert.equal(result.ok, false);
+  assert.ok(result.progressObserverErrors.length > 0);
+  assert.ok(result.progressObserverErrors.every(error => /synthetic progress observer failure/.test(error)));
+});
