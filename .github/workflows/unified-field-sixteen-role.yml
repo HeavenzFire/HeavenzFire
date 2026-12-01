@@ -16,6 +16,10 @@ on:
       - 'UnifiedField/FieldCore/Start-SixteenRoleOrchestrator.ps1'
       - 'UnifiedField/FieldCore/LAUNCHER.md'
       - '.github/workflows/unified-field-sixteen-role.yml'
+  workflow_dispatch:
+
+  schedule:
+    - cron: '17 */6 * * *'
 
 permissions:
   contents: read
