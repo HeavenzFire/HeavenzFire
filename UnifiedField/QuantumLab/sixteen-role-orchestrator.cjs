@@ -204,6 +204,7 @@ async function runSixteenRoleField(options = {}) {
   const byId = new Map(ROLES.map(role => [role.id, role]));
   const onProgress = typeof options.onProgress === 'function' ? options.onProgress : null;
   const progressObserverErrors = [];
+  const pendingProgressObservers = new Set();
   const emitProgress = event => {
     if (!onProgress) return;
     const recordObserverError = error => {
@@ -212,7 +213,10 @@ async function runSixteenRoleField(options = {}) {
     try {
       const observerResult = onProgress(Object.freeze({ runId, at: new Date().toISOString(), ...event }));
       if (observerResult && typeof observerResult.then === 'function') {
-        Promise.resolve(observerResult).catch(recordObserverError);
+        const observerTask = Promise.resolve(observerResult)
+          .catch(recordObserverError)
+          .finally(() => pendingProgressObservers.delete(observerTask));
+        pendingProgressObservers.add(observerTask);
       }
     } catch (error) {
       recordObserverError(error);
@@ -376,6 +380,9 @@ async function runSixteenRoleField(options = {}) {
     executionStarted: true
   };
   emitProgress({ type: 'run_finished', status: report.status, counts, modelsUsed: report.modelsUsed });
+  while (pendingProgressObservers.size) {
+    await Promise.all(Array.from(pendingProgressObservers));
+  }
   return report;
 }
 

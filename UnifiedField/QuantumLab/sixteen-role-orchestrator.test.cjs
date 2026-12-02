@@ -312,3 +312,34 @@ test('async progress observer rejections are recorded without becoming unhandled
   assert.ok(result.progressObserverErrors.length > 0);
   assert.ok(result.progressObserverErrors.every(error => /synthetic async progress observer rejection/.test(error)));
 });
+
+test('delayed async progress observer rejections are drained before the report is returned and serialized', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Verify delayed progress observer failures are included in the returned report.',
+    maxParallel: 2,
+    invoke: async task => ({
+      response: validRoleResponse(task.roleId),
+      finishReason: 'stop',
+      durationMs: 1
+    }),
+    onProgress: event => {
+      if (event.type === 'run_started') {
+        return new Promise((_, reject) => {
+          setTimeout(() => reject(new Error('delayed run-start observer rejection')), 30);
+        });
+      }
+      if (event.type === 'run_finished') {
+        return new Promise((_, reject) => {
+          setTimeout(() => reject(new Error('delayed run-finished observer rejection')), 10);
+        });
+      }
+    }
+  });
+
+  const serializedReport = JSON.parse(JSON.stringify(result));
+  assert.equal(result.counts.completed, 16);
+  assert.equal(result.counts.failed, 0);
+  assert.equal(result.counts.blocked, 0);
+  assert.ok(serializedReport.progressObserverErrors.includes('delayed run-start observer rejection'));
+  assert.ok(serializedReport.progressObserverErrors.includes('delayed run-finished observer rejection'));
+});
