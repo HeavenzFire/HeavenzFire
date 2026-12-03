@@ -9,7 +9,7 @@ A local-first, persistent scheduler for HeavenzFire Unified Field. Tasker is des
 - Registered-handler execution only. Job payloads are data; they are never interpreted as shell commands or code.
 - Pause, resume, cancel, run-now, bounded retry with exponential backoff, and restart recovery.
 - One worker / one writer in v0.1. Handler calls receive a stable idempotency key for each attempt.
-- Bounded payload and result sizes; sanitized handler errors.
+- Bounded payload and result sizes; secret-bearing field names and common bearer/API-key material are rejected before persistence; handler errors are sanitized.
 - Scheduler skips missed interval occurrences instead of running a burst of stale jobs after downtime.
 
 ## Architecture
@@ -22,7 +22,7 @@ A local-first, persistent scheduler for HeavenzFire Unified Field. Tasker is des
 - \`runNow(id)\` / \`tick()\`
 - \`start()\` / \`stop()\`
 
-Handlers are explicitly registered by the host process. The scheduler has no shell, browser, arbitrary URL-fetch, GitHub-write, or model-generated-code execution capability. A handler may call an approved adapter, and should be idempotent because a process can crash after an external side effect but before recording success.
+Handlers are explicitly registered by the host process. The scheduler has no shell, browser, arbitrary URL-fetch, GitHub-write, or model-generated-code execution capability. Credentials must be supplied to an approved handler through its host environment/secret store, never in a job payload or result. A handler may call an approved adapter, and should be idempotent because a process can crash after an external side effect but before recording success.
 
 ## Job schema
 
