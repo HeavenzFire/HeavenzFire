@@ -28,7 +28,7 @@ function createTaskerServer(options = {}) {
     'github.pr-monitor': createGitHubPrMonitorHandler(options.github || {}),
     ...(options.handlers || {})
   };
-  const defaultLedgerPath = path.join(
+  const defaultLedgerPath = process.env.HF_TASKER_LEDGER_PATH || path.join(
     process.env.LOCALAPPDATA || path.join(os.homedir(), '.local', 'state'),
     'HeavenzFire', 'Tasker', 'jobs.jsonl'
   );
