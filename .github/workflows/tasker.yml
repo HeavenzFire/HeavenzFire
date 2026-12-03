@@ -38,8 +38,10 @@ jobs:
           node --check UnifiedField/Tasker/tasker.cjs
           node --check UnifiedField/Tasker/github-pr-monitor.cjs
           node --check UnifiedField/Tasker/tasker-server.cjs
+          node --check UnifiedField/Tasker/worker-coordinator.cjs
+          node --check UnifiedField/Tasker/worker-agent.cjs
       - name: Run Tasker regression tests
-        run: node --test UnifiedField/Tasker/tasker.test.cjs UnifiedField/Tasker/github-pr-monitor.test.cjs UnifiedField/Tasker/tasker-server.test.cjs
+        run: node --test UnifiedField/Tasker/tasker.test.cjs UnifiedField/Tasker/github-pr-monitor.test.cjs UnifiedField/Tasker/tasker-server.test.cjs UnifiedField/Tasker/worker-coordinator.test.cjs UnifiedField/Tasker/worker-agent.test.cjs
 
   windows-powershell-5-1-parse:
     runs-on: windows-latest

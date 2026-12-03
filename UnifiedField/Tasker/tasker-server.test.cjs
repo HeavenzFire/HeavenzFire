@@ -94,3 +94,44 @@ test('API never accepts unregistered handlers or exposes its bearer token', asyn
     assert.equal(JSON.stringify(body).includes(token), false);
   });
 });
+
+test('worker protocol exposes authenticated registration, lease claim, and execution receipts', async () => {
+  const token = 'test-tasker-api-token-123456789012';
+  await withServer({ workerTaskTypes: ['test.echo'] }, async base => {
+    const admin = { authorization: 'Bearer ' + token, 'content-type': 'application/json' };
+    const registeredResponse = await fetch(base + '/api/workers/register', {
+      method: 'POST', headers: admin,
+      body: JSON.stringify({ name: 'local-test-worker', capabilities: ['test.echo'] })
+    });
+    assert.equal(registeredResponse.status, 201);
+    const registered = await registeredResponse.json();
+    const workerId = registered.worker.id;
+    const workerHeaders = { authorization: 'Bearer ' + registered.token, 'content-type': 'application/json' };
+
+    const unauthenticated = await fetch(base + '/api/workers/' + workerId + '/claim', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(unauthenticated.status, 401);
+
+    const queued = await fetch(base + '/api/worker-tasks', {
+      method: 'POST', headers: admin,
+      body: JSON.stringify({ type: 'test.echo', payload: { message: 'protocol-test' } })
+    });
+    assert.equal(queued.status, 201);
+    const queuedTask = (await queued.json()).task;
+
+    const heartbeat = await fetch(base + '/api/workers/' + workerId + '/heartbeat', { method: 'POST', headers: workerHeaders, body: '{}' });
+    assert.equal(heartbeat.status, 200);
+    const claimResponse = await fetch(base + '/api/workers/' + workerId + '/claim', { method: 'POST', headers: workerHeaders, body: JSON.stringify({ leaseMs: 5000 }) });
+    assert.equal(claimResponse.status, 200);
+    const assignment = (await claimResponse.json()).assignment;
+    assert.equal(assignment.task.id, queuedTask.id);
+
+    const receipt = await fetch(base + '/api/workers/' + workerId + '/receipts', {
+      method: 'POST', headers: workerHeaders,
+      body: JSON.stringify({ leaseId: assignment.lease.id, status: 'succeeded', result: { accepted: true } })
+    });
+    assert.equal(receipt.status, 200);
+    assert.equal((await receipt.json()).task.state, 'completed');
+    const audit = await fetch(base + '/api/worker-audit', { headers: admin });
+    assert.ok((await audit.json()).events.some(event => event.type === 'worker_receipt_accepted'));
+  });
+});
