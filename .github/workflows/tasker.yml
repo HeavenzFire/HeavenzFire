@@ -34,6 +34,20 @@ jobs:
         with:
           node-version: \${{ matrix.node }}
       - name: Check Tasker syntax
-        run: node --check UnifiedField/Tasker/tasker.cjs
+        run: |
+          node --check UnifiedField/Tasker/tasker.cjs
+          node --check UnifiedField/Tasker/github-pr-monitor.cjs
+          node --check UnifiedField/Tasker/tasker-server.cjs
       - name: Run Tasker regression tests
-        run: node --test UnifiedField/Tasker/tasker.test.cjs
+        run: node --test UnifiedField/Tasker/tasker.test.cjs UnifiedField/Tasker/github-pr-monitor.test.cjs UnifiedField/Tasker/tasker-server.test.cjs
+
+  windows-powershell-5-1-parse:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Parse PowerShell 5.1 launch and client scripts
+        shell: powershell
+        run: |
+          $files = @('UnifiedField/Tasker/Start-HeavenzFireTasker.ps1', 'UnifiedField/Tasker/Invoke-HeavenzFireTasker.ps1')
+          foreach ($file in $files) { [void][scriptblock]::Create((Get-Content -LiteralPath $file -Raw)) }
