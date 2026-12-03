@@ -137,9 +137,19 @@ class AdaptiveFieldRuntime extends EventEmitter {
         const x = this.intents.get(e.id); x.status = e.terminal ? 'failed' : 'queued'; x.error = e.error; x.assignedAgent = null; x.updatedAt = e.at;
       }
     }
-    // A process restart invalidates in-flight execution; re-queue for at-least-once delivery.
+    // A process restart invalidates in-flight execution; retry within the configured bound.
     for (const x of this.intents.values()) {
-      if (x.status === 'running') { x.status = 'queued'; x.assignedAgent = null; }
+      if (x.status === 'running') {
+        x.assignedAgent = null;
+        if (x.attempts >= this.maxAttempts) {
+          x.status = 'failed';
+          x.error = 'interrupted after maximum attempts during process restart';
+          x.updatedAt = this.now();
+          this.#append({ type: 'intent_failed', id: x.id, agentId: null, error: x.error, terminal: true, at: x.updatedAt });
+        } else {
+          x.status = 'queued';
+        }
+      }
     }
   }
 
