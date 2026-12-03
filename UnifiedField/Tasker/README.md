@@ -7,7 +7,7 @@ A local-first, persistent scheduler for HeavenzFire Unified Field. Tasker is des
 - One-time jobs and fixed-interval recurring jobs (minimum interval 60 seconds).
 - Durable JSONL task snapshots using the existing LocalOrchestrator task ledger and its exclusive file lock, append, fsync, and torn-tail recovery behavior.
 - Registered-handler execution only. Job payloads are data; they are never interpreted as shell commands or code.
-- Pause, resume, cancel, run-now, bounded retry with exponential backoff, and restart recovery.
+- Pause, resume, cancel (scheduled/paused jobs only), run-now, bounded retry with exponential backoff, and restart recovery. Running jobs cannot be cancelled until cooperative handler abort is implemented.
 - One worker / one writer in v0.1. Handler calls receive a stable idempotency key for each attempt.
 - Bounded payload and result sizes; secret-bearing field names and common bearer/API-key material are rejected before persistence; handler errors are sanitized.
 - Scheduler skips missed interval occurrences instead of running a burst of stale jobs after downtime.
