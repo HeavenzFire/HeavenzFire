@@ -49,5 +49,5 @@ jobs:
       - name: Parse PowerShell 5.1 launch and client scripts
         shell: powershell
         run: |
-          $files = @('UnifiedField/Tasker/Start-HeavenzFireTasker.ps1', 'UnifiedField/Tasker/Invoke-HeavenzFireTasker.ps1')
+          $files = @('UnifiedField/Tasker/Start-HeavenzFireTasker.ps1', 'UnifiedField/Tasker/Invoke-HeavenzFireTasker.ps1', 'UnifiedField/Tasker/notify-windows.ps1')
           foreach ($file in $files) { [void][scriptblock]::Create((Get-Content -LiteralPath $file -Raw)) }
