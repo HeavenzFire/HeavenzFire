@@ -84,7 +84,7 @@ On Windows PowerShell 5.1, from the repository checkout:
 .\\UnifiedField\\Tasker\\Start-HeavenzFireTasker.ps1 -Action Status
 ```
 
-The launcher creates `%LOCALAPPDATA%\\HeavenzFire\\Tasker`, generates a 256-bit bearer token if needed, restricts the state/token ACL to the current user, SYSTEM, and Administrators, and starts the Node service on `127.0.0.1:18810`. It stores the task ledger and logs in that directory. The service requires the token for all job-management routes; only `/health` is unauthenticated. Stop with `-Action Stop`. This is a hidden user-session process, not yet a Windows service or automatic logon startup task.
+The launcher creates `%LOCALAPPDATA%\\HeavenzFire\\Tasker`, generates a 256-bit bearer token if needed, restricts the state/token ACL to the current user, SYSTEM, and Administrators, and starts the Node service on `127.0.0.1:18810`. It stores the task ledger and logs in that directory. The service requires the token for all job-management routes; only `/health` is unauthenticated. Stop with `-Action Stop`. This is a hidden user-session process, not a Windows service. Install per-user automatic logon startup with `-Action InstallStartup`; remove it with `-Action RemoveStartup`. The scheduled task runs at the signed-in user's logon with limited privileges and starts the same loopback-only service. No administrator elevation is requested.
 
 Use the PowerShell client to manage jobs:
 
@@ -96,3 +96,20 @@ Use the PowerShell client to manage jobs:
 ```
 
 The GitHub handler performs read-only API calls. A first run establishes a baseline; subsequent changed snapshots are written to the Tasker log as `tasker_change_detected`. No approval, merge, comment, or other GitHub write is performed. The engine does not yet create Windows toast notifications; inspect the Tasker log or job result for detected changes.
+
+## Windows change notifications
+
+When the read-only GitHub monitor observes a changed snapshot, the Tasker host launches `notify-windows.ps1` using Windows PowerShell 5.1 and submits a native Windows toast under the signed-in user's session. The title/message are passed as Base64 arguments and XML-escaped before insertion. The adapter does not include PR comment bodies, tokens, or other credentials in the notification. The Tasker log records whether submission succeeded; Windows Focus Assist, notification permissions, and session state can still suppress display.
+
+Install automatic per-user startup:
+
+```powershell
+.\UnifiedField\Tasker\Start-HeavenzFireTasker.ps1 -Action InstallStartup
+Get-ScheduledTask -TaskName 'HeavenzFire Tasker'
+```
+
+Remove automatic startup:
+
+```powershell
+.\UnifiedField\Tasker\Start-HeavenzFireTasker.ps1 -Action RemoveStartup
+```
