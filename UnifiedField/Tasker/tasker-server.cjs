@@ -2,6 +2,7 @@
 
 const http = require('node:http');
 const crypto = require('node:crypto');
+const { execFile } = require('node:child_process');
 const os = require('node:os');
 const path = require('node:path');
 const { createTasker } = require('./tasker.cjs');
@@ -36,15 +37,30 @@ function createTaskerServer(options = {}) {
     ledgerPath: options.ledgerPath || defaultLedgerPath,
     handlers,
     onEvent: options.onEvent || (event => {
-      if (event.type === 'job_succeeded' && event.changeDetected) {
-        process.stdout.write(JSON.stringify({
-          event: 'tasker_change_detected',
-          jobId: event.job.id,
-          jobName: event.job.name,
-          handler: event.job.handler,
-          observedAt: event.job.lastRunAt
-        }) + '\n');
-      }
+      if (event.type !== 'job_succeeded' || !event.changeDetected) return;
+      const notification = {
+        event: 'tasker_change_detected',
+        jobId: event.job.id,
+        jobName: event.job.name,
+        handler: event.job.handler,
+        observedAt: event.job.lastRunAt
+      };
+      process.stdout.write(JSON.stringify(notification) + '\n');
+      if (process.platform !== 'win32') return;
+      const script = path.join(__dirname, 'notify-windows.ps1');
+      const title = Buffer.from('HeavenzFire Tasker', 'utf8').toString('base64');
+      const message = Buffer.from('Change detected: ' + event.job.name, 'utf8').toString('base64');
+      execFile('powershell.exe', [
+        '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+        '-WindowStyle', 'Hidden', '-File', script,
+        '-TitleBase64', title, '-MessageBase64', message
+      ], { windowsHide: true, timeout: 10000 }, error => {
+        if (error) {
+          process.stderr.write(JSON.stringify({ event: 'tasker_notification_failed', jobId: event.job.id, reason: String(error.message || 'notification_failed').slice(0, 160) }) + '\n');
+        } else {
+          process.stdout.write(JSON.stringify({ event: 'tasker_notification_submitted', jobId: event.job.id }) + '\n');
+        }
+      });
     })
   });
 
