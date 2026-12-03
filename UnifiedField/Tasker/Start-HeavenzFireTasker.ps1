@@ -1,7 +1,7 @@
 #requires -Version 5.1
 [CmdletBinding()]
 param(
-    [ValidateSet('Start', 'Status', 'Stop')]
+    [ValidateSet('Start', 'Status', 'Stop', 'InstallStartup', 'RemoveStartup')]
     [string]$Action = 'Start',
     [ValidateRange(1024, 65535)]
     [int]$Port = 18810
@@ -42,6 +42,22 @@ if (-not (Test-Path -LiteralPath $TokenPath)) {
 }
 
 switch ($Action) {
+    'InstallStartup' {
+        $PowerShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+        $Arguments = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $PSCommandPath + '" -Action Start -Port ' + $Port
+        $TaskAction = New-ScheduledTaskAction -Execute $PowerShell -Argument $Arguments
+        $TaskTrigger = New-ScheduledTaskTrigger -AtLogOn -User $Identity
+        $TaskPrincipal = New-ScheduledTaskPrincipal -UserId $Identity -LogonType Interactive -RunLevel Limited
+        $TaskSettings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+        Register-ScheduledTask -TaskName 'HeavenzFire Tasker' -Action $TaskAction -Trigger $TaskTrigger -Principal $TaskPrincipal -Settings $TaskSettings -Description 'Starts the local HeavenzFire Tasker for the signed-in user.' -Force | Out-Null
+        [pscustomobject]@{ status = 'STARTUP_INSTALLED'; taskName = 'HeavenzFire Tasker'; trigger = 'AtLogOn'; runLevel = 'Limited'; port = $Port } | ConvertTo-Json -Compress
+        break
+    }
+    'RemoveStartup' {
+        Unregister-ScheduledTask -TaskName 'HeavenzFire Tasker' -Confirm:$false -ErrorAction SilentlyContinue
+        [pscustomobject]@{ status = 'STARTUP_REMOVED'; taskName = 'HeavenzFire Tasker' } | ConvertTo-Json -Compress
+        break
+    }
     'Status' {
         try {
             $Health = Invoke-RestMethod -Uri ($BaseUrl + '/health') -TimeoutSec 3
