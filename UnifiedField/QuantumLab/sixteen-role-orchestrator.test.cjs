@@ -133,6 +133,12 @@ test('rejects unknown role-model mappings and invalid timeouts before dispatch',
   await assert.rejects(runSixteenRoleField({
     goal: 'invalid timeout', timeoutMs: 999, invoke
   }), /timeoutMs must be 1000..120000/);
+  await assert.rejects(runSixteenRoleField({
+    goal: 'invalid observer drain timeout', observerDrainTimeoutMs: 0, invoke
+  }), /observerDrainTimeoutMs must be 1..30000/);
+  await assert.rejects(runSixteenRoleField({
+    goal: 'oversized observer drain timeout', observerDrainTimeoutMs: 30001, invoke
+  }), /observerDrainTimeoutMs must be 1..30000/);
 });
 
 
@@ -311,4 +317,119 @@ test('async progress observer rejections are recorded without becoming unhandled
   assert.equal(result.ok, false);
   assert.ok(result.progressObserverErrors.length > 0);
   assert.ok(result.progressObserverErrors.every(error => /synthetic async progress observer rejection/.test(error)));
+});
+
+test('delayed async progress observer rejections are drained before the report is returned and serialized', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Verify delayed progress observer failures are included in the returned report.',
+    maxParallel: 2,
+    invoke: async task => ({
+      response: validRoleResponse(task.roleId),
+      finishReason: 'stop',
+      durationMs: 1
+    }),
+    onProgress: event => {
+      if (event.type === 'run_started') {
+        return new Promise((_, reject) => {
+          setTimeout(() => reject(new Error('delayed run-start observer rejection')), 30);
+        });
+      }
+      if (event.type === 'run_finished') {
+        return new Promise((_, reject) => {
+          setTimeout(() => reject(new Error('delayed run-finished observer rejection')), 10);
+        });
+      }
+    }
+  });
+
+  const serializedReport = JSON.parse(JSON.stringify(result));
+  assert.equal(result.counts.completed, 16);
+  assert.equal(result.counts.failed, 0);
+  assert.equal(result.counts.blocked, 0);
+  assert.ok(serializedReport.progressObserverErrors.includes('delayed run-start observer rejection'));
+  assert.ok(serializedReport.progressObserverErrors.includes('delayed run-finished observer rejection'));
+  assert.equal(serializedReport.progressObserverDrainTimedOut, false);
+  assert.equal(serializedReport.progressObserversPendingAtReturn, 0);
+});
+
+
+test('never-settling progress observers cannot stall the run report indefinitely', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Verify a stuck telemetry observer cannot block report completion.',
+    observerDrainTimeoutMs: 20,
+    invoke: async task => ({
+      response: validRoleResponse(task.roleId),
+      finishReason: 'stop',
+      durationMs: 1
+    }),
+    onProgress: event => event.type === 'run_started' ? new Promise(() => {}) : undefined
+  });
+
+  assert.equal(result.counts.completed, 16);
+  assert.equal(result.status, 'review_required');
+  assert.equal(result.ok, false);
+  assert.equal(result.progressObserverDrainTimedOut, true);
+  assert.equal(result.progressObserversPendingAtReturn, 1);
+  assert.ok(result.progressObserverErrors.some(error => /drain_timeout: 1 observer/.test(error)));
+});
+
+test('progress observer error details are redacted before entering the report', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Verify telemetry errors do not persist credential-like values.',
+    invoke: async task => ({
+      response: validRoleResponse(task.roleId),
+      finishReason: 'stop',
+      durationMs: 1
+    }),
+    onProgress: event => event.type === 'run_started'
+      ? Promise.reject(new Error('Authorization: Bearer bearer-fixture-secret api_key=sk-live-12345678901234567890 password=hunter2 https://user:pass@example.test'))
+      : undefined
+  });
+
+  const joined = result.progressObserverErrors.join(' ');
+  assert.match(joined, /REDACTED/);
+  for (const secret of ['bearer-fixture-secret', 'sk-live-12345678901234567890', 'hunter2', 'user:pass']) {
+    assert.equal(joined.includes(secret), false, 'must not persist ' + secret);
+  }
+});
+
+test('hostile thenable accessors are contained and sanitized', async () => {
+  const hostileThenable = {};
+  Object.defineProperty(hostileThenable, 'then', {
+    get() { throw new Error('password=hostile-fixture-secret'); }
+  });
+  const result = await runSixteenRoleField({
+    goal: 'Verify a throwing then accessor cannot escape observer isolation.',
+    invoke: async task => ({
+      response: validRoleResponse(task.roleId),
+      finishReason: 'stop',
+      durationMs: 1
+    }),
+    onProgress: event => event.type === 'run_started' ? hostileThenable : undefined
+  });
+
+  assert.equal(result.counts.completed, 16);
+  assert.ok(result.progressObserverErrors.some(error => /REDACTED/.test(error)));
+  assert.equal(result.progressObserverErrors.join(' ').includes('hostile-fixture-secret'), false);
+});
+
+test('late observer rejection after drain deadline cannot mutate the returned report snapshot', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Verify a late telemetry rejection cannot mutate an already returned report.',
+    observerDrainTimeoutMs: 10,
+    invoke: async task => ({
+      response: validRoleResponse(task.roleId),
+      finishReason: 'stop',
+      durationMs: 1
+    }),
+    onProgress: event => event.type === 'run_started'
+      ? new Promise((_, reject) => setTimeout(() => reject(new Error('password=late-fixture-secret')), 40))
+      : undefined
+  });
+
+  assert.equal(result.progressObserverDrainTimedOut, true);
+  const snapshot = JSON.stringify(result.progressObserverErrors);
+  await new Promise(resolve => setTimeout(resolve, 60));
+  assert.equal(JSON.stringify(result.progressObserverErrors), snapshot);
+  assert.equal(snapshot.includes('late-fixture-secret'), false);
 });
