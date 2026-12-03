@@ -43,7 +43,7 @@ function createTaskerServer(options = {}) {
           jobName: event.job.name,
           handler: event.job.handler,
           observedAt: event.job.lastRunAt
-        }) + '\\n');
+        }) + '\n');
       }
     })
   });
