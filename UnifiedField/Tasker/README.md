@@ -68,3 +68,9 @@ Tests use temporary ledgers and deterministic handlers; they do not claim that a
 - A handler that performs an external action must use the provided idempotency key. Delivery is at-least-once across crash boundaries, not exactly-once.
 - No notifications are sent by this engine. The host can subscribe to \`onEvent\` and provide a local notification adapter.
 - Consequential actions remain behind explicit approval in the Unified Field task contract. Scheduling a job does not grant authority to execute arbitrary operations.
+
+## Read-only GitHub PR monitor handler
+
+`github-pr-monitor.cjs` exports `createGitHubPrMonitorHandler()`. Register it as `github.pr-monitor` in the Tasker host. It performs GET-only reads of the pull request, reviews, issue comments (metadata only; no comment bodies), and workflow runs for the current head SHA. It compares a SHA-256 snapshot fingerprint with the previous successful result, establishing a silent baseline on first run and returning `changed=true` only for later changes. A GitHub token is optional for public repositories and, if needed, is read from `HF_TASKER_GITHUB_TOKEN`; it must never be placed in the job payload. No GitHub writes, approvals, or merges are performed.
+
+Example job payload: `{ repository: 'HeavenzFire/HeavenzFire', pullNumber: 168 }`. Combine it with a 24-hour interval for daily checks. The engine records the latest snapshot; a host notification adapter is still required to surface change alerts.
