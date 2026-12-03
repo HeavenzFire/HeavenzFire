@@ -198,3 +198,28 @@ test('handler errors are sanitized and capped', async () => {
     assert.equal(result.lastError.includes('hidden-value'), false);
   });
 });
+
+
+test('running jobs cannot be cancelled until handler abort support exists', async () => {
+  let now = 1_800_000_000_000;
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  await withTasker({
+    now: () => now,
+    handlers: { 'test.running': async () => { await gate; return { done: true }; } }
+  }, async tasker => {
+    const job = tasker.create({
+      name: 'Running cancellation boundary',
+      handler: 'test.running',
+      schedule: { kind: 'interval', intervalMs: MIN_INTERVAL_MS }
+    });
+    now += MIN_INTERVAL_MS;
+    const run = tasker.tick();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(tasker.get(job.id).state, 'running');
+    assert.throws(() => tasker.cancel(job.id), /job_running_cannot_be_cancelled/);
+    release();
+    await run;
+    assert.equal(tasker.get(job.id).state, 'scheduled');
+  });
+});
