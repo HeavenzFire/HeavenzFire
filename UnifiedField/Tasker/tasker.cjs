@@ -15,6 +15,22 @@ function jsonClone(value) {
   return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
 }
 
+function assertNoSecretMaterial(value, field = 'value') {
+  if (typeof value === 'string') {
+    if (/\\bBearer\\s+[^\\s,;]+|\\bgh[pousr]_[A-Za-z0-9_]{20,}\\b|\\bsk-[A-Za-z0-9_-]{12,}\\b/i.test(value)) {
+      throw new Error(field + '_contains_secret_material');
+    }
+    return;
+  }
+  if (!value || typeof value !== 'object') return;
+  for (const [key, child] of Object.entries(value)) {
+    if (/(authorization|secret|password|passwd|credential|api[_-]?key|access[_-]?token|refresh[_-]?token)/i.test(key)) {
+      throw new Error(field + '_contains_secret_field');
+    }
+    assertNoSecretMaterial(child, field + '.' + key);
+  }
+}
+
 function validateJsonObject(value, field, maxBytes) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new TypeError(field + '_must_be_an_object');
@@ -25,7 +41,9 @@ function validateJsonObject(value, field, maxBytes) {
   if (Buffer.byteLength(serialized, 'utf8') > maxBytes) {
     throw new RangeError(field + '_too_large');
   }
-  return JSON.parse(serialized);
+  const clone = JSON.parse(serialized);
+  assertNoSecretMaterial(clone, field);
+  return clone;
 }
 
 function validateSchedule(schedule, nowMs) {
