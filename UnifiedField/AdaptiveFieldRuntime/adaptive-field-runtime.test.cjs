@@ -67,7 +67,7 @@ test('retries a failed registered handler within the configured bound', async ()
   } finally { f.cleanup(); }
 });
 
-test('recovers an interrupted running intent as queued', () => {
+test('recovers an interrupted running intent as queued', async () => {
   const f = fixture();
   try {
     const intent = {
@@ -83,10 +83,9 @@ test('recovers an interrupted running intent as queued', () => {
     const runtime = new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath });
     assert.equal(runtime.getIntent(intent.id).status, 'queued');
     runtime.registerAgent({ id: 'new-worker', capabilities: ['resume'], handler: async () => 'resumed' });
-    return runtime.drain().then(() => {
-      assert.equal(runtime.getIntent(intent.id).status, 'completed');
-      runtime.close();
-    });
+    await runtime.drain();
+    assert.equal(runtime.getIntent(intent.id).status, 'completed');
+    runtime.close();
   } finally { f.cleanup(); }
 });
 
