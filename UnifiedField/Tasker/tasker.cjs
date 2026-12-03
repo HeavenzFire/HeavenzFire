@@ -17,7 +17,7 @@ function jsonClone(value) {
 
 function assertNoSecretMaterial(value, field = 'value') {
   if (typeof value === 'string') {
-    if (/\\bBearer\\s+[^\\s,;]+|\\bgh[pousr]_[A-Za-z0-9_]{20,}\\b|\\bsk-[A-Za-z0-9_-]{12,}\\b/i.test(value)) {
+    if (/Bearer\\s+[^\\s,;]+|gh[pousr]_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{12,}/i.test(value)) {
       throw new Error(field + '_contains_secret_material');
     }
     return;
