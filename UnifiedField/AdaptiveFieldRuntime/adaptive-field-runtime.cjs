@@ -1,0 +1,204 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { EventEmitter } = require('node:events');
+
+/**
+ * Adaptive Field Runtime v0.1
+ *
+ * Event-driven capability mesh. Work is matched dynamically to available
+ * registered handlers; there is no fixed agent order or generated-code path.
+ * One process is the authoritative ledger writer in this increment.
+ */
+class AdaptiveFieldRuntime extends EventEmitter {
+  constructor({ ledgerPath, maxAttempts = 2, now = () => Date.now() } = {}) {
+    super();
+    if (!ledgerPath) throw new TypeError('ledgerPath is required');
+    if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 10) {
+      throw new RangeError('maxAttempts must be an integer from 1 to 10');
+    }
+    this.ledgerPath = path.resolve(ledgerPath);
+    this.maxAttempts = maxAttempts;
+    this.now = now;
+    this.agents = new Map();
+    this.intents = new Map();
+    this.active = new Map();
+    this.closed = false;
+    fs.mkdirSync(path.dirname(this.ledgerPath), { recursive: true });
+    this.#replay();
+  }
+
+  registerAgent({ id, capabilities, handler, maxConcurrent = 1, weight = 1 }) {
+    this.#assertOpen();
+    if (typeof id !== 'string' || !/^[a-zA-Z0-9._-]{1,80}$/.test(id)) {
+      throw new TypeError('agent id must be a stable identifier');
+    }
+    if (!Array.isArray(capabilities) || capabilities.length === 0 ||
+        capabilities.some(c => typeof c !== 'string' || !/^[a-zA-Z0-9._:-]{1,100}$/.test(c))) {
+      throw new TypeError('capabilities must be a non-empty list of capability identifiers');
+    }
+    if (typeof handler !== 'function') throw new TypeError('handler must be a locally registered function');
+    if (!Number.isInteger(maxConcurrent) || maxConcurrent < 1 || maxConcurrent > 32) {
+      throw new RangeError('maxConcurrent must be 1..32');
+    }
+    if (!Number.isFinite(weight) || weight <= 0 || weight > 100) throw new RangeError('weight must be >0 and <=100');
+    this.agents.set(id, { id, capabilities: new Set(capabilities), handler, maxConcurrent, weight });
+    this.emit('agent_registered', { id, capabilities: [...new Set(capabilities)] });
+    this.#schedule();
+    return { id, capabilities: [...new Set(capabilities)] };
+  }
+
+  submitIntent({ id = crypto.randomUUID(), goal, requires, payload = {}, priority = 0, idempotencyKey } = {}) {
+    this.#assertOpen();
+    if (typeof goal !== 'string' || !goal.trim() || goal.length > 2000) throw new TypeError('goal must be 1..2000 characters');
+    if (!Array.isArray(requires) || requires.length === 0 ||
+        requires.some(c => typeof c !== 'string' || !/^[a-zA-Z0-9._:-]{1,100}$/.test(c))) {
+      throw new TypeError('requires must be a non-empty capability list');
+    }
+    if (!Number.isFinite(priority) || priority < -100 || priority > 100) throw new RangeError('priority must be -100..100');
+    const key = idempotencyKey || id;
+    if (typeof key !== 'string' || key.length > 160) throw new TypeError('invalid idempotencyKey');
+    const prior = [...this.intents.values()].find(x => x.idempotencyKey === key);
+    if (prior) return this.getIntent(prior.id);
+    if (this.intents.has(id)) throw new Error('intent id already exists');
+    const record = {
+      id, goal: goal.trim(), requires: [...new Set(requires)], payload,
+      priority, idempotencyKey: key, status: 'queued', attempts: 0,
+      createdAt: this.now(), updatedAt: this.now(), assignedAgent: null,
+      result: null, error: null
+    };
+    this.#append({ type: 'intent_created', intent: record });
+    this.intents.set(id, record);
+    this.emit('intent_created', this.getIntent(id));
+    this.#schedule();
+    return this.getIntent(id);
+  }
+
+  getIntent(id) {
+    const item = this.intents.get(id);
+    return item ? structuredClone(item) : null;
+  }
+
+  listIntents() {
+    return [...this.intents.values()].map(x => structuredClone(x));
+  }
+
+  observe(type, data = {}) {
+    this.#assertOpen();
+    if (typeof type !== 'string' || !/^[a-zA-Z0-9._:-]{1,100}$/.test(type)) throw new TypeError('invalid observation type');
+    const event = { type: 'observation', observationType: type, data, at: this.now() };
+    this.#append(event);
+    this.emit('observation', structuredClone(event));
+    this.emit('field_signal', structuredClone(event));
+    return event;
+  }
+
+  async drain() {
+    while (this.active.size) await Promise.allSettled([...this.active.values()]);
+  }
+
+  close() {
+    this.closed = true;
+    this.removeAllListeners();
+  }
+
+  #assertOpen() {
+    if (this.closed) throw new Error('runtime is closed');
+  }
+
+  #append(event) {
+    const line = Buffer.from(JSON.stringify({ ...event, at: event.at ?? this.now() }) + '\n', 'utf8');
+    const fd = fs.openSync(this.ledgerPath, 'a', 0o600);
+    try { fs.writeSync(fd, line); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+  }
+
+  #replay() {
+    if (!fs.existsSync(this.ledgerPath)) return;
+    const raw = fs.readFileSync(this.ledgerPath, 'utf8');
+    const lines = raw.split('\n');
+    // A torn final line is ignored; all complete earlier records remain authoritative.
+    for (let i = 0; i < lines.length - 1; i++) {
+      if (!lines[i]) continue;
+      const e = JSON.parse(lines[i]);
+      if (e.type === 'intent_created') this.intents.set(e.intent.id, e.intent);
+      if (e.type === 'intent_started' && this.intents.has(e.id)) {
+        const x = this.intents.get(e.id); x.status = 'running'; x.attempts = e.attempts; x.assignedAgent = e.agentId;
+      }
+      if (e.type === 'intent_completed' && this.intents.has(e.id)) {
+        const x = this.intents.get(e.id); x.status = 'completed'; x.result = e.result; x.error = null; x.assignedAgent = e.agentId; x.updatedAt = e.at;
+      }
+      if (e.type === 'intent_failed' && this.intents.has(e.id)) {
+        const x = this.intents.get(e.id); x.status = e.terminal ? 'failed' : 'queued'; x.error = e.error; x.assignedAgent = null; x.updatedAt = e.at;
+      }
+    }
+    // A process restart invalidates in-flight execution; re-queue for at-least-once delivery.
+    for (const x of this.intents.values()) {
+      if (x.status === 'running') { x.status = 'queued'; x.assignedAgent = null; }
+    }
+  }
+
+  #schedule() {
+    if (this.closed) return;
+    while (true) {
+      const queued = [...this.intents.values()]
+        .filter(x => x.status === 'queued' && x.attempts < this.maxAttempts)
+        .sort((a, b) => b.priority - a.priority || a.createdAt - b.createdAt);
+      if (!queued.length) break;
+      let choice = null;
+      for (const intent of queued) {
+        const candidates = [...this.agents.values()].filter(agent =>
+          intent.requires.every(cap => agent.capabilities.has(cap)) &&
+          (this.active.get(agent.id)?.count || 0) < agent.maxConcurrent
+        );
+        if (!candidates.length) continue;
+        // Dynamic fit: capability coverage is exact; load and declared weight influence placement.
+        candidates.sort((a, b) => {
+          const loadA = (this.active.get(a.id)?.count || 0) / a.maxConcurrent;
+          const loadB = (this.active.get(b.id)?.count || 0) / b.maxConcurrent;
+          return (loadA / a.weight) - (loadB / b.weight) || a.id.localeCompare(b.id);
+        });
+        choice = { intent, agent: candidates[0] };
+        break;
+      }
+      if (!choice) break;
+      this.#dispatch(choice.intent, choice.agent);
+    }
+  }
+
+  #dispatch(intent, agent) {
+    intent.status = 'running';
+    intent.attempts += 1;
+    intent.assignedAgent = agent.id;
+    intent.updatedAt = this.now();
+    this.#append({ type: 'intent_started', id: intent.id, agentId: agent.id, attempts: intent.attempts, at: intent.updatedAt });
+    const slot = this.active.get(agent.id) || { count: 0, promises: new Set() };
+    slot.count += 1;
+    this.active.set(agent.id, slot);
+    const task = Promise.resolve().then(() => agent.handler({
+      intent: structuredClone({ id: intent.id, goal: intent.goal, requires: intent.requires, payload: intent.payload }),
+      idempotencyKey: intent.idempotencyKey,
+      observe: (type, data) => this.observe(type, { intentId: intent.id, ...data })
+    })).then(result => {
+      const safeResult = result === undefined ? null : result;
+      this.#append({ type: 'intent_completed', id: intent.id, agentId: agent.id, result: safeResult, at: this.now() });
+      intent.status = 'completed'; intent.result = safeResult; intent.error = null; intent.updatedAt = this.now();
+      this.emit('intent_completed', this.getIntent(intent.id));
+    }).catch(error => {
+      const message = String(error?.message || error || 'handler failed').slice(0, 500);
+      const terminal = intent.attempts >= this.maxAttempts;
+      this.#append({ type: 'intent_failed', id: intent.id, agentId: agent.id, error: message, terminal, at: this.now() });
+      intent.status = terminal ? 'failed' : 'queued'; intent.error = message; intent.assignedAgent = null; intent.updatedAt = this.now();
+      this.emit('intent_failed', this.getIntent(intent.id));
+    }).finally(() => {
+      slot.count -= 1;
+      slot.promises.delete(task);
+      if (slot.count === 0) this.active.delete(agent.id);
+      this.#schedule();
+    });
+    slot.promises.add(task);
+  }
+}
+
+module.exports = { AdaptiveFieldRuntime };
