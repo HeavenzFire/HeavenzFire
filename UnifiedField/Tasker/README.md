@@ -74,3 +74,25 @@ Tests use temporary ledgers and deterministic handlers; they do not claim that a
 `github-pr-monitor.cjs` exports `createGitHubPrMonitorHandler()`. Register it as `github.pr-monitor` in the Tasker host. It performs GET-only reads of the pull request, reviews, issue comments (metadata only; no comment bodies), and workflow runs for the current head SHA. It compares a SHA-256 snapshot fingerprint with the previous successful result, establishing a silent baseline on first run and returning `changed=true` only for later changes. A GitHub token is optional for public repositories and, if needed, is read from `HF_TASKER_GITHUB_TOKEN`; it must never be placed in the job payload. No GitHub writes, approvals, or merges are performed.
 
 Example job payload: `{ repository: 'HeavenzFire/HeavenzFire', pullNumber: 168 }`. Combine it with a 24-hour interval for daily checks. The engine records the latest snapshot; a host notification adapter is still required to surface change alerts.
+
+## Windows loopback service
+
+On Windows PowerShell 5.1, from the repository checkout:
+
+```powershell
+.\\UnifiedField\\Tasker\\Start-HeavenzFireTasker.ps1 -Action Start
+.\\UnifiedField\\Tasker\\Start-HeavenzFireTasker.ps1 -Action Status
+```
+
+The launcher creates `%LOCALAPPDATA%\\HeavenzFire\\Tasker`, generates a 256-bit bearer token if needed, restricts the state/token ACL to the current user, SYSTEM, and Administrators, and starts the Node service on `127.0.0.1:18810`. It stores the task ledger and logs in that directory. The service requires the token for all job-management routes; only `/health` is unauthenticated. Stop with `-Action Stop`. This is a hidden user-session process, not yet a Windows service or automatic logon startup task.
+
+Use the PowerShell client to manage jobs:
+
+```powershell
+.\\UnifiedField\\Tasker\\Invoke-HeavenzFireTasker.ps1 -Action List
+.\\UnifiedField\\Tasker\\Invoke-HeavenzFireTasker.ps1 -Action Create -Name 'Daily PR 168 monitor' -Handler 'github.pr-monitor' -PayloadJson '{"repository":"HeavenzFire/HeavenzFire","pullNumber":168}' -IntervalSeconds 86400
+# Copy the returned job ID, then establish the initial silent baseline:
+.\\UnifiedField\\Tasker\\Invoke-HeavenzFireTasker.ps1 -Action RunNow -JobId '<job-id>'
+```
+
+The GitHub handler performs read-only API calls. A first run establishes a baseline; subsequent changed snapshots are written to the Tasker log as `tasker_change_detected`. No approval, merge, comment, or other GitHub write is performed. The engine does not yet create Windows toast notifications; inspect the Tasker log or job result for detected changes.
