@@ -255,11 +255,11 @@ function createTasker(options = {}) {
         job.state = 'scheduled';
         job.nextRunAtMs = next;
         save(job);
-        emit('job_succeeded', job, { skippedIntervals });
+        emit('job_succeeded', job, { skippedIntervals, changeDetected: safeResult.changed === true, baselineEstablished: safeResult.baselineEstablished === true });
         return;
       }
       save(job);
-      emit('job_succeeded', job, { skippedIntervals: 0 });
+      emit('job_succeeded', job, { skippedIntervals: 0, changeDetected: safeResult.changed === true, baselineEstablished: safeResult.baselineEstablished === true });
     } catch (error) {
       const failedAt = now();
       job.lastRunAt = new Date(failedAt).toISOString();
