@@ -156,6 +156,8 @@ test('rejects unsafe schedules, payloads, and unregistered handlers', async () =
     assert.throws(() => tasker.create({ name: 'bad', handler: 'test.missing', schedule: { kind: 'interval', intervalMs: MIN_INTERVAL_MS } }), /handler_not_registered/);
     assert.throws(() => tasker.create({ name: 'bad', handler: 'test.valid', schedule: { kind: 'interval', intervalMs: 1000 } }), /intervalMs_must/);
     assert.throws(() => tasker.create({ name: 'bad', handler: 'test.valid', payload: { text: 'x'.repeat(20000) }, schedule: { kind: 'interval', intervalMs: MIN_INTERVAL_MS } }), /payload_too_large/);
+    assert.throws(() => tasker.create({ name: 'bad', handler: 'test.valid', payload: { apiKey: 'do-not-persist' }, schedule: { kind: 'interval', intervalMs: MIN_INTERVAL_MS } }), /secret_field/);
+    assert.throws(() => tasker.create({ name: 'bad', handler: 'test.valid', payload: { note: 'Bearer do-not-persist' }, schedule: { kind: 'interval', intervalMs: MIN_INTERVAL_MS } }), /secret_material/);
     assert.throws(() => tasker.create({ name: 'bad', handler: 'test.valid', schedule: { kind: 'once', runAt: 'yesterday' } }), /runAt_must/);
   });
 });
