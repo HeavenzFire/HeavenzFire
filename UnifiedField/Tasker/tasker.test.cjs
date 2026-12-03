@@ -127,7 +127,7 @@ test('pause, resume, cancel, and run-now enforce lifecycle states', async () => 
     assert.equal(tasker.get(job.id).state, 'scheduled');
     tasker.cancel(job.id);
     assert.equal(tasker.get(job.id).state, 'cancelled');
-    await assert.rejects(tasker.resume(job.id), /not_paused/);
+    assert.throws(() => tasker.resume(job.id), /not_paused/);
   });
 });
 
