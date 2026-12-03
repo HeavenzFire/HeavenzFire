@@ -96,7 +96,11 @@ class AdaptiveFieldRuntime extends EventEmitter {
   }
 
   async drain() {
-    while (this.active.size) await Promise.allSettled([...this.active.values()]);
+    while (this.active.size) {
+      const pending = [...this.active.values()].flatMap(slot => [...slot.promises]);
+      if (!pending.length) break;
+      await Promise.allSettled(pending);
+    }
   }
 
   close() {
