@@ -1,0 +1,39 @@
+name: HeavenzFire Tasker
+
+on:
+  pull_request:
+    paths:
+      - 'UnifiedField/Tasker/**'
+      - 'UnifiedField/LocalOrchestrator/task-ledger.cjs'
+      - '.github/workflows/tasker.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'UnifiedField/Tasker/**'
+      - 'UnifiedField/LocalOrchestrator/task-ledger.cjs'
+      - '.github/workflows/tasker.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  tasker-tests:
+    name: Tasker tests (\${{ matrix.os }}, Node \${{ matrix.node }})
+    runs-on: \${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [18, 20, 22]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: \${{ matrix.node }}
+      - name: Check Tasker syntax
+        run: node --check UnifiedField/Tasker/tasker.cjs
+      - name: Run Tasker regression tests
+        run: node --test UnifiedField/Tasker/tasker.test.cjs
