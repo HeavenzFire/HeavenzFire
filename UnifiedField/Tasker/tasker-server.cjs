@@ -35,7 +35,17 @@ function createTaskerServer(options = {}) {
   const tasker = options.tasker || createTasker({
     ledgerPath: options.ledgerPath || defaultLedgerPath,
     handlers,
-    onEvent: options.onEvent
+    onEvent: options.onEvent || (event => {
+      if (event.type === 'job_succeeded' && event.changeDetected) {
+        process.stdout.write(JSON.stringify({
+          event: 'tasker_change_detected',
+          jobId: event.job.id,
+          jobName: event.job.name,
+          handler: event.job.handler,
+          observedAt: event.job.lastRunAt
+        }) + '\\n');
+      }
+    })
   });
 
   function json(res, status, value) {
