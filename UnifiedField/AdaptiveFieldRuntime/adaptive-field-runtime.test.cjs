@@ -23,7 +23,7 @@ test('accepts metadata exactly at the UTF-8 byte limit and rejects one byte over
     const accepted = runtime.observe('test.accepted', atLimit);
     assert.deepEqual(accepted.data, atLimit);
     assert.throws(() => runtime.observe('test.oversized', overLimit), /observation data exceeds maxObservationBytes/);
-    const persisted = fs.readFileSync(f.ledgerPath, 'utf8').trim().split('\\n').map(JSON.parse);
+    const persisted = fs.readFileSync(f.ledgerPath, 'utf8').trim().split('\n').map(JSON.parse);
     assert.equal(persisted.length, 1, 'the over-limit observation must not be appended');
     assert.deepEqual(persisted[0].data, atLimit);
     runtime.close();
