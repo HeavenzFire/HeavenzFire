@@ -36,7 +36,7 @@ test('persists completion and deduplicates repeated idempotency keys', async () 
     const runtime = new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath });
     runtime.registerAgent({ id: 'worker', capabilities: ['compute'], handler: async () => ++count });
     const first = runtime.submitIntent({ goal: 'Compute', requires: ['compute'], idempotencyKey: 'same-work' });
-    const duplicate = runtime.submitIntent({ goal: 'Compute again', requires: ['compute'], idempotencyKey: 'same-work' });
+    const duplicate = runtime.submitIntent({ goal: 'Compute', requires: ['compute'], idempotencyKey: 'same-work' });
     assert.equal(first.id, duplicate.id);
     await runtime.drain();
     runtime.close();
@@ -45,6 +45,67 @@ test('persists completion and deduplicates repeated idempotency keys', async () 
     assert.equal(recovered.getIntent(first.id).result, 1);
     assert.equal(count, 1);
     recovered.close();
+  } finally { f.cleanup(); }
+});
+
+test('rejects idempotency-key reuse when the intent payload differs', () => {
+  const f = fixture();
+  try {
+    const runtime = new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath });
+    runtime.submitIntent({ goal: 'Transfer report', requires: ['write'], payload: { reportId: 'A' }, idempotencyKey: 'same-key' });
+    assert.throws(
+      () => runtime.submitIntent({ goal: 'Transfer report', requires: ['write'], payload: { reportId: 'B' }, idempotencyKey: 'same-key' }),
+      /idempotencyKey reused with different intent content/
+    );
+    runtime.close();
+  } finally { f.cleanup(); }
+});
+
+test('a throwing creation listener cannot strand a durable queued intent', async () => {
+  const f = fixture();
+  try {
+    const runtime = new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath });
+    runtime.on('intent_created', () => { throw new Error('observer failure'); });
+    runtime.registerAgent({ id: 'worker', capabilities: ['compute'], handler: async () => 'done' });
+    const item = runtime.submitIntent({ goal: 'Run despite observer failure', requires: ['compute'] });
+    await runtime.drain();
+    assert.equal(runtime.getIntent(item.id).status, 'completed');
+    assert.equal(runtime.listenerFailures[0].event, 'intent_created');
+    assert.equal(runtime.listenerFailures[0].errorName, 'Error');
+    runtime.close();
+  } finally { f.cleanup(); }
+});
+
+test('a throwing completion listener cannot turn completion into failure', async () => {
+  const f = fixture();
+  try {
+    const runtime = new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath });
+    runtime.registerAgent({ id: 'worker', capabilities: ['compute'], handler: async () => 'durable-result' });
+    runtime.on('intent_completed', () => { throw new Error('listener must not rewrite task state'); });
+    const item = runtime.submitIntent({ goal: 'Complete once', requires: ['compute'] });
+    await runtime.drain();
+    assert.equal(runtime.getIntent(item.id).status, 'completed');
+    assert.equal(runtime.getIntent(item.id).result, 'durable-result');
+    const events = fs.readFileSync(f.ledgerPath, 'utf8').trim().split('\n').map(JSON.parse);
+    assert.equal(events.filter(event => event.type === 'intent_completed').length, 1);
+    assert.equal(events.filter(event => event.type === 'intent_failed').length, 0);
+    assert.equal(runtime.listenerFailures[0].event, 'intent_completed');
+    runtime.close();
+  } finally { f.cleanup(); }
+});
+
+test('an asynchronous listener rejection is observed without becoming a task failure', async () => {
+  const f = fixture();
+  try {
+    const runtime = new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath });
+    runtime.registerAgent({ id: 'worker', capabilities: ['compute'], handler: async () => 'done' });
+    runtime.on('intent_completed', async () => { throw new Error('async observer failure'); });
+    const item = runtime.submitIntent({ goal: 'Keep observer failures separate', requires: ['compute'] });
+    await runtime.drain();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(runtime.getIntent(item.id).status, 'completed');
+    assert.equal(runtime.listenerFailures[0].event, 'intent_completed');
+    runtime.close();
   } finally { f.cleanup(); }
 });
 
