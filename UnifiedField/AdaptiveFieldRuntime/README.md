@@ -21,7 +21,7 @@ AFR does **not** remove binary computation from CPUs, and v0.1 is not a quantum 
 
 ## API
 
-\`\`\`js
+```js
 const { AdaptiveFieldRuntime } = require('./adaptive-field-runtime.cjs');
 
 const runtime = new AdaptiveFieldRuntime({
@@ -52,7 +52,7 @@ runtime.submitIntent({
 await runtime.drain();
 console.log(runtime.listIntents());
 runtime.close();
-\`\`\`
+```
 
 ## State and guarantees
 
@@ -63,6 +63,8 @@ runtime.close();
 - Single process / single authoritative writer in v0.1. Do not point multiple runtime processes at one ledger.
 - Handlers are trusted local functions registered by the host. Intent payloads are data, never executable code.
 - Capability matching is exact; there is no automatic privilege escalation or capability inference.
+- Listener exceptions and promise rejections are isolated from task-state transitions. A bounded in-memory `listenerFailures` diagnostic list records event name, error class, and time; raw error messages are deliberately not persisted. Async listeners are not awaited and must not be used as approval gates.
+- Reusing an idempotency key with different goal, capabilities, payload, or priority is rejected.
 - No network worker transport, distributed consensus, cryptographic agent identity, lease protocol, or multi-host failover in this increment.
 - Observations are append-only signals for local listeners; they do not prove that an external sensor or physical process is real.
 

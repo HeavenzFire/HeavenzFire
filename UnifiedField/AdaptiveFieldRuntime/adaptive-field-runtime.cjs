@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { isDeepStrictEqual } = require('node:util');
 const { EventEmitter } = require('node:events');
 
 /**
@@ -25,6 +26,7 @@ class AdaptiveFieldRuntime extends EventEmitter {
     this.agents = new Map();
     this.intents = new Map();
     this.active = new Map();
+    this.listenerFailures = [];
     this.closed = false;
     fs.mkdirSync(path.dirname(this.ledgerPath), { recursive: true });
     this.#replay();
@@ -45,7 +47,7 @@ class AdaptiveFieldRuntime extends EventEmitter {
     }
     if (!Number.isFinite(weight) || weight <= 0 || weight > 100) throw new RangeError('weight must be >0 and <=100');
     this.agents.set(id, { id, capabilities: new Set(capabilities), handler, maxConcurrent, weight });
-    this.emit('agent_registered', { id, capabilities: [...new Set(capabilities)] });
+    this.#notify('agent_registered', { id, capabilities: [...new Set(capabilities)] });
     this.#schedule();
     return { id, capabilities: [...new Set(capabilities)] };
   }
@@ -60,18 +62,24 @@ class AdaptiveFieldRuntime extends EventEmitter {
     if (!Number.isFinite(priority) || priority < -100 || priority > 100) throw new RangeError('priority must be -100..100');
     const key = idempotencyKey || id;
     if (typeof key !== 'string' || key.length > 160) throw new TypeError('invalid idempotencyKey');
+    const normalized = { goal: goal.trim(), requires: [...new Set(requires)], payload, priority };
     const prior = [...this.intents.values()].find(x => x.idempotencyKey === key);
-    if (prior) return this.getIntent(prior.id);
+    if (prior) {
+      const priorInput = { goal: prior.goal, requires: prior.requires, payload: prior.payload, priority: prior.priority };
+      if (!isDeepStrictEqual(priorInput, normalized)) {
+        throw new Error('idempotencyKey reused with different intent content');
+      }
+      return this.getIntent(prior.id);
+    }
     if (this.intents.has(id)) throw new Error('intent id already exists');
     const record = {
-      id, goal: goal.trim(), requires: [...new Set(requires)], payload,
-      priority, idempotencyKey: key, status: 'queued', attempts: 0,
+      id, ...normalized, idempotencyKey: key, status: 'queued', attempts: 0,
       createdAt: this.now(), updatedAt: this.now(), assignedAgent: null,
       result: null, error: null
     };
     this.#append({ type: 'intent_created', intent: record });
     this.intents.set(id, record);
-    this.emit('intent_created', this.getIntent(id));
+    this.#notify('intent_created', this.getIntent(id));
     this.#schedule();
     return this.getIntent(id);
   }
@@ -90,8 +98,8 @@ class AdaptiveFieldRuntime extends EventEmitter {
     if (typeof type !== 'string' || !/^[a-zA-Z0-9._:-]{1,100}$/.test(type)) throw new TypeError('invalid observation type');
     const event = { type: 'observation', observationType: type, data, at: this.now() };
     this.#append(event);
-    this.emit('observation', structuredClone(event));
-    this.emit('field_signal', structuredClone(event));
+    this.#notify('observation', structuredClone(event));
+    this.#notify('field_signal', structuredClone(event));
     return event;
   }
 
@@ -106,6 +114,29 @@ class AdaptiveFieldRuntime extends EventEmitter {
   close() {
     this.closed = true;
     this.removeAllListeners();
+  }
+
+  #recordListenerFailure(eventName, error) {
+    // Do not inspect arbitrary thrown values: getters and proxies can execute code.
+    const errorName = 'ListenerFailure';
+    this.listenerFailures.push({ event: String(eventName).slice(0, 100), errorName, at: this.now() });
+    if (this.listenerFailures.length > 100) this.listenerFailures.shift();
+  }
+
+  #notify(eventName, ...args) {
+    // EventEmitter.emit() lets one synchronous listener exception interrupt
+    // the caller. That can strand a queued intent or turn a durable completion
+    // into a contradictory failure event. Isolate each observer instead.
+    for (const listener of this.rawListeners(eventName)) {
+      try {
+        const returned = listener.apply(this, args);
+        if (returned && (typeof returned === 'object' || typeof returned === 'function')) {
+          Promise.resolve(returned).catch(error => this.#recordListenerFailure(eventName, error));
+        }
+      } catch (error) {
+        this.#recordListenerFailure(eventName, error);
+      }
+    }
   }
 
   #assertOpen() {
@@ -198,13 +229,13 @@ class AdaptiveFieldRuntime extends EventEmitter {
       const safeResult = result === undefined ? null : result;
       this.#append({ type: 'intent_completed', id: intent.id, agentId: agent.id, result: safeResult, at: this.now() });
       intent.status = 'completed'; intent.result = safeResult; intent.error = null; intent.updatedAt = this.now();
-      this.emit('intent_completed', this.getIntent(intent.id));
+      this.#notify('intent_completed', this.getIntent(intent.id));
     }).catch(error => {
       const message = String(error?.message || error || 'handler failed').slice(0, 500);
       const terminal = intent.attempts >= this.maxAttempts;
       this.#append({ type: 'intent_failed', id: intent.id, agentId: agent.id, error: message, terminal, at: this.now() });
       intent.status = terminal ? 'failed' : 'queued'; intent.error = message; intent.assignedAgent = null; intent.updatedAt = this.now();
-      this.emit('intent_failed', this.getIntent(intent.id));
+      this.#notify('intent_failed', this.getIntent(intent.id));
     }).finally(() => {
       slot.count -= 1;
       slot.promises.delete(task);
