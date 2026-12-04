@@ -151,7 +151,16 @@ class AdaptiveFieldRuntime extends EventEmitter {
 
   #replay() {
     if (!fs.existsSync(this.ledgerPath)) return;
-    const raw = fs.readFileSync(this.ledgerPath, 'utf8');
+    let rawBytes = fs.readFileSync(this.ledgerPath);
+    // Work on bytes so a torn multi-byte UTF-8 code point cannot shift the
+    // truncation offset when the file is decoded with replacement characters.
+    if (rawBytes.length && rawBytes[rawBytes.length - 1] !== 0x0a) {
+      const lastNewline = rawBytes.lastIndexOf(0x0a);
+      const validLength = lastNewline >= 0 ? lastNewline + 1 : 0;
+      fs.truncateSync(this.ledgerPath, validLength);
+      rawBytes = rawBytes.subarray(0, validLength);
+    }
+    const raw = rawBytes.toString('utf8');
     const lines = raw.split('\n');
     // A torn final line is ignored; all complete earlier records remain authoritative.
     for (let i = 0; i < lines.length - 1; i++) {
