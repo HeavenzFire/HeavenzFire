@@ -79,7 +79,7 @@ test("integrated local control modules map to real repository paths", async () =
   assert.match(byId.get("attention-guard").status, /manual browser smoke test pending/);
   assert.equal(byId.get("consent-policy-gate").activation, "manual-until-enforced-by-caller");
   assert.equal(byId.get("public-interest-resilience").activation, "operator-local-prototype");
-  assert.match(byId.get("public-interest-resilience").status, /CI pending/);
+  assert.match(byId.get("public-interest-resilience").status, /CI pending/);\n  assert.ok(byId.get("public-interest-resilience").capabilities.includes("144-role-classical-phase-lock-simulation"));
 });
 
 test("source inspection reports present, missing, undeclared, and out-of-repository paths", () => {
