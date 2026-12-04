@@ -18,10 +18,14 @@ function cloneJsonData(value, seen = new Set()) {
   seen.add(value);
   let copy;
   if (Array.isArray(value)) {
+    if (prototype !== Array.prototype) throw new TypeError('payload arrays must be plain arrays');
     copy = [];
     for (let i = 0; i < value.length; i++) {
-      if (!Object.prototype.hasOwnProperty.call(value, i)) throw new TypeError('payload arrays must not contain holes');
-      copy.push(cloneJsonData(value[i], seen));
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(i));
+      if (!descriptor || !descriptor.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, 'value')) {
+        throw new TypeError('payload arrays must not contain holes or accessors');
+      }
+      copy.push(cloneJsonData(descriptor.value, seen));
     }
     const extraKeys = Reflect.ownKeys(value).filter(key => key !== 'length' &&
       !(typeof key === 'string' && /^(0|[1-9][0-9]*)$/.test(key) && Number(key) < value.length));
