@@ -64,7 +64,9 @@ runtime.close();
 - At-least-once execution; **not** exactly-once.
 - Single process / single authoritative writer in v0.1. Do not point multiple runtime processes at one ledger.
 - Handlers are trusted local functions registered by the host. Intent payloads are data, never executable code.
-- Capability matching is exact; there is no automatic privilege escalation or capability inference.
+- Capability matching is exact but is routing metadata, not authorization. Anyone able to call `registerAgent` in the same process can declare capabilities; the host must protect that API boundary.
+- Optional secure mode: set `authorizationRequired: true` and provide a trusted synchronous `authorize({ action, subjectId, request })` callback. Secure mode fails closed without the callback. It authorizes both `agent.register` and `intent.submit`; decisions must return `{ allowed, principalId, policyId, decisionId, authorizationRef }`. Every valid allow/deny decision is fsynced to `authorization_decision` before registration or intent creation. The host callback—not AFR—must authenticate the principal and validate the referenced approval. EventEmitter listeners remain observers and cannot grant approval.
+- Intent payloads are copied as plain JSON data at submission. Functions, accessors, cycles, non-plain objects, sparse arrays, and prototype-sensitive keys are rejected.
 - Listener exceptions and promise rejections are isolated from task-state transitions. A bounded in-memory `listenerFailures` diagnostic list records event name, error class, and time; raw error messages are deliberately not persisted. Async listeners are not awaited and must not be used as approval gates.
 - Reusing an idempotency key with different goal, capabilities, payload, or priority is rejected.
 - No network worker transport, distributed consensus, cryptographic agent identity, lease protocol, or multi-host failover in this increment.
