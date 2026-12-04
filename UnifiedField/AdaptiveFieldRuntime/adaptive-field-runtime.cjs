@@ -14,14 +14,18 @@ const { EventEmitter } = require('node:events');
  * One process is the authoritative ledger writer in this increment.
  */
 class AdaptiveFieldRuntime extends EventEmitter {
-  constructor({ ledgerPath, maxAttempts = 2, now = () => Date.now() } = {}) {
+  constructor({ ledgerPath, maxAttempts = 2, maxObservationBytes = 16 * 1024, now = () => Date.now() } = {}) {
     super();
     if (!ledgerPath) throw new TypeError('ledgerPath is required');
     if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 10) {
       throw new RangeError('maxAttempts must be an integer from 1 to 10');
     }
+    if (!Number.isInteger(maxObservationBytes) || maxObservationBytes < 256 || maxObservationBytes > 65536) {
+      throw new RangeError('maxObservationBytes must be an integer from 256 to 65536');
+    }
     this.ledgerPath = path.resolve(ledgerPath);
     this.maxAttempts = maxAttempts;
+    this.maxObservationBytes = maxObservationBytes;
     this.now = now;
     this.agents = new Map();
     this.intents = new Map();
@@ -96,7 +100,12 @@ class AdaptiveFieldRuntime extends EventEmitter {
   observe(type, data = {}) {
     this.#assertOpen();
     if (typeof type !== 'string' || !/^[a-zA-Z0-9._:-]{1,100}$/.test(type)) throw new TypeError('invalid observation type');
-    const event = { type: 'observation', observationType: type, data, at: this.now() };
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new TypeError('observation data must be a JSON object');
+    let serializedData;
+    try { serializedData = JSON.stringify(data); } catch { throw new TypeError('observation data must be JSON-serializable'); }
+    if (typeof serializedData !== 'string') throw new TypeError('observation data must be JSON-serializable');
+    if (Buffer.byteLength(serializedData, 'utf8') > this.maxObservationBytes) throw new RangeError('observation data exceeds maxObservationBytes (' + this.maxObservationBytes + ')');
+    const event = { type: 'observation', observationType: type, data: JSON.parse(serializedData), at: this.now() };
     this.#append(event);
     this.#notify('observation', structuredClone(event));
     this.#notify('field_signal', structuredClone(event));
