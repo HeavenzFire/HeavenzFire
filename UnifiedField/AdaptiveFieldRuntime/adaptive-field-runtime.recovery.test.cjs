@@ -240,4 +240,46 @@ test('process termination at durable event boundaries recovers without duplicate
   }
 });
 
+
+test('concurrent scheduling respects per-agent limits across 50 synthetic intents', async () => {
+  const f = fixture();
+  try {
+    const runtime = new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath, maxAttempts: 2 });
+    const active = new Map();
+    const peak = new Map();
+    const calls = new Map();
+    const makeHandler = id => async ({ intent }) => {
+      const current = (active.get(id) || 0) + 1;
+      active.set(id, current);
+      peak.set(id, Math.max(peak.get(id) || 0, current));
+      calls.set(intent.id, (calls.get(intent.id) || 0) + 1);
+      await new Promise(resolve => setImmediate(resolve));
+      active.set(id, active.get(id) - 1);
+      return { worker: id };
+    };
+    runtime.registerAgent({ id: 'pool-a', capabilities: ['parallel'], maxConcurrent: 4, handler: makeHandler('pool-a') });
+    runtime.registerAgent({ id: 'pool-b', capabilities: ['parallel'], maxConcurrent: 3, handler: makeHandler('pool-b') });
+
+    for (let i = 0; i < 50; i++) {
+      runtime.submitIntent({
+        id: 'parallel-' + String(i).padStart(3, '0'),
+        goal: 'Parallel synthetic task ' + i,
+        requires: ['parallel'],
+        idempotencyKey: 'parallel-key-' + i
+      });
+    }
+    await runtime.drain();
+
+    assert.equal(runtime.listIntents().filter(item => item.status === 'completed').length, 50);
+    assert.equal(calls.size, 50);
+    assert.equal([...calls.values()].every(count => count === 1), true);
+    assert.ok((peak.get('pool-a') || 0) <= 4);
+    assert.ok((peak.get('pool-b') || 0) <= 3);
+    assert.ok((peak.get('pool-a') || 0) + (peak.get('pool-b') || 0) > 1);
+    runtime.close();
+  } finally {
+    f.cleanup();
+  }
+});
+
 [executed on device: ZDH (a567d953-9237-4af2-8bbd-99f530916ce3)]
