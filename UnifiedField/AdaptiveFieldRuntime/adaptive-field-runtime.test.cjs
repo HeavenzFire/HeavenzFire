@@ -12,6 +12,35 @@ function fixture() {
   return { dir, ledgerPath: path.join(dir, 'events.jsonl'), cleanup: () => fs.rmSync(dir, { recursive: true, force: true }) };
 }
 
+test('bounds persisted observation metadata by UTF-8 JSON byte length before appending', () => {
+  const f = fixture();
+  try {
+    const runtime = new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath, maxObservationBytes: 256 });
+    assert.throws(() => runtime.observe('test.oversized', { note: 'x'.repeat(300) }), /observation data exceeds maxObservationBytes/);
+    assert.equal(fs.existsSync(f.ledgerPath), false, 'rejected observation must not create a ledger record');
+    const accepted = runtime.observe('test.accepted', { note: 'small fixture' });
+    assert.deepEqual(accepted.data, { note: 'small fixture' });
+    const persisted = fs.readFileSync(f.ledgerPath, 'utf8').trim().split('\n').map(JSON.parse);
+    assert.equal(persisted.length, 1);
+    assert.deepEqual(persisted[0].data, { note: 'small fixture' });
+    runtime.close();
+  } finally { f.cleanup(); }
+});
+
+test('rejects non-object and non-serializable observation metadata before persistence', () => {
+  const f = fixture();
+  try {
+    const runtime = new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath });
+    assert.throws(() => runtime.observe('test.invalid', 'raw string'), /observation data must be a JSON object/);
+    assert.throws(() => runtime.observe('test.invalid', null), /observation data must be a JSON object/);
+    const cyclic = {};
+    cyclic.self = cyclic;
+    assert.throws(() => runtime.observe('test.cyclic', cyclic), /observation data must be JSON-serializable/);
+    assert.equal(fs.existsSync(f.ledgerPath), false, 'invalid metadata must not be persisted');
+    runtime.close();
+  } finally { f.cleanup(); }
+});
+
 test('routes by live capability fit, not a fixed role sequence', async () => {
   const f = fixture();
   try {
