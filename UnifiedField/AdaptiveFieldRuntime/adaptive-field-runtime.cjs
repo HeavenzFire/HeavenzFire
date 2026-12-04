@@ -6,6 +6,43 @@ const crypto = require('node:crypto');
 const { isDeepStrictEqual } = require('node:util');
 const { EventEmitter } = require('node:events');
 
+function cloneJsonData(value, seen = new Set()) {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (!value || typeof value !== 'object') throw new TypeError('payload must contain JSON data only');
+  if (seen.has(value)) throw new TypeError('payload must not contain cycles');
+  const prototype = Object.getPrototypeOf(value);
+  if (!Array.isArray(value) && prototype !== Object.prototype && prototype !== null) {
+    throw new TypeError('payload objects must be plain JSON objects');
+  }
+  seen.add(value);
+  let copy;
+  if (Array.isArray(value)) {
+    copy = [];
+    for (let i = 0; i < value.length; i++) {
+      if (!Object.prototype.hasOwnProperty.call(value, i)) throw new TypeError('payload arrays must not contain holes');
+      copy.push(cloneJsonData(value[i], seen));
+    }
+    const extraKeys = Reflect.ownKeys(value).filter(key => key !== 'length' &&
+      !(typeof key === 'string' && /^(0|[1-9][0-9]*)$/.test(key) && Number(key) < value.length));
+    if (extraKeys.length) throw new TypeError('payload arrays must not contain extra properties');
+  } else {
+    copy = {};
+    for (const key of Reflect.ownKeys(value)) {
+      if (typeof key !== 'string' || key === '__proto__' || key === 'constructor' || key === 'prototype') {
+        throw new TypeError('payload contains a forbidden object key');
+      }
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !descriptor.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, 'value')) {
+        throw new TypeError('payload must not contain accessors or non-enumerable properties');
+      }
+      copy[key] = cloneJsonData(descriptor.value, seen);
+    }
+  }
+  seen.delete(value);
+  return copy;
+}
+
 /**
  * Adaptive Field Runtime v0.1
  *
@@ -14,7 +51,7 @@ const { EventEmitter } = require('node:events');
  * One process is the authoritative ledger writer in this increment.
  */
 class AdaptiveFieldRuntime extends EventEmitter {
-  constructor({ ledgerPath, maxAttempts = 2, now = () => Date.now() } = {}) {
+  constructor({ ledgerPath, maxAttempts = 2, now = () => Date.now(), authorizationRequired = false, authorize = null } = {}) {
     super();
     if (!ledgerPath) throw new TypeError('ledgerPath is required');
     if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 10) {
@@ -22,6 +59,10 @@ class AdaptiveFieldRuntime extends EventEmitter {
     }
     this.ledgerPath = path.resolve(ledgerPath);
     this.maxAttempts = maxAttempts;
+    if (typeof authorizationRequired !== 'boolean') throw new TypeError('authorizationRequired must be boolean');
+    if (authorizationRequired && typeof authorize !== 'function') throw new TypeError('authorize callback is required when authorizationRequired is true');
+    this.authorizationRequired = authorizationRequired;
+    this.authorize = authorize;
     this.now = now;
     this.agents = new Map();
     this.intents = new Map();
@@ -46,7 +87,9 @@ class AdaptiveFieldRuntime extends EventEmitter {
       throw new RangeError('maxConcurrent must be 1..32');
     }
     if (!Number.isFinite(weight) || weight <= 0 || weight > 100) throw new RangeError('weight must be >0 and <=100');
-    this.agents.set(id, { id, capabilities: new Set(capabilities), handler, maxConcurrent, weight });
+    const normalizedCapabilities = [...new Set(capabilities)];
+    this.#authorize('agent.register', id, { id, capabilities: normalizedCapabilities, maxConcurrent, weight });
+    this.agents.set(id, { id, capabilities: new Set(normalizedCapabilities), handler, maxConcurrent, weight });
     this.#notify('agent_registered', { id, capabilities: [...new Set(capabilities)] });
     this.#schedule();
     return { id, capabilities: [...new Set(capabilities)] };
@@ -54,15 +97,17 @@ class AdaptiveFieldRuntime extends EventEmitter {
 
   submitIntent({ id = crypto.randomUUID(), goal, requires, payload = {}, priority = 0, idempotencyKey } = {}) {
     this.#assertOpen();
+    if (typeof id !== 'string' || !/^[a-zA-Z0-9._:-]{1,160}$/.test(id)) throw new TypeError('intent id must be a stable identifier');
     if (typeof goal !== 'string' || !goal.trim() || goal.length > 2000) throw new TypeError('goal must be 1..2000 characters');
     if (!Array.isArray(requires) || requires.length === 0 ||
         requires.some(c => typeof c !== 'string' || !/^[a-zA-Z0-9._:-]{1,100}$/.test(c))) {
       throw new TypeError('requires must be a non-empty capability list');
     }
     if (!Number.isFinite(priority) || priority < -100 || priority > 100) throw new RangeError('priority must be -100..100');
-    const key = idempotencyKey || id;
-    if (typeof key !== 'string' || key.length > 160) throw new TypeError('invalid idempotencyKey');
-    const normalized = { goal: goal.trim(), requires: [...new Set(requires)], payload, priority };
+    const key = idempotencyKey ?? id;
+    if (typeof key !== 'string' || !/^[a-zA-Z0-9._:-]{1,160}$/.test(key)) throw new TypeError('invalid idempotencyKey');
+    const normalized = { goal: goal.trim(), requires: [...new Set(requires)], payload: cloneJsonData(payload), priority };
+    const authorization = this.#authorize('intent.submit', id, normalized);
     const prior = [...this.intents.values()].find(x => x.idempotencyKey === key);
     if (prior) {
       const priorInput = { goal: prior.goal, requires: prior.requires, payload: prior.payload, priority: prior.priority };
@@ -73,7 +118,7 @@ class AdaptiveFieldRuntime extends EventEmitter {
     }
     if (this.intents.has(id)) throw new Error('intent id already exists');
     const record = {
-      id, ...normalized, idempotencyKey: key, status: 'queued', attempts: 0,
+      id, ...normalized, idempotencyKey: key, authorization, status: 'queued', attempts: 0,
       createdAt: this.now(), updatedAt: this.now(), assignedAgent: null,
       result: null, error: null
     };
@@ -137,6 +182,46 @@ class AdaptiveFieldRuntime extends EventEmitter {
         this.#recordListenerFailure(eventName, error);
       }
     }
+  }
+
+  #authorize(action, subjectId, request) {
+    if (!this.authorizationRequired) return null;
+    let decision;
+    try {
+      decision = this.authorize({ action, subjectId, request: structuredClone(request) });
+    } catch {
+      throw new Error('authorization denied: policy evaluation failed');
+    }
+    if (decision && typeof decision.then === 'function') {
+      throw new Error('authorization denied: policy callback must be synchronous');
+    }
+    const valid = decision && typeof decision === 'object' &&
+      typeof decision.allowed === 'boolean' &&
+      typeof decision.principalId === 'string' && /^[a-zA-Z0-9._:@-]{1,120}$/.test(decision.principalId) &&
+      typeof decision.policyId === 'string' && /^[a-zA-Z0-9._:@-]{1,120}$/.test(decision.policyId) &&
+      typeof decision.decisionId === 'string' && /^[a-zA-Z0-9._:@-]{1,160}$/.test(decision.decisionId) &&
+      typeof decision.authorizationRef === 'string' && decision.authorizationRef.length >= 1 && decision.authorizationRef.length <= 200;
+    if (!valid) throw new Error('authorization denied: policy returned an invalid decision record');
+    const audit = {
+      type: 'authorization_decision',
+      action,
+      subjectId,
+      allowed: decision.allowed,
+      principalId: decision.principalId,
+      policyId: decision.policyId,
+      decisionId: decision.decisionId,
+      authorizationRef: decision.authorizationRef,
+      at: this.now()
+    };
+    // Persist the policy decision before any agent registration or intent creation.
+    this.#append(audit);
+    if (!decision.allowed) throw new Error('authorization denied');
+    return {
+      principalId: decision.principalId,
+      policyId: decision.policyId,
+      decisionId: decision.decisionId,
+      authorizationRef: decision.authorizationRef
+    };
   }
 
   #assertOpen() {
@@ -256,5 +341,3 @@ class AdaptiveFieldRuntime extends EventEmitter {
 }
 
 module.exports = { AdaptiveFieldRuntime };
-
-[executed on device: ZDH (a567d953-9237-4af2-8bbd-99f530916ce3)]
