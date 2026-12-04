@@ -52,6 +52,10 @@ test('rejects non-object and non-serializable observation metadata before persis
     const cyclic = {};
     cyclic.self = cyclic;
     assert.throws(() => runtime.observe('test.cyclic', cyclic), /observation data must be JSON-serializable/);
+    assert.throws(() => runtime.observe('test.date', new Date()), /observation data must serialize to a JSON object/);
+    assert.throws(() => runtime.observe('test.tojson-string', { toJSON: () => 'not-an-object' }), /observation data must serialize to a JSON object/);
+    assert.throws(() => runtime.observe('test.tojson-array', { toJSON: () => ['not', 'an', 'object'] }), /observation data must serialize to a JSON object/);
+    assert.throws(() => runtime.observe('test.tojson-null', { toJSON: () => null }), /observation data must serialize to a JSON object/);
     assert.equal(fs.existsSync(f.ledgerPath), false, 'invalid metadata must not be persisted');
     runtime.close();
   } finally { f.cleanup(); }
