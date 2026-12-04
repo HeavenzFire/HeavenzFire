@@ -71,7 +71,7 @@ test('a throwing creation listener cannot strand a durable queued intent', async
     await runtime.drain();
     assert.equal(runtime.getIntent(item.id).status, 'completed');
     assert.equal(runtime.listenerFailures[0].event, 'intent_created');
-    assert.equal(runtime.listenerFailures[0].errorName, 'Error');
+    assert.equal(runtime.listenerFailures[0].errorName, 'ListenerFailure');
     runtime.close();
   } finally { f.cleanup(); }
 });
