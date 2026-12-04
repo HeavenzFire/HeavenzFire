@@ -53,7 +53,7 @@ function circularMetrics(phases, active) {
 function buildTwoDomainTopology(options = {}) {
   const nodeCount = options.nodeCount ?? 144;
   const domainCount = options.domainCount ?? 2;
-  const bridgeCount = options.bridgeCount ?? 12;
+  const bridgeCount = options.bridgeCount ?? 72;
   if (nodeCount !== 144 || domainCount !== 2) throw new RangeError('model_requires_144_nodes_and_two_domains');
   if (!Number.isInteger(bridgeCount) || bridgeCount < 1 || bridgeCount > 72) throw new RangeError('bridgeCount_must_be_1_to_72');
 
@@ -82,9 +82,9 @@ function createSimulation(options = {}) {
   const nodeCount = 144;
   const seed = options.seed ?? 144;
   const rng = makeRng(seed);
-  const coupling = options.coupling ?? 1.4;
+  const coupling = options.coupling ?? 4;
   const dt = options.dt ?? 0.04;
-  const bridgeCount = options.bridgeCount ?? 12;
+  const bridgeCount = options.bridgeCount ?? 72;
   const phases = Array.from({ length: nodeCount }, () => rng() * 2 * Math.PI);
   const frequencies = Array.from({ length: nodeCount }, () => (rng() - 0.5) * (options.frequencySpread ?? 0));
   const active = Array(nodeCount).fill(true);
@@ -128,7 +128,7 @@ function setNodeAvailability(sim, nodeIds, available) {
 
 function runSimulation(options = {}) {
   const sim = createSimulation(options);
-  const maxSteps = options.maxSteps ?? 1200;
+  const maxSteps = options.maxSteps ?? 3000;
   const threshold = options.coherenceThreshold ?? 0.98;
   const maxErrorThreshold = options.maxPhaseError ?? 0.25;
   const sampleEvery = options.sampleEvery ?? 20;
