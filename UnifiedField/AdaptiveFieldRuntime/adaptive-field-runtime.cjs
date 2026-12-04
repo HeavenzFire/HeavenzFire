@@ -105,7 +105,11 @@ class AdaptiveFieldRuntime extends EventEmitter {
     try { serializedData = JSON.stringify(data); } catch { throw new TypeError('observation data must be JSON-serializable'); }
     if (typeof serializedData !== 'string') throw new TypeError('observation data must be JSON-serializable');
     if (Buffer.byteLength(serializedData, 'utf8') > this.maxObservationBytes) throw new RangeError('observation data exceeds maxObservationBytes (' + this.maxObservationBytes + ')');
-    const event = { type: 'observation', observationType: type, data: JSON.parse(serializedData), at: this.now() };
+    const normalizedData = JSON.parse(serializedData);
+    if (!normalizedData || typeof normalizedData !== 'object' || Array.isArray(normalizedData)) {
+      throw new TypeError('observation data must serialize to a JSON object');
+    }
+    const event = { type: 'observation', observationType: type, data: normalizedData, at: this.now() };
     this.#append(event);
     this.#notify('observation', structuredClone(event));
     this.#notify('field_signal', structuredClone(event));
