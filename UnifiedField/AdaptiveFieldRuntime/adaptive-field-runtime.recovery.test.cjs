@@ -281,5 +281,3 @@ test('concurrent scheduling respects per-agent limits across 50 synthetic intent
     f.cleanup();
   }
 });
-
-[executed on device: ZDH (a567d953-9237-4af2-8bbd-99f530916ce3)]
