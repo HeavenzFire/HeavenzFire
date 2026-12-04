@@ -133,4 +133,31 @@ test('recovers a ledger containing only a torn first append as an empty ledger',
   }
 });
 
+
+test('truncates a torn multi-byte UTF-8 suffix at the exact byte boundary', () => {
+  const f = fixture();
+  try {
+    const valid = JSON.stringify({
+      type: 'observation',
+      observationType: 'recovery.utf8',
+      data: { ok: true },
+      at: 1
+    }) + '\n';
+    const validBytes = Buffer.from(valid, 'utf8');
+    fs.writeFileSync(f.ledgerPath, Buffer.concat([validBytes, Buffer.from([0xe2, 0x82])]));
+
+    const runtime = new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath });
+    runtime.observe('recovery.after-utf8-tail', { ok: true });
+    runtime.close();
+
+    const persisted = fs.readFileSync(f.ledgerPath);
+    assert.equal(persisted.includes(Buffer.from([0xe2, 0x82])), false);
+    const restarted = new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath });
+    assert.deepEqual(restarted.listIntents(), []);
+    restarted.close();
+  } finally {
+    f.cleanup();
+  }
+});
+
 [executed on device: ZDH (a567d953-9237-4af2-8bbd-99f530916ce3)]
