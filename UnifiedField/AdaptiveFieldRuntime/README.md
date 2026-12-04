@@ -58,6 +58,8 @@ runtime.close();
 
 - JSONL append-only event ledger; each event is synchronously written and fsynced.
 - Queued intents survive restart. An interrupted running intent is requeued and may execute again.
+- Replay truncates an incomplete final JSONL record to the last complete newline before accepting new appends. Malformed complete records fail closed and are not rewritten.
+- Recovery tests use 50 synthetic intents, including interrupted work and an external idempotency-store simulation; these are deterministic restart/replay tests, not a claim of OS-level power-loss testing.
 - Stable idempotency key is passed to handlers. External side effects must deduplicate it.
 - At-least-once execution; **not** exactly-once.
 - Single process / single authoritative writer in v0.1. Do not point multiple runtime processes at one ledger.
