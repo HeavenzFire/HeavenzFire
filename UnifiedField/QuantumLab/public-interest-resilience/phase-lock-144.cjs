@@ -132,6 +132,7 @@ function runSimulation(options = {}) {
   const threshold = options.coherenceThreshold ?? 0.98;
   const maxErrorThreshold = options.maxPhaseError ?? 0.25;
   const sampleEvery = options.sampleEvery ?? 20;
+  const stopOnConvergence = options.stopOnConvergence ?? true;
   if (!Number.isInteger(maxSteps) || maxSteps < 1) throw new RangeError('maxSteps_must_be_positive_integer');
   if (!(threshold > 0 && threshold <= 1) || !(maxErrorThreshold > 0)) throw new RangeError('invalid_convergence_threshold');
 
@@ -140,7 +141,10 @@ function runSimulation(options = {}) {
   for (let i = 0; i < maxSteps; i++) {
     const metrics = stepSimulation(sim);
     if (metrics.step === 1 || metrics.step % sampleEvery === 0 || metrics.step === maxSteps) history.push(metrics);
-    if (convergenceStep === null && metrics.coherence >= threshold && metrics.maxPhaseError <= maxErrorThreshold) convergenceStep = metrics.step;
+    if (convergenceStep === null && metrics.coherence >= threshold && metrics.maxPhaseError <= maxErrorThreshold) {
+      convergenceStep = metrics.step;
+      if (stopOnConvergence) break;
+    }
   }
   const final = circularMetrics(sim.phases, sim.active);
   return {
