@@ -160,4 +160,84 @@ test('truncates a torn multi-byte UTF-8 suffix at the exact byte boundary', () =
   }
 });
 
+
+test('process termination at durable event boundaries recovers without duplicate external effects', async () => {
+  const { spawnSync } = require('node:child_process');
+
+  async function runScenario(crashPoint) {
+    const f = fixture();
+    try {
+      const sideEffectsPath = path.join(f.dir, 'external-effects.jsonl');
+      const child = [
+        "const fs = require('node:fs');",
+        "const { AdaptiveFieldRuntime } = require(process.env.AFR_MODULE);",
+        "const crashPoint = process.env.AFR_CRASH_POINT;",
+        "const ledgerPath = process.env.AFR_LEDGER;",
+        "const sideEffectsPath = process.env.AFR_SIDE_EFFECTS;",
+        "if (['intent_created', 'intent_started', 'intent_completed'].includes(crashPoint)) {",
+        "  const originalFsync = fs.fsyncSync;",
+        "  fs.fsyncSync = function(fd) {",
+        "    originalFsync(fd);",
+        "    const lines = fs.readFileSync(ledgerPath, 'utf8').trimEnd().split('\\n');",
+        "    const last = JSON.parse(lines[lines.length - 1]);",
+        "    if (last.type === crashPoint) process.exit(80);",
+        "  };",
+        "}",
+        "const runtime = new AdaptiveFieldRuntime({ ledgerPath, maxAttempts: 3 });",
+        "runtime.registerAgent({ id: 'crash-worker', capabilities: ['crash'], handler: async ({ idempotencyKey }) => {",
+        "  const existing = fs.existsSync(sideEffectsPath) ? fs.readFileSync(sideEffectsPath, 'utf8').split('\\n').filter(Boolean) : [];",
+        "  if (!existing.includes(idempotencyKey)) fs.appendFileSync(sideEffectsPath, idempotencyKey + '\\n');",
+        "  if (crashPoint === 'side_effect') process.exit(83);",
+        "  return { ok: true };",
+        "} });",
+        "runtime.submitIntent({ id: 'crash-boundary-intent', goal: 'Exercise process termination boundary', requires: ['crash'], idempotencyKey: 'crash-boundary-key' });"
+      ].join('\n');
+
+      const crashed = spawnSync(process.execPath, ['-e', child], {
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          AFR_MODULE: path.join(__dirname, 'adaptive-field-runtime.cjs'),
+          AFR_CRASH_POINT: crashPoint,
+          AFR_LEDGER: f.ledgerPath,
+          AFR_SIDE_EFFECTS: sideEffectsPath
+        }
+      });
+      assert.equal(crashed.status, crashPoint === 'side_effect' ? 83 : 80, crashed.stderr);
+
+      const recovered = new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath, maxAttempts: 3 });
+      recovered.registerAgent({
+        id: 'recovery-worker',
+        capabilities: ['crash'],
+        handler: async ({ idempotencyKey }) => {
+          const existing = fs.existsSync(sideEffectsPath)
+            ? fs.readFileSync(sideEffectsPath, 'utf8').split('\n').filter(Boolean)
+            : [];
+          if (!existing.includes(idempotencyKey)) {
+            fs.appendFileSync(sideEffectsPath, idempotencyKey + '\n');
+          }
+          return { ok: true };
+        }
+      });
+      await recovered.drain();
+      assert.equal(recovered.getIntent('crash-boundary-intent').status, 'completed');
+      recovered.close();
+
+      const effects = fs.existsSync(sideEffectsPath)
+        ? fs.readFileSync(sideEffectsPath, 'utf8').split('\n').filter(Boolean)
+        : [];
+      assert.deepEqual(effects, ['crash-boundary-key']);
+      const restarted = new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath, maxAttempts: 3 });
+      assert.equal(restarted.getIntent('crash-boundary-intent').status, 'completed');
+      restarted.close();
+    } finally {
+      f.cleanup();
+    }
+  }
+
+  for (const point of ['intent_created', 'intent_started', 'side_effect', 'intent_completed']) {
+    await runScenario(point);
+  }
+});
+
 [executed on device: ZDH (a567d953-9237-4af2-8bbd-99f530916ce3)]
