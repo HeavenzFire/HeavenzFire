@@ -5,6 +5,9 @@ on:
     paths:
       - 'UnifiedField/QuantumLab/public-interest-resilience/**'
       - 'docs/WORLD-SYSTEM-INITIALIZATION.md'
+      - 'unified-field/modules.json'
+      - 'unified-field/core/registry.mjs'
+      - 'unified-field/core/registry.test.mjs'
       - '.github/workflows/public-interest-resilience.yml'
   push:
     branches: [main]
@@ -31,4 +34,4 @@ jobs:
           node --check UnifiedField/QuantumLab/public-interest-resilience/evidence-ledger.cjs
           node --check UnifiedField/QuantumLab/public-interest-resilience/server.cjs
       - name: Unit tests
-        run: node --test UnifiedField/QuantumLab/public-interest-resilience/*.test.cjs
+        run: node --test UnifiedField/QuantumLab/public-interest-resilience/*.test.cjs unified-field/core/registry.test.mjs
