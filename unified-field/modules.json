@@ -354,6 +354,26 @@
         "local-only-preferences"
       ],
       "activation": "manual-unverified"
+    },
+    {
+      "id": "public-interest-resilience",
+      "name": "Public-Interest Resilience",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "UnifiedField/QuantumLab/public-interest-resilience",
+      "kind": "public-interest-safety",
+      "integration": "in-repository",
+      "status": "implemented; 8 local Node tests pass; CI pending; loopback-only API; no external ingestion, translation, analytics, or autonomous action",
+      "dependencies": [
+        "fieldcore",
+        "evidence-ledger"
+      ],
+      "capabilities": [
+        "sourced-event-validation",
+        "human-reviewed-deescalation",
+        "local-hash-chain-ledger",
+        "continuity-handoff"
+      ],
+      "activation": "operator-local-prototype"
     }
   ]
 }
