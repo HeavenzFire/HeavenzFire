@@ -151,7 +151,15 @@ class AdaptiveFieldRuntime extends EventEmitter {
 
   #replay() {
     if (!fs.existsSync(this.ledgerPath)) return;
-    const raw = fs.readFileSync(this.ledgerPath, 'utf8');
+    let raw = fs.readFileSync(this.ledgerPath, 'utf8');
+    // Remove a torn final append before accepting future writes. Merely ignoring
+    // the fragment is unsafe: the next append would concatenate onto invalid JSON.
+    if (raw.length && !raw.endsWith('\n')) {
+      const lastNewline = raw.lastIndexOf('\n');
+      const validPrefix = lastNewline >= 0 ? raw.slice(0, lastNewline + 1) : '';
+      fs.truncateSync(this.ledgerPath, Buffer.byteLength(validPrefix, 'utf8'));
+      raw = validPrefix;
+    }
     const lines = raw.split('\n');
     // A torn final line is ignored; all complete earlier records remain authoritative.
     for (let i = 0; i < lines.length - 1; i++) {
@@ -247,3 +255,5 @@ class AdaptiveFieldRuntime extends EventEmitter {
 }
 
 module.exports = { AdaptiveFieldRuntime };
+
+[executed on device: ZDH (a567d953-9237-4af2-8bbd-99f530916ce3)]
