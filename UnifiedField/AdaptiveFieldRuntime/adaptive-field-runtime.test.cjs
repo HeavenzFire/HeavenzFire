@@ -250,7 +250,9 @@ test('denied agent registration is audited and does not create an executable han
       () => runtime.registerAgent({ id: 'untrusted', capabilities: ['admin'], handler: async () => 'should-not-run' }),
       /authorization denied/
     );
-    assert.equal(runtime.agents.has('untrusted'), false);
+    assert.equal(runtime.agents, undefined);
+    assert.equal(runtime.intents, undefined);
+    assert.equal(runtime.active, undefined);
     const events = fs.readFileSync(f.ledgerPath, 'utf8').trim().split('\n').map(JSON.parse);
     assert.equal(events.length, 1);
     assert.equal(events[0].type, 'authorization_decision');
@@ -302,5 +304,55 @@ test('secure mode rejects malformed and asynchronous policy decisions without ex
       runtime.close();
     }
     assert.equal(fs.existsSync(f.ledgerPath), false);
+  } finally { f.cleanup(); }
+});
+
+
+test('secure mode cannot be bypassed by shadowing public properties or injecting public registries', () => {
+  const f = fixture();
+  try {
+    let handlerCalls = 0;
+    const runtime = new AdaptiveFieldRuntime({
+      ledgerPath: f.ledgerPath,
+      authorizationRequired: true,
+      authorize: () => ({
+        allowed: false,
+        principalId: 'untrusted',
+        policyId: 'deny-all',
+        decisionId: 'immutable-policy-denial',
+        authorizationRef: 'deny-record'
+      })
+    });
+    runtime.authorizationRequired = false;
+    runtime.authorize = () => ({
+      allowed: true,
+      principalId: 'spoofed',
+      policyId: 'spoofed',
+      decisionId: 'spoofed',
+      authorizationRef: 'spoofed'
+    });
+    runtime.agents = new Map([['spoofed', {
+      id: 'spoofed',
+      capabilities: new Set(['admin']),
+      handler: async () => { handlerCalls++; },
+      maxConcurrent: 1,
+      weight: 1
+    }]]);
+    runtime.intents = new Map();
+    runtime.active = new Map();
+
+    assert.throws(
+      () => runtime.registerAgent({ id: 'blocked', capabilities: ['admin'], handler: async () => { handlerCalls++; } }),
+      /authorization denied/
+    );
+    assert.throws(
+      () => runtime.submitIntent({ id: 'blocked-intent', goal: 'Must stay blocked', requires: ['admin'] }),
+      /authorization denied/
+    );
+    assert.equal(handlerCalls, 0);
+    const events = fs.readFileSync(f.ledgerPath, 'utf8').trim().split('\n').map(JSON.parse);
+    assert.equal(events.length, 2);
+    assert.equal(events.every(event => event.type === 'authorization_decision' && event.allowed === false), true);
+    runtime.close();
   } finally { f.cleanup(); }
 });
