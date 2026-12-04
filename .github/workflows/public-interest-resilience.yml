@@ -1,0 +1,34 @@
+name: Public-Interest Resilience
+
+on:
+  pull_request:
+    paths:
+      - 'UnifiedField/QuantumLab/public-interest-resilience/**'
+      - 'docs/WORLD-SYSTEM-INITIALIZATION.md'
+      - '.github/workflows/public-interest-resilience.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'UnifiedField/QuantumLab/public-interest-resilience/**'
+      - 'docs/WORLD-SYSTEM-INITIALIZATION.md'
+      - '.github/workflows/public-interest-resilience.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax checks
+        run: |
+          node --check UnifiedField/QuantumLab/public-interest-resilience/resilience-core.cjs
+          node --check UnifiedField/QuantumLab/public-interest-resilience/evidence-ledger.cjs
+          node --check UnifiedField/QuantumLab/public-interest-resilience/server.cjs
+      - name: Unit tests
+        run: node --test UnifiedField/QuantumLab/public-interest-resilience/*.test.cjs
