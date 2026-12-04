@@ -117,7 +117,8 @@ class AdaptiveFieldRuntime extends EventEmitter {
   }
 
   #recordListenerFailure(eventName, error) {
-    const errorName = typeof error?.name === 'string' ? error.name.slice(0, 80) : 'Error';
+    // Do not inspect arbitrary thrown values: getters and proxies can execute code.
+    const errorName = 'ListenerFailure';
     this.listenerFailures.push({ event: String(eventName).slice(0, 100), errorName, at: this.now() });
     if (this.listenerFailures.length > 100) this.listenerFailures.shift();
   }
