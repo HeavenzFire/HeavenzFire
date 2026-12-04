@@ -12,6 +12,55 @@ function fixture() {
   return { dir, ledgerPath: path.join(dir, 'events.jsonl'), cleanup: () => fs.rmSync(dir, { recursive: true, force: true }) };
 }
 
+test('accepts metadata exactly at the UTF-8 byte limit and rejects one byte over before appending', () => {
+  const f = fixture();
+  try {
+    const runtime = new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath, maxObservationBytes: 256 });
+    const atLimit = { note: 'é'.repeat(122) + 'x' };
+    const overLimit = { note: 'é'.repeat(122) + 'xx' };
+    assert.equal(Buffer.byteLength(JSON.stringify(atLimit), 'utf8'), 256);
+    assert.equal(Buffer.byteLength(JSON.stringify(overLimit), 'utf8'), 257);
+    const accepted = runtime.observe('test.accepted', atLimit);
+    assert.deepEqual(accepted.data, atLimit);
+    assert.throws(() => runtime.observe('test.oversized', overLimit), /observation data exceeds maxObservationBytes/);
+    const persisted = fs.readFileSync(f.ledgerPath, 'utf8').trim().split('\n').map(JSON.parse);
+    assert.equal(persisted.length, 1, 'the over-limit observation must not be appended');
+    assert.deepEqual(persisted[0].data, atLimit);
+    runtime.close();
+  } finally { f.cleanup(); }
+});
+
+test('validates the configured observation byte limit', () => {
+  const f = fixture();
+  try {
+    for (const maxObservationBytes of [0, 255, 65537, 1.5, NaN]) {
+      assert.throws(
+        () => new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath, maxObservationBytes }),
+        /maxObservationBytes must be an integer from 256 to 65536/
+      );
+    }
+    const runtime = new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath, maxObservationBytes: 65536 });
+    runtime.close();
+  } finally { f.cleanup(); }
+});
+test('rejects non-object and non-serializable observation metadata before persistence', () => {
+  const f = fixture();
+  try {
+    const runtime = new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath });
+    assert.throws(() => runtime.observe('test.invalid', 'raw string'), /observation data must be a JSON object/);
+    assert.throws(() => runtime.observe('test.invalid', null), /observation data must be a JSON object/);
+    const cyclic = {};
+    cyclic.self = cyclic;
+    assert.throws(() => runtime.observe('test.cyclic', cyclic), /observation data must be JSON-serializable/);
+    assert.throws(() => runtime.observe('test.date', new Date()), /observation data must serialize to a JSON object/);
+    assert.throws(() => runtime.observe('test.tojson-string', { toJSON: () => 'not-an-object' }), /observation data must serialize to a JSON object/);
+    assert.throws(() => runtime.observe('test.tojson-array', { toJSON: () => ['not', 'an', 'object'] }), /observation data must serialize to a JSON object/);
+    assert.throws(() => runtime.observe('test.tojson-null', { toJSON: () => null }), /observation data must serialize to a JSON object/);
+    assert.equal(fs.existsSync(f.ledgerPath), false, 'invalid metadata must not be persisted');
+    runtime.close();
+  } finally { f.cleanup(); }
+});
+
 test('routes by live capability fit, not a fixed role sequence', async () => {
   const f = fixture();
   try {
