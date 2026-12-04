@@ -69,6 +69,7 @@ runtime.close();
 - Reusing an idempotency key with different goal, capabilities, payload, or priority is rejected.
 - No network worker transport, distributed consensus, cryptographic agent identity, lease protocol, or multi-host failover in this increment.
 - Observations are append-only signals for local listeners; they do not prove that an external sensor or physical process is real.
+- `observe(type, data)` accepts a JSON object and rejects metadata whose UTF-8 JSON representation exceeds `maxObservationBytes` (default 16 KiB; configurable from 256 to 65,536 bytes). Rejected observations are not appended. This is a storage/resource bound, **not** PII or secret detection: callers must keep credentials, direct identifiers, health details, and unnecessary user content out of observation metadata.
 
 ## Validation target
 
