@@ -12,21 +12,37 @@ function fixture() {
   return { dir, ledgerPath: path.join(dir, 'events.jsonl'), cleanup: () => fs.rmSync(dir, { recursive: true, force: true }) };
 }
 
-test('bounds persisted observation metadata by UTF-8 JSON byte length before appending', () => {
+test('accepts metadata exactly at the UTF-8 byte limit and rejects one byte over before appending', () => {
   const f = fixture();
   try {
     const runtime = new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath, maxObservationBytes: 256 });
-    assert.throws(() => runtime.observe('test.oversized', { note: 'x'.repeat(300) }), /observation data exceeds maxObservationBytes/);
-    assert.equal(fs.existsSync(f.ledgerPath), false, 'rejected observation must not create a ledger record');
-    const accepted = runtime.observe('test.accepted', { note: 'small fixture' });
-    assert.deepEqual(accepted.data, { note: 'small fixture' });
-    const persisted = fs.readFileSync(f.ledgerPath, 'utf8').trim().split('\n').map(JSON.parse);
-    assert.equal(persisted.length, 1);
-    assert.deepEqual(persisted[0].data, { note: 'small fixture' });
+    const atLimit = { note: 'é'.repeat(122) + 'x' };
+    const overLimit = { note: 'é'.repeat(122) + 'xx' };
+    assert.equal(Buffer.byteLength(JSON.stringify(atLimit), 'utf8'), 256);
+    assert.equal(Buffer.byteLength(JSON.stringify(overLimit), 'utf8'), 257);
+    const accepted = runtime.observe('test.accepted', atLimit);
+    assert.deepEqual(accepted.data, atLimit);
+    assert.throws(() => runtime.observe('test.oversized', overLimit), /observation data exceeds maxObservationBytes/);
+    const persisted = fs.readFileSync(f.ledgerPath, 'utf8').trim().split('\\n').map(JSON.parse);
+    assert.equal(persisted.length, 1, 'the over-limit observation must not be appended');
+    assert.deepEqual(persisted[0].data, atLimit);
     runtime.close();
   } finally { f.cleanup(); }
 });
 
+test('validates the configured observation byte limit', () => {
+  const f = fixture();
+  try {
+    for (const maxObservationBytes of [0, 255, 65537, 1.5, NaN]) {
+      assert.throws(
+        () => new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath, maxObservationBytes }),
+        /maxObservationBytes must be an integer from 256 to 65536/
+      );
+    }
+    const runtime = new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath, maxObservationBytes: 65536 });
+    runtime.close();
+  } finally { f.cleanup(); }
+});
 test('rejects non-object and non-serializable observation metadata before persistence', () => {
   const f = fixture();
   try {
