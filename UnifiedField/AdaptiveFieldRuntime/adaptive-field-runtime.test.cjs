@@ -277,6 +277,9 @@ test('payload is detached from caller mutation and rejects executable or accesso
     const accessorPayload = {};
     Object.defineProperty(accessorPayload, 'secret', { enumerable: true, get() { throw new Error('getter executed'); } });
     assert.throws(() => runtime.submitIntent({ goal: 'Reject accessor', requires: ['compute'], payload: accessorPayload }), /accessors/);
+    const accessorArray = [1];
+    Object.defineProperty(accessorArray, '0', { enumerable: true, get() { throw new Error('array getter executed'); } });
+    assert.throws(() => runtime.submitIntent({ goal: 'Reject array accessor', requires: ['compute'], payload: accessorArray }), /holes or accessors/);
     runtime.close();
   } finally { f.cleanup(); }
 });
