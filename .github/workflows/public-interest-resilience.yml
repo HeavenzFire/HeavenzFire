@@ -32,6 +32,6 @@ jobs:
         run: |
           node --check UnifiedField/QuantumLab/public-interest-resilience/resilience-core.cjs
           node --check UnifiedField/QuantumLab/public-interest-resilience/evidence-ledger.cjs
-          node --check UnifiedField/QuantumLab/public-interest-resilience/server.cjs
+          node --check UnifiedField/QuantumLab/public-interest-resilience/server.cjs\n          node --check UnifiedField/QuantumLab/public-interest-resilience/phase-lock-144.cjs
       - name: Unit tests
         run: node --test UnifiedField/QuantumLab/public-interest-resilience/*.test.cjs unified-field/core/registry.test.mjs
