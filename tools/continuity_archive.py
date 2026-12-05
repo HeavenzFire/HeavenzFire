@@ -25,7 +25,10 @@ except ImportError as exc:  # pragma: no cover - exercised by dependency/setup f
         "Continuity Archive requires cryptography; install requirements-continuity.txt"
     ) from exc
 
-from policy_gate import authorize
+try:
+    from .policy_gate import authorize
+except ImportError:  # Support direct execution with tools/ on sys.path.
+    from policy_gate import authorize
 
 SCHEMA_VERSION = "1.0"
 _RECORD_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
