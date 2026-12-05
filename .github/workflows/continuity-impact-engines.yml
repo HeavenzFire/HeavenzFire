@@ -1,0 +1,30 @@
+name: Continuity and Impact Engines
+on:
+  push:
+    branches: ["hf-agent/**"]
+    paths:
+      - "tools/continuity_archive.py"
+      - "tests/test_continuity_archive.py"
+      - "docs/CONTINUITY_ARCHIVE_CORE.md"
+      - ".github/workflows/continuity-impact-engines.yml"
+  pull_request:
+    paths:
+      - "tools/continuity_archive.py"
+      - "tests/test_continuity_archive.py"
+      - "docs/CONTINUITY_ARCHIVE_CORE.md"
+      - ".github/workflows/continuity-impact-engines.yml"
+jobs:
+  continuity-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install reviewed crypto dependency
+        run: python -m pip install "cryptography>=42,<47"
+      - name: Run consent and archive tests
+        run: python -m unittest tests.test_policy_gate tests.test_continuity_archive -v
