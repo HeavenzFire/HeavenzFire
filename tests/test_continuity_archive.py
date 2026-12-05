@@ -52,6 +52,22 @@ class ContinuityArchiveTests(unittest.TestCase):
             add_record(self.root, self.source, policy("revoked"), request(),
                        "synthetic-note", "text/plain", KEY)
 
+    def test_wrong_action_is_rejected_even_if_policy_allows_it(self):
+        req = request()
+        req["action"] = "export"
+        pol = policy()
+        pol["grants"][0]["action"] = "export"
+        with self.assertRaisesRegex(ArchiveError, "action=archive"):
+            add_record(self.root, self.source, pol, req, "synthetic-note", "text/plain", KEY)
+
+    def test_wrong_destination_is_rejected(self):
+        req = request()
+        req["destination"] = "https://remote.example"
+        pol = policy()
+        pol["grants"][0]["destination"] = "https://remote.example"
+        with self.assertRaisesRegex(ArchiveError, "destination=local-continuity-archive"):
+            add_record(self.root, self.source, pol, req, "synthetic-note", "text/plain", KEY)
+
     def test_data_class_must_be_in_request(self):
         with self.assertRaisesRegex(ArchiveError, "included"):
             add_record(self.root, self.source, policy(), request(),
