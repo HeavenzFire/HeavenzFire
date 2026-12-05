@@ -22,7 +22,7 @@ python tools/continuity_archive.py --archive .\local-archive add --input .\fixtu
 python tools/continuity_archive.py --archive .\local-archive verify
 ```
 
-The policy/request supplied to the archive command must authorize the `archive` action and exact local destination used by the request. Adapt only synthetic fixtures until security review and key custody are complete.
+The archive engine rejects every action except `archive` and every destination except `local-continuity-archive`, even if a broader policy would otherwise allow the request. The included example policy is deliberately scoped to synthetic test data. Adapt only synthetic fixtures until security review and key custody are complete.
 
 ## Format and controls
 
