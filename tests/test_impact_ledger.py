@@ -69,6 +69,18 @@ class ImpactLedgerTests(unittest.TestCase):
     def test_invalid_month_rejected(self):
         with self.assertRaises(ImpactLedgerError):
             self.ledger.report("2026-13")
+        with self.assertRaises(ImpactLedgerError):
+            self.ledger.report(202612)
+
+    def test_malformed_event_fields_fail_closed(self):
+        with self.assertRaises(ImpactLedgerError):
+            self.ledger.record(subject_ref="person", event_type=["reached"],
+                consent_confirmed=True, synthetic_fixture=True)
+        with self.assertRaises(ImpactLedgerError):
+            self.record("person", "helped", outcome_code=123, evidence_ref="fixture:1")
+        with self.assertRaises(ImpactLedgerError):
+            self.ledger.record(subject_ref="person", event_type="reached",
+                consent_confirmed=True, synthetic_fixture=True, occurred_at=123)
 
 
 if __name__ == "__main__":
