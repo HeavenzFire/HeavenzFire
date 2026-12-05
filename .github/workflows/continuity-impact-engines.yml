@@ -12,6 +12,8 @@ on:
       - "examples/continuity-archive-consent-policy.json"
       - "examples/continuity-archive-consent-request.json"
       - "examples/synthetic-continuity-record.txt"
+      - "examples/impact-consent-policy.json"
+      - "examples/impact-consent-request.json"
       - ".github/workflows/continuity-impact-engines.yml"
   pull_request:
     paths:
