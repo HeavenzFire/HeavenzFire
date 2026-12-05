@@ -10,7 +10,7 @@ This implementation adds a local encrypted record store and a separate impact co
 - tools/continuity_archive.py: AES-256-GCM record encryption, authenticated reads, ciphertext SHA-256 checks, verified backup copy, and explicit single-record deletion.
 - tools/impact_ledger.py: SQLite monthly unique counts for reached, engaged, helped, and verified outcomes. It stores keyed HMAC tokens, not raw subject references.
 - tests/test_continuity_impact.py: synthetic fixtures for consent denial, encryption round-trip, wrong-key rejection, tamper detection, path traversal rejection, backup verification, deletion confirmation, duplicate counting, and pseudonymization.
-- .github/workflows/continuity-archive.yml: Python 3.12 and 3.13 CI.
+- .github/workflows/continuity-archive.yml: Python 3.12 and 3.13 CI on both Ubuntu and Windows.
 
 ## Local setup
 
@@ -86,4 +86,4 @@ HMAC pseudonyms reduce exposure in the database but are still linkable personal 
 
 ## Verification evidence
 
-The GitHub Actions workflow runs the new tests and the existing consent-policy tests on Python 3.12 and 3.13. Refer to the linked run in the pull request for the exact commit and job results. CI success is code-level evidence only; it is not a security audit, field trial, legal review, or operational approval.
+The GitHub Actions workflow runs the new tests and the existing consent-policy tests on Python 3.12 and 3.13 on Ubuntu and Windows. The Windows matrix caught an SQLite handle-lifecycle defect: Python's SQLite connection context manager commits or rolls back but does not close the handle. The ledger now closes each connection explicitly in a finally block, and CI reruns this fix. Refer to the linked run in the pull request for the exact commit and job results. CI success is code-level evidence only; it is not a security audit, field trial, legal review, or operational approval.
