@@ -5,10 +5,22 @@ from __future__ import annotations
 import hashlib
 import hmac
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
 EVENT_TYPES = {"reached", "engaged", "helped", "verified_outcome"}
+
+
+@contextmanager
+def _connection(database: str | Path):
+    """Commit/rollback transaction and always close the SQLite handle (Windows-safe)."""
+    connection = sqlite3.connect(database)
+    try:
+        with connection:
+            yield connection
+    finally:
+        connection.close()
 
 
 def _subject_token(subject_ref: str, secret: bytes) -> str:
@@ -22,7 +34,7 @@ def _subject_token(subject_ref: str, secret: bytes) -> str:
 def initialize(database: str | Path) -> None:
     path = Path(database)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(path) as connection:
+    with _connection(path) as connection:
         connection.execute("""
             CREATE TABLE IF NOT EXISTS impact_events (
                 event_id TEXT PRIMARY KEY,
@@ -55,7 +67,7 @@ def record_event(
     month = when.astimezone(timezone.utc).strftime("%Y-%m")
     token = _subject_token(subject_ref, secret)
     event_id = hashlib.sha256(f"{month}:{event_type}:{token}".encode()).hexdigest()
-    with sqlite3.connect(database) as connection:
+    with _connection(database) as connection:
         cursor = connection.execute(
             """INSERT OR IGNORE INTO impact_events
                (event_id, month, event_type, subject_token, recorded_at)
