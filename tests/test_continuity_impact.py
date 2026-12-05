@@ -1,5 +1,6 @@
 import base64
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -81,6 +82,34 @@ class ContinuityArchiveTests(unittest.TestCase):
             path.write_text(json.dumps(envelope))
             with self.assertRaises(ValueError):
                 read_record(temp, result["record_id"], KEY)
+
+    def test_symlinked_records_directory_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            outside = Path(temp) / "outside"
+            outside.mkdir()
+            root = Path(temp) / "archive"
+            root.mkdir()
+            try:
+                (root / "records").symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("directory symlinks unavailable on this runner")
+            with self.assertRaises(ValueError):
+                store_record(root, POLICY, REQUEST, b"synthetic", KEY)
+
+    def test_symlinked_record_file_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            outside = Path(temp) / "outside.json"
+            outside.write_text("{}")
+            root = Path(temp) / "archive"
+            records = root / "records"
+            records.mkdir(parents=True)
+            record_id = "123e4567-e89b-12d3-a456-426614174000"
+            try:
+                (records / f"{record_id}.json").symlink_to(outside)
+            except (OSError, NotImplementedError):
+                self.skipTest("file symlinks unavailable on this runner")
+            with self.assertRaises(ValueError):
+                read_record(root, record_id, KEY)
 
     def test_path_traversal_record_id_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
