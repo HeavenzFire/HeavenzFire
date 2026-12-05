@@ -8,7 +8,7 @@ A local-first, evidence-led component for structured public-interest observation
 - `evidence-ledger.cjs`: appends JSONL records with a SHA-256 hash chain, duplicate-ID checks, and integrity verification.
 - `server.cjs`: optional loopback-only HTTP API. It binds only to `127.0.0.1`; it does not fetch external sources or take autonomous actions.
 - `phase-lock-144.cjs`: deterministic, seeded classical simulation of 144 logical roles across two 72-role domains, including coherence, phase-error, convergence, and message-count metrics. Node availability can be changed to test dropout and rejoin recovery.
-- `phase-lock-144.test.cjs`: topology, determinism, convergence, dropout/rejoin, and invalid-input tests.
+- `phase-lock-144.test.cjs`: topology, determinism, convergence, frequency-spread, dropout/rejoin, and invalid-input tests. Runs stop on first threshold attainment by default.
 - Node built-in tests for event validation, human-review boundaries, continuity labeling, ledger append, duplicate rejection, and tamper detection.
 
 ## Run
