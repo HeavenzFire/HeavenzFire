@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 import math
 import random
-from typing import Any, Iterable
+from typing import Any
 
 
 def _finite(value: Any, name: str) -> float:
@@ -238,7 +238,6 @@ def simulate(config: Config) -> dict[str, Any]:
 
         # Explicit 1-D heat equation, insulated/no-flux boundaries, plus cooling
         # and a dimensionless source coupled to each node's delivered fraction.
-        r = config.diffusivity * config.dt / (config.dx * config.dx)
         pulse_by_node = [0.0] * len(config.nodes)
         for event in config.disturbances:
             if event.start_step == step and event.thermal_pulse != 0:
