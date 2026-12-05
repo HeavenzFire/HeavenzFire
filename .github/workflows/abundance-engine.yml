@@ -5,7 +5,7 @@ on:
     paths: ['abundance_engine/**', 'examples/abundance-engine-baseline.json', 'tests/test_abundance_engine.py', 'tests/test_abundance_uncertainty.py', 'tests/test_abundance_properties.py', '.github/workflows/abundance-engine.yml', 'examples/abundance-engine-benchmark.json', 'tests/test_abundance_benchmarks.py']
   push:
     branches: [main]
-    paths: ['abundance_engine/**', 'examples/abundance-engine-baseline.json', 'tests/test_abundance_engine.py', 'tests/test_abundance_uncertainty.py', 'tests/test_abundance_properties.py', '.github/workflows/abundance-engine.yml']
+    paths: ['abundance_engine/**', 'examples/abundance-engine-baseline.json', 'tests/test_abundance_engine.py', 'tests/test_abundance_uncertainty.py', 'tests/test_abundance_properties.py', '.github/workflows/abundance-engine.yml', 'examples/abundance-engine-benchmark.json', 'tests/test_abundance_benchmarks.py']
   workflow_dispatch:
 
 permissions:
