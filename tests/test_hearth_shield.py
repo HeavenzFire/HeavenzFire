@@ -47,7 +47,7 @@ class HearthShieldPhysicsTests(unittest.TestCase):
     def test_supply_interruption_reduces_service(self):
         raw = {
             "steps": 30, "dt": 0.1, "nodes": [
-                {"name": "a", "capacity": 1, "initial": 0.1, "supply_rate": 0.0, "demand_rate": 0.2},
+                {"name": "a", "capacity": 1, "initial": 0.1, "supply_rate": 0.2, "demand_rate": 0.2},
                 {"name": "b", "capacity": 1, "initial": 0.1, "supply_rate": 0.0, "demand_rate": 0.2}
             ], "edges": [], "thermal_initial": [0, 0],
             "disturbances": [{"start_step": 2, "duration": 8, "node_index": 0, "supply_multiplier": 0}]
@@ -82,11 +82,16 @@ class HearthShieldPhysicsTests(unittest.TestCase):
         self.assertEqual(first, second)
 
     def test_monte_carlo_reports_distribution_and_bounds(self):
-        result = monte_carlo(base_config(steps=60), trials=25, seed=369)
+        config = base_config(steps=60, nodes=[
+            {"name": "a", "capacity": 1.0, "initial": 0.2, "supply_rate": 0.02, "demand_rate": 0.08},
+            {"name": "b", "capacity": 1.0, "initial": 0.2, "supply_rate": 0.02, "demand_rate": 0.08}
+        ])
+        result = monte_carlo(config, trials=25, seed=369)
         self.assertEqual(result["trials"], 25)
         self.assertGreaterEqual(result["resilience_min"], 0.0)
         self.assertLessEqual(result["resilience_max"], 1.0)
         self.assertGreaterEqual(result["resilience_population_stddev"], 0.0)
+        self.assertLess(result["resilience_min"], result["resilience_max"])
 
     def test_scenario_cli_instantiates_and_emits_valid_json(self):
         proc = subprocess.run(
