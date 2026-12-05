@@ -4,27 +4,38 @@ on:
     branches: ["hf-agent/**"]
     paths:
       - "tools/continuity_archive.py"
+      - "tools/impact_ledger.py"
       - "tests/test_continuity_archive.py"
+      - "tests/test_impact_ledger.py"
       - "docs/CONTINUITY_ARCHIVE_CORE.md"
+      - "docs/HUMAN_REACH_IMPACT_LEDGER.md"
       - ".github/workflows/continuity-impact-engines.yml"
   pull_request:
     paths:
       - "tools/continuity_archive.py"
+      - "tools/impact_ledger.py"
       - "tests/test_continuity_archive.py"
+      - "tests/test_impact_ledger.py"
       - "docs/CONTINUITY_ARCHIVE_CORE.md"
+      - "docs/HUMAN_REACH_IMPACT_LEDGER.md"
       - ".github/workflows/continuity-impact-engines.yml"
 jobs:
-  continuity-tests:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+  prototype-tests:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.12"]
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       - name: Install reviewed crypto dependency
         run: python -m pip install "cryptography>=42,<47"
-      - name: Run consent and archive tests
-        run: python -m unittest tests.test_policy_gate tests.test_continuity_archive -v
+      - name: Run consent, archive, and impact tests
+        run: python -m unittest tests.test_policy_gate tests.test_continuity_archive tests.test_impact_ledger -v
