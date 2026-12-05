@@ -7,7 +7,6 @@ import hmac
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Iterable
 
 EVENT_TYPES = {"reached", "engaged", "helped", "verified_outcome"}
 
