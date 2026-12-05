@@ -9,6 +9,9 @@ on:
       - "tests/test_impact_ledger.py"
       - "docs/CONTINUITY_ARCHIVE_CORE.md"
       - "docs/HUMAN_REACH_IMPACT_LEDGER.md"
+      - "examples/continuity-archive-consent-policy.json"
+      - "examples/continuity-archive-consent-request.json"
+      - "examples/synthetic-continuity-record.txt"
       - ".github/workflows/continuity-impact-engines.yml"
   pull_request:
     paths:
