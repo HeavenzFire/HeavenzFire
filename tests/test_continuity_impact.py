@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 from continuity_archive import (
-    backup_archive, decode_key, generate_key, read_record, store_record, verify_archive,
+    backup_archive, decode_key, delete_record, generate_key, read_record, store_record, verify_archive,
 )
 from impact_ledger import initialize, monthly_report, record_event, total_report
 
@@ -82,6 +82,14 @@ class ContinuityArchiveTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaises(ValueError):
                 read_record(temp, "../secrets", KEY)
+
+    def test_delete_requires_explicit_confirmation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            result = store_record(temp, POLICY, REQUEST, b"synthetic", KEY)
+            with self.assertRaises(PermissionError):
+                delete_record(temp, result["record_id"])
+            self.assertTrue(delete_record(temp, result["record_id"], confirm=True))
+            self.assertFalse(delete_record(temp, result["record_id"], confirm=True))
 
     def test_backup_is_verified_and_no_overwrite(self):
         with tempfile.TemporaryDirectory() as temp:
