@@ -29,12 +29,13 @@ concurrency:
 
 jobs:
   test:
-    name: Python ${{ matrix.python-version }} synthetic-data tests
-    runs-on: ubuntu-latest
+    name: ${{ matrix.os }} / Python ${{ matrix.python-version }} synthetic-data tests
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest]
         python-version: ["3.12", "3.13"]
     steps:
       - name: Check out repository
