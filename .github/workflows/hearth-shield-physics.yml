@@ -1,0 +1,47 @@
+name: Hearth-Shield Computational Physics
+on:
+  push:
+    branches: ["hf-agent/hearth-shield-computational-physics"]
+    paths:
+      - "hearth_shield/**"
+      - "examples/hearth-shield-baseline.json"
+      - "tests/test_hearth_shield.py"
+      - "unified-field/modules.json"
+      - "docs/HEARTH_SHIELD_COMPUTATIONAL_PHYSICS.md"
+      - ".github/workflows/hearth-shield-physics.yml"
+  pull_request:
+    paths:
+      - "hearth_shield/**"
+      - "examples/hearth-shield-baseline.json"
+      - "tests/test_hearth_shield.py"
+      - "unified-field/modules.json"
+      - "docs/HEARTH_SHIELD_COMPUTATIONAL_PHYSICS.md"
+      - ".github/workflows/hearth-shield-physics.yml"
+jobs:
+  deterministic-physics-tests:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.12"]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run numerical invariants and CLI integration tests
+        run: python -m unittest tests.test_hearth_shield tests.test_simulation_time_clock -v
+      - name: Instantiate baseline experiment and write result artifact
+        run: python -m hearth_shield.run --scenario examples/hearth-shield-baseline.json --trials 64 --seed 369 --output artifacts/hearth-shield-ci.json
+      - name: Verify experiment artifact schema
+        run: python -c "import json,pathlib; p=pathlib.Path('artifacts/hearth-shield-ci.json'); d=json.loads(p.read_text(encoding='utf-8')); assert d['schema']=='heavenzfire.hearth-shield.experiment.v1'; assert d['monte_carlo']['trials']==64; assert len(d['deterministic_run']['history'])==240; print('Hearth-Shield experiment artifact verified')"
+      - name: Preserve reproducible experiment output
+        uses: actions/upload-artifact@v4
+        with:
+          name: hearth-shield-experiment-${{ matrix.os }}
+          path: artifacts/hearth-shield-ci.json
+          if-no-files-found: error

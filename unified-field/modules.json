@@ -354,6 +354,29 @@
         "local-only-preferences"
       ],
       "activation": "manual-unverified"
+    },
+    {
+      "id": "hearth-shield-physics",
+      "name": "Hearth-Shield Coupled Computational Physics",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "hearth_shield/engine.py",
+      "kind": "computational-physics",
+      "integration": "in-repository",
+      "status": "implemented dimensionless research prototype; coupled resource-network and 1-D thermal finite-difference model; deterministic disruptions and seeded Monte Carlo; empirical calibration and physical validation pending",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "coupled-resource-network-model",
+        "explicit-finite-difference-thermal-model",
+        "bounded-disruption-scenarios",
+        "recovery-metrics",
+        "seeded-monte-carlo-uncertainty"
+      ],
+      "activation": "manual-synthetic-only",
+      "docsPath": "docs/HEARTH_SHIELD_COMPUTATIONAL_PHYSICS.md",
+      "runnerPath": "hearth_shield/run.py",
+      "scenarioPath": "examples/hearth-shield-baseline.json"
     }
   ]
 }
