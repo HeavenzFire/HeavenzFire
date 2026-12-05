@@ -83,15 +83,15 @@ class ImpactLedger:
             raise ImpactLedgerError("explicit consent confirmation is required")
         if not isinstance(subject_ref, str) or not subject_ref.strip() or len(subject_ref) > 256:
             raise ImpactLedgerError("subject_ref must be a non-empty opaque reference")
-        if event_type not in EVENT_TYPES:
+        if not isinstance(event_type, str) or event_type not in EVENT_TYPES:
             raise ImpactLedgerError("event_type must be reached, engaged, or helped")
         if community_ref is not None and (not isinstance(community_ref, str) or not community_ref.strip() or len(community_ref) > 256):
             raise ImpactLedgerError("community_ref must be a non-empty opaque reference")
         if event_type == "helped" and (not outcome_code or not evidence_ref):
             raise ImpactLedgerError("helped events require an outcome_code and evidence_ref")
-        if outcome_code is not None and (len(outcome_code) > 80 or not outcome_code.replace("-", "").replace("_", "").isalnum()):
+        if outcome_code is not None and (not isinstance(outcome_code, str) or len(outcome_code) > 80 or not outcome_code.replace("-", "").replace("_", "").isalnum()):
             raise ImpactLedgerError("outcome_code must be a short machine-readable code")
-        if evidence_ref is not None and (len(evidence_ref) > 256 or evidence_ref.startswith(("http://", "https://"))):
+        if evidence_ref is not None and (not isinstance(evidence_ref, str) or len(evidence_ref) > 256 or evidence_ref.startswith(("http://", "https://"))):
             raise ImpactLedgerError("evidence_ref must be a bounded local reference, not a URL")
         event_id = event_id or str(uuid.uuid4())
         try:
@@ -99,6 +99,8 @@ class ImpactLedger:
         except (ValueError, TypeError) as exc:
             raise ImpactLedgerError("event_id must be a UUID") from exc
         timestamp = occurred_at or datetime.now(timezone.utc).isoformat()
+        if not isinstance(timestamp, str):
+            raise ImpactLedgerError("occurred_at must be an ISO-8601 timestamp with timezone")
         try:
             parsed = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
             if parsed.tzinfo is None:
@@ -119,7 +121,7 @@ class ImpactLedger:
         return event_id
 
     def report(self, month: str | None = None) -> dict[str, Any]:
-        if month is not None and (len(month) != 7 or month[4] != "-" or not month[:4].isdigit() or not month[5:].isdigit() or not 1 <= int(month[5:]) <= 12):
+        if month is not None and (not isinstance(month, str) or len(month) != 7 or month[4] != "-" or not month[:4].isdigit() or not month[5:].isdigit() or not 1 <= int(month[5:]) <= 12):
             raise ImpactLedgerError("month must use YYYY-MM")
         where = "WHERE month = ?" if month else ""
         args = (month,) if month else ()
