@@ -1,13 +1,13 @@
-# HeavenzFire Abundance Engine v0.2
+# HeavenzFire Abundance Engine v0.3
 
-A deterministic decision-support engine for examining how declared supply can be distributed across declared demands. It provides weighted max-min water filling, supply-frontier sweeps, and reproducible uncertainty/policy-sensitivity analysis.
+A deterministic decision-support engine for examining how declared supply can be distributed across declared demands. It provides weighted max-min water filling, supply-frontier sweeps, reproducible uncertainty/policy-sensitivity analysis, and randomized invariant checks against an independent reference allocator.
 
 ## Run
 
 From the repository root with Python 3.12+ (standard library only):
 
     python -m abundance_engine.run --scenario examples/abundance-engine-baseline.json --output artifacts/abundance-engine-baseline.json
-    python -m unittest tests.test_abundance_engine tests.test_abundance_uncertainty -v
+    python -m unittest tests.test_abundance_engine tests.test_abundance_uncertainty tests.test_abundance_properties -v
 
 Uncertainty analysis is currently exposed as a Python API:
 
@@ -24,13 +24,15 @@ Add an optional `uncertainty` object to a scenario:
 
 These are symmetric relative bounds. A value of 0.10 means a sampled value lies between 90% and 110% of its declared nominal value. The engine uses seeded, independent uniform draws and reports means, population standard deviations, 5th/50th/95th percentiles, and modeled full-service frequencies.
 
-## Model
+## Model and independent checks
 
 Each recipient declares non-negative demand and a positive allocation weight. The allocator progressively raises a common allocation level; each recipient receives the lesser of its demand and its weight times that level. Recipients whose demand caps are reached leave the active set. The process stops when declared supply is exhausted or all demands are met.
 
 The deterministic allocator reports supply, demand, allocated quantity, unmet demand, unused supply, coverage, and recipient-level service fractions. A supply sweep repeats the calculation across explicitly declared supply multipliers.
 
 The uncertainty analyzer perturbs declared supply, demand, and (optionally) policy weights within caller-specified relative ranges. It is reproducible for a fixed input, sample count, and seed. Weight perturbation is a policy-sensitivity stress test, not measurement uncertainty.
+
+The property-test suite compares randomized allocator cases against a separate bisection-based reference calculation and checks conservation, demand caps, and monotonicity under increased supply. These checks are deterministic and use fixed test seeds.
 
 ## Boundaries and interpretation
 
@@ -45,7 +47,7 @@ The uncertainty analyzer perturbs declared supply, demand, and (optionally) poli
 
 ## Next gates
 
-1. Independent reference implementation and randomized/property-based invariant tests.
-2. Correlation-aware and empirically calibrated uncertainty models, only when supported by field data.
-3. Benchmarks on representative, permissioned datasets with provenance.
-4. Human-factors and domain-expert review before any decision-support pilot.
+1. Correlation-aware uncertainty models, only when supported by defensible field data.
+2. Benchmarks against established allocation methods on identical, permissioned datasets.
+3. Domain-expert and stakeholder review of allocation policy.
+4. Validate with permissioned real-world data before any pilot.
