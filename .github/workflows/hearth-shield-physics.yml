@@ -39,3 +39,9 @@ jobs:
         run: python -m hearth_shield.run --scenario examples/hearth-shield-baseline.json --trials 64 --seed 369 --output artifacts/hearth-shield-ci.json
       - name: Verify experiment artifact schema
         run: python -c "import json,pathlib; p=pathlib.Path('artifacts/hearth-shield-ci.json'); d=json.loads(p.read_text(encoding='utf-8')); assert d['schema']=='heavenzfire.hearth-shield.experiment.v1'; assert d['monte_carlo']['trials']==64; assert len(d['deterministic_run']['history'])==240; print('Hearth-Shield experiment artifact verified')"
+      - name: Preserve reproducible experiment output
+        uses: actions/upload-artifact@v4
+        with:
+          name: hearth-shield-experiment-${{ matrix.os }}
+          path: artifacts/hearth-shield-ci.json
+          if-no-files-found: error
