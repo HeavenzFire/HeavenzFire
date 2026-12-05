@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "grants": [
+    {
+      "id": "synthetic-archive-test-grant",
+      "subject": "synthetic-subject",
+      "action": "archive",
+      "data_classes": ["synthetic-note"],
+      "destination": "local-continuity-archive",
+      "purpose": "continuity-test",
+      "status": "active"
+    }
+  ]
+}
