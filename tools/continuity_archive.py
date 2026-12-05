@@ -81,7 +81,10 @@ def _atomic_write(path: Path, data: bytes) -> None:
 def _record_path(root: Path, record_id: str) -> Path:
     if not isinstance(record_id, str) or not _RECORD_ID.fullmatch(record_id):
         raise ValueError("record_id must be a canonical UUID")
-    return root / "records" / f"{record_id}.json"
+    records_dir = root / "records"
+    if records_dir.is_symlink():
+        raise ValueError("archive records directory must not be a symlink")
+    return records_dir / f"{record_id}.json"
 
 
 def store_record(
@@ -131,6 +134,8 @@ def read_record(root: str | Path, record_id: str, key: bytes) -> bytes:
     if not isinstance(key, bytes) or len(key) != 32:
         raise ValueError("key must be exactly 32 bytes")
     path = _record_path(Path(root), record_id)
+    if path.is_symlink():
+        raise ValueError("archive record path must not be a symlink")
     envelope = json.loads(path.read_text(encoding="utf-8"))
     required = {
         "schema_version", "record_id", "grant_id", "created_at",
@@ -160,6 +165,8 @@ def delete_record(root: str | Path, record_id: str, *, confirm: bool = False) ->
     if confirm is not True:
         raise PermissionError("set confirm=True to explicitly authorize record deletion")
     path = _record_path(Path(root), record_id)
+    if path.is_symlink():
+        raise ValueError("archive record path must not be a symlink")
     if not path.exists():
         return False
     path.unlink()
@@ -169,6 +176,8 @@ def delete_record(root: str | Path, record_id: str, *, confirm: bool = False) ->
 def verify_archive(root: str | Path, key: bytes) -> dict[str, int]:
     """Decrypt/authenticate every record; returns counts, never record contents."""
     records_dir = Path(root) / "records"
+    if records_dir.is_symlink():
+        return {"records_checked": 0, "records_valid": 0, "records_failed": 1}
     if not records_dir.exists():
         return {"records_checked": 0, "records_valid": 0, "records_failed": 0}
     checked = valid = 0
@@ -187,17 +196,28 @@ def verify_archive(root: str | Path, key: bytes) -> dict[str, int]:
 
 
 def backup_archive(source: str | Path, destination: str | Path, key: bytes) -> dict[str, int]:
-    """Copy encrypted objects to a new destination and verify the copy before success."""
+    """Stage encrypted objects, verify them, then atomically publish the backup."""
     import shutil
 
     source_path, destination_path = Path(source), Path(destination)
     if source_path.resolve() == destination_path.resolve():
         raise ValueError("backup destination must differ from source")
-    if destination_path.exists():
+    if not source_path.is_dir() or source_path.is_symlink():
+        raise ValueError("backup source must be an existing, non-symlink directory")
+    if destination_path.exists() or destination_path.is_symlink():
         raise FileExistsError("backup destination already exists; refusing overwrite")
-    shutil.copytree(source_path, destination_path)
-    result = verify_archive(destination_path, key)
-    if result["records_failed"]:
-        shutil.rmtree(destination_path, ignore_errors=True)
-        raise ValueError("backup verification failed; incomplete copy removed")
-    return result
+    destination_path.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=".archive-backup-", dir=destination_path.parent))
+    shutil.rmtree(staging)
+    try:
+        shutil.copytree(source_path, staging)
+        result = verify_archive(staging, key)
+        if result["records_failed"]:
+            raise ValueError("backup verification failed")
+        if destination_path.exists() or destination_path.is_symlink():
+            raise FileExistsError("backup destination appeared during backup; refusing overwrite")
+        os.replace(staging, destination_path)
+        return result
+    except Exception:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
