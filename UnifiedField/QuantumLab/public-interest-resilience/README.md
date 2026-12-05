@@ -9,7 +9,12 @@ A local-first, evidence-led component for structured public-interest observation
 - `server.cjs`: optional loopback-only HTTP API. It binds only to `127.0.0.1`; it does not fetch external sources or take autonomous actions.
 - `phase-lock-144.cjs`: deterministic, seeded classical simulation of 144 logical roles across two 72-role domains, including coherence, phase-error, convergence, and message-count metrics. Node availability can be changed to test dropout and rejoin recovery.
 - `phase-lock-144.test.cjs`: topology, determinism, convergence, frequency-spread, dropout/rejoin, and invalid-input tests. Runs stop on first threshold attainment by default.
+- `phase-lock-expanded.cjs`: reproducible 10-seed sensitivity matrix and 18-case dropout/rejoin experiment. Writes `phase-lock-expanded-results.json` locally.
 - Node built-in tests for event validation, human-review boundaries, continuity labeling, ledger append, duplicate rejection, and tamper detection.
+
+## Phase-lock results
+
+See [the sensitivity report](../../../docs/PHASE-LOCK-144-SENSITIVITY-REPORT.md) for the 90-run parameter study, 18 recovery trials, measured outcomes, and interpretation limits. The best tested configuration reached both thresholds in 60% of runs; it is not yet robust enough to be called production-ready.
 
 ## Run
 
@@ -18,6 +23,7 @@ From the repository root:
 ```powershell
 node --check .\UnifiedField\QuantumLab\public-interest-resilience\server.cjs
 node --test .\UnifiedField\QuantumLab\public-interest-resilience\*.test.cjs
+node .\UnifiedField\QuantumLab\public-interest-resilience\phase-lock-expanded.cjs
 node .\UnifiedField\QuantumLab\public-interest-resilience\server.cjs
 ```
 
