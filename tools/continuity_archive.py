@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -141,7 +142,7 @@ def read_record(root: str | Path, record_id: str, key: bytes) -> bytes:
     if len(nonce) != 12:
         raise ValueError("invalid AES-GCM nonce length")
     actual_digest = hashlib.sha256(ciphertext).hexdigest()
-    if not hashlib.compare_digest(actual_digest, envelope["ciphertext_sha256"]):
+    if not hmac.compare_digest(actual_digest, envelope["ciphertext_sha256"]):
         raise ValueError("ciphertext SHA-256 mismatch")
     aad = _canonical({
         "schema_version": envelope["schema_version"],
