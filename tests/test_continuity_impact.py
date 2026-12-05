@@ -13,6 +13,7 @@ from continuity_archive import (
     backup_archive, decode_key, delete_record, generate_key, read_record, store_record, verify_archive,
 )
 from impact_ledger import initialize, monthly_report, record_event, total_report
+import tools.continuity_archive as package_archive
 
 KEY = b"\x11" * 32
 POLICY = {
@@ -37,6 +38,9 @@ REQUEST = {
 
 
 class ContinuityArchiveTests(unittest.TestCase):
+    def test_package_import_path(self):
+        self.assertEqual(len(package_archive.decode_key(package_archive.generate_key())), 32)
+
     def test_key_generation_and_validation(self):
         encoded = generate_key()
         self.assertEqual(len(decode_key(encoded)), 32)
