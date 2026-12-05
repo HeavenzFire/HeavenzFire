@@ -1,0 +1,51 @@
+name: Continuity Archive and Impact Ledger
+
+on:
+  push:
+    branches: [main, "hf-agent/continuity-archive-core"]
+    paths:
+      - "tools/continuity_archive.py"
+      - "tools/impact_ledger.py"
+      - "tools/policy_gate.py"
+      - "tests/test_continuity_impact.py"
+      - "requirements-continuity.txt"
+      - ".github/workflows/continuity-archive.yml"
+  pull_request:
+    paths:
+      - "tools/continuity_archive.py"
+      - "tools/impact_ledger.py"
+      - "tools/policy_gate.py"
+      - "tests/test_continuity_impact.py"
+      - "requirements-continuity.txt"
+      - ".github/workflows/continuity-archive.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: continuity-archive-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }} synthetic-data tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install pinned archive dependency
+        run: python -m pip install --disable-pip-version-check -r requirements-continuity.txt
+      - name: Run continuity and impact tests
+        run: python -m unittest -v tests.test_continuity_impact
+      - name: Run existing consent policy tests
+        run: python -m unittest -v tests.test_policy_gate
