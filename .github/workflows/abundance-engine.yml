@@ -31,6 +31,6 @@ jobs:
       - name: Run allocation policy benchmark
         run: python -m abundance_engine.benchmark --scenario examples/abundance-engine-benchmark.json --output abundance-engine-benchmark.json
       - name: Validate benchmark contract
-        run: python -c "import json; p=json.load(open('abundance-engine-benchmark.json', encoding='utf-8')); assert p['schema']=='heavenzfire.abundance-engine.benchmark.v1'; assert len(p['comparisons'])==2; assert all(abs(x['total_allocated'] + x['total_unmet'] - x['comparisons'][0]['total_demand']) < 1e-7 for x in p['comparisons'])"
+        run: python -c "import json; p=json.load(open('abundance-engine-benchmark.json', encoding='utf-8')); assert p['schema']=='heavenzfire.abundance-engine.benchmark.v1'; assert len(p['comparisons'])==2; assert all(abs(x['total_allocated'] + x['total_unmet'] - p['comparisons'][0]['total_demand']) < 1e-7 for x in p['comparisons'])"
       - name: Validate result contract
         run: python -c "import json; p=json.load(open('abundance-engine-result.json', encoding='utf-8')); assert p['schema']=='heavenzfire.abundance-engine.result.v1'; assert len(p['results'])==6; assert all(0 <= x['coverage_fraction'] <= 1 for x in p['results'])"
