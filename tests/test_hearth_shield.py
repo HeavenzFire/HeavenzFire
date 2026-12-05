@@ -48,7 +48,7 @@ class HearthShieldPhysicsTests(unittest.TestCase):
         raw = {
             "steps": 30, "dt": 0.1, "nodes": [
                 {"name": "a", "capacity": 1, "initial": 0.1, "supply_rate": 0.2, "demand_rate": 0.2},
-                {"name": "b", "capacity": 1, "initial": 0.1, "supply_rate": 0.0, "demand_rate": 0.2}
+                {"name": "b", "capacity": 1, "initial": 0.1, "supply_rate": 0.2, "demand_rate": 0.2}
             ], "edges": [], "thermal_initial": [0, 0],
             "disturbances": [{"start_step": 2, "duration": 8, "node_index": 0, "supply_multiplier": 0}]
         }
@@ -69,7 +69,16 @@ class HearthShieldPhysicsTests(unittest.TestCase):
         result = simulate(config)
         self.assertAlmostEqual(result["history"][0]["max_temperature"], 0.0)
         self.assertGreater(result["history"][1]["max_temperature"], 0.0)
+        self.assertEqual(result["history"][1]["temperatures"], [0.5, 0.5])
         self.assertLess(result["history"][2]["max_temperature"], result["history"][1]["max_temperature"] + 1e-12)
+
+    def test_node_scoped_thermal_pulse_does_not_heat_other_nodes(self):
+        config = base_config(steps=2, thermal_initial=[0.0, 0.0], disturbances=[{
+            "start_step": 0, "duration": 1, "node_index": 1, "thermal_pulse": 0.4
+        }])
+        result = simulate(config)
+        self.assertAlmostEqual(result["history"][0]["temperatures"][0], 0.0)
+        self.assertAlmostEqual(result["history"][0]["temperatures"][1], 0.4)
 
     def test_explicit_diffusion_stability_limit_is_enforced(self):
         with self.assertRaisesRegex(ValueError, "unstable explicit diffusion"):
