@@ -21,6 +21,8 @@ from policy_gate import authorize
 SCHEMA = "heavenzfire.continuity-archive.v1"
 MAGIC = b"HFA1"
 MAX_RECORD_BYTES = 25 * 1024 * 1024
+REQUIRED_ACTION = "archive"
+REQUIRED_DESTINATION = "local-continuity-archive"
 RECORD_ID = re.compile(r"^[0-9a-f]{32}$")
 
 
@@ -82,6 +84,9 @@ def _atomic_write(path: Path, data: bytes) -> None:
 
 def add_record(root: Path, source: Path, policy: Any, request: Any,
                data_class: str, media_type: str, key: bytes) -> dict[str, str]:
+    if (not isinstance(request, dict) or request.get("action") != REQUIRED_ACTION
+            or request.get("destination") != REQUIRED_DESTINATION):
+        raise ArchiveError("archive requires explicit consent for action=archive and destination=local-continuity-archive")
     decision = authorize(policy, request)
     if not decision.get("allowed"):
         raise ArchiveError("consent denied: " + str(decision.get("reason", "unknown")))
@@ -89,6 +94,12 @@ def add_record(root: Path, source: Path, policy: Any, request: Any,
         raise ArchiveError("data_class must be included in the consent request")
     if not isinstance(media_type, str) or not media_type.strip() or len(media_type) > 128:
         raise ArchiveError("media_type must be a non-empty string of at most 128 characters")
+    try:
+        source_size = source.stat().st_size
+    except OSError as exc:
+        raise ArchiveError("source file is missing or unreadable") from exc
+    if source_size < 1 or source_size > MAX_RECORD_BYTES:
+        raise ArchiveError(f"record must contain 1 to {MAX_RECORD_BYTES} bytes")
     data = source.read_bytes()
     if not data or len(data) > MAX_RECORD_BYTES:
         raise ArchiveError(f"record must contain 1 to {MAX_RECORD_BYTES} bytes")
