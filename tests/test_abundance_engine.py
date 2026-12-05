@@ -54,6 +54,17 @@ class AllocationTests(unittest.TestCase):
         coverage = [x["coverage_fraction"] for x in r["results"]]
         self.assertEqual(coverage,sorted(coverage))
 
+    def test_supply_equal_to_total_demand_fully_satisfies_all_recipients(self):
+        r = allocate(150.0, [
+            {"name":"community-a","demand":60.0,"weight":1.0},
+            {"name":"community-b","demand":40.0,"weight":1.0},
+            {"name":"clinic","demand":30.0,"weight":1.5},
+            {"name":"school","demand":20.0,"weight":1.0},
+        ])
+        self.assertAlmostEqual(r["total_allocated"], 150.0)
+        self.assertAlmostEqual(r["total_unmet"], 0.0)
+        self.assertAlmostEqual(r["unused_supply"], 0.0)
+
     def test_empty_demand_is_handled(self):
         r = allocate(5,[{"name":"idle","demand":0}])
         self.assertEqual(r["total_allocated"],0)
