@@ -152,6 +152,17 @@ def read_record(root: str | Path, record_id: str, key: bytes) -> bytes:
     return AESGCM(key).decrypt(nonce, ciphertext, aad)
 
 
+def delete_record(root: str | Path, record_id: str, *, confirm: bool = False) -> bool:
+    """Delete one encrypted record only after an explicit caller confirmation."""
+    if confirm is not True:
+        raise PermissionError("set confirm=True to explicitly authorize record deletion")
+    path = _record_path(Path(root), record_id)
+    if not path.exists():
+        return False
+    path.unlink()
+    return True
+
+
 def verify_archive(root: str | Path, key: bytes) -> dict[str, int]:
     """Decrypt/authenticate every record; returns counts, never record contents."""
     records_dir = Path(root) / "records"
