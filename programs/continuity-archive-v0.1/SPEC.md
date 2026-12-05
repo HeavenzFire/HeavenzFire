@@ -1,5 +1,5 @@
 # Continuity Archive v0.1
-## Program specification
+## Program specification v0.2
 
 > **Status: Draft / Not Incorporated / Not Certified / Not Operational**
 >
@@ -24,7 +24,25 @@ The first release is a bounded prototype for controlled, non-emergency use. It i
 - Enforce least-privilege access and documented retention/deletion rules.
 - Produce a public verification report that exposes no private record contents or secrets.
 
-## 3. Non-goals
+## 3. Abundance and continuity requirements
+
+The program should increase user and community capability over time rather than create avoidable dependence on a vendor or central service.
+
+- Prefer local-first operation, open and documented data formats, and exportable records.
+- Keep the core record format and verification procedure documented so another implementation can interoperate.
+- Do not charge a user merely to retrieve or export their own records.
+- Design the archive so that an authorized user can migrate to another compatible tool without losing provenance metadata or integrity evidence.
+- Publish non-sensitive schemas, test fixtures, verification methods, and implementation notes where doing so does not expose private data or create a material security risk.
+- Make optional paid services, if ever offered, separable from the user's ability to access, export, correct, or delete their own records.
+- Measure operating cost, hardware needs, energy use, restore performance, portability, and accessibility; do not claim abundance or savings until measured.
+
+This specification does not establish a nonprofit legal form or tax status. Funding and governance arrangements remain undecided and require appropriate legal review before money is accepted or services are represented publicly.
+
+### Sustainability constraints
+
+Potential future support may include grants, donations, public-interest contracts, training, implementation assistance, and optional maintenance. Any such arrangement must disclose material terms, preserve independent safety reporting, avoid selling or exploiting archive contents, and prevent funders from overriding consent or privacy protections. No funding or service revenue is currently claimed.
+
+## 4. Non-goals
 
 Version 0.1 will not:
 
@@ -36,7 +54,7 @@ Version 0.1 will not:
 - Automatically publish, share, classify, or transmit private records.
 - Use autonomous agents to make irreversible deletion, disclosure, or access-control decisions.
 
-## 4. Users, ownership, and authorization
+## 5. Users, ownership, and authorization
 
 Before any real records are ingested, the program must identify:
 
@@ -50,7 +68,7 @@ No named owner means no real-data deployment. Do not use sensitive family, medic
 
 Consent must be specific, informed, documented, and revocable where applicable. A contributor must be told what is stored, who can access it, how long it is retained, whether backups exist, and how to request correction or deletion. Records concerning other people require an appropriate basis and safeguards; possession of a copy does not itself establish permission to publish it.
 
-## 5. Data model
+## 6. Data model
 
 A record envelope should contain only the minimum metadata needed:
 
@@ -71,7 +89,7 @@ A record envelope should contain only the minimum metadata needed:
 
 Do not place names, email addresses, access tokens, encryption keys, or sensitive narrative content in filenames or public manifests. Avoid collecting metadata that is not necessary for the stated purpose.
 
-## 6. Proposed architecture
+## 7. Proposed architecture
 
 The prototype should use separable components:
 
@@ -85,7 +103,7 @@ The prototype should use separable components:
 
 The first prototype should be offline-capable and local-only. Network synchronization, multi-user access, cloud storage, and public submission endpoints are out of scope until separately threat-modeled and reviewed.
 
-## 7. Security requirements
+## 8. Security requirements
 
 - Use a maintained cryptographic library; do not implement cryptographic primitives.
 - Use authenticated encryption for content and backups. Document algorithm, mode, library, version, and configuration after selection and review.
@@ -101,7 +119,7 @@ The first prototype should be offline-capable and local-only. Network synchroniz
 
 **Important distinction:** SHA-256 is an integrity digest. It does not encrypt data, establish authorship, prove truth, or by itself provide a trusted timestamp. If authenticity or trusted time is later required, specify and review a separate signing and timestamping design.
 
-## 8. Privacy, retention, and deletion
+## 9. Privacy, retention, and deletion
 
 A written data-handling policy is required before ingestion of real records. It must define:
 
@@ -116,7 +134,7 @@ A written data-handling policy is required before ingestion of real records. It 
 
 Deletion must be truthful and bounded. Removing a record from the active index does not prove it has been erased from every backup, snapshot, filesystem journal, or external copy. The system must track deletion through its defined backup lifecycle and report any remaining copies or limits. Never promise immediate universal erasure unless it has been verified.
 
-## 9. Backup and recovery procedure
+## 10. Backup and recovery procedure
 
 The implementation must provide a written operator runbook covering:
 
@@ -132,7 +150,7 @@ The implementation must provide a written operator runbook covering:
 
 The runbook must state recovery-point and recovery-time objectives only after they have been measured and approved. No recovery objective is currently claimed.
 
-## 10. Verification plan and acceptance criteria
+## 11. Verification plan and acceptance criteria
 
 All initial tests must use synthetic, non-sensitive fixtures.
 
@@ -153,7 +171,7 @@ All initial tests must use synthetic, non-sensitive fixtures.
 
 A test passes only when its result and evidence are retained. A test not run is **NOT TESTED**, not passed. Any failed critical security, consent, access-control, or restore test blocks progression to public deployment.
 
-## 11. Public verification report
+## 12. Public verification report
 
 A release report must include:
 
@@ -167,7 +185,7 @@ A release report must include:
 
 Do not publish private records, identifying metadata, keys, tokens, or exploitable security details. Do not describe a test as independent unless an independent reviewer actually performed it.
 
-## 12. Launch gates
+## 13. Launch gates
 
 The program remains **Draft / Not Operational** until all gates are met:
 
@@ -185,7 +203,7 @@ The program remains **Draft / Not Operational** until all gates are met:
 
 Passing these gates supports only the specific scope reviewed. It does not establish universal security or suitability for emergency response.
 
-## 13. Known unknowns
+## 14. Known unknowns
 
 The following remain undecided and must not be silently assumed:
 
@@ -198,7 +216,7 @@ The following remain undecided and must not be silently assumed:
 - Applicable legal obligations for each deployment jurisdiction.
 - Named program owner, data steward, and independent reviewer.
 
-## 14. Initial implementation sequence
+## 15. Initial implementation sequence
 
 1. Build a local-only prototype using synthetic fixtures.
 2. Implement record envelope, authorization gate, encrypted object store, and digest verification.
@@ -210,4 +228,4 @@ The following remain undecided and must not be silently assumed:
 
 ---
 
-*Document control: HeavenzFire World Protection Enterprises / Continuity Archive / v0.1 / Draft.*
+*Document control: HeavenzFire World Protection Enterprises / Continuity Archive / v0.2 / Draft.*
