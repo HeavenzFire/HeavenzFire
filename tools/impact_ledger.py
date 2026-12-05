@@ -84,7 +84,7 @@ def monthly_report(database: str | Path, month: str) -> dict[str, int | str]:
     except ValueError as exc:
         raise ValueError("month must use YYYY-MM") from exc
     report: dict[str, int | str] = {"month": month}
-    with sqlite3.connect(database) as connection:
+    with _connection(database) as connection:
         for event_type in sorted(EVENT_TYPES):
             row = connection.execute(
                 "SELECT COUNT(DISTINCT subject_token) FROM impact_events WHERE month=? AND event_type=?",
@@ -97,7 +97,7 @@ def monthly_report(database: str | Path, month: str) -> dict[str, int | str]:
 def total_report(database: str | Path) -> dict[str, int]:
     """Return distinct subjects per event category across all retained months."""
     report: dict[str, int] = {}
-    with sqlite3.connect(database) as connection:
+    with _connection(database) as connection:
         for event_type in sorted(EVENT_TYPES):
             row = connection.execute(
                 "SELECT COUNT(DISTINCT subject_token) FROM impact_events WHERE event_type=?",
