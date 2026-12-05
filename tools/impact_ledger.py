@@ -14,10 +14,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from policy_gate import authorize
+
 EVENTS = {"reached", "engaged", "helped"}
 PERIOD = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 TOKEN = re.compile(r"^[A-Za-z0-9_-]{16,128}$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
+REQUIRED_ACTION = "impact-measurement"
+REQUIRED_DESTINATION = "local-impact-ledger"
+REQUIRED_DATA_CLASS = "pseudonymous-impact-event"
 
 
 class ImpactLedgerError(Exception):
@@ -65,11 +70,20 @@ def _read_events(path: Path) -> list[dict[str, Any]]:
     return events
 
 
-def record_event(path: Path, period: str, event: str, token: str, key: bytes) -> dict[str, Any]:
+def record_event(path: Path, period: str, event: str, token: str, key: bytes,
+                 policy: Any, request: Any) -> dict[str, Any]:
     if not isinstance(period, str) or not PERIOD.fullmatch(period):
         raise ImpactLedgerError("period must use YYYY-MM format")
     if event not in EVENTS:
         raise ImpactLedgerError("event must be reached, engaged, or helped")
+    if (not isinstance(request, dict) or request.get("subject") != token
+            or request.get("action") != REQUIRED_ACTION
+            or request.get("destination") != REQUIRED_DESTINATION
+            or REQUIRED_DATA_CLASS not in request.get("data_classes", [])):
+        raise ImpactLedgerError("each subject requires exact, individual impact-measurement consent")
+    decision = authorize(policy, request)
+    if not decision.get("allowed"):
+        raise ImpactLedgerError("consent denied: " + str(decision.get("reason", "unknown")))
     ref = subject_reference(token, key)
     path = path.expanduser().resolve()
     events = _read_events(path)
@@ -117,13 +131,17 @@ def main(argv: list[str] | None = None) -> int:
     record.add_argument("--period", required=True)
     record.add_argument("--event", required=True, choices=sorted(EVENTS))
     record.add_argument("--subject-token", required=True)
+    record.add_argument("--policy", required=True, type=Path)
+    record.add_argument("--request", required=True, type=Path)
     report = sub.add_parser("report")
     report.add_argument("--period")
     args = parser.parse_args(argv)
     try:
         if args.command == "record":
+            policy = json.loads(args.policy.read_text(encoding="utf-8"))
+            request = json.loads(args.request.read_text(encoding="utf-8"))
             result = record_event(args.ledger, args.period, args.event,
-                                  args.subject_token, load_key())
+                                  args.subject_token, load_key(), policy, request)
         else:
             result = summarize(args.ledger, args.period)
         print(json.dumps(result, indent=2, sort_keys=True))
