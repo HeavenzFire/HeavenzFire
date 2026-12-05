@@ -47,14 +47,17 @@ def allocate(supply: float, recipients: Iterable[Recipient | dict[str, Any]]) ->
     allocations = {item.name: 0.0 for item in normalized}
     active = list(normalized)
     remaining = min(available, sum(item.demand for item in normalized))
+    level = 0.0
     while active and remaining > 0.0:
         weight_sum = sum(item.weight for item in active)
         next_level = min(item.demand / item.weight for item in active)
-        cost = next_level * weight_sum
+        increment_to_cap = max(0.0, next_level - level)
+        cost = increment_to_cap * weight_sum
         if remaining + 1e-12 >= cost:
             for item in active:
-                allocations[item.name] += next_level * item.weight
+                allocations[item.name] += increment_to_cap * item.weight
             remaining = max(0.0, remaining - cost)
+            level = next_level
             active = [item for item in active if item.demand / item.weight > next_level + 1e-12]
         else:
             increment = remaining / weight_sum
