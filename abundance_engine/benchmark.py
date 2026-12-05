@@ -69,7 +69,9 @@ def compare_policies(
     if available < 0:
         raise ValueError("supply must be non-negative")
     normalized = [
-        item if isinstance(item, Recipient) else Recipient.from_dict(item)
+        Recipient.from_dict(
+            {"name": item.name, "demand": item.demand, "weight": item.weight}
+        ) if isinstance(item, Recipient) else Recipient.from_dict(item)
         for item in recipients
     ]
     if not normalized:
