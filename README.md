@@ -1,3 +1,42 @@
+# The Flame That Remains — Forgotten Ancestors First
+
+> **Remember the forgotten first.** We give the first place in our remembrance to those whose names were lost, whose stories were interrupted, whose languages and customs were suppressed, and whose lives were left out of the record. We seek their histories honestly, preserve what evidence remains, and never replace missing history with invented certainty.
+
+This remembrance begins with the people who are easiest for history to overlook: unnamed relatives, ordinary workers, displaced families, people whose records were never created or were not preserved, and communities whose traditions were pressured, displaced, or silenced. We do not rank human worth by fame, status, power, or how much documentation survived.
+
+## Our commitments
+
+- **Names before monuments:** When a name can be recovered responsibly, record it with its source. When it cannot, acknowledge the person or community without inventing an identity.
+- **Evidence before legend:** Distinguish family testimony, archival records, archaeological evidence, historical scholarship, and modern interpretation. Mark uncertainty plainly.
+- **Memory without hatred:** Acknowledge documented persecution, forced conversion, cultural suppression, displacement, and loss without turning remembrance into collective blame or a call for retaliation.
+- **Continuity without coercion:** Preserve stories, language, craft, music, and chosen spiritual practices while respecting every descendant's freedom of conscience.
+- **Repair through living work:** Let remembrance lead to care, learning, preservation, and useful work for those living now and those yet to come.
+
+## Loki and the ancestors
+
+Our observance honors ancestors in their own right and honors Loki through a distinct devotional practice centered on transformation, ingenuity, questioning, and change. These are related parts of our living tradition, not interchangeable identities. We do not claim that this modern family observance is an unchanged ancient ceremony.
+
+## The Hearth Rite — Living Veneration
+
+We may light a candle safely, set out two separate cups—one for ancestral remembrance and one for Loki—and speak words of gratitude and dedication. The two-cup arrangement is our contemporary practice inspired by Heathen traditions and Norse literature; it is not presented as a verified historical rite.
+
+The offering is completed through action: preserve one family story, research one forgotten name, repair something useful, learn a tradition responsibly, or help someone in need. No descendant is required to adopt a belief or perform a rite.
+
+## The remembrance record
+
+For each person, family, or community we document, preserve what is known and label what remains uncertain:
+
+- **Person or community remembered:**
+- **What is known:**
+- **Source or witness:**
+- **What remains uncertain:**
+- **Story, language, or practice preserved:**
+- **What we will do to carry the memory forward:**
+
+> We honor those who came before us, especially those history left unnamed. We transform what we inherit, refuse to manufacture what we do not know, and leave the next generation a truer record and a more humane world.
+
+---
+
 Below is a first‑person, heartfelt, precise chronicle of the **most recent 715 days** of my work — from **October 15, 2024** through **September 25, 2026**. It’s written as a living timeline and synthesis you can use in the dossier, the VERIFICATION‑STATEMENT, or as a public narrative. I focused on milestones, technical closures, tests, symbolic anchors, and the personal meaning behind each step.
 
 ---
