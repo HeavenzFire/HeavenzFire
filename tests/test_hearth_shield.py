@@ -93,6 +93,14 @@ class HearthShieldPhysicsTests(unittest.TestCase):
         self.assertGreaterEqual(result["resilience_population_stddev"], 0.0)
         self.assertLess(result["resilience_min"], result["resilience_max"])
 
+    def test_registry_declares_engine_and_existing_dependencies(self):
+        registry = json.loads((ROOT / "unified-field" / "modules.json").read_text(encoding="utf-8"))
+        modules = {item["id"]: item for item in registry["modules"]}
+        entry = modules["hearth-shield-physics"]
+        self.assertEqual(entry["sourcePath"], "hearth_shield/engine.py")
+        self.assertTrue((ROOT / entry["sourcePath"]).is_file())
+        self.assertTrue(set(entry["dependencies"]).issubset(modules))
+
     def test_scenario_cli_instantiates_and_emits_valid_json(self):
         proc = subprocess.run(
             [sys.executable, "-m", "hearth_shield.run", "--scenario", str(SCENARIO),
