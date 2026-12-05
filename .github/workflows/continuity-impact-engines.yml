@@ -1,0 +1,49 @@
+name: Continuity and Impact Engines
+on:
+  push:
+    branches: ["hf-agent/**"]
+    paths:
+      - "tools/continuity_archive.py"
+      - "tools/impact_ledger.py"
+      - "tests/test_continuity_archive.py"
+      - "tests/test_impact_ledger.py"
+      - "docs/CONTINUITY_ARCHIVE_CORE.md"
+      - "docs/HUMAN_REACH_IMPACT_LEDGER.md"
+      - "examples/continuity-archive-consent-policy.json"
+      - "examples/continuity-archive-consent-request.json"
+      - "examples/synthetic-continuity-record.txt"
+      - "examples/impact-consent-policy.json"
+      - "examples/impact-consent-request.json"
+      - "unified-field/modules.json"
+      - ".github/workflows/continuity-impact-engines.yml"
+  pull_request:
+    paths:
+      - "tools/continuity_archive.py"
+      - "tools/impact_ledger.py"
+      - "tests/test_continuity_archive.py"
+      - "tests/test_impact_ledger.py"
+      - "docs/CONTINUITY_ARCHIVE_CORE.md"
+      - "docs/HUMAN_REACH_IMPACT_LEDGER.md"
+      - ".github/workflows/continuity-impact-engines.yml"
+jobs:
+  prototype-tests:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.12"]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install reviewed crypto dependency
+        run: python -m pip install "cryptography>=42,<47"
+      - name: Run consent, archive, and impact tests
+        run: python -m unittest tests.test_policy_gate tests.test_continuity_archive tests.test_impact_ledger -v
+      - name: Validate new engine registry entries
+        run: python -c "import json, pathlib; d=json.load(open('unified-field/modules.json', encoding='utf-8')); m={x['id']:x for x in d['modules']}; ids=('continuity-archive','human-impact-ledger'); assert all(i in m for i in ids); assert all(pathlib.Path(m[i]['sourcePath']).is_file() for i in ids); assert all(set(m[i]['dependencies']).issubset(m) for i in ids); print('Engine registry entries and source paths valid')"

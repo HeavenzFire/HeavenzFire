@@ -354,6 +354,45 @@
         "local-only-preferences"
       ],
       "activation": "manual-unverified"
+    },
+    {
+      "id": "continuity-archive",
+      "name": "HeavenzFire Continuity Archive Core",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "tools/continuity_archive.py",
+      "kind": "local-data-engine",
+      "integration": "in-repository",
+      "status": "prototype; local AES-256-GCM storage, explicit archive consent, digest verification and restore; synthetic fixtures only; key custody and security review pending",
+      "dependencies": [
+        "consent-policy-gate"
+      ],
+      "capabilities": [
+        "consent-gated-local-archive",
+        "authenticated-encryption",
+        "sha256-integrity-verification",
+        "isolated-record-restore"
+      ],
+      "activation": "manual-synthetic-only",
+      "docsPath": "docs/CONTINUITY_ARCHIVE_CORE.md"
+    },
+    {
+      "id": "human-impact-ledger",
+      "name": "HeavenzFire Human Reach and Impact Ledger",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "tools/impact_ledger.py",
+      "kind": "privacy-preserving-metrics",
+      "integration": "in-repository",
+      "status": "prototype; individual consent required; HMAC pseudonyms and monthly unique counts; no verified beneficiary totals claimed",
+      "dependencies": [
+        "consent-policy-gate"
+      ],
+      "capabilities": [
+        "consent-gated-impact-events",
+        "pseudonymous-unique-counts",
+        "reached-engaged-helped-stages"
+      ],
+      "activation": "manual-synthetic-only",
+      "docsPath": "docs/HUMAN_REACH_IMPACT_LEDGER.md"
     }
   ]
 }
