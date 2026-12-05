@@ -1,0 +1,36 @@
+{
+  "scenario_id": "hearth-shield-four-node-resilience-baseline",
+  "steps": 240,
+  "dt": 0.1,
+  "dx": 1.0,
+  "diffusivity": 0.1,
+  "cooling_rate": 0.04,
+  "heat_coupling": 0.03,
+  "ambient_temperature": 0.0,
+  "recovery_threshold": 0.95,
+  "recovery_window": 5,
+  "nodes": [
+    {"name": "hearth-north", "capacity": 1.0, "initial": 0.72, "supply_rate": 0.035, "demand_rate": 0.030},
+    {"name": "hearth-east", "capacity": 1.0, "initial": 0.58, "supply_rate": 0.030, "demand_rate": 0.032},
+    {"name": "hearth-south", "capacity": 1.0, "initial": 0.68, "supply_rate": 0.034, "demand_rate": 0.031},
+    {"name": "hearth-west", "capacity": 1.0, "initial": 0.62, "supply_rate": 0.032, "demand_rate": 0.030}
+  ],
+  "edges": [
+    {"source": 0, "target": 1, "transfer_rate": 0.040},
+    {"source": 1, "target": 2, "transfer_rate": 0.035},
+    {"source": 2, "target": 3, "transfer_rate": 0.040},
+    {"source": 3, "target": 0, "transfer_rate": 0.025}
+  ],
+  "thermal_initial": [0.20, 0.38, 0.31, 0.24],
+  "disturbances": [
+    {
+      "start_step": 80,
+      "duration": 30,
+      "node_index": 1,
+      "supply_multiplier": 0.0,
+      "demand_multiplier": 1.0,
+      "thermal_pulse": 0.15,
+      "disabled_edge_indices": [0]
+    }
+  ]
+}
