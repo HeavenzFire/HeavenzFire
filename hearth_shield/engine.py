@@ -114,6 +114,11 @@ class Config:
         return config
 
     def validate(self) -> None:
+        for name, value in (("dt", self.dt), ("dx", self.dx), ("diffusivity", self.diffusivity),
+                            ("cooling_rate", self.cooling_rate), ("heat_coupling", self.heat_coupling),
+                            ("ambient_temperature", self.ambient_temperature),
+                            ("recovery_threshold", self.recovery_threshold)):
+            _finite(value, name)
         count = len(self.nodes)
         if count < 2:
             raise ValueError("at least two network nodes are required")
@@ -134,6 +139,9 @@ class Config:
         if self.dt * self.cooling_rate > 1.0:
             raise ValueError("unstable cooling step: dt*cooling_rate must be <= 1")
         for node in self.nodes:
+            for name, value in (("capacity", node.capacity), ("initial", node.initial),
+                                ("supply_rate", node.supply_rate), ("demand_rate", node.demand_rate)):
+                _finite(value, f"node.{name}")
             if not node.name or node.capacity <= 0:
                 raise ValueError("each node needs a name and positive capacity")
             if not 0 <= node.initial <= node.capacity:
@@ -141,6 +149,7 @@ class Config:
             if node.supply_rate < 0 or node.demand_rate < 0:
                 raise ValueError("supply_rate and demand_rate cannot be negative")
         for edge in self.edges:
+            _finite(edge.transfer_rate, "edge.transfer_rate")
             if edge.source == edge.target or not (0 <= edge.source < count and 0 <= edge.target < count):
                 raise ValueError("edge endpoints must be distinct valid node indices")
             if edge.transfer_rate < 0:
@@ -156,6 +165,11 @@ class Config:
                 raise ValueError("disabled edge index outside network")
         for temperature in self.thermal_initial:
             _finite(temperature, "thermal_initial")
+        for event in self.disturbances:
+            for name, value in (("supply_multiplier", event.supply_multiplier),
+                                ("demand_multiplier", event.demand_multiplier),
+                                ("thermal_pulse", event.thermal_pulse)):
+                _finite(value, name)
 
 
 def _active_disturbances(config: Config, step: int) -> list[Disturbance]:
@@ -225,6 +239,13 @@ def simulate(config: Config) -> dict[str, Any]:
         # Explicit 1-D heat equation, insulated/no-flux boundaries, plus cooling
         # and a dimensionless source coupled to each node's delivered fraction.
         r = config.diffusivity * config.dt / (config.dx * config.dx)
+        pulse_by_node = [0.0] * len(config.nodes)
+        for event in config.disturbances:
+            if event.start_step == step and event.thermal_pulse != 0:
+                if event.node_index is None:
+                    pulse_by_node = [value + event.thermal_pulse for value in pulse_by_node]
+                else:
+                    pulse_by_node[event.node_index] += event.thermal_pulse
         next_temperature = []
         for i, temperature in enumerate(temperatures):
             left = temperatures[i - 1] if i > 0 else temperature
@@ -236,11 +257,7 @@ def simulate(config: Config) -> dict[str, Any]:
                 + config.cooling_rate * (config.ambient_temperature - temperature)
                 + config.heat_coupling * local_service
             )
-            updated = temperature + config.dt * derivative
-            if any(event.start_step == step and event.thermal_pulse != 0
-                   for event in config.disturbances):
-                updated += sum(event.thermal_pulse for event in config.disturbances
-                               if event.start_step == step)
+            updated = temperature + config.dt * derivative + pulse_by_node[i]
             next_temperature.append(updated)
         temperatures = next_temperature
 
