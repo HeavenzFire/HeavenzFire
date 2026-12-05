@@ -1,0 +1,42 @@
+name: Continuity Archive and Impact Ledger
+
+on:
+  pull_request:
+    paths:
+      - "unified_field/continuity_archive.py"
+      - "unified_field/impact_ledger.py"
+      - "tests/test_continuity_archive.py"
+      - "tests/test_impact_ledger.py"
+      - "requirements-continuity.txt"
+      - ".github/workflows/continuity-impact-engines.yml"
+  push:
+    branches: [main, "hf-agent/continuity-and-impact-engines-v0.1"]
+    paths:
+      - "unified_field/continuity_archive.py"
+      - "unified_field/impact_ledger.py"
+      - "tests/test_continuity_archive.py"
+      - "tests/test_impact_ledger.py"
+      - "requirements-continuity.txt"
+      - ".github/workflows/continuity-impact-engines.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: \${{ matrix.python-version }}
+      - name: Install archive cryptography dependency
+        run: python -m pip install -r requirements-continuity.txt
+      - name: Run archive, impact, consent, and task-ledger tests
+        run: python -m unittest tests.test_continuity_archive tests.test_impact_ledger tests.test_policy_gate tests.test_task_ledger -v
+      - name: Check Python syntax
+        run: python -m compileall -q unified_field tests
