@@ -40,7 +40,7 @@ The cooling step is also bounded. A future calibrated physical model would requi
 
 ### Disruptions and recovery
 
-A disturbance can temporarily scale one node's supply/demand, disable selected edges, and apply an instantaneous thermal pulse at its start step. Multiple disturbances are deterministic and applied in declared order.
+A disturbance can temporarily scale one node's supply/demand, disable selected edges, and apply an instantaneous thermal pulse at its start step. If a node index is supplied, the pulse is local to that node; otherwise it is applied uniformly. Multiple disturbances are deterministic and applied in declared order.
 
 - Resilience index: mean served-demand fraction over the simulated horizon.
 - Minimum service: worst per-step served-demand fraction.
