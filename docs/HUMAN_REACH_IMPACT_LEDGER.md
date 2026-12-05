@@ -12,7 +12,7 @@ The counts are **recorded events, not independently verified impact**. A `helped
 ## Privacy model
 
 - The caller supplies a random opaque subject token, not a name, email, phone number, account ID, or government identifier.
-- The ledger stores only HMAC-SHA-256 of the token using a locally held secret.
+- Each event requires an exact active consent grant for that participant token, action, data class, destination, and purpose. Consent is checked before recording.\n- The ledger stores only HMAC-SHA-256 of the token using a locally held secret.
 - The secret is read from `HF_IMPACT_HMAC_KEY_B64`; it is never written to the ledger.
 - Raw tokens are not persisted. Do not log command lines containing tokens.
 - The HMAC reference is pseudonymous data, not anonymous data. Protect the ledger and key; access to both permits linkage.
@@ -29,7 +29,7 @@ python tools/impact_ledger.py --ledger .\private-impact\events.jsonl record --pe
 python tools/impact_ledger.py --ledger .\private-impact\events.jsonl report --period 2026-12
 ```
 
-Use a different opaque token for each person. Never derive tokens from personal identifiers. The ledger is private operational data and should not be committed to GitHub.
+Use a different random opaque token for each person and create an individual consent grant/request for that exact token. The included example is synthetic only. Never derive tokens from personal identifiers. The ledger and consent records are private operational data and should not be committed to GitHub.
 
 ## Public reporting rules
 
