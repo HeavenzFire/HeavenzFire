@@ -5,6 +5,7 @@ const https = require('node:https');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { performance } = require('node:perf_hooks');
 const {
   PROTOCOL_VERSION, send, readJson, bearerMatches, validPeerId, validNonce,
   validateCapabilities, validateTask, isLoopback
@@ -40,6 +41,8 @@ function createPeerLinkHub(options = {}) {
   const idempotency = new Map();
   const queue = [];
   let closed = false;
+  let journalEventCount = 0;
+  let recoveryDurationMs = 0;
 
   fs.mkdirSync(path.dirname(journalPath), { recursive: true });
   function append(event) {
@@ -47,6 +50,7 @@ function createPeerLinkHub(options = {}) {
     try {
       fs.writeSync(fd, JSON.stringify({ at: new Date().toISOString(), ...event }) + '\n');
       fs.fsyncSync(fd);
+      journalEventCount++;
     } finally { fs.closeSync(fd); }
   }
   function restore() {
@@ -75,8 +79,11 @@ function createPeerLinkHub(options = {}) {
       }
     }
     for (const task of tasks.values()) if (task.status === 'QUEUED') queue.push(task.task_id);
+    journalEventCount = lines.length;
   }
+  const recoveryStartedAt = performance.now();
   restore();
+  recoveryDurationMs = Math.max(0, performance.now() - recoveryStartedAt);
 
   function authenticate(req, res) {
     const supplied = String(req.headers.authorization || '').match(/^Bearer ([^\s]+)$/)?.[1] || '';
@@ -114,7 +121,10 @@ function createPeerLinkHub(options = {}) {
           host, port, peers_online: [...peers.values()].filter(p => Date.now() - p.last_seen < 45000).length,
           queued_tasks: [...tasks.values()].filter(t => t.status === 'QUEUED').length,
           active_leases: [...tasks.values()].filter(t => t.status === 'LEASED').length,
-          persistence: 'append-only-jsonl'
+          persistence: 'append-only-jsonl',
+          journal_events: journalEventCount,
+          journal_bytes: fs.existsSync(journalPath) ? fs.statSync(journalPath).size : 0,
+          recovery_duration_ms: Number(recoveryDurationMs.toFixed(3))
         });
       }
       const auth = authenticate(req, res);
