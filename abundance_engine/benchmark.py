@@ -83,7 +83,8 @@ def compare_policies(
 
     Weighted max-min uses each recipient's declared positive weight.
     Proportional-to-demand gives each positive-demand recipient the same
-    service fraction. Capped equal-share gives each active recipient the same\n    absolute quantity until its demand cap is reached. No policy is
+    service fraction. Capped equal-share gives each active recipient the same
+    absolute quantity until its demand cap is reached. No policy is
     universally preferable; policy legitimacy is outside this calculation.
     """
     available = _finite_number(supply, "supply")
