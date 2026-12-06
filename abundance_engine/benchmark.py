@@ -1,4 +1,4 @@
-"""Compare weighted max-min allocation with proportional-to-demand allocation."""
+"""Compare three explicit allocation policies on identical declared inputs."""
 from __future__ import annotations
 
 import argparse
@@ -55,14 +55,35 @@ def _summarize(policy: str, objective: str, supply: float, recipients: list[Reci
     }
 
 
+def _equal_share_allocations(supply: float, recipients: list[Recipient]) -> dict[str, float]:
+    """Equal absolute shares, redistributing supply after demand caps bind."""
+    allocations = {item.name: 0.0 for item in recipients}
+    active = [item for item in recipients if item.demand > 0]
+    remaining = supply
+    while active and remaining > 0:
+        share = remaining / len(active)
+        capped = [item for item in active if item.demand - allocations[item.name] <= share]
+        if not capped:
+            for item in active:
+                allocations[item.name] += share
+            break
+        for item in capped:
+            need = item.demand - allocations[item.name]
+            allocations[item.name] += need
+            remaining -= need
+        capped_names = {item.name for item in capped}
+        active = [item for item in active if item.name not in capped_names]
+    return allocations
+
+
 def compare_policies(
     supply: float, recipients: Iterable[Recipient | dict[str, Any]]
 ) -> dict[str, Any]:
-    """Compare two explicit allocation objectives on identical declared inputs.
+    """Compare three explicit allocation objectives on identical declared inputs.
 
     Weighted max-min uses each recipient's declared positive weight.
     Proportional-to-demand gives each positive-demand recipient the same
-    service fraction, independent of the weights. Neither policy is
+    service fraction. Capped equal-share gives each active recipient the same\n    absolute quantity until its demand cap is reached. No policy is
     universally preferable; policy legitimacy is outside this calculation.
     """
     available = _finite_number(supply, "supply")
@@ -90,6 +111,7 @@ def compare_policies(
     proportional_allocations = {
         item.name: item.demand * proportional_fraction for item in normalized
     }
+    equal_share_allocations = _equal_share_allocations(available, normalized)
 
     return {
         "schema": SCHEMA,
@@ -98,6 +120,7 @@ def compare_policies(
             "same_supply_for_both_policies": True,
             "same_recipient_demands_for_both_policies": True,
             "weights_used_only_by_weighted_max_min": True,
+            "same_recipient_set_for_all_policies": True,
         },
         "comparisons": [
             _summarize(
@@ -110,10 +133,16 @@ def compare_policies(
                 "Give every positive-demand recipient the same fraction of its demand.",
                 available, normalized, proportional_allocations,
             ),
+            _summarize(
+                "capped-equal-share-v1",
+                "Give each active recipient the same absolute quantity until its demand cap is reached.",
+                available, normalized, equal_share_allocations,
+            ),
         ],
         "interpretation": [
             "The policies encode different fairness objectives; metric differences are trade-offs, not a universal ranking.",
-            "The proportional baseline intentionally ignores allocation weights.",
+            "The proportional and capped equal-share baselines intentionally ignore allocation weights.",
+            "Capped equal-share redistributes remaining supply equally among recipients whose demand caps are not yet reached.",
             "Zero-demand recipients are reported with service_fraction 1.0 and excluded from minimum/maximum service metrics.",
             "Results are conditional on declared inputs and do not establish legal, ethical, or operational suitability.",
         ],
