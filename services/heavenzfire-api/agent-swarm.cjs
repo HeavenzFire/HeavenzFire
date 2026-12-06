@@ -105,6 +105,7 @@ function createAgentSwarm(options = {}) {
             ],
             agent: { id: agent.id, role: agent.role }
           });
+          const responseMetadata = response && typeof response === 'object' ? response : {};
           const output = typeof response === 'string' ? response : response?.text;
           if (typeof output !== 'string' || !output.trim()) {
             throw new Error('provider returned an empty response');
@@ -116,7 +117,9 @@ function createAgentSwarm(options = {}) {
             status: 'completed',
             elapsedMs: Date.now() - started,
             output: boundedOutput,
-            outputSha256: sha256(boundedOutput)
+            outputSha256: sha256(boundedOutput),
+            ...(typeof responseMetadata.provider === 'string' ? { provider: responseMetadata.provider } : {}),
+            ...(typeof responseMetadata.model === 'string' ? { model: responseMetadata.model } : {})
           };
         } catch (error) {
           results[index] = {
@@ -134,14 +137,21 @@ function createAgentSwarm(options = {}) {
 
     await Promise.all(Array.from({ length: concurrency }, () => worker()));
     const completed = results.filter(item => item.status === 'completed').length;
+    const providerUsage = {};
+    for (const result of results) {
+      if (result.status !== 'completed' || !result.provider) continue;
+      const key = result.provider + ':' + (result.model || 'unspecified');
+      providerUsage[key] = (providerUsage[key] || 0) + 1;
+    }
     const report = {
       schemaVersion: 1,
       runId,
       startedAt,
       finishedAt: new Date().toISOString(),
       mission,
-      provider: input.provider || 'default',
-      model: input.model || 'default',
+      provider: input.agentRoutes ? 'per-agent' : (input.provider || 'default'),
+      model: input.agentRoutes ? 'per-agent' : (input.model || 'default'),
+      providerUsage,
       plannedAgents: selected.length,
       completedAgents: completed,
       failedAgents: selected.length - completed,
