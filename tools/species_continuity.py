@@ -35,6 +35,11 @@ def _is_nonempty_string(value: Any, maximum: int) -> bool:
     return isinstance(value, str) and bool(value.strip()) and len(value) <= maximum
 
 
+def _one_of(value: Any, choices: set[str]) -> bool:
+    """Membership check that treats arrays/objects as invalid rather than raising."""
+    return isinstance(value, str) and value in choices
+
+
 def _is_datetime(value: Any) -> bool:
     if not isinstance(value, str):
         return False
@@ -86,7 +91,7 @@ def validate_assessment(record: Any) -> list[str]:
     else:
         if set(scope) != {"geographic_level", "label", "country_codes"}:
             errors.append("scope must contain only geographic_level, label, and country_codes")
-        if scope.get("geographic_level") not in GEO_LEVELS:
+        if not _one_of(scope.get("geographic_level"), GEO_LEVELS):
             errors.append("scope.geographic_level is unsupported")
         if not _is_nonempty_string(scope.get("label"), 120):
             errors.append("scope.label must be a non-empty generalized label")
@@ -108,13 +113,13 @@ def validate_assessment(record: Any) -> list[str]:
     permission = record.get("permission_status")
     publication = record.get("publication_status")
     review = record.get("review_status")
-    if classification not in CLASSIFICATIONS:
+    if not _one_of(classification, CLASSIFICATIONS):
         errors.append("data_classification is unsupported")
-    if permission not in PERMISSIONS:
+    if not _one_of(permission, PERMISSIONS):
         errors.append("permission_status is unsupported")
-    if publication not in PUBLICATION:
+    if not _one_of(publication, PUBLICATION):
         errors.append("publication_status is unsupported")
-    if review not in REVIEW:
+    if not _one_of(review, REVIEW):
         errors.append("review_status is unsupported")
 
     if classification in {"synthetic", "public-source"} and permission != "not_applicable":
@@ -146,7 +151,7 @@ def validate_assessment(record: Any) -> list[str]:
                 errors.append(f"{prefix} is missing required fields")
             if set(item) - allowed:
                 errors.append(f"{prefix} contains unknown fields")
-            if item.get("domain") not in DOMAINS:
+            if not _one_of(item.get("domain"), DOMAINS):
                 errors.append(f"{prefix}.domain is unsupported")
             if not _is_nonempty_string(item.get("metric"), 100):
                 errors.append(f"{prefix}.metric must be a non-empty string up to 100 characters")
@@ -163,11 +168,11 @@ def validate_assessment(record: Any) -> list[str]:
             if not _is_datetime(item.get("observed_at")):
                 errors.append(f"{prefix}.observed_at must be an ISO-8601 datetime with timezone")
             evidence = item.get("evidence_status")
-            if evidence not in EVIDENCE:
+            if not _one_of(evidence, EVIDENCE):
                 errors.append(f"{prefix}.evidence_status is unsupported")
             if not _is_nonempty_string(item.get("evidence_reference"), 500):
                 errors.append(f"{prefix}.evidence_reference must be a non-empty reference")
-            if item.get("confidence") not in CONFIDENCE:
+            if not _one_of(item.get("confidence"), CONFIDENCE):
                 errors.append(f"{prefix}.confidence is unsupported")
             if "coverage_note" in item and (
                 not isinstance(item["coverage_note"], str) or len(item["coverage_note"]) > 500
