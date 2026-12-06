@@ -515,6 +515,53 @@ test('concurrent workers cannot claim the same task and stale owner cannot submi
 });
 
 
+
+test('failed journal append does not strand a task in an unpersisted lease', async t => {
+  let clock = 4_000_000;
+  const { base } = await setup(t, { leaseMs: 10000, now: () => clock });
+  const registration = await request(base, '/v1/peers/register', TOKEN, {
+    protocol_version: 1, peer_id: 'append-failure-worker',
+    client_nonce: 'W'.repeat(32), capabilities: ['inference.chat']
+  });
+  assert.equal(registration.status, 200);
+  const worker = await registration.json();
+
+  const queued = await request(base, '/v1/tasks', TOKEN, {
+    task: {
+      task_id: 'append-failure-task', idempotency_key: 'append-failure-idem',
+      type: 'inference.chat',
+      payload: { model: 'model-x', messages: [{ role: 'user', content: 'must remain queued' }] }
+    }
+  });
+  assert.equal(queued.status, 202);
+
+  const originalWriteSync = fs.writeSync;
+  let injected = false;
+  let failedPoll;
+  try {
+    fs.writeSync = function (...args) {
+      if (!injected) {
+        injected = true;
+        throw new Error('injected journal append failure');
+      }
+      return originalWriteSync.apply(this, args);
+    };
+    failedPoll = await request(base, '/v1/peers/poll', worker.session_token, {
+      peer_id: 'append-failure-worker'
+    });
+  } finally {
+    fs.writeSync = originalWriteSync;
+  }
+
+  assert.equal(injected, true);
+  assert.equal(failedPoll.status, 400);
+  const retry = await request(base, '/v1/peers/poll', worker.session_token, {
+    peer_id: 'append-failure-worker'
+  });
+  assert.equal(retry.status, 200);
+  assert.equal((await retry.json()).task.task_id, 'append-failure-task');
+});
+
 test('journal replay preserves terminal results, recovers interrupted work, and remains stable across repeated restarts', async t => {
   const state = await setup(t);
   const registration = await request(state.base, '/v1/peers/register', TOKEN, {
