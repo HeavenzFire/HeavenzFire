@@ -122,13 +122,13 @@ def validate_assessment(record: Any) -> list[str]:
     if not _one_of(review, REVIEW):
         errors.append("review_status is unsupported")
 
-    if classification in {"synthetic", "public-source"} and permission != "not_applicable":
+    if _one_of(classification, {"synthetic", "public-source"}) and permission != "not_applicable":
         errors.append("synthetic and public-source records require permission_status=not_applicable")
-    if classification == "permissioned-community" and permission not in {"granted", "pending", "withdrawn"}:
+    if classification == "permissioned-community" and not _one_of(permission, {"granted", "pending", "withdrawn"}):
         errors.append("permissioned-community records require an explicit permission state")
     if publication == "approved" and review != "reviewed":
         errors.append("publication approval requires review_status=reviewed")
-    if publication == "approved" and permission in {"pending", "withdrawn"}:
+    if publication == "approved" and _one_of(permission, {"pending", "withdrawn"}):
         errors.append("pending or withdrawn permission cannot be approved for publication")
     if classification == "synthetic" and publication == "approved":
         errors.append("synthetic records must remain draft")
@@ -180,7 +180,7 @@ def validate_assessment(record: Any) -> list[str]:
                 errors.append(f"{prefix}.coverage_note must be a string up to 500 characters")
             if value is None and evidence != "unknown":
                 errors.append(f"{prefix}: null value requires evidence_status=unknown")
-            if classification == "synthetic" and evidence not in {"synthetic", "unknown"}:
+            if classification == "synthetic" and not _one_of(evidence, {"synthetic", "unknown"}):
                 errors.append(f"{prefix}: synthetic assessment cannot claim non-synthetic evidence")
 
     limitations = record.get("limitations", [])
