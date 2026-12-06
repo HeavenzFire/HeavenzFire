@@ -61,7 +61,8 @@ def validate_scenario(value: Any) -> list[str]:
             errors.append(f"{prefix}.participant_id must be a unique synthetic identifier")
         else:
             seen.add(participant_id)
-        if participant.get("consent") not in CONSENT_VALUES:
+        consent = participant.get("consent")
+        if not isinstance(consent, str) or consent not in CONSENT_VALUES:
             errors.append(f"{prefix}.consent must be yes, no, or withdrawn")
     return errors
 
