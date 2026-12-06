@@ -354,6 +354,25 @@
         "local-only-preferences"
       ],
       "activation": "manual-unverified"
+    },
+    {
+      "id": "abundance-engine",
+      "name": "HeavenzFire Abundance Engine",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "abundance_engine",
+      "kind": "decision-support-research",
+      "integration": "in-repository",
+      "status": "prototype; synthetic single-resource weighted max-min allocation and supply-frontier sweep; human review required",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "weighted-max-min-allocation",
+        "supply-frontier-analysis",
+        "demand-and-surplus-accounting",
+        "deterministic-json-reports"
+      ],
+      "activation": "manual-synthetic-only"
     }
   ]
 }
