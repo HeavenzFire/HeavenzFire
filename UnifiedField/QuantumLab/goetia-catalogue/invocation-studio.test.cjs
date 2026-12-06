@@ -8,8 +8,8 @@ const vm = require('node:vm');
 const root = __dirname;
 const studioDir = path.join(root, 'invocation-studio');
 const html = fs.readFileSync(path.join(studioDir, 'index.html'), 'utf8');
-const server = fs.readFileSync(path.join(root, '..', 'Unified-Dashboard-Server.cjs'), 'utf8');
-const dashboard = fs.readFileSync(path.join(root, '..', 'Unified-Dashboard.html'), 'utf8');
+const server = fs.readFileSync(path.join(root, '..', 'UnifiedField-Dashboard-Server.cjs'), 'utf8');
+const dashboard = fs.readFileSync(path.join(root, '..', 'UnifiedField-Dashboard.html'), 'utf8');
 const registry = require('./registry.json');
 const atlas = require('./profiles.json');
 
