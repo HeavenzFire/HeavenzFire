@@ -13,7 +13,7 @@ REPORT_SCHEMA = "heavenzfire.deescalation.tabletop-report.v0.1"
 MAX_PARTICIPANTS = 8
 MAX_SCENARIO_BYTES = 65536
 CONSENT_VALUES = {"yes", "no", "withdrawn"}
-SYNTHETIC_ID = re.compile(r"synthetic-[a-z0-9]{1,32}\Z")
+SYNTHETIC_ID = re.compile("synthetic-[a-z0-9]{1,32}")
 
 
 def validate_scenario(value: Any) -> list[str]:
@@ -120,13 +120,32 @@ def evaluate_scenario(value: Any) -> dict[str, Any]:
 
 
 def load_scenario(path: Path) -> Any:
-    if path.stat().st_size > MAX_SCENARIO_BYTES:
+    raw = path.read_text(encoding="utf-8") if path.stat().st_size <= MAX_SCENARIO_BYTES else None
+    if raw is None:
         raise ValueError(f"scenario file exceeds {MAX_SCENARIO_BYTES} byte limit")
+    depth = 0
+    in_string = False
+    escaped = False
+    for char in raw:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+        elif char == '"':
+            in_string = True
+        elif char in "[{":
+            depth += 1
+            if depth > 64:
+                raise ValueError("scenario JSON nesting exceeds the supported limit")
+        elif char in "]}":
+            depth -= 1
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return json.loads(raw)
     except RecursionError as exc:
         raise ValueError("scenario JSON nesting exceeds the supported limit") from exc
-
 
 def write_report_atomic(output_path: Path, rendered: str, input_path: Path) -> None:
     if output_path.resolve() == input_path.resolve():
