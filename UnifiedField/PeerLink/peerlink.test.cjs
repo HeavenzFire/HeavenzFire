@@ -134,6 +134,46 @@ test('idempotency prevents duplicate queue records and task types are allowliste
   assert.equal(rejected.status, 400);
 });
 
+
+test('health exposes journal size, event count, and startup recovery duration', async t => {
+  const state = await setup(t);
+  const initialHealth = await fetch(new URL('/health', state.base));
+  assert.equal(initialHealth.status, 200);
+  const initial = await initialHealth.json();
+  assert.equal(initial.journal_events, 0);
+  assert.equal(initial.journal_bytes, 0);
+  assert.equal(typeof initial.recovery_duration_ms, 'number');
+  assert.ok(initial.recovery_duration_ms >= 0);
+
+  const task = {
+    task_id: 'journal-metrics-task', idempotency_key: 'journal-metrics-idem',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'measure journal' }] }
+  };
+  const queued = await request(state.base, '/v1/tasks', TOKEN, { task });
+  assert.equal(queued.status, 202);
+  const afterAppend = await (await fetch(new URL('/health', state.base))).json();
+  assert.equal(afterAppend.journal_events, 1);
+  assert.equal(afterAppend.journal_bytes, fs.statSync(state.journalPath).size);
+  assert.ok(afterAppend.journal_bytes > 0);
+
+  await state.hub.close();
+  const restarted = createPeerLinkHub({
+    token: TOKEN, host: '127.0.0.1', port: 0, journalPath: state.journalPath
+  });
+  const address = await restarted.listen();
+  const restartedBase = 'http://127.0.0.1:' + address.port + '/';
+  try {
+    const recoveredHealth = await (await fetch(new URL('/health', restartedBase))).json();
+    assert.equal(recoveredHealth.journal_events, 1);
+    assert.equal(recoveredHealth.journal_bytes, fs.statSync(state.journalPath).size);
+    assert.ok(recoveredHealth.recovery_duration_ms >= 0);
+    assert.equal(recoveredHealth.queued_tasks, 1);
+  } finally {
+    await restarted.close();
+  }
+});
+
 test('append-only journal restores queued work after hub restart', async t => {
   const state = await setup(t);
   const queued = await request(state.base, '/v1/tasks', TOKEN, {
