@@ -361,15 +361,19 @@
       "repository": "HeavenzFire/HeavenzFire",
       "sourcePath": "tools/species_continuity.py",
       "schemaPath": "programs/species-continuity-v0.1/assessment.schema.json",
+      "tabletopEnginePath": "tools/species_continuity_tabletop.py",
+      "tabletopScenarioPath": "programs/species-continuity-v0.1/examples/synthetic-tabletop-scenario.json",
       "kind": "research-and-governance",
       "integration": "in-repository",
-      "status": "prototype; generalized eight-domain assessment contract; synthetic fixtures only; no real-data ingestion or intervention",
+      "status": "prototype; generalized eight-domain assessment contract and deterministic synthetic tabletop replay; no real-data ingestion, prediction, or intervention",
       "dependencies": [],
       "capabilities": [
         "continuity-domain-assessment-records",
         "evidence-provenance-fields",
         "generalized-geographic-scope",
-        "fail-closed-contract-validation"
+        "fail-closed-contract-validation",
+        "deterministic-synthetic-disruption-replay",
+        "domain-specific-recovery-timelines"
       ],
       "activation": "disabled-until-reviewed"
     }
