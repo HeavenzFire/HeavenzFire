@@ -13,7 +13,7 @@ REPORT_SCHEMA = "heavenzfire.deescalation.tabletop-report.v0.1"
 MAX_PARTICIPANTS = 8
 MAX_SCENARIO_BYTES = 65536
 CONSENT_VALUES = {"yes", "no", "withdrawn"}
-SYNTHETIC_ID = re.compile(r"synthetic-[a-z0-9]{1,32}\\Z")
+SYNTHETIC_ID = re.compile(r"synthetic-[a-z0-9]{1,32}\Z")
 
 
 def validate_scenario(value: Any) -> list[str]:
@@ -134,7 +134,7 @@ def write_report_atomic(output_path: Path, rendered: str, input_path: Path) -> N
     output_path.parent.mkdir(parents=True, exist_ok=True)
     temp_name = None
     try:
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\\n",
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n",
                 dir=output_path.parent, prefix=f".{output_path.name}.", suffix=".tmp", delete=False) as handle:
             temp_name = handle.name
             handle.write(rendered)
@@ -157,7 +157,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         report = evaluate_scenario(load_scenario(args.scenario))
-        rendered = json.dumps(report, indent=2, sort_keys=True) + "\\n"
+        rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
         if args.output:
             write_report_atomic(args.output, rendered, args.scenario)
         else:
