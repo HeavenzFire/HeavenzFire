@@ -1,10 +1,10 @@
 {
   "schema": "heavenzfire.deescalation.tabletop.v0.1",
-  "scenario_id": "synthetic-dialogue-001",
+  "scenario_id": "synthetic-dialogue001",
   "synthetic": true,
   "participants": [
-    {"participant_id": "synthetic-participant-a", "consent": "yes", "fresh_consent_after_pause": false},
-    {"participant_id": "synthetic-participant-b", "consent": "yes", "fresh_consent_after_pause": false}
+    {"participant_id": "synthetic-participanta", "consent": "yes", "fresh_consent_after_pause": false},
+    {"participant_id": "synthetic-participantb", "consent": "yes", "fresh_consent_after_pause": false}
   ],
   "facilitator_present": true,
   "pause_requested": false,
