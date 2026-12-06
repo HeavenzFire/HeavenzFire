@@ -1,0 +1,31 @@
+name: HeavenzFire API and model mesh
+
+on:
+  pull_request:
+    paths:
+      - "services/heavenzfire-api/**"
+      - ".github/workflows/heavenzfire-api-mesh.yml"
+  push:
+    branches: [main]
+    paths:
+      - "services/heavenzfire-api/**"
+      - ".github/workflows/heavenzfire-api-mesh.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/heavenzfire-api
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run API and mesh tests
+        run: npm test
