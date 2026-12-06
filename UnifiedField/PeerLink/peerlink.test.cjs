@@ -512,6 +512,125 @@ test('concurrent workers cannot claim the same task and stale owner cannot submi
   assert.equal(view.task.result.response, 'current owner completed task');
 });
 
+
+test('journal replay preserves terminal results, recovers interrupted work, and remains stable across repeated restarts', async t => {
+  const state = await setup(t);
+  const registration = await request(state.base, '/v1/peers/register', TOKEN, {
+    protocol_version: 1, peer_id: 'crash-recovery-owner',
+    client_nonce: 'T'.repeat(32), capabilities: ['inference.chat']
+  });
+  assert.equal(registration.status, 200);
+  const owner = await registration.json();
+
+  const completedTask = {
+    task_id: 'crash-terminal-task', idempotency_key: 'crash-terminal-idem',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'terminal result survives' }] }
+  };
+  const interruptedTask = {
+    task_id: 'crash-interrupted-task', idempotency_key: 'crash-interrupted-idem',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'interrupted work recovers' }] }
+  };
+
+  for (const task of [completedTask, interruptedTask]) {
+    const response = await request(state.base, '/v1/tasks', TOKEN, { task });
+    assert.equal(response.status, 202);
+  }
+
+  const firstClaim = await request(state.base, '/v1/peers/poll', owner.session_token, {
+    peer_id: 'crash-recovery-owner'
+  });
+  assert.equal((await firstClaim.json()).task.task_id, completedTask.task_id);
+  const result = await request(state.base, '/v1/peers/result', owner.session_token, {
+    peer_id: 'crash-recovery-owner', task_id: completedTask.task_id,
+    ok: true, result: { response: 'durable terminal output' }
+  });
+  assert.equal(result.status, 200);
+
+  const secondClaim = await request(state.base, '/v1/peers/poll', owner.session_token, {
+    peer_id: 'crash-recovery-owner'
+  });
+  assert.equal((await secondClaim.json()).task.task_id, interruptedTask.task_id);
+
+  await state.hub.close();
+  let restarted = createPeerLinkHub({
+    token: TOKEN, host: '127.0.0.1', port: 0, journalPath: state.journalPath
+  });
+  let address = await restarted.listen();
+  let base = 'http://127.0.0.1:' + address.port + '/';
+  try {
+    const terminalStatus = await fetch(new URL('/v1/tasks/' + completedTask.task_id, base), {
+      headers: { authorization: 'Bearer ' + TOKEN }
+    });
+    const terminalView = await terminalStatus.json();
+    assert.equal(terminalStatus.status, 200);
+    assert.equal(terminalView.task.status, 'COMPLETED');
+    assert.deepEqual(terminalView.task.result, { response: 'durable terminal output' });
+
+    const recoveryRegistration = await request(base, '/v1/peers/register', TOKEN, {
+      protocol_version: 1, peer_id: 'crash-recovery-worker-1',
+      client_nonce: 'U'.repeat(32), capabilities: ['inference.chat']
+    });
+    assert.equal(recoveryRegistration.status, 200);
+    const recoveryWorker = await recoveryRegistration.json();
+    const recovered = await request(base, '/v1/peers/poll', recoveryWorker.session_token, {
+      peer_id: 'crash-recovery-worker-1'
+    });
+    assert.equal((await recovered.json()).task.task_id, interruptedTask.task_id);
+
+    // A second restart must reconstruct one logical queued task, not duplicate work.
+    await restarted.close();
+    restarted = createPeerLinkHub({
+      token: TOKEN, host: '127.0.0.1', port: 0, journalPath: state.journalPath
+    });
+    address = await restarted.listen();
+    base = 'http://127.0.0.1:' + address.port + '/';
+
+    const secondRecoveryRegistration = await request(base, '/v1/peers/register', TOKEN, {
+      protocol_version: 1, peer_id: 'crash-recovery-worker-2',
+      client_nonce: 'V'.repeat(32), capabilities: ['inference.chat']
+    });
+    assert.equal(secondRecoveryRegistration.status, 200);
+    const secondWorker = await secondRecoveryRegistration.json();
+    const onlyClaim = await request(base, '/v1/peers/poll', secondWorker.session_token, {
+      peer_id: 'crash-recovery-worker-2'
+    });
+    assert.equal((await onlyClaim.json()).task.task_id, interruptedTask.task_id);
+    const noDuplicate = await request(base, '/v1/peers/poll', secondWorker.session_token, {
+      peer_id: 'crash-recovery-worker-2'
+    });
+    assert.equal((await noDuplicate.json()).idle, true);
+  } finally {
+    await restarted.close();
+  }
+});
+
+test('journal replay fails closed on a truncated or corrupt non-empty record', async t => {
+  const state = await setup(t);
+  const queued = await request(state.base, '/v1/tasks', TOKEN, {
+    task: {
+      task_id: 'journal-valid-prefix', idempotency_key: 'journal-valid-prefix-idem',
+      type: 'inference.chat',
+      payload: { model: 'model-x', messages: [{ role: 'user', content: 'valid prefix' }] }
+    }
+  });
+  assert.equal(queued.status, 202);
+  await state.hub.close();
+
+  const validJournal = fs.readFileSync(state.journalPath, 'utf8');
+  for (const malformedTail of ['{"kind":"task_claimed","task_id":', '{"kind": "task_queued", broken}\n']) {
+    fs.writeFileSync(state.journalPath, validJournal + malformedTail, 'utf8');
+    assert.throws(
+      () => createPeerLinkHub({
+        token: TOKEN, host: '127.0.0.1', port: 0, journalPath: state.journalPath
+      }),
+      /PeerLink journal is corrupt at line 2; refusing unsafe replay/
+    );
+    assert.equal(fs.readFileSync(state.journalPath, 'utf8'), validJournal + malformedTail);
+  }
+});
+
 test('request JSON decoder preserves multibyte UTF-8 split across TCP chunks', async () => {
   const { EventEmitter } = require('node:events');
   const { readJson } = require('./peerlink-protocol.cjs');
