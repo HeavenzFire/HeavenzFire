@@ -78,6 +78,16 @@ class SpeciesContinuityContractTests(unittest.TestCase):
         record["review_status"] = "reviewed"
         self.assertTrue(any("synthetic records must remain draft" in error for error in validate_assessment(record)))
 
+    def test_unhashable_enum_values_fail_closed_without_crashing(self):
+        record = copy.deepcopy(self.example)
+        record["scope"]["geographic_level"] = []
+        record["data_classification"] = {}
+        record["domain_observations"][0]["domain"] = []
+        errors = validate_assessment(record)
+        self.assertTrue(any("geographic_level" in error for error in errors))
+        self.assertTrue(any("data_classification" in error for error in errors))
+        self.assertTrue(any(".domain" in error for error in errors))
+
     def test_naive_timestamps_are_rejected(self):
         record = copy.deepcopy(self.example)
         record["created_at"] = "2026-12-05T00:00:00"
