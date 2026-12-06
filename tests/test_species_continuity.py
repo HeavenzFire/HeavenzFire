@@ -83,10 +83,14 @@ class SpeciesContinuityContractTests(unittest.TestCase):
         record["scope"]["geographic_level"] = []
         record["data_classification"] = {}
         record["domain_observations"][0]["domain"] = []
+        record["domain_observations"][0]["evidence_status"] = []
+        record["review_status"] = []
         errors = validate_assessment(record)
         self.assertTrue(any("geographic_level" in error for error in errors))
         self.assertTrue(any("data_classification" in error for error in errors))
         self.assertTrue(any(".domain" in error for error in errors))
+        self.assertTrue(any(".evidence_status" in error for error in errors))
+        self.assertTrue(any("review_status" in error for error in errors))
 
     def test_naive_timestamps_are_rejected(self):
         record = copy.deepcopy(self.example)
