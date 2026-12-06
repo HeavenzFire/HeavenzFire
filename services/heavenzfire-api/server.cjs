@@ -4,6 +4,7 @@ const http = require('node:http');
 const crypto = require('node:crypto');
 const path = require('node:path');
 const { AGENTS, createAgentSwarm } = require('./agent-swarm.cjs');
+const { DEFAULT_TARGETS, runMesh } = require('./model-mesh.cjs');
 
 const MAX_BODY_BYTES = Number(process.env.HF_MAX_BODY_BYTES || 1024 * 1024);
 const REQUEST_TIMEOUT_MS = Number(process.env.HF_REQUEST_TIMEOUT_MS || 60000);
@@ -294,12 +295,31 @@ function createServer() {
       if (!authorized(req)) return json(res, 401, { error: { code: 'unauthorized', message: 'A valid Bearer API key is required.' } });
       return json(res, 200, { object: 'list', data: configuredProviders().map(m => ({ id: m.id, object: 'model', owned_by: m.provider })) });
     }
-    if (req.method !== 'POST' || !['/v1/chat/completions', '/v1/generate', '/v1/swarm/run'].includes(url.pathname)) {
+    if (req.method !== 'POST' || !['/v1/chat/completions', '/v1/generate', '/v1/swarm/run', '/v1/mesh/run'].includes(url.pathname)) {
       return json(res, 404, { error: { code: 'not_found', message: 'Route not found.' } });
     }
     if (!authorized(req)) return json(res, 401, { error: { code: 'unauthorized', message: 'A valid Bearer API key is required.' } });
     try {
       const input = await readJson(req);
+      if (url.pathname === '/v1/mesh/run') {
+        if (!input || typeof input !== 'object' || Array.isArray(input)) {
+          return json(res, 400, { error: { code: 'invalid_request', message: 'Mesh request must be a JSON object.' } });
+        }
+        const prompt = typeof input.prompt === 'string' ? input.prompt.trim() : '';
+        if (!prompt || prompt.length > 20000) {
+          return json(res, 400, { error: { code: 'invalid_prompt', message: 'prompt must contain 1 to 20000 characters.' } });
+        }
+        const targets = input.targets === undefined ? DEFAULT_TARGETS : input.targets;
+        const result = await runMesh({
+          prompt,
+          mode: input.mode || 'collapse-consensus',
+          targets,
+          synthProvider: input.synthProvider || 'ollama',
+          synthModel: input.synthModel || process.env.SYNTH_MODEL || process.env.QWEN_LOCAL_MODEL || 'qwen2.5:0.5b',
+          dispatch: async (provider, model, messages, maxTokens) => dispatchProvider(provider, model, messages, maxTokens)
+        });
+        return json(res, result.error ? 502 : 200, result);
+      }
       if (url.pathname === '/v1/swarm/run') {
         if (!input || typeof input !== 'object' || Array.isArray(input)) {
           return json(res, 400, { error: { code: 'invalid_request', message: 'Swarm request must be a JSON object.' } });
