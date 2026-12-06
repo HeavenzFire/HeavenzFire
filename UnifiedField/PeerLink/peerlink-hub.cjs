@@ -170,10 +170,11 @@ function createPeerLinkHub(options = {}) {
           const supported = new Set(peer.capabilities);
           const task = queue.map(id => tasks.get(id)).find(item => item && item.status === 'QUEUED' && supported.has(item.type));
           if (!task) return send(res, 200, { ok: true, task: null, idle: true });
+          // Persist the claim before mutating in-memory ownership or removing the queue entry.
+          append({ kind: 'task_claimed', task_id: task.task_id, peer_id: peer.peer_id });
           task.status = 'LEASED';
           task.peer_id = peer.peer_id;
           task.lease_until = polledAt + leaseMs;
-          append({ kind: 'task_claimed', task_id: task.task_id, peer_id: peer.peer_id });
           const index = queue.indexOf(task.task_id);
           if (index >= 0) queue.splice(index, 1);
           return send(res, 200, { ok: true, task: { task_id: task.task_id, type: task.type, payload: task.payload }, lease_ms: leaseMs });
