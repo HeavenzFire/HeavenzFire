@@ -55,3 +55,20 @@ The catalogue is a starting point for scholarly comparison. Before adding detail
 
 The 1916 edition itself notes that its introductory description was collated from several manuscript codices and that variations exist. The profile atlas therefore identifies one edition rather than claiming a universal or manuscript-invariant canon. Compare source lines 327–328 and the 72 numbered entries at lines 393–505: <https://www.gutenberg.org/cache/epub/72679/pg72679-images.html>.
 
+
+## Symbolism and provenance index
+
+`symbolism-provenance.json` adds a one-to-one evidence ledger for all 72 catalogue entries. It reuses only the profile atlas's edition-specific literary motifs and source line ranges. It does **not** invent manuscript spellings or reproduce seal artwork.
+
+For each entry:
+- `nameVariants.status: not-yet-collated` and an empty `readings` array mean that no cross-manuscript witness has yet been verified. They do not imply that variants do not exist.
+- `emblem.status: not-reproduced` records the absence of an included seal image. A future image requires a named manuscript/edition witness, folio or page, image provenance, and rights assessment.
+- Literary motifs are interpretive labels for the cited edition, not evidence of supernatural properties or capabilities.
+
+Run the complete Goetia catalogue checks with:
+
+```powershell
+node --test UnifiedField/QuantumLab/goetia-catalogue/catalogue.test.cjs UnifiedField/QuantumLab/goetia-catalogue/symbolism-provenance.test.cjs
+```
+
+The index preserves the separation between Ars Goetia, Shem HaMephorash, and the Enochic Watcher research corpus.
