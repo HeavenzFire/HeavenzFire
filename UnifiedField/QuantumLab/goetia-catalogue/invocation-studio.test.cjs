@@ -129,8 +129,8 @@ test('selection composes reflective, poetic, and source-study text; copy and sav
   const h = createHarness();
   vm.runInNewContext(scriptSource(), h.sandbox);
   await new Promise(resolve => setImmediate(resolve));
-  h.elements.get('intent').value = 'patience and clear thinking';
-  h.elements.get('boundary').value = 'I will act without coercion or harm.';
+  h.sandbox.document.getElementById('intent').value = 'patience and clear thinking';
+  h.sandbox.document.getElementById('boundary').value = 'I will act without coercion or harm.';
   h.elements.get('compose').click();
   assert.match(h.elements.get('output').value, /patience and clear thinking/);
   assert.match(h.elements.get('output').value, /responsibility/);
@@ -138,10 +138,10 @@ test('selection composes reflective, poetic, and source-study text; copy and sav
   await Promise.resolve();
   assert.equal(h.writes.length, 1);
   assert.match(h.writes[0], /patience and clear thinking/);
-  h.elements.get('voice').value = 'poetic';
+  h.sandbox.document.getElementById('voice').value = 'poetic';
   h.elements.get('compose').click();
   assert.match(h.elements.get('output').value, /mirror, not a master/);
-  h.elements.get('voice').value = 'study';
+  h.sandbox.document.getElementById('voice').value = 'study';
   h.elements.get('compose').click();
   assert.match(h.elements.get('output').value, /SOURCE NOTE/);
   h.elements.get('download').click();
