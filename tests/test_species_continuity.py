@@ -7,16 +7,29 @@ import math
 from pathlib import Path
 import unittest
 
-from tools.species_continuity import validate_assessment
+from tools.species_continuity import DOMAINS, EVIDENCE, SCHEMA, validate_assessment
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "programs" / "species-continuity-v0.1" / "examples" / "synthetic-assessment.json"
+SCHEMA_FILE = ROOT / "programs" / "species-continuity-v0.1" / "assessment.schema.json"
 
 
 class SpeciesContinuityContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.example = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        cls.schema = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))
+
+    def test_json_schema_matches_validator_contract(self):
+        self.assertEqual(self.schema['properties']['schema']['const'], SCHEMA)
+        observation = self.schema['properties']['domain_observations']['items']['properties']
+        self.assertEqual(set(observation['domain']['enum']), DOMAINS)
+        self.assertEqual(set(observation['evidence_status']['enum']), EVIDENCE)
+        scope_properties = self.schema['properties']['scope']['properties']
+        self.assertNotIn('latitude', scope_properties)
+        self.assertNotIn('longitude', scope_properties)
+        self.assertFalse(self.schema['additionalProperties'])
+        self.assertFalse(self.schema['properties']['scope']['additionalProperties'])
 
     def test_synthetic_example_is_contract_valid(self):
         self.assertEqual(validate_assessment(self.example), [])
