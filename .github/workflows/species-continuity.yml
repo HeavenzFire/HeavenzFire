@@ -5,7 +5,9 @@ on:
     paths:
       - "programs/species-continuity-v0.1/**"
       - "tools/species_continuity.py"
+      - "tools/species_continuity_tabletop.py"
       - "tests/test_species_continuity.py"
+      - "tests/test_species_continuity_tabletop.py"
       - "unified-field/modules.json"
       - ".github/workflows/species-continuity.yml"
   push:
@@ -13,7 +15,9 @@ on:
     paths:
       - "programs/species-continuity-v0.1/**"
       - "tools/species_continuity.py"
+      - "tools/species_continuity_tabletop.py"
       - "tests/test_species_continuity.py"
+      - "tests/test_species_continuity_tabletop.py"
       - "unified-field/modules.json"
       - ".github/workflows/species-continuity.yml"
   workflow_dispatch:
@@ -43,4 +47,4 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Validate synthetic assessment contract
-        run: python -m unittest -v tests.test_species_continuity
+        run: python -m unittest -v tests.test_species_continuity tests.test_species_continuity_tabletop
