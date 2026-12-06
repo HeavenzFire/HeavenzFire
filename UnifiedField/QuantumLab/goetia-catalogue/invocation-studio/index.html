@@ -91,7 +91,7 @@ $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.write
 $('download').addEventListener('click',()=>{const blob=new Blob([$('output').value],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='symbolic-invocation.txt';a.click();URL.revokeObjectURL(url)});
 async function init(){
  try{
-  const [a,b]=await Promise.all([fetch('../registry.json'),fetch('../profiles.json')]);
+  const [a,b]=await Promise.all([fetch('./registry.json'),fetch('./profiles.json')]);
   if(!a.ok||!b.ok)throw new Error('Catalogue data files could not be loaded. Serve this folder over HTTP, not file://.');
   const registry=await a.json(), atlas=await b.json();
   records=registry.records; profiles=atlas.profiles||atlas.records||[];
