@@ -354,6 +354,24 @@
         "local-only-preferences"
       ],
       "activation": "manual-unverified"
+    },
+    {
+      "id": "species-continuity",
+      "name": "Species Continuity Assessment Contract",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "tools/species_continuity.py",
+      "schemaPath": "programs/species-continuity-v0.1/assessment.schema.json",
+      "kind": "research-and-governance",
+      "integration": "in-repository",
+      "status": "prototype; generalized eight-domain assessment contract; synthetic fixtures only; no real-data ingestion or intervention",
+      "dependencies": [],
+      "capabilities": [
+        "continuity-domain-assessment-records",
+        "evidence-provenance-fields",
+        "generalized-geographic-scope",
+        "fail-closed-contract-validation"
+      ],
+      "activation": "disabled-until-reviewed"
     }
   ]
 }
