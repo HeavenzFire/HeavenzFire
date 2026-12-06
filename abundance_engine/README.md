@@ -1,6 +1,6 @@
 # HeavenzFire Abundance Engine v0.4
 
-A deterministic decision-support engine for examining how declared supply can be distributed across declared demands. It provides weighted max-min water filling, supply-frontier sweeps, reproducible uncertainty/policy-sensitivity analysis, and a policy benchmark against proportional-to-demand allocation.
+A deterministic decision-support engine for examining how declared supply can be distributed across declared demands. It provides weighted max-min water filling, supply-frontier sweeps, reproducible uncertainty/policy-sensitivity analysis, and a three-policy benchmark against proportional-to-demand and capped equal-share allocation.
 
 ## Run
 
@@ -33,7 +33,7 @@ The deterministic allocator reports supply, demand, allocated quantity, unmet de
 
 The uncertainty analyzer perturbs declared supply, demand, and (optionally) policy weights within caller-specified relative ranges. It is reproducible for a fixed input, sample count, and seed. Weight perturbation is a policy-sensitivity stress test, not measurement uncertainty.
 
-The property-test suite compares randomized allocator cases against a separate bisection-based reference calculation and checks conservation, demand caps, and monotonicity under increased supply. The policy benchmark evaluates weighted max-min water filling and proportional-to-demand on exactly the same supply and demand inputs. It reports coverage, unmet demand, minimum and maximum service fractions, and the service-fraction gap. The former uses declared weights; the latter equalizes each positive-demand recipient's fraction of demand. These are different fairness objectives, so the output reports trade-offs rather than ranking one as universally superior. The synthetic benchmark scenario is illustrative only.
+The property-test suite compares randomized allocator cases against a separate bisection-based reference calculation and checks conservation, demand caps, and monotonicity under increased supply. The policy benchmark evaluates weighted max-min water filling, proportional-to-demand, and capped equal-share on exactly the same supply and demand inputs. It reports coverage, unmet demand, minimum and maximum service fractions, and the service-fraction gap. Weighted max-min uses declared weights; proportional-to-demand equalizes each positive-demand recipient's fraction of demand; capped equal-share equalizes absolute allocations among recipients until a demand cap is reached, then redistributes the remainder. These are different fairness objectives, so the output reports trade-offs rather than ranking one as universally superior. Two hundred deterministic randomized scenarios check conservation and demand caps for all three policies. The synthetic benchmark scenario is illustrative only.
 
 ## Boundaries and interpretation
 
@@ -49,6 +49,6 @@ The property-test suite compares randomized allocator cases against a separate b
 ## Next gates
 
 1. Correlation-aware uncertainty models, only when supported by defensible field data.
-2. Benchmark against additional established allocation methods on identical, permissioned datasets; the current proportional-to-demand comparison is synthetic.
+2. Benchmark against additional established allocation methods on identical, permissioned datasets; all three current policy comparisons use synthetic inputs.
 3. Domain-expert and stakeholder review of allocation policy.
 4. Validate with permissioned real-world data before any pilot.
