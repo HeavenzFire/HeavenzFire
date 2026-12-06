@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Goetia · Invocation Studio (Experimental)</title>
+<style>
+:root{color-scheme:dark;--bg:#090b10;--panel:#111722;--panel2:#151e2b;--line:#293548;--ink:#edf1f7;--muted:#9ba9bb;--gold:#d8b875;--cyan:#85c9ce;--danger:#e0a18e}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 18% 0%,#1c293b 0,transparent 42%),var(--bg);color:var(--ink);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+.shell{max-width:1180px;margin:auto;padding:32px 22px 64px}.top{display:flex;justify-content:space-between;gap:18px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:22px}.eyebrow{color:var(--gold);letter-spacing:.19em;text-transform:uppercase;font-size:11px;font-weight:700}.brand{font:clamp(28px,5vw,48px)/1.08 Georgia,serif;letter-spacing:.02em;margin:8px 0}.sub{color:var(--muted);max-width:660px}.status{border:1px solid #5d5038;border-radius:999px;color:var(--gold);padding:7px 12px;font-size:11px;white-space:nowrap}
+.notice{margin:22px 0;padding:14px 16px;border:1px solid #65533a;background:#241e15;border-radius:12px;color:#e7d7b5;font-size:13px}
+.layout{display:grid;grid-template-columns:340px 1fr;gap:18px;margin-top:18px}.panel{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}.panel h2{font:22px Georgia,serif;margin:0 0 14px}.field{display:grid;gap:6px;margin:13px 0}.field label{font-size:12px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}input,select,textarea{width:100%;background:#0b111a;color:var(--ink);border:1px solid #344258;border-radius:9px;padding:11px 12px;font:inherit}input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}.roster{max-height:480px;overflow:auto;margin-top:14px;border-top:1px solid var(--line)}.entry{width:100%;display:flex;justify-content:space-between;gap:12px;text-align:left;background:transparent;border:0;border-bottom:1px solid #263244;color:var(--ink);padding:10px 4px;cursor:pointer}.entry:hover,.entry[aria-pressed=true]{background:#202b3a}.entry small{color:var(--muted)}.rank{color:var(--gold);font-size:11px}.detail{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.number{font:44px Georgia,serif;color:var(--gold)}.name{font:clamp(25px,4vw,36px) Georgia,serif;margin:2px 0}.meta{color:var(--muted);font-size:13px}.motifs{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.chip{font-size:11px;border:1px solid #3a4c61;border-radius:999px;padding:4px 9px;color:var(--cyan)}.description{color:#d5dce6;margin:18px 0;max-width:780px}.divider{height:1px;background:var(--line);margin:20px 0}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}button.action{background:#24364a;border:1px solid #49627e;color:var(--ink);border-radius:9px;padding:10px 14px;cursor:pointer;font-weight:650}button.primary{background:#69532c;border-color:#9b7a42;color:#fff2d2}button.action:hover{filter:brightness(1.18)}textarea{min-height:150px;resize:vertical}.output{background:#0a1018;border:1px solid #344258;border-radius:12px;padding:15px;white-space:pre-wrap;min-height:130px;color:#e8e2d5}.foot{margin-top:22px;color:var(--muted);font-size:12px}.hidden{display:none!important}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.roster{max-height:300px}.top{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="top"><div><div class="eyebrow">HeavenzFire · textual research tools</div><div class="brand">Invocation Studio</div><div class="sub">An experimental, source-aware space for studying the Goetia catalogue and composing symbolic, literary invocations for reflection.</div></div><div class="status">EXPERIMENTAL · LOCAL-FIRST</div></header>
+<div class="notice"><strong>Interpretive boundary.</strong> “Invocation” here means a creative, symbolic text exercise. This interface does not summon, contact, command, bind, or verify supernatural beings. Catalogue descriptions are historical-literary summaries, not evidence of real-world capabilities. Nothing is transmitted to an external service.</div>
+<div class="layout">
+<aside class="panel"><h2>Catalogue</h2>
+<div class="field"><label for="search">Find a figure</label><input id="search" type="search" placeholder="Name, rank, motif…"></div>
+<div class="field"><label for="rank">Filter by rank</label><select id="rank"><option value="">All ranks</option></select></div>
+<div id="roster" class="roster" aria-label="Goetia catalogue entries"></div>
+<div id="loadstate" class="foot" role="status">Loading source-indexed catalogue…</div>
+</aside>
+<main class="panel">
+<div class="detail"><div><div class="eyebrow">Selected literary profile</div><h2 class="name" id="name">Choose an entry</h2><div class="meta" id="meta">72-entry Ars Goetia catalogue</div></div><div class="number" id="number">—</div></div>
+<div class="motifs" id="motifs"></div><p class="description" id="description">Select a catalogue entry to inspect its source-grounded profile and compose a symbolic text.</p>
+<div class="meta" id="source"></div>
+<div class="divider"></div>
+<h2>Compose a symbolic invocation</h2>
+<div class="field"><label for="intent">Human intention / theme</label><input id="intent" maxlength="180" placeholder="e.g. courage, patience, clear thinking"></div>
+<div class="field"><label for="voice">Writing mode</label><select id="voice"><option value="reflective">Reflective · first-person commitment</option><option value="poetic">Poetic · ceremonial literary voice</option><option value="study">Study · source-aware meditation</option></select></div>
+<div class="field"><label for="boundary">Personal boundary (optional)</label><input id="boundary" maxlength="180" placeholder="e.g. I will act without coercion or harm"></div>
+<div class="actions"><button class="action primary" id="compose" disabled>Compose text</button><button class="action" id="copy" disabled>Copy text</button><button class="action" id="download" disabled>Save .txt</button></div>
+<div class="field"><label for="output">Generated text · editable</label><textarea id="output" placeholder="Your composed text will appear here. You can edit it before copying or saving." spellcheck="true"></textarea></div>
+<div class="foot">Generated locally from the selected profile’s literary motifs and the text you enter. No network request, external model, ritual procedure, or autonomous action is used.</div>
+</main>
+</div>
+<footer class="foot">Source dataset: HeavenzFire Goetia Literary Catalogue · 1916 de Laurence edition transcription · Project Gutenberg eBook 72679. Edition and manuscript variants exist. Use the source links in each profile for verification.</footer>
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let records = [], profiles = [], selected = null;
+const safe = value => String(value ?? '');
+function profileFor(id){return profiles.find(p=>p.id===id) || null}
+function renderRoster(){
+ const q=$('search').value.trim().toLowerCase(), rank=$('rank').value;
+ const filtered=records.filter(r=>{
+  const p=profileFor(r.id), hay=[r.name,...r.ranks,...(p?.literaryMotifs||[]),p?.appearanceAndTextualRole||''].join(' ').toLowerCase();
+  return (!q||hay.includes(q))&&(!rank||r.ranks.includes(rank));
+ });
+ $('roster').replaceChildren();
+ for(const r of filtered){
+  const b=document.createElement('button'); b.className='entry'; b.type='button'; b.setAttribute('aria-pressed',String(selected?.id===r.id));
+  const left=document.createElement('span'); left.textContent=String(r.number).padStart(2,'0')+' · '+r.name;
+  const right=document.createElement('span'); right.className='rank'; right.textContent=r.ranks.join(' / ');
+  b.append(left,right); b.addEventListener('click',()=>selectRecord(r)); $('roster').append(b);
+ }
+ $('loadstate').textContent=filtered.length+' of '+records.length+' entries shown';
+}
+function selectRecord(r){
+ selected=r; const p=profileFor(r.id);
+ $('name').textContent=r.name; $('number').textContent=String(r.number).padStart(2,'0');
+ $('meta').textContent=r.ranks.join(' · ')+' · Ars Goetia / Lemegeton';
+ $('description').textContent=p?.appearanceAndTextualRole||'No expanded profile is available for this entry.';
+ $('motifs').replaceChildren();
+ for(const m of (p?.literaryMotifs||[])){const s=document.createElement('span');s.className='chip';s.textContent=m;$('motifs').append(s)}
+ $('source').textContent='Source lines: '+(p?.sourceLines||[]).join('–')+' · '+(r.sourceEdition||'1916 edition');
+ $('compose').disabled=false; renderRoster();
+}
+function compose(){
+ if(!selected)return;
+ const p=profileFor(selected.id), theme=$('intent').value.trim()||'clarity and responsible action';
+ const boundary=$('boundary').value.trim()||'I will respect the autonomy, dignity, and safety of every person.';
+ const motifs=(p?.literaryMotifs||[]).join(', ')||'historical imagery';
+ const intro='A SYMBOLIC TEXT OF REFLECTION\n\n';
+ let body='';
+ if($('voice').value==='poetic') body='Within the language of old stories, I contemplate '+selected.name+' as a literary figure associated with '+motifs+'. Let this image serve as a mirror, not a master.\n\nI call my attention toward '+theme+'. Let thought become deliberate, and intention become action grounded in care.\n\n'+boundary+'\nI release any claim of command over another being or person; the work before me is my own.';
+ else if($('voice').value==='study') body='SOURCE NOTE\nThe selected figure, '+selected.name+', appears as entry '+selected.number+' in the cited Ars Goetia edition. The associated literary motifs are: '+motifs+'. These are descriptions within a historical text, not verified properties.\n\nREFLECTION\nWhat can the motif of '+theme+' teach me about my own choices? What evidence would show that I am practicing it?\n\nBOUNDARY\n'+boundary;
+ else body='I turn my attention toward '+theme+'.\n\nIn the historical-literary image of '+selected.name+', I find a prompt to examine '+motifs+'. I do not surrender judgment or agency to this image. I will translate reflection into one concrete, humane action.\n\n'+boundary+'\nMy choices remain my responsibility; the dignity and freedom of others remain intact.';
+ $('output').value=intro+body+'\n\n— Invocation Studio · symbolic / literary exercise';
+ $('copy').disabled=false; $('download').disabled=false;
+}
+$('search').addEventListener('input',renderRoster); $('rank').addEventListener('change',renderRoster);
+$('compose').addEventListener('click',compose);
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('output').value);$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy text',1200)}catch{$('output').select();document.execCommand('copy')}});
+$('download').addEventListener('click',()=>{const blob=new Blob([$('output').value],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='symbolic-invocation.txt';a.click();URL.revokeObjectURL(url)});
+async function init(){
+ try{
+  const [a,b]=await Promise.all([fetch('./registry.json'),fetch('./profiles.json')]);
+  if(!a.ok||!b.ok)throw new Error('Catalogue data files could not be loaded. Serve this folder over HTTP, not file://.');
+  const registry=await a.json(), atlas=await b.json();
+  records=registry.records; profiles=atlas.profiles||atlas.records||[];
+  if(!Array.isArray(records)||records.length!==72)throw new Error('Expected 72 catalogue records.');
+  const ranks=[...new Set(records.flatMap(r=>r.ranks))].sort();
+  for(const rank of ranks){const o=document.createElement('option');o.value=rank;o.textContent=rank;$('rank').append(o)}
+  renderRoster(); selectRecord(records[0]);
+ }catch(e){$('loadstate').textContent=e.message;$('loadstate').style.color='var(--danger)'}
+}
+init();
+</script>
+</body>
+</html>
