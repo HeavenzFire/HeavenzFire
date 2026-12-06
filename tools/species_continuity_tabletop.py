@@ -120,7 +120,7 @@ def run_scenario(scenario: Any) -> dict[str, Any]:
             level = round(level, 6)
             values.append(level)
             timeline.append({"step": step, "domain": domain, "illustrative_level": level})
-        recovered_step = next((i for i, value in enumerate(values) if value >= baseline), None)
+        recovered_step = next((i for i, value in enumerate(values) if i > 0 and values[i - 1] < baseline <= value), None)
         summaries[domain] = {
             "initial_level": values[0],
             "minimum_level": min(values),
