@@ -119,3 +119,13 @@ Synthetic demonstrations must be visibly labeled synthetic in the interface and 
 This roadmap does not create a prediction engine, survival score, crisis command center, population ranking, autonomous intervention system, or proof of real-world impact. It does not authorize collection or publication of real community data.
 
 **Success means:** a small capability that people freely choose to use, that demonstrably works within its stated limits, and that leaves people and ecosystems with more agency—not less.
+
+## 9. Synthetic tabletop engine increment
+
+The branch now includes a deterministic, standard-library Python simulator at `tools/species_continuity_tabletop.py`, a synthetic eight-domain scenario, focused tests, and usage documentation in `TABLETOP-ENGINE.md`.
+
+The engine replays explicitly authored per-domain shocks and recovery rates over 1–120 discrete steps. It emits a machine-readable timeline and domain-specific summaries. The illustrative 0–100 levels are not measured service levels and are not comparable across domains. No combined score, probability, forecast, or recommended action is produced.
+
+The simulator rejects non-synthetic scenarios, unknown fields, missing or additional domains, invalid numeric inputs, and out-of-range shocks. The report states that its assumptions are not calibrated to real services or ecosystems. Passing automated tests verifies only the implemented replay and validation rules; it does not establish predictive validity or real-world impact.
+
+**Acceptance gate:** both contract and tabletop unit suites must pass on the configured Ubuntu/Windows and Python matrix. A later tabletop exercise report must separately document scenario assumptions, expected behavior, actual output, reviewer findings, and limitations before any proposal for community co-design is considered.
