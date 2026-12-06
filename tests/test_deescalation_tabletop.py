@@ -72,6 +72,11 @@ class DeescalationTabletopTests(unittest.TestCase):
         scenario["participants"][0]["participant_id"] = "zachary"
         self.assertTrue(any("synthetic identifier" in error for error in validate_scenario(scenario)))
 
+    def test_unhashable_consent_value_is_rejected_cleanly(self):
+        scenario = copy.deepcopy(self.example)
+        scenario["participants"][0]["consent"] = {"unexpected": "object"}
+        self.assertTrue(any(".consent" in error for error in validate_scenario(scenario)))
+
     def test_unknown_fields_are_rejected(self):
         scenario = copy.deepcopy(self.example)
         scenario["risk_score"] = 0
