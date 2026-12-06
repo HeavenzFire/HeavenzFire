@@ -21,6 +21,8 @@ const FORGE_AXES={
 };
 const ROOT=path.join(process.env.USERPROFILE,'HeavenzFire');
 const DASH=path.join(ROOT,'UnifiedField','QuantumLab','UnifiedField-Dashboard.html');
+const GOETIA_DIR=path.join(ROOT,'UnifiedField','QuantumLab','goetia-catalogue');
+const INVOCATION_DIR=path.join(GOETIA_DIR,'invocation-studio');
 const BUILD_MODEL=path.join(ROOT,'UnifiedField','QuantumLab','UnifiedField-BuildModel.json');
 const TASKDIR=path.join(ROOT,'144A','tasks');
 const BUILD_JOURNAL=new OfflineTaskJournal(path.join(ROOT,'UnifiedField','QuantumLab','data','bridge-tasks.jsonl'));
@@ -492,6 +494,22 @@ const server=http.createServer(async(req,res)=>{
   let state=null;try{const r=await fetch('http://127.0.0.1:8797/api/state',{signal:AbortSignal.timeout(1700)});if(r.ok)state=await r.json()}catch{}
   res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});
   return res.end(JSON.stringify({ok:true,at:new Date().toISOString(),services:sv,guardian,tasks:tasks(),brain:state|| (brain&&brain.data)||null,modelWorker:{run:workerRun,latest:latestWorkerResults()},mode:'local monitor + fixed worker batch',host:HOST}));
+ }
+ if(req.method==='GET'&&(req.url==='/invocation-studio'||req.url==='/invocation-studio/')){res.writeHead(302,{Location:'/invocation-studio/index.html','Cache-Control':'no-store'});return res.end();}
+ if(req.method==='GET'&&req.url.startsWith('/invocation-studio/')){
+  const pathname=new URL(req.url,'http://127.0.0.1:8800').pathname;
+  const assets={
+   '/invocation-studio/index.html':{file:path.join(INVOCATION_DIR,'index.html'),type:'text/html; charset=utf-8'},
+   '/invocation-studio/registry.json':{file:path.join(GOETIA_DIR,'registry.json'),type:'application/json; charset=utf-8'},
+   '/invocation-studio/profiles.json':{file:path.join(GOETIA_DIR,'profiles.json'),type:'application/json; charset=utf-8'}
+  };
+  const asset=assets[pathname];
+  if(!asset){res.writeHead(404,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'Invocation Studio asset not found'}));}
+  try{
+   const body=fs.readFileSync(asset.file);
+   res.writeHead(200,{'Content-Type':asset.type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'"});
+   return res.end(body);
+  }catch(err){res.writeHead(404,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'Invocation Studio asset unavailable'}));}
  }
  if(req.url==='/'||req.url==='/index.html'){
   if(!fs.existsSync(DASH)){res.writeHead(404);return res.end('Dashboard file missing');}
