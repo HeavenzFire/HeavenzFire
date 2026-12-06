@@ -446,7 +446,8 @@ test('hub restart requeues an interrupted lease and restores idempotency state',
 });
 
 test('concurrent workers cannot claim the same task and stale owner cannot submit after reassignment', async t => {
-  const { base } = await setup(t);
+  let clock = 3_000_000;
+  const { base } = await setup(t, { leaseMs: 10000, now: () => clock });
   async function register(peerId, nonce) {
     const response = await request(base, '/v1/peers/register', TOKEN, {
       protocol_version: 1, peer_id: peerId, client_nonce: nonce.repeat(32),
@@ -482,9 +483,33 @@ test('concurrent workers cannot claim the same task and stale owner cannot submi
   });
   assert.equal((await idleWorker.json()).idle, true);
 
-  // Reassign only after a lease expires, then prove the former owner cannot write.
-  const hubFile = require('./peerlink-hub.cjs');
-  assert.equal(typeof hubFile.createPeerLinkHub, 'function');
+  // Let the winning lease expire. The other worker's next poll reclaims it.
+  clock += 10001;
+  const reassigned = await request(base, '/v1/peers/poll', stale.session_token, {
+    peer_id: stalePeerId
+  });
+  assert.equal(reassigned.status, 200);
+  assert.equal((await reassigned.json()).task.task_id, task.task_id);
+
+  const lateResult = await request(base, '/v1/peers/result', owner === 'race-worker-a'
+    ? workerA.session_token : workerB.session_token, {
+    peer_id: owner, task_id: task.task_id, ok: true,
+    result: { response: 'stale owner must not complete' }
+  });
+  assert.equal(lateResult.status, 409);
+  assert.equal((await lateResult.json()).error, 'task_lease_not_owned');
+
+  const accepted = await request(base, '/v1/peers/result', stale.session_token, {
+    peer_id: stalePeerId, task_id: task.task_id, ok: true,
+    result: { response: 'current owner completed task' }
+  });
+  assert.equal(accepted.status, 200);
+  const status = await fetch(new URL('/v1/tasks/' + task.task_id, base), {
+    headers: { authorization: 'Bearer ' + TOKEN }
+  });
+  const view = await status.json();
+  assert.equal(view.task.status, 'COMPLETED');
+  assert.equal(view.task.result.response, 'current owner completed task');
 });
 
 test('request JSON decoder preserves multibyte UTF-8 split across TCP chunks', async () => {
