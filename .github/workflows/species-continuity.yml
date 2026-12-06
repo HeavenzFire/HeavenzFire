@@ -6,6 +6,7 @@ on:
       - "programs/species-continuity-v0.1/**"
       - "tools/species_continuity.py"
       - "tests/test_species_continuity.py"
+      - "unified-field/modules.json"
       - ".github/workflows/species-continuity.yml"
   push:
     branches: [main]
