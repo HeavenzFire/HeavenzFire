@@ -9,9 +9,6 @@ on:
       - "programs/deescalation-tabletop-v0.1/**"
       - "tools/deescalation_tabletop.py"
       - "tests/test_deescalation_tabletop.py"
-      - "programs/deescalation-tabletop-v0.1/**"
-      - "tools/deescalation_tabletop.py"
-      - "tests/test_deescalation_tabletop.py"
       - "tests/test_species_continuity.py"
       - "tests/test_species_continuity_tabletop.py"
       - "unified-field/modules.json"
@@ -56,4 +53,4 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Validate synthetic assessment contract
-        run: python -m unittest -v tests.test_species_continuity tests.test_species_continuity_tabletop tests.test_deescalation_tabletop tests.test_deescalation_tabletop
+        run: python -m unittest -v tests.test_species_continuity tests.test_species_continuity_tabletop tests.test_deescalation_tabletop
