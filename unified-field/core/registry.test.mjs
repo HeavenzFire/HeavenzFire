@@ -54,7 +54,8 @@ test("integrated local control modules map to real repository paths", async () =
     "shared-task-inbox",
     "evidence-ledger",
     "browser-bridge",
-    "attention-guard"
+    "attention-guard",
+    "public-interest-resilience"
   ];
   for (const id of required) {
     const module = byId.get(id);
@@ -77,6 +78,9 @@ test("integrated local control modules map to real repository paths", async () =
   assert.equal(byId.get("attention-guard").activation, "manual-unverified");
   assert.match(byId.get("attention-guard").status, /manual browser smoke test pending/);
   assert.equal(byId.get("consent-policy-gate").activation, "manual-until-enforced-by-caller");
+  assert.equal(byId.get("public-interest-resilience").activation, "operator-local-prototype");
+  assert.match(byId.get("public-interest-resilience").status, /CI pending/);
+  assert.ok(byId.get("public-interest-resilience").capabilities.includes("144-role-classical-phase-lock-simulation"));
 });
 
 test("source inspection reports present, missing, undeclared, and out-of-repository paths", () => {
