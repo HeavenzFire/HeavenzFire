@@ -1,0 +1,13 @@
+{
+  "schema": "heavenzfire.deescalation.tabletop.v0.1",
+  "scenario_id": "synthetic-community-dialogue-001",
+  "synthetic": true,
+  "participants": [
+    {"participant_id": "synthetic-participant-a", "consent": "yes"},
+    {"participant_id": "synthetic-participant-b", "consent": "yes"}
+  ],
+  "facilitator_present": true,
+  "pause_requested": false,
+  "immediate_safety_concern_reported": false,
+  "trained_support_available": true
+}
