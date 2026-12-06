@@ -39,3 +39,32 @@ test('tradition boundaries are explicit', () => {
   assert.match(registry.distinction, /separate from the 72 Shem HaMephorash/);
   assert.match(registry.distinction, /Enochic Watcher registry/);
 });
+
+
+const profiles = require('./profiles.json');
+
+test('profile atlas contains one source-indexed literary profile per catalogue entry', () => {
+  assert.equal(profiles.records.length, 72);
+  assert.equal(profiles.records.length, registry.records.length);
+  for (let i = 0; i < registry.records.length; i += 1) {
+    const source = registry.records[i];
+    const profile = profiles.records[i];
+    assert.equal(profile.number, source.number);
+    assert.equal(profile.id, source.id);
+    assert.equal(profile.name, source.name);
+    assert.deepEqual(profile.ranks, source.ranks);
+    assert.ok(Number.isInteger(profile.sourceLines[0]));
+    assert.ok(Number.isInteger(profile.sourceLines[1]));
+    assert.ok(profile.sourceLines[0] <= profile.sourceLines[1]);
+    assert.ok(profile.appearanceAndTextualRole.length > 20);
+    assert.ok(profile.literaryMotifs.length > 0);
+    assert.match(profile.evidenceStatus, /secondary summary grounded/);
+    assert.match(profile.interpretationBoundary, /No operational ritual/);
+  }
+});
+
+test('profile atlas explicitly excludes operational and harmful material', () => {
+  assert.ok(profiles.excludedContent.includes('invocations and conjurations'));
+  assert.ok(profiles.excludedContent.includes('binding, coercion, or dispatch procedures'));
+  assert.ok(profiles.excludedContent.includes('instructions for violence, theft, sexual coercion, or harm'));
+});
