@@ -74,7 +74,7 @@ class AllocationBenchmarkTests(unittest.TestCase):
                 )
                 self.assertAlmostEqual(
                     policy["total_allocated"] + policy["unused_supply"],
-                    min(supply, total_demand), places=7
+                    supply, places=7
                 )
                 for row in policy["recipients"]:
                     self.assertGreaterEqual(row["allocated"], -1e-9)
