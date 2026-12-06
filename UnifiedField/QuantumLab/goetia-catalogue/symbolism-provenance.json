@@ -1,0 +1,2690 @@
+{
+  "schemaVersion": "1.0.0",
+  "title": "Goetia Literary Symbolism, Variant, and Emblem Provenance Index",
+  "tradition": "Ars Goetia / Lemegeton",
+  "count": 72,
+  "scope": "Edition-specific literary motif index and an explicit evidence ledger for future manuscript-variant and emblem research.",
+  "sourceEdition": {
+    "title": "The Lesser Key of Solomon, Goetia",
+    "editor": "L. W. de Laurence",
+    "publicationYear": 1916,
+    "projectGutenbergId": 72679,
+    "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+    "accessedDate": "2026-12-06"
+  },
+  "distinctions": {
+    "arsGoetia": "The 72 numbered entries in the cited Ars Goetia edition.",
+    "shemHaMephorash": "A distinct 72-name tradition; no record is merged or cross-identified.",
+    "enochicWatchers": "A separate Enochic Watcher research corpus; no record is merged or cross-identified."
+  },
+  "evidencePolicy": {
+    "noInventedVariants": "Empty variant arrays mean no independent witness has yet been collated; they are not evidence that variants do not exist.",
+    "emblemRights": "No seal image may be added without a named source witness, folio/page, image provenance, and rights assessment.",
+    "interpretation": "Motifs summarize the cited edition's literary descriptions; they are not claims of supernatural fact or capability."
+  },
+  "records": [
+    {
+      "number": 1,
+      "id": "bael",
+      "name": "Bael",
+      "ranks": [
+        "King"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          393,
+          393
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "shapeshifting",
+          "concealment"
+        ],
+        "interpretation": "Composite cat, toad, and human imagery; the text associates the figure with concealment and multiple forms."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 2,
+      "id": "agares",
+      "name": "Agares",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          394,
+          395
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "languages",
+          "movement"
+        ],
+        "interpretation": "An elder rider on a crocodile with a hawk; the text associates the figure with language learning, movement, and the return of those who have departed."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 3,
+      "id": "vassago",
+      "name": "Vassago",
+      "ranks": [
+        "Prince"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          396,
+          396
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "foresight",
+          "recovery"
+        ],
+        "interpretation": "A prince described as benevolent in the edition, associated with past and future knowledge and finding what is hidden or lost."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 4,
+      "id": "samigina",
+      "name": "Samigina",
+      "ranks": [
+        "Marquis"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          397,
+          397
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "liberal-arts",
+          "memory"
+        ],
+        "interpretation": "A horse or ass changing to human form; associated with liberal learning and accounts concerning the dead."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 5,
+      "id": "marbas",
+      "name": "Marbas",
+      "ranks": [
+        "President"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          398,
+          398
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "mechanical-arts",
+          "hidden-knowledge",
+          "healing-claims"
+        ],
+        "interpretation": "Lion-to-human imagery; associated with hidden knowledge, mechanical arts, wisdom, and contradictory disease/healing claims in the source."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 6,
+      "id": "valefor",
+      "name": "Valefor",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          399,
+          399
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "familiar-literature",
+          "ethical-caution"
+        ],
+        "interpretation": "Lion-and-ass imagery; the edition calls the figure a familiar while warning of a theft-related temptation."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 7,
+      "id": "amon",
+      "name": "Amon",
+      "ranks": [
+        "Marquis"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          400,
+          401
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "foresight",
+          "reconciliation"
+        ],
+        "interpretation": "Wolf-and-serpent imagery; associated with past/future knowledge and both the creation and reconciliation of disputes."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 8,
+      "id": "barbatos",
+      "name": "Barbatos",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          402,
+          403
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "natural-history",
+          "reconciliation"
+        ],
+        "interpretation": "A noble procession motif; associated with understanding animal sounds, hidden things, past/future knowledge, and reconciliation."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 9,
+      "id": "paimon",
+      "name": "Paimon",
+      "ranks": [
+        "King"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          404,
+          407
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "arts-and-sciences",
+          "music",
+          "cosmology"
+        ],
+        "interpretation": "A crowned rider with a musical procession; associated with arts, sciences, cosmological questions, and knowledge."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 10,
+      "id": "buer",
+      "name": "Buer",
+      "ranks": [
+        "President"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          408,
+          408
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "philosophy",
+          "logic",
+          "botany",
+          "healing-claims"
+        ],
+        "interpretation": "Wheel-like or centaur-like form in later depictions; the edition associates the figure with philosophy, logic, plants, and healing claims."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 11,
+      "id": "gusion",
+      "name": "Gusion",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          409,
+          409
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "foresight",
+          "reconciliation"
+        ],
+        "interpretation": "A duke associated with past, present, and future knowledge, resolving questions, reconciliation, and honour."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 12,
+      "id": "sitri",
+      "name": "Sitri",
+      "ranks": [
+        "Prince"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          410,
+          410
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "desire",
+          "consent-boundary"
+        ],
+        "interpretation": "Leopard-and-gryphon imagery; the text places the figure in the domain of attraction and desire. This atlas does not reproduce coercive sexual claims."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 13,
+      "id": "beleth",
+      "name": "Beleth",
+      "ranks": [
+        "King"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          411,
+          414
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "royal-imagery",
+          "music",
+          "love"
+        ],
+        "interpretation": "A royal rider accompanied by music; the text associates the figure with intense romantic love and a formidable royal presentation."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 14,
+      "id": "leraje",
+      "name": "Leraje",
+      "ranks": [
+        "Marquis"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          415,
+          415
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "archery-imagery",
+          "conflict-literature"
+        ],
+        "interpretation": "An archer in green; the edition frames the figure through conflict imagery. This profile omits tactical and injury details."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 15,
+      "id": "eligos",
+      "name": "Eligos",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          416,
+          416
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "knightly-imagery",
+          "foresight"
+        ],
+        "interpretation": "A knightly figure with heraldic objects; associated with hidden knowledge, future events, and courtly favour."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 16,
+      "id": "zepar",
+      "name": "Zepar",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          417,
+          417
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "desire",
+          "fertility-claims",
+          "consent-boundary"
+        ],
+        "interpretation": "A soldier-like figure in red; the text associates the figure with attraction and fertility. Coercive and reproductive claims are not treated as instructions."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 17,
+      "id": "botis",
+      "name": "Botis",
+      "ranks": [
+        "President",
+        "Earl"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          418,
+          418
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "transformation",
+          "foresight",
+          "reconciliation"
+        ],
+        "interpretation": "Viper-to-human imagery; associated with past/future knowledge and reconciliation between opposing parties."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 18,
+      "id": "bathin",
+      "name": "Bathin",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          419,
+          419
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "botany",
+          "mineral-lore",
+          "travel"
+        ],
+        "interpretation": "A strong rider with serpent imagery; associated with herbs, precious stones, and sudden travel."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 19,
+      "id": "sallos",
+      "name": "Sallos",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          420,
+          420
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "peaceful-warrior-imagery",
+          "love"
+        ],
+        "interpretation": "A peaceful soldier riding a crocodile; associated with reciprocal romantic love."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 20,
+      "id": "purson",
+      "name": "Purson",
+      "ranks": [
+        "King"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          421,
+          422
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "royal-imagery",
+          "hidden-knowledge",
+          "cosmology"
+        ],
+        "interpretation": "A lion-faced rider in a trumpet procession; associated with hidden knowledge, treasure lore, temporal knowledge, and cosmological questions."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 21,
+      "id": "marax",
+      "name": "Marax",
+      "ranks": [
+        "President",
+        "Earl"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          423,
+          423
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "astronomy",
+          "liberal-arts",
+          "botany",
+          "mineral-lore"
+        ],
+        "interpretation": "Bull-and-human imagery; associated with astronomy, liberal learning, plants, and precious stones."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 22,
+      "id": "ipos",
+      "name": "Ipos",
+      "ranks": [
+        "Prince"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          424,
+          424
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "foresight",
+          "wit",
+          "courage"
+        ],
+        "interpretation": "Angel-like composite imagery; associated with past/present/future knowledge, wit, and courage."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 23,
+      "id": "aim",
+      "name": "Aim",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          425,
+          426
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "composite-form",
+          "wit",
+          "private-knowledge"
+        ],
+        "interpretation": "Three-headed imagery and a firebrand; the text also associates the figure with wit and answers to private questions. Destructive imagery is not elaborated."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 24,
+      "id": "naberius",
+      "name": "Naberius",
+      "ranks": [
+        "Marquis"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          427,
+          427
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "rhetoric",
+          "liberal-arts",
+          "reputation"
+        ],
+        "interpretation": "A black crane; associated with rhetoric, broad learning, and restoration of honour."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 25,
+      "id": "glasya-labolas",
+      "name": "Glasya-Labolas",
+      "ranks": [
+        "President",
+        "Earl"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          428,
+          428
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "arts-and-sciences",
+          "foresight",
+          "relationships"
+        ],
+        "interpretation": "Winged dog imagery; associated with learning, temporal knowledge, and relationships. Violent claims in the source are intentionally omitted."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 26,
+      "id": "bune",
+      "name": "Bune",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          429,
+          430
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "eloquence",
+          "wisdom",
+          "wealth-claims"
+        ],
+        "interpretation": "Three-headed dragon imagery; associated with eloquence, wisdom, wealth, and answers."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 27,
+      "id": "ronove",
+      "name": "Ronove",
+      "ranks": [
+        "Marquis",
+        "Earl"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          431,
+          431
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "rhetoric",
+          "languages",
+          "social-favour"
+        ],
+        "interpretation": "Monster imagery; associated with rhetoric, languages, service, and social favour."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 28,
+      "id": "berith",
+      "name": "Berith",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          432,
+          433
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "alchemy",
+          "metals",
+          "status"
+        ],
+        "interpretation": "A crowned soldier in red; associated with alchemical metal transformation, temporal answers, and status."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 29,
+      "id": "astaroth",
+      "name": "Astaroth",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          434,
+          435
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "hidden-knowledge",
+          "liberal-arts",
+          "origin-narratives"
+        ],
+        "interpretation": "An angelic figure on a dragon-like beast; associated with hidden knowledge, temporal answers, liberal learning, and accounts of origins."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 30,
+      "id": "forneus",
+      "name": "Forneus",
+      "ranks": [
+        "Marquis"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          436,
+          436
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "sea-monster",
+          "rhetoric",
+          "languages",
+          "reconciliation"
+        ],
+        "interpretation": "A sea-monster; associated with rhetoric, languages, reputation, and reconciliation."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 31,
+      "id": "foras",
+      "name": "Foras",
+      "ranks": [
+        "President"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          437,
+          438
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "logic",
+          "ethics",
+          "botany",
+          "mineral-lore",
+          "recovery"
+        ],
+        "interpretation": "A strong human figure; associated with logic, ethics, herbs, stones, eloquence, longevity claims, and recovering lost things."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 32,
+      "id": "asmoday",
+      "name": "Asmoday",
+      "ranks": [
+        "King"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          439,
+          441
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "arithmetic",
+          "astronomy",
+          "geometry",
+          "crafts"
+        ],
+        "interpretation": "Three-headed composite imagery; associated with arithmetic, astronomy, geometry, crafts, answers, and treasure lore."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 33,
+      "id": "gaap",
+      "name": "Gaap",
+      "ranks": [
+        "Prince",
+        "President"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          442,
+          444
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "philosophy",
+          "liberal-arts",
+          "foresight",
+          "travel"
+        ],
+        "interpretation": "A human guide before a royal procession; associated with philosophy, liberal learning, temporal answers, and travel."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 34,
+      "id": "furfur",
+      "name": "Furfur",
+      "ranks": [
+        "Earl"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          445,
+          446
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "weather",
+          "storm-imagery",
+          "love"
+        ],
+        "interpretation": "A hart with a fiery tail; associated with storms, weather imagery, and romantic themes."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 35,
+      "id": "marchosias",
+      "name": "Marchosias",
+      "ranks": [
+        "Marquis"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          447,
+          448
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "composite-form",
+          "return-narrative"
+        ],
+        "interpretation": "Wolf, gryphon, and serpent imagery; the text includes a return-to-heaven narrative. Martial details are omitted."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 36,
+      "id": "stolas",
+      "name": "Stolas",
+      "ranks": [
+        "Prince"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          449,
+          449
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "astronomy",
+          "botany",
+          "mineral-lore"
+        ],
+        "interpretation": "A raven changing to human form; associated with astronomy, herbs, and precious stones."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 37,
+      "id": "phenex",
+      "name": "Phenex",
+      "ranks": [
+        "Marquis"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          450,
+          451
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "phoenix",
+          "poetry",
+          "arts-and-sciences"
+        ],
+        "interpretation": "A phoenix-like bird with a child's voice; associated with poetry and the sciences."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 38,
+      "id": "halphas",
+      "name": "Halphas",
+      "ranks": [
+        "Earl"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          452,
+          452
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "dove-imagery",
+          "fortification-literature"
+        ],
+        "interpretation": "A stock-dove; the text uses fortification imagery. This atlas omits weapons, ammunition, and deployment details."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 39,
+      "id": "malphas",
+      "name": "Malphas",
+      "ranks": [
+        "President"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          453,
+          454
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "architecture",
+          "discernment",
+          "ethical-caution"
+        ],
+        "interpretation": "A crow changing to human form; associated with building imagery, discernment, and knowledge of others' intentions. The source also warns of deception."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 40,
+      "id": "raum",
+      "name": "Raum",
+      "ranks": [
+        "Earl"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          455,
+          456
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "crow-imagery",
+          "foresight",
+          "reconciliation"
+        ],
+        "interpretation": "A crow changing to human form; associated with hidden property, temporal knowledge, and reconciliation. Theft and destruction claims are not elaborated."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 41,
+      "id": "focalor",
+      "name": "Focalor",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          457,
+          458
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "maritime",
+          "wind",
+          "storm-imagery"
+        ],
+        "interpretation": "A winged human figure associated with winds and seas; this profile records maritime and storm symbolism without harm claims."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 42,
+      "id": "vepar",
+      "name": "Vepar",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          459,
+          459
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "maritime",
+          "water-symbolism"
+        ],
+        "interpretation": "A mermaid-like figure associated with waters and ships; harmful claims are not reproduced."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 43,
+      "id": "sabnock",
+      "name": "Sabnock",
+      "ranks": [
+        "Marquis"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          460,
+          461
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "architecture",
+          "castle-imagery"
+        ],
+        "interpretation": "An armed-soldier image associated with towers and castles; this atlas retains only the architectural motif."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 44,
+      "id": "shax",
+      "name": "Shax",
+      "ranks": [
+        "Marquis"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          462,
+          463
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "dove-imagery",
+          "hidden-knowledge"
+        ],
+        "interpretation": "A stock-dove associated with hidden things and perception; theft and impairment claims are omitted."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 45,
+      "id": "vine",
+      "name": "Vine",
+      "ranks": [
+        "King",
+        "Earl"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          464,
+          464
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "lion-imagery",
+          "hidden-knowledge",
+          "weather"
+        ],
+        "interpretation": "A lion rider associated with discovering hidden matters and storms; destructive claims are not elaborated."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 46,
+      "id": "bifrons",
+      "name": "Bifrons",
+      "ranks": [
+        "Earl"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          465,
+          466
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "astrology",
+          "geometry",
+          "botany",
+          "wood-lore",
+          "funerary-literature"
+        ],
+        "interpretation": "A monstrous figure changing to human form; associated with astrology, geometry, herbs, woods, and funerary imagery."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 47,
+      "id": "vual",
+      "name": "Vual",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          467,
+          468
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "language",
+          "foresight",
+          "friendship"
+        ],
+        "interpretation": "A dromedary changing to human form; associated with language, temporal knowledge, friendship, and attraction."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 48,
+      "id": "haagenti",
+      "name": "Haagenti",
+      "ranks": [
+        "President"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          469,
+          469
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "wisdom",
+          "alchemy",
+          "transformation"
+        ],
+        "interpretation": "A winged bull changing to human form; associated with wisdom and alchemical transformations."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 49,
+      "id": "crocell",
+      "name": "Crocell",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          470,
+          471
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "geometry",
+          "liberal-arts",
+          "water-symbolism"
+        ],
+        "interpretation": "An angelic figure associated with geometry, liberal learning, hidden matters, and water imagery."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 50,
+      "id": "furcas",
+      "name": "Furcas",
+      "ranks": [
+        "Knight"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          472,
+          472
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "philosophy",
+          "astrology",
+          "rhetoric",
+          "logic"
+        ],
+        "interpretation": "A knightly elder; associated with philosophy, astrology, rhetoric, logic, and traditional arts."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 51,
+      "id": "balam",
+      "name": "Balam",
+      "ranks": [
+        "King"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          473,
+          474
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "composite-form",
+          "foresight",
+          "wit"
+        ],
+        "interpretation": "Three-headed imagery with a bear and hawk; associated with temporal answers, wit, and concealment."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 52,
+      "id": "alloces",
+      "name": "Alloces",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          475,
+          475
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "astronomy",
+          "liberal-arts"
+        ],
+        "interpretation": "A mounted soldier with leonine features; associated with astronomy and liberal learning."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 53,
+      "id": "caim",
+      "name": "Caim",
+      "ranks": [
+        "President"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          476,
+          477
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "natural-history",
+          "communication",
+          "debate"
+        ],
+        "interpretation": "A thrush changing to human form; associated with debate, animal communication, and the sounds of nature."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 54,
+      "id": "murmur",
+      "name": "Murmur",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          478,
+          479
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "philosophy",
+          "music",
+          "memory"
+        ],
+        "interpretation": "A crowned rider on a gryphon with a musical procession; associated with philosophy and remembrance of the dead."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 55,
+      "id": "orobas",
+      "name": "Orobas",
+      "ranks": [
+        "Prince"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          480,
+          481
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "foresight",
+          "theology",
+          "origin-narratives",
+          "fidelity-claim"
+        ],
+        "interpretation": "A horse changing to human form; associated with temporal knowledge, divinity, origins, and fidelity as characterized by the text."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 56,
+      "id": "gremory",
+      "name": "Gremory",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          482,
+          482
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "foresight",
+          "hidden-knowledge",
+          "love"
+        ],
+        "interpretation": "A crowned figure riding a camel; associated with temporal knowledge, hidden treasure, and romantic themes."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 57,
+      "id": "ose",
+      "name": "Ose",
+      "ranks": [
+        "President"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          483,
+          484
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "liberal-arts",
+          "transformation"
+        ],
+        "interpretation": "A leopard changing to human form; associated with liberal learning and transformation motifs."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 58,
+      "id": "amy",
+      "name": "Amy",
+      "ranks": [
+        "President"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          485,
+          485
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "astrology",
+          "liberal-arts",
+          "hidden-knowledge"
+        ],
+        "interpretation": "A flame changing to human form; associated with astrology, liberal learning, and treasure lore."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 59,
+      "id": "orias",
+      "name": "Orias",
+      "ranks": [
+        "Marquis"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          486,
+          487
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "astrology",
+          "planetary-symbolism",
+          "status"
+        ],
+        "interpretation": "A lion rider with serpentine imagery; associated with stellar virtues, planetary mansions, status, and social favour."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 60,
+      "id": "vapula",
+      "name": "Vapula",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          488,
+          488
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "crafts",
+          "professions",
+          "philosophy"
+        ],
+        "interpretation": "A lion with gryphon wings; associated with crafts, professions, philosophy, and sciences."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 61,
+      "id": "zagan",
+      "name": "Zagan",
+      "ranks": [
+        "King",
+        "President"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          489,
+          489
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "wit",
+          "alchemy",
+          "transformation"
+        ],
+        "interpretation": "A winged bull changing to human form; associated with wit, transformation, and alchemical metal lore."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 62,
+      "id": "valac",
+      "name": "Valac",
+      "ranks": [
+        "President"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          490,
+          490
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "composite-form",
+          "hidden-knowledge",
+          "natural-history"
+        ],
+        "interpretation": "A winged child riding a two-headed dragon; associated with hidden treasure and serpent lore."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 63,
+      "id": "andras",
+      "name": "Andras",
+      "ranks": [
+        "Marquis"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          491,
+          491
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "discord-literature",
+          "raven-imagery"
+        ],
+        "interpretation": "A raven-headed angel on a wolf; the source frames this entry through discord. Violent content is not elaborated."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 64,
+      "id": "haures",
+      "name": "Haures",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          492,
+          494
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "foresight",
+          "theology",
+          "origin-narratives"
+        ],
+        "interpretation": "A leopard changing to human form; associated with temporal answers, theology, and creation narratives."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 65,
+      "id": "andrealphus",
+      "name": "Andrealphus",
+      "ranks": [
+        "Marquis"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          495,
+          495
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "geometry",
+          "mensuration",
+          "astronomy"
+        ],
+        "interpretation": "A peacock changing to human form; associated with geometry, measurement, and astronomy."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 66,
+      "id": "cimejes",
+      "name": "Cimejes",
+      "ranks": [
+        "Marquis"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          496,
+          496
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "grammar",
+          "logic",
+          "rhetoric",
+          "recovery"
+        ],
+        "interpretation": "A mounted warrior; associated with grammar, logic, rhetoric, and finding lost or hidden things."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 67,
+      "id": "amdusias",
+      "name": "Amdusias",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          497,
+          497
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "unicorn",
+          "music",
+          "nature-imagery"
+        ],
+        "interpretation": "A unicorn changing to human form; associated with trumpets, musical instruments, and trees bending in literary imagery."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 68,
+      "id": "belial",
+      "name": "Belial",
+      "ranks": [
+        "King"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          498,
+          499
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "angelic-imagery",
+          "status",
+          "source-caution"
+        ],
+        "interpretation": "Two angelic figures in a fiery chariot; associated with status and favour. The source itself warns that its answers are unreliable."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 69,
+      "id": "decarabia",
+      "name": "Decarabia",
+      "ranks": [
+        "Marquis"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          500,
+          500
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "astral-imagery",
+          "ornithology",
+          "mineral-lore"
+        ],
+        "interpretation": "A star-like form; associated with birds and precious stones."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 70,
+      "id": "seere",
+      "name": "Seere",
+      "ranks": [
+        "Prince"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          501,
+          502
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "travel",
+          "abundance",
+          "hidden-knowledge"
+        ],
+        "interpretation": "A rider on a winged horse; associated with swift travel, abundance, and hidden things."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 71,
+      "id": "dantalion",
+      "name": "Dantalion",
+      "ranks": [
+        "Duke"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          503,
+          504
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "arts-and-sciences",
+          "counsel",
+          "privacy-boundary"
+        ],
+        "interpretation": "A many-faced figure holding a book; associated with arts, sciences, counsel, and mind-related literary motifs. The atlas does not endorse claims of mind control or surveillance."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    },
+    {
+      "number": 72,
+      "id": "andromalius",
+      "name": "Andromalius",
+      "ranks": [
+        "Earl"
+      ],
+      "source": {
+        "edition": "The Lesser Key of Solomon, Goetia (L. W. de Laurence ed., 1916; Project Gutenberg eBook 72679)",
+        "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+        "lines": [
+          505,
+          505
+        ]
+      },
+      "literarySymbolism": {
+        "motifs": [
+          "accountability",
+          "recovery",
+          "justice-literature"
+        ],
+        "interpretation": "A human figure holding a serpent; associated with detecting wrongdoing, recovering stolen property, and uncovering hidden matters."
+      },
+      "nameVariants": {
+        "status": "not-yet-collated",
+        "readings": [],
+        "note": "No cross-manuscript variant is asserted until a named witness and folio/page are checked."
+      },
+      "emblem": {
+        "status": "not-reproduced",
+        "sourceWitness": null,
+        "folioOrPage": null,
+        "rightsStatus": "not-assessed",
+        "assetPath": null,
+        "note": "No seal artwork is included or attributed without a verifiable witness, location, and rights review."
+      }
+    }
+  ]
+}
