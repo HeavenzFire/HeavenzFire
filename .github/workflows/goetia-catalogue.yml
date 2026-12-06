@@ -18,4 +18,4 @@ jobs:
         with:
           node-version: 20
       - name: Validate catalogue
-        run: node --test UnifiedField/QuantumLab/goetia-catalogue/catalogue.test.cjs
+        run: node --test UnifiedField/QuantumLab/goetia-catalogue/catalogue.test.cjs UnifiedField/QuantumLab/goetia-catalogue/symbolism-provenance.test.cjs
