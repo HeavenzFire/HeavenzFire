@@ -562,6 +562,108 @@ test('failed journal append does not strand a task in an unpersisted lease', asy
   assert.equal((await retry.json()).task.task_id, 'append-failure-task');
 });
 
+
+test('duplicate result submissions cannot overwrite an already committed terminal result', async t => {
+  const { base, journalPath } = await setup(t);
+  const registration = await request(base, '/v1/peers/register', TOKEN, {
+    protocol_version: 1, peer_id: 'duplicate-result-worker',
+    client_nonce: 'D'.repeat(32), capabilities: ['inference.chat']
+  });
+  assert.equal(registration.status, 200);
+  const worker = await registration.json();
+  const task = {
+    task_id: 'duplicate-result-task', idempotency_key: 'duplicate-result-idem',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'one terminal result' }] }
+  };
+  assert.equal((await request(base, '/v1/tasks', TOKEN, { task })).status, 202);
+  const claim = await request(base, '/v1/peers/poll', worker.session_token, {
+    peer_id: 'duplicate-result-worker'
+  });
+  assert.equal((await claim.json()).task.task_id, task.task_id);
+
+  const first = await request(base, '/v1/peers/result', worker.session_token, {
+    peer_id: 'duplicate-result-worker', task_id: task.task_id,
+    ok: true, result: { response: 'first committed result' }
+  });
+  assert.equal(first.status, 200);
+
+  const duplicate = await request(base, '/v1/peers/result', worker.session_token, {
+    peer_id: 'duplicate-result-worker', task_id: task.task_id,
+    ok: true, result: { response: 'late duplicate must not overwrite' }
+  });
+  assert.equal(duplicate.status, 409);
+  assert.equal((await duplicate.json()).error, 'task_lease_not_owned');
+
+  const status = await fetch(new URL('/v1/tasks/' + task.task_id, base), {
+    headers: { authorization: 'Bearer ' + TOKEN }
+  });
+  const view = await status.json();
+  assert.equal(view.task.status, 'COMPLETED');
+  assert.deepEqual(view.task.result, { response: 'first committed result' });
+  const resultEvents = fs.readFileSync(journalPath, 'utf8').trim().split(/\r?\n/)
+    .map(line => JSON.parse(line)).filter(event => event.kind === 'task_result');
+  assert.equal(resultEvents.length, 1);
+});
+
+test('failed result journal append leaves the lease retryable and does not expose completion', async t => {
+  const { base } = await setup(t);
+  const registration = await request(base, '/v1/peers/register', TOKEN, {
+    protocol_version: 1, peer_id: 'result-append-failure-worker',
+    client_nonce: 'F'.repeat(32), capabilities: ['inference.chat']
+  });
+  assert.equal(registration.status, 200);
+  const worker = await registration.json();
+  const task = {
+    task_id: 'result-append-failure-task', idempotency_key: 'result-append-failure-idem',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'retry after persistence error' }] }
+  };
+  assert.equal((await request(base, '/v1/tasks', TOKEN, { task })).status, 202);
+  const claim = await request(base, '/v1/peers/poll', worker.session_token, {
+    peer_id: 'result-append-failure-worker'
+  });
+  assert.equal((await claim.json()).task.task_id, task.task_id);
+
+  const originalWriteSync = fs.writeSync;
+  let injected = false;
+  let failedResult;
+  try {
+    fs.writeSync = function (...args) {
+      if (!injected) {
+        injected = true;
+        throw new Error('injected task-result journal append failure');
+      }
+      return originalWriteSync.apply(this, args);
+    };
+    failedResult = await request(base, '/v1/peers/result', worker.session_token, {
+      peer_id: 'result-append-failure-worker', task_id: task.task_id,
+      ok: true, result: { response: 'persist before commit' }
+    });
+  } finally {
+    fs.writeSync = originalWriteSync;
+  }
+
+  assert.equal(injected, true);
+  assert.equal(failedResult.status, 400);
+  const afterFailure = await fetch(new URL('/v1/tasks/' + task.task_id, base), {
+    headers: { authorization: 'Bearer ' + TOKEN }
+  });
+  assert.equal((await afterFailure.json()).task.status, 'LEASED');
+
+  const retry = await request(base, '/v1/peers/result', worker.session_token, {
+    peer_id: 'result-append-failure-worker', task_id: task.task_id,
+    ok: true, result: { response: 'persist before commit' }
+  });
+  assert.equal(retry.status, 200);
+  const completed = await fetch(new URL('/v1/tasks/' + task.task_id, base), {
+    headers: { authorization: 'Bearer ' + TOKEN }
+  });
+  const view = await completed.json();
+  assert.equal(view.task.status, 'COMPLETED');
+  assert.deepEqual(view.task.result, { response: 'persist before commit' });
+});
+
 test('journal replay preserves terminal results, recovers interrupted work, and remains stable across repeated restarts', async t => {
   const state = await setup(t);
   const registration = await request(state.base, '/v1/peers/register', TOKEN, {
