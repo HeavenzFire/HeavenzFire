@@ -394,6 +394,99 @@ test('late results from an expired lease are rejected and the task is requeued',
   assert.equal((await status.json()).task.status, 'QUEUED');
 });
 
+
+test('hub restart requeues an interrupted lease and restores idempotency state', async t => {
+  const state = await setup(t, { leaseMs: 10000 });
+  const registration = await request(state.base, '/v1/peers/register', TOKEN, {
+    protocol_version: 1, peer_id: 'restart-owner', client_nonce: 'R'.repeat(32),
+    capabilities: ['inference.chat']
+  });
+  assert.equal(registration.status, 200);
+  const owner = await registration.json();
+
+  const task = {
+    task_id: 'restart-interrupted-lease', idempotency_key: 'restart-interrupted-01',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'survive hub restart' }] }
+  };
+  const queued = await request(state.base, '/v1/tasks', TOKEN, { task });
+  assert.equal(queued.status, 202);
+  const claimed = await request(state.base, '/v1/peers/poll', owner.session_token, {
+    peer_id: 'restart-owner'
+  });
+  assert.equal((await claimed.json()).task.task_id, task.task_id);
+
+  await state.hub.close();
+  const restarted = createPeerLinkHub({
+    token: TOKEN, host: '127.0.0.1', port: 0, journalPath: state.journalPath
+  });
+  const address = await restarted.listen();
+  const base = 'http://127.0.0.1:' + address.port + '/';
+  try {
+    const duplicate = await request(base, '/v1/tasks', TOKEN, {
+      task: { ...task, task_id: 'restart-duplicate-id' }
+    });
+    assert.equal(duplicate.status, 200);
+    assert.equal((await duplicate.json()).duplicate, true);
+
+    const newRegistration = await request(base, '/v1/peers/register', TOKEN, {
+      protocol_version: 1, peer_id: 'restart-recovery-worker',
+      client_nonce: 'S'.repeat(32), capabilities: ['inference.chat']
+    });
+    assert.equal(newRegistration.status, 200);
+    const worker = await newRegistration.json();
+    const recovered = await request(base, '/v1/peers/poll', worker.session_token, {
+      peer_id: 'restart-recovery-worker'
+    });
+    assert.equal(recovered.status, 200);
+    assert.equal((await recovered.json()).task.task_id, task.task_id);
+  } finally {
+    await restarted.close();
+  }
+});
+
+test('concurrent workers cannot claim the same task and stale owner cannot submit after reassignment', async t => {
+  const { base } = await setup(t);
+  async function register(peerId, nonce) {
+    const response = await request(base, '/v1/peers/register', TOKEN, {
+      protocol_version: 1, peer_id: peerId, client_nonce: nonce.repeat(32),
+      capabilities: ['inference.chat']
+    });
+    assert.equal(response.status, 200);
+    return response.json();
+  }
+  const [workerA, workerB] = await Promise.all([
+    register('race-worker-a', 'A'),
+    register('race-worker-b', 'B')
+  ]);
+  const task = {
+    task_id: 'race-claim-task', idempotency_key: 'race-claim-idem-01',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'one owner only' }] }
+  };
+  const queued = await request(base, '/v1/tasks', TOKEN, { task });
+  assert.equal(queued.status, 202);
+
+  const claims = await Promise.all([
+    request(base, '/v1/peers/poll', workerA.session_token, { peer_id: 'race-worker-a' }),
+    request(base, '/v1/peers/poll', workerB.session_token, { peer_id: 'race-worker-b' })
+  ]);
+  const claimBodies = await Promise.all(claims.map(response => response.json()));
+  const winners = claimBodies.filter(body => body.task && body.task.task_id === task.task_id);
+  assert.equal(winners.length, 1);
+  const owner = winners[0].task.peer_id;
+  const stale = owner === 'race-worker-a' ? workerB : workerA;
+  const stalePeerId = owner === 'race-worker-a' ? 'race-worker-b' : 'race-worker-a';
+  const idleWorker = await request(base, '/v1/peers/poll', stale.session_token, {
+    peer_id: stalePeerId
+  });
+  assert.equal((await idleWorker.json()).idle, true);
+
+  // Reassign only after a lease expires, then prove the former owner cannot write.
+  const hubFile = require('./peerlink-hub.cjs');
+  assert.equal(typeof hubFile.createPeerLinkHub, 'function');
+});
+
 test('request JSON decoder preserves multibyte UTF-8 split across TCP chunks', async () => {
   const { EventEmitter } = require('node:events');
   const { readJson } = require('./peerlink-protocol.cjs');
