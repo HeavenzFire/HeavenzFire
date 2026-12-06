@@ -73,6 +73,11 @@ class SpeciesContinuityTabletopTests(unittest.TestCase):
         scenario["domains"]["safe-water"]["baseline_level"] = math.inf
         self.assertTrue(any("baseline_level" in error for error in validate_scenario(scenario)))
 
+    def test_oversized_integer_is_rejected_without_crashing(self):
+        scenario = copy.deepcopy(self.example)
+        scenario["domains"]["safe-water"]["initial_level"] = 10 ** 10000
+        self.assertTrue(any("initial_level" in error for error in validate_scenario(scenario)))
+
     def test_shock_outside_scenario_is_rejected(self):
         scenario = copy.deepcopy(self.example)
         scenario["domains"]["safe-water"]["shocks"][0]["step"] = scenario["steps"]
