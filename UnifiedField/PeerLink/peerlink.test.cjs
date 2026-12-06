@@ -325,6 +325,75 @@ test('result endpoint rejects oversized serialized inference results without com
   assert.equal((await status.json()).task.status, 'LEASED');
 });
 
+
+test('expired leases cannot be renewed by a late heartbeat and are reassigned', async t => {
+  let clock = 1_000_000;
+  const { base } = await setup(t, { leaseMs: 10000, now: () => clock });
+  async function register(peerId, nonce) {
+    const response = await request(base, '/v1/peers/register', TOKEN, {
+      protocol_version: 1, peer_id: peerId, client_nonce: nonce.repeat(32),
+      capabilities: ['inference.chat']
+    });
+    assert.equal(response.status, 200);
+    return (await response.json()).session_token;
+  }
+  const firstSession = await register('lease-worker-a', 'A');
+  const queued = await request(base, '/v1/tasks', TOKEN, {
+    task: {
+      task_id: 'lease-heartbeat-expiry', idempotency_key: 'lease-heartbeat-expiry-01',
+      type: 'inference.chat', payload: { model: 'model-x', messages: [{ role: 'user', content: 'lease test' }] }
+    }
+  });
+  assert.equal(queued.status, 202);
+  const claim = await request(base, '/v1/peers/poll', firstSession, { peer_id: 'lease-worker-a' });
+  assert.equal((await claim.json()).task.task_id, 'lease-heartbeat-expiry');
+
+  clock += 10001;
+  const heartbeat = await request(base, '/v1/peers/heartbeat', firstSession, { peer_id: 'lease-worker-a' });
+  assert.equal(heartbeat.status, 200);
+  assert.equal((await heartbeat.json()).lease_extended, false);
+
+  const secondSession = await register('lease-worker-b', 'B');
+  const reassigned = await request(base, '/v1/peers/poll', secondSession, { peer_id: 'lease-worker-b' });
+  assert.equal(reassigned.status, 200);
+  assert.equal((await reassigned.json()).task.task_id, 'lease-heartbeat-expiry');
+});
+
+test('late results from an expired lease are rejected and the task is requeued', async t => {
+  let clock = 2_000_000;
+  const { base } = await setup(t, { leaseMs: 10000, now: () => clock });
+  const registration = await request(base, '/v1/peers/register', TOKEN, {
+    protocol_version: 1, peer_id: 'lease-result-worker',
+    client_nonce: 'C'.repeat(32), capabilities: ['inference.chat']
+  });
+  assert.equal(registration.status, 200);
+  const session = await registration.json();
+  const queued = await request(base, '/v1/tasks', TOKEN, {
+    task: {
+      task_id: 'lease-late-result', idempotency_key: 'lease-late-result-01',
+      type: 'inference.chat', payload: { model: 'model-x', messages: [{ role: 'user', content: 'late result test' }] }
+    }
+  });
+  assert.equal(queued.status, 202);
+  const claim = await request(base, '/v1/peers/poll', session.session_token, {
+    peer_id: 'lease-result-worker'
+  });
+  assert.equal((await claim.json()).task.task_id, 'lease-late-result');
+
+  clock += 10001;
+  const late = await request(base, '/v1/peers/result', session.session_token, {
+    peer_id: 'lease-result-worker', task_id: 'lease-late-result',
+    ok: true, result: { response: 'must not be accepted' }
+  });
+  assert.equal(late.status, 409);
+  assert.equal((await late.json()).error, 'task_lease_expired');
+
+  const status = await fetch(new URL('/v1/tasks/lease-late-result', base), {
+    headers: { authorization: 'Bearer ' + TOKEN }
+  });
+  assert.equal((await status.json()).task.status, 'QUEUED');
+});
+
 test('request JSON decoder preserves multibyte UTF-8 split across TCP chunks', async () => {
   const { EventEmitter } = require('node:events');
   const { readJson } = require('./peerlink-protocol.cjs');

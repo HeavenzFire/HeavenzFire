@@ -34,6 +34,7 @@ function createPeerLinkHub(options = {}) {
   const journalPath = options.journalPath || process.env.HF_PEERLINK_JOURNAL ||
     path.join(process.cwd(), 'state', 'peerlink-events.jsonl');
   const leaseMs = Math.max(10000, Math.min(Number(options.leaseMs || 60000), 300000));
+  const now = typeof options.now === 'function' ? options.now : Date.now;
   const peers = new Map();
   const tasks = new Map();
   const idempotency = new Map();
@@ -90,15 +91,15 @@ function createPeerLinkHub(options = {}) {
     return null;
   }
 
-  function expireLeases() {
-    const now = Date.now();
+  function expireLeases(nowMs = now()) {
     for (const task of tasks.values()) {
-      if (task.status === 'LEASED' && task.lease_until <= now) {
+      if (task.status === 'LEASED' && task.lease_until <= nowMs) {
+        // Persist the ownership transition before exposing the task as queued.
+        append({ kind: 'task_requeued', task_id: task.task_id, reason: 'lease_expired' });
         task.status = 'QUEUED';
         task.peer_id = null;
         task.lease_until = null;
         queue.push(task.task_id);
-        append({ kind: 'task_requeued', task_id: task.task_id, reason: 'lease_expired' });
       }
     }
   }
@@ -107,6 +108,7 @@ function createPeerLinkHub(options = {}) {
     try {
       const url = new URL(req.url, 'http://127.0.0.1');
       if (req.method === 'GET' && url.pathname === '/health') {
+        expireLeases();
         return send(res, 200, {
           ok: true, service: 'heavenzfire-peerlink-hub', protocol_version: PROTOCOL_VERSION,
           host, port, peers_online: [...peers.values()].filter(p => Date.now() - p.last_seen < 45000).length,
@@ -147,23 +149,30 @@ function createPeerLinkHub(options = {}) {
         if (req.method === 'POST' && url.pathname === '/v1/peers/heartbeat') {
           const body = await readJson(req, 4096);
           if (body.peer_id !== peer.peer_id) return send(res, 403, { ok: false, error: 'peer_identity_mismatch' });
+          const heartbeatAt = now();
+          expireLeases(heartbeatAt);
           peer.last_seen = Date.now();
+          let leaseExtended = false;
           for (const task of tasks.values()) {
-            if (task.status === 'LEASED' && task.peer_id === peer.peer_id) task.lease_until = Date.now() + leaseMs;
+            if (task.status === 'LEASED' && task.peer_id === peer.peer_id && task.lease_until > heartbeatAt) {
+              task.lease_until = heartbeatAt + leaseMs;
+              leaseExtended = true;
+            }
           }
-          return send(res, 200, { ok: true, peer_id: peer.peer_id, lease_extended: true, at: new Date().toISOString() });
+          return send(res, 200, { ok: true, peer_id: peer.peer_id, lease_extended: leaseExtended, at: new Date().toISOString() });
         }
         if (req.method === 'POST' && url.pathname === '/v1/peers/poll') {
           const body = await readJson(req, 4096);
           if (body.peer_id !== peer.peer_id) return send(res, 403, { ok: false, error: 'peer_identity_mismatch' });
           peer.last_seen = Date.now();
-          expireLeases();
+          const polledAt = now();
+          expireLeases(polledAt);
           const supported = new Set(peer.capabilities);
           const task = queue.map(id => tasks.get(id)).find(item => item && item.status === 'QUEUED' && supported.has(item.type));
           if (!task) return send(res, 200, { ok: true, task: null, idle: true });
           task.status = 'LEASED';
           task.peer_id = peer.peer_id;
-          task.lease_until = Date.now() + leaseMs;
+          task.lease_until = polledAt + leaseMs;
           append({ kind: 'task_claimed', task_id: task.task_id, peer_id: peer.peer_id });
           const index = queue.indexOf(task.task_id);
           if (index >= 0) queue.splice(index, 1);
@@ -175,6 +184,11 @@ function createPeerLinkHub(options = {}) {
             return send(res, 400, { ok: false, error: 'invalid_result_identity' });
           }
           const task = tasks.get(body.task_id);
+          const resultAt = now();
+          const leaseExpired = Boolean(task && task.status === 'LEASED' &&
+            task.peer_id === peer.peer_id && task.lease_until <= resultAt);
+          expireLeases(resultAt);
+          if (leaseExpired) return send(res, 409, { ok: false, error: 'task_lease_expired' });
           if (!task || task.status !== 'LEASED' || task.peer_id !== peer.peer_id) {
             return send(res, 409, { ok: false, error: 'task_lease_not_owned' });
           }
@@ -197,6 +211,7 @@ function createPeerLinkHub(options = {}) {
       }
 
       if (req.method === 'POST' && url.pathname === '/v1/tasks') {
+        expireLeases();
         const body = await readJson(req, 32768);
         const task = validateTask(body.task);
         const existingId = idempotency.get(task.idempotency_key);
@@ -212,6 +227,7 @@ function createPeerLinkHub(options = {}) {
       }
 
       if (req.method === 'GET' && url.pathname.startsWith('/v1/tasks/')) {
+        expireLeases();
         const id = decodeURIComponent(url.pathname.slice('/v1/tasks/'.length));
         const task = tasks.get(id);
         return task ? send(res, 200, { ok: true, task: taskView(task) }) : send(res, 404, { ok: false, error: 'task_not_found' });
