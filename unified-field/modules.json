@@ -376,6 +376,25 @@
         "domain-specific-recovery-timelines"
       ],
       "activation": "disabled-until-reviewed"
+    },
+    {
+      "id": "deescalation-tabletop",
+      "name": "Consent-First De-escalation Tabletop",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "tools/deescalation_tabletop.py",
+      "kind": "safety-training-and-governance",
+      "integration": "in-repository",
+      "status": "synthetic-only prototype; consent, pause, and human-handoff gates; no live crisis response or automated contact",
+      "dependencies": [],
+      "capabilities": [
+        "synthetic-dialogue-tabletop",
+        "consent-withdrawal-gate",
+        "pause-and-review",
+        "human-handoff-gate",
+        "no-person-scoring",
+        "no-automated-contact"
+      ],
+      "activation": "disabled-until-reviewed"
     }
   ]
 }
