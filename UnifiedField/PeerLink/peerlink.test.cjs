@@ -475,7 +475,9 @@ test('concurrent workers cannot claim the same task and stale owner cannot submi
   const claimBodies = await Promise.all(claims.map(response => response.json()));
   const winners = claimBodies.filter(body => body.task && body.task.task_id === task.task_id);
   assert.equal(winners.length, 1);
-  const owner = winners[0].task.peer_id;
+  const winnerIndex = claimBodies.findIndex(body => body.task && body.task.task_id === task.task_id);
+  assert.notEqual(winnerIndex, -1);
+  const owner = winnerIndex === 0 ? 'race-worker-a' : 'race-worker-b';
   const stale = owner === 'race-worker-a' ? workerB : workerA;
   const stalePeerId = owner === 'race-worker-a' ? 'race-worker-b' : 'race-worker-a';
   const idleWorker = await request(base, '/v1/peers/poll', stale.session_token, {
