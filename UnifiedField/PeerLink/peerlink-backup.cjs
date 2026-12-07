@@ -64,6 +64,18 @@ function validatePair(snapshotBytes, journalBytes) {
       (payload.version === 2 && (!Number.isSafeInteger(payload.pruned_tasks_total) || payload.pruned_tasks_total < 0))) {
     throw new Error('Snapshot schema is invalid');
   }
+  const taskIds = new Set();
+  const idempotencyKeys = new Set();
+  for (const task of payload.tasks) {
+    if (!task || typeof task.task_id !== 'string' || !task.task_id ||
+        typeof task.idempotency_key !== 'string' || !task.idempotency_key ||
+        !['QUEUED', 'LEASED', 'COMPLETED', 'FAILED'].includes(task.status) ||
+        taskIds.has(task.task_id) || idempotencyKeys.has(task.idempotency_key)) {
+      throw new Error('Snapshot task state is invalid');
+    }
+    taskIds.add(task.task_id);
+    idempotencyKeys.add(task.idempotency_key);
+  }
   let expectedSequence = payload.sequence + 1;
   let journalEvents = 0;
   const lines = journalBytes.toString('utf8').split(/\r?\n/);
@@ -72,7 +84,7 @@ function validatePair(snapshotBytes, journalBytes) {
     let event;
     try { event = JSON.parse(lines[index]); }
     catch { throw new Error('Journal JSON is corrupt at line ' + (index + 1)); }
-    if (!Number.isSafeInteger(event.seq) || event.seq !== expectedSequence) {
+    if (!event || typeof event !== 'object' || !Number.isSafeInteger(event.seq) || event.seq !== expectedSequence) {
       throw new Error('Journal sequence is not contiguous at line ' + (index + 1));
     }
     expectedSequence += 1;
@@ -96,7 +108,9 @@ function verifyBackup(backupPath) {
   catch { throw new Error('Backup manifest JSON is corrupt'); }
   if (!manifest || manifest.format !== 'peerlink-backup' || manifest.version !== 1 ||
       typeof manifest.backup_id !== 'string' || !/^backup-[0-9]+-[0-9]+-[a-f0-9]{8}$/.test(manifest.backup_id) ||
-      typeof manifest.created_at !== 'string' || !Number.isSafeInteger(manifest.snapshot_sequence) ||
+      typeof manifest.created_at !== 'string' || !Number.isFinite(Date.parse(manifest.created_at)) ||
+      path.basename(directory) !== manifest.backup_id ||
+      !Number.isSafeInteger(manifest.snapshot_sequence) ||
       !Number.isSafeInteger(manifest.last_sequence) || !manifest.files ||
       !manifest.files[SNAPSHOT_NAME] || !manifest.files[JOURNAL_NAME]) {
     throw new Error('Backup manifest schema is invalid');
