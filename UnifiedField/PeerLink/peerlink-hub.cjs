@@ -38,11 +38,23 @@ function createPeerLinkHub(options = {}) {
   if (path.resolve(snapshotPath) === path.resolve(journalPath)) throw new Error('snapshotPath must differ from journalPath');
   const leaseMs = Math.max(10000, Math.min(Number(options.leaseMs || 60000), 300000));
   const now = typeof options.now === 'function' ? options.now : Date.now;
+  const retentionOptions = options.retention || {};
+  const terminalRetentionMs = Number(retentionOptions.terminalTtlMs ?? 7 * 24 * 60 * 60 * 1000);
+  const maxTerminalTasks = Number(retentionOptions.maxTerminalTasks ?? 1000);
+  if (!Number.isSafeInteger(terminalRetentionMs) || terminalRetentionMs < 1 || terminalRetentionMs > 365 * 24 * 60 * 60 * 1000) {
+    throw new Error('retention.terminalTtlMs must be an integer from 1 to 31536000000');
+  }
+  if (!Number.isSafeInteger(maxTerminalTasks) || maxTerminalTasks < 1 || maxTerminalTasks > 5000) {
+    throw new Error('retention.maxTerminalTasks must be an integer from 1 to 5000');
+  }
   const peers = new Map();
   const peerSessions = new Map();
   const leasedTasksByPeer = new Map();
   let activeLeaseCount = 0;
   const expiryHeap = [];
+  const terminalHeap = [];
+  let terminalTaskCount = 0;
+  let prunedTasksTotal = 0;
   const tasks = new Map();
   const idempotency = new Map();
   const queue = [];
@@ -151,6 +163,97 @@ function createPeerLinkHub(options = {}) {
     }
   }
 
+  function isTerminal(task) {
+    return task && (task.status === 'COMPLETED' || task.status === 'FAILED');
+  }
+
+  function terminalTimestamp(task) {
+    const parsed = Date.parse(task.completed_at || task.created_at || '');
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  function compareTerminal(a, b) {
+    return a.completed_at - b.completed_at || a.task_id.localeCompare(b.task_id);
+  }
+
+  function terminalHeapPush(entry) {
+    terminalHeap.push(entry);
+    let index = terminalHeap.length - 1;
+    while (index > 0) {
+      const parent = Math.floor((index - 1) / 2);
+      if (compareTerminal(terminalHeap[parent], entry) <= 0) break;
+      terminalHeap[index] = terminalHeap[parent];
+      index = parent;
+    }
+    terminalHeap[index] = entry;
+  }
+
+  function terminalHeapPop() {
+    if (terminalHeap.length === 0) return null;
+    const root = terminalHeap[0];
+    const last = terminalHeap.pop();
+    if (terminalHeap.length > 0) {
+      let index = 0;
+      while (true) {
+        const left = index * 2 + 1;
+        const right = left + 1;
+        if (left >= terminalHeap.length) break;
+        let child = left;
+        if (right < terminalHeap.length && compareTerminal(terminalHeap[right], terminalHeap[left]) < 0) child = right;
+        if (compareTerminal(terminalHeap[child], last) >= 0) break;
+        terminalHeap[index] = terminalHeap[child];
+        index = child;
+      }
+      terminalHeap[index] = last;
+    }
+    return root;
+  }
+
+  function rebuildTerminalIndex() {
+    terminalHeap.length = 0;
+    terminalTaskCount = 0;
+    for (const task of tasks.values()) {
+      if (!isTerminal(task)) continue;
+      terminalHeapPush({ task_id: task.task_id, completed_at: terminalTimestamp(task) });
+      terminalTaskCount += 1;
+    }
+  }
+
+  function pruneTerminalTasks(at = now()) {
+    let pruned = 0;
+    while (terminalHeap.length > 0) {
+      const oldest = terminalHeap[0];
+      const task = tasks.get(oldest.task_id);
+      if (!isTerminal(task)) {
+        terminalHeapPop();
+        continue;
+      }
+      const expired = oldest.completed_at > 0 && at - oldest.completed_at >= terminalRetentionMs;
+      const overCapacity = terminalTaskCount > maxTerminalTasks;
+      if (!expired && !overCapacity) break;
+      const reason = expired ? 'ttl' : 'capacity';
+      try {
+        append({
+          kind: 'task_pruned',
+          task_id: task.task_id,
+          idempotency_key: task.idempotency_key,
+          pruned_at: new Date(at).toISOString(),
+          reason
+        });
+      } catch (error) {
+        error.status = 503;
+        throw error;
+      }
+      terminalHeapPop();
+      tasks.delete(task.task_id);
+      if (idempotency.get(task.idempotency_key) === task.task_id) idempotency.delete(task.idempotency_key);
+      terminalTaskCount -= 1;
+      prunedTasksTotal += 1;
+      pruned += 1;
+    }
+    return pruned;
+  }
+
   function applyEvent(event) {
     if (event.kind === 'task_queued' && event.task) {
       tasks.set(event.task.task_id, { ...event.task, status: 'QUEUED', peer_id: null, lease_until: null, result: null });
@@ -174,6 +277,14 @@ function createPeerLinkHub(options = {}) {
       task.error = event.error || null;
       task.peer_id = event.peer_id || null;
       task.lease_until = null;
+      task.completed_at = event.completed_at || null;
+    } else if (event.kind === 'task_pruned') {
+      const task = tasks.get(event.task_id);
+      if (!task || task.idempotency_key !== event.idempotency_key) {
+        throw new Error('PeerLink journal prune event does not match retained task state; refusing unsafe replay');
+      }
+      tasks.delete(event.task_id);
+      if (idempotency.get(event.idempotency_key) === event.task_id) idempotency.delete(event.idempotency_key);
     }
   }
 
@@ -307,6 +418,7 @@ function createPeerLinkHub(options = {}) {
       }
     }
     for (const task of tasks.values()) if (task.status === 'QUEUED') enqueueTask(task.task_id);
+    rebuildTerminalIndex();
   }
   const recoveryStartedAt = performance.now();
   restore();
@@ -442,6 +554,10 @@ function createPeerLinkHub(options = {}) {
           journal_bytes: fs.existsSync(journalPath) ? fs.statSync(journalPath).size : 0,
           snapshot_sequence: snapshotSequence,
           snapshot_present: fs.existsSync(snapshotPath),
+          terminal_tasks: terminalTaskCount,
+          terminal_retention_ttl_ms: terminalRetentionMs,
+          terminal_retention_max_tasks: maxTerminalTasks,
+          pruned_tasks_total: prunedTasksTotal,
           recovery_duration_ms: Number(recoveryDurationMs.toFixed(3))
         });
       }
@@ -452,6 +568,18 @@ function createPeerLinkHub(options = {}) {
         if (auth.role !== 'controller') return send(res, 403, { ok: false, error: 'controller_auth_required' });
         try { return send(res, 200, { ok: true, ...createSnapshot() }); }
         catch (error) { error.status = 500; throw error; }
+      }
+      if (req.method === 'POST' && url.pathname === '/v1/admin/retention/sweep') {
+        if (auth.role !== 'controller') return send(res, 403, { ok: false, error: 'controller_auth_required' });
+        const pruned = pruneTerminalTasks();
+        return send(res, 200, {
+          ok: true,
+          pruned,
+          terminal_tasks: terminalTaskCount,
+          pruned_tasks_total: prunedTasksTotal,
+          max_terminal_tasks: maxTerminalTasks,
+          terminal_ttl_ms: terminalRetentionMs
+        });
       }
 
       if (req.method === 'GET' && url.pathname === '/v1/admin/nodes') {
@@ -547,14 +675,19 @@ function createPeerLinkHub(options = {}) {
             return send(res, 413, { ok: false, error: 'result_payload_too_large' });
           }
           const error = ok ? null : String(body.error || 'worker_failed').slice(0, 500);
-          append({ kind: 'task_result', task_id: task.task_id, peer_id: peer.peer_id, fence_token: task.fence_token, ok, result, error });
+          const completedAt = new Date(now()).toISOString();
+          append({ kind: 'task_result', task_id: task.task_id, peer_id: peer.peer_id, fence_token: task.fence_token, ok, result, error, completed_at: completedAt });
           task.status = ok ? 'COMPLETED' : 'FAILED';
           task.result = result;
           task.error = error;
+          task.completed_at = completedAt;
+          terminalHeapPush({ task_id: task.task_id, completed_at: Date.parse(completedAt) });
+          terminalTaskCount += 1;
           removePeerLease(task.peer_id, task.task_id);
           task.lease_until = null;
           compactExpiryHeapIfNeeded();
-          return send(res, 200, { ok: true, task_id: task.task_id, status: task.status });
+          const pruned = pruneTerminalTasks(now());
+          return send(res, 200, { ok: true, task_id: task.task_id, status: task.status, pruned });
         }
         return send(res, 404, { ok: false, error: 'not_found' });
       }
@@ -562,6 +695,7 @@ function createPeerLinkHub(options = {}) {
       if (req.method === 'POST' && url.pathname === '/v1/tasks') {
         const body = await readJson(req, 32768);
         const task = validateTask(body.task);
+        pruneTerminalTasks(now());
         const existingId = idempotency.get(task.idempotency_key);
         if (existingId) return send(res, 200, { ok: true, duplicate: true, task: taskView(tasks.get(existingId)) });
         if (tasks.size >= 5000) return send(res, 503, { ok: false, error: 'task_capacity_reached' });
@@ -590,6 +724,7 @@ function createPeerLinkHub(options = {}) {
     return {
       task_id: task.task_id, idempotency_key: task.idempotency_key, type: task.type,
       status: task.status, peer_id: task.peer_id, created_at: task.created_at,
+      completed_at: task.completed_at || null,
       fence_token: task.fence_token || 0, result: task.result, error: task.error
     };
   }
