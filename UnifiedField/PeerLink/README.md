@@ -262,3 +262,12 @@ The harness starts a fresh real PeerLink hub for each round, registers independe
 Output includes registration, enqueue, claim, heartbeat, and result latency distributions; tasks per second; journal bytes; heap delta; runtime/host metadata; and final-state invariants. After each measured round, it closes the coordinator, reconstructs a new coordinator from the same journal, measures startup/replay latency, and verifies that every completed task, owner, fencing token, and result is preserved. It intentionally uses synthetic completions and does not call a model provider.
 
 This is a local coordinator-plus-journal load measurement. It is not a cross-host, Android, WAN, inference-throughput, or production capacity benchmark. Replay timing is local filesystem/runner-specific and is not a machine-crash or storage durability guarantee. Results are informational and must be compared only with the same runtime, host class, workload, and revision.
+
+
+## Durable recovery snapshots
+
+The controller can request a checksummed state snapshot with authenticated `POST /v1/admin/snapshot`. The hub writes a versioned snapshot to a unique temporary file, fsyncs it, atomically renames it into place, and then compacts journal events covered by that snapshot. On POSIX systems the containing directory is fsynced after rename; Windows directory-entry durability remains subject to the filesystem and operating-system guarantees.
+
+Startup validates the snapshot SHA-256 checksum and schema, then replays only contiguous journal sequence numbers newer than the snapshot. In-flight leases are normalized to queued work while preserving their fencing token. Corrupt snapshots, malformed journal records, and sequence gaps fail closed. If compaction fails after snapshot commit, the snapshot and original journal remain recoverable together. Back up the snapshot and journal as a pair; snapshot creation is explicit and is not automatically scheduled.
+
+The unauthenticated health response exposes aggregate snapshot sequence, journal event/byte counts, snapshot presence, and recovery duration. The snapshot endpoint requires the controller bootstrap bearer token; worker sessions are denied.
