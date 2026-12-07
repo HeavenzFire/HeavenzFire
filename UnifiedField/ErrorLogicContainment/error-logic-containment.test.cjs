@@ -61,3 +61,12 @@ test('does not misclassify ordinary Unified Field task records', () => {
   assert.equal(policy.assertSharedTaskIngressAllowed(ordinary), true);
   assert.equal(policy.assertExecutionAllowed(ordinary), true);
 });
+
+
+test('fails closed on Error Logic and emulator source identifiers without a marker', () => {
+  for (const source of ['error-logic', 'error-logic-sandbox', 'error_logic_simulation', 'azrael-simulation', 'azrael_emulator']) {
+    const unmarked = { source, metadata: {} };
+    assert.equal(policy.isErrorLogicRecord(unmarked), true, source);
+    assert.throws(() => policy.assertSharedTaskIngressAllowed(unmarked), /complete contained-simulation deny policy/, source);
+  }
+});
