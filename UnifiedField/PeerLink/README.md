@@ -158,3 +158,10 @@ This is deterministic process-level failure injection against the real hub imple
 The same failure-injection file also launches the coordinator as a child Node.js process, claims a task, terminates the coordinator without its graceful shutdown path, and starts a fresh process against the same journal. It verifies that the leased task is recovered, the prior process's peer session is rejected, the fencing generation advances from 1 to 2, and the newly registered worker can commit the result.
 
 This is an actual local coordinator-process termination/restart test on the CI runner, not a physical host power-loss test or a production network-partition test. It remains single-coordinator recovery; it does not establish multi-coordinator consensus or cross-host fault tolerance.
+
+
+### TCP transport-disconnect injection
+
+The failure-injection harness also places a local TCP relay between worker A and the coordinator, then destroys both sides of the established TCP connection and stops the relay from accepting new connections. After deterministic lease expiry, worker B reclaims the task with the next fencing token and commits the result.
+
+This validates loopback TCP connection teardown and task recovery through the actual HTTP hub. It is not a WAN partition, packet-loss emulator, cross-host test, or production network resilience benchmark.
