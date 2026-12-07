@@ -855,6 +855,11 @@ test('checksummed snapshot compacts the journal and replays only post-snapshot e
     type: 'inference.chat',
     payload: { model: 'model-x', messages: [{ role: 'user', content: 'preserve queued work' }] }
   };
+  const leasedTask = {
+    task_id: 'snapshot-leased-task', idempotency_key: 'snapshot-leased-idem',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'recover interrupted lease' }] }
+  };
   assert.equal((await request(state.base, '/v1/tasks', TOKEN, { task: completedTask })).status, 202);
   const claim = await request(state.base, '/v1/peers/poll', worker.session_token, {
     peer_id: 'snapshot-worker'
@@ -865,12 +870,17 @@ test('checksummed snapshot compacts the journal and replays only post-snapshot e
     ok: true, result: { response: 'snapshot retained this result' }
   })).status, 200);
   assert.equal((await request(state.base, '/v1/tasks', TOKEN, { task: queuedTask })).status, 202);
+  assert.equal((await request(state.base, '/v1/tasks', TOKEN, { task: leasedTask })).status, 202);
+  const activeLease = await request(state.base, '/v1/peers/poll', worker.session_token, {
+    peer_id: 'snapshot-worker'
+  });
+  assert.equal((await activeLease.json()).task.task_id, queuedTask.task_id);
 
   const snapshotResponse = await request(state.base, '/v1/admin/snapshot', TOKEN, {});
   assert.equal(snapshotResponse.status, 200);
   const snapshot = await snapshotResponse.json();
-  assert.equal(snapshot.snapshot_sequence, 4);
-  assert.equal(snapshot.snapshot_tasks, 2);
+  assert.equal(snapshot.snapshot_sequence, 6);
+  assert.equal(snapshot.snapshot_tasks, 3);
   assert.equal(snapshot.journal_events, 0);
   assert.equal(snapshot.journal_bytes, 0);
   assert.equal(fs.statSync(state.journalPath).size, 0);
@@ -884,7 +894,7 @@ test('checksummed snapshot compacts the journal and replays only post-snapshot e
   assert.equal((await request(state.base, '/v1/tasks', TOKEN, { task: postSnapshotTask })).status, 202);
   const afterAppend = await (await fetch(new URL('/health', state.base))).json();
   assert.equal(afterAppend.journal_events, 1);
-  assert.equal(afterAppend.snapshot_sequence, 4);
+  assert.equal(afterAppend.snapshot_sequence, 6);
 
   await state.hub.close();
   const restarted = createPeerLinkHub({
@@ -918,9 +928,13 @@ test('checksummed snapshot compacts the journal and replays only post-snapshot e
     const second = await request(base, '/v1/peers/poll', recoveredWorker.session_token, {
       peer_id: 'snapshot-recovery-worker'
     });
-    assert.equal((await second.json()).task.task_id, postSnapshotTask.task_id);
+    assert.equal((await second.json()).task.task_id, leasedTask.task_id);
+    const third = await request(base, '/v1/peers/poll', recoveredWorker.session_token, {
+      peer_id: 'snapshot-recovery-worker'
+    });
+    assert.equal((await third.json()).task.task_id, postSnapshotTask.task_id);
     const health = await (await fetch(new URL('/health', base))).json();
-    assert.equal(health.snapshot_sequence, 4);
+    assert.equal(health.snapshot_sequence, 6);
     assert.equal(health.journal_events, 1);
   } finally {
     await restarted.close();
@@ -979,7 +993,7 @@ test('snapshot remains recoverable when journal compaction fails after snapshot 
   }
 
   assert.equal(injected, true);
-  assert.equal(response.status, 400);
+  assert.equal(response.status, 500);
   assert.ok(fs.existsSync(state.journalPath + '.snapshot.json'));
   assert.ok(fs.statSync(state.journalPath).size > 0);
 
