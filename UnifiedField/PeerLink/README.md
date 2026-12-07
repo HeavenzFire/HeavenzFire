@@ -203,3 +203,8 @@ node --test UnifiedField/PeerLink/peerlink.process-isolated-partition.test.cjs
 This harness runs the coordinator and two workers as three independent Node OS processes. Worker A reaches the coordinator through a controlled raw TCP proxy; worker B connects directly. After A claims a task, the proxy cuts both directions of A's TCP path while B remains connected. A's heartbeat fails, its lease expires, and B claims the task with the next fencing token. After the proxy is healed, A's stale result is rejected and B's current result is accepted.
 
 The test measures the lease-recovery interval in this CI run. It is a process-isolated loopback partition simulation, not a test across physical machines, routers, cloud regions, or a WAN. It does not prove multi-coordinator consensus or storage power-loss durability.
+
+
+## Health endpoint disclosure boundary
+
+The unauthenticated `/health` route reports aggregate service health and queue/lease counts only. Per-node identifiers, capabilities, and resource advertisements are available through the controller-authenticated `/v1/admin/nodes` endpoint.
