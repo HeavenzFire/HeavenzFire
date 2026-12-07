@@ -739,3 +739,245 @@ test('heap compaction preserves leases when one peer refreshes behind an earlier
   const expiredRefresh = await (await request(base, '/v1/tasks/z-heap-refresh-task', TOKEN, null, 'GET')).json();
   assert.equal(expiredRefresh.task.status, 'QUEUED');
 });
+
+
+test('checksummed snapshot compacts the journal and replays only post-snapshot events', async t => {
+  const state = await setup(t);
+  const registration = await request(state.base, '/v1/peers/register', TOKEN, {
+    protocol_version: 1, peer_id: 'snapshot-worker',
+    client_nonce: 'N'.repeat(32), capabilities: ['inference.chat']
+  });
+  assert.equal(registration.status, 200);
+  const worker = await registration.json();
+
+  const completedTask = {
+    task_id: 'snapshot-terminal-task', idempotency_key: 'snapshot-terminal-idem',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'persist terminal result' }] }
+  };
+  const queuedTask = {
+    task_id: 'snapshot-queued-task', idempotency_key: 'snapshot-queued-idem',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'preserve queued work' }] }
+  };
+  const leasedTask = {
+    task_id: 'snapshot-leased-task', idempotency_key: 'snapshot-leased-idem',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'recover interrupted lease' }] }
+  };
+  assert.equal((await request(state.base, '/v1/tasks', TOKEN, { task: completedTask })).status, 202);
+  const claim = await request(state.base, '/v1/peers/poll', worker.session_token, {
+    peer_id: 'snapshot-worker'
+  });
+  assert.equal((await claim.json()).task.task_id, completedTask.task_id);
+  assert.equal((await request(state.base, '/v1/peers/result', worker.session_token, {
+    peer_id: 'snapshot-worker', task_id: completedTask.task_id,
+    ok: true, result: { response: 'snapshot retained this result' }
+  })).status, 200);
+  assert.equal((await request(state.base, '/v1/tasks', TOKEN, { task: queuedTask })).status, 202);
+  assert.equal((await request(state.base, '/v1/tasks', TOKEN, { task: leasedTask })).status, 202);
+  const activeLease = await request(state.base, '/v1/peers/poll', worker.session_token, {
+    peer_id: 'snapshot-worker'
+  });
+  assert.equal((await activeLease.json()).task.task_id, queuedTask.task_id);
+
+  const peerSnapshotAttempt = await request(state.base, '/v1/admin/snapshot', worker.session_token, {});
+  assert.equal(peerSnapshotAttempt.status, 403);
+
+  const snapshotResponse = await request(state.base, '/v1/admin/snapshot', TOKEN, {});
+  assert.equal(snapshotResponse.status, 200);
+  const snapshot = await snapshotResponse.json();
+  assert.equal(snapshot.snapshot_sequence, 6);
+  assert.equal(snapshot.snapshot_tasks, 3);
+  assert.equal(snapshot.journal_events, 0);
+  assert.equal(snapshot.journal_bytes, 0);
+  assert.equal(fs.statSync(state.journalPath).size, 0);
+  assert.ok(fs.existsSync(state.journalPath + '.snapshot.json'));
+
+  const postSnapshotTask = {
+    task_id: 'post-snapshot-task', idempotency_key: 'post-snapshot-idem',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'replay after snapshot' }] }
+  };
+  assert.equal((await request(state.base, '/v1/tasks', TOKEN, { task: postSnapshotTask })).status, 202);
+  const afterAppend = await (await fetch(new URL('/health', state.base))).json();
+  assert.equal(afterAppend.journal_events, 1);
+  assert.equal(afterAppend.snapshot_sequence, 6);
+
+  await state.hub.close();
+  const restarted = createPeerLinkHub({
+    token: TOKEN, host: '127.0.0.1', port: 0, journalPath: state.journalPath
+  });
+  const address = await restarted.listen();
+  const base = 'http://127.0.0.1:' + address.port + '/';
+  try {
+    const terminalStatus = await fetch(new URL('/v1/tasks/' + completedTask.task_id, base), {
+      headers: { authorization: 'Bearer ' + TOKEN }
+    });
+    const terminal = await terminalStatus.json();
+    assert.equal(terminal.task.status, 'COMPLETED');
+    assert.deepEqual(terminal.task.result, { response: 'snapshot retained this result' });
+
+    const duplicate = await request(base, '/v1/tasks', TOKEN, {
+      task: { ...completedTask, task_id: 'snapshot-duplicate-task' }
+    });
+    assert.equal(duplicate.status, 200);
+    assert.equal((await duplicate.json()).duplicate, true);
+    const replayHealth = await (await fetch(new URL('/health', base))).json();
+    assert.equal(replayHealth.snapshot_sequence, 6);
+    assert.equal(replayHealth.journal_events, 1);
+
+    const newRegistration = await request(base, '/v1/peers/register', TOKEN, {
+      protocol_version: 1, peer_id: 'snapshot-recovery-worker',
+      client_nonce: 'P'.repeat(32), capabilities: ['inference.chat']
+    });
+    const recoveredWorker = await newRegistration.json();
+    const first = await request(base, '/v1/peers/poll', recoveredWorker.session_token, {
+      peer_id: 'snapshot-recovery-worker'
+    });
+    assert.equal((await first.json()).task.task_id, queuedTask.task_id);
+    const second = await request(base, '/v1/peers/poll', recoveredWorker.session_token, {
+      peer_id: 'snapshot-recovery-worker'
+    });
+    assert.equal((await second.json()).task.task_id, leasedTask.task_id);
+    const third = await request(base, '/v1/peers/poll', recoveredWorker.session_token, {
+      peer_id: 'snapshot-recovery-worker'
+    });
+    assert.equal((await third.json()).task.task_id, postSnapshotTask.task_id);
+    const health = await (await fetch(new URL('/health', base))).json();
+    assert.equal(health.snapshot_sequence, 6);
+    assert.equal(health.journal_events, 4);
+  } finally {
+    await restarted.close();
+  }
+});
+
+test('snapshot checksum mismatch fails closed without replaying uncertain state', async t => {
+  const state = await setup(t);
+  const task = {
+    task_id: 'snapshot-corruption-task', idempotency_key: 'snapshot-corruption-idem',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'detect tampering' }] }
+  };
+  assert.equal((await request(state.base, '/v1/tasks', TOKEN, { task })).status, 202);
+  assert.equal((await request(state.base, '/v1/admin/snapshot', TOKEN, {})).status, 200);
+  await state.hub.close();
+
+  const snapshotPath = state.journalPath + '.snapshot.json';
+  const envelope = JSON.parse(fs.readFileSync(snapshotPath, 'utf8'));
+  envelope.payload.tasks[0].status = 'FAILED';
+  fs.writeFileSync(snapshotPath, JSON.stringify(envelope) + '\n', 'utf8');
+  assert.throws(
+    () => createPeerLinkHub({
+      token: TOKEN, host: '127.0.0.1', port: 0, journalPath: state.journalPath
+    }),
+    /snapshot checksum mismatch/
+  );
+});
+
+test('snapshot remains recoverable when journal compaction fails after snapshot commit', async t => {
+  const state = await setup(t);
+  const task = {
+    task_id: 'snapshot-compaction-failure-task',
+    idempotency_key: 'snapshot-compaction-failure-idem',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'survive compaction failure' }] }
+  };
+  assert.equal((await request(state.base, '/v1/tasks', TOKEN, { task })).status, 202);
+
+  const originalRenameSync = fs.renameSync;
+  let injected = false;
+  let response;
+  try {
+    fs.renameSync = function (source, destination) {
+      if (!injected && destination === state.journalPath && String(source).includes('.tmp-')) {
+        injected = true;
+        const error = new Error('injected journal compaction failure');
+        error.code = 'EIO';
+        throw error;
+      }
+      return originalRenameSync.apply(this, arguments);
+    };
+    response = await request(state.base, '/v1/admin/snapshot', TOKEN, {});
+  } finally {
+    fs.renameSync = originalRenameSync;
+  }
+
+  assert.equal(injected, true);
+  assert.equal(response.status, 500);
+  assert.ok(fs.existsSync(state.journalPath + '.snapshot.json'));
+  assert.ok(fs.statSync(state.journalPath).size > 0);
+
+  await state.hub.close();
+  const restarted = createPeerLinkHub({
+    token: TOKEN, host: '127.0.0.1', port: 0, journalPath: state.journalPath
+  });
+  const address = await restarted.listen();
+  const base = 'http://127.0.0.1:' + address.port + '/';
+  try {
+    const recovered = await fetch(new URL('/v1/tasks/' + task.task_id, base), {
+      headers: { authorization: 'Bearer ' + TOKEN }
+    });
+    assert.equal(recovered.status, 200);
+    assert.equal((await recovered.json()).task.status, 'QUEUED');
+    const health = await (await fetch(new URL('/health', base))).json();
+    assert.equal(health.snapshot_sequence, 1);
+    assert.equal(health.queued_tasks, 1);
+  } finally {
+    await restarted.close();
+  }
+});
+
+
+test('partial journal writes are truncated before a retry reuses the sequence', async t => {
+  const state = await setup(t);
+  const task = {
+    task_id: 'partial-append-task', idempotency_key: 'partial-append-idem',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'rollback partial append' }] }
+  };
+  const originalWriteSync = fs.writeSync;
+  let injected = false;
+  let failed;
+  try {
+    fs.writeSync = function (fd, data, ...args) {
+      if (!injected && typeof data === 'string') {
+        injected = true;
+        const partial = data.slice(0, Math.max(1, Math.floor(data.length / 2)));
+        originalWriteSync.call(this, fd, partial);
+        throw new Error('injected partial journal write');
+      }
+      return originalWriteSync.call(this, fd, data, ...args);
+    };
+    failed = await request(state.base, '/v1/tasks', TOKEN, { task });
+  } finally {
+    fs.writeSync = originalWriteSync;
+  }
+
+  assert.equal(injected, true);
+  assert.equal(failed.status, 400);
+  assert.equal(fs.readFileSync(state.journalPath, 'utf8'), '');
+
+  const retry = await request(state.base, '/v1/tasks', TOKEN, { task });
+  assert.equal(retry.status, 202);
+  const events = fs.readFileSync(state.journalPath, 'utf8').trim().split(/\r?\n/)
+    .map(line => JSON.parse(line));
+  assert.equal(events.length, 1);
+  assert.equal(events[0].seq, 1);
+
+  await state.hub.close();
+  const restarted = createPeerLinkHub({
+    token: TOKEN, host: '127.0.0.1', port: 0, journalPath: state.journalPath
+  });
+  const address = await restarted.listen();
+  const base = 'http://127.0.0.1:' + address.port + '/';
+  try {
+    const recovered = await fetch(new URL('/v1/tasks/' + task.task_id, base), {
+      headers: { authorization: 'Bearer ' + TOKEN }
+    });
+    assert.equal(recovered.status, 200);
+    assert.equal((await recovered.json()).task.status, 'QUEUED');
+  } finally {
+    await restarted.close();
+  }
+});
