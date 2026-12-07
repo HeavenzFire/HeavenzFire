@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 const { createTaskLedger } = require('./task-ledger.cjs');
 const { evaluate: evaluateUfTcp } = require('../QuantumLab/uf-tcp-policy.cjs');
 const { invokePeerLinkRuntime, validatePeerLinkUrl } = require('../PeerLink/peerlink-client.cjs');
+const { runBounded } = require('../../shared/runtime/bounded-runner.cjs');
 
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = 18797;
@@ -108,21 +109,6 @@ async function invokeGatewayRuntime({ agent, goal, model, gatewayUrl, gatewayTok
   } finally {
     clearTimeout(timer);
   }
-}
-
-async function runBounded(items, limit, worker) {
-  const results = new Array(items.length);
-  let cursor = 0;
-  async function lane() {
-    while (true) {
-      const index = cursor++;
-      if (index >= items.length) return;
-      try { results[index] = await worker(items[index], index); }
-      catch (error) { results[index] = { state: 'failed', error: String(error.message || error).slice(0, 240) }; }
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => lane()));
-  return results;
 }
 
 function createOrchestrator(options = {}) {
