@@ -123,3 +123,18 @@ The tests use loopback HTTP and a mocked inference runtime. They verify protocol
 - Native TLS configuration requires both a non-empty private key and certificate. Non-loopback listeners continue to require TLS.
 - Request JSON is decoded only after all received byte buffers have been assembled, preserving UTF-8 characters split across network chunks.
 - The PeerLink CI fetches the public repository revision without recursive submodule handling. This avoids relying on the repository's currently incomplete planetary-mesh-global submodule mapping.
+
+
+## Distributed coordination and fenced leases (PeerLink protocol v2)
+
+PeerLink remains the node registry and task-lease authority; this layer extends that existing coordinator rather than creating a second broker.
+
+- Nodes register stable peer IDs, supported capabilities, and bounded resource telemetry (CPU count, total/available memory, backend slots, and active workers).
+- Controllers can inspect the live in-memory registry at authenticated `GET /v1/admin/nodes`. The public `/health` view exposes only non-secret registry fields.
+- Every task claim receives a monotonically increasing per-task `fence_token`. The claim event is fsynced before ownership changes are exposed.
+- A result must present the exact current fencing token. A previous worker may finish computation after lease expiry, but its stale token cannot commit the result after another worker has claimed the task.
+- The worker uses the shared local capacity governor before polling and releases its reservation in a `finally` block. The coordinator's resource inventory is advisory; each worker's local governor remains the final admission authority.
+- Resource claims are self-reported telemetry, not trusted attestation. They must not be used as authorization or as proof of hardware capability.
+- Protocol v2 is intentionally incompatible with v1 result submissions because v1 has no fencing token. Upgrade the hub and agents together.
+
+This remains a single-coordinator design. Peer sessions and resource advertisements are in-memory and must register again after coordinator restart; durable task state is recovered from the task journal. No multi-coordinator consensus, cross-process reservation, production network-partition test, or Android-device validation is claimed.
