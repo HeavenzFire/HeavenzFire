@@ -12,7 +12,7 @@ function parseList(value, name, min, max) {
 }
 
 function parseArgs(argv) {
-  const options = { tasks: [1000, 5000, 10000], peers: [8, 32], rounds: 15, burst: 10 };
+  const options = { tasks: [1000, 5000, 10000], peers: [8, 32], rounds: 10, burst: 150 };
   for (const arg of argv) {
     const match = arg.match(/^--(tasks|peers|rounds|burst)=(.+)$/);
     if (!match) throw new Error('Unsupported argument: ' + arg);
