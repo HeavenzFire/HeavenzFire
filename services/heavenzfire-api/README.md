@@ -83,6 +83,12 @@ Tests exercise health redaction, authentication, model listing and request valid
 
 The API swarm and Unified Field LocalOrchestrator use `shared/runtime/bounded-runner.cjs` for independent fan-out. It preserves input order, enforces the configured worker ceiling, isolates per-item failures, and exposes active-worker telemetry without allowing telemetry callbacks to interrupt work. Dependency-DAG execution and resource-aware backend leasing remain separate schedulers because they have additional admission and dependency semantics.
 
+## Capacity-aware swarm admission
+
+The swarm uses `shared/runtime/capacity-governor.cjs` before dispatch. Its effective worker count is bounded by the request, service configuration, available memory after a protected reserve, and configured backend slots. The run report records the requested and effective concurrency plus the versioned capacity plan. If the memory reserve cannot be maintained or resource telemetry is unavailable, the API returns `503 capacity_unavailable` without dispatching agents.
+
+Defaults are 512 MiB reserved memory and a 128 MiB estimated working allowance per worker. Tune `HF_CAPACITY_MAX_WORKERS`, `HF_CAPACITY_RESERVE_MEMORY_MB`, and `HF_CAPACITY_MEMORY_PER_WORKER_MB` for the host. The per-worker value is a conservative admission estimate, not a measured model footprint. Capacity reservations are shared within the same Node process only; they do not coordinate separate services or devices. See [`shared/runtime/README.md`](../../shared/runtime/README.md) for the full contract and benchmark limits.
+
 ## Security / current limitations
 
 - This is an initial single-process service, not yet production-deployed.
