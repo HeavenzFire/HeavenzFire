@@ -8,7 +8,8 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { createBackup, verifyBackup, restoreBackup } = require('./peerlink-backup.cjs');
-const { createPeerLinkHub } = require('./UnifiedField/PeerLink/peerlink-hub.cjs');
+const [hubModulePath, token, journalPath, snapshotPath, ...taskIds] = process.argv.slice(1);
+    const { createPeerLinkHub } = require(hubModulePath);
 
 const TOKEN = 'peerlink-backup-test-' + 'x'.repeat(40);
 
@@ -169,7 +170,6 @@ test('authenticated backup endpoint creates and verifies a restorable coordinato
   const childScript = String.raw`
     const { createPeerLinkHub } = require('./peerlink-hub.cjs');
     (async () => {
-      const [token, journalPath, snapshotPath, ...taskIds] = process.argv.slice(1);
       const hub = createPeerLinkHub({ token, host: '127.0.0.1', port: 0, journalPath, snapshotPath });
       const address = await hub.listen();
       const tasks = [];
@@ -185,7 +185,7 @@ test('authenticated backup endpoint creates and verifies a restorable coordinato
     })().catch(error => { process.stderr.write(String(error.stack || error)); process.exitCode = 1; });
   `;
   const child = spawnSync(process.execPath, [
-    '-e', childScript, TOKEN, restored.journal_path, restored.snapshot_path,
+    '-e', childScript, path.join(__dirname, 'peerlink-hub.cjs'), TOKEN, restored.journal_path, restored.snapshot_path,
     completedTask.task_id, leasedTask.task_id
   ], { encoding: 'utf8', timeout: 15000 });
   assert.equal(child.status, 0, child.stderr);
