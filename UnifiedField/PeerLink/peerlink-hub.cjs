@@ -477,6 +477,7 @@ function createPeerLinkHub(options = {}) {
   }
   const recoveryStartedAt = performance.now();
   restore();
+  ensureSnapshotBeforeAppend();
   pruneTerminalTasks(now());
   recoveryDurationMs = Math.max(0, performance.now() - recoveryStartedAt);
 
