@@ -247,3 +247,18 @@ Optional controls:
 The benchmark validates exact equality of final task status, owner, lease deadline, and fencing token after each paired run. It reports median and p95 time per heartbeat and the median ratio between the scan and indexed algorithms. GitHub Actions runs a bounded benchmark workload and records its JSON output in the job log; results are environment-specific and informational, with no pass/fail speed threshold.
 
 **Evidence boundary:** this is an in-process algorithm microbenchmark. It excludes HTTP, JSON parsing, journal writes/fsync, network transport, and model inference. It does not establish end-to-end throughput, production latency, or physical-device performance. Compare results only when runtime, host, workload parameters, and commit are recorded.
+
+
+## HTTP and journal coordinator load harness
+
+Run a bounded end-to-end coordinator workload:
+
+```sh
+node UnifiedField/PeerLink/peerlink-hub-load-benchmark.cjs --tasks=250 --peers=8 --rounds=3
+```
+
+The harness starts a fresh real PeerLink hub for each round, registers independent workers, enqueues synthetic tasks, claims work over loopback HTTP, heartbeats while leases are active, commits results, and reads every final task back from the coordinator. The append-only JSONL journal uses the same append and fsync path as normal hub operations.
+
+Output includes registration, enqueue, claim, heartbeat, and result latency distributions; tasks per second; journal bytes; heap delta; runtime/host metadata; and final-state invariants. It intentionally uses synthetic completions and does not call a model provider.
+
+This is a local coordinator-plus-journal load measurement. It is not a cross-host, Android, WAN, inference-throughput, or production capacity benchmark. Results are informational and must be compared only with the same runtime, host class, workload, and revision.
