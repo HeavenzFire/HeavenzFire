@@ -115,22 +115,46 @@ test('authenticated backup endpoint creates and verifies a restorable coordinato
     headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
     body: JSON.stringify(body)
   });
-
-  const task = {
-    task_id: 'backup-drill-task',
-    idempotency_key: 'backup-drill-idem',
+  async function register(peerId, nonce) {
+    const response = await request('/v1/peers/register', TOKEN, {
+      protocol_version: 2, peer_id: peerId, client_nonce: nonce.repeat(32),
+      capabilities: ['inference.chat']
+    });
+    assert.equal(response.status, 200);
+    return (await response.json()).session_token;
+  }
+  const workerA = await register('backup-drill-worker-a', 'A');
+  const workerB = await register('backup-drill-worker-b', 'B');
+  const completedTask = {
+    task_id: 'backup-drill-completed',
+    idempotency_key: 'backup-drill-completed-idem',
     type: 'inference.chat',
-    payload: { model: 'model-x', messages: [{ role: 'user', content: 'backup drill' }] }
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'completed before backup' }] }
   };
-  assert.equal((await request('/v1/tasks', TOKEN, { task })).status, 202);
+  const leasedTask = {
+    task_id: 'backup-drill-leased',
+    idempotency_key: 'backup-drill-leased-idem',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'leased during backup' }] }
+  };
+  assert.equal((await request('/v1/tasks', TOKEN, { task: completedTask })).status, 202);
+  assert.equal((await request('/v1/tasks', TOKEN, { task: leasedTask })).status, 202);
+  const claimA = await (await request('/v1/peers/poll', workerA, { peer_id: 'backup-drill-worker-a' })).json();
+  const claimB = await (await request('/v1/peers/poll', workerB, { peer_id: 'backup-drill-worker-b' })).json();
+  assert.equal(claimA.task.task_id, completedTask.task_id);
+  assert.equal(claimB.task.task_id, leasedTask.task_id);
+  assert.equal((await request('/v1/peers/result', workerA, {
+    peer_id: 'backup-drill-worker-a', task_id: completedTask.task_id,
+    fence_token: claimA.fence_token, ok: true, result: { answer: 'persisted result' }
+  })).status, 200);
+
   const denied = await request('/v1/admin/backup', 'worker-session-token');
   assert.equal(denied.status, 401);
-
   const created = await request('/v1/admin/backup');
   assert.equal(created.status, 201);
   const backup = await created.json();
   assert.equal(backup.ok, true);
-  assert.equal(backup.snapshot_tasks, 1);
+  assert.equal(backup.snapshot_tasks, 2);
   assert.equal(backup.journal_events, 0);
 
   const verified = await request('/v1/admin/backup/verify', TOKEN, { backup_id: backup.backup_id });
@@ -149,12 +173,18 @@ test('authenticated backup endpoint creates and verifies a restorable coordinato
   });
   const recoveredAddress = await recoveredHub.listen();
   t.after(async () => recoveredHub.close());
-  const recoveredResponse = await fetch(
-    'http://127.0.0.1:' + recoveredAddress.port + '/v1/tasks/' + task.task_id,
-    { headers: { authorization: 'Bearer ' + TOKEN } }
-  );
-  assert.equal(recoveredResponse.status, 200);
-  const recoveredBody = await recoveredResponse.json();
-  assert.equal(recoveredBody.task.task_id, task.task_id);
-  assert.equal(recoveredBody.task.status, 'QUEUED');
+  async function readRecovered(taskId) {
+    const response = await fetch(
+      'http://127.0.0.1:' + recoveredAddress.port + '/v1/tasks/' + taskId,
+      { headers: { authorization: 'Bearer ' + TOKEN } }
+    );
+    assert.equal(response.status, 200);
+    return (await response.json()).task;
+  }
+  const completedRecovered = await readRecovered(completedTask.task_id);
+  assert.equal(completedRecovered.status, 'COMPLETED');
+  assert.deepEqual(completedRecovered.result, { answer: 'persisted result' });
+  const leasedRecovered = await readRecovered(leasedTask.task_id);
+  assert.equal(leasedRecovered.status, 'QUEUED');
+  assert.equal(leasedRecovered.fence_token, claimB.fence_token);
 });
