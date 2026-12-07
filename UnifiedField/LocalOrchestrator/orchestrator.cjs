@@ -224,8 +224,9 @@ function createOrchestrator(options = {}) {
         if (active >= 1) return json(res, 429, { error: 'orchestrator_busy', retryable: true });
         const reservation = capacityGovernor.reserve(manifest.maxParallel, { backendSlots: manifest.maxParallel, workloadClass: 'io' });
         if (reservation.grantedWorkers < 1) return json(res, 503, { error: 'capacity_unavailable', retryable: true, capacity: reservation.plan });
-        task.state = 'running'; task.updatedAt = now(); ledger.save(task); active++;
+        task.state = 'running'; task.updatedAt = now(); active++;
         try {
+          ledger.save(task);
           task.results = await runBounded(manifest.agents, reservation.grantedWorkers, async agent => {
             const result = await invoke({ agent, goal: task.goal, model, ollamaUrl, provider, gatewayUrl, gatewayToken, gatewayProvider, peerLinkUrl, peerLinkToken, timeoutMs: options.timeoutMs || 90000, fetchImpl: options.fetchImpl });
             return { agentId: agent.id, state: result.state, output: result.output, error: result.error, model: result.model || model, provider: result.provider || (provider === 'heavenzfire-api' ? gatewayProvider : 'ollama'), providerRequestId: result.providerRequestId || null };
