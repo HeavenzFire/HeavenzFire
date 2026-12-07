@@ -677,6 +677,9 @@ test('peer heartbeat extends only that peer active leases', async t => {
   const heartbeat = await request(base, '/v1/peers/heartbeat', sessionA, { peer_id: 'lease-scope-a' });
   assert.equal((await heartbeat.json()).lease_extended, true);
   clock += 5001;
+  const peerBHeartbeat = await request(base, '/v1/peers/heartbeat', sessionB, { peer_id: 'lease-scope-b' });
+  assert.equal(peerBHeartbeat.status, 200);
+  assert.equal((await peerBHeartbeat.json()).lease_extended, false);
 
   const statusA = await (await request(base, '/v1/tasks/lease-scope-task-a', TOKEN, null, 'GET')).json();
   const statusB = await (await request(base, '/v1/tasks/lease-scope-task-b', TOKEN, null, 'GET')).json();
