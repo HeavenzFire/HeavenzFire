@@ -151,3 +151,16 @@ node --test UnifiedField/PeerLink/peerlink.failure-injection.test.cjs
 The harness starts a real local PeerLink HTTP coordinator and registers two distinct worker identities. It queues one task, lets node A claim it, simulates node A disconnecting by withholding heartbeats while advancing an injected clock beyond the lease and online windows, then lets node B reclaim the task. It verifies that node A's stale completion is rejected, node B's current fencing token commits exactly once, duplicate completion is rejected, and the node inventory reports A offline and B online.
 
 This is deterministic process-level failure injection against the real hub implementation. It does not simulate packet loss at the TCP layer, machine power loss, cross-host clock skew, Android hardware, or multi-coordinator consensus.
+
+
+## Hard coordinator process-crash recovery test
+
+Run the process-level recovery harness with:
+
+```powershell
+node --test UnifiedField/PeerLink/peerlink.process-crash-recovery.test.cjs
+```
+
+The harness starts the actual PeerLink coordinator in a separate Node.js child process, registers a worker, queues a task, and records its first lease. It then forcibly terminates the coordinator process without calling the hub's close method and starts a replacement process against the same journal file. It verifies that the interrupted task is recovered as queued, the old peer session is rejected, idempotency survives restart, the re-registered worker receives the next fencing token, and only the replacement session can commit the result once.
+
+This is a hard local coordinator-process termination/restart test with a persistent local journal. It is not a machine power-loss test, storage-device failure test, cross-host network partition, multi-coordinator failover, or proof of filesystem durability under every operating system and storage stack. It uses loopback HTTP and a test-only credential.
