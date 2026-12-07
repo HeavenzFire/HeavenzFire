@@ -41,7 +41,8 @@ test('empty input returns an empty result without starting workers', async () =>
 
 test('validates pool inputs before dispatch', async () => {
   await assert.rejects(() => runBounded({}, 1, async () => null), /items must be an array/);
-  await assert.rejects(() => runBounded([], 0, async () => null), /limit must be a positive integer/);
+  await assert.rejects(() => runBounded([], 0, async () => null), /limit must be an integer between 1 and 64/);
+  await assert.rejects(() => runBounded([], 65, async () => null), /limit must be an integer between 1 and 64/);
   await assert.rejects(() => runBounded([], 1, null), /worker must be a function/);
   await assert.rejects(() => runBounded([], 1, async () => null, []), /options must be an object/);
 });
