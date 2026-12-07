@@ -38,6 +38,7 @@ function createPeerLinkHub(options = {}) {
   const peers = new Map();
   const peerSessions = new Map();
   const leasedTasksByPeer = new Map();
+  let activeLeaseCount = 0;
   const expiryHeap = [];
   const tasks = new Map();
   const idempotency = new Map();
@@ -173,13 +174,16 @@ function createPeerLinkHub(options = {}) {
       taskIds = new Set();
       leasedTasksByPeer.set(peerId, taskIds);
     }
-    taskIds.add(taskId);
+    if (!taskIds.has(taskId)) {
+      taskIds.add(taskId);
+      activeLeaseCount += 1;
+    }
   }
 
   function removePeerLease(peerId, taskId) {
     const taskIds = leasedTasksByPeer.get(peerId);
     if (!taskIds) return;
-    taskIds.delete(taskId);
+    if (taskIds.delete(taskId)) activeLeaseCount -= 1;
     if (taskIds.size === 0) leasedTasksByPeer.delete(peerId);
   }
 
@@ -193,8 +197,6 @@ function createPeerLinkHub(options = {}) {
   }
 
   function compactExpiryHeapIfNeeded() {
-    let activeLeaseCount = 0;
-    for (const taskIds of leasedTasksByPeer.values()) activeLeaseCount += taskIds.size;
     if (expiryHeap.length <= Math.max(64, activeLeaseCount * 4)) return;
     expiryHeap.length = 0;
     for (const [peerId, taskIds] of leasedTasksByPeer) {
