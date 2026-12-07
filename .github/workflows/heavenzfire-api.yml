@@ -67,7 +67,7 @@ jobs:
         run: |
           node --test shared/runtime/bounded-runner.test.cjs shared/runtime/capacity-governor.test.cjs
           npm --prefix services/heavenzfire-api test
-          node shared/runtime/benchmarks/capacity-scaling.cjs --tasks=8 --rounds=1 --delay-ms=1 --workers=1,2,4
+          node shared/runtime/benchmarks/capacity-scaling.cjs --tasks=64 --rounds=3 --delay-ms=8 --workers=1,2,4,8,16,32
         shell: powershell
 
       - name: Parse PowerShell launcher without executing it
