@@ -59,6 +59,7 @@ async function runRound(options, round) {
     leaseMs: 60000
   });
   let base;
+  const registrationMs = [];
   const enqueueMs = [];
   const claimMs = [];
   const resultMs = [];
@@ -83,7 +84,7 @@ async function runRound(options, round) {
       if (response.status !== 200) throw new Error('peer registration failed: ' + response.status);
       const body = await response.json();
       sessions.push({ peerId, token: body.session_token });
-      enqueueMs.push(performance.now() - before);
+      registrationMs.push(performance.now() - before);
     }
 
     for (let i = 0; i < options.tasks; i += 1) {
@@ -106,9 +107,9 @@ async function runRound(options, round) {
     let completed = 0;
     let idlePolls = 0;
     while (completed < options.tasks) {
-      let madeProgress = false;
+      const batch = [];
       for (const peer of sessions) {
-        if (completed >= options.tasks) break;
+        if (completed + batch.length >= options.tasks) break;
         const claimStart = performance.now();
         const claimResponse = await request(base, '/v1/peers/poll', peer.token, { peer_id: peer.peerId });
         if (claimResponse.status !== 200) throw new Error('worker poll failed: ' + claimResponse.status);
@@ -118,28 +119,36 @@ async function runRound(options, round) {
           idlePolls += 1;
           continue;
         }
-        madeProgress = true;
+        batch.push({ peer, claim });
+      }
+      if (batch.length === 0) throw new Error('dispatch stalled with ' + completed + ' completed tasks');
+
+      // Keep each batch leased while workers heartbeat, exercising the active
+      // per-peer lease index rather than only the idle heartbeat path.
+      for (const item of batch) {
+        const heartbeatStart = performance.now();
+        const heartbeat = await request(base, '/v1/peers/heartbeat', item.peer.token, {
+          peer_id: item.peer.peerId
+        });
+        if (heartbeat.status !== 200) throw new Error('worker heartbeat failed: ' + heartbeat.status);
+        const heartbeatBody = await heartbeat.json();
+        if (heartbeatBody.lease_extended !== true) throw new Error('heartbeat did not extend its active lease');
+        heartbeatMs.push(performance.now() - heartbeatStart);
+      }
+
+      for (const item of batch) {
         const resultStart = performance.now();
-        const resultResponse = await request(base, '/v1/peers/result', peer.token, {
-          peer_id: peer.peerId,
-          task_id: claim.task.task_id,
-          fence_token: claim.fence_token,
+        const resultResponse = await request(base, '/v1/peers/result', item.peer.token, {
+          peer_id: item.peer.peerId,
+          task_id: item.claim.task.task_id,
+          fence_token: item.claim.fence_token,
           ok: true,
           result: { response: 'synthetic-completion', sequence: completed }
         });
         if (resultResponse.status !== 200) throw new Error('worker result failed: ' + resultResponse.status);
         resultMs.push(performance.now() - resultStart);
         completed += 1;
-
-        // Exercise authenticated heartbeat and indexed lease lookup periodically.
-        if (completed % Math.max(1, Math.floor(options.tasks / 20)) === 0) {
-          const heartbeatStart = performance.now();
-          const heartbeat = await request(base, '/v1/peers/heartbeat', peer.token, { peer_id: peer.peerId });
-          if (heartbeat.status !== 200) throw new Error('worker heartbeat failed: ' + heartbeat.status);
-          heartbeatMs.push(performance.now() - heartbeatStart);
-        }
       }
-      if (!madeProgress && completed < options.tasks) throw new Error('dispatch stalled with ' + completed + ' completed tasks');
     }
 
     const finalTasks = await Promise.all(Array.from({ length: options.tasks }, (_, i) =>
@@ -163,6 +172,7 @@ async function runRound(options, round) {
       idlePolls,
       elapsedMs: Number(elapsedMs.toFixed(3)),
       tasksPerSecond: Number((completed / (elapsedMs / 1000)).toFixed(2)),
+      registrationLatency: summarize(registrationMs),
       enqueueLatency: summarize(enqueueMs),
       claimLatency: summarize(claimMs),
       resultLatency: summarize(resultMs),
