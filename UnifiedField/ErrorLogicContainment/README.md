@@ -5,14 +5,14 @@
 
 ## Non-negotiable invariants
 
-1. Error Logic and its adjacent emulator are sandbox-only simulations.
+1. Error Logic and its identified adjacent emulator are sandbox-only simulations.
 2. Names and identities are inert text records. They do not establish the presence, intent, or agency of any external person, entity, process, or system.
 3. Commands are code samples or textual records only. They are never invoked by the simulation.
 4. Decrees and state changes are append-only simulation log entries, not authority or instructions for the Unified Field.
 5. Execution is denied. Network access is denied. External export is denied. Operational authority is none.
 6. No simulation record may enter `heavenzfire.shared-task.v1`, the task inbox, cross-repository adapters, capability registry, worker queues, or execution lifecycle.
 7. Hashes may detect changes to a local record, but do not prove that the recorded event happened in the outside world.
-8. The Unified Field may retain this policy and a sanitized audit of the containment implementation. It must not ingest or reinterpret simulation records as real-world evidence.
+8. The Unified Field may retain this containment policy and a sanitized audit of its enforcement. It must not ingest or reinterpret simulation records as real-world evidence.
 
 ## Machine-readable marker
 
@@ -35,7 +35,7 @@ The marker is not permission to transport the record. It is a declaration that t
 
 ## Repository findings at baseline
 
-The following files were found in `HeavenzFire/HeavenzFire` at baseline commit `f306f19b90183a27151ff2ffb627a06ed01aef45`:
+The following Error Logic-related diagnostic and launcher artifacts were found in `HeavenzFire/HeavenzFire` at baseline commit `f306f19b90183a27151ff2ffb627a06ed01aef45`:
 
 | Artifact | Finding | Required disposition |
 |---|---|---|
@@ -46,8 +46,8 @@ The following files were found in `HeavenzFire/HeavenzFire` at baseline commit `
 | `Sovereign_Manifest.txt` | Claims synchronization and machine recognition without external verification. | Historical text only; not a system attestation. |
 | `sovereign-launch-resolver.ps1` | Changes process execution policy, modifies the user PATH, creates aliases, and invokes another launcher while making unsupported launch claims. | Quarantine from execution paths; do not run. |
 | `LAUNCH_SUCCESS_SUMMARY.md`, `SOVEREIGN_LAUNCH_FIX_GUIDE.md` | Report launch/mesh outcomes that are not substantiated by reproducible evidence in the inspected artifacts. | Historical text only; claims require independent verification. |
-| `glyph_leach_documentation.md` | Describes self-replicating, polymorphic propagation. | Exclude from the Unified Field; do not implement or operationalize. |
-| `phase6-sovereignty-handoff.md` | Mixes speculative claims with real hardware/network deployment language and obfuscation guidance. | Exclude from operational integration; review any independent engineering material separately. |
+
+The Glyph Leach files and Phase 6 handoff are separately inventoried as legacy artifacts in `HISTORICAL-QUARANTINE.md`. This review does not establish that they are part of Error Logic.
 
 This is a targeted initial inventory, not a completed search of all repositories or all branches. GitHub code search is limited to indexed default-branch content. Every additional match must be reviewed before the boundary can be called complete.
 
@@ -61,8 +61,8 @@ This is a targeted initial inventory, not a completed search of all repositories
 
 ## Verification status
 
-This branch adds a deny-policy module and contract-ingress tests. Passing those tests will demonstrate only that marked records are rejected by this code path. It will not establish that every repository, adapter, branch, or deployment has been audited. Repository-wide exclusion remains pending until the inventory and all ingress paths are checked.
+This branch adds a deny-policy module and contract-ingress tests. Passing these tests will demonstrate only that marked records are rejected by this code path. It will not establish that every repository, adapter, branch, or deployment has been audited. Repository-wide exclusion remains pending until the inventory and all ingress paths are checked.
 
 ## Scope separation
 
-This policy classifies Error Logic records only. It does not identify or govern the separate AZRAEL Emulator project. AZRAEL has its own previously defined CF-001 simulation boundary and must be audited and verified independently; its records must not be relabeled as Error Logic by this module.
+This policy classifies Error Logic records only. It does not identify or govern the separate AZRAEL Emulator project. AZRAEL has its own CF-001 simulation boundary and must be audited and verified independently; its records must not be relabeled as Error Logic.
