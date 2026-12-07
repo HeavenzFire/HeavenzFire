@@ -83,6 +83,45 @@ test('automatic snapshot event threshold compacts before the next journal append
   assert.deepEqual(recoveredBody.task.result, { response: 'persisted' });
 });
 
+test('startup compacts an already over-threshold journal before serving requests', async t => {
+  const state = await setup(t, {
+    snapshotPolicy: { everyEvents: 0, maxJournalBytes: 0 }
+  });
+  const registration = await request(state.base, '/v1/peers/register', TOKEN, {
+    protocol_version: 2, peer_id: 'startup-snapshot-worker',
+    client_nonce: 'U'.repeat(32), capabilities: ['inference.chat']
+  });
+  const worker = await registration.json();
+  const task = {
+    task_id: 'startup-snapshot-task', idempotency_key: 'startup-snapshot-idem',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'startup compaction' }] }
+  };
+  assert.equal((await request(state.base, '/v1/tasks', TOKEN, { task })).status, 202);
+  const claim = await (await request(state.base, '/v1/peers/poll', worker.session_token, {
+    peer_id: 'startup-snapshot-worker'
+  })).json();
+  assert.equal(claim.task.task_id, task.task_id);
+  const before = await (await fetch(new URL('/health', state.base))).json();
+  assert.equal(before.journal_events, 2);
+  await state.hub.close();
+
+  const restarted = createPeerLinkHub({
+    token: TOKEN, host: '127.0.0.1', port: 0, journalPath: state.journalPath,
+    snapshotPolicy: { everyEvents: 1, maxJournalBytes: 0 }
+  });
+  t.after(async () => restarted.close());
+  const address = await restarted.listen();
+  const base = 'http://127.0.0.1:' + address.port + '/';
+  const health = await (await fetch(new URL('/health', base))).json();
+  assert.equal(health.snapshot_sequence, 2);
+  assert.equal(health.journal_events, 0);
+  assert.equal(health.automatic_snapshots_total, 1);
+  const recovered = await request(base, '/v1/tasks/' + task.task_id, TOKEN, null, 'GET');
+  assert.equal(recovered.status, 200);
+  assert.equal((await recovered.json()).task.status, 'QUEUED');
+});
+
 test('automatic snapshot byte threshold compacts journal before appending', async t => {
   const { base } = await setup(t, {
     snapshotPolicy: { everyEvents: 0, maxJournalBytes: 1 }
