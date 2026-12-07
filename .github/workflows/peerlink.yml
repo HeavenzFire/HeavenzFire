@@ -65,4 +65,4 @@ jobs:
           node UnifiedField/PeerLink/peerlink-lease-benchmark.cjs --tasks=1000,5000 --peers=8,32 --rounds=7 --burst=150
       - name: Run informational HTTP and journal load benchmark
         run: |
-          node UnifiedField/PeerLink/peerlink-hub-load-benchmark.cjs --tasks=250 --peers=8 --rounds=3
+          node UnifiedField/PeerLink/peerlink-hub-load-benchmark.cjs --tasks=1000 --peers=8 --rounds=3
