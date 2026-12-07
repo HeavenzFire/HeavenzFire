@@ -38,9 +38,14 @@ function createPeerLinkHub(options = {}) {
   if (path.resolve(snapshotPath) === path.resolve(journalPath)) throw new Error('snapshotPath must differ from journalPath');
   const leaseMs = Math.max(10000, Math.min(Number(options.leaseMs || 60000), 300000));
   const now = typeof options.now === 'function' ? options.now : Date.now;
-  const retentionOptions = options.retention || {};
-  const terminalRetentionMs = Number(retentionOptions.terminalTtlMs ?? 7 * 24 * 60 * 60 * 1000);
-  const maxTerminalTasks = Number(retentionOptions.maxTerminalTasks ?? 1000);
+  const retentionOptions = options.retention ?? {};
+  if (!retentionOptions || typeof retentionOptions !== 'object' || Array.isArray(retentionOptions)) {
+    throw new Error('retention must be an object');
+  }
+  const terminalRetentionMs = Number(retentionOptions.terminalTtlMs ??
+    process.env.HF_PEERLINK_TERMINAL_TTL_MS ?? 7 * 24 * 60 * 60 * 1000);
+  const maxTerminalTasks = Number(retentionOptions.maxTerminalTasks ??
+    process.env.HF_PEERLINK_MAX_TERMINAL_TASKS ?? 1000);
   if (!Number.isSafeInteger(terminalRetentionMs) || terminalRetentionMs < 1 || terminalRetentionMs > 365 * 24 * 60 * 60 * 1000) {
     throw new Error('retention.terminalTtlMs must be an integer from 1 to 31536000000');
   }
@@ -426,6 +431,7 @@ function createPeerLinkHub(options = {}) {
   }
   const recoveryStartedAt = performance.now();
   restore();
+  pruneTerminalTasks(now());
   recoveryDurationMs = Math.max(0, performance.now() - recoveryStartedAt);
 
   function authenticate(req, res) {
