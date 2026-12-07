@@ -160,10 +160,14 @@ function createPeerLinkHub(options = {}) {
           expireLeases(heartbeatAt);
           peer.last_seen = heartbeatAt;
           if (body.resources !== undefined) peer.resources = validateResources(body.resources);
+          let leaseExtended = false;
           for (const task of tasks.values()) {
-            if (task.status === 'LEASED' && task.peer_id === peer.peer_id) task.lease_until = heartbeatAt + leaseMs;
+            if (task.status === 'LEASED' && task.peer_id === peer.peer_id) {
+              task.lease_until = heartbeatAt + leaseMs;
+              leaseExtended = true;
+            }
           }
-          return send(res, 200, { ok: true, peer_id: peer.peer_id, lease_extended: true, at: new Date().toISOString() });
+          return send(res, 200, { ok: true, peer_id: peer.peer_id, lease_extended: leaseExtended, at: new Date().toISOString() });
         }
         if (req.method === 'POST' && url.pathname === '/v1/peers/poll') {
           const body = await readJson(req, 4096);
