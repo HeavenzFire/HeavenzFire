@@ -110,6 +110,17 @@ Recovery validates the snapshot schema and checksum before using it, then replay
 
 The `/health` response exposes `snapshot_sequence` and `snapshot_present` alongside active journal event and byte counts. Snapshot creation is explicit; it is not automatically scheduled. The snapshot file and journal must both be included in backups and restored as a pair. The default puts them in the same state directory; if custom paths are used, protect and back up both locations. Temporary files left by an interrupted write are ignored and are not automatically deleted.
 
+For a loopback hub, an operator can create a snapshot and inspect the resulting counters with:
+
+\`\`\`sh
+curl --fail --silent --show-error -X POST \\
+  -H "Authorization: Bearer $HF_PEERLINK_TOKEN" \\
+  http://127.0.0.1:18990/v1/admin/snapshot
+curl --fail --silent --show-error http://127.0.0.1:18990/health
+\`\`\`
+
+Do not expose the controller bearer token in command history on shared systems; use a protected environment or secret-injection mechanism.
+
 ## Verification
 
 ```sh
