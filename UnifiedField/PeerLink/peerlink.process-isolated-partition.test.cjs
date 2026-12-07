@@ -157,7 +157,7 @@ async function createPartitionProxy(targetPort) {
       sockets.clear();
     },
     heal(){partitioned=false;},
-    close(){return new Promise(resolve=>server.close(()=>resolve()));}
+    close(){partitioned=true;for(const socket of sockets)socket.destroy();sockets.clear();return new Promise(resolve=>server.close(()=>resolve()));}
   };
 }
 
