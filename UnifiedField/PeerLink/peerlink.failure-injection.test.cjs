@@ -131,3 +131,143 @@ test('two-node failure injection: disconnected lease is reassigned and only the 
   assert.equal(inventory.find(node => node.peer_id === nodeA.peerId).online, false);
   assert.equal(inventory.find(node => node.peer_id === nodeB.peerId).online, true);
 });
+
+
+test('hard coordinator process restart restores a leased task and rejects the old worker session', async t => {
+  const { spawn } = require('node:child_process');
+  const { once } = require('node:events');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'peerlink-process-restart-'));
+  const journalPath = path.join(directory, 'events.jsonl');
+  const childSource = [
+    "'use strict';",
+    "const { createPeerLinkHub } = require('./UnifiedField/PeerLink/peerlink-hub.cjs');",
+    "const hub = createPeerLinkHub({ token: process.env.PEERLINK_TEST_TOKEN, host: '127.0.0.1', port: 0, journalPath: process.env.PEERLINK_TEST_JOURNAL });",
+    "hub.listen().then(address => process.stdout.write(JSON.stringify({ event: 'ready', port: address.port }) + '\\n')).catch(error => { process.stderr.write(error.stack + '\\n'); process.exit(1); });"
+  ].join('\n');
+
+  async function startCoordinator() {
+    const child = spawn(process.execPath, ['-e', childSource], {
+      cwd: process.cwd(),
+      env: { ...process.env, PEERLINK_TEST_TOKEN: CONTROLLER_TOKEN, PEERLINK_TEST_JOURNAL: journalPath },
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    const ready = new Promise((resolve, reject) => {
+      const onData = chunk => {
+        stdout += chunk;
+        const line = stdout.split(/\\r?\\n/).find(value => value.trim());
+        if (!line) return;
+        try {
+          const message = JSON.parse(line);
+          if (message.event === 'ready') {
+            child.stdout.off('data', onData);
+            resolve({ child, base: 'http://127.0.0.1:' + message.port + '/' });
+          }
+        } catch { /* wait for the complete readiness line */ }
+      };
+      child.stdout.on('data', onData);
+      child.stderr.on('data', chunk => { stderr += chunk; });
+      child.once('error', reject);
+      child.once('exit', (code, signal) => reject(new Error('coordinator exited before readiness: ' + code + '/' + signal + ' ' + stderr)));
+    });
+    return ready;
+  }
+
+  let coordinator = await startCoordinator();
+  t.after(async () => {
+    if (coordinator?.child.exitCode === null && coordinator?.child.signalCode === null) {
+      coordinator.child.kill();
+      await once(coordinator.child, 'exit');
+    }
+    fs.rmSync(directory, { recursive: true, force: true });
+  });
+
+  async function register(base, peerId, nonce) {
+    const response = await request(base, '/v1/peers/register', CONTROLLER_TOKEN, {
+      protocol_version: 2,
+      peer_id: peerId,
+      client_nonce: nonce.repeat(32),
+      capabilities: ['inference.chat'],
+      resources: {
+        cpu_count: 2,
+        total_memory_bytes: 4 * 1024 * 1024 * 1024,
+        available_memory_bytes: 2 * 1024 * 1024 * 1024,
+        backend_slots: 1,
+        active_workers: 0
+      }
+    });
+    assert.equal(response.status, 200);
+    return (await response.json()).session_token;
+  }
+
+  const oldSession = await register(coordinator.base, 'process-restart-worker-a', 'C');
+  const queued = await request(coordinator.base, '/v1/tasks', CONTROLLER_TOKEN, {
+    task: {
+      task_id: 'process-restart-task',
+      idempotency_key: 'process-restart-idem-0001',
+      type: 'inference.chat',
+      payload: { model: 'restart-test-model', messages: [{ role: 'user', content: 'recover after coordinator process loss' }] }
+    }
+  });
+  assert.equal(queued.status, 202);
+
+  const firstClaimResponse = await request(coordinator.base, '/v1/peers/poll', oldSession, {
+    peer_id: 'process-restart-worker-a'
+  });
+  assert.equal(firstClaimResponse.status, 200);
+  const firstClaim = await firstClaimResponse.json();
+  assert.equal(firstClaim.fence_token, 1);
+
+  // Kill the coordinator process without running its graceful close path.
+  const oldProcess = coordinator.child;
+  oldProcess.kill('SIGKILL');
+  const [exitCode, exitSignal] = await once(oldProcess, 'exit');
+  assert.equal(exitSignal, 'SIGKILL');
+  assert.equal(exitCode, null);
+
+  coordinator = await startCoordinator();
+
+  const stalePoll = await request(coordinator.base, '/v1/peers/poll', oldSession, {
+    peer_id: 'process-restart-worker-a'
+  });
+  assert.equal(stalePoll.status, 401);
+  assert.equal((await stalePoll.json()).error, 'unauthorized');
+
+  const staleResult = await request(coordinator.base, '/v1/peers/result', oldSession, {
+    peer_id: 'process-restart-worker-a',
+    task_id: 'process-restart-task',
+    fence_token: firstClaim.fence_token,
+    ok: true,
+    result: { response: 'old process session must not commit' }
+  });
+  assert.equal(staleResult.status, 401);
+
+  const newSession = await register(coordinator.base, 'process-restart-worker-b', 'D');
+  const secondClaimResponse = await request(coordinator.base, '/v1/peers/poll', newSession, {
+    peer_id: 'process-restart-worker-b'
+  });
+  assert.equal(secondClaimResponse.status, 200);
+  const secondClaim = await secondClaimResponse.json();
+  assert.equal(secondClaim.task.task_id, 'process-restart-task');
+  assert.equal(secondClaim.fence_token, 2);
+
+  const committed = await request(coordinator.base, '/v1/peers/result', newSession, {
+    peer_id: 'process-restart-worker-b',
+    task_id: 'process-restart-task',
+    fence_token: secondClaim.fence_token,
+    ok: true,
+    result: { response: 'recovered and committed by the new coordinator session' }
+  });
+  assert.equal(committed.status, 200);
+
+  const statusResponse = await request(coordinator.base, '/v1/tasks/process-restart-task', CONTROLLER_TOKEN, null, 'GET');
+  assert.equal(statusResponse.status, 200);
+  const task = (await statusResponse.json()).task;
+  assert.equal(task.status, 'COMPLETED');
+  assert.equal(task.peer_id, 'process-restart-worker-b');
+  assert.equal(task.fence_token, 2);
+  assert.equal(task.result.response, 'recovered and committed by the new coordinator session');
+});
