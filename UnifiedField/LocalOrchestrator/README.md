@@ -56,6 +56,12 @@ Use `HF_GATEWAY_PROVIDER` values supported by the API: `openai`, `gemini`, `olla
 
 The API key for OpenAI (or another hosted provider) remains only in the API server's environment/secret store. ChatGPT subscription access is not converted into API access or billing. This adapter connects to the configured provider API through the local gateway; it does not attach this ChatGPT web session's private runtime.
 
+## Capacity-aware admission
+
+Before changing an approved task to `running`, the orchestrator reserves capacity through `shared/runtime/capacity-governor.cjs`. The health response includes a capacity plan; execution metadata records the effective parallelism. If the memory reserve is unavailable, the run endpoint returns `503 capacity_unavailable` and the task remains `approved`, so it can be retried after resources recover.
+
+Defaults are 512 MiB reserved memory and 128 MiB estimated working allowance per role worker. Configure `HF_CAPACITY_MAX_WORKERS`, `HF_CAPACITY_RESERVE_MEMORY_MB`, and `HF_CAPACITY_MEMORY_PER_WORKER_MB` in the process environment. The estimate is not a measured model footprint. Reservations are process-local, not shared across separate services or devices. See [`shared/runtime/README.md`](../../shared/runtime/README.md).
+
 ## Task lifecycle
 
 1. Submit a proposal: `POST /api/tasks` with JSON `{"goal":"Review a local change" }`.
