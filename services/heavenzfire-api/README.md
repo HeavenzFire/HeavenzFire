@@ -79,6 +79,10 @@ npm start
 
 Tests exercise health redaction, authentication, model listing and request validation without calling a paid provider.
 
+## Shared execution primitive
+
+The API swarm and Unified Field LocalOrchestrator use `shared/runtime/bounded-runner.cjs` for independent fan-out. It preserves input order, enforces the configured worker ceiling, isolates per-item failures, and exposes active-worker telemetry without allowing telemetry callbacks to interrupt work. Dependency-DAG execution and resource-aware backend leasing remain separate schedulers because they have additional admission and dependency semantics.
+
 ## Security / current limitations
 
 - This is an initial single-process service, not yet production-deployed.
