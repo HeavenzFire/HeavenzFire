@@ -5,6 +5,7 @@ const https = require('node:https');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { performance } = require('node:perf_hooks');
 const {
   PROTOCOL_VERSION, send, readJson, bearerMatches, validPeerId, validNonce,
   validateCapabilities, validateResources, validateTask, isLoopback
@@ -33,6 +34,8 @@ function createPeerLinkHub(options = {}) {
   }
   const journalPath = options.journalPath || process.env.HF_PEERLINK_JOURNAL ||
     path.join(process.cwd(), 'state', 'peerlink-events.jsonl');
+  const snapshotPath = options.snapshotPath || process.env.HF_PEERLINK_SNAPSHOT || (journalPath + '.snapshot.json');
+  if (path.resolve(snapshotPath) === path.resolve(journalPath)) throw new Error('snapshotPath must differ from journalPath');
   const leaseMs = Math.max(10000, Math.min(Number(options.leaseMs || 60000), 300000));
   const now = typeof options.now === 'function' ? options.now : Date.now;
   const peers = new Map();
@@ -45,6 +48,11 @@ function createPeerLinkHub(options = {}) {
   const queue = [];
   let queueHead = 0;
   let closed = false;
+  let journalEventCount = 0;
+  let journalSequence = 0;
+  let snapshotSequence = 0;
+  let journalWriteFault = null;
+  let recoveryDurationMs = 0;
 
   // validateTask currently allows only inference.chat. If task types expand,
   // replace this single FIFO with per-type queues before enabling new types.
@@ -82,43 +90,225 @@ function createPeerLinkHub(options = {}) {
   }
 
   fs.mkdirSync(path.dirname(journalPath), { recursive: true });
-  function append(event) {
-    const fd = fs.openSync(journalPath, 'a', 0o600);
+  function writeDurableFile(targetPath, contents) {
+    const temporaryPath = targetPath + '.tmp-' + process.pid + '-' + crypto.randomBytes(8).toString('hex');
+    const fd = fs.openSync(temporaryPath, 'wx', 0o600);
     try {
-      fs.writeSync(fd, JSON.stringify({ at: new Date().toISOString(), ...event }) + '\n');
+      const bytes = Buffer.from(contents, 'utf8');
+      let offset = 0;
+      while (offset < bytes.length) {
+        offset += fs.writeSync(fd, bytes, offset, bytes.length - offset);
+      }
       fs.fsyncSync(fd);
-    } finally { fs.closeSync(fd); }
+    } catch (error) {
+      try { fs.closeSync(fd); } catch {}
+      try { fs.unlinkSync(temporaryPath); } catch {}
+      throw error;
+    }
+    fs.closeSync(fd);
+    try {
+      fs.renameSync(temporaryPath, targetPath);
+      if (process.platform !== 'win32') {
+        const directoryFd = fs.openSync(path.dirname(targetPath), 'r');
+        try { fs.fsyncSync(directoryFd); } finally { fs.closeSync(directoryFd); }
+      }
+    } catch (error) {
+      try { fs.unlinkSync(temporaryPath); } catch {}
+      throw error;
+    }
   }
-  function restore() {
-    if (!fs.existsSync(journalPath)) return;
-    const raw = fs.readFileSync(journalPath, 'utf8');
-    const lines = raw.split(/\r?\n/).filter(Boolean);
-    for (let i = 0; i < lines.length; i++) {
-      let event;
-      try { event = JSON.parse(lines[i]); }
-      catch { throw new Error('PeerLink journal is corrupt at line ' + (i + 1) + '; refusing unsafe replay'); }
-      if (event.kind === 'task_queued' && event.task) {
-        tasks.set(event.task.task_id, { ...event.task, status: 'QUEUED', peer_id: null, lease_until: null, result: null });
-        idempotency.set(event.task.idempotency_key, event.task.task_id);
-      } else if (event.kind === 'task_claimed' && tasks.has(event.task_id)) {
-        const task = tasks.get(event.task_id);
-        task.status = 'QUEUED'; // interrupted leases are safely requeued after restart
-        task.fence_token = Number.isSafeInteger(event.fence_token) ? event.fence_token : (task.fence_token || 0);
+
+  function append(event) {
+    if (journalWriteFault) {
+      const error = new Error('PeerLink journal state is uncertain after a failed rollback; restart required');
+      error.status = 503;
+      throw error;
+    }
+    const sequence = journalSequence + 1;
+    const fd = fs.openSync(journalPath, 'a', 0o600);
+    let originalSize;
+    try {
+      originalSize = fs.fstatSync(fd).size;
+      const line = JSON.stringify({ at: new Date().toISOString(), seq: sequence, ...event }) + '\n';
+      fs.writeSync(fd, line);
+      fs.fsyncSync(fd);
+      journalSequence = sequence;
+      journalEventCount++;
+    } catch (error) {
+      if (originalSize !== undefined) {
+        try {
+          fs.ftruncateSync(fd, originalSize);
+          fs.fsyncSync(fd);
+        } catch (rollbackError) {
+          journalWriteFault = rollbackError;
+        }
+      }
+      throw error;
+    } finally {
+      try { fs.closeSync(fd); } catch {
+        // Once fsync succeeds, a close error does not undo the durable append.
+      }
+    }
+  }
+
+  function applyEvent(event) {
+    if (event.kind === 'task_queued' && event.task) {
+      tasks.set(event.task.task_id, { ...event.task, status: 'QUEUED', peer_id: null, lease_until: null, result: null });
+      idempotency.set(event.task.idempotency_key, event.task.task_id);
+    } else if (event.kind === 'task_claimed' && tasks.has(event.task_id)) {
+      const task = tasks.get(event.task_id);
+      task.status = 'QUEUED';
+      task.fence_token = Number.isSafeInteger(event.fence_token) ? event.fence_token : (task.fence_token || 0);
+      task.peer_id = null;
+      task.lease_until = null;
+    } else if (event.kind === 'task_requeued' && tasks.has(event.task_id)) {
+      const task = tasks.get(event.task_id);
+      task.status = 'QUEUED';
+      task.peer_id = null;
+      task.lease_until = null;
+    } else if (event.kind === 'task_result' && tasks.has(event.task_id)) {
+      const task = tasks.get(event.task_id);
+      task.status = event.ok ? 'COMPLETED' : 'FAILED';
+      task.fence_token = Number.isSafeInteger(event.fence_token) ? event.fence_token : (task.fence_token || 0);
+      task.result = event.result || null;
+      task.error = event.error || null;
+      task.peer_id = event.peer_id || null;
+      task.lease_until = null;
+    }
+  }
+
+  function restoreSnapshot() {
+    if (!fs.existsSync(snapshotPath)) return false;
+    let envelope;
+    try { envelope = JSON.parse(fs.readFileSync(snapshotPath, 'utf8')); }
+    catch { throw new Error('PeerLink snapshot is corrupt; refusing unsafe recovery'); }
+    if (!envelope || typeof envelope !== 'object' || !envelope.payload ||
+        typeof envelope.sha256 !== 'string') {
+      throw new Error('PeerLink snapshot envelope is invalid; refusing unsafe recovery');
+    }
+    const digest = crypto.createHash('sha256').update(JSON.stringify(envelope.payload)).digest('hex');
+    const supplied = Buffer.from(envelope.sha256, 'hex');
+    const expected = Buffer.from(digest, 'hex');
+    if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) {
+      throw new Error('PeerLink snapshot checksum mismatch; refusing unsafe recovery');
+    }
+    const payload = envelope.payload;
+    if (payload.format !== 'peerlink-snapshot' || payload.version !== 1 ||
+        !Number.isSafeInteger(payload.sequence) || payload.sequence < 0 ||
+        !Array.isArray(payload.tasks)) {
+      throw new Error('PeerLink snapshot schema is invalid; refusing unsafe recovery');
+    }
+    const seenTaskIds = new Set();
+    const seenIdempotencyKeys = new Set();
+    for (const saved of payload.tasks) {
+      if (!saved || typeof saved.task_id !== 'string' || !saved.task_id ||
+          typeof saved.idempotency_key !== 'string' || !saved.idempotency_key ||
+          !['QUEUED', 'LEASED', 'COMPLETED', 'FAILED'].includes(saved.status) ||
+          seenTaskIds.has(saved.task_id) || seenIdempotencyKeys.has(saved.idempotency_key)) {
+        throw new Error('PeerLink snapshot task state is invalid; refusing unsafe recovery');
+      }
+      seenTaskIds.add(saved.task_id);
+      seenIdempotencyKeys.add(saved.idempotency_key);
+      const task = { ...saved };
+      if (task.status === 'LEASED') {
+        task.status = 'QUEUED';
         task.peer_id = null;
         task.lease_until = null;
-      } else if (event.kind === 'task_result' && tasks.has(event.task_id)) {
-        const task = tasks.get(event.task_id);
-        task.status = event.ok ? 'COMPLETED' : 'FAILED';
-        task.fence_token = Number.isSafeInteger(event.fence_token) ? event.fence_token : (task.fence_token || 0);
-        task.result = event.result || null;
-        task.error = event.error || null;
-        task.peer_id = event.peer_id || null;
-        task.lease_until = null;
+      }
+      tasks.set(task.task_id, task);
+      idempotency.set(task.idempotency_key, task.task_id);
+    }
+    snapshotSequence = payload.sequence;
+    journalSequence = payload.sequence;
+    return true;
+  }
+
+  function compactJournal(upToSequence) {
+    const raw = fs.existsSync(journalPath) ? fs.readFileSync(journalPath, 'utf8') : '';
+    const retained = [];
+    let expectedSequence = upToSequence + 1;
+    for (const line of raw.split(/\r?\n/)) {
+      if (!line) continue;
+      let event;
+      try { event = JSON.parse(line); }
+      catch { throw new Error('PeerLink journal is corrupt during compaction; refusing to discard data'); }
+      if (event.seq === undefined) continue; // Covered legacy records are represented by the snapshot.
+      if (!Number.isSafeInteger(event.seq) || event.seq < 1) {
+        throw new Error('PeerLink journal sequence is invalid during compaction');
+      }
+      if (event.seq > upToSequence) {
+        if (event.seq !== expectedSequence) {
+          throw new Error('PeerLink journal sequence gap during compaction; refusing to discard data');
+        }
+        retained.push(line);
+        expectedSequence++;
+      }
+    }
+    writeDurableFile(journalPath, retained.length ? retained.join('\n') + '\n' : '');
+    journalEventCount = retained.length;
+  }
+
+  function createSnapshot() {
+    const savedTasks = [...tasks.values()].map(task => {
+      const saved = { ...task };
+      if (saved.status === 'LEASED') {
+        saved.status = 'QUEUED';
+        saved.peer_id = null;
+        saved.lease_until = null;
+      }
+      return saved;
+    });
+    const payload = {
+      format: 'peerlink-snapshot',
+      version: 1,
+      sequence: journalSequence,
+      tasks: savedTasks
+    };
+    const envelope = {
+      payload,
+      sha256: crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex')
+    };
+    writeDurableFile(snapshotPath, JSON.stringify(envelope) + '\n');
+    snapshotSequence = journalSequence;
+    compactJournal(snapshotSequence);
+    return {
+      snapshot_sequence: snapshotSequence,
+      snapshot_tasks: savedTasks.length,
+      journal_events: journalEventCount,
+      journal_bytes: fs.existsSync(journalPath) ? fs.statSync(journalPath).size : 0
+    };
+  }
+
+  function restore() {
+    const hasSnapshot = restoreSnapshot();
+    if (fs.existsSync(journalPath)) {
+      const raw = fs.readFileSync(journalPath, 'utf8');
+      const lines = raw.split(/\r?\n/).filter(Boolean);
+      for (let i = 0; i < lines.length; i++) {
+        let event;
+        try { event = JSON.parse(lines[i]); }
+        catch { throw new Error('PeerLink journal is corrupt at line ' + (i + 1) + '; refusing unsafe replay'); }
+        if (event.seq === undefined) {
+          if (hasSnapshot) continue; // The validated snapshot already covers the legacy prefix.
+          event.seq = journalSequence + 1;
+        }
+        if (!Number.isSafeInteger(event.seq) || event.seq < 1) {
+          throw new Error('PeerLink journal has an invalid sequence at line ' + (i + 1) + '; refusing unsafe replay');
+        }
+        if (event.seq <= snapshotSequence) continue;
+        if (event.seq !== journalSequence + 1) {
+          throw new Error('PeerLink journal sequence gap at line ' + (i + 1) + '; refusing unsafe replay');
+        }
+        applyEvent(event);
+        journalSequence = event.seq;
+        journalEventCount++;
       }
     }
     for (const task of tasks.values()) if (task.status === 'QUEUED') enqueueTask(task.task_id);
   }
+  const recoveryStartedAt = performance.now();
   restore();
+  recoveryDurationMs = Math.max(0, performance.now() - recoveryStartedAt);
 
   function authenticate(req, res) {
     const supplied = String(req.headers.authorization || '').match(/^Bearer ([^\s]+)$/)?.[1] || '';
@@ -245,11 +435,22 @@ function createPeerLinkHub(options = {}) {
           host, port, peers_online: [...peers.values()].filter(p => now() - p.last_seen < 45000).length,
           queued_tasks: [...tasks.values()].filter(t => t.status === 'QUEUED').length,
           active_leases: [...tasks.values()].filter(t => t.status === 'LEASED').length,
-          persistence: 'append-only-jsonl'
+          persistence: 'checksummed-snapshot+jsonl',
+          journal_events: journalEventCount,
+          journal_bytes: fs.existsSync(journalPath) ? fs.statSync(journalPath).size : 0,
+          snapshot_sequence: snapshotSequence,
+          snapshot_present: fs.existsSync(snapshotPath),
+          recovery_duration_ms: Number(recoveryDurationMs.toFixed(3))
         });
       }
       const auth = authenticate(req, res);
       if (!auth) return;
+
+      if (req.method === 'POST' && url.pathname === '/v1/admin/snapshot') {
+        if (auth.role !== 'controller') return send(res, 403, { ok: false, error: 'controller_auth_required' });
+        try { return send(res, 200, { ok: true, ...createSnapshot() }); }
+        catch (error) { error.status = 500; throw error; }
+      }
 
       if (req.method === 'GET' && url.pathname === '/v1/admin/nodes') {
         if (auth.role !== 'controller') return send(res, 403, { ok: false, error: 'controller_auth_required' });
