@@ -4,7 +4,7 @@ PeerLink connects a Unified Field control node to one or more compute nodes with
 
 ## Components
 
-- `peerlink-hub.cjs`: authenticated coordinator, peer registry, leased task queue, and append-only JSONL event journal.
+- `peerlink-hub.cjs`: authenticated coordinator, peer registry, leased task queue, and append-only JSONL event journal, checksummed recovery snapshots, and safe compaction.
 - `peerlink-agent.cjs`: outbound-only worker. It registers, polls for supported tasks, calls its local OpenAI-compatible inference endpoint, and returns results.
 - `peerlink-protocol.cjs`: protocol validation, bounded request parsing, and authentication helpers.
 - `peerlink.cjs`: CLI entrypoint for hub and agent modes.
@@ -63,6 +63,7 @@ Hub:
 - `HF_PEERLINK_HOST`: default `127.0.0.1`.
 - `HF_PEERLINK_PORT`: default `18990`.
 - `HF_PEERLINK_JOURNAL`: append-only JSONL event path; default `state/peerlink-events.jsonl`.
+- `HF_PEERLINK_SNAPSHOT`: optional snapshot path; default is the journal path plus `.snapshot.json`.
 - `HF_PEERLINK_TLS_KEY` and `HF_PEERLINK_TLS_CERT`: optional native TLS key and certificate; both are required together.
 
 Agent:
@@ -99,17 +100,27 @@ The API gateway at port 18796 is not required for this PeerLink path: PeerLink i
 
 Task messages are bounded (32 messages, 24,000 combined characters, 2,048 output tokens). The only task type is `inference.chat`. Shell, filesystem, browser, and privileged execution are not implemented.
 
+## Durable recovery snapshots
+
+The hub writes each task-state mutation to the append-only JSONL journal and fsyncs the record before acknowledging the mutation. Journal records carry monotonically increasing sequence numbers.
+
+A controller can request a snapshot with an authenticated POST to `/v1/admin/snapshot` using the controller bootstrap bearer token. The hub writes a versioned state snapshot to a unique temporary file, fsyncs it, and renames it into place. The snapshot contains the task state and idempotency map reconstruction data and includes a SHA-256 integrity checksum. Only after the snapshot is committed does the hub compact journal records covered by that snapshot.
+
+Recovery validates the snapshot schema and checksum before using it, then replays only journal records with sequence numbers newer than the snapshot. Interrupted leases are normalized back to queued work. A malformed snapshot, checksum mismatch, malformed journal record, or sequence gap causes startup to fail closed rather than silently discard state. If compaction fails after the snapshot is committed, the old journal remains safe to replay; a later snapshot request can retry compaction.
+
+The `/health` response exposes `snapshot_sequence` and `snapshot_present` alongside active journal event and byte counts. Snapshot creation is explicit; it is not automatically scheduled. The snapshot file and journal must be kept together in the same protected state directory and included together in backups.
+
 ## Verification
 
 ```sh
 node --test UnifiedField/PeerLink/peerlink.test.cjs
 ```
 
-The tests use loopback HTTP and a mocked inference runtime. They verify protocol behavior and task lifecycle, not a real ARM64 device, LAN TLS setup, public DNS, reverse-proxy configuration, or real model generation. The dedicated GitHub Actions workflow performs syntax checks and runs this test file on pull requests.
+The tests use loopback HTTP and a mocked inference runtime. They verify protocol behavior, lease lifecycle, snapshot integrity, interrupted-lease recovery, and compaction failure recovery, not a real ARM64 device, LAN TLS setup, public DNS, reverse-proxy configuration, or real model generation. The dedicated GitHub Actions workflow performs syntax checks and runs this test file on pull requests.
 
 ## v0.1 limitations
 
-- Peer and task status is held in memory; task events are journaled and queued work recovers after restart.
+- Peer sessions are held in memory and must register again after restart; task state is reconstructed from the checksummed snapshot plus any newer journal events.
 - Peer sessions must register again after hub restart.
 - A single bootstrap secret is shared between controller and worker; rotate it through the local secret-management process.
 - Remote deployment requires an HTTPS endpoint that the worker can reach. PeerLink does not provide public hosting, DNS, certificates, or NAT traversal.
