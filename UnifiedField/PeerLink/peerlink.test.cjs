@@ -769,9 +769,11 @@ test('checksummed snapshot compacts the journal and replays only post-snapshot e
   const claim = await request(state.base, '/v1/peers/poll', worker.session_token, {
     peer_id: 'snapshot-worker'
   });
-  assert.equal((await claim.json()).task.task_id, completedTask.task_id);
+  const completedClaim = await claim.json();
+  assert.equal(completedClaim.task.task_id, completedTask.task_id);
   assert.equal((await request(state.base, '/v1/peers/result', worker.session_token, {
     peer_id: 'snapshot-worker', task_id: completedTask.task_id,
+    fence_token: completedClaim.fence_token,
     ok: true, result: { response: 'snapshot retained this result' }
   })).status, 200);
   assert.equal((await request(state.base, '/v1/tasks', TOKEN, { task: queuedTask })).status, 202);
