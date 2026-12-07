@@ -216,7 +216,9 @@ test('independent worker processes survive a TCP partition and stale owner is fe
   // Isolate worker A only; coordinator and worker B retain their direct path.
   proxy.partition();
   const heartbeatDuringPartition=await workerA.command({op:'heartbeat'});
-  assert.ok(heartbeatDuringPartition.error || heartbeatDuringPartition.result?.status >= 500);
+  assert.ok(heartbeatDuringPartition.error, 'partitioned worker must lose its TCP request');
+  const survivingHeartbeat = await workerB.command({op:'heartbeat'});
+  assert.equal(survivingHeartbeat.result.status, 200, 'unpartitioned worker must remain connected');
 
   const waitStarted=Date.now();
   await new Promise(resolve=>setTimeout(resolve,10100));
