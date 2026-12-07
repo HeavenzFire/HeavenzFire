@@ -162,6 +162,9 @@ test('authenticated backup endpoint creates and verifies a restorable coordinato
   assert.equal(verified.status, 200);
   assert.equal((await verified.json()).last_sequence, backup.last_sequence);
 
+  // Stop the source coordinator before restoring into an isolated recovery directory.
+  await hub.close();
+
   const restored = restoreBackup({
     backupPath: path.join(backupDirectory, backup.backup_id),
     targetDirectory: path.join(root, 'drill-restore')
