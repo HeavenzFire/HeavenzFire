@@ -286,7 +286,7 @@ function createPeerLinkHub(options = {}) {
           host, port, peers_online: [...peers.values()].filter(p => Date.now() - p.last_seen < 45000).length,
           queued_tasks: [...tasks.values()].filter(t => t.status === 'QUEUED').length,
           active_leases: [...tasks.values()].filter(t => t.status === 'LEASED').length,
-          persistence: 'append-only-jsonl',
+          persistence: 'checksummed-snapshot+jsonl',
           journal_events: journalEventCount,
           journal_bytes: fs.existsSync(journalPath) ? fs.statSync(journalPath).size : 0,
           snapshot_sequence: snapshotSequence,
