@@ -1,6 +1,7 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const { createCapacityGovernor, readSystemResources } = require('../../shared/runtime/capacity-governor.cjs');
 
 function fail(code, message) {
   const error = new Error(message);
@@ -38,6 +39,13 @@ function createPeerLinkAgent(options = {}) {
   if (typeof token !== 'string' || token.length < 32) fail('token_required', 'HF_PEERLINK_TOKEN must contain at least 32 characters');
   if (!/^[A-Za-z0-9._-]{1,64}$/.test(peerId)) fail('invalid_peer_id', 'peer ID contains unsupported characters');
   if (typeof fetchImpl !== 'function') fail('fetch_unavailable', 'fetch is required');
+
+  const capacityGovernor = createCapacityGovernor({ maxWorkers: 1 });
+  function nodeResources() {
+    const snapshot = readSystemResources();
+    const plan = capacityGovernor.inspect(1);
+    return { cpu_count: snapshot.cpuCount, total_memory_bytes: snapshot.totalMemoryBytes, available_memory_bytes: snapshot.availableMemoryBytes, backend_slots: plan.grantedWorkers, active_workers: 0 };
+  }
 
   let sessionToken = null;
   let connected = false;
@@ -95,41 +103,39 @@ function createPeerLinkAgent(options = {}) {
   async function connect() {
     const nonce = crypto.randomBytes(24).toString('base64url');
     const result = await request('/v1/peers/register', {
-      protocol_version: 1, peer_id: peerId, client_nonce: nonce,
-      capabilities: ['inference.chat']
+      protocol_version: 2, peer_id: peerId, client_nonce: nonce,
+      capabilities: ['inference.chat'], resources: nodeResources()
     }, token);
-    if (result.protocol_version !== 1 || result.peer_id !== peerId || result.client_nonce !== nonce ||
+    if (result.protocol_version !== 2 || result.peer_id !== peerId || result.client_nonce !== nonce ||
         typeof result.server_nonce !== 'string' || result.server_nonce.length < 22 ||
         typeof result.session_token !== 'string' || result.session_token.length < 32) {
       fail('handshake_verification_failed', 'PeerLink registration response did not satisfy the v1 handshake');
     }
     sessionToken = result.session_token;
     connected = true;
-    return { peer_id: peerId, protocol_version: 1, capabilities: ['inference.chat'] };
+    return { peer_id: peerId, protocol_version: 2, capabilities: ['inference.chat'], resources: nodeResources() };
   }
 
   async function runOnce() {
     if (!connected || !sessionToken) fail('not_connected', 'Connect before polling for tasks');
-    const claim = await request('/v1/peers/poll', { peer_id: peerId }, sessionToken, 10000);
-    if (!claim.task) return { status: 'IDLE' };
-    const heartbeat = setInterval(() => {
-      request('/v1/peers/heartbeat', { peer_id: peerId }, sessionToken, 5000).catch(() => {});
-    }, 10000);
+    const reservation = capacityGovernor.reserve(1);
+    if (reservation.grantedWorkers < 1) return { status: 'CAPACITY_UNAVAILABLE', capacity: reservation.plan };
     try {
-      const result = await infer(claim.task);
-      const saved = await request('/v1/peers/result', {
-        peer_id: peerId, task_id: claim.task.task_id, ok: true, result
-      }, sessionToken);
-      return { status: saved.status, task_id: claim.task.task_id };
-    } catch (error) {
-      await request('/v1/peers/result', {
-        peer_id: peerId, task_id: claim.task.task_id, ok: false,
-        error: String(error.code || error.message || 'worker_failed').slice(0, 300)
-      }, sessionToken);
-      return { status: 'FAILED', task_id: claim.task.task_id, error: error.code || 'worker_failed' };
-    } finally {
-      clearInterval(heartbeat);
-    }
+      const claim = await request('/v1/peers/poll', { peer_id: peerId }, sessionToken, 10000);
+      if (!claim.task) return { status: 'IDLE' };
+      if (!Number.isSafeInteger(claim.fence_token) || claim.fence_token < 1) fail('invalid_fence_token', 'Coordinator did not return a valid fencing token');
+      const heartbeat = setInterval(() => {
+        request('/v1/peers/heartbeat', { peer_id: peerId, resources: nodeResources() }, sessionToken, 5000).catch(() => {});
+      }, 10000);
+      try {
+        const result = await infer(claim.task);
+        const saved = await request('/v1/peers/result', { peer_id: peerId, task_id: claim.task.task_id, fence_token: claim.fence_token, ok: true, result }, sessionToken);
+        return { status: saved.status, task_id: claim.task.task_id, fence_token: claim.fence_token };
+      } catch (error) {
+        await request('/v1/peers/result', { peer_id: peerId, task_id: claim.task.task_id, fence_token: claim.fence_token, ok: false, error: String(error.code || error.message || 'worker_failed').slice(0, 300) }, sessionToken);
+        return { status: 'FAILED', task_id: claim.task.task_id, fence_token: claim.fence_token, error: error.code || 'worker_failed' };
+      } finally { clearInterval(heartbeat); }
+    } finally { reservation.release(); }
   }
 
   async function run(options = {}) {
