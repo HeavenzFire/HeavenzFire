@@ -468,10 +468,6 @@ test('hub restart requeues an interrupted lease and restores idempotency state',
     });
     assert.equal(duplicate.status, 200);
     assert.equal((await duplicate.json()).duplicate, true);
-    const replayHealth = await (await fetch(new URL('/health', base))).json();
-    assert.equal(replayHealth.snapshot_sequence, 6);
-    assert.equal(replayHealth.journal_events, 1);
-
     const newRegistration = await request(base, '/v1/peers/register', TOKEN, {
       protocol_version: 1, peer_id: 'restart-recovery-worker',
       client_nonce: 'S'.repeat(32), capabilities: ['inference.chat']
@@ -921,6 +917,9 @@ test('checksummed snapshot compacts the journal and replays only post-snapshot e
     });
     assert.equal(duplicate.status, 200);
     assert.equal((await duplicate.json()).duplicate, true);
+    const replayHealth = await (await fetch(new URL('/health', base))).json();
+    assert.equal(replayHealth.snapshot_sequence, 6);
+    assert.equal(replayHealth.journal_events, 1);
 
     const newRegistration = await request(base, '/v1/peers/register', TOKEN, {
       protocol_version: 1, peer_id: 'snapshot-recovery-worker',
