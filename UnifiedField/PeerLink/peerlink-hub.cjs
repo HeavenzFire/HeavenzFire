@@ -289,8 +289,13 @@ function createPeerLinkHub(options = {}) {
 
       if (req.method === 'POST' && url.pathname === '/v1/admin/snapshot') {
         if (auth.role !== 'controller') return send(res, 403, { ok: false, error: 'controller_auth_required' });
-        const snapshot = createSnapshot();
-        return send(res, 200, { ok: true, ...snapshot });
+        try {
+          const snapshot = createSnapshot();
+          return send(res, 200, { ok: true, ...snapshot });
+        } catch (error) {
+          error.status = 500;
+          throw error;
+        }
       }
 
       if (req.method === 'POST' && url.pathname === '/v1/peers/register') {
