@@ -12,6 +12,7 @@ on:
     branches: [main]
     paths:
       - 'UnifiedField/TermuxAgent/**'
+      - 'shared/runtime/**'
       - 'UnifiedField/QuantumLab/uf-remote-task-client.cjs'
       - 'UnifiedField/QuantumLab/uf-handshake-client.cjs'
       - '.github/workflows/termux-agent.yml'
