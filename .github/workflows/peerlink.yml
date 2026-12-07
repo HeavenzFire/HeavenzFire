@@ -45,10 +45,12 @@ jobs:
           node --check UnifiedField/PeerLink/peerlink.test.cjs
           node --check UnifiedField/PeerLink/peerlink.failure-injection.test.cjs
           node --check UnifiedField/PeerLink/peerlink.process-crash-recovery.test.cjs
+          node --check UnifiedField/PeerLink/peerlink.transport-interruption.test.cjs
           node --check shared/runtime/capacity-governor.cjs
       - name: Run PeerLink and orchestrator integration tests
         run: |
           node --test UnifiedField/PeerLink/peerlink.test.cjs
           node --test UnifiedField/PeerLink/peerlink.failure-injection.test.cjs
           node --test UnifiedField/PeerLink/peerlink.process-crash-recovery.test.cjs
+          node --test UnifiedField/PeerLink/peerlink.transport-interruption.test.cjs
           node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs
