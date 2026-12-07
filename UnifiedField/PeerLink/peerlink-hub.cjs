@@ -52,6 +52,7 @@ function createPeerLinkHub(options = {}) {
   let recoveryDurationMs = 0;
 
   fs.mkdirSync(path.dirname(journalPath), { recursive: true });
+  fs.mkdirSync(path.dirname(snapshotPath), { recursive: true });
   function writeDurableFile(targetPath, contents) {
     const temporaryPath = targetPath + '.tmp-' + process.pid + '-' + crypto.randomBytes(8).toString('hex');
     const fd = fs.openSync(temporaryPath, 'wx', 0o600);
@@ -165,14 +166,22 @@ function createPeerLinkHub(options = {}) {
   function compactJournal(upToSequence) {
     const raw = fs.existsSync(journalPath) ? fs.readFileSync(journalPath, 'utf8') : '';
     const retained = [];
+    let expectedSequence = upToSequence + 1;
     for (const line of raw.split(/\r?\n/)) {
       if (!line) continue;
       let event;
       try { event = JSON.parse(line); }
       catch { throw new Error('PeerLink journal is corrupt during compaction; refusing to discard data'); }
-      if (Number.isSafeInteger(event.seq) && event.seq > upToSequence) retained.push(line);
-      else if (event.seq !== undefined && (!Number.isSafeInteger(event.seq) || event.seq < 1)) {
+      if (event.seq === undefined) continue; // Covered legacy records are represented by the snapshot.
+      if (!Number.isSafeInteger(event.seq) || event.seq < 1) {
         throw new Error('PeerLink journal sequence is invalid during compaction');
+      }
+      if (event.seq > upToSequence) {
+        if (event.seq !== expectedSequence) {
+          throw new Error('PeerLink journal sequence gap during compaction; refusing to discard data');
+        }
+        retained.push(line);
+        expectedSequence++;
       }
     }
     writeDurableFile(journalPath, retained.length ? retained.join('\n') + '\n' : '');
