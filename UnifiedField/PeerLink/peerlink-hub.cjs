@@ -91,7 +91,6 @@ function createPeerLinkHub(options = {}) {
     const sequence = journalSequence + 1;
     const fd = fs.openSync(journalPath, 'a', 0o600);
     let originalSize;
-    let committed = false;
     try {
       originalSize = fs.fstatSync(fd).size;
       const line = JSON.stringify({ at: new Date().toISOString(), seq: sequence, ...event }) + '\n';
@@ -99,7 +98,6 @@ function createPeerLinkHub(options = {}) {
       fs.fsyncSync(fd);
       journalSequence = sequence;
       journalEventCount++;
-      committed = true;
     } catch (error) {
       if (originalSize !== undefined) {
         try {
