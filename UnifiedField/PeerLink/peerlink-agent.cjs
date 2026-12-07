@@ -44,7 +44,7 @@ function createPeerLinkAgent(options = {}) {
   function nodeResources() {
     const snapshot = readSystemResources();
     const plan = capacityGovernor.inspect(1);
-    return { cpu_count: snapshot.cpuCount, total_memory_bytes: snapshot.totalMemoryBytes, available_memory_bytes: snapshot.availableMemoryBytes, backend_slots: plan.grantedWorkers, active_workers: 0 };
+    return { cpu_count: snapshot.cpuCount, total_memory_bytes: snapshot.totalMemoryBytes, available_memory_bytes: snapshot.availableMemoryBytes, backend_slots: plan.grantedWorkers, active_workers: capacityGovernor.activeWorkers };
   }
 
   let sessionToken = null;
