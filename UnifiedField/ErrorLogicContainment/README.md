@@ -62,3 +62,7 @@ This is a targeted initial inventory, not a completed search of all repositories
 ## Verification status
 
 This branch adds a deny-policy module and contract-ingress tests. Passing those tests will demonstrate only that marked records are rejected by this code path. It will not establish that every repository, adapter, branch, or deployment has been audited. Repository-wide exclusion remains pending until the inventory and all ingress paths are checked.
+
+## Scope separation
+
+This policy classifies Error Logic records only. It does not identify or govern the separate AZRAEL Emulator project. AZRAEL has its own previously defined CF-001 simulation boundary and must be audited and verified independently; its records must not be relabeled as Error Logic by this module.
