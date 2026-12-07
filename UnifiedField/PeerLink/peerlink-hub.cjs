@@ -156,10 +156,12 @@ function createPeerLinkHub(options = {}) {
         if (req.method === 'POST' && url.pathname === '/v1/peers/heartbeat') {
           const body = await readJson(req, 4096);
           if (body.peer_id !== peer.peer_id) return send(res, 403, { ok: false, error: 'peer_identity_mismatch' });
-          peer.last_seen = now();
+          const heartbeatAt = now();
+          expireLeases(heartbeatAt);
+          peer.last_seen = heartbeatAt;
           if (body.resources !== undefined) peer.resources = validateResources(body.resources);
           for (const task of tasks.values()) {
-            if (task.status === 'LEASED' && task.peer_id === peer.peer_id) task.lease_until = now() + leaseMs;
+            if (task.status === 'LEASED' && task.peer_id === peer.peer_id) task.lease_until = heartbeatAt + leaseMs;
           }
           return send(res, 200, { ok: true, peer_id: peer.peer_id, lease_extended: true, at: new Date().toISOString() });
         }
