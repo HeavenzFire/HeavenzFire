@@ -744,7 +744,7 @@ test('heap compaction preserves leases when one peer refreshes behind an earlier
 test('checksummed snapshot compacts the journal and replays only post-snapshot events', async t => {
   const state = await setup(t);
   const registration = await request(state.base, '/v1/peers/register', TOKEN, {
-    protocol_version: 1, peer_id: 'snapshot-worker',
+    protocol_version: 2, peer_id: 'snapshot-worker',
     client_nonce: 'N'.repeat(32), capabilities: ['inference.chat']
   });
   assert.equal(registration.status, 200);
@@ -828,7 +828,7 @@ test('checksummed snapshot compacts the journal and replays only post-snapshot e
     assert.equal(replayHealth.journal_events, 1);
 
     const newRegistration = await request(base, '/v1/peers/register', TOKEN, {
-      protocol_version: 1, peer_id: 'snapshot-recovery-worker',
+      protocol_version: 2, peer_id: 'snapshot-recovery-worker',
       client_nonce: 'P'.repeat(32), capabilities: ['inference.chat']
     });
     const recoveredWorker = await newRegistration.json();
