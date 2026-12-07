@@ -95,7 +95,9 @@ function verifyBackup(backupPath) {
   try { manifest = JSON.parse(manifestBytes.toString('utf8')); }
   catch { throw new Error('Backup manifest JSON is corrupt'); }
   if (!manifest || manifest.format !== 'peerlink-backup' || manifest.version !== 1 ||
-      typeof manifest.backup_id !== 'string' || !manifest.files ||
+      typeof manifest.backup_id !== 'string' || !/^backup-[0-9]+-[0-9]+-[a-f0-9]{8}$/.test(manifest.backup_id) ||
+      typeof manifest.created_at !== 'string' || !Number.isSafeInteger(manifest.snapshot_sequence) ||
+      !Number.isSafeInteger(manifest.last_sequence) || !manifest.files ||
       !manifest.files[SNAPSHOT_NAME] || !manifest.files[JOURNAL_NAME]) {
     throw new Error('Backup manifest schema is invalid');
   }
@@ -110,8 +112,8 @@ function verifyBackup(backupPath) {
     }
   }
   const pair = validatePair(snapshotBytes, journalBytes);
-  if (manifest.snapshot_sequence !== pair.snapshotSequence) {
-    throw new Error('Backup manifest snapshot sequence mismatch');
+  if (manifest.snapshot_sequence !== pair.snapshotSequence || manifest.last_sequence !== pair.lastSequence) {
+    throw new Error('Backup manifest sequence metadata mismatch');
   }
   return {
     ok: true,
@@ -177,10 +179,14 @@ function createBackup(options = {}) {
     .map(entry => {
       const fullPath = path.join(backupDirectory, entry.name);
       let created = 0;
-      try { created = Date.parse(JSON.parse(fs.readFileSync(path.join(fullPath, MANIFEST_NAME), 'utf8')).created_at) || 0; } catch {}
-      return { fullPath, created };
+      let modified = 0;
+      try {
+        created = Date.parse(JSON.parse(fs.readFileSync(path.join(fullPath, MANIFEST_NAME), 'utf8')).created_at) || 0;
+        modified = fs.statSync(fullPath).mtimeMs;
+      } catch {}
+      return { fullPath, created, modified };
     })
-    .sort((a, b) => b.created - a.created);
+    .sort((a, b) => b.created - a.created || b.modified - a.modified || b.fullPath.localeCompare(a.fullPath));
   for (const entry of entries.slice(maxBackups)) fs.rmSync(entry.fullPath, { recursive: true, force: true });
   fsyncDirectory(backupDirectory);
   return { ...verifyBackup(finalDirectory), path: finalDirectory, retained_backups: Math.min(entries.length, maxBackups) };
@@ -226,6 +232,25 @@ function restoreBackup(options = {}) {
     journal_path: path.join(targetDirectory, JOURNAL_NAME),
     last_sequence: verified.last_sequence
   };
+}
+
+if (require.main === module) {
+  const [command, source, destination] = process.argv.slice(2);
+  try {
+    let result;
+    if (command === 'verify' && source) {
+      result = verifyBackup(source);
+    } else if (command === 'restore' && source && destination) {
+      result = restoreBackup({ backupPath: source, targetDirectory: destination });
+    } else {
+      process.stderr.write('Usage:\\n  node peerlink-backup.cjs verify <backup-directory>\\n  node peerlink-backup.cjs restore <backup-directory> <new-state-directory>\\n');
+      process.exitCode = 2;
+    }
+    if (result) process.stdout.write(JSON.stringify(result, null, 2) + '\\n');
+  } catch (error) {
+    process.stderr.write(String(error.message || error) + '\\n');
+    process.exitCode = 1;
+  }
 }
 
 module.exports = { createBackup, verifyBackup, restoreBackup };
