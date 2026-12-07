@@ -248,6 +248,8 @@ function createPeerLinkHub(options = {}) {
     journalEventCount = retained.length;
   }
 
+  // Snapshot and journal form one recovery unit; commit the snapshot before compaction.
+  // A failed compaction leaves the prior journal intact and replayable alongside the snapshot.
   function createSnapshot() {
     const savedTasks = [...tasks.values()].map(task => {
       const saved = { ...task };
