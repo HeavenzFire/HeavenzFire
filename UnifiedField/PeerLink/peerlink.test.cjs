@@ -992,6 +992,7 @@ test('partial journal writes are truncated before a retry reuses the sequence', 
 test('repeated snapshots and coordinator restarts preserve monotonic state without journal growth', async t => {
   const state = await setup(t);
   let hub = state.hub;
+  t.after(async () => { await hub.close(); });
   let base = state.base;
   const completed = [];
 
