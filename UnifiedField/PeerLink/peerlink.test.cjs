@@ -106,6 +106,63 @@ test('terminal retention prunes oldest completed tasks durably and releases thei
   assert.equal(healthAfter.pruned_tasks_total, 1);
 });
 
+test('terminal retention never prunes queued or leased tasks', async t => {
+  const { base } = await setup(t, {
+    retention: { terminalTtlMs: 24 * 60 * 60 * 1000, maxTerminalTasks: 1 }
+  });
+  async function register(peerId, nonce) {
+    const response = await request(base, '/v1/peers/register', TOKEN, {
+      protocol_version: 2, peer_id: peerId, client_nonce: nonce.repeat(32),
+      capabilities: ['inference.chat']
+    });
+    assert.equal(response.status, 200);
+    return (await response.json()).session_token;
+  }
+  const workerA = await register('retention-worker-a', 'A');
+  const workerB = await register('retention-worker-b', 'B');
+  const workerC = await register('retention-worker-c', 'C');
+
+  async function enqueue(id) {
+    const task = {
+      task_id: id, idempotency_key: id + '-idem', type: 'inference.chat',
+      payload: { model: 'model-x', messages: [{ role: 'user', content: id }] }
+    };
+    assert.equal((await request(base, '/v1/tasks', TOKEN, { task })).status, 202);
+    return task;
+  }
+  const leasedA = await enqueue('retention-leased-a');
+  const leasedB = await enqueue('retention-leased-b');
+  const leasedC = await enqueue('retention-leased-c');
+  const queued = await enqueue('retention-still-queued');
+
+  const claimA = await (await request(base, '/v1/peers/poll', workerA, { peer_id: 'retention-worker-a' })).json();
+  const claimB = await (await request(base, '/v1/peers/poll', workerB, { peer_id: 'retention-worker-b' })).json();
+  const claimC = await (await request(base, '/v1/peers/poll', workerC, { peer_id: 'retention-worker-c' })).json();
+  assert.equal(claimA.task.task_id, leasedA.task_id);
+  assert.equal(claimB.task.task_id, leasedB.task_id);
+  assert.equal(claimC.task.task_id, leasedC.task_id);
+
+  for (const [worker, peerId, claim] of [
+    [workerA, 'retention-worker-a', claimA],
+    [workerB, 'retention-worker-b', claimB]
+  ]) {
+    assert.equal((await request(base, '/v1/peers/result', worker, {
+      peer_id: peerId, task_id: claim.task.task_id,
+      fence_token: claim.fence_token, ok: true, result: { complete: true }
+    })).status, 200);
+  }
+
+  assert.equal((await request(base, '/v1/tasks/' + leasedA.task_id, TOKEN, null, 'GET')).status, 404);
+  for (const task of [leasedB, leasedC, queued]) {
+    const response = await request(base, '/v1/tasks/' + task.task_id, TOKEN, null, 'GET');
+    assert.equal(response.status, 200);
+  }
+  const leasedState = await (await request(base, '/v1/tasks/' + leasedC.task_id, TOKEN, null, 'GET')).json();
+  const queuedState = await (await request(base, '/v1/tasks/' + queued.task_id, TOKEN, null, 'GET')).json();
+  assert.equal(leasedState.task.status, 'LEASED');
+  assert.equal(queuedState.task.status, 'QUEUED');
+});
+
 test('terminal TTL sweep durably expires records and allows idempotency reuse', async t => {
   let clock = 1800000010000;
   const { base } = await setup(t, {
