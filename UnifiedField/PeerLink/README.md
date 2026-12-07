@@ -88,10 +88,10 @@ The orchestrator remains loopback-bound on port 18797. Each of its 16 specialist
 
 The API gateway at port 18796 is not required for this PeerLink path: PeerLink is the authenticated transport from the orchestrator to the remote worker's local inference adapter.
 
-## Protocol v1
+## Protocol v2
 
 1. Controller submits only `inference.chat` tasks with an idempotency key.
-2. Agent registers with protocol version, peer ID, capability list, and a random client nonce.
+2. Agent registers with protocol version, peer ID, capability list, bounded resource telemetry, and a random client nonce.
 3. Hub echoes the nonce and issues a per-peer session bearer.
 4. Agent polls outbound and receives a leased task only when it advertises the matching capability.
 5. Agent sends the prompt to its local inference endpoint and posts a bounded result.
