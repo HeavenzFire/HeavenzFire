@@ -34,7 +34,8 @@ function createPeerLinkHub(options = {}) {
   }
   const journalPath = options.journalPath || process.env.HF_PEERLINK_JOURNAL ||
     path.join(process.cwd(), 'state', 'peerlink-events.jsonl');
-  const snapshotPath = options.snapshotPath || (journalPath + '.snapshot.json');
+  const snapshotPath = options.snapshotPath || process.env.HF_PEERLINK_SNAPSHOT ||
+    (journalPath + '.snapshot.json');
   if (path.resolve(snapshotPath) === path.resolve(journalPath)) {
     throw new Error('snapshotPath must differ from journalPath');
   }
