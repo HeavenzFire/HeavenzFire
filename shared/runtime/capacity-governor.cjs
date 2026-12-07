@@ -117,7 +117,7 @@ function calculateCapacity({
     },
     backendSlots,
     limitingFactors,
-    reason: availableWorkers > 0 ? 'capacity_available' : limitingFactors.includes('memory') ? 'insufficient_memory_headroom' : 'capacity_reserved'
+    reason: availableWorkers > 0 ? 'capacity_available' : limitingFactors.includes('memory') ? 'insufficient_memory_headroom' : limitingFactors.includes('backend') ? 'no_backend_capacity' : 'capacity_reserved'
   };
 }
 
