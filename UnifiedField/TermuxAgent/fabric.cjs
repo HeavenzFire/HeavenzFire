@@ -176,7 +176,7 @@ class FabricScheduler{
     const i=next++;if(i>=tasks.length)return;
     const t=tasks[i],startedAt=new Date().toISOString(),started=Date.now();
     if(cap.parallelism===0){
-     const error=!backends.length?'no_healthy_backend':cap.memorySlots===0?'insufficient_memory_headroom':'no_backend_capacity';
+     const error=!backends.length?'no_healthy_backend':cap.reason==='insufficient_memory_headroom'?'insufficient_memory_headroom':cap.reason==='capacity_reserved'?'capacity_reserved':'no_backend_capacity';
      await this.ledger.transition(t.id,'failed',{error,durationMs:0});
      results[i]={id:t.id,status:'failed',error,durationMs:0};continue;
     }
