@@ -241,6 +241,7 @@ async function runRound(options, round) {
       tasks: options.tasks,
       peers: options.peers,
       completed,
+      finalTasksVerified,
       idlePolls,
       elapsedMs: Number(elapsedMs.toFixed(3)),
       tasksPerSecond: Number((completed / (elapsedMs / 1000)).toFixed(2)),
