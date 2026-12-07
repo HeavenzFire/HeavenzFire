@@ -432,3 +432,27 @@ test('restart preserves the fencing generation before the next worker claim', as
   const second = await (await request(base, '/v1/peers/poll', newSession, { peer_id: PEER })).json();
   assert.equal(second.fence_token, 2);
 });
+
+
+test('heartbeat cannot revive an expired lease or extend it after expiry', async t => {
+  let clock = 1800000002000;
+  const state = await setup(t, { now: () => clock, leaseMs: 10000 });
+  const registration = await request(state.base, '/v1/peers/register', TOKEN, {
+    protocol_version: 2, peer_id: PEER, client_nonce: 'H'.repeat(32), capabilities: ['inference.chat']
+  });
+  const session = (await registration.json()).session_token;
+  await request(state.base, '/v1/tasks', TOKEN, {
+    task: { task_id: 'heartbeat-expiry-task', idempotency_key: 'heartbeat-expiry-0001', type: 'inference.chat',
+      payload: { model: 'model-x', messages: [{ role: 'user', content: 'heartbeat expiry boundary' }] } }
+  });
+  const first = await (await request(state.base, '/v1/peers/poll', session, { peer_id: PEER })).json();
+  assert.equal(first.fence_token, 1);
+  clock += 10001;
+  const heartbeat = await request(state.base, '/v1/peers/heartbeat', session, { peer_id: PEER });
+  assert.equal(heartbeat.status, 200);
+  assert.equal((await heartbeat.json()).lease_extended, false);
+  const task = await (await request(state.base, '/v1/tasks/heartbeat-expiry-task', TOKEN, null, 'GET')).json();
+  assert.equal(task.task.status, 'QUEUED');
+  const next = await (await request(state.base, '/v1/peers/poll', session, { peer_id: PEER })).json();
+  assert.equal(next.fence_token, 2);
+});
