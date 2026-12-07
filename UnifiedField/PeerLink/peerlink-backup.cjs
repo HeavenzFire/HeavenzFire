@@ -143,8 +143,14 @@ function createBackup(options = {}) {
   const journalBytes = fs.existsSync(journalPath) ? readRegularFile(journalPath, 'source journal') : Buffer.alloc(0);
   const pair = validatePair(snapshotBytes, journalBytes);
   fs.mkdirSync(backupDirectory, { recursive: true });
-  const createdAt = new Date().toISOString();
-  const backupId = 'backup-' + Date.now() + '-' + pair.lastSequence + '-' + crypto.randomBytes(4).toString('hex');
+  const priorTimestamps = fs.readdirSync(backupDirectory)
+    .map(name => name.match(/^backup-([0-9]+)-/)?.[1])
+    .filter(Boolean)
+    .map(Number)
+    .filter(Number.isSafeInteger);
+  const backupTimestamp = Math.max(Date.now(), ...priorTimestamps.map(value => value + 1));
+  const createdAt = new Date(backupTimestamp).toISOString();
+  const backupId = 'backup-' + backupTimestamp + '-' + pair.lastSequence + '-' + crypto.randomBytes(4).toString('hex');
   const temporaryDirectory = path.join(backupDirectory, '.' + backupId + '.tmp');
   const finalDirectory = path.join(backupDirectory, backupId);
   fs.mkdirSync(temporaryDirectory, { recursive: false, mode: 0o700 });
