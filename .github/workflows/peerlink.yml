@@ -66,3 +66,6 @@ jobs:
       - name: Run informational HTTP and journal load benchmark
         run: |
           node UnifiedField/PeerLink/peerlink-hub-load-benchmark.cjs --tasks=1000 --peers=8 --rounds=3
+      - name: Run coordinator maximum-admission stress workload
+        run: |
+          node UnifiedField/PeerLink/peerlink-hub-load-benchmark.cjs --tasks=5000 --peers=8 --rounds=1
