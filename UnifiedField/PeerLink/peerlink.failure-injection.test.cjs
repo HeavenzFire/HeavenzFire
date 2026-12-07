@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const net = require('node:net');
 const { createPeerLinkHub } = require('./peerlink-hub.cjs');
 
 const CONTROLLER_TOKEN = 'peerlink-two-node-failure-test-' + 'x'.repeat(40);
@@ -270,4 +271,130 @@ test('hard coordinator process restart restores a leased task and rejects the ol
   assert.equal(task.peer_id, 'process-restart-worker-b');
   assert.equal(task.fence_token, 2);
   assert.equal(task.result.response, 'recovered and committed by the new coordinator session');
+});
+
+
+test('TCP transport cut drops the worker connection and permits fenced lease recovery', async t => {
+  let clock = 1800000004000;
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'peerlink-tcp-cut-'));
+  const journalPath = path.join(directory, 'events.jsonl');
+  const hub = createPeerLinkHub({
+    token: CONTROLLER_TOKEN,
+    host: '127.0.0.1',
+    port: 0,
+    journalPath,
+    leaseMs: 10000,
+    now: () => clock
+  });
+  const address = await hub.listen();
+  const hubBase = 'http://127.0.0.1:' + address.port + '/';
+  const sockets = new Set();
+  const proxy = net.createServer(client => {
+    sockets.add(client);
+    client.once('close', () => sockets.delete(client));
+    const upstream = net.createConnection({ host: '127.0.0.1', port: address.port });
+    sockets.add(upstream);
+    upstream.once('close', () => sockets.delete(upstream));
+    client.pipe(upstream);
+    upstream.pipe(client);
+    client.once('error', () => upstream.destroy());
+    upstream.once('error', () => client.destroy());
+  });
+  await new Promise((resolve, reject) => {
+    proxy.once('error', reject);
+    proxy.listen(0, '127.0.0.1', resolve);
+  });
+  const proxyBase = 'http://127.0.0.1:' + proxy.address().port + '/';
+
+  t.after(async () => {
+    for (const socket of sockets) socket.destroy();
+    if (proxy.listening) await new Promise(resolve => proxy.close(resolve));
+    await hub.close();
+    fs.rmSync(directory, { recursive: true, force: true });
+  });
+
+  const registration = await request(proxyBase, '/v1/peers/register', CONTROLLER_TOKEN, {
+    protocol_version: 2,
+    peer_id: 'tcp-cut-worker-a',
+    client_nonce: 'E'.repeat(32),
+    capabilities: ['inference.chat'],
+    resources: {
+      cpu_count: 2,
+      total_memory_bytes: 4 * 1024 * 1024 * 1024,
+      available_memory_bytes: 2 * 1024 * 1024 * 1024,
+      backend_slots: 1,
+      active_workers: 0
+    }
+  });
+  assert.equal(registration.status, 200);
+  const sessionA = (await registration.json()).session_token;
+
+  const queued = await request(hubBase, '/v1/tasks', CONTROLLER_TOKEN, {
+    task: {
+      task_id: 'tcp-cut-recovery-task',
+      idempotency_key: 'tcp-cut-recovery-idem-0001',
+      type: 'inference.chat',
+      payload: { model: 'tcp-cut-model', messages: [{ role: 'user', content: 'recover after TCP transport cut' }] }
+    }
+  });
+  assert.equal(queued.status, 202);
+
+  const claimResponse = await request(proxyBase, '/v1/peers/poll', sessionA, {
+    peer_id: 'tcp-cut-worker-a'
+  });
+  assert.equal(claimResponse.status, 200);
+  const claim = await claimResponse.json();
+  assert.equal(claim.fence_token, 1);
+
+  // Tear down both sides of every proxied TCP connection, then stop accepting
+  // new connections. This is a real loopback TCP disconnect, not a fake clock
+  // alone; the injected clock below controls lease-expiry deterministically.
+  for (const socket of sockets) socket.destroy();
+  await new Promise(resolve => proxy.close(resolve));
+
+  await assert.rejects(
+    fetch(new URL('/v1/peers/heartbeat', proxyBase), {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + sessionA, 'content-type': 'application/json' },
+      body: JSON.stringify({ peer_id: 'tcp-cut-worker-a' })
+    }),
+    error => ['ECONNREFUSED', 'ECONNRESET', 'TypeError'].includes(error.code) || error.name === 'TypeError'
+  );
+
+  clock += 10001;
+  const registrationB = await request(hubBase, '/v1/peers/register', CONTROLLER_TOKEN, {
+    protocol_version: 2,
+    peer_id: 'tcp-cut-worker-b',
+    client_nonce: 'F'.repeat(32),
+    capabilities: ['inference.chat'],
+    resources: {
+      cpu_count: 2,
+      total_memory_bytes: 4 * 1024 * 1024 * 1024,
+      available_memory_bytes: 2 * 1024 * 1024 * 1024,
+      backend_slots: 1,
+      active_workers: 0
+    }
+  });
+  assert.equal(registrationB.status, 200);
+  const sessionB = (await registrationB.json()).session_token;
+
+  const recoveredResponse = await request(hubBase, '/v1/peers/poll', sessionB, {
+    peer_id: 'tcp-cut-worker-b'
+  });
+  assert.equal(recoveredResponse.status, 200);
+  const recovered = await recoveredResponse.json();
+  assert.equal(recovered.task.task_id, 'tcp-cut-recovery-task');
+  assert.equal(recovered.fence_token, 2);
+
+  const committed = await request(hubBase, '/v1/peers/result', sessionB, {
+    peer_id: 'tcp-cut-worker-b',
+    task_id: 'tcp-cut-recovery-task',
+    fence_token: recovered.fence_token,
+    ok: true,
+    result: { response: 'recovered after loopback TCP disconnect' }
+  });
+  assert.equal(committed.status, 200);
+
+  const status = await request(hubBase, '/v1/tasks/tcp-cut-recovery-task', CONTROLLER_TOKEN, null, 'GET');
+  assert.equal((await status.json()).task.status, 'COMPLETED');
 });
