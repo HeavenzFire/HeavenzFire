@@ -243,12 +243,12 @@ if (require.main === module) {
     } else if (command === 'restore' && source && destination) {
       result = restoreBackup({ backupPath: source, targetDirectory: destination });
     } else {
-      process.stderr.write('Usage:\\n  node peerlink-backup.cjs verify <backup-directory>\\n  node peerlink-backup.cjs restore <backup-directory> <new-state-directory>\\n');
+      process.stderr.write('Usage:\n  node peerlink-backup.cjs verify <backup-directory>\n  node peerlink-backup.cjs restore <backup-directory> <new-state-directory>\n');
       process.exitCode = 2;
     }
-    if (result) process.stdout.write(JSON.stringify(result, null, 2) + '\\n');
+    if (result) process.stdout.write(JSON.stringify(result, null, 2) + '\n');
   } catch (error) {
-    process.stderr.write(String(error.message || error) + '\\n');
+    process.stderr.write(String(error.message || error) + '\n');
     process.exitCode = 1;
   }
 }
