@@ -5,6 +5,10 @@ on:
     paths:
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'
+      - 'UnifiedField/QuantumLab/deterministic-agent-fleet.cjs'
+      - 'UnifiedField/QuantumLab/deterministic-agent-fleet.test.cjs'
+      - 'UnifiedField/QuantumLab/deterministic-agent-fleet.cjs'
+      - 'UnifiedField/QuantumLab/deterministic-agent-fleet.test.cjs'
       - 'UnifiedField/FieldCore/Start-SixteenRoleOrchestrator.ps1'
       - 'UnifiedField/FieldCore/LAUNCHER.md'
       - '.github/workflows/unified-field-sixteen-role.yml'
@@ -36,6 +40,8 @@ jobs:
           node-version: '20'
       - name: Run orchestrator regression tests
         run: node --test UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs
+      - name: Run deterministic agent fleet planner tests
+        run: node --test UnifiedField/QuantumLab/deterministic-agent-fleet.test.cjs
 
   powershell-5-1-parse:
     runs-on: windows-latest
