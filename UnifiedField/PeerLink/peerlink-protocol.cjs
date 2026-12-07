@@ -2,7 +2,7 @@
 
 const crypto = require('node:crypto');
 
-const PROTOCOL_VERSION = 1;
+const PROTOCOL_VERSION = 2;
 const MAX_BODY_BYTES = 64 * 1024;
 const TASK_TYPES = new Set(['inference.chat']);
 
@@ -76,6 +76,20 @@ function validateCapabilities(value) {
   return [...new Set(value)];
 }
 
+function validateResources(value = {}) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) fail('invalid_resources', 'resources must be an object');
+  const fields = { cpu_count: [1, 4096], total_memory_bytes: [0, Number.MAX_SAFE_INTEGER], available_memory_bytes: [0, Number.MAX_SAFE_INTEGER], backend_slots: [0, 64], active_workers: [0, 64] };
+  const resources = {};
+  for (const [field, [min, max]] of Object.entries(fields)) {
+    const raw = value[field];
+    if (raw === undefined || raw === null) { resources[field] = null; continue; }
+    if (!Number.isSafeInteger(raw) || raw < min || raw > max) fail('invalid_resources', field + ' must be a safe integer in range');
+    resources[field] = raw;
+  }
+  if (resources.total_memory_bytes !== null && resources.available_memory_bytes !== null && resources.available_memory_bytes > resources.total_memory_bytes) fail('invalid_resources', 'available memory cannot exceed total memory');
+  return resources;
+}
+
 function validateTask(task) {
   if (!task || typeof task !== 'object' || Array.isArray(task)) fail('invalid_task', 'task must be an object');
   if (typeof task.idempotency_key !== 'string' || !/^[A-Za-z0-9._:-]{8,128}$/.test(task.idempotency_key)) {
@@ -125,5 +139,5 @@ function isLoopback(address) {
 
 module.exports = {
   PROTOCOL_VERSION, MAX_BODY_BYTES, TASK_TYPES, fail, send, readJson,
-  bearerMatches, validPeerId, validNonce, validateCapabilities, validateTask, isLoopback
+  bearerMatches, validPeerId, validNonce, validateCapabilities, validateResources, validateTask, isLoopback
 };
