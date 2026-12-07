@@ -6,6 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const { AGENTS, createAgentSwarm } = require('../agent-swarm.cjs');
+const { createCapacityGovernor } = require('../../../shared/runtime/capacity-governor.cjs');
 
 test('defines sixteen distinct specialist roles', () => {
   assert.equal(AGENTS.length, 16);
@@ -129,4 +130,39 @@ test('swarm refuses execution when the shared memory reserve cannot be maintaine
     () => swarm.run({ mission: 'Respect the memory reserve.', maxAgents: 2, concurrency: 2 }),
     { code: 'capacity_unavailable', status: 503 }
   );
+});
+
+
+test('concurrent swarm runs share one process-local capacity reservation', async () => {
+  const governor = createCapacityGovernor({
+    maxWorkers: 1,
+    reserveMemoryBytes: 0,
+    memoryPerWorkerBytes: 1,
+    resourceProvider: () => ({
+      cpuCount: 8,
+      availableMemoryBytes: 1024 * 1024 * 1024,
+      totalMemoryBytes: 2 * 1024 * 1024 * 1024,
+      cpuLoad1m: null
+    })
+  });
+  let markStarted;
+  const started = new Promise(resolve => { markStarted = resolve; });
+  const swarm = createAgentSwarm({
+    maxAgents: 1,
+    maxConcurrency: 1,
+    capacityGovernor: governor,
+    dispatch: async () => {
+      markStarted();
+      await new Promise(resolve => setTimeout(resolve, 25));
+      return 'OK';
+    }
+  });
+  const first = swarm.run({ mission: 'First bounded run.' });
+  await started;
+  await assert.rejects(
+    () => swarm.run({ mission: 'Second run must not overbook.' }),
+    { code: 'capacity_unavailable' }
+  );
+  await first;
+  assert.equal(governor.inspect(1).availableWorkers, 1);
 });
