@@ -134,6 +134,86 @@ test('idempotency prevents duplicate queue records and task types are allowliste
   assert.equal(rejected.status, 400);
 });
 
+test('FIFO dispatch preserves order through compaction and lease requeue', async t => {
+  let clock = 1800000003000;
+  const { base } = await setup(t, { now: () => clock, leaseMs: 10000 });
+  async function register(peerId, nonce) {
+    const response = await request(base, '/v1/peers/register', TOKEN, {
+      protocol_version: 2, peer_id: peerId, client_nonce: nonce.repeat(32),
+      capabilities: ['inference.chat']
+    });
+    assert.equal(response.status, 200);
+    return (await response.json()).session_token;
+  }
+  const sessionA = await register('fifo-worker-a', 'A');
+  const sessionB = await register('fifo-worker-b', 'B');
+  const total = 130;
+  for (let i = 0; i < total; i += 1) {
+    const id = 'fifo-task-' + String(i).padStart(3, '0');
+    const queued = await request(base, '/v1/tasks', TOKEN, {
+      task: {
+        task_id: id, idempotency_key: 'fifo-idempotency-' + String(i).padStart(3, '0'),
+        type: 'inference.chat',
+        payload: { model: 'model-x', messages: [{ role: 'user', content: 'FIFO item ' + i }] }
+      }
+    });
+    assert.equal(queued.status, 202);
+  }
+
+  const first = await (await request(base, '/v1/peers/poll', sessionA, { peer_id: 'fifo-worker-a' })).json();
+  assert.equal(first.task.task_id, 'fifo-task-000');
+  assert.equal(first.fence_token, 1);
+
+  // Expiry requeues the first task at the tail; it must not jump ahead of older queued work.
+  clock += 10001;
+  for (let i = 1; i < total; i += 1) {
+    const next = await (await request(base, '/v1/peers/poll', sessionB, { peer_id: 'fifo-worker-b' })).json();
+    assert.equal(next.task.task_id, 'fifo-task-' + String(i).padStart(3, '0'));
+  }
+  const requeued = await (await request(base, '/v1/peers/poll', sessionB, { peer_id: 'fifo-worker-b' })).json();
+  assert.equal(requeued.task.task_id, 'fifo-task-000');
+  assert.equal(requeued.fence_token, 2);
+});
+
+test('failed durable claim append does not advance the FIFO queue head', async t => {
+  const { base } = await setup(t);
+  const registration = await request(base, '/v1/peers/register', TOKEN, {
+    protocol_version: 2, peer_id: 'durable-queue-worker', client_nonce: 'D'.repeat(32),
+    capabilities: ['inference.chat']
+  });
+  const session = (await registration.json()).session_token;
+  const queued = await request(base, '/v1/tasks', TOKEN, {
+    task: {
+      task_id: 'durable-queue-task', idempotency_key: 'durable-queue-idem-01',
+      type: 'inference.chat',
+      payload: { model: 'model-x', messages: [{ role: 'user', content: 'retry durable claim' }] }
+    }
+  });
+  assert.equal(queued.status, 202);
+
+  const originalWriteSync = fs.writeSync;
+  let injected = false;
+  fs.writeSync = function (...args) {
+    const data = Buffer.isBuffer(args[1]) ? args[1].toString('utf8') : String(args[1]);
+    if (!injected && data.includes('"kind":"task_claimed"')) {
+      injected = true;
+      throw new Error('injected_journal_write_failure');
+    }
+    return originalWriteSync.apply(this, args);
+  };
+  try {
+    const failed = await request(base, '/v1/peers/poll', session, { peer_id: 'durable-queue-worker' });
+    assert.equal(failed.status, 400);
+  } finally {
+    fs.writeSync = originalWriteSync;
+  }
+  assert.equal(injected, true);
+
+  const retry = await (await request(base, '/v1/peers/poll', session, { peer_id: 'durable-queue-worker' })).json();
+  assert.equal(retry.task.task_id, 'durable-queue-task');
+  assert.equal(retry.fence_token, 1);
+});
+
 test('append-only journal restores queued work after hub restart', async t => {
   const state = await setup(t);
   const queued = await request(state.base, '/v1/tasks', TOKEN, {
