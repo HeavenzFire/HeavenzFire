@@ -171,7 +171,10 @@ test('authenticated backup endpoint creates and verifies a restorable coordinato
 
   const restored = restoreBackup({
     backupPath: path.join(backupDirectory, backup.backup_id),
-    targetDirectory: path.join(root, 'drill-restore')
+    targetDirectory: path.join(root, 'drill-restore'),
+    verificationKey: BACKUP_SIGNING_KEY,
+    verificationKeyId: 'ci-test-key-v1',
+    requireSignature: true
   });
   const childScript = String.raw`
     const [hubModulePath, token, journalPath, snapshotPath, ...taskIds] = process.argv.slice(1);
@@ -224,6 +227,6 @@ test('signed backups require the external key and reject manifest tampering', t 
   const manifestPath = path.join(backup.path, 'manifest.json');
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   manifest.last_sequence += 1;
-  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\\n');
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
   assert.throws(() => verifyBackup(backup.path, { verificationKey: BACKUP_SIGNING_KEY, verificationKeyId: 'rotation-key-2026' }), /signature mismatch/);
 });
