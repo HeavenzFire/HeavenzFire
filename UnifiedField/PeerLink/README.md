@@ -208,3 +208,10 @@ The test measures the lease-recovery interval in this CI run. It is a process-is
 ## Health endpoint disclosure boundary
 
 The unauthenticated `/health` route reports aggregate service health and queue/lease counts only. Per-node identifiers, capabilities, and resource advertisements are available through the controller-authenticated `/v1/admin/nodes` endpoint.
+
+
+## FIFO dispatch hot path
+
+The coordinator uses a moving head index over the FIFO task array. A successful claim advances the head only after its `task_claimed` event has been appended and fsynced; a failed journal append therefore leaves the task eligible for retry. Consumed prefixes are compacted occasionally, making queue removal amortized O(1) rather than mapping, searching, and splicing the full queue on every claim. Lease-expired tasks are appended at the tail, preserving the existing retry order.
+
+The current protocol allowlist accepts only `inference.chat`. If additional task types are introduced, replace this single FIFO with per-type queues before enabling mixed-capability dispatch.
