@@ -595,6 +595,9 @@ test('heartbeat extension invalidates stale expiry snapshots and preserves the n
   assert.equal((await heartbeat.json()).lease_extended, true);
 
   clock += 5001; // Pass the original deadline, but not the extended deadline.
+  const sweep = await request(base, '/v1/peers/heartbeat', sessionB, { peer_id: 'lease-extend-b' });
+  assert.equal(sweep.status, 200);
+  assert.equal((await sweep.json()).lease_extended, false);
   const stillLeased = await (await request(base, '/v1/tasks/lease-extend-task', TOKEN, null, 'GET')).json();
   assert.equal(stillLeased.task.status, 'LEASED');
 
