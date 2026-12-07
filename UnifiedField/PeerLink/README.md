@@ -151,3 +151,10 @@ node --test UnifiedField/PeerLink/peerlink.failure-injection.test.cjs
 The harness starts a real local PeerLink HTTP coordinator and registers two distinct worker identities. It queues one task, lets node A claim it, simulates node A disconnecting by withholding heartbeats while advancing an injected clock beyond the lease and online windows, then lets node B reclaim the task. It verifies that node A's stale completion is rejected, node B's current fencing token commits exactly once, duplicate completion is rejected, and the node inventory reports A offline and B online.
 
 This is deterministic process-level failure injection against the real hub implementation. It does not simulate packet loss at the TCP layer, machine power loss, cross-host clock skew, Android hardware, or multi-coordinator consensus.
+
+
+### Coordinator process-loss recovery
+
+The same failure-injection file also launches the coordinator as a child Node.js process, claims a task, terminates the coordinator without its graceful shutdown path, and starts a fresh process against the same journal. It verifies that the leased task is recovered, the prior process's peer session is rejected, the fencing generation advances from 1 to 2, and the newly registered worker can commit the result.
+
+This is an actual local coordinator-process termination/restart test on the CI runner, not a physical host power-loss test or a production network-partition test. It remains single-coordinator recovery; it does not establish multi-coordinator consensus or cross-host fault tolerance.
