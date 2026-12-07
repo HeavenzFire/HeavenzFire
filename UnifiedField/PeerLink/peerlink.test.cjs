@@ -403,3 +403,31 @@ test('peer registration rejects impossible resource telemetry', async t => {
   assert.equal(response.status, 400);
   assert.equal((await response.json()).error, 'invalid_resources');
 });
+
+
+test('restart preserves the fencing generation before the next worker claim', async t => {
+  let clock = 1800000001000;
+  const state = await setup(t, { now: () => clock, leaseMs: 10000 });
+  const registration = await request(state.base, '/v1/peers/register', TOKEN, {
+    protocol_version: 2, peer_id: PEER, client_nonce: 'S'.repeat(32), capabilities: ['inference.chat']
+  });
+  const session = (await registration.json()).session_token;
+  await request(state.base, '/v1/tasks', TOKEN, {
+    task: { task_id: 'restart-fence-task', idempotency_key: 'restart-fence-0001', type: 'inference.chat',
+      payload: { model: 'model-x', messages: [{ role: 'user', content: 'recover fence generation' }] } }
+  });
+  const first = await (await request(state.base, '/v1/peers/poll', session, { peer_id: PEER })).json();
+  assert.equal(first.fence_token, 1);
+  await state.hub.close();
+
+  const restarted = createPeerLinkHub({ token: TOKEN, host: '127.0.0.1', port: 0, journalPath: state.journalPath, now: () => clock, leaseMs: 10000 });
+  const address = await restarted.listen();
+  const base = 'http://127.0.0.1:' + address.port + '/';
+  t.after(async () => { await restarted.close(); });
+  const registeredAgain = await request(base, '/v1/peers/register', TOKEN, {
+    protocol_version: 2, peer_id: PEER, client_nonce: 'T'.repeat(32), capabilities: ['inference.chat']
+  });
+  const newSession = (await registeredAgain.json()).session_token;
+  const second = await (await request(base, '/v1/peers/poll', newSession, { peer_id: PEER })).json();
+  assert.equal(second.fence_token, 2);
+});
