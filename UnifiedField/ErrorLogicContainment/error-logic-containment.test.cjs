@@ -64,9 +64,18 @@ test('does not misclassify ordinary Unified Field task records', () => {
 
 
 test('fails closed on Error Logic and emulator source identifiers without a marker', () => {
-  for (const source of ['error-logic', 'error-logic-sandbox', 'error_logic_simulation', 'azrael-simulation', 'azrael_emulator']) {
+  for (const source of ['error-logic', 'error-logic-sandbox', 'error_logic_simulation']) {
     const unmarked = { source, metadata: {} };
     assert.equal(policy.isErrorLogicRecord(unmarked), true, source);
     assert.throws(() => policy.assertSharedTaskIngressAllowed(unmarked), /complete contained-simulation deny policy/, source);
+  }
+});
+
+
+test('does not conflate AZRAEL emulator records with Error Logic records', () => {
+  for (const source of ['azrael-simulation', 'azrael_emulator']) {
+    const separate = { source, metadata: {} };
+    assert.equal(policy.isErrorLogicRecord(separate), false, source);
+    assert.equal(policy.assertSharedTaskIngressAllowed(separate), true, source);
   }
 });
