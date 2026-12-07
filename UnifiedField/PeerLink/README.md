@@ -227,3 +227,23 @@ Peer sessions are indexed by their random session token in an in-memory map, so 
 The hub maintains process-local derived indexes for active leases: a per-peer task set for heartbeat extension and a min-heap for expiry scheduling. Lease claim, expiry, and result transitions still append and fsync their journal event before mutating in-memory ownership. Stale heap snapshots are ignored by checking the current task owner, deadline, and fencing token; periodic heap compaction bounds stale entries. An incrementally maintained active-lease counter keeps the compaction threshold check O(1); the full peer-set traversal occurs only when rebuilding the heap. The indexes are rebuilt naturally from live claims and are not persisted. They do not contain credentials or change the protocol.
 
 This reduces heartbeat iteration to the authenticated peer's active leases and schedules expiration from the earliest deadline rather than scanning the complete task map. This is an algorithmic complexity change, not a measured throughput or latency claim; representative benchmarks are still required before quantifying performance.
+
+
+## Lease algorithm benchmark
+
+Run the reproducible in-process comparison between the former full-task scan and the indexed peer-set/min-heap algorithm:
+
+```sh
+node UnifiedField/PeerLink/peerlink-lease-benchmark.cjs
+```
+
+Optional controls:
+
+- `--tasks=1000,5000,10000`
+- `--peers=8,32`
+- `--rounds=10` (measured rounds after two warmups)
+- `--burst=150` (heartbeats per measured round; long bursts exercise stale-entry compaction)
+
+The benchmark validates exact equality of final task status, owner, lease deadline, and fencing token after each paired run. It reports median and p95 time per heartbeat and the median ratio between the scan and indexed algorithms. GitHub Actions runs a bounded benchmark workload and records its JSON output in the job log; results are environment-specific and informational, with no pass/fail speed threshold.
+
+**Evidence boundary:** this is an in-process algorithm microbenchmark. It excludes HTTP, JSON parsing, journal writes/fsync, network transport, and model inference. It does not establish end-to-end throughput, production latency, or physical-device performance. Compare results only when runtime, host, workload parameters, and commit are recorded.
