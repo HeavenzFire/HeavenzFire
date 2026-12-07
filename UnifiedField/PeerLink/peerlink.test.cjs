@@ -835,11 +835,15 @@ test('checksummed snapshot compacts the journal and replays only post-snapshot e
     const first = await request(base, '/v1/peers/poll', recoveredWorker.session_token, {
       peer_id: 'snapshot-recovery-worker'
     });
-    assert.equal((await first.json()).task.task_id, queuedTask.task_id);
+    const firstClaim = await first.json();
+    assert.equal(firstClaim.task.task_id, queuedTask.task_id);
+    assert.equal(firstClaim.fence_token, 2); // The interrupted lease cannot reuse its old fence.
     const second = await request(base, '/v1/peers/poll', recoveredWorker.session_token, {
       peer_id: 'snapshot-recovery-worker'
     });
-    assert.equal((await second.json()).task.task_id, leasedTask.task_id);
+    const secondClaim = await second.json();
+    assert.equal(secondClaim.task.task_id, leasedTask.task_id);
+    assert.equal(secondClaim.fence_token, 1);
     const third = await request(base, '/v1/peers/poll', recoveredWorker.session_token, {
       peer_id: 'snapshot-recovery-worker'
     });
