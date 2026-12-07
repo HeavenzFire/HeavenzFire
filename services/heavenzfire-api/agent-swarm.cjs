@@ -3,6 +3,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { runBounded } = require('../../shared/runtime/bounded-runner.cjs');
 
 const AGENTS = Object.freeze([
   ['coordinator', 'Coordinator', 'Decompose the mission into work packages, dependencies, and acceptance criteria.'],
@@ -81,58 +82,48 @@ function createAgentSwarm(options = {}) {
     const selected = AGENTS.slice(0, agentCount);
     const runId = crypto.randomUUID();
     const startedAt = new Date().toISOString();
-    const results = new Array(selected.length);
-    let cursor = 0;
-    let active = 0;
     let peakActive = 0;
-
-    async function worker() {
-      while (true) {
-        const index = cursor++;
-        if (index >= selected.length) return;
-        const agent = selected[index];
-        const prompt = buildPrompt(agent, mission, context);
-        const started = Date.now();
-        active += 1;
-        peakActive = Math.max(peakActive, active);
-        try {
-          const response = await options.dispatch({
-            provider: input.provider,
-            model: input.model,
-            messages: [
-              { role: 'system', content: 'You are a rigorous engineering specialist. Follow the agent objective and output contract.' },
-              { role: 'user', content: prompt }
-            ],
-            agent: { id: agent.id, role: agent.role }
-          });
-          const output = typeof response === 'string' ? response : response?.text;
-          if (typeof output !== 'string' || !output.trim()) {
-            throw new Error('provider returned an empty response');
-          }
-          const boundedOutput = output.slice(0, maxOutputChars);
-          results[index] = {
-            agentId: agent.id,
-            role: agent.role,
-            status: 'completed',
-            elapsedMs: Date.now() - started,
-            output: boundedOutput,
-            outputSha256: sha256(boundedOutput)
-          };
-        } catch (error) {
-          results[index] = {
-            agentId: agent.id,
-            role: agent.role,
-            status: 'failed',
-            elapsedMs: Date.now() - started,
-            error: String(error?.message || 'agent dispatch failed').slice(0, 500)
-          };
-        } finally {
-          active -= 1;
+    const results = await runBounded(selected, concurrency, async (agent, index) => {
+      const prompt = buildPrompt(agent, mission, context);
+      const started = Date.now();
+      try {
+        const response = await options.dispatch({
+          provider: input.provider,
+          model: input.model,
+          messages: [
+            { role: 'system', content: 'You are a rigorous engineering specialist. Follow the agent objective and output contract.' },
+            { role: 'user', content: prompt }
+          ],
+          agent: { id: agent.id, role: agent.role }
+        });
+        const output = typeof response === 'string' ? response : response?.text;
+        if (typeof output !== 'string' || !output.trim()) {
+          throw new Error('provider returned an empty response');
         }
+        const boundedOutput = output.slice(0, maxOutputChars);
+        return {
+          agentId: agent.id,
+          role: agent.role,
+          status: 'completed',
+          elapsedMs: Date.now() - started,
+          output: boundedOutput,
+          outputSha256: sha256(boundedOutput)
+        };
+      } catch (error) {
+        return {
+          agentId: agent.id,
+          role: agent.role,
+          status: 'failed',
+          elapsedMs: Date.now() - started,
+          error: String(error?.message || 'agent dispatch failed').slice(0, 500)
+        };
       }
-    }
+    }, {
+      onActiveChange(active) {
+        peakActive = Math.max(peakActive, active);
+      }
+    });
 
-    await Promise.all(Array.from({ length: concurrency }, () => worker()));
     const completed = results.filter(item => item.status === 'completed').length;
     const report = {
       schemaVersion: 1,
