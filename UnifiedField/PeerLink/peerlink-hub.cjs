@@ -114,8 +114,7 @@ function createPeerLinkHub(options = {}) {
           host, port, peers_online: [...peers.values()].filter(p => now() - p.last_seen < 45000).length,
           queued_tasks: [...tasks.values()].filter(t => t.status === 'QUEUED').length,
           active_leases: [...tasks.values()].filter(t => t.status === 'LEASED').length,
-          persistence: 'append-only-jsonl',
-          peer_registry: [...peers.values()].map(peer => ({ peer_id: peer.peer_id, capabilities: peer.capabilities, resources: peer.resources, last_seen: peer.last_seen, online: now() - peer.last_seen < 45000 }))
+          persistence: 'append-only-jsonl'
         });
       }
       const auth = authenticate(req, res);
