@@ -149,6 +149,7 @@ test('failed automatic snapshot blocks further append and safely retries', async
     fs.renameSync = originalRenameSync;
   }
   const afterFailure = await (await fetch(new URL('/health', state.base))).json();
+  assert.equal(afterFailure.automatic_snapshots_total, 1);
   assert.equal(afterFailure.automatic_snapshot_failures_total, 1);
   assert.equal(afterFailure.journal_events, 1);
   assert.equal((await (await request(state.base, '/v1/tasks/' + task.task_id, TOKEN, null, 'GET')).json()).task.status, 'LEASED');
@@ -159,7 +160,7 @@ test('failed automatic snapshot blocks further append and safely retries', async
   });
   assert.equal(retry.status, 200);
   const afterRetry = await (await fetch(new URL('/health', state.base))).json();
-  assert.equal(afterRetry.automatic_snapshots_total, 1);
+  assert.equal(afterRetry.automatic_snapshots_total, 2);
   assert.equal(afterRetry.automatic_snapshot_failures_total, 1);
   assert.equal(afterRetry.journal_events, 1);
 });
