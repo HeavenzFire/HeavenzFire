@@ -29,7 +29,7 @@ On claim, append and fsync `task_claimed` first, then mutate task state, add the
 
 For a due valid heap root, append and fsync `task_requeued` before removing the root or mutating task state. If the append fails, leave the root and lease state unchanged so a later poll or heartbeat can retry. After a successful append, remove the task from its peer set, mark it queued, clear ownership/deadline, and append it to the FIFO tail.
 
-Remove peer-index membership only after a successful durable result append. Compact stale heap entries when heap length exceeds `max(64, activeLeaseCount * 4)`, rebuilding from current peer lease sets. Rebuild no indexes from credentials and persist no new peer/session data.
+Remove peer-index membership only after a successful durable result append. Maintain `activeLeaseCount` incrementally when peer-set membership is added or removed, so checking the compaction threshold is O(1). Compact stale heap entries only when heap length exceeds `max(64, activeLeaseCount * 4)`, rebuilding from current peer lease sets. Rebuild no indexes from credentials and persist no new peer/session data.
 
 ## Invariants
 
