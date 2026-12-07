@@ -876,6 +876,9 @@ test('checksummed snapshot compacts the journal and replays only post-snapshot e
   });
   assert.equal((await activeLease.json()).task.task_id, queuedTask.task_id);
 
+  const peerSnapshotAttempt = await request(state.base, '/v1/admin/snapshot', worker.session_token, {});
+  assert.equal(peerSnapshotAttempt.status, 403);
+
   const snapshotResponse = await request(state.base, '/v1/admin/snapshot', TOKEN, {});
   assert.equal(snapshotResponse.status, 200);
   const snapshot = await snapshotResponse.json();
