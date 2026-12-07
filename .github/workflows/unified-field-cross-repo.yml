@@ -7,6 +7,7 @@ on:
       - feat/shared-task-contract-v1
       - 'unified-field/**'
       - 'worker/**'
+      - 'safety/**'
   pull_request:
     branches:
       - main
