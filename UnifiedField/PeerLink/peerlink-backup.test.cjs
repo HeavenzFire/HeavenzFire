@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { spawnSync } = require('node:child_process');
 const { createBackup, verifyBackup, restoreBackup } = require('./peerlink-backup.cjs');
 const { createPeerLinkHub } = require('./peerlink-hub.cjs');
 
@@ -165,26 +166,34 @@ test('authenticated backup endpoint creates and verifies a restorable coordinato
     backupPath: path.join(backupDirectory, backup.backup_id),
     targetDirectory: path.join(root, 'drill-restore')
   });
-  const recoveredHub = createPeerLinkHub({
-    token: TOKEN, host: '127.0.0.1', port: 0,
-    journalPath: restored.journal_path,
-    snapshotPath: restored.snapshot_path,
-    backup: { directory: path.join(root, 'restored-backups') }
-  });
-  const recoveredAddress = await recoveredHub.listen();
-  t.after(async () => recoveredHub.close());
-  async function readRecovered(taskId) {
-    const response = await fetch(
-      'http://127.0.0.1:' + recoveredAddress.port + '/v1/tasks/' + taskId,
-      { headers: { authorization: 'Bearer ' + TOKEN } }
-    );
-    assert.equal(response.status, 200);
-    return (await response.json()).task;
-  }
-  const completedRecovered = await readRecovered(completedTask.task_id);
+  const childScript = String.raw`
+    const { createPeerLinkHub } = require('./peerlink-hub.cjs');
+    (async () => {
+      const [token, journalPath, snapshotPath, ...taskIds] = process.argv.slice(1);
+      const hub = createPeerLinkHub({ token, host: '127.0.0.1', port: 0, journalPath, snapshotPath });
+      const address = await hub.listen();
+      const tasks = [];
+      for (const taskId of taskIds) {
+        const response = await fetch('http://127.0.0.1:' + address.port + '/v1/tasks/' + taskId, {
+          headers: { authorization: 'Bearer ' + token }
+        });
+        if (!response.ok) throw new Error('task recovery lookup failed: ' + response.status);
+        tasks.push((await response.json()).task);
+      }
+      process.stdout.write(JSON.stringify(tasks));
+      await hub.close();
+    })().catch(error => { process.stderr.write(String(error.stack || error)); process.exitCode = 1; });
+  `;
+  const child = spawnSync(process.execPath, [
+    '-e', childScript, TOKEN, restored.journal_path, restored.snapshot_path,
+    completedTask.task_id, leasedTask.task_id
+  ], { encoding: 'utf8', timeout: 15000 });
+  assert.equal(child.status, 0, child.stderr);
+  const recoveredTasks = JSON.parse(child.stdout);
+  const completedRecovered = recoveredTasks[0];
   assert.equal(completedRecovered.status, 'COMPLETED');
   assert.deepEqual(completedRecovered.result, { answer: 'persisted result' });
-  const leasedRecovered = await readRecovered(leasedTask.task_id);
+  const leasedRecovered = recoveredTasks[1];
   assert.equal(leasedRecovered.status, 'QUEUED');
   assert.equal(leasedRecovered.fence_token, claimB.fence_token);
 });
