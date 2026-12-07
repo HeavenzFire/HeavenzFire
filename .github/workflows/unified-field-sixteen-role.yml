@@ -7,8 +7,6 @@ on:
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'
       - 'UnifiedField/QuantumLab/deterministic-agent-fleet.cjs'
       - 'UnifiedField/QuantumLab/deterministic-agent-fleet.test.cjs'
-      - 'UnifiedField/QuantumLab/deterministic-agent-fleet.cjs'
-      - 'UnifiedField/QuantumLab/deterministic-agent-fleet.test.cjs'
       - 'UnifiedField/FieldCore/Start-SixteenRoleOrchestrator.ps1'
       - 'UnifiedField/FieldCore/LAUNCHER.md'
       - '.github/workflows/unified-field-sixteen-role.yml'
@@ -17,6 +15,8 @@ on:
     paths:
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'
+      - 'UnifiedField/QuantumLab/deterministic-agent-fleet.cjs'
+      - 'UnifiedField/QuantumLab/deterministic-agent-fleet.test.cjs'
       - 'UnifiedField/FieldCore/Start-SixteenRoleOrchestrator.ps1'
       - 'UnifiedField/FieldCore/LAUNCHER.md'
       - '.github/workflows/unified-field-sixteen-role.yml'
@@ -54,7 +54,7 @@ jobs:
           $tokens = $null
           $errors = $null
           [System.Management.Automation.Language.Parser]::ParseFile(
-            (Join-Path $PWD 'UnifiedField\FieldCore\Start-SixteenRoleOrchestrator.ps1'),
+            (Join-Path $PWD 'UnifiedField\\FieldCore\\Start-SixteenRoleOrchestrator.ps1'),
             [ref]$tokens,
             [ref]$errors
           ) | Out-Null
