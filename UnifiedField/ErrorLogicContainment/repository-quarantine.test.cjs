@@ -15,7 +15,7 @@ const quarantinedPaths = [
   'sovereign-launch-resolver.ps1'
 ];
 
-test('legacy Error Logic-adjacent executable artifacts remain absent from the active source tree', () => {
+test('reviewed legacy executable artifacts remain absent from the active source tree', () => {
   for (const relativePath of quarantinedPaths) {
     assert.equal(fs.existsSync(path.join(repoRoot, relativePath)), false, relativePath + ' must remain quarantined');
   }
