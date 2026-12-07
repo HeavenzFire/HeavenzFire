@@ -118,7 +118,7 @@ class FabricScheduler{
   const snapshot=await this.resourceProvider();
   const backendSlots=healthy.reduce((sum,b)=>sum+b.maxParallel,0);
   const plan=calculateCapacity({
-   resources:{cpuCount:snapshot.cpuCount,availableMemoryBytes:snapshot.memory?.availableBytes,totalMemoryBytes:snapshot.memory?.totalBytes,cpuLoad1m:snapshot.load1m,capturedAt:snapshot.capturedAt,platform:snapshot.platform},
+   resources:{cpuCount:snapshot.cpuCount||Math.max(1,os.cpus().length),availableMemoryBytes:snapshot.memory?.availableBytes,totalMemoryBytes:snapshot.memory?.totalBytes,cpuLoad1m:snapshot.load1m,capturedAt:snapshot.capturedAt,platform:snapshot.platform},
    requestedWorkers:requested,
    maxWorkers:this.maxParallel,
    backendSlots,
