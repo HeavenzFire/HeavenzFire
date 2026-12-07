@@ -104,11 +104,11 @@ Task messages are bounded (32 messages, 24,000 combined characters, 2,048 output
 
 The hub writes each task-state mutation to the append-only JSONL journal and fsyncs the record before acknowledging the mutation. Journal records carry monotonically increasing sequence numbers.
 
-A controller can request a snapshot with an authenticated POST to `/v1/admin/snapshot` using the controller bootstrap bearer token. The hub writes a versioned state snapshot to a unique temporary file, fsyncs it, and renames it into place. The snapshot contains the task state and idempotency map reconstruction data and includes a SHA-256 integrity checksum. Only after the snapshot is committed does the hub compact journal records covered by that snapshot.
+A controller can request a snapshot with an authenticated POST to `/v1/admin/snapshot` using the controller bootstrap bearer token. The hub writes a versioned state snapshot to a unique temporary file, fsyncs the file, and renames it into place. On POSIX systems it also fsyncs the containing directory; Windows directory-entry durability follows the filesystem and OS guarantees. The snapshot contains the task state and idempotency map reconstruction data and includes a SHA-256 integrity checksum. Only after the snapshot is committed does the hub compact journal records covered by that snapshot.
 
 Recovery validates the snapshot schema and checksum before using it, then replays only journal records with sequence numbers newer than the snapshot. Interrupted leases are normalized back to queued work. A malformed snapshot, checksum mismatch, malformed journal record, or sequence gap causes startup to fail closed rather than silently discard state. If compaction fails after the snapshot is committed, the old journal remains safe to replay; a later snapshot request can retry compaction.
 
-The `/health` response exposes `snapshot_sequence` and `snapshot_present` alongside active journal event and byte counts. Snapshot creation is explicit; it is not automatically scheduled. The snapshot file and journal must be kept together in the same protected state directory and included together in backups.
+The `/health` response exposes `snapshot_sequence` and `snapshot_present` alongside active journal event and byte counts. Snapshot creation is explicit; it is not automatically scheduled. The snapshot file and journal must both be included in backups and restored as a pair. The default puts them in the same state directory; if custom paths are used, protect and back up both locations. Temporary files left by an interrupted write are ignored and are not automatically deleted.
 
 ## Verification
 
