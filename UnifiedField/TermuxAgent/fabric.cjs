@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('node:fs/promises'), os=require('node:os'), path=require('node:path'), crypto=require('node:crypto');
+const {readSystemResources,calculateCapacity,MiB}=require('../../shared/runtime/capacity-governor.cjs');
 const LOOPBACK=new Set(['127.0.0.1','localhost','::1','[::1]']);
 const TRANSITIONS={queued:new Set(['running','failed']),running:new Set(['succeeded','failed']),succeeded:new Set(),failed:new Set(['queued'])};
 const RESERVED_EVENT_FIELDS=new Set(['eventId','taskId','state','at']);
@@ -36,10 +37,17 @@ class RuntimeRegistry{
  healthy(capability='chat'){return this.list().filter(b=>b.state==='healthy'&&b.capabilities.includes(capability))}
 }
 async function readResourceSnapshot({meminfoPath='/proc/meminfo',statfs=fs.statfs,home=os.homedir(),loadavg=os.loadavg}={}){
- const cpuCount=Math.max(1,Number(typeof os.availableParallelism==='function'?os.availableParallelism():0)||os.cpus().length||1);
- const s={capturedAt:new Date().toISOString(),platform:process.platform,arch:process.arch,cpuCount,load1m:loadavg()[0],memory:null,storage:null};
- try{const raw=await fs.readFile(meminfoPath,'utf8'),v=Object.fromEntries([...raw.matchAll(/^(\w+):\s+(\d+)\s+kB$/gm)].map(m=>[m[1],Number(m[2])*1024]));s.memory={totalBytes:v.MemTotal??null,availableBytes:v.MemAvailable??null,freeBytes:v.MemFree??null,swapFreeBytes:v.SwapFree??null}}
- catch{s.memory={totalBytes:null,availableBytes:null,freeBytes:null,swapFreeBytes:null}}
+ const base=readSystemResources();
+ const s={...base,load1m:base.cpuLoad1m,memory:{totalBytes:base.totalMemoryBytes,availableBytes:base.availableMemoryBytes,freeBytes:null,swapFreeBytes:null},storage:null};
+ try{
+  const raw=await fs.readFile(meminfoPath,'utf8');
+  const v=Object.fromEntries([...raw.matchAll(/^(\w+):\s+(\d+)\s+kB$/gm)].map(m=>[m[1],Number(m[2])*1024]));
+  s.memory={totalBytes:v.MemTotal??s.memory.totalBytes,availableBytes:v.MemAvailable??s.memory.availableBytes,freeBytes:v.MemFree??null,swapFreeBytes:v.SwapFree??null};
+ }catch{}
+ if(process.platform!=='win32'&&typeof loadavg==='function'){
+  const value=loadavg()[0];
+  s.load1m=Number.isFinite(value)?value:null;
+ }
  try{const x=await statfs(home);s.storage={totalBytes:Number(x.blocks)*Number(x.bsize),availableBytes:Number(x.bavail)*Number(x.bsize)}}
  catch{s.storage={totalBytes:null,availableBytes:null}}
  return s;
@@ -107,10 +115,18 @@ class FabricScheduler{
   this.registry=registry;this.ledger=ledger;this.resourceProvider=resourceProvider;this.invoke=invoke;this.reserveMemoryMB=reserveMemoryMB;this.memoryPerTaskMB=memoryPerTaskMB;this.maxParallel=maxParallel;this.timeoutMs=timeoutMs;
  }
  async capacity(requested,healthy=this.registry.healthy()){
-  const snapshot=await this.resourceProvider(),available=snapshot.memory?.availableBytes;
-  const memorySlots=Number.isFinite(available)?Math.max(0,Math.floor((available/1048576-this.reserveMemoryMB)/this.memoryPerTaskMB)):0;
+  const snapshot=await this.resourceProvider();
   const backendSlots=healthy.reduce((sum,b)=>sum+b.maxParallel,0);
-  return {snapshot,parallelism:Math.min(requested,this.maxParallel,memorySlots,backendSlots),memorySlots,backendSlots};
+  const plan=calculateCapacity({
+   resources:{cpuCount:snapshot.cpuCount,availableMemoryBytes:snapshot.memory?.availableBytes,totalMemoryBytes:snapshot.memory?.totalBytes,cpuLoad1m:snapshot.load1m,capturedAt:snapshot.capturedAt,platform:snapshot.platform},
+   requestedWorkers:requested,
+   maxWorkers:this.maxParallel,
+   backendSlots,
+   reserveMemoryBytes:Math.round(this.reserveMemoryMB*MiB),
+   memoryPerWorkerBytes:Math.round(this.memoryPerTaskMB*MiB),
+   workloadClass:'io'
+  });
+  return {...plan,snapshot,parallelism:plan.effectiveWorkers,memorySlots:plan.memory.slots,backendSlots};
  }
  async run(tasks,{parallelism=4}={}){
   if(!Array.isArray(tasks)||tasks.length<1||tasks.length>64)throw Error('Provide 1..64 tasks');
