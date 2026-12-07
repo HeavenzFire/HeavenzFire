@@ -168,7 +168,8 @@ test('authenticated backup endpoint creates and verifies a restorable coordinato
     targetDirectory: path.join(root, 'drill-restore')
   });
   const childScript = String.raw`
-    const { createPeerLinkHub } = require('./peerlink-hub.cjs');
+    const [hubModulePath, token, journalPath, snapshotPath, ...taskIds] = process.argv.slice(1);
+    const { createPeerLinkHub } = require(hubModulePath);
     (async () => {
       const hub = createPeerLinkHub({ token, host: '127.0.0.1', port: 0, journalPath, snapshotPath });
       const address = await hub.listen();
