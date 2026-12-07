@@ -8,7 +8,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { createBackup, verifyBackup, restoreBackup } = require('./peerlink-backup.cjs');
-const { createPeerLinkHub } = require('./peerlink-hub.cjs');
+const { createPeerLinkHub } = require('./UnifiedField/PeerLink/peerlink-hub.cjs');
 
 const TOKEN = 'peerlink-backup-test-' + 'x'.repeat(40);
 
