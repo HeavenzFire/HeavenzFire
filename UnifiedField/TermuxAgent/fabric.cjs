@@ -112,21 +112,36 @@ class FabricScheduler{
   if(!registry||!ledger)throw Error('Scheduler requires registry and ledger');
   if(!Number.isFinite(reserveMemoryMB)||reserveMemoryMB<0||!Number.isFinite(memoryPerTaskMB)||memoryPerTaskMB<=0)throw Error('Memory limits must be finite and reserve/task estimates must be valid');
   if(!Number.isInteger(maxParallel)||maxParallel<1||maxParallel>16)throw Error('maxParallel must be 1..16');
-  this.registry=registry;this.ledger=ledger;this.resourceProvider=resourceProvider;this.invoke=invoke;this.reserveMemoryMB=reserveMemoryMB;this.memoryPerTaskMB=memoryPerTaskMB;this.maxParallel=maxParallel;this.timeoutMs=timeoutMs;
+  this.registry=registry;this.ledger=ledger;this.resourceProvider=resourceProvider;this.invoke=invoke;this.reserveMemoryMB=reserveMemoryMB;this.memoryPerTaskMB=memoryPerTaskMB;this.maxParallel=maxParallel;this.timeoutMs=timeoutMs;this.activeWorkers=0;
  }
- async capacity(requested,healthy=this.registry.healthy()){
-  const snapshot=await this.resourceProvider();
+ _capacityFromSnapshot(requested,healthy,snapshot,reserve=false){
   const backendSlots=healthy.reduce((sum,b)=>sum+b.maxParallel,0);
   const plan=calculateCapacity({
    resources:{cpuCount:snapshot.cpuCount||Math.max(1,os.cpus().length),availableMemoryBytes:snapshot.memory?.availableBytes,totalMemoryBytes:snapshot.memory?.totalBytes,cpuLoad1m:snapshot.load1m,capturedAt:snapshot.capturedAt,platform:snapshot.platform},
    requestedWorkers:requested,
    maxWorkers:this.maxParallel,
    backendSlots,
+   activeWorkers:this.activeWorkers,
    reserveMemoryBytes:Math.round(this.reserveMemoryMB*MiB),
    memoryPerWorkerBytes:Math.round(this.memoryPerTaskMB*MiB),
    workloadClass:'io'
   });
-  return {...plan,snapshot,parallelism:plan.effectiveWorkers,memorySlots:plan.memory.slots,backendSlots};
+  const grantedWorkers=plan.grantedWorkers;
+  if(reserve)this.activeWorkers+=grantedWorkers;
+  let released=false;
+  return {...plan,snapshot,parallelism:grantedWorkers,memorySlots:plan.memory.slots,backendSlots,release:()=>{
+   if(released)return;
+   released=true;
+   if(reserve)this.activeWorkers=Math.max(0,this.activeWorkers-grantedWorkers);
+  }};
+ }
+ async capacity(requested,healthy=this.registry.healthy()){
+  const snapshot=await this.resourceProvider();
+  return this._capacityFromSnapshot(requested,healthy,snapshot,false);
+ }
+ async reserveCapacity(requested,healthy=this.registry.healthy()){
+  const snapshot=await this.resourceProvider();
+  return this._capacityFromSnapshot(requested,healthy,snapshot,true);
  }
  async run(tasks,{parallelism=4}={}){
   if(!Array.isArray(tasks)||tasks.length<1||tasks.length>64)throw Error('Provide 1..64 tasks');
@@ -134,8 +149,8 @@ class FabricScheduler{
   const ids=new Set();for(const t of tasks){if(!t||typeof t.id!=='string'||!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(t.id)||ids.has(t.id))throw Error('Task ids must be valid and unique');if(typeof t.prompt!=='string'||!t.prompt.trim()||t.prompt.length>8000)throw Error('Task prompt must contain 1..8000 characters');ids.add(t.id)}
   await this.ledger.open();const backends=this.registry.healthy();
   for(const t of tasks)if(this.ledger.get(t.id))throw Error('Task already exists: '+t.id);
-  const cap=await this.capacity(parallelism,backends);
   for(const t of tasks)await this.ledger.create(t.id,{prompt:t.prompt});
+  const cap=await this.reserveCapacity(parallelism,backends);
   const results=new Array(tasks.length);let next=0;
   const active=new Map(backends.map(b=>[b.id,0])),waiters=new Set();
   const acquire=async(excluded=new Set())=>{
@@ -179,7 +194,9 @@ class FabricScheduler{
     else{const error=backends.length?'all_backends_failed':'no_healthy_backend';await this.ledger.transition(t.id,'failed',{error,attempts:errors,durationMs:Date.now()-started});results[i]={id:t.id,status:'failed',error,attempts:errors,durationMs:Date.now()-started}}
    }
   };
-  await Promise.all(Array.from({length:Math.max(1,Math.min(cap.parallelism,tasks.length))},worker));
+  try {
+   await Promise.all(Array.from({length:Math.max(1,Math.min(cap.parallelism,tasks.length))},worker));
+  } finally { cap.release(); }
   return {schema:'heavenzfire.inference-fabric-run.v1',runId:crypto.randomUUID(),finishedAt:new Date().toISOString(),requestedParallelism:parallelism,effectiveParallelism:Math.min(cap.parallelism,tasks.length),capacity:{memorySlots:cap.memorySlots,backendSlots:cap.backendSlots,availableMemoryBytes:cap.snapshot.memory?.availableBytes??null},backends:backends.map(b=>({id:b.id,model:b.model,kind:b.kind})),taskCount:results.length,succeeded:results.filter(x=>x.status==='succeeded').length,failed:results.filter(x=>x.status==='failed').length,results};
  }
 }
