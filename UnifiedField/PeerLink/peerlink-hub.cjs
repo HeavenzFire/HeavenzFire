@@ -285,6 +285,7 @@ function createPeerLinkHub(options = {}) {
       }
       tasks.delete(event.task_id);
       if (idempotency.get(event.idempotency_key) === event.task_id) idempotency.delete(event.idempotency_key);
+      prunedTasksTotal += 1;
     }
   }
 
@@ -304,9 +305,10 @@ function createPeerLinkHub(options = {}) {
       throw new Error('PeerLink snapshot checksum mismatch; refusing unsafe recovery');
     }
     const payload = envelope.payload;
-    if (payload.format !== 'peerlink-snapshot' || payload.version !== 1 ||
+    if (payload.format !== 'peerlink-snapshot' || ![1, 2].includes(payload.version) ||
         !Number.isSafeInteger(payload.sequence) || payload.sequence < 0 ||
-        !Array.isArray(payload.tasks)) {
+        !Array.isArray(payload.tasks) ||
+        (payload.version === 2 && (!Number.isSafeInteger(payload.pruned_tasks_total) || payload.pruned_tasks_total < 0))) {
       throw new Error('PeerLink snapshot schema is invalid; refusing unsafe recovery');
     }
     const seenTaskIds = new Set();
@@ -331,6 +333,7 @@ function createPeerLinkHub(options = {}) {
     }
     snapshotSequence = payload.sequence;
     journalSequence = payload.sequence;
+    prunedTasksTotal = payload.version === 2 ? payload.pruned_tasks_total : 0;
     return true;
   }
 
@@ -373,8 +376,9 @@ function createPeerLinkHub(options = {}) {
     });
     const payload = {
       format: 'peerlink-snapshot',
-      version: 1,
+      version: 2,
       sequence: journalSequence,
+      pruned_tasks_total: prunedTasksTotal,
       tasks: savedTasks
     };
     const envelope = {
