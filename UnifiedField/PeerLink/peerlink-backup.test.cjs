@@ -8,8 +8,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { createBackup, verifyBackup, restoreBackup } = require('./peerlink-backup.cjs');
-const [hubModulePath, token, journalPath, snapshotPath, ...taskIds] = process.argv.slice(1);
-    const { createPeerLinkHub } = require(hubModulePath);
+const { createPeerLinkHub } = require('./peerlink-hub.cjs');
 
 const TOKEN = 'peerlink-backup-test-' + 'x'.repeat(40);
 
