@@ -49,6 +49,7 @@ function createPeerLinkHub(options = {}) {
   let journalEventCount = 0;
   let journalSequence = 0;
   let snapshotSequence = 0;
+  let journalWriteFault = null;
   let recoveryDurationMs = 0;
 
   fs.mkdirSync(path.dirname(journalPath), { recursive: true });
@@ -82,15 +83,38 @@ function createPeerLinkHub(options = {}) {
   }
 
   function append(event) {
+    if (journalWriteFault) {
+      const error = new Error('PeerLink journal state is uncertain after a failed rollback; restart required');
+      error.status = 503;
+      throw error;
+    }
     const sequence = journalSequence + 1;
     const fd = fs.openSync(journalPath, 'a', 0o600);
+    let originalSize;
+    let committed = false;
     try {
+      originalSize = fs.fstatSync(fd).size;
       const line = JSON.stringify({ at: new Date().toISOString(), seq: sequence, ...event }) + '\n';
       fs.writeSync(fd, line);
       fs.fsyncSync(fd);
       journalSequence = sequence;
       journalEventCount++;
-    } finally { fs.closeSync(fd); }
+      committed = true;
+    } catch (error) {
+      if (originalSize !== undefined) {
+        try {
+          fs.ftruncateSync(fd, originalSize);
+          fs.fsyncSync(fd);
+        } catch (rollbackError) {
+          journalWriteFault = rollbackError;
+        }
+      }
+      throw error;
+    } finally {
+      try { fs.closeSync(fd); } catch {
+        // Once fsync succeeds, a close error does not undo the durable append.
+      }
+    }
   }
 
   function applyEvent(event) {
