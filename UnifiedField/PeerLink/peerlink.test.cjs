@@ -1019,3 +1019,57 @@ test('snapshot remains recoverable when journal compaction fails after snapshot 
     await restarted.close();
   }
 });
+
+
+test('partial journal writes are truncated before a retry reuses the sequence', async t => {
+  const state = await setup(t);
+  const task = {
+    task_id: 'partial-append-task', idempotency_key: 'partial-append-idem',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'rollback partial append' }] }
+  };
+  const originalWriteSync = fs.writeSync;
+  let injected = false;
+  let failed;
+  try {
+    fs.writeSync = function (fd, data, ...args) {
+      if (!injected && typeof data === 'string') {
+        injected = true;
+        const partial = data.slice(0, Math.max(1, Math.floor(data.length / 2)));
+        originalWriteSync.call(this, fd, partial);
+        throw new Error('injected partial journal write');
+      }
+      return originalWriteSync.call(this, fd, data, ...args);
+    };
+    failed = await request(state.base, '/v1/tasks', TOKEN, { task });
+  } finally {
+    fs.writeSync = originalWriteSync;
+  }
+
+  assert.equal(injected, true);
+  assert.equal(failed.status, 400);
+  assert.equal(fs.readFileSync(state.journalPath, 'utf8'), '');
+
+  const retry = await request(state.base, '/v1/tasks', TOKEN, { task });
+  assert.equal(retry.status, 202);
+  const events = fs.readFileSync(state.journalPath, 'utf8').trim().split(/\r?\n/)
+    .map(line => JSON.parse(line));
+  assert.equal(events.length, 1);
+  assert.equal(events[0].seq, 1);
+
+  await state.hub.close();
+  const restarted = createPeerLinkHub({
+    token: TOKEN, host: '127.0.0.1', port: 0, journalPath: state.journalPath
+  });
+  const address = await restarted.listen();
+  const base = 'http://127.0.0.1:' + address.port + '/';
+  try {
+    const recovered = await fetch(new URL('/v1/tasks/' + task.task_id, base), {
+      headers: { authorization: 'Bearer ' + TOKEN }
+    });
+    assert.equal(recovered.status, 200);
+    assert.equal((await recovered.json()).task.status, 'QUEUED');
+  } finally {
+    await restarted.close();
+  }
+});
