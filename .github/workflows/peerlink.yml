@@ -44,6 +44,8 @@ jobs:
           node --check UnifiedField/PeerLink/peerlink-client.cjs
           node --check UnifiedField/PeerLink/peerlink-lease-benchmark.cjs
           node --check UnifiedField/PeerLink/peerlink-hub-load-benchmark.cjs
+          node --check UnifiedField/PeerLink/peerlink-backup.cjs
+          node --check UnifiedField/PeerLink/peerlink-backup.test.cjs
           node --check UnifiedField/PeerLink/peerlink.test.cjs
           node --check UnifiedField/PeerLink/peerlink.failure-injection.test.cjs
           node --check UnifiedField/PeerLink/peerlink.process-crash-recovery.test.cjs
@@ -54,6 +56,7 @@ jobs:
       - name: Run PeerLink and orchestrator integration tests
         run: |
           node --test UnifiedField/PeerLink/peerlink.test.cjs
+          node --test UnifiedField/PeerLink/peerlink-backup.test.cjs
           node --test UnifiedField/PeerLink/peerlink.failure-injection.test.cjs
           node --test UnifiedField/PeerLink/peerlink.process-crash-recovery.test.cjs
           node --test UnifiedField/PeerLink/peerlink.transport-interruption.test.cjs
