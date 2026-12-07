@@ -107,6 +107,10 @@ The endpoint does not authorize merges or deployments. Those remain separate hum
 - Each appended record is flushed with `fsync`. On startup, an incomplete final line is truncated; malformed complete records fail closed rather than being silently discarded.
 - This is local-filesystem persistence, not a distributed database. Keep the ledger on a local disk, protect it with normal OS account permissions, and back it up with the application stopped.
 
+## Shared execution primitive
+
+Independent role fan-out uses `shared/runtime/bounded-runner.cjs`, the same ordered bounded worker pool used by the HeavenzFire API swarm. It provides stable result ordering, per-item failure isolation, and an observable active-worker count. It is intentionally not used for the sixteen-role dependency DAG or the Termux inference fabric: those systems require dependency-aware scheduling or resource/backend admission controls.
+
 ## Tests
 
 From the repository root:
