@@ -149,8 +149,8 @@ test('authenticated backup endpoint creates and verifies a restorable coordinato
     fence_token: claimA.fence_token, ok: true, result: { answer: 'persisted result' }
   })).status, 200);
 
-  const denied = await request('/v1/admin/backup', 'worker-session-token');
-  assert.equal(denied.status, 401);
+  const denied = await request('/v1/admin/backup', workerA);
+  assert.equal(denied.status, 403);
   const created = await request('/v1/admin/backup');
   assert.equal(created.status, 201);
   const backup = await created.json();
