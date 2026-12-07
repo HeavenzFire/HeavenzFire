@@ -310,10 +310,11 @@ test('result endpoint rejects oversized serialized inference results without com
     peer_id: 'result-bound-peer'
   });
   assert.equal(claimed.status, 200);
-  assert.equal((await claimed.json()).task.task_id, 'result-bound-task');
+  const claimData = await claimed.json();
+  assert.equal(claimData.task.task_id, 'result-bound-task');
 
   const oversized = await request(base, '/v1/peers/result', session.session_token, {
-    peer_id: 'result-bound-peer', task_id: 'result-bound-task',
+    peer_id: 'result-bound-peer', task_id: 'result-bound-task', fence_token: claimData.fence_token,
     ok: true, result: { response: 'x'.repeat(49 * 1024) }
   });
   assert.equal(oversized.status, 413);
