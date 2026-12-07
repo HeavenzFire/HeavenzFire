@@ -11,7 +11,7 @@ function getContainment(record) {
 
 function hasErrorLogicSource(record) {
   const source = typeof record?.source === 'string' ? record.source.toLowerCase() : '';
-  return /^(?:error[-_]logic|azrael[-_](?:simulation|emulator))(?:$|[-_:])/.test(source);
+  return /^(?:error[-_]logic)(?:$|[-_:])/.test(source);
 }
 
 function isErrorLogicRecord(record) {
