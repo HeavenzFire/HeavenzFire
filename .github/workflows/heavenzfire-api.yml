@@ -11,6 +11,7 @@ on:
       - main
     paths:
       - 'services/heavenzfire-api/**'
+      - 'shared/runtime/**'
       - '.github/workflows/heavenzfire-api.yml'
 
 permissions:
