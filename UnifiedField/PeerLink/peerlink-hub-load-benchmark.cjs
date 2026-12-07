@@ -1,0 +1,225 @@
+'use strict';
+
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { performance } = require('node:perf_hooks');
+const { createPeerLinkHub } = require('./peerlink-hub.cjs');
+
+const TOKEN = 'peerlink-hub-load-benchmark-' + 'x'.repeat(40);
+
+function parseArgs(argv) {
+  const options = { tasks: 250, peers: 8, rounds: 3 };
+  for (const arg of argv) {
+    const match = arg.match(/^--(tasks|peers|rounds)=(\d+)$/);
+    if (!match) throw new Error('Unsupported argument: ' + arg);
+    const value = Number(match[2]);
+    const limits = { tasks: [1, 5000], peers: [1, 128], rounds: [1, 20] };
+    const [min, max] = limits[match[1]];
+    if (!Number.isSafeInteger(value) || value < min || value > max) {
+      throw new RangeError('--' + match[1] + ' must be an integer from ' + min + ' to ' + max);
+    }
+    options[match[1]] = value;
+  }
+  return options;
+}
+
+function percentile(values, p) {
+  if (!values.length) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * p) - 1)];
+}
+
+function summarize(values) {
+  return {
+    medianMs: Number(percentile(values, 0.5).toFixed(4)),
+    p95Ms: Number(percentile(values, 0.95).toFixed(4))
+  };
+}
+
+async function request(base, route, bearer, body, method = 'POST') {
+  return fetch(new URL(route, base), {
+    method,
+    headers: {
+      authorization: 'Bearer ' + bearer,
+      ...(body ? { 'content-type': 'application/json' } : {})
+    },
+    ...(body ? { body: JSON.stringify(body) } : {})
+  });
+}
+
+async function runRound(options, round) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'peerlink-hub-load-'));
+  const journalPath = path.join(directory, 'events.jsonl');
+  const hub = createPeerLinkHub({
+    token: TOKEN,
+    host: '127.0.0.1',
+    port: 0,
+    journalPath,
+    leaseMs: 60000
+  });
+  let base;
+  const enqueueMs = [];
+  const claimMs = [];
+  const resultMs = [];
+  const heartbeatMs = [];
+  const started = performance.now();
+  const heapBefore = process.memoryUsage().heapUsed;
+
+  try {
+    const address = await hub.listen();
+    base = 'http://127.0.0.1:' + address.port + '/';
+
+    const sessions = [];
+    for (let i = 0; i < options.peers; i += 1) {
+      const peerId = 'load-peer-' + String(i).padStart(3, '0');
+      const before = performance.now();
+      const response = await request(base, '/v1/peers/register', TOKEN, {
+        protocol_version: 2,
+        peer_id: peerId,
+        client_nonce: String.fromCharCode(65 + (i % 26)).repeat(32),
+        capabilities: ['inference.chat']
+      });
+      if (response.status !== 200) throw new Error('peer registration failed: ' + response.status);
+      const body = await response.json();
+      sessions.push({ peerId, token: body.session_token });
+      enqueueMs.push(performance.now() - before);
+    }
+
+    for (let i = 0; i < options.tasks; i += 1) {
+      const before = performance.now();
+      const response = await request(base, '/v1/tasks', TOKEN, {
+        task: {
+          task_id: 'load-r' + round + '-task-' + String(i).padStart(5, '0'),
+          idempotency_key: 'load-r' + round + '-idem-' + String(i).padStart(5, '0'),
+          type: 'inference.chat',
+          payload: {
+            model: 'benchmark-only',
+            messages: [{ role: 'user', content: 'synthetic coordinator workload ' + i }]
+          }
+        }
+      });
+      if (response.status !== 202) throw new Error('task enqueue failed: ' + response.status);
+      enqueueMs.push(performance.now() - before);
+    }
+
+    let completed = 0;
+    let idlePolls = 0;
+    while (completed < options.tasks) {
+      let madeProgress = false;
+      for (const peer of sessions) {
+        if (completed >= options.tasks) break;
+        const claimStart = performance.now();
+        const claimResponse = await request(base, '/v1/peers/poll', peer.token, { peer_id: peer.peerId });
+        if (claimResponse.status !== 200) throw new Error('worker poll failed: ' + claimResponse.status);
+        const claim = await claimResponse.json();
+        claimMs.push(performance.now() - claimStart);
+        if (!claim.task) {
+          idlePolls += 1;
+          continue;
+        }
+        madeProgress = true;
+        const resultStart = performance.now();
+        const resultResponse = await request(base, '/v1/peers/result', peer.token, {
+          peer_id: peer.peerId,
+          task_id: claim.task.task_id,
+          fence_token: claim.fence_token,
+          ok: true,
+          result: { response: 'synthetic-completion', sequence: completed }
+        });
+        if (resultResponse.status !== 200) throw new Error('worker result failed: ' + resultResponse.status);
+        resultMs.push(performance.now() - resultStart);
+        completed += 1;
+
+        // Exercise authenticated heartbeat and indexed lease lookup periodically.
+        if (completed % Math.max(1, Math.floor(options.tasks / 20)) === 0) {
+          const heartbeatStart = performance.now();
+          const heartbeat = await request(base, '/v1/peers/heartbeat', peer.token, { peer_id: peer.peerId });
+          if (heartbeat.status !== 200) throw new Error('worker heartbeat failed: ' + heartbeat.status);
+          heartbeatMs.push(performance.now() - heartbeatStart);
+        }
+      }
+      if (!madeProgress && completed < options.tasks) throw new Error('dispatch stalled with ' + completed + ' completed tasks');
+    }
+
+    const finalTasks = await Promise.all(Array.from({ length: options.tasks }, (_, i) =>
+      request(base, '/v1/tasks/load-r' + round + '-task-' + String(i).padStart(5, '0'), TOKEN, null, 'GET')
+    ));
+    for (const response of finalTasks) {
+      if (response.status !== 200) throw new Error('final task lookup failed: ' + response.status);
+      const body = await response.json();
+      if (body.task.status !== 'COMPLETED' || body.task.fence_token !== 1 || !body.task.peer_id) {
+        throw new Error('final task invariant failed for ' + body.task.task_id);
+      }
+    }
+
+    const elapsedMs = performance.now() - started;
+    const journalBytes = fs.statSync(journalPath).size;
+    const heapDeltaBytes = process.memoryUsage().heapUsed - heapBefore;
+    return {
+      tasks: options.tasks,
+      peers: options.peers,
+      completed,
+      idlePolls,
+      elapsedMs: Number(elapsedMs.toFixed(3)),
+      tasksPerSecond: Number((completed / (elapsedMs / 1000)).toFixed(2)),
+      enqueueLatency: summarize(enqueueMs),
+      claimLatency: summarize(claimMs),
+      resultLatency: summarize(resultMs),
+      heartbeatLatency: summarize(heartbeatMs),
+      journalBytes,
+      heapDeltaBytes,
+      invariantChecks: { allCompleted: true, allFenceTokensOne: true, allHaveOwner: true }
+    };
+  } finally {
+    await hub.close().catch(() => {});
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+async function runBenchmark(options = {}) {
+  const config = {
+    tasks: options.tasks ?? 250,
+    peers: options.peers ?? 8,
+    rounds: options.rounds ?? 3
+  };
+  const rounds = [];
+  for (let round = 0; round < config.rounds; round += 1) {
+    rounds.push(await runRound(config, round));
+  }
+  const throughput = rounds.map(item => item.tasksPerSecond);
+  return {
+    schema: 'heavenzfire.peerlink-hub-load-benchmark.v1',
+    benchmarkType: 'loopback HTTP coordinator plus JSONL journal/fsync',
+    generatedAt: new Date().toISOString(),
+    runtime: {
+      node: process.version,
+      platform: process.platform,
+      arch: process.arch,
+      cpuCount: os.cpus().length,
+      cpuModel: os.cpus()[0]?.model || 'unknown'
+    },
+    configuration: config,
+    summary: {
+      medianTasksPerSecond: Number(percentile(throughput, 0.5).toFixed(2)),
+      p95TasksPerSecond: Number(percentile(throughput, 0.95).toFixed(2)),
+      allRoundsPassedInvariants: rounds.every(item => item.invariantChecks.allCompleted)
+    },
+    rounds
+  };
+}
+
+if (require.main === module) {
+  (async () => {
+    try {
+      const options = parseArgs(process.argv.slice(2));
+      const result = await runBenchmark(options);
+      process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+    } catch (error) {
+      process.stderr.write((error.stack || error.message) + '\n');
+      process.exitCode = 1;
+    }
+  })();
+}
+
+module.exports = { parseArgs, percentile, runBenchmark };
