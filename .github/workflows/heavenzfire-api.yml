@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'services/heavenzfire-api/**'
+      - 'shared/runtime/**'
       - '.github/workflows/heavenzfire-api.yml'
   push:
     branches:
@@ -35,6 +36,12 @@ jobs:
             $uri = 'https://raw.githubusercontent.com/' + $env:GITHUB_REPOSITORY + '/' + $env:GITHUB_SHA + '/services/heavenzfire-api/' + $relative
             Invoke-WebRequest -UseBasicParsing -Uri $uri -OutFile $target
           }
+          $shared = Join-Path $root 'shared\runtime'
+          New-Item -ItemType Directory -Path $shared -Force | Out-Null
+          $sharedUri = 'https://raw.githubusercontent.com/' + $env:GITHUB_REPOSITORY + '/' + $env:GITHUB_SHA + '/shared/runtime/bounded-runner.cjs'
+          Invoke-WebRequest -UseBasicParsing -Uri $sharedUri -OutFile (Join-Path $shared 'bounded-runner.cjs')
+          $sharedTestUri = 'https://raw.githubusercontent.com/' + $env:GITHUB_REPOSITORY + '/' + $env:GITHUB_SHA + '/shared/runtime/bounded-runner.test.cjs'
+          Invoke-WebRequest -UseBasicParsing -Uri $sharedTestUri -OutFile (Join-Path $shared 'bounded-runner.test.cjs')
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -46,9 +53,11 @@ jobs:
         run: node --check server.cjs
         shell: powershell
 
-      - name: Run API regression tests
-        working-directory: '${{ runner.temp }}/hf-api-ci/services/heavenzfire-api'
-        run: npm test
+      - name: Run shared runtime and API regression tests
+        working-directory: '${{ runner.temp }}/hf-api-ci'
+        run: |
+          node --test shared/runtime/bounded-runner.test.cjs
+          npm --prefix services/heavenzfire-api test
         shell: powershell
 
       - name: Parse PowerShell launcher without executing it
