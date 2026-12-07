@@ -356,6 +356,34 @@ test('duplicate peer registration cannot replace an existing authenticated sessi
   assert.equal(heartbeat.status, 200);
 });
 
+test('peer session lookup remains identity-scoped with many registered peers', async t => {
+  const { base } = await setup(t);
+  const sessions = [];
+  const peerIds = [];
+  for (let i = 0; i < 32; i += 1) {
+    const peerId = 'session-index-peer-' + String(i).padStart(2, '0');
+    const nonce = 'N' + String(i).padStart(31, '0');
+    const registration = await request(base, '/v1/peers/register', TOKEN, {
+      protocol_version: 2, peer_id: peerId, client_nonce: nonce,
+      capabilities: ['inference.chat']
+    });
+    assert.equal(registration.status, 200);
+    sessions.push((await registration.json()).session_token);
+    peerIds.push(peerId);
+  }
+
+  const last = peerIds.length - 1;
+  const crossed = await request(base, '/v1/peers/poll', sessions[0], { peer_id: peerIds[last] });
+  assert.equal(crossed.status, 403);
+
+  const valid = await request(base, '/v1/peers/poll', sessions[last], { peer_id: peerIds[last] });
+  assert.equal(valid.status, 200);
+  assert.equal((await valid.json()).idle, true);
+
+  const unknown = await request(base, '/v1/peers/poll', 'not-a-peer-session-token', { peer_id: peerIds[last] });
+  assert.equal(unknown.status, 401);
+});
+
 test('hub constructor rejects incomplete TLS key or certificate configuration', () => {
   assert.throws(() => createPeerLinkHub({
     token: TOKEN, host: '0.0.0.0', tls: { key: 'non-empty-key' }
