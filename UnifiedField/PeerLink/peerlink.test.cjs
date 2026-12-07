@@ -71,16 +71,16 @@ test('authenticated registration echoes nonce and returns a scoped peer session'
   const { base } = await setup(t);
   const nonce = 'A'.repeat(32);
   const bad = await request(base, '/v1/peers/register', 'wrong-token', {
-    protocol_version: 1, peer_id: PEER, client_nonce: nonce, capabilities: ['inference.chat']
+    protocol_version: 2, peer_id: PEER, client_nonce: nonce, capabilities: ['inference.chat']
   });
   assert.equal(bad.status, 401);
   const good = await request(base, '/v1/peers/register', TOKEN, {
-    protocol_version: 1, peer_id: PEER, client_nonce: nonce, capabilities: ['inference.chat']
+    protocol_version: 2, peer_id: PEER, client_nonce: nonce, capabilities: ['inference.chat']
   });
   const data = await good.json();
   assert.equal(good.status, 200);
   assert.equal(data.client_nonce, nonce);
-  assert.equal(data.protocol_version, 1);
+  assert.equal(data.protocol_version, 2);
   assert.ok(data.session_token.length >= 32);
 });
 
@@ -257,7 +257,7 @@ test('real PeerLink hub, orchestrator client, and worker complete an end-to-end 
 test('duplicate peer registration cannot replace an existing authenticated session', async t => {
   const { base } = await setup(t);
   const registration = {
-    protocol_version: 1, peer_id: 'unique-peer-node',
+    protocol_version: 2, peer_id: 'unique-peer-node',
     client_nonce: 'B'.repeat(32), capabilities: ['inference.chat']
   };
   const first = await request(base, '/v1/peers/register', TOKEN, registration);
@@ -291,7 +291,7 @@ test('hub constructor rejects incomplete TLS key or certificate configuration', 
 test('result endpoint rejects oversized serialized inference results without completing the lease', async t => {
   const { base } = await setup(t);
   const registration = await request(base, '/v1/peers/register', TOKEN, {
-    protocol_version: 1, peer_id: 'result-bound-peer',
+    protocol_version: 2, peer_id: 'result-bound-peer',
     client_nonce: 'D'.repeat(32), capabilities: ['inference.chat']
   });
   assert.equal(registration.status, 200);
@@ -336,4 +336,70 @@ test('request JSON decoder preserves multibyte UTF-8 split across TCP chunks', a
   requestStream.emit('data', bytes.subarray(splitAt));
   requestStream.emit('end');
   assert.deepEqual(await parsedPromise, { content: 'before-€-after-🧪' });
+});
+
+
+test('distributed leases issue monotonic fencing tokens and reject stale worker results', async t => {
+  let clock = 1800000000000;
+  const state = await setup(t, { now: () => clock, leaseMs: 10000 });
+  const registration = await request(state.base, '/v1/peers/register', TOKEN, {
+    protocol_version: 2, peer_id: PEER, client_nonce: 'N'.repeat(32),
+    capabilities: ['inference.chat'],
+    resources: { cpu_count: 8, total_memory_bytes: 8589934592, available_memory_bytes: 4294967296, backend_slots: 1, active_workers: 0 }
+  });
+  assert.equal(registration.status, 200);
+  const session = (await registration.json()).session_token;
+  const queued = await request(state.base, '/v1/tasks', TOKEN, {
+    task: { task_id: 'fenced-task-1', idempotency_key: 'fenced-idem-0001', type: 'inference.chat',
+      payload: { model: 'model-x', messages: [{ role: 'user', content: 'fence this task' }] } }
+  });
+  assert.equal(queued.status, 202);
+  const first = await (await request(state.base, '/v1/peers/poll', session, { peer_id: PEER })).json();
+  assert.equal(first.fence_token, 1);
+  clock += 10001;
+  const second = await (await request(state.base, '/v1/peers/poll', session, { peer_id: PEER })).json();
+  assert.equal(second.fence_token, 2);
+  const stale = await request(state.base, '/v1/peers/result', session, {
+    peer_id: PEER, task_id: 'fenced-task-1', fence_token: first.fence_token, ok: true,
+    result: { response: 'stale worker must not commit' }
+  });
+  assert.equal(stale.status, 409);
+  assert.equal((await stale.json()).error, 'task_fence_token_mismatch');
+  const accepted = await request(state.base, '/v1/peers/result', session, {
+    peer_id: PEER, task_id: 'fenced-task-1', fence_token: second.fence_token, ok: true,
+    result: { response: 'current lease committed' }
+  });
+  assert.equal(accepted.status, 200);
+  const task = await (await request(state.base, '/v1/tasks/fenced-task-1', TOKEN, null, 'GET')).json();
+  assert.equal(task.task.fence_token, 2);
+  assert.equal(task.task.status, 'COMPLETED');
+});
+
+test('controller node inventory exposes bounded resource claims but never session credentials', async t => {
+  const { base } = await setup(t);
+  const registration = await request(base, '/v1/peers/register', TOKEN, {
+    protocol_version: 2, peer_id: PEER, client_nonce: 'R'.repeat(32),
+    capabilities: ['inference.chat'],
+    resources: { cpu_count: 4, total_memory_bytes: 4096, available_memory_bytes: 2048, backend_slots: 1, active_workers: 0 }
+  });
+  assert.equal(registration.status, 200);
+  const inventory = await request(base, '/v1/admin/nodes', TOKEN, null, 'GET');
+  assert.equal(inventory.status, 200);
+  const data = await inventory.json();
+  assert.equal(data.nodes.length, 1);
+  assert.equal(data.nodes[0].resources.available_memory_bytes, 2048);
+  assert.equal(JSON.stringify(data).includes('session_token'), false);
+  const health = await (await fetch(new URL('/health', base))).json();
+  assert.equal(health.peer_registry[0].peer_id, PEER);
+});
+
+test('peer registration rejects impossible resource telemetry', async t => {
+  const { base } = await setup(t);
+  const response = await request(base, '/v1/peers/register', TOKEN, {
+    protocol_version: 2, peer_id: PEER, client_nonce: 'X'.repeat(32),
+    capabilities: ['inference.chat'],
+    resources: { cpu_count: 4, total_memory_bytes: 100, available_memory_bytes: 101 }
+  });
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error, 'invalid_resources');
 });
