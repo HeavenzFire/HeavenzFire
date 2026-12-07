@@ -324,3 +324,21 @@ Restore verifies the bundle before writing and creates a new state directory con
 Backups contain task payloads and results. Restrict filesystem access and protect backup storage with the host's encryption-at-rest and off-host backup controls. SHA-256 checksums detect accidental corruption; they do not authenticate a maliciously replaced manifest or provide encryption. For adversarial tamper resistance, store backups in an independently access-controlled immutable location and add a separately managed signing key.
 
 **Durability boundary:** file contents are fsynced before publication; POSIX parent directories are fsynced where supported. Windows directory-entry durability and power-loss behavior still require validation on the target filesystem. Rotation is local to the configured backup directory; it is not an off-host disaster-recovery strategy.
+
+
+## Authenticated backup manifests
+
+Backups can carry a detached HMAC-SHA-256 signature over the complete manifest. The signing key is never written into the backup directory. Configure the key through the host environment variable `HF_PEERLINK_BACKUP_SIGNING_KEY` with at least 32 bytes of secret material and set `HF_PEERLINK_BACKUP_KEY_ID` to a stable key identifier. The controller uses the same configured key to verify signed bundles. The offline CLI reads these environment variables as well.
+
+Set `HF_PEERLINK_BACKUP_REQUIRE_SIGNATURE=1` to fail closed: backup creation is rejected unless a valid signing key is configured, and verification/restore rejects unsigned bundles. Without this policy, unsigned legacy backups remain verifiable by checksum only; signed bundles always require their matching external key. A key ID mismatch or signature mismatch rejects verification and restore.
+
+Keep the key in a host secret store or protected environment injection mechanism, not in the repository, backup directory, or task payloads. Back up and rotate the key separately from the data. Loss of the signing key can make signed recovery points unverifiable; retain an independently controlled recovery keyring. HMAC is symmetric authentication: any verifier holding the key can also create signatures. Use a public-key signature design if independent verifiers must not be able to sign.
+
+Example PowerShell configuration (set the secret in a protected deployment environment; do not paste it into source control):
+
+```powershell
+$env:HF_PEERLINK_BACKUP_KEY_ID = 'host-key-2026-01'
+$env:HF_PEERLINK_BACKUP_REQUIRE_SIGNATURE = '1'
+# Inject HF_PEERLINK_BACKUP_SIGNING_KEY from the host's secret manager.
+node .\UnifiedField\PeerLink\peerlink-backup.cjs verify 'C:\\PeerLinkBackups\\backup-...'
+```
