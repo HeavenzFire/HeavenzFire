@@ -8,6 +8,7 @@ on:
   pull_request:
     paths:
       - 'UnifiedField/LocalOrchestrator/**'
+      - 'shared/runtime/**'
       - '.github/workflows/unified-field-local-orchestrator.yml'
 permissions:
   contents: read
