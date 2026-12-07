@@ -258,7 +258,7 @@ function createPeerLinkHub(options = {}) {
         append({ kind: 'task_queued', task: { task_id: task.task_id, idempotency_key: task.idempotency_key, type: task.type, payload: task.payload, created_at: task.created_at } });
         tasks.set(task.task_id, stored);
         idempotency.set(task.idempotency_key, task.task_id);
-        queue.push(task.task_id);
+        enqueueTask(task.task_id);
         return send(res, 202, { ok: true, duplicate: false, task: taskView(stored) });
       }
 
