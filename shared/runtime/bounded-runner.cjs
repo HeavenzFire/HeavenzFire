@@ -8,10 +8,12 @@
  * This helper is for independent fan-out, not dependency DAGs or resource-aware
  * backend leasing; those schedulers must retain their own admission controls.
  */
+const MAX_WORKERS = 64;
+
 async function runBounded(items, limit, worker, options = {}) {
   if (!Array.isArray(items)) throw new TypeError('items must be an array');
-  if (!Number.isInteger(limit) || limit < 1) {
-    throw new RangeError('limit must be a positive integer');
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_WORKERS) {
+    throw new RangeError('limit must be an integer between 1 and ' + MAX_WORKERS);
   }
   if (typeof worker !== 'function') throw new TypeError('worker must be a function');
   if (!options || typeof options !== 'object' || Array.isArray(options)) {
@@ -53,4 +55,4 @@ async function runBounded(items, limit, worker, options = {}) {
   return results;
 }
 
-module.exports = { runBounded };
+module.exports = { MAX_WORKERS, runBounded };
