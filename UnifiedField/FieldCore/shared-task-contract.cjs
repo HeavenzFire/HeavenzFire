@@ -1,6 +1,7 @@
 'use strict';
 
 const { randomUUID } = require('node:crypto');
+const { assertSharedTaskIngressAllowed } = require('../ErrorLogicContainment/error-logic-containment.cjs');
 
 const SCHEMA = 'heavenzfire.shared-task.v1';
 const STATUSES = new Set(['proposed', 'approved', 'running', 'completed', 'failed', 'review_required', 'rejected']);
@@ -35,6 +36,7 @@ function createTaskRecord({ taskId = randomUUID(), source, goal, metadata = {} }
 
 function validateTaskRecord(record) {
   if (!record || typeof record !== 'object' || Array.isArray(record)) throw new TypeError('task record must be an object');
+  assertSharedTaskIngressAllowed(record);
   if (record.schema !== SCHEMA) throw new Error('unsupported task schema');
   boundedText(record.taskId, 'taskId', 128);
   boundedText(record.source, 'source', 128);

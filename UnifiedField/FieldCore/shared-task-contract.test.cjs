@@ -42,3 +42,23 @@ test('rejects illegal transitions and malformed task data', () => {
   assert.throws(() => transitionTask(task, 'review_required', { evidenceItem: { kind: '', summary: 'missing kind' } }), /evidence.kind/);
   assert.throws(() => createTaskRecord({ source: 'test', goal: 'x'.repeat(12001) }), /exceeds/);
 });
+
+
+test('keeps contained Error Logic simulation records outside the shared task lifecycle', () => {
+  const metadata = { containment: {
+    domain: 'error_logic',
+    classification: 'contained_simulation',
+    execution: 'denied',
+    network: 'denied',
+    externalExport: 'denied',
+    authority: 'none'
+  } };
+  assert.throws(
+    () => createTaskRecord({ source: 'error-logic-sandbox', goal: 'Store a simulation-only record', metadata }),
+    /forbidden from shared-task ingress/
+  );
+
+  const ordinary = createTaskRecord({ source: 'unified-field', goal: 'Review Error Logic containment code' });
+  ordinary.metadata = metadata;
+  assert.throws(() => transitionTask(ordinary, 'approved', { approvalState: 'approved' }), /forbidden from shared-task ingress/);
+});

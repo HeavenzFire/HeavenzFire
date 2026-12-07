@@ -7,6 +7,7 @@ on:
       - feat/shared-task-contract-v1
       - 'unified-field/**'
       - 'worker/**'
+      - 'safety/**'
   pull_request:
     branches:
       - main
@@ -35,8 +36,9 @@ jobs:
           node --check UnifiedField/FieldCore/evidence-ledger.cjs
           node --check UnifiedField/FieldCore/public-record-adapter.cjs
           node --check UnifiedField/FieldCore/capability-registry-validator.cjs
+          node --check UnifiedField/ErrorLogicContainment/error-logic-containment.cjs
       - name: Test task contract, inbox, browser bridge, evidence ledger, public-record adapter, cross-repository transport, and capability registry
         env:
           HF_HUB_ADAPTER_PATH: ${{ github.workspace }}/UnifiedCodebase/integrations/shared-task-proposal-adapter.mjs
           HF_GOVERNED_LIFECYCLE_PATH: ${{ github.workspace }}/UnifiedCodebase/integrations/governed-task-lifecycle.mjs
-        run: node --test UnifiedField/FieldCore/shared-task-contract.test.cjs UnifiedField/FieldCore/task-inbox-server.test.cjs UnifiedField/BrowserBridge/browser-bridge.test.cjs UnifiedField/FieldCore/evidence-ledger.test.cjs UnifiedField/FieldCore/public-record-adapter.test.cjs UnifiedField/FieldCore/cross-repo-task-transport.test.cjs UnifiedField/FieldCore/capability-registry-validator.test.cjs UnifiedField/FieldCore/capability-registry-integration.test.cjs
+        run: node --test UnifiedField/ErrorLogicContainment/error-logic-containment.test.cjs UnifiedField/FieldCore/shared-task-contract.test.cjs UnifiedField/FieldCore/task-inbox-server.test.cjs UnifiedField/BrowserBridge/browser-bridge.test.cjs UnifiedField/FieldCore/evidence-ledger.test.cjs UnifiedField/FieldCore/public-record-adapter.test.cjs UnifiedField/FieldCore/cross-repo-task-transport.test.cjs UnifiedField/FieldCore/capability-registry-validator.test.cjs UnifiedField/FieldCore/capability-registry-integration.test.cjs
