@@ -170,9 +170,9 @@ This is a hard local coordinator-process termination/restart test with a persist
 
 Run the real TCP interruption harness with:
 
-\`\`\`sh
+```sh
 node --test UnifiedField/PeerLink/peerlink.transport-interruption.test.cjs
-\`\`\`
+```
 
 The harness places a raw TCP proxy between a worker and the local HTTP coordinator. It forwards a poll request to the real hub, then drops the TCP connection when the hub sends its response. Because the hub persists the claim before responding, the server has leased the task even though the worker never receives the response or fencing token. A second worker is verified to receive no task before lease expiry, then reclaim it after expiry with fencing token 2. The first worker's stale completion is rejected and the second worker completes the task.
 
@@ -183,9 +183,9 @@ This is a controlled loopback TCP response-loss test with an injected clock. It 
 
 Run:
 
-\`\`\`sh
+```sh
 node --test UnifiedField/PeerLink/peerlink.multiworker-restart-cycles.test.cjs
-\`\`\`
+```
 
 This harness starts the real PeerLink coordinator in a separate OS process, assigns two independent tasks to two distinct workers, and force-terminates the coordinator twice while both tasks are leased. After each restart it verifies both tasks replay as queued, old in-memory sessions are rejected, fresh worker sessions can reclaim the original tasks, and each task's fencing token advances monotonically from 1 to 2 to 3. It then proves a current session cannot submit a prior-cycle fencing token and accepts completion only with the current token.
 
@@ -196,9 +196,9 @@ The test emits elapsed observations from initial process startup through each re
 
 Run:
 
-\`\`\`sh
+```sh
 node --test UnifiedField/PeerLink/peerlink.process-isolated-partition.test.cjs
-\`\`\`
+```
 
 This harness runs the coordinator and two workers as three independent Node OS processes. Worker A reaches the coordinator through a controlled raw TCP proxy; worker B connects directly. After A claims a task, the proxy cuts both directions of A's TCP path while B remains connected. A's heartbeat fails, its lease expires, and B claims the task with the next fencing token. After the proxy is healed, A's stale result is rejected and B's current result is accepted.
 
