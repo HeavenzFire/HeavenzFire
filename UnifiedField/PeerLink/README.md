@@ -190,3 +190,16 @@ node --test UnifiedField/PeerLink/peerlink.multiworker-restart-cycles.test.cjs
 This harness starts the real PeerLink coordinator in a separate OS process, assigns two independent tasks to two distinct workers, and force-terminates the coordinator twice while both tasks are leased. After each restart it verifies both tasks replay as queued, old in-memory sessions are rejected, fresh worker sessions can reclaim the original tasks, and each task's fencing token advances monotonically from 1 to 2 to 3. It then proves a current session cannot submit a prior-cycle fencing token and accepts completion only with the current token.
 
 The test emits elapsed observations from initial process startup through each recovery claim. These are CI-run observations for this local test harness, not an availability SLO, production recovery-time objective, or cross-machine benchmark. The test does not establish multi-coordinator consensus, storage-device power-loss guarantees, or WAN partition behavior.
+
+
+## Process-isolated worker TCP partition harness
+
+Run:
+
+\`\`\`sh
+node --test UnifiedField/PeerLink/peerlink.process-isolated-partition.test.cjs
+\`\`\`
+
+This harness runs the coordinator and two workers as three independent Node OS processes. Worker A reaches the coordinator through a controlled raw TCP proxy; worker B connects directly. After A claims a task, the proxy cuts both directions of A's TCP path while B remains connected. A's heartbeat fails, its lease expires, and B claims the task with the next fencing token. After the proxy is healed, A's stale result is rejected and B's current result is accepted.
+
+The test measures the lease-recovery interval in this CI run. It is a process-isolated loopback partition simulation, not a test across physical machines, routers, cloud regions, or a WAN. It does not prove multi-coordinator consensus or storage power-loss durability.
