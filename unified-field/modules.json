@@ -354,6 +354,62 @@
         "local-only-preferences"
       ],
       "activation": "manual-unverified"
+    },
+    {
+      "id": "peerlink",
+      "name": "HeavenzFire PeerLink",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "UnifiedField/PeerLink",
+      "kind": "peer-coordination",
+      "integration": "in-repository",
+      "status": "implemented on main; authenticated hub and outbound worker are present; two-device remote smoke test remains unverified; lease durability improvements are tracked separately in draft PR #194",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "authenticated-peer-registration",
+        "leased-task-queue",
+        "append-only-event-journal",
+        "local-inference-worker"
+      ],
+      "activation": "operator-local"
+    },
+    {
+      "id": "goetia-archive",
+      "name": "Ars Goetia Literary Archive",
+      "repository": "HeavenzFire/HeavenzFire",
+      "kind": "literary-research",
+      "integration": "in-repository-draft",
+      "status": "draft PRs #185, #187, and #191; catalogue, profiles, and provenance index are on unmerged branches and are not part of main",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "72-entry-literary-catalogue",
+        "source-indexed-profiles",
+        "symbolism-provenance-ledger"
+      ],
+      "activation": "disabled-until-reviewed",
+      "sourceRef": "refs/pull/191/head"
+    },
+    {
+      "id": "abundance-engine",
+      "name": "HeavenzFire Abundance Engine",
+      "repository": "HeavenzFire/HeavenzFire",
+      "kind": "decision-support",
+      "integration": "in-repository-draft",
+      "status": "draft PR #184; deterministic single-resource allocation analysis is on an unmerged branch; synthetic inputs only and no execution authority",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "weighted-max-min-allocation",
+        "policy-comparison",
+        "seeded-uncertainty-analysis",
+        "conservation-checks"
+      ],
+      "activation": "disabled-until-reviewed",
+      "sourceRef": "refs/pull/184/head"
     }
   ]
 }

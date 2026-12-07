@@ -96,3 +96,28 @@ test("source inspection reports present, missing, undeclared, and out-of-reposit
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+
+test("PeerLink is registered against its committed source without overstating remote verification", async () => {
+  const registry = await loadRegistry();
+  const module = registry.modules.find(entry => entry.id === "peerlink");
+  assert.ok(module);
+  assert.equal(module.sourcePath, "UnifiedField/PeerLink");
+  assert.ok(existsSync(path.resolve(REPO_ROOT, module.sourcePath)));
+  assert.equal(module.activation, "operator-local");
+  assert.match(module.status, /two-device remote smoke test remains unverified/);
+});
+
+test("draft research and allocation modules remain non-activatable until merged and reviewed", async () => {
+  const registry = await loadRegistry();
+  const byId = new Map(registry.modules.map(module => [module.id, module]));
+  for (const id of ["goetia-archive", "abundance-engine"]) {
+    const module = byId.get(id);
+    assert.ok(module, `missing draft module registry entry: ${id}`);
+    assert.equal(module.activation, "disabled-until-reviewed");
+    assert.equal(module.integration, "in-repository-draft");
+    assert.equal(Object.hasOwn(module, "sourcePath"), false);
+  }
+  assert.match(byId.get("goetia-archive").status, /unmerged branches/);
+  assert.match(byId.get("abundance-engine").status, /synthetic inputs only/);
+});
