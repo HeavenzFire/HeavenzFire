@@ -46,6 +46,20 @@ function createPeerLinkHub(options = {}) {
     process.env.HF_PEERLINK_TERMINAL_TTL_MS ?? 7 * 24 * 60 * 60 * 1000);
   const maxTerminalTasks = Number(retentionOptions.maxTerminalTasks ??
     process.env.HF_PEERLINK_MAX_TERMINAL_TASKS ?? 1000);
+  const snapshotPolicy = options.snapshotPolicy ?? {};
+  if (!snapshotPolicy || typeof snapshotPolicy !== 'object' || Array.isArray(snapshotPolicy)) {
+    throw new Error('snapshotPolicy must be an object');
+  }
+  const snapshotEveryEvents = Number(snapshotPolicy.everyEvents ??
+    process.env.HF_PEERLINK_SNAPSHOT_EVERY_EVENTS ?? 1000);
+  const snapshotMaxJournalBytes = Number(snapshotPolicy.maxJournalBytes ??
+    process.env.HF_PEERLINK_SNAPSHOT_MAX_JOURNAL_BYTES ?? 16 * 1024 * 1024);
+  if (!Number.isSafeInteger(snapshotEveryEvents) || snapshotEveryEvents < 0 || snapshotEveryEvents > 1000000) {
+    throw new Error('snapshotPolicy.everyEvents must be an integer from 0 to 1000000');
+  }
+  if (!Number.isSafeInteger(snapshotMaxJournalBytes) || snapshotMaxJournalBytes < 0 || snapshotMaxJournalBytes > 1024 * 1024 * 1024) {
+    throw new Error('snapshotPolicy.maxJournalBytes must be an integer from 0 to 1073741824');
+  }
   if (!Number.isSafeInteger(terminalRetentionMs) || terminalRetentionMs < 1 || terminalRetentionMs > 365 * 24 * 60 * 60 * 1000) {
     throw new Error('retention.terminalTtlMs must be an integer from 1 to 31536000000');
   }
@@ -60,6 +74,10 @@ function createPeerLinkHub(options = {}) {
   const terminalHeap = [];
   let terminalTaskCount = 0;
   let prunedTasksTotal = 0;
+  let automaticSnapshotsTotal = 0;
+  let automaticSnapshotFailuresTotal = 0;
+  let lastAutomaticSnapshotAt = null;
+  let lastAutomaticSnapshotError = null;
   const tasks = new Map();
   const idempotency = new Map();
   const queue = [];
@@ -141,6 +159,7 @@ function createPeerLinkHub(options = {}) {
       error.status = 503;
       throw error;
     }
+    ensureSnapshotBeforeAppend();
     const sequence = journalSequence + 1;
     const fd = fs.openSync(journalPath, 'a', 0o600);
     let originalSize;
@@ -401,6 +420,33 @@ function createPeerLinkHub(options = {}) {
     };
   }
 
+  function ensureSnapshotBeforeAppend() {
+    if (snapshotEveryEvents === 0 && snapshotMaxJournalBytes === 0) return;
+    const journalBytes = fs.existsSync(journalPath) ? fs.statSync(journalPath).size : 0;
+    const eventThresholdReached = snapshotEveryEvents > 0 && journalEventCount >= snapshotEveryEvents;
+    const byteThresholdReached = snapshotMaxJournalBytes > 0 && journalBytes >= snapshotMaxJournalBytes;
+    if (!eventThresholdReached && !byteThresholdReached) return;
+
+    try {
+      // A prior snapshot may already cover the journal if compaction failed.
+      // Retry compaction without rewriting the same snapshot payload.
+      if (snapshotSequence === journalSequence && journalEventCount > 0) {
+        compactJournal(snapshotSequence);
+      } else {
+        createSnapshot();
+      }
+      automaticSnapshotsTotal += 1;
+      lastAutomaticSnapshotAt = new Date().toISOString();
+      lastAutomaticSnapshotError = null;
+    } catch (error) {
+      automaticSnapshotFailuresTotal += 1;
+      lastAutomaticSnapshotError = String(error.message || error).slice(0, 300);
+      error.status = 503;
+      error.code = 'snapshot_compaction_required';
+      throw error;
+    }
+  }
+
   function restore() {
     const hasSnapshot = restoreSnapshot();
     if (fs.existsSync(journalPath)) {
@@ -568,6 +614,12 @@ function createPeerLinkHub(options = {}) {
           terminal_retention_ttl_ms: terminalRetentionMs,
           terminal_retention_max_tasks: maxTerminalTasks,
           pruned_tasks_total: prunedTasksTotal,
+          snapshot_policy_every_events: snapshotEveryEvents,
+          snapshot_policy_max_journal_bytes: snapshotMaxJournalBytes,
+          automatic_snapshots_total: automaticSnapshotsTotal,
+          automatic_snapshot_failures_total: automaticSnapshotFailuresTotal,
+          last_automatic_snapshot_at: lastAutomaticSnapshotAt,
+          last_automatic_snapshot_error: lastAutomaticSnapshotError,
           recovery_duration_ms: Number(recoveryDurationMs.toFixed(3))
         });
       }
