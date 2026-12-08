@@ -29,9 +29,10 @@ test('dashboard provides live overview, model-worker action, and GitHub route', 
 });
 
 test('worker is fixed-scope local Ollama work and never executes model output', () => {
-  for (const model of ['qwen2.5:0.5b','heavenzfire-runtime:latest','heavenzfire:latest','llama3.2:1b']) assert.ok(worker.includes(model));
-  assert.match(worker, /127\.0\.0\.1:11434\/api\/generate/);
-  assert.match(worker, /num_predict/);
+  assert.ok(worker.includes('heavenzfire-qwen-0.5b'));
+  assert.match(worker, /127\.0\.0\.1:11800\/v1/);
+  assert.match(worker, /\/chat\/completions/);
+  assert.match(worker, /max_tokens/);
   assert.match(worker, /worker-smoke-/);
   assert.doesNotMatch(worker, /Invoke-Expression|\biex\b|ScriptBlock::Create|Start-Process|cmd\.exe/i);
 });
@@ -99,6 +100,15 @@ test('bounded source-build worker is allowlisted, hash-pinned, approval-gated, a
   assert.match(dashboard, /\/api\/build\/apply/);
   assert.match(dashboard, /Load current source/);
 });
+test('dashboard mesh dispatch forwards bearer auth without exposing the token and supports isolated loopback ports', () => {
+  assert.match(server, /HF_DASHBOARD_PORT/);
+  assert.match(server, /HF_MESH_BRIDGE_URL/);
+  assert.match(server, /HF_APPROVAL_LEDGER_PATH/);
+  assert.match(server, /HEAVENZFIRE_MESH_BEARER_TOKEN/);
+  assert.match(server, /function meshAuthHeaders\(\)/);
+  assert.match(server, /authorization:'Bearer '\+MESH_BEARER_TOKEN/);
+  assert.match(server, /meshAuthConfigured:Boolean\(MESH_BEARER_TOKEN\)/);
+});
 test('proposal inbox requires explicit bounded approval and idempotent mesh dispatch', () => {
   const bridge = fs.readFileSync(path.join(root, 'heavenzfire-mesh-bridge.cjs'), 'utf8');
   assert.match(server, /\/api\/inbox\/tasks/);
@@ -114,4 +124,35 @@ test('proposal inbox requires explicit bounded approval and idempotent mesh disp
   assert.match(dashboard, /id="inboxTaskList"/);
   assert.match(dashboard, /Approve &amp; dispatch/);
   assert.match(dashboard, /window\.confirm/);
+});
+test('dashboard exposes AZRAEL integration as read-only status and renders its integrity panel', () => {
+  assert.match(server, /public-interest-resilience\/azrael-integration\.cjs/);
+  assert.match(server, /\/api\/azrael\/status/);
+  assert.match(dashboard, /id="azraelIntegrationCard"/);
+  assert.match(dashboard, /refreshAzraelIntegration/);
+  assert.match(dashboard, /no emulator events are imported as public-interest evidence/);
+});
+
+test('served dashboard injects the AZRAEL panel when the configured HTML source is an older copy', () => {
+  assert.match(server, /if\(!html\.includes\('azraelIntegrationCard'\)\)/);
+  assert.match(server, /html\.replace\('<\/main>'/);
+  assert.match(server, /refreshAzraelIntegration/);
+});
+
+test('LOKI profile is exposed as read-only dashboard state without claiming live execution', () => {
+  assert.match(server, /\/api\/loki\/profile/);
+  assert.match(server, /registered_idle_not_executing/);
+  assert.match(server, /ROLE_OUTPUT_CONTRACTS/);
+  assert.match(dashboard, /lokiProfileCard/);
+  assert.match(dashboard, /refreshLokiProfile/);
+  assert.match(dashboard, /LOKI/);
+});
+
+test('dashboard reconciles durable task lifecycle and holds model output for semantic review', () => {
+  assert.match(server, /\/api\/inbox\/reconcile/);
+  assert.match(server, /transitionInboxTask/);
+  assert.match(server, /deriveNextMeshTransition/);
+  assert.match(server, /HF_TASK_INBOX_URL/);
+  assert.match(dashboard, /\/api\/inbox\/reconcile/);
+  assert.match(dashboard, /Retry approved dispatch/);
 });

@@ -51,7 +51,7 @@ function readJson(req, maxBytes = MAX_BODY_BYTES) {
 }
 function createWorkerServer(options = {}) {
   const journal = options.journal || new OfflineTaskJournal(options.journalPath);
-  const token = options.token || process.env.HEAVENZFIRE_BRIDGE_TOKEN || '';
+  const token = options.token !== undefined ? String(options.token) : (process.env.HEAVENZFIRE_BRIDGE_TOKEN || '');
   let mode = 'OFFLINE';
   const workerInstanceId = crypto.randomBytes(16).toString('hex');
   const seenClientNonces = new Map();

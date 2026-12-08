@@ -26,28 +26,28 @@ The runner can send different DAG roles to different model IDs through one OpenA
 $env:HF_UNIFIED_FIELD_INFERENCE_URL = 'http://127.0.0.1:11434'
 $env:HF_UNIFIED_FIELD_ROLE_MODELS = @'
 {
-  "architect": "qwen2.5:0.5b",
+  "architect": "gemma3:1b",
+  "planner": "gemma3:1b",
+  "researcher": "gemma3:1b",
   "requirements": "qwen2.5:0.5b",
-  "evidence-auditor": "qwen2.5:0.5b",
-  "synthesis": "qwen2.5:0.5b",
-  "planner": "heavenzfire-runtime:latest",
-  "designer": "heavenzfire-runtime:latest",
-  "integrator": "heavenzfire-runtime:latest",
-  "documentation": "heavenzfire-runtime:latest",
-  "researcher": "heavenzfire:latest",
-  "builder": "heavenzfire:latest",
-  "release-manager": "heavenzfire:latest",
-  "performance-analyst": "heavenzfire:latest",
-  "test-engineer": "llama3.2:1b",
-  "security-reviewer": "llama3.2:1b",
-  "adversarial-verifier": "llama3.2:1b",
-  "reliability-engineer": "llama3.2:1b"
+  "designer": "gemma3:1b",
+  "builder": "qwen2.5:0.5b",
+  "integrator": "gemma3:1b",
+  "test-engineer": "qwen2.5:0.5b",
+  "security-reviewer": "gemma3:1b",
+  "adversarial-verifier": "qwen2.5:0.5b",
+  "reliability-engineer": "gemma3:1b",
+  "performance-analyst": "qwen2.5:0.5b",
+  "documentation": "gemma3:1b",
+  "evidence-auditor": "gemma3:1b",
+  "release-manager": "qwen2.5:0.5b",
+  "synthesis": "gemma3:1b"
 }
 '@
-node (Join-Path $root 'sixteen-role-orchestrator.cjs') 'Audit the local Unified Field runtime; report evidence, defects, and next tests.' --max-parallel=2 --max-tokens=256 --timeout-ms=45000
+node (Join-Path $root 'sixteen-role-orchestrator.cjs') 'Audit the local Unified Field runtime; report evidence, defects, and next tests.' --max-parallel=1 --max-tokens=384 --timeout-ms=0
 ```
 
-Use the Ollama endpoint only when its OpenAI-compatible API is actually listening at `127.0.0.1:11434`. The role map selects model IDs; it does not install models or prove they are loaded. Start with bounded concurrency (1–2) until available RAM and model-load behavior are measured. `--role-models-json=...` is also available, and the timeout is bounded to 1,000–120,000 ms.
+Use the Ollama endpoint only when its OpenAI-compatible API is actually listening at `127.0.0.1:11434`. The role map selects model IDs; it does not install models or prove they are loaded. The current Windows model-pool profile uses concurrency 1 and routes only to `gemma3:1b` and `qwen2.5:0.5b`; it sets `--timeout-ms=0` to disable inference request timeouts. A positive timeout may be supplied explicitly when desired.
 
 The CLI now emits `[START]`, `[PASS]`, `[REVIEW]`, `[FAIL]`, and `[BLOCKED]` lines as roles change state, rather than remaining silent until the final report. The JSON report records the model selected for each role and the distinct models actually attempted. Sixteen roles remain logical DAG workers, not sixteen independent processes; outputs still require semantic review.
 
@@ -57,7 +57,7 @@ The endpoint guard accepts HTTP(S) loopback destinations only. The runner writes
 
 - The DAG has sixteen distinct role IDs and only schedules a role after all prerequisites have usable, untruncated output.
 - Empty output, refusal output, `finish_reason=length`, transport errors, and worker exceptions are not successes. Dependent roles are blocked.
-- `qualityGate.passed` means only that all sixteen roles returned non-empty, non-refusal, untruncated text. It does **not** establish factual correctness.
+- `qualityGate.passed` means all sixteen roles returned non-empty, non-refusal, untruncated output, met the deterministic role-specific lexical signal gate, and checkpoint observers did not fail. This is a structural/specificity screen, not semantic proof. It does **not** establish factual correctness.
 - Overall report status remains `review_required` and `ok=false` until an independent semantic review is implemented and performed. Do not treat model prose as evidence that files were changed or tests passed.
 - This runner makes inference HTTP requests in the Node process rather than spawning one Node child process per role, avoiding the separate child-process initialization failure seen in one Windows run. It cannot guarantee the local model server itself remains healthy.
 

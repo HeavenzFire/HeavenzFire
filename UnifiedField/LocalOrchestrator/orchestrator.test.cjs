@@ -8,6 +8,81 @@ const path = require('node:path');
 const { createOrchestrator, readManifest, runBounded, invokeGatewayRuntime, invokeLlamaCppRuntime } = require('./orchestrator.cjs');
 const { createTaskLedger } = require('./task-ledger.cjs');
 const crypto = require('node:crypto');
+const ROLE_SIGNAL_FIXTURE = 'boundary interface component prerequisite completion step supplied unknown evidence requirement pass fail producer consumer state propose change file contract test expected negative threat mitigation counterexample failure recovery detection metric baseline measurement precondition rollback procedure independent proof status required evidence gate blocked hold risk action';
+
+function roleOutputFor(roleId) {
+  if (roleId === 'researcher') return [
+    'SUPPLIED FACTS: The supplied task asks to exercise the UF-TCP task verification boundary; no source revision or execution artifact is provided.',
+    'INFERENCES: A complete role run may permit later verification, but role completion alone does not establish candidate correctness.',
+    'UNKNOWNS: The candidate revision, independent reviewer identity, and actual verification evidence are not supplied.',
+    'EVIDENCE REQUIRED: Retain the task ledger, regression test report, and independent verification log as evidence artifacts.'
+  ].join('\n');
+  if (roleId === 'test-engineer') return [
+    'TEST ID: TST-UFTCP-01',
+    'PRECONDITIONS: The task is approved and the candidate revision is immutable before execution.',
+    'ACTION: Submit the role run and request verification with an exact candidate revision binding.',
+    'EXPECTED RESULT: Role checkpoints persist and verification remains ABSTAIN until independent evidence is supplied.',
+    'NEGATIVE CASE: Change the reviewed revision and confirm verification abstains on revision mismatch.',
+    'EVIDENCE ARTIFACT: Retain a JSON test report and task ledger log with the response assertions.',
+    'EXECUTION STATUS: PROPOSED'
+  ].join('\n');
+  if (roleId === 'integrator') return [
+    'PRODUCER: builder role',
+    'CONSUMER: integrator role',
+    'CONTRACT: builder supplies three proposed file changes with dependencies and verification checks',
+    'MISMATCH: no mismatch is established by supplied evidence; compatibility remains unverified',
+    'ORDERING: integrator runs only after builder completes',
+    'INTEGRATION CHECK: assert builder paths are allowlisted and builder status is completed before integrator dispatch'
+  ].join('\n');
+  if (roleId === 'requirements') return [
+    'REQ-1 | REQUIREMENT: every role must return its specific deliverable | PASS: all required fields are present | FAIL: any required field is missing',
+    'REQ-2 | REQUIREMENT: dependent roles run only after prerequisites complete | PASS: every prerequisite is completed | FAIL: any prerequisite is incomplete',
+    'REQ-3 | REQUIREMENT: runtime claims require retained independent evidence | PASS: each claim links to an artifact | FAIL: any claim lacks evidence'
+  ].join('\n');
+  if (roleId === 'builder') return [
+    'FILE: sixteen-role-orchestrator.cjs | PROPOSED CHANGE: propose a change to the role contract | DEPENDENCIES: supplied schema | VERIFICATION: run node --test',
+    'FILE: sixteen-role-orchestrator.test.cjs | PROPOSED CHANGE: propose a change to the regression fixture | DEPENDENCIES: test contract | VERIFICATION: run node --test',
+    'FILE: sixteen-role-orchestrator.cjs | PROPOSED CHANGE: propose a change to response validation | DEPENDENCIES: role schema | VERIFICATION: reject malformed output'
+  ].join('\n');
+  if (roleId === 'reliability-engineer') return [
+    'FAILURE MODE: concurrent writers can race while updating the latest report.',
+    'TRIGGER: a second writer attempts lock acquisition while the lock exists.',
+    'DETECTION: fs.openSync(lockPath, "wx") fails with EEXIST.',
+    'CONTAINMENT: reject the second writer before report mutation.',
+    'RECOVERY: wait for the lock owner to exit; remove a stale lock only after confirming no owner process is active.',
+    'IDEMPOTENCY: the exclusive lock serializes writers; fs.openSync itself is not idempotent.',
+    'PERSISTENCE CHECK: inspect runId and counts in retained run reports and the latest report after atomic rename.'
+  ].join('\n');
+  if (roleId === 'performance-analyst') return [
+    'METRICS: latency, accepted-output rate, and free physical memory.',
+    'MEASUREMENT: record durationMs, finishReason, status, and free RAM before and after three repeated single-role runs.',
+    'BASELINE: UNKNOWN; no controlled comparable baseline exists.',
+    'BOTTLENECK HYPOTHESIS: limited free memory may increase model-load and inference latency; this is a hypothesis.',
+    'SAFE EXPERIMENT: compare the same prompt on Qwen 2.5 3B and an existing local model at concurrency one.'
+  ].join('\n');
+  if (roleId === 'documentation') return [
+    'PRECONDITIONS: QuantumLab workspace; confirm no repair process or lock is active.',
+    'PROCEDURE: node --check .\\fast-repair-cycle.cjs; node --test .\\sixteen-role-orchestrator.test.cjs.',
+    'EXPECTED OUTPUT: regression tests pass with exit code 0.',
+    'RECOVERY: inspect the lock owner and wait before retrying.',
+    'ROLLBACK: restore a verified backup or revert the scoped patch.',
+    'LIMITATIONS: HOLD until independent integration evidence and semantic review are complete.'
+  ].join('\n');
+  if (roleId === 'release-manager') return [
+    'GATE: security review, all role contracts, regression tests, and independent evidence are required.',
+    'STATUS: HOLD; qualityGatePassed=false because semantic review and independent runtime integration evidence are unverified.',
+    'BLOCKED: synthesis remains pending; independent integration evidence and semantic review are not supplied.',
+    'HOLD: HOLD; no deployment; release approval remains pending independent evidence and semantic review.'
+  ].join('\n');
+  if (roleId === 'synthesis') return [
+    'DECISION: HOLD; release-manager HOLD remains due missing independent integration evidence and semantic review.',
+    'ACTIONS: audit all role outputs, retain regression tests and their evidence, and obtain independent end-to-end integration evidence.',
+    'RISKS: limited memory, model hallucinations, and cross-service integration are not independently verified.',
+    'EVIDENCE GAPS: no independent end-to-end runtime artifact or independent semantic sign-off exists.'
+  ].join('\n');
+  return ROLE_SIGNAL_FIXTURE;
+}
+
 
 const TEST_APPROVAL_EVIDENCE = Object.freeze({ fixture: 'trusted-human-approval-test' });
 async function testApprovalVerifier({ action, subject, evidence }) {
@@ -20,7 +95,7 @@ function taskApprovalPayload(taskId, goal) {
 
 async function withServer(options, fn) {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-orchestrator-test-'));
-  const app = createOrchestrator({ port: 0, ledgerPath: path.join(tempDir, 'tasks.jsonl'), invoke: async ({ agent }) => ({ agentId: agent.id, state: 'completed', output: 'verified-test-stub' }), approvalVerifier: testApprovalVerifier, ...options });
+  const app = createOrchestrator({ port: 0, ledgerPath: path.join(tempDir, 'tasks.jsonl'), invoke: async ({ agent }) => ({ agentId: agent.id, state: 'completed', output: roleOutputFor(agent.id) }), approvalVerifier: testApprovalVerifier, ...options });
   await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
   const address = app.server.address();
   try { await fn('http://127.0.0.1:' + address.port); }
@@ -95,7 +170,7 @@ test('refuses non-loopback bind addresses and remote Ollama endpoints', () => {
 
 test('proposal cannot run until explicit approval and then fans out to all 16 roles', async () => {
   let calls = 0;
-  await withServer({ invoke: async ({ agent }) => { calls++; return { agentId: agent.id, state: 'completed', output: 'ok' }; } }, async base => {
+  await withServer({ invoke: async ({ agent }) => { calls++; return { agentId: agent.id, state: 'completed', output: roleOutputFor(agent.id) }; } }, async base => {
     const created = await fetch(base + '/api/tasks', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({ goal: 'Review the local orchestrator safely.' }) });
     assert.equal(created.status, 201);
     const task = (await created.json()).task;
@@ -106,11 +181,17 @@ test('proposal cannot run until explicit approval and then fans out to all 16 ro
     const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify(taskApprovalPayload(task.id, 'Review the local orchestrator safely.')) });
     assert.equal(approved.status, 200);
     const ran = await fetch(base + '/api/tasks/' + task.id + '/run', { method: 'POST', headers: {'content-type':'application/json'}, body: '{}' });
-    assert.equal(ran.status, 200);
+    assert.equal(ran.status, 200, await ran.clone().text());
     const result = await ran.json();
     assert.equal(result.completedRoles, 16);
     assert.equal(result.task.results.length, 16);
     assert.equal(result.task.state, 'completed');
+    assert.equal(result.task.execution.executionModel, 'dependency-dag');
+    assert.equal(result.task.execution.maxParallel, 1);
+    assert.equal(result.task.execution.timeoutMs, 0);
+    assert.deepEqual(result.task.execution.modelsUsed, ['gemma3:1b', 'qwen2.5:0.5b']);
+    assert.deepEqual(result.task.results.find(item => item.agentId === 'builder').dependencyIds, ['planner', 'designer']);
+    assert.equal(result.task.results.find(item => item.agentId === 'synthesis').dependencyIds.length, 11);
     assert.equal(result.task.approval.approvedBy, 'verified-test-operator');
     assert.ok(result.task.approval.evidenceSha256);
     assert.equal(result.task.consensus.decision, 0);
@@ -635,5 +716,237 @@ test('task scheduler dispatches all role calls through the authenticated Heavenz
   } finally {
     await new Promise(resolve => app.server.close(resolve));
     fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('llama.cpp can run the validated sixteen-role dependency DAG when explicitly configured', async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-llama-dag-test-'));
+  const app = createOrchestrator({
+    port: 0, ledgerPath: path.join(directory, 'tasks.jsonl'), approvalVerifier: testApprovalVerifier,
+    provider: 'llama-cpp', executionModel: 'dependency-dag',
+    llamaCppUrl: 'http://127.0.0.1:11800', model: 'heavenzfire-qwen-0.5b',
+    invoke: async ({ agent }) => ({ agentId: agent.id, state: 'completed', output: roleOutputFor(agent.id), model: 'heavenzfire-qwen-0.5b' })
+  });
+  await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
+  const base = 'http://127.0.0.1:' + app.server.address().port;
+  try {
+    const health = await (await fetch(base + '/health')).json();
+    assert.equal(health.execution, 'loopback-openai-compatible-llama.cpp-dependency-dag');
+    assert.equal(health.timeoutPolicy, 'disabled');
+    assert.equal(health.maxParallel, 1);
+    assert.equal(health.dispatchTelemetry.mode, 'single-slot-reject-when-busy');
+    assert.equal(health.dispatchTelemetry.activeRuns, 0);
+    assert.equal(health.dispatchTelemetry.waitingRuns, 0);
+    assert.equal(health.dispatchTelemetry.waitingRunsAvailable, true);
+    assert.equal(health.dispatchTelemetry.acceptedRuns, 0);
+    const goal = 'Validate the local sixteen-role dependency DAG.';
+    const created = await fetch(base + '/api/tasks', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({ goal }) });
+    const task = (await created.json()).task;
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify(taskApprovalPayload(task.id, goal)) });
+    assert.equal(approved.status, 200);
+    const response = await fetch(base + '/api/tasks/' + task.id + '/run', { method: 'POST', headers: {'content-type':'application/json'}, body: '{}' });
+    assert.equal(response.status, 200, await response.clone().text());
+    const result = (await response.json()).task;
+    assert.equal(result.results.length, 16);
+    assert.equal(result.execution.executionModel, 'dependency-dag');
+    assert.equal(result.execution.provider, 'llama.cpp');
+    assert.equal(result.execution.counts.completed, 16);
+    assert.equal(result.consensus.decision, 0);
+    assert.equal(result.consensus.code, 'VERIFICATION_NOT_RUN');
+    const after = await (await fetch(base + '/health')).json();
+    assert.equal(after.dispatchTelemetry.acceptedRuns, 1);
+    assert.equal(after.dispatchTelemetry.completedRuns, 1);
+    assert.equal(after.dispatchTelemetry.failedRuns, 0);
+    assert.equal(after.dispatchTelemetry.activeRuns, 0);
+    assert.equal(after.dispatchTelemetry.roleDispatches, 16);
+    assert.equal(after.dispatchTelemetry.roleTerminalEvents, 16);
+    assert.equal(after.dispatchTelemetry.activeRoles, 0);
+    assert.equal(after.dispatchTelemetry.pendingUndispatchedRoles, 0);
+    assert.ok(Object.values(after.dispatchTelemetry.roleStates).every(state => state.status === 'completed' && state.dispatchedAt && state.terminalAt));
+  } finally { await new Promise(resolve => app.server.close(resolve)); fs.rmSync(directory, { recursive: true, force: true }); }
+});
+test('configured API bearer token protects every task API route with constant-time credential validation', async () => {
+  const token = 'test-api-token-abcdefghijklmnopqrstuvwxyz-123456';
+  await withServer({ apiToken: token }, async base => {
+    const healthResponse = await fetch(base + '/health');
+    const health = await healthResponse.json();
+    assert.equal(health.authConfigured, true);
+
+    const denied = await fetch(base + '/api/tasks');
+    assert.equal(denied.status, 401);
+    assert.equal((await denied.json()).error, 'bearer_token_required');
+
+    const wrong = await fetch(base + '/api/tasks', { headers: { authorization: 'Bearer ' + token + 'x' } });
+    assert.equal(wrong.status, 403);
+    assert.equal((await wrong.json()).error, 'invalid_bearer_token');
+
+    const accepted = await fetch(base + '/api/tasks', { headers: { authorization: 'Bearer ' + token } });
+    assert.equal(accepted.status, 200);
+  });
+});
+
+test('approval context must bind to the exact task URL identity and goal digest', async () => {
+  await withServer({}, async base => {
+    const goal = 'Bind approval to the exact task record.';
+    const created = await fetch(base + '/api/tasks', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ goal })
+    });
+    const task = (await created.json()).task;
+    const response = await fetch(base + '/api/tasks/' + task.id + '/approve', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        approve: true,
+        approvalContext: {
+          taskId: '99999999-2222-4333-8444-555555555555',
+          goalHash: crypto.createHash('sha256').update(goal).digest('hex')
+        },
+        approvalEvidence: TEST_APPROVAL_EVIDENCE
+      })
+    });
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).error, 'approval_context_mismatch');
+    assert.equal(await appState(fetch(base + '/api/tasks')), 'proposed');
+  });
+});
+
+function appState(responsePromise) {
+  return responsePromise.then(async response => {
+    const data = await response.json();
+    return data.tasks[0].state;
+  });
+}
+
+
+test('DPAPI HMAC verifier approves only a signed, task-bound proposal through authenticated API', async () => {
+  const { createDpapiApprovalVerifier, signApprovalEvidence } = require('./dpapi-approval-verifier.cjs');
+  const key = crypto.randomBytes(32).toString('base64');
+  const token = 'integration-api-token-abcdefghijklmnopqrstuvwxyz-123456';
+  const verifier = createDpapiApprovalVerifier(key);
+  await withServer({ approvalVerifier: verifier, apiToken: token }, async base => {
+    const headers = { 'content-type': 'application/json', authorization: 'Bearer ' + token };
+    const goal = 'Run the signed approval integration test.';
+    const created = await fetch(base + '/api/tasks', { method: 'POST', headers, body: JSON.stringify({ goal }) });
+    assert.equal(created.status, 201);
+    const task = (await created.json()).task;
+    const goalHash = crypto.createHash('sha256').update(goal).digest('hex');
+    const approvalEvidence = signApprovalEvidence(key, {
+      action: 'execute_task',
+      taskId: task.id,
+      goalHash,
+      approvalId: crypto.randomUUID(),
+      approvedBy: 'ZDH\\rucke',
+      reason: 'Reviewed the exact task and authorized the test execution.',
+      issuedAt: new Date().toISOString()
+    });
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ approve: true, approvalContext: { taskId: task.id, goalHash }, approvalEvidence })
+    });
+    assert.equal(approved.status, 200);
+    assert.equal((await approved.json()).task.state, 'approved');
+    const run = await fetch(base + '/api/tasks/' + task.id + '/run', { method: 'POST', headers, body: '{}' });
+    assert.equal(run.status, 200);
+    const result = (await run.json()).task;
+    assert.equal(result.state, 'completed');
+    assert.equal(result.approval.method, 'dpapi-hmac-sha256-interactive');
+    assert.equal(result.approval.approvedBy, 'ZDH\\rucke');
+  });
+});
+
+
+test('approved dependency-DAG run persists role checkpoints before inference and final results', async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-role-checkpoint-test-'));
+  const ledgerPath = path.join(directory, 'tasks.jsonl');
+  const ledger = createTaskLedger({ filePath: ledgerPath });
+  let observedRunningCheckpoint = false;
+  const goal = 'Verify role-by-role durable checkpoints.';
+  const app = createOrchestrator({
+    port: 0,
+    ledgerPath,
+    approvalVerifier: testApprovalVerifier,
+    invoke: async ({ agent }) => {
+      const saved = ledger.load().find(task => task.goal === goal);
+      if (saved && saved.state === 'running' && saved.results.some(item => item.agentId === agent.id && item.state === 'running')) observedRunningCheckpoint = true;
+      return { agentId: agent.id, state: 'completed', output: roleOutputFor(agent.id) };
+    }
+  });
+  await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
+  const base = 'http://127.0.0.1:' + app.server.address().port;
+  try {
+    const created = await fetch(base + '/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal }) });
+    const task = (await created.json()).task;
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(taskApprovalPayload(task.id, goal)) });
+    assert.equal(approved.status, 200);
+    const ran = await fetch(base + '/api/tasks/' + task.id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(ran.status, 200);
+    assert.equal(observedRunningCheckpoint, true);
+    const saved = ledger.load().find(item => item.id === task.id);
+    assert.equal(saved.state, 'completed');
+    assert.equal(saved.results.length, 16);
+    assert.ok(saved.results.every(item => item.state === 'completed'));
+  } finally {
+    await new Promise(resolve => app.server.close(resolve));
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+
+test('dispatch telemetry records role identity and rejects busy runs without queueing', async () => {
+  const dispatchDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-dispatch-metrics-'));
+  let releaseFirstRole;
+  let markFirstRoleEntered;
+  const firstRoleEntered = new Promise(resolve => { markFirstRoleEntered = resolve; });
+  const app = createOrchestrator({
+    port: 0,
+    ledgerPath: path.join(dispatchDir, 'tasks.jsonl'),
+    approvalVerifier: testApprovalVerifier,
+    invoke: async ({ agent }) => {
+      if (agent.id === 'architect') {
+        markFirstRoleEntered();
+        await new Promise(resolve => { releaseFirstRole = resolve; });
+      }
+      return { agentId: agent.id, state: 'completed', output: roleOutputFor(agent.id) };
+    }
+  });
+  await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
+  const base = 'http://127.0.0.1:' + app.server.address().port;
+  try {
+    async function approvedTask(goal) {
+      const created = await fetch(base + '/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal }) });
+      const task = (await created.json()).task;
+      const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(taskApprovalPayload(task.id, goal)) });
+      assert.equal(approved.status, 200);
+      return task;
+    }
+    const first = await approvedTask('First dispatch telemetry run.');
+    const firstRun = fetch(base + '/api/tasks/' + first.id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    await firstRoleEntered;
+    const second = await approvedTask('Second run must be rejected while the slot is occupied.');
+    const rejected = await fetch(base + '/api/tasks/' + second.id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(rejected.status, 429);
+    const busyHealth = await (await fetch(base + '/health')).json();
+    assert.equal(busyHealth.dispatchTelemetry.activeRuns, 1);
+    assert.equal(busyHealth.dispatchTelemetry.waitingRuns, 0);
+    assert.equal(busyHealth.dispatchTelemetry.rejectedBusyRuns, 1);
+    assert.equal(busyHealth.dispatchTelemetry.activeRoles, 1);
+    assert.equal(busyHealth.dispatchTelemetry.roleStates.architect.status, 'running');
+    assert.ok(busyHealth.dispatchTelemetry.roleStates.architect.dispatchedAt);
+    releaseFirstRole();
+    const finished = await firstRun;
+    assert.equal(finished.status, 200);
+    const finalHealth = await (await fetch(base + '/health')).json();
+    assert.equal(finalHealth.dispatchTelemetry.activeRuns, 0);
+    assert.equal(finalHealth.dispatchTelemetry.activeRoles, 0);
+    assert.equal(finalHealth.dispatchTelemetry.acceptedRuns, 1);
+    assert.equal(finalHealth.dispatchTelemetry.rejectedBusyRuns, 1);
+    assert.ok(finalHealth.dispatchTelemetry.lastRunDurationMs >= 0);
+  } finally {
+    if (releaseFirstRole) releaseFirstRole();
+    await new Promise(resolve => app.server.close(resolve));
+    fs.rmSync(dispatchDir, { recursive: true, force: true });
   }
 });

@@ -1,7 +1,7 @@
-'use strict';
+﻿'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const ROOT=__dirname,HOST='127.0.0.1',PORT=8797,MODEL='heavenzfire-qwen-0.5b';
-const INFERENCE='http://127.0.0.1:11800/v1/chat/completions',MEMORY=path.join(ROOT,'brain-memory.jsonl'),STATEFILE=path.join(ROOT,'brain-state.json');
+const INFERENCE='http://127.0.0.1:11800/v1/chat/completions',DIRECT_INFERENCE='http://127.0.0.1:11801/v1/chat/completions',MEMORY=path.join(ROOT,'brain-memory.jsonl'),STATEFILE=path.join(ROOT,'brain-state.json');
 let tick=0,requests=0,lastEvent='boot',lastInference=null,goals=[],workingMemory=[],lastPlan=[],lastSensorAt=null,lastSensorSummary='No sensor observations yet';
 const regions=['SENSORY','ASSOCIATION','PLANNING','EVALUATION','MEMORY','LANGUAGE','AVATAR','HEART'];
 function gyroid(x,y,z){return Math.sin(x)*Math.cos(y)+Math.sin(y)*Math.cos(z)+Math.sin(z)*Math.cos(x)}
@@ -33,7 +33,14 @@ function pulse(text,role='input'){
 }
 function terms(s){return String(s).toLowerCase().match(/[a-z0-9]{3,}/g)||[]}
 function retrieve(q){const qs=new Set(terms(q));return readMemory().filter(r=>(r.role==='user'||r.role==='assistant'||r.role==='sensor')&&!/\b(?:TEST|PASS|CANARY|ACCEPTANCE)\b/i.test(String(r.content||''))).map(r=>{const ts=terms(r.content);return {r,score:ts.reduce((n,t)=>n+(qs.has(t)?1:0),0)}}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,4).map(x=>({role:x.r.role,content:x.r.content,at:x.r.at,score:x.score}))}
-async function infer(messages,opts={}){const started=Date.now();const response=await fetch(INFERENCE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,stream:false,messages,temperature:opts.temperature??.25,max_tokens:Math.min(320,opts.num_predict??320)}),signal:AbortSignal.timeout(120000)});if(!response.ok)throw Error('HeavenzFire gateway HTTP '+response.status);const data=await response.json(),answer=String(data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content||'').trim();if(!answer)throw Error('Empty local model response');return {answer,duration_ms:Date.now()-started}}
+async function infer(messages,opts={}){
+ const started=Date.now(),payload={model:MODEL,stream:false,messages,temperature:opts.temperature??.25,max_tokens:Math.min(320,opts.num_predict??320)};
+ let response,provider='gateway';
+ try{response=await fetch(INFERENCE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(120000)});
+  if(!response.ok){const detail=(await response.text()).slice(0,700);lastEvent='gateway HTTP '+response.status+'; attempting direct local inference';response=await fetch(DIRECT_INFERENCE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(120000)});provider='llama.cpp direct fallback';if(!response.ok)throw Error(provider+' HTTP '+response.status+': '+(await response.text()).slice(0,500)+'; gateway detail: '+detail);}
+ }catch(e){if(e.message&&e.message.includes('direct fallback'))throw e;provider='llama.cpp direct fallback';response=await fetch(DIRECT_INFERENCE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(120000)});if(!response.ok)throw Error(provider+' HTTP '+response.status+': '+(await response.text()).slice(0,500)+'; initial error: '+e.message);}
+ const data=await response.json(),answer=String(data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content||'').trim();if(!answer)throw Error('Empty local model response from '+provider);return {answer,duration_ms:Date.now()-started,provider};
+}
 const server=http.createServer(async(req,res)=>{
  if(req.method==='GET'&&req.url==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return fs.createReadStream(path.join(ROOT,'HeavenzFire-DigitalBrain.html')).pipe(res)}
  if(req.method==='GET'&&req.url==='/api/health')return send(res,200,{ok:true,service:'HeavenzFire Cognitive Runtime',model:MODEL,inference:'http://127.0.0.1:11800/v1',memoryFile:MEMORY,requests,graphNodes:nodes.length,graphEdges:edges.length});

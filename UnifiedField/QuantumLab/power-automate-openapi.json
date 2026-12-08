@@ -1,0 +1,7 @@
+{
+  "openapi":"3.0.3",
+  "info":{"title":"HeavenzFire Power Automate Proposal API","version":"1.0.0","description":"Proposal-only bridge. No execution or approval."},
+  "servers":[{"url":"http://127.0.0.1:18798"}],
+  "components":{"securitySchemes":{"BearerAuth":{"type":"http","scheme":"bearer"}},"schemas":{"Proposal":{"type":"object","required":["goal"],"properties":{"goal":{"type":"string","minLength":1,"maxLength":4000},"taskId":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,128}$"}}}}},
+  "paths":{"/v1/proposals":{"post":{"operationId":"submitProposal","summary":"Submit a pending Unified Field task proposal","security":[{"BearerAuth":[]}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Proposal"}}}},"responses":{"201":{"description":"Proposal recorded; not executed"},"200":{"description":"Duplicate proposal; not executed"},"401":{"description":"Unauthorized"},"400":{"description":"Invalid proposal"}}}}}
+}

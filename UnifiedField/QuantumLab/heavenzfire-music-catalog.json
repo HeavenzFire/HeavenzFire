@@ -1,0 +1,22 @@
+{
+  "schema": "heavenzfire.music-catalog.v1",
+  "artist_identities": [
+    {
+      "id": "heavenzfire",
+      "display_name": "HeavenzFire",
+      "aliases": [
+        "HeavenzFire369",
+        "@heavenzfire1"
+      ]
+    },
+    {
+      "id": "zachary_dakota_hulse",
+      "display_name": "Zachary Dakota Hulse",
+      "aliases": [
+        "Zachary Hulse"
+      ]
+    }
+  ],
+  "tracks": [],
+  "provenance_policy": "Store source URL or file path, acquisition date, uploader/rights basis, recording kind (cover/original), and analysis artifact for every track. Never infer rights or identity from audio alone."
+}

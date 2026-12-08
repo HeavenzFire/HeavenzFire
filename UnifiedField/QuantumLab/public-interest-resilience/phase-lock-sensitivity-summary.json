@@ -1,0 +1,384 @@
+{
+  "summary": {
+    "model": "144-role classical coupled-phase simulation",
+    "sweep": {
+      "seeds": [
+        144,
+        369
+      ],
+      "couplings": [
+        1,
+        2,
+        4
+      ],
+      "bridges": [
+        4,
+        12,
+        72
+      ],
+      "frequencySpreads": [
+        0,
+        0.05,
+        0.2
+      ],
+      "maxSteps": 600,
+      "totalRuns": 54,
+      "converged": 24,
+      "failed": 30
+    },
+    "byConfiguration": [
+      {
+        "coupling": 1,
+        "bridgeCount": 4,
+        "frequencySpread": 0,
+        "runs": 2,
+        "converged": 0,
+        "rate": 0,
+        "medianSteps": null,
+        "worstMaxError": 0.4571063719535715
+      },
+      {
+        "coupling": 1,
+        "bridgeCount": 4,
+        "frequencySpread": 0.05,
+        "runs": 2,
+        "converged": 0,
+        "rate": 0,
+        "medianSteps": null,
+        "worstMaxError": 0.4984389843521857
+      },
+      {
+        "coupling": 1,
+        "bridgeCount": 4,
+        "frequencySpread": 0.2,
+        "runs": 2,
+        "converged": 0,
+        "rate": 0,
+        "medianSteps": null,
+        "worstMaxError": 0.5816649128063283
+      },
+      {
+        "coupling": 1,
+        "bridgeCount": 12,
+        "frequencySpread": 0,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 330,
+        "worstMaxError": 0.43511142215948695
+      },
+      {
+        "coupling": 1,
+        "bridgeCount": 12,
+        "frequencySpread": 0.05,
+        "runs": 2,
+        "converged": 0,
+        "rate": 0,
+        "medianSteps": null,
+        "worstMaxError": 0.47575739893792957
+      },
+      {
+        "coupling": 1,
+        "bridgeCount": 12,
+        "frequencySpread": 0.2,
+        "runs": 2,
+        "converged": 0,
+        "rate": 0,
+        "medianSteps": null,
+        "worstMaxError": 0.5582712034448303
+      },
+      {
+        "coupling": 1,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 322,
+        "worstMaxError": 0.2867080298349869
+      },
+      {
+        "coupling": 1,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 471,
+        "worstMaxError": 0.2914713187441009
+      },
+      {
+        "coupling": 1,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "runs": 2,
+        "converged": 0,
+        "rate": 0,
+        "medianSteps": null,
+        "worstMaxError": 0.41284212924384533
+      },
+      {
+        "coupling": 2,
+        "bridgeCount": 4,
+        "frequencySpread": 0,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 314,
+        "worstMaxError": 0.44266570844038533
+      },
+      {
+        "coupling": 2,
+        "bridgeCount": 4,
+        "frequencySpread": 0.05,
+        "runs": 2,
+        "converged": 0,
+        "rate": 0,
+        "medianSteps": null,
+        "worstMaxError": 0.4284862830971683
+      },
+      {
+        "coupling": 2,
+        "bridgeCount": 4,
+        "frequencySpread": 0.2,
+        "runs": 2,
+        "converged": 0,
+        "rate": 0,
+        "medianSteps": null,
+        "worstMaxError": 0.4294675052967598
+      },
+      {
+        "coupling": 2,
+        "bridgeCount": 12,
+        "frequencySpread": 0,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 166,
+        "worstMaxError": 0.3943965831773788
+      },
+      {
+        "coupling": 2,
+        "bridgeCount": 12,
+        "frequencySpread": 0.05,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 446,
+        "worstMaxError": 0.4203685309632572
+      },
+      {
+        "coupling": 2,
+        "bridgeCount": 12,
+        "frequencySpread": 0.2,
+        "runs": 2,
+        "converged": 0,
+        "rate": 0,
+        "medianSteps": null,
+        "worstMaxError": 0.38480293983640124
+      },
+      {
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "runs": 2,
+        "converged": 2,
+        "rate": 1,
+        "medianSteps": 316,
+        "worstMaxError": 0.24478904108281796
+      },
+      {
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "runs": 2,
+        "converged": 2,
+        "rate": 1,
+        "medianSteps": 312,
+        "worstMaxError": 0.24869352475215578
+      },
+      {
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "runs": 2,
+        "converged": 2,
+        "rate": 1,
+        "medianSteps": 383,
+        "worstMaxError": 0.24991753443320341
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 4,
+        "frequencySpread": 0,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 158,
+        "worstMaxError": 0.41480736951995034
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 4,
+        "frequencySpread": 0.05,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 523,
+        "worstMaxError": 0.39495804499051346
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 4,
+        "frequencySpread": 0.2,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 570,
+        "worstMaxError": 0.3754623594363782
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 83,
+        "worstMaxError": 0.3221739073610532
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.05,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 276,
+        "worstMaxError": 0.30501771420539114
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.2,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 395,
+        "worstMaxError": 0.28649902412955797
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "runs": 2,
+        "converged": 2,
+        "rate": 1,
+        "medianSteps": 159,
+        "worstMaxError": 0.24311078303653488
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "runs": 2,
+        "converged": 2,
+        "rate": 1,
+        "medianSteps": 153,
+        "worstMaxError": 0.24834546249492817
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "runs": 2,
+        "converged": 2,
+        "rate": 1,
+        "medianSteps": 148.5,
+        "worstMaxError": 0.2425743293060254
+      }
+    ],
+    "recovery": [
+      {
+        "offlineCount": 9,
+        "activeDuring": 135,
+        "coherenceBeforeRejoin": 0.9801936268468582,
+        "maxErrorBeforeRejoin": 1.8628492216245718,
+        "recoverySteps": 14,
+        "finalCoherence": 0.9983084529192767,
+        "finalMaxError": 0.21819132147320275,
+        "withinHorizon": true
+      },
+      {
+        "offlineCount": 18,
+        "activeDuring": 126,
+        "coherenceBeforeRejoin": 0.9514995217933565,
+        "maxErrorBeforeRejoin": 3.097209692792722,
+        "recoverySteps": 34,
+        "finalCoherence": 0.9971874407456883,
+        "finalMaxError": 0.23419370125670724,
+        "withinHorizon": true
+      },
+      {
+        "offlineCount": 36,
+        "activeDuring": 108,
+        "coherenceBeforeRejoin": 0.907238562913755,
+        "maxErrorBeforeRejoin": 3.111306932947385,
+        "recoverySteps": 35,
+        "finalCoherence": 0.996858413686303,
+        "finalMaxError": 0.2346907355228307,
+        "withinHorizon": true
+      },
+      {
+        "offlineCount": 72,
+        "activeDuring": 72,
+        "coherenceBeforeRejoin": 0.8195836086511624,
+        "maxErrorBeforeRejoin": 3.082266250824669,
+        "recoverySteps": 35,
+        "finalCoherence": 0.9835374517833289,
+        "finalMaxError": 0.2401239723670443,
+        "withinHorizon": true
+      }
+    ],
+    "limitations": [
+      "Single deterministic seed per run; 2 seeds per configuration only",
+      "600-step convergence horizon; failure means not reached within horizon, not mathematical impossibility",
+      "Simulated message counts are not network traffic",
+      "No live agents or physical oscillators are measured"
+    ]
+  },
+  "groupByCoupling": [
+    {
+      "coupling": 1,
+      "runs": 18,
+      "converged": 3
+    },
+    {
+      "coupling": 2,
+      "runs": 18,
+      "converged": 9
+    },
+    {
+      "coupling": 4,
+      "runs": 18,
+      "converged": 12
+    }
+  ],
+  "groupByBridge": [
+    {
+      "bridgeCount": 4,
+      "runs": 18,
+      "converged": 4
+    },
+    {
+      "bridgeCount": 12,
+      "runs": 18,
+      "converged": 6
+    },
+    {
+      "bridgeCount": 72,
+      "runs": 18,
+      "converged": 14
+    }
+  ]
+}

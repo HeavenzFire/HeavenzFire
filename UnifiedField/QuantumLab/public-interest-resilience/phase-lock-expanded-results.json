@@ -1,0 +1,1311 @@
+{
+  "model": "144-role classical coupled-phase simulation",
+  "environment": {
+    "platform": "win32",
+    "node": "v24.22.1"
+  },
+  "thresholds": {
+    "coherence": 0.98,
+    "maximumPhaseErrorRadians": 0.25
+  },
+  "sensitivity": {
+    "seeds": [
+      1,
+      7,
+      42,
+      73,
+      777,
+      2026,
+      369,
+      144,
+      2025,
+      9999
+    ],
+    "configurations": [
+      {
+        "coupling": 2,
+        "bridgeCount": 72
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 12
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 72
+      }
+    ],
+    "frequencySpreads": [
+      0,
+      0.05,
+      0.2
+    ],
+    "maxSteps": 600,
+    "totalRuns": 90,
+    "converged": 36,
+    "failedWithinHorizon": 54,
+    "groups": [
+      {
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "runs": 10,
+        "converged": 4,
+        "convergenceRate": 0.4,
+        "medianConvergenceSteps": 307
+      },
+      {
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "runs": 10,
+        "converged": 4,
+        "convergenceRate": 0.4,
+        "medianConvergenceSteps": 284
+      },
+      {
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "runs": 10,
+        "converged": 4,
+        "convergenceRate": 0.4,
+        "medianConvergenceSteps": 336.5
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0,
+        "runs": 10,
+        "converged": 2,
+        "convergenceRate": 0.2,
+        "medianConvergenceSteps": 311.5
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.05,
+        "runs": 10,
+        "converged": 2,
+        "convergenceRate": 0.2,
+        "medianConvergenceSteps": 368.5
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.2,
+        "runs": 10,
+        "converged": 2,
+        "convergenceRate": 0.2,
+        "medianConvergenceSteps": 237
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "runs": 10,
+        "converged": 6,
+        "convergenceRate": 0.6,
+        "medianConvergenceSteps": 209.5
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "runs": 10,
+        "converged": 6,
+        "convergenceRate": 0.6,
+        "medianConvergenceSteps": 207
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "runs": 10,
+        "converged": 6,
+        "convergenceRate": 0.6,
+        "medianConvergenceSteps": 200.5
+      }
+    ],
+    "rows": [
+      {
+        "seed": 1,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.1325754156643669,
+        "maxPhaseError": 1.4378294440171882,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 7,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.6199089788649607,
+        "maxPhaseError": 0.9021696276119613,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 42,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.2725942769818629,
+        "maxPhaseError": 1.2947079294071493,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 73,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "converged": true,
+        "convergenceStep": 367,
+        "coherence": 0.9800230995646841,
+        "maxPhaseError": 0.20021873012480995,
+        "simulatedDirectedMessages": 3805056
+      },
+      {
+        "seed": 777,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.9481627120617434,
+        "maxPhaseError": 0.3233927473814511,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 2026,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.23441700536457594,
+        "maxPhaseError": 1.3341775068306045,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 369,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "converged": true,
+        "convergenceStep": 469,
+        "coherence": 0.9800708849905797,
+        "maxPhaseError": 0.19997831884942485,
+        "simulatedDirectedMessages": 4862592
+      },
+      {
+        "seed": 144,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "converged": true,
+        "convergenceStep": 163,
+        "coherence": 0.9838030826071464,
+        "maxPhaseError": 0.24478904108281796,
+        "simulatedDirectedMessages": 1689984
+      },
+      {
+        "seed": 2025,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "converged": true,
+        "convergenceStep": 247,
+        "coherence": 0.9800170500791094,
+        "maxPhaseError": 0.20028185127732812,
+        "simulatedDirectedMessages": 2560896
+      },
+      {
+        "seed": 9999,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.9437913733582481,
+        "maxPhaseError": 0.3368775241874644,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 1,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.03829146695038133,
+        "maxPhaseError": 1.5441975528122693,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 7,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.6452004228771794,
+        "maxPhaseError": 0.8823708840976359,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 42,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.49975136489293676,
+        "maxPhaseError": 1.0601935748660498,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 73,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "converged": true,
+        "convergenceStep": 377,
+        "coherence": 0.9800654434575043,
+        "maxPhaseError": 0.21244976036842722,
+        "simulatedDirectedMessages": 3908736
+      },
+      {
+        "seed": 777,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.948167814292083,
+        "maxPhaseError": 0.3352837926951544,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 2026,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.14436928196395651,
+        "maxPhaseError": 1.4377526099729572,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 369,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "converged": true,
+        "convergenceStep": 438,
+        "coherence": 0.980023082292859,
+        "maxPhaseError": 0.21307983746496717,
+        "simulatedDirectedMessages": 4541184
+      },
+      {
+        "seed": 144,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "converged": true,
+        "convergenceStep": 186,
+        "coherence": 0.9801320599995229,
+        "maxPhaseError": 0.24869352475215578,
+        "simulatedDirectedMessages": 1928448
+      },
+      {
+        "seed": 2025,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "converged": true,
+        "convergenceStep": 191,
+        "coherence": 0.9825638485639706,
+        "maxPhaseError": 0.24649023469706854,
+        "simulatedDirectedMessages": 1980288
+      },
+      {
+        "seed": 9999,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.9406612468631069,
+        "maxPhaseError": 0.35831814571320564,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 1,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.2421915313142106,
+        "maxPhaseError": 1.3784071464862961,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 7,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.714665253751212,
+        "maxPhaseError": 0.8256997477559551,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 42,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.788875932050103,
+        "maxPhaseError": 0.7121014727729964,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 73,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "converged": true,
+        "convergenceStep": 348,
+        "coherence": 0.9800712661929452,
+        "maxPhaseError": 0.24817282128294593,
+        "simulatedDirectedMessages": 3608064
+      },
+      {
+        "seed": 777,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.9271310215613173,
+        "maxPhaseError": 0.43111806465576485,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 2026,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.27027047049240915,
+        "maxPhaseError": 1.3517268461374652,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 369,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "converged": true,
+        "convergenceStep": 325,
+        "coherence": 0.9801796887338851,
+        "maxPhaseError": 0.24954487401095804,
+        "simulatedDirectedMessages": 3369600
+      },
+      {
+        "seed": 144,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "converged": true,
+        "convergenceStep": 441,
+        "coherence": 0.9800674814695376,
+        "maxPhaseError": 0.24991753443320341,
+        "simulatedDirectedMessages": 4572288
+      },
+      {
+        "seed": 2025,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "converged": true,
+        "convergenceStep": 148,
+        "coherence": 0.9965365091054745,
+        "maxPhaseError": 0.24643639851450772,
+        "simulatedDirectedMessages": 1534464
+      },
+      {
+        "seed": 9999,
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.9298708337393398,
+        "maxPhaseError": 0.42435418488844157,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 1,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.05809167250468968,
+        "maxPhaseError": 1.5129447422904434,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 7,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.34701101401607165,
+        "maxPhaseError": 1.217936282263981,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 42,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.19878496794148268,
+        "maxPhaseError": 1.3715931548924232,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 73,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.9640329401303634,
+        "maxPhaseError": 0.2701683457651871,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 777,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.7552723142435033,
+        "maxPhaseError": 0.71699190638485,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 2026,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.10484399054661346,
+        "maxPhaseError": 1.4662496007182204,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 369,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.9489752728158043,
+        "maxPhaseError": 0.3221739073610532,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 144,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0,
+        "converged": true,
+        "convergenceStep": 83,
+        "coherence": 0.9800008705552217,
+        "maxPhaseError": 0.23713555596660285,
+        "simulatedDirectedMessages": 850584
+      },
+      {
+        "seed": 2025,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0,
+        "converged": true,
+        "convergenceStep": 540,
+        "coherence": 0.9800231152000067,
+        "maxPhaseError": 0.2010940930727969,
+        "simulatedDirectedMessages": 5533920
+      },
+      {
+        "seed": 9999,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.7915682699591294,
+        "maxPhaseError": 0.6596325979685229,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 1,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.05,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.0016052784289627554,
+        "maxPhaseError": 1.5751303463971436,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 7,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.05,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.3736339289718073,
+        "maxPhaseError": 1.195830354977712,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 42,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.05,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.21791865613316294,
+        "maxPhaseError": 1.3583700553677414,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 73,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.05,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.9620019868809356,
+        "maxPhaseError": 0.2840721111703406,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 777,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.05,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.7246785626709636,
+        "maxPhaseError": 0.7684382516245876,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 2026,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.05,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.046953577788527594,
+        "maxPhaseError": 1.5298415593606354,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 369,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.05,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.9561127040853977,
+        "maxPhaseError": 0.30501771420539114,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 144,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.05,
+        "converged": true,
+        "convergenceStep": 276,
+        "coherence": 0.9800321845647765,
+        "maxPhaseError": 0.20751318038245437,
+        "simulatedDirectedMessages": 2828448
+      },
+      {
+        "seed": 2025,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.05,
+        "converged": true,
+        "convergenceStep": 461,
+        "coherence": 0.9800050612888812,
+        "maxPhaseError": 0.20739954500036184,
+        "simulatedDirectedMessages": 4724328
+      },
+      {
+        "seed": 9999,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.05,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.784041891029605,
+        "maxPhaseError": 0.6777988979787803,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 1,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.2,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.16687690268072186,
+        "maxPhaseError": 1.4282959250500937,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 7,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.2,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.4505010341818207,
+        "maxPhaseError": 1.130660843783474,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 42,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.2,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.3855693313267848,
+        "maxPhaseError": 1.20161971755833,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 73,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.2,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.9643858491197523,
+        "maxPhaseError": 0.29387906149200305,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 777,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.2,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.7235540916362395,
+        "maxPhaseError": 0.7877521822299514,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 2026,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.2,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.12730401021897675,
+        "maxPhaseError": 1.4705247240723107,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 369,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.2,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.9663731865624084,
+        "maxPhaseError": 0.28649902412955797,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 144,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.2,
+        "converged": true,
+        "convergenceStep": 395,
+        "coherence": 0.9800359975011175,
+        "maxPhaseError": 0.2265181102487901,
+        "simulatedDirectedMessages": 4047960
+      },
+      {
+        "seed": 2025,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.2,
+        "converged": true,
+        "convergenceStep": 79,
+        "coherence": 0.9832499029430495,
+        "maxPhaseError": 0.24748145926034582,
+        "simulatedDirectedMessages": 809592
+      },
+      {
+        "seed": 9999,
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.2,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.7604843013060554,
+        "maxPhaseError": 0.7326428025141283,
+        "simulatedDirectedMessages": 6148800
+      },
+      {
+        "seed": 1,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.45098714308040233,
+        "maxPhaseError": 1.1029252914593535,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 7,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.94816216312821,
+        "maxPhaseError": 0.3233944747495503,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 42,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.7302818571089744,
+        "maxPhaseError": 0.752061880149764,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 73,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "converged": true,
+        "convergenceStep": 184,
+        "coherence": 0.980064662940397,
+        "maxPhaseError": 0.20000963939246041,
+        "simulatedDirectedMessages": 1907712
+      },
+      {
+        "seed": 777,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "converged": true,
+        "convergenceStep": 414,
+        "coherence": 0.9801636311729232,
+        "maxPhaseError": 0.19951089298125524,
+        "simulatedDirectedMessages": 4292352
+      },
+      {
+        "seed": 2026,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.6735840225066485,
+        "maxPhaseError": 0.8317490866338666,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 369,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "converged": true,
+        "convergenceStep": 235,
+        "coherence": 0.9800784782597987,
+        "maxPhaseError": 0.19994009051465156,
+        "simulatedDirectedMessages": 2436480
+      },
+      {
+        "seed": 144,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "converged": true,
+        "convergenceStep": 83,
+        "coherence": 0.9838046550265016,
+        "maxPhaseError": 0.24311078303653488,
+        "simulatedDirectedMessages": 860544
+      },
+      {
+        "seed": 2025,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "converged": true,
+        "convergenceStep": 125,
+        "coherence": 0.9801271590189979,
+        "maxPhaseError": 0.1997135114187749,
+        "simulatedDirectedMessages": 1296000
+      },
+      {
+        "seed": 9999,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "converged": true,
+        "convergenceStep": 423,
+        "coherence": 0.9800051700486814,
+        "maxPhaseError": 0.20030886018870042,
+        "simulatedDirectedMessages": 4385664
+      },
+      {
+        "seed": 1,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.2661256437297416,
+        "maxPhaseError": 1.3072507713972321,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 7,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.9537646874362458,
+        "maxPhaseError": 0.3116358181344392,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 42,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.9038615489223827,
+        "maxPhaseError": 0.44841281112698717,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 73,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "converged": true,
+        "convergenceStep": 187,
+        "coherence": 0.9801573988367118,
+        "maxPhaseError": 0.20579743707229348,
+        "simulatedDirectedMessages": 1938816
+      },
+      {
+        "seed": 777,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "converged": true,
+        "convergenceStep": 414,
+        "coherence": 0.9801529184217824,
+        "maxPhaseError": 0.2055214983052771,
+        "simulatedDirectedMessages": 4292352
+      },
+      {
+        "seed": 2026,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.5603630700684425,
+        "maxPhaseError": 0.9818520175541003,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 369,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "converged": true,
+        "convergenceStep": 227,
+        "coherence": 0.980071456976826,
+        "maxPhaseError": 0.20643384936033904,
+        "simulatedDirectedMessages": 2353536
+      },
+      {
+        "seed": 144,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "converged": true,
+        "convergenceStep": 79,
+        "coherence": 0.9839691267926687,
+        "maxPhaseError": 0.24834546249492817,
+        "simulatedDirectedMessages": 819072
+      },
+      {
+        "seed": 2025,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "converged": true,
+        "convergenceStep": 123,
+        "coherence": 0.9801617331124688,
+        "maxPhaseError": 0.20580852392956928,
+        "simulatedDirectedMessages": 1275264
+      },
+      {
+        "seed": 9999,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "converged": true,
+        "convergenceStep": 429,
+        "coherence": 0.9800393867274718,
+        "maxPhaseError": 0.20618774237507687,
+        "simulatedDirectedMessages": 4447872
+      },
+      {
+        "seed": 1,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.3795930976922793,
+        "maxPhaseError": 1.2075060576287306,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 7,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.967932433092441,
+        "maxPhaseError": 0.27905472851037416,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 42,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.9500385434790528,
+        "maxPhaseError": 0.34249324838947004,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 73,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "converged": true,
+        "convergenceStep": 194,
+        "coherence": 0.9800039049235727,
+        "maxPhaseError": 0.22494004864799244,
+        "simulatedDirectedMessages": 2011392
+      },
+      {
+        "seed": 777,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "converged": true,
+        "convergenceStep": 415,
+        "coherence": 0.980005096360654,
+        "maxPhaseError": 0.22379031811816574,
+        "simulatedDirectedMessages": 4302720
+      },
+      {
+        "seed": 2026,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "converged": false,
+        "convergenceStep": null,
+        "coherence": 0.006716174776058002,
+        "maxPhaseError": 1.5909556147713584,
+        "simulatedDirectedMessages": 6220800
+      },
+      {
+        "seed": 369,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "converged": true,
+        "convergenceStep": 207,
+        "coherence": 0.9801416143288909,
+        "maxPhaseError": 0.2251207399303734,
+        "simulatedDirectedMessages": 2146176
+      },
+      {
+        "seed": 144,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "converged": true,
+        "convergenceStep": 90,
+        "coherence": 0.9808953025792716,
+        "maxPhaseError": 0.2425743293060254,
+        "simulatedDirectedMessages": 933120
+      },
+      {
+        "seed": 2025,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "converged": true,
+        "convergenceStep": 83,
+        "coherence": 0.9929180982793395,
+        "maxPhaseError": 0.21357405866389456,
+        "simulatedDirectedMessages": 860544
+      },
+      {
+        "seed": 9999,
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "converged": true,
+        "convergenceStep": 448,
+        "coherence": 0.9800045314603228,
+        "maxPhaseError": 0.22411612956638827,
+        "simulatedDirectedMessages": 4644864
+      }
+    ]
+  },
+  "recovery": {
+    "seeds": [
+      1,
+      7,
+      42,
+      144,
+      369,
+      777
+    ],
+    "offlineCounts": [
+      18,
+      36,
+      72
+    ],
+    "maxRecoverySteps": 1800,
+    "totalRuns": 18,
+    "recovered": 18,
+    "rows": [
+      {
+        "seed": 1,
+        "offlineCount": 18,
+        "postRejoinCoherence": 0.0851729043419717,
+        "postRejoinMaxPhaseError": 3.094211637476594,
+        "recoverySteps": 1132,
+        "finalCoherence": 0.9800457577600766,
+        "finalMaxPhaseError": 0.20010477058581166
+      },
+      {
+        "seed": 1,
+        "offlineCount": 36,
+        "postRejoinCoherence": 0.18080449410790086,
+        "postRejoinMaxPhaseError": 3.139101564576592,
+        "recoverySteps": 1074,
+        "finalCoherence": 0.9801028564516563,
+        "finalMaxPhaseError": 0.1998173096687772
+      },
+      {
+        "seed": 1,
+        "offlineCount": 72,
+        "postRejoinCoherence": 0.2837603305747751,
+        "postRejoinMaxPhaseError": 3.140981246571471,
+        "recoverySteps": 1096,
+        "finalCoherence": 0.9801710455419467,
+        "finalMaxPhaseError": 0.19947347910101954
+      },
+      {
+        "seed": 7,
+        "offlineCount": 18,
+        "postRejoinCoherence": 0.5829259528345894,
+        "postRejoinMaxPhaseError": 3.0295887368009353,
+        "recoverySteps": 379,
+        "finalCoherence": 0.9800528674075899,
+        "finalMaxPhaseError": 0.20006899958129765
+      },
+      {
+        "seed": 7,
+        "offlineCount": 36,
+        "postRejoinCoherence": 0.4823917049535031,
+        "postRejoinMaxPhaseError": 2.902089136539421,
+        "recoverySteps": 441,
+        "finalCoherence": 0.9800114072417085,
+        "finalMaxPhaseError": 0.20027751068314714
+      },
+      {
+        "seed": 7,
+        "offlineCount": 72,
+        "postRejoinCoherence": 0.39433044423968294,
+        "postRejoinMaxPhaseError": 3.083122707943983,
+        "recoverySteps": 692,
+        "finalCoherence": 0.9800240039786429,
+        "finalMaxPhaseError": 0.20021418194248675
+      },
+      {
+        "seed": 42,
+        "offlineCount": 18,
+        "postRejoinCoherence": 0.24881764228237552,
+        "postRejoinMaxPhaseError": 2.5751510890303635,
+        "recoverySteps": 671,
+        "finalCoherence": 0.980105588507771,
+        "finalMaxPhaseError": 0.19980354502005326
+      },
+      {
+        "seed": 42,
+        "offlineCount": 36,
+        "postRejoinCoherence": 0.444282734122142,
+        "postRejoinMaxPhaseError": 2.7448543673567816,
+        "recoverySteps": 470,
+        "finalCoherence": 0.9800016793625951,
+        "finalMaxPhaseError": 0.20032640303318416
+      },
+      {
+        "seed": 42,
+        "offlineCount": 72,
+        "postRejoinCoherence": 0.3167320093079588,
+        "postRejoinMaxPhaseError": 3.1295885860993433,
+        "recoverySteps": 900,
+        "finalCoherence": 0.9801713687803368,
+        "finalMaxPhaseError": 0.1994718478401225
+      },
+      {
+        "seed": 144,
+        "offlineCount": 18,
+        "postRejoinCoherence": 0.9514995217933565,
+        "postRejoinMaxPhaseError": 3.097209692792722,
+        "recoverySteps": 34,
+        "finalCoherence": 0.9971874407456883,
+        "finalMaxPhaseError": 0.23419370125670724
+      },
+      {
+        "seed": 144,
+        "offlineCount": 36,
+        "postRejoinCoherence": 0.907238562913755,
+        "postRejoinMaxPhaseError": 3.111306932947385,
+        "recoverySteps": 35,
+        "finalCoherence": 0.996858413686303,
+        "finalMaxPhaseError": 0.2346907355228307
+      },
+      {
+        "seed": 144,
+        "offlineCount": 72,
+        "postRejoinCoherence": 0.8195836086511624,
+        "postRejoinMaxPhaseError": 3.082266250824669,
+        "recoverySteps": 35,
+        "finalCoherence": 0.9835374517833289,
+        "finalMaxPhaseError": 0.2401239723670443
+      },
+      {
+        "seed": 369,
+        "offlineCount": 18,
+        "postRejoinCoherence": 0.9260757304665871,
+        "postRejoinMaxPhaseError": 2.4873795414643123,
+        "recoverySteps": 21,
+        "finalCoherence": 0.9866987686892676,
+        "finalMaxPhaseError": 0.24664761116620681
+      },
+      {
+        "seed": 369,
+        "offlineCount": 36,
+        "postRejoinCoherence": 0.8456548626846003,
+        "postRejoinMaxPhaseError": 2.4443020409521186,
+        "recoverySteps": 27,
+        "finalCoherence": 0.9800230973587785,
+        "finalMaxPhaseError": 0.2350984733040704
+      },
+      {
+        "seed": 369,
+        "offlineCount": 72,
+        "postRejoinCoherence": 0.6761511649487164,
+        "postRejoinMaxPhaseError": 3.002986995463276,
+        "recoverySteps": 211,
+        "finalCoherence": 0.9801511716671558,
+        "finalMaxPhaseError": 0.19957374969783537
+      },
+      {
+        "seed": 777,
+        "offlineCount": 18,
+        "postRejoinCoherence": 0.8637660577839609,
+        "postRejoinMaxPhaseError": 3.064641492225584,
+        "recoverySteps": 144,
+        "finalCoherence": 0.9800146494013505,
+        "finalMaxPhaseError": 0.20026121309120803
+      },
+      {
+        "seed": 777,
+        "offlineCount": 36,
+        "postRejoinCoherence": 0.7761885360575975,
+        "postRejoinMaxPhaseError": 3.083536734260389,
+        "recoverySteps": 213,
+        "finalCoherence": 0.9800202772337234,
+        "finalMaxPhaseError": 0.20023291981024727
+      },
+      {
+        "seed": 777,
+        "offlineCount": 72,
+        "postRejoinCoherence": 0.49734938294995945,
+        "postRejoinMaxPhaseError": 3.083038273529228,
+        "recoverySteps": 410,
+        "finalCoherence": 0.9801178302200526,
+        "finalMaxPhaseError": 0.19974185731717853
+      }
+    ]
+  },
+  "limitations": [
+    "Only the listed seeds and configurations were tested.",
+    "Failure means thresholds were not reached within the configured horizon.",
+    "Message counts are simulated neighbor reads, not measured network traffic.",
+    "This is a classical simulation; no live agents or physical oscillators are measured."
+  ]
+}

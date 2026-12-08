@@ -1,0 +1,960 @@
+{
+  "schemaVersion": "1.0.0",
+  "catalogue": "HeavenzFire Goetia Literary Catalogue",
+  "count": 72,
+  "scope": "historical-text index; not an ontology or operational roster",
+  "source": {
+    "title": "The Lesser Key of Solomon, Goetia",
+    "editor": "L. W. de Laurence",
+    "publicationYear": 1916,
+    "projectGutenbergId": 72679,
+    "url": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+    "accessedDate": "2026-12-06"
+  },
+  "distinction": "This catalogue is separate from the 72 Shem HaMephorash names and from the Enochic Watcher registry in azrael-emulator.",
+  "records": [
+    {
+      "number": 1,
+      "id": "bael",
+      "name": "Bael",
+      "ranks": [
+        "King"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 2,
+      "id": "agares",
+      "name": "Agares",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 3,
+      "id": "vassago",
+      "name": "Vassago",
+      "ranks": [
+        "Prince"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 4,
+      "id": "samigina",
+      "name": "Samigina",
+      "ranks": [
+        "Marquis"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 5,
+      "id": "marbas",
+      "name": "Marbas",
+      "ranks": [
+        "President"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 6,
+      "id": "valefor",
+      "name": "Valefor",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 7,
+      "id": "amon",
+      "name": "Amon",
+      "ranks": [
+        "Marquis"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 8,
+      "id": "barbatos",
+      "name": "Barbatos",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 9,
+      "id": "paimon",
+      "name": "Paimon",
+      "ranks": [
+        "King"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 10,
+      "id": "buer",
+      "name": "Buer",
+      "ranks": [
+        "President"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 11,
+      "id": "gusion",
+      "name": "Gusion",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 12,
+      "id": "sitri",
+      "name": "Sitri",
+      "ranks": [
+        "Prince"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 13,
+      "id": "beleth",
+      "name": "Beleth",
+      "ranks": [
+        "King"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 14,
+      "id": "leraje",
+      "name": "Leraje",
+      "ranks": [
+        "Marquis"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 15,
+      "id": "eligos",
+      "name": "Eligos",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 16,
+      "id": "zepar",
+      "name": "Zepar",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 17,
+      "id": "botis",
+      "name": "Botis",
+      "ranks": [
+        "President",
+        "Earl"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": "Multiple ranks are preserved as listed; do not collapse them into a single title."
+    },
+    {
+      "number": 18,
+      "id": "bathin",
+      "name": "Bathin",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 19,
+      "id": "sallos",
+      "name": "Sallos",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 20,
+      "id": "purson",
+      "name": "Purson",
+      "ranks": [
+        "King"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 21,
+      "id": "marax",
+      "name": "Marax",
+      "ranks": [
+        "President",
+        "Earl"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": "Multiple ranks are preserved as listed; do not collapse them into a single title."
+    },
+    {
+      "number": 22,
+      "id": "ipos",
+      "name": "Ipos",
+      "ranks": [
+        "Prince"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 23,
+      "id": "aim",
+      "name": "Aim",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 24,
+      "id": "naberius",
+      "name": "Naberius",
+      "ranks": [
+        "Marquis"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 25,
+      "id": "glasya-labolas",
+      "name": "Glasya-Labolas",
+      "ranks": [
+        "President",
+        "Earl"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": "Multiple ranks are preserved as listed; do not collapse them into a single title."
+    },
+    {
+      "number": 26,
+      "id": "bune",
+      "name": "Bune",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 27,
+      "id": "ronove",
+      "name": "Ronove",
+      "ranks": [
+        "Marquis",
+        "Earl"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": "Multiple ranks are preserved as listed; do not collapse them into a single title."
+    },
+    {
+      "number": 28,
+      "id": "berith",
+      "name": "Berith",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 29,
+      "id": "astaroth",
+      "name": "Astaroth",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 30,
+      "id": "forneus",
+      "name": "Forneus",
+      "ranks": [
+        "Marquis"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 31,
+      "id": "foras",
+      "name": "Foras",
+      "ranks": [
+        "President"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 32,
+      "id": "asmoday",
+      "name": "Asmoday",
+      "ranks": [
+        "King"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 33,
+      "id": "gaap",
+      "name": "Gaap",
+      "ranks": [
+        "Prince",
+        "President"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": "Multiple ranks are preserved as listed; do not collapse them into a single title."
+    },
+    {
+      "number": 34,
+      "id": "furfur",
+      "name": "Furfur",
+      "ranks": [
+        "Earl"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 35,
+      "id": "marchosias",
+      "name": "Marchosias",
+      "ranks": [
+        "Marquis"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 36,
+      "id": "stolas",
+      "name": "Stolas",
+      "ranks": [
+        "Prince"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 37,
+      "id": "phenex",
+      "name": "Phenex",
+      "ranks": [
+        "Marquis"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 38,
+      "id": "halphas",
+      "name": "Halphas",
+      "ranks": [
+        "Earl"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 39,
+      "id": "malphas",
+      "name": "Malphas",
+      "ranks": [
+        "President"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 40,
+      "id": "raum",
+      "name": "Raum",
+      "ranks": [
+        "Earl"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 41,
+      "id": "focalor",
+      "name": "Focalor",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 42,
+      "id": "vepar",
+      "name": "Vepar",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 43,
+      "id": "sabnock",
+      "name": "Sabnock",
+      "ranks": [
+        "Marquis"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 44,
+      "id": "shax",
+      "name": "Shax",
+      "ranks": [
+        "Marquis"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 45,
+      "id": "vine",
+      "name": "Vine",
+      "ranks": [
+        "King",
+        "Earl"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": "Multiple ranks are preserved as listed; do not collapse them into a single title."
+    },
+    {
+      "number": 46,
+      "id": "bifrons",
+      "name": "Bifrons",
+      "ranks": [
+        "Earl"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 47,
+      "id": "vual",
+      "name": "Vual",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 48,
+      "id": "haagenti",
+      "name": "Haagenti",
+      "ranks": [
+        "President"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 49,
+      "id": "crocell",
+      "name": "Crocell",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 50,
+      "id": "furcas",
+      "name": "Furcas",
+      "ranks": [
+        "Knight"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 51,
+      "id": "balam",
+      "name": "Balam",
+      "ranks": [
+        "King"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 52,
+      "id": "alloces",
+      "name": "Alloces",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 53,
+      "id": "caim",
+      "name": "Caim",
+      "ranks": [
+        "President"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 54,
+      "id": "murmur",
+      "name": "Murmur",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 55,
+      "id": "orobas",
+      "name": "Orobas",
+      "ranks": [
+        "Prince"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 56,
+      "id": "gremory",
+      "name": "Gremory",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 57,
+      "id": "ose",
+      "name": "Ose",
+      "ranks": [
+        "President"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 58,
+      "id": "amy",
+      "name": "Amy",
+      "ranks": [
+        "President"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 59,
+      "id": "orias",
+      "name": "Orias",
+      "ranks": [
+        "Marquis"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 60,
+      "id": "vapula",
+      "name": "Vapula",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 61,
+      "id": "zagan",
+      "name": "Zagan",
+      "ranks": [
+        "King",
+        "President"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": "Multiple ranks are preserved as listed; do not collapse them into a single title."
+    },
+    {
+      "number": 62,
+      "id": "valac",
+      "name": "Valac",
+      "ranks": [
+        "President"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 63,
+      "id": "andras",
+      "name": "Andras",
+      "ranks": [
+        "Marquis"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 64,
+      "id": "haures",
+      "name": "Haures",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 65,
+      "id": "andrealphus",
+      "name": "Andrealphus",
+      "ranks": [
+        "Marquis"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 66,
+      "id": "cimejes",
+      "name": "Cimejes",
+      "ranks": [
+        "Marquis"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 67,
+      "id": "amdusias",
+      "name": "Amdusias",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 68,
+      "id": "belial",
+      "name": "Belial",
+      "ranks": [
+        "King"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 69,
+      "id": "decarabia",
+      "name": "Decarabia",
+      "ranks": [
+        "Marquis"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 70,
+      "id": "seere",
+      "name": "Seere",
+      "ranks": [
+        "Prince"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 71,
+      "id": "dantalion",
+      "name": "Dantalion",
+      "ranks": [
+        "Duke"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    },
+    {
+      "number": 72,
+      "id": "andromalius",
+      "name": "Andromalius",
+      "ranks": [
+        "Earl"
+      ],
+      "tradition": "Ars Goetia / Lemegeton",
+      "sourceEdition": "The Lesser Key of Solomon, Goetia (Project Gutenberg eBook 72679; de Laurence edition, 1916)",
+      "sourceUrl": "https://www.gutenberg.org/cache/epub/72679/pg72679-images.html",
+      "evidenceStatus": "name-and-order transcribed from the edition; rank cross-checked against its classified list",
+      "notes": ""
+    }
+  ]
+}

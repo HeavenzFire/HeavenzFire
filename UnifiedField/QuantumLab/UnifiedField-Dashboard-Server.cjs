@@ -1,6 +1,6 @@
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),cp=require('child_process'),crypto=require('crypto'),vm=require('node:vm');
-const HOST='127.0.0.1',PORT=8800;
+const HOST='127.0.0.1',PORT=Number(process.env.HF_DASHBOARD_PORT||8800);
 const WORKER_MODEL_ALLOWLIST=Object.freeze(['heavenzfire-qwen-0.5b']);
 const {publishWorkerResultsToJournal}=require('./uf-model-worker-journal-publisher.cjs');
 const {OfflineTaskJournal}=require('./uf-bridge-journal.cjs');
@@ -11,6 +11,10 @@ const {runAdversarialSmokeSuite}=require('./worker-forge-adversarial.cjs');
 const {createWorkerRegistry}=require('./worker-registry.cjs');
 const {remediateBlueprint}=require('./worker-forge-remediation.cjs');
 const {classifyWorkerHealth}=require('./uf-dashboard-health.cjs');
+const {inspectAzrael}=require('./public-interest-resilience/azrael-integration.cjs');
+const {ROLES,LOKI_PROFILE,ROLE_OUTPUT_CONTRACTS}=require('./sixteen-role-orchestrator.cjs');
+const {deriveNextMeshTransition}=require('./inbox-lifecycle.cjs');
+const {overviewEndpoints,buildTargets}=require('./service-manifest.cjs');
 const FORGE_AXES={
  task_type:['build','review'],
  risk_class:['LOW','MEDIUM','HIGH'],
@@ -24,9 +28,11 @@ const DASH=path.join(ROOT,'UnifiedField','QuantumLab','UnifiedField-Dashboard.ht
 const BUILD_MODEL=path.join(ROOT,'UnifiedField','QuantumLab','UnifiedField-BuildModel.json');
 const TASKDIR=path.join(ROOT,'144A','tasks');
 const BUILD_JOURNAL=new OfflineTaskJournal(path.join(ROOT,'UnifiedField','QuantumLab','data','bridge-tasks.jsonl'));
-const APPROVAL_LEDGER=path.join(ROOT,'UnifiedField','QuantumLab','data','approved-task-dispatches.jsonl');
-const TASK_INBOX_URL='http://127.0.0.1:18796';
-const MESH_BRIDGE_URL='http://127.0.0.1:8081';
+const APPROVAL_LEDGER=String(process.env.HF_APPROVAL_LEDGER_PATH||path.join(ROOT,'UnifiedField','QuantumLab','data','approved-task-dispatches.jsonl'));
+const TASK_INBOX_URL=String(process.env.HF_TASK_INBOX_URL||'http://127.0.0.1:18796').replace(/\/$/,'');
+const MESH_BRIDGE_URL=String(process.env.HF_MESH_BRIDGE_URL||'http://127.0.0.1:8081').replace(/\/$/,'');
+const MESH_BEARER_TOKEN=String(process.env.HEAVENZFIRE_MESH_BEARER_TOKEN||'');
+function meshAuthHeaders(){if(!MESH_BEARER_TOKEN)throw new Error('mesh_bridge_auth_not_configured');return {'Content-Type':'application/json',authorization:'Bearer '+MESH_BEARER_TOKEN};}
 const BUILD_TARGETS=Object.freeze(['UnifiedField-Dashboard-Server.cjs','UnifiedField-Dashboard.html','heavenzfire-mesh-bridge.cjs','uf-local-worker.cjs','uf-bridge-journal.cjs','worker-forge.cjs','worker-forge-drafter.cjs','worker-forge-adversarial.cjs','worker-forge-remediation.cjs','worker-registry.cjs','worker-result-store.cjs','uf-model-worker-journal-publisher.cjs','UnifiedField-Dashboard.test.cjs','HeavenzFire-DigitalBrain-Server.cjs','HeavenzFire-DigitalBrain.html','embodied-avatar.integration.test.cjs','../AvatarBody/avatar-body-server.cjs','../AvatarBody/avatar-body.cjs','../AvatarBody/avatar-body.test.cjs','heavenzfire-ai-gateway.test.cjs','uf-local-worker.test.cjs','uf-bridge-journal.test.cjs','worker-forge.test.cjs','worker-forge-drafter.test.cjs','worker-forge-adversarial.test.cjs','worker-forge-remediation.test.cjs','worker-registry.test.cjs','worker-result-store.test.cjs','uf-model-worker-journal-publisher.test.cjs']);
 const GUARDIAN=path.join(ROOT,'144A','guardian-state.json');
 const LOCALAI=path.join(ROOT,'UnifiedField','QuantumLab','LocalAI');
@@ -37,25 +43,7 @@ let forgeEvaluationRun={running:false,startedAt:null,finishedAt:null,error:null,
 let forgeDraftRunning=false;
 function modelWorkloadBusy(){return workerRun.running||forgeEvaluationRun.running||forgeDraftRunning;}
 function modelWorkloadAdmission(){return require('node:os').freemem()>=1024*1024*1024;}
-const endpoints=[
- {id:'browserbridge',name:'144A BrowserBridge',url:'http://127.0.0.1:18795/health'},
- {id:'localruntime',name:'HeavenzFire direct local inference',url:'http://127.0.0.1:11801/health'},
- {id:'ollama',name:'Legacy Ollama compatibility API',url:'http://127.0.0.1:11434/api/tags'},
- {id:'gateway',name:'HeavenzFire AI gateway',url:'http://127.0.0.1:11800/health'},
- {id:'legacygateway',name:'Legacy gateway compatibility',url:'http://127.0.0.1:8787/health'},
- {id:'orchestrator',name:'HeavenzFire orchestrator',url:'http://127.0.0.1:8788/health'},
- {id:'agent',name:'HeavenzFire agent service',url:'http://127.0.0.1:8790/health'},
- {id:'senses',name:'Senses Console',url:'http://127.0.0.1:8794/health'},
- {id:'discovery',name:'Open-source model discovery',url:'http://127.0.0.1:8795/api/discover'},
- {id:'voice',name:'Research / voice service',url:'http://127.0.0.1:8796/health'},
- {id:'brain',name:'Digital Brain runtime',url:'http://127.0.0.1:8797/api/health'},
- {id:'worker',name:'Unified Field local worker',url:'http://127.0.0.1:8798/health'},
- {id:'avatarvision',name:'Avatar local vision (OpenCV)',url:'http://127.0.0.1:11802/health'},
- {id:'meshbridge',name:'Unified Field mesh bridge',url:'http://127.0.0.1:8081/health'},
- {id:'taskinbox',name:'Unified Field proposal inbox',url:'http://127.0.0.1:18796/health'},
- {id:'legacy-mesh',name:'Legacy mesh coordinator',url:'http://127.0.0.1:8080/health'},
- ...Array.from({length:16},(_,i)=>{const port=18111+i;const role=['text','coding','browser'][i%3];return {id:'swarm-'+port,name:'Swarm '+role+' worker '+port,url:'http://127.0.0.1:'+port+'/health'};})
-];
+const endpoints=overviewEndpoints;
 async function probe(e){
  const start=Date.now();
  try{
@@ -71,6 +59,22 @@ async function probe(e){
 function readJson(p){try{return JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,''))}catch{return null}}
 function readApprovalLedger(){if(!fs.existsSync(APPROVAL_LEDGER))return [];return fs.readFileSync(APPROVAL_LEDGER,'utf8').split(/\r?\n/).filter(Boolean).map((line,i)=>{try{return JSON.parse(line)}catch{throw new Error('approval_ledger_corrupt_line_'+(i+1))}})}
 function appendApprovalLedger(event){fs.mkdirSync(path.dirname(APPROVAL_LEDGER),{recursive:true});const fd=fs.openSync(APPROVAL_LEDGER,'a');try{fs.writeSync(fd,JSON.stringify(event)+'\n');fs.fsyncSync(fd)}finally{fs.closeSync(fd)}}
+async function transitionInboxTask(taskId,transition){
+ const response=await fetch(TASK_INBOX_URL+'/api/tasks/'+encodeURIComponent(taskId)+'/transition',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(transition),signal:AbortSignal.timeout(2000)});
+ let data={};try{data=await response.json()}catch{}
+ if(!response.ok||!data.ok||!data.taskRecord)throw Error(data.detail||data.error||'task_inbox_transition_failed');
+ return data.taskRecord;
+}
+async function reconcileInboxTaskRecord(task,meshTask,dispatch){
+ let current=task,transitions=0;
+ while(transitions<3){const transition=deriveNextMeshTransition(current,meshTask,dispatch);if(!transition)break;current=await transitionInboxTask(current.taskId,transition);transitions++;}
+ return {taskRecord:current,transitions};
+}
+async function fetchMeshTask(taskId){
+ if(typeof taskId!=='string'||!taskId)return null;
+ try{const r=await fetch(MESH_BRIDGE_URL+'/api/mesh/task?task_id='+encodeURIComponent(taskId),{signal:AbortSignal.timeout(1500)});if(!r.ok)return null;const data=await r.json();return data&&data.ok?data.task:null}catch{return null}
+}
+function allowedDashboardOrigin(origin){if(!origin)return true;return origin==='http://127.0.0.1:'+PORT||origin==='http://localhost:'+PORT;}
 function compressionStatus(){
  const root=path.join(ROOT,'UnifiedField','QuantumLab','CompressionArtifacts');
  const manifestPath=path.join(root,'benchmark.json.hfqloss.manifest.json');
@@ -371,38 +375,66 @@ const server=http.createServer(async(req,res)=>{
   });
   res.writeHead(202,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true,accepted:true,workerRun}));
  }
+ if(req.method==='GET'&&req.url==='/api/loki/profile'){
+  const role=ROLES.find(item=>item.id===LOKI_PROFILE.aliasOf);
+  if(!role){res.writeHead(503,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'loki_role_not_registered'}));}
+  res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
+  return res.end(JSON.stringify({ok:true,status:'registered_idle_not_executing',profile:LOKI_PROFILE,role:{id:role.id,title:role.title,codename:role.codename,dependsOn:role.dependsOn,task:role.task},outputContract:ROLE_OUTPUT_CONTRACTS[role.id],executionBoundary:'Role is available in the 16-role DAG; this read-only endpoint does not dispatch a run. Model output remains untrusted until independently reviewed.'}));
+ }
  if(req.url==='/api/mesh/tasks'&&req.method==='GET'){
   try{const r=await fetch('http://127.0.0.1:8081/api/mesh/tasks',{signal:AbortSignal.timeout(1800)});const data=await r.json();res.writeHead(r.status,{'Content-Type':'application/json'});return res.end(JSON.stringify(data));}
   catch(err){res.writeHead(503,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'mesh_unavailable: '+String(err.message||err)}));}
  }
+ if(req.method==='POST'&&req.url==='/api/inbox/reconcile'){
+  if(!allowedDashboardOrigin(req.headers.origin)){res.writeHead(403,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'Cross-origin request denied'}));}
+  try{
+   const [ir,mr]=await Promise.all([fetch(TASK_INBOX_URL+'/api/tasks?limit=100',{signal:AbortSignal.timeout(2500)}),fetch(MESH_BRIDGE_URL+'/api/mesh/tasks',{signal:AbortSignal.timeout(2500)})]);
+   const inbox=await ir.json(),mesh=await mr.json();if(!ir.ok||!inbox.ok)throw Error('task_inbox_unavailable');if(!mr.ok||!mesh.ok)throw Error('mesh_unavailable');
+   const latest=new Map();for(const event of readApprovalLedger())latest.set(event.taskId,event);
+   const meshById=new Map((mesh.tasks||[]).map(item=>[item.task_id,item]));
+   let reconciled=0,errors=0;const details=[];
+   for(const task of inbox.tasks||[]){
+    const dispatch=latest.get(task.taskId)||null,meshTask=dispatch&&dispatch.meshTaskId?(meshById.get(dispatch.meshTaskId)||await fetchMeshTask(dispatch.meshTaskId)):null;
+    if(!dispatch||!meshTask)continue;
+    try{const result=await reconcileInboxTaskRecord(task,meshTask,dispatch);reconciled+=result.transitions;if(result.transitions)details.push({taskId:task.taskId,status:result.taskRecord.status,transitions:result.transitions});}
+    catch(error){errors++;details.push({taskId:task.taskId,error:String(error.message||error).slice(0,240)});}
+   }
+   res.writeHead(errors?207:200,{'Content-Type':'application/json; charset=utf-8'});return res.end(JSON.stringify({ok:errors===0,reconciled,errors,details}));
+  }catch(err){res.writeHead(503,{'Content-Type':'application/json; charset=utf-8'});return res.end(JSON.stringify({ok:false,error:String(err.message||err)}));}
+ }
  if(req.method==='GET'&&req.url==='/api/inbox/tasks'){
   try{
-   const [ir,mr]=await Promise.all([fetch(TASK_INBOX_URL+'/api/tasks?limit=30',{signal:AbortSignal.timeout(2000)}),fetch(MESH_BRIDGE_URL+'/api/mesh/tasks',{signal:AbortSignal.timeout(2000)})]);
+   const [ir,mr]=await Promise.all([fetch(TASK_INBOX_URL+'/api/tasks?limit=100',{signal:AbortSignal.timeout(2000)}),fetch(MESH_BRIDGE_URL+'/api/mesh/tasks',{signal:AbortSignal.timeout(2000)})]);
    const inbox=await ir.json(),mesh=await mr.json();if(!ir.ok||!inbox.ok)throw Error('task_inbox_unavailable');if(!mr.ok||!mesh.ok)throw Error('mesh_unavailable');
    const ledger=readApprovalLedger(),latest=new Map();for(const e of ledger)latest.set(e.taskId,e);
    const meshById=new Map((mesh.tasks||[]).map(t=>[t.task_id,t]));
-   const tasks=(inbox.tasks||[]).map(t=>{const dispatch=latest.get(t.taskId)||null;return {...t,dispatch,meshTask:dispatch&&dispatch.meshTaskId?meshById.get(dispatch.meshTaskId)||null:null};});
+   const tasks=await Promise.all((inbox.tasks||[]).map(async t=>{const dispatch=latest.get(t.taskId)||null;let meshTask=dispatch&&dispatch.meshTaskId?meshById.get(dispatch.meshTaskId)||null:null;if(!meshTask&&dispatch&&dispatch.meshTaskId)meshTask=await fetchMeshTask(dispatch.meshTaskId);return {...t,dispatch,meshTask};}));
    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});return res.end(JSON.stringify({ok:true,total:tasks.length,tasks}));
   }catch(err){res.writeHead(503,{'Content-Type':'application/json; charset=utf-8'});return res.end(JSON.stringify({ok:false,error:String(err.message||err)}));}
  }
  if(req.method==='POST'&&req.url==='/api/inbox/dispatch-approved'){
-  const origin=req.headers.origin||'';if(origin&&origin!=='http://127.0.0.1:8800'&&origin!=='http://localhost:8800'){res.writeHead(403,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'Cross-origin request denied'}));}
+  const origin=req.headers.origin||'';if(!allowedDashboardOrigin(origin)){res.writeHead(403,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'Cross-origin request denied'}));}
   let raw='';try{for await(const chunk of req){raw+=chunk.toString('utf8');if(Buffer.byteLength(raw)>8192){res.writeHead(413,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'Approval request exceeds 8 KiB'}));}}}catch(err){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'invalid_request_body'}));}
   let b;try{b=JSON.parse(raw||'{}')}catch{res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'invalid_json'}));}
   if(!b||b.approved!==true||typeof b.taskId!=='string'||!b.taskId.trim()||b.taskId.length>128){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'explicit_approval_and_taskId_required'}));}
   try{
    const inboxResponse=await fetch(TASK_INBOX_URL+'/api/tasks/'+encodeURIComponent(b.taskId),{signal:AbortSignal.timeout(2000)});const inboxData=await inboxResponse.json();if(!inboxResponse.ok||!inboxData.ok||!inboxData.taskRecord){res.writeHead(404,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'proposal_not_found'}));}
    const task=inboxData.taskRecord,meta=task.metadata||{};
-   if(task.status!=='proposed'||task.approvalState!=='pending'){res.writeHead(409,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'proposal_not_pending'}));}
    if(meta.test===true||meta.executionAllowed!==true){res.writeHead(403,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'proposal_not_authorized_for_execution'}));}
    const dispatch=meta.dispatch;if(!dispatch||!['hash_task','model_task'].includes(dispatch.type)||!dispatch.payload||typeof dispatch.payload!=='object'||Array.isArray(dispatch.payload)){res.writeHead(422,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'bounded_dispatch_metadata_required'}));}
    let payload=dispatch.payload;
    if(dispatch.type==='hash_task'){const rounds=payload.rounds===undefined?1:payload.rounds;if(typeof payload.input!=='string'||payload.input.length>2000||!Number.isInteger(rounds)||rounds<1||rounds>100000){res.writeHead(422,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'invalid_bounded_hash_payload'}));}payload={input:payload.input,rounds};}
    if(dispatch.type==='model_task'){if(typeof payload.prompt!=='string'||!payload.prompt.trim()||payload.prompt.length>3000){res.writeHead(422,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'invalid_bounded_model_payload'}));}const model=payload.model||'heavenzfire-qwen-0.5b';if(!WORKER_MODEL_ALLOWLIST.includes(model)){res.writeHead(422,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'model_not_allowlisted'}));}payload={prompt:payload.prompt,model};}
-   const ledger=readApprovalLedger(),prior=ledger.find(e=>e.taskId===task.taskId&&e.status==='dispatched');if(prior){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true,duplicate:true,taskId:task.taskId,meshTaskId:prior.meshTaskId,status:'dispatched'}));}
-   const upstream=await fetch(MESH_BRIDGE_URL+'/api/mesh/enqueue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:dispatch.type,payload,client_task_id:task.taskId}),signal:AbortSignal.timeout(3000)});const result=await upstream.json();if(!upstream.ok||!result.ok){res.writeHead(upstream.status||502,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:result.error||'mesh_dispatch_failed'}));}
-   const event={taskId:task.taskId,goal:task.goal,type:dispatch.type,status:'dispatched',actor:'unified-field-dashboard-explicit-approval',approvedAt:new Date().toISOString(),meshTaskId:result.task_id,payloadSha256:crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex'),duplicate:result.duplicate===true};
-   appendApprovalLedger(event);res.writeHead(202,{'Content-Type':'application/json; charset=utf-8'});return res.end(JSON.stringify({ok:true,duplicate:result.duplicate===true,taskId:task.taskId,meshTaskId:result.task_id,status:result.status||'queued'}));
+   const ledger=readApprovalLedger(),prior=ledger.find(e=>e.taskId===task.taskId&&e.status==='dispatched');
+   let approvedTask=task;
+   if(task.status==='proposed'&&task.approvalState==='pending'){approvedTask=await transitionInboxTask(task.taskId,{nextStatus:'approved',approvalState:'approved',actor:'unified-field-dashboard-explicit-approval',evidenceItem:{kind:'human_approval',summary:'Operator explicitly approved this bounded task in the local dashboard.'}});}
+   else if(!(task.status==='approved'&&task.approvalState==='approved')&&!(prior&&['running','completed','failed','review_required'].includes(task.status))){res.writeHead(409,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'proposal_not_eligible_for_dispatch',status:task.status,approvalState:task.approvalState}));}
+   if(prior){const existingMesh=await fetchMeshTask(prior.meshTaskId);if(existingMesh){try{const reconciled=await reconcileInboxTaskRecord(approvedTask,existingMesh,prior);approvedTask=reconciled.taskRecord;}catch{}}res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true,duplicate:true,taskId:task.taskId,meshTaskId:prior.meshTaskId,status:approvedTask.status}));}
+   if(approvedTask.status==='running'){res.writeHead(409,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'task_running_without_dispatch_ledger'}));}
+   const upstream=await fetch(MESH_BRIDGE_URL+'/api/mesh/enqueue',{method:'POST',headers:meshAuthHeaders(),body:JSON.stringify({type:dispatch.type,payload,client_task_id:task.taskId}),signal:AbortSignal.timeout(3000)});const result=await upstream.json();if(!upstream.ok||!result.ok){res.writeHead(upstream.status||502,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:result.error||'mesh_dispatch_failed',approvalState:'approved_retry_safe'}));}
+   const event={taskId:task.taskId,goal:task.goal,type:dispatch.type,status:'dispatched',actor:'unified-field-dashboard-explicit-approval',approvedAt:new Date().toISOString(),meshTaskId:result.task_id,payloadSha256:crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex'),duplicate:result.duplicate===true};appendApprovalLedger(event);
+   let lifecycleReconciled=false,lifecycleError=null;try{approvedTask=await transitionInboxTask(task.taskId,{nextStatus:'running',approvalState:'approved',actor:'unified-field-dashboard-dispatch',evidenceItem:{kind:'mesh_dispatch',summary:'Accepted by mesh task '+result.task_id+' with state '+String(result.status||'queued')+'.'}});lifecycleReconciled=true;}catch(error){lifecycleError=String(error.message||error).slice(0,240);}
+   res.writeHead(202,{'Content-Type':'application/json; charset=utf-8'});return res.end(JSON.stringify({ok:true,duplicate:result.duplicate===true,taskId:task.taskId,meshTaskId:result.task_id,status:result.status||'queued',sourceTaskStatus:approvedTask.status,lifecycleReconciled,lifecycleError}));
   }catch(err){res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});return res.end(JSON.stringify({ok:false,error:String(err.message||err)}));}
  }
  if(req.url==='/api/mesh/enqueue'&&req.method==='POST'){
@@ -416,9 +448,12 @@ const server=http.createServer(async(req,res)=>{
    const p=b.payload||{};
    if(b.type==='hash_task'&&(typeof p.input!=='string'||p.input.length>2000||!Number.isInteger(p.rounds||1)||(p.rounds||1)<1||(p.rounds||1)>100000)){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'Hash task requires input <= 2000 chars and rounds 1-100000'}));}
    if(b.type==='model_task'&&(typeof p.prompt!=='string'||p.prompt.trim().length<1||p.prompt.length>3000)){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'Model task requires a prompt of 1-3000 characters'}));}
-   const upstream=await fetch('http://127.0.0.1:8081/api/mesh/enqueue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:b.type,payload:p}),signal:AbortSignal.timeout(2500)});
+   const upstream=await fetch(MESH_BRIDGE_URL+'/api/mesh/enqueue',{method:'POST',headers:meshAuthHeaders(),body:JSON.stringify({type:b.type,payload:p}),signal:AbortSignal.timeout(2500)});
    const data=await upstream.json();res.writeHead(upstream.status,{'Content-Type':'application/json'});return res.end(JSON.stringify(data));
   }catch(err){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:String(err.message||err)}));}
+ }
+ if(req.method==='GET'&&req.url==='/api/azrael/status'){
+  try{const status=await inspectAzrael();res.writeHead(status.ok?200:503,{'Content-Type':'application/json; charset=utf-8'});return res.end(JSON.stringify(status));}catch(err){res.writeHead(503,{'Content-Type':'application/json; charset=utf-8'});return res.end(JSON.stringify({ok:false,status:'unavailable',error:String(err.message||err)}));}
  }
  if((req.url==='/api/avatar/health'||req.url==='/api/avatar/vision-health')&&req.method==='GET'){
   const target=req.url==='/api/avatar/health'?'http://127.0.0.1:8797/api/health':'http://127.0.0.1:11802/health';
@@ -451,7 +486,7 @@ const server=http.createServer(async(req,res)=>{
   return res.end(JSON.stringify({ok:true,...BUILD_JOURNAL.inspect()}));
  }
  if(req.method!=='GET'){res.writeHead(405,{'Content-Type':'text/plain'});return res.end('GET only');}
- if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true,service:'heavenzfire-unified-field-dashboard',host:HOST,port:PORT,mode:'local fixed-worker control'}));}
+ if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true,service:'heavenzfire-unified-field-dashboard',host:HOST,port:PORT,mode:'local fixed-worker control',meshAuthConfigured:Boolean(MESH_BEARER_TOKEN),meshBridgeUrl:MESH_BRIDGE_URL}));}
  if(req.url==='/api/compression/status'&&req.method==='GET'){
   res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});
   return res.end(JSON.stringify(compressionStatus()));
@@ -461,18 +496,7 @@ const server=http.createServer(async(req,res)=>{
   return res.end(JSON.stringify(compressionResearchStatus()));
  }
  if(req.url==='/api/build-model'){
-  const targets=[
-   {id:'momentumq',name:'MomentumQ IDE',url:'http://127.0.0.1:11810/api/health'},
-   {id:'gateway',name:'HeavenzFire inference gateway',url:'http://127.0.0.1:11800/health'},
-   {id:'runtime',name:'HeavenzFire llama.cpp runtime',url:'http://127.0.0.1:11801/health'},
-   {id:'voice',name:'Tesla / Einstein voice console',url:'http://127.0.0.1:8796/health'},
-   {id:'brain',name:'Digital Brain',url:'http://127.0.0.1:8797/api/health'},
-   {id:'research',name:'Einstein / Tesla R&D',url:'http://127.0.0.1:8765/'},
-   {id:'vision',name:'Local OpenCV vision',url:'http://127.0.0.1:11802/health'},
-   {id:'dashboard',name:'Unified Field dashboard',url:'http://127.0.0.1:8800/health'},
-   {id:'mesh',name:'Mesh bridge',url:'http://127.0.0.1:8081/health'},
-   {id:'journal',name:'Local task journal worker',url:'http://127.0.0.1:8798/health'}
-  ];
+  const targets=buildTargets;
   const services=await Promise.all(targets.map(probe));
   let reg={count:0,workers:[],error:null};try{reg=workerRegistry.list()}catch(e){reg={count:0,workers:[],error:String(e.message||e)}}
   const workers=Array.isArray(reg.workers)?reg.workers:[];
@@ -493,10 +517,22 @@ const server=http.createServer(async(req,res)=>{
   res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});
   return res.end(JSON.stringify({ok:true,at:new Date().toISOString(),services:sv,guardian,tasks:tasks(),brain:state|| (brain&&brain.data)||null,modelWorker:{run:workerRun,latest:latestWorkerResults()},mode:'local monitor + fixed worker batch',host:HOST}));
  }
- if(req.url==='/'||req.url==='/index.html'){
+ if(req.url==='/selene'||req.url==='/selene.html'){
+  const AVATAR=path.join(__dirname,'Selene-HeavenzFire.html');
+  if(!fs.existsSync(AVATAR)){res.writeHead(404);return res.end('Selene avatar file missing');}
+  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; connect-src 'self' http://127.0.0.1:11800; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"});
+  return fs.createReadStream(AVATAR).pipe(res);
+ } if(req.url==='/'||req.url==='/index.html'){
   if(!fs.existsSync(DASH)){res.writeHead(404);return res.end('Dashboard file missing');}
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self' https://api.github.com; connect-src 'self' http://127.0.0.1:* https://api.github.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-src 'self' http://127.0.0.1:8797; frame-ancestors 'none'"});
-  return fs.createReadStream(DASH).pipe(res);
+  let html=fs.readFileSync(DASH,'utf8');
+  if(!html.includes('azraelIntegrationCard')){
+   const panel=`<section class="card span12" id="azraelIntegrationCard"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h2>AZRAEL CF-001 · contained simulation integrity</h2><div class="detail">Read-only bridge to the 144-record local emulator. Both ledgers are verified independently; no emulator events are imported as public-interest evidence.</div></div><div class="actions"><span class="pill" id="azraelStatus">CHECKING</span><button id="refreshAzrael">Refresh integration</button></div></div><div class="grid" style="margin-top:12px"><div class="card span3"><div class="eyebrow">Registry / contained</div><div class="metric" id="azraelRegistry">—</div><div class="detail">Textual records only</div></div><div class="card span3"><div class="eyebrow">AZRAEL ledger</div><div class="metric" id="azraelLedger">—</div><div class="detail">Local hash-chain verification</div></div><div class="card span3"><div class="eyebrow">Resilience ledger</div><div class="metric" id="resilienceLedger">—</div><div class="detail">Independent local verification</div></div><div class="card span3"><div class="eyebrow">Safety boundary</div><div class="metric" id="azraelBoundary">—</div><div class="detail">Execution / network default-deny</div></div></div><div class="detail" id="azraelNote" style="margin-top:10px">Waiting for loopback verification…</div></section>`;
+   const script=`<script>(()=>{const el=id=>document.getElementById(id);async function refreshAzraelIntegration(){const b=el('refreshAzrael');if(b)b.disabled=true;try{const r=await fetch('/api/azrael/status',{cache:'no-store'});const x=await r.json();el('azraelStatus').textContent=(x.status||'unknown').toUpperCase();el('azraelStatus').className='pill '+(x.ok?'ok':(x.status==='unavailable'?'bad':'warn'));const a=x.registry||{},l=x.azraelLedger||{},e=x.resilienceEvidenceLedger||{},d=x.boundary||{};el('azraelRegistry').textContent=(a.contained??'—')+'/'+(a.total??'—');el('azraelLedger').textContent=(l.valid?'VALID':'INVALID')+' · '+(l.entries??'—');el('resilienceLedger').textContent=(e.valid?'VALID':'INVALID')+' · '+(e.entries??'—');el('azraelBoundary').textContent=(d.exec||'?')+' / '+(d.network||'?');el('azraelNote').textContent=(x.linkage||x.error||'No integration details')+' '+(x.limitations||[]).join(' ');if(!r.ok)throw Error(x.status||('HTTP '+r.status));}catch(e){el('azraelStatus').textContent='INTEGRATION DEGRADED';el('azraelStatus').className='pill bad';el('azraelNote').textContent='Read-only source check failed: '+String(e.message||e);}finally{if(b)b.disabled=false;}}el('refreshAzrael').addEventListener('click',refreshAzraelIntegration);refreshAzraelIntegration();setInterval(refreshAzraelIntegration,10000);})();</script>`;
+   if(html.includes('</main>'))html=html.replace('</main>',panel+'</main>');
+   html=html.replace('</body>',script+'</body>');
+  }
+  return res.end(html);
  }
  res.writeHead(404,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:'Not found'}));
 });

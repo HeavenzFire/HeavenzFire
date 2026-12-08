@@ -1,0 +1,8 @@
+﻿'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {scanText,scanRepository,parseArgs,markdown}=require('../src/scanner.cjs');
+test('detects and redacts GitHub token values',()=>{const secret='ghp_'+'A'.repeat(36),f=scanText('sample.js','const token="'+secret+'";').find(x=>x.ruleId==='HF-SECRET-GITHUB-TOKEN');assert.ok(f);assert.equal(f.line,1);assert.ok(!f.evidence.includes(secret));assert.match(f.evidence,/\[REDACTED\]/);});
+test('reports line numbers',()=>{const f=scanText('sample.js','const a=1;\nconst b=ev'+'al(input);').find(x=>x.ruleId==='HF-CODE-EVAL');assert.equal(f.line,2);});
+test('inventories files and excludes node_modules',()=>{const root=fs.mkdtempSync(path.join(os.tmpdir(),'hfdf-test-'));try{fs.mkdirSync(path.join(root,'node_modules'));fs.writeFileSync(path.join(root,'app.js'),'const ok=true;');fs.writeFileSync(path.join(root,'node_modules','bad.js'),'ev'+'al(x)');const r=scanRepository({root,maxFileBytes:1024,includeHidden:false});assert.equal(r.summary.filesDiscovered,1);assert.equal(r.summary.filesHashed,1);assert.equal(r.summary.findings,0);}finally{fs.rmSync(root,{recursive:true,force:true});}});
+test('rejects invalid maximum file size',()=>assert.throws(()=>parseArgs(['--max-file-bytes','0']),/positive safe integer/));
+test('states clean pattern result is not proof of security',()=>{const root=fs.mkdtempSync(path.join(os.tmpdir(),'hfdf-empty-'));try{const r=scanRepository({root,maxFileBytes:1024,includeHidden:false});assert.match(markdown(r),/not proof that the repository is secure/i);}finally{fs.rmSync(root,{recursive:true,force:true});}});

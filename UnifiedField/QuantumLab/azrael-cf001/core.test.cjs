@@ -1,0 +1,10 @@
+﻿'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {CF001,goetia,angels}=require('./core.cjs');
+test('registry has 72 + 72 entries',()=>{assert.equal(goetia.length,72);assert.equal(angels.length,72);const c=new CF001(fs.mkdtempSync(path.join(os.tmpdir(),'cf001-')));assert.equal(c.records.size,144);});
+test('bootstrap contains all records and hash chain verifies',()=>{const c=new CF001(fs.mkdtempSync(path.join(os.tmpdir(),'cf001-')));const s=c.status();assert.equal(s.containedCount,144);assert.equal(s.ledger.checked,145);assert.equal(s.ledger.valid,true);});
+test('default-deny boundary is explicit',()=>{const c=new CF001(fs.mkdtempSync(path.join(os.tmpdir(),'cf001-')));assert.deepEqual(c.status().boundary,{defaultDeny:true,exec:'DENIED',network:'DENIED',externalPresenceClaims:false});});
+test('CONTAIN_ALL logs 144 more containment events',()=>{const c=new CF001(fs.mkdtempSync(path.join(os.tmpdir(),'cf001-')));const r=c.command({action:'CONTAIN_ALL'});assert.equal(r.count,144);assert.equal(r.ledger.valid,true);assert.equal(r.ledger.checked,289);});
+test('TRACE reports provenance only',()=>{const c=new CF001(fs.mkdtempSync(path.join(os.tmpdir(),'cf001-')));assert.match(c.command({action:'TRACE',id:'goetia-01'}).claim,/no entity detection or contact/);});
+test('unknown ids and unsupported commands are rejected',()=>{const c=new CF001(fs.mkdtempSync(path.join(os.tmpdir(),'cf001-')));assert.throws(()=>c.command({action:'SUMMON',id:'goetia-01'}),/Unsupported/);assert.throws(()=>c.command({action:'CONTAIN',id:'missing'}),/Unknown/);});
+test('ledger tampering is detected',()=>{const d=fs.mkdtempSync(path.join(os.tmpdir(),'cf001-')),c=new CF001(d),f=path.join(d,'events.jsonl'),rows=fs.readFileSync(f,'utf8').trim().split(/\r?\n/);const x=JSON.parse(rows[0]);x.entityName='tampered';rows[0]=JSON.stringify(x);fs.writeFileSync(f,rows.join('\n')+'\n');const reopened=new CF001(d);assert.equal(reopened.ledger.verify().valid,false);});

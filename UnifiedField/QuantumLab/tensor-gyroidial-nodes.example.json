@@ -1,0 +1,33 @@
+{
+  "nodes": [
+    {
+      "id": "asus-gateway",
+      "cluster": "local-asus",
+      "role": "gateway",
+      "position": { "x": 0.02, "y": 0.2, "z": 0.4 },
+      "tensor": { "capabilities": ["reasoning", "text"], "capacity": 4, "load": 1 }
+    },
+    {
+      "id": "local-text-worker",
+      "cluster": "local-asus",
+      "role": "local",
+      "position": { "x": 0.98, "y": 0.2, "z": 0.4 },
+      "tensor": { "capabilities": ["text"], "capacity": 2, "load": 0 }
+    },
+    {
+      "id": "vision-worker",
+      "cluster": "local-asus",
+      "role": "observer",
+      "position": { "x": 0.25, "y": 0.25, "z": 0.25 },
+      "tensor": { "capabilities": ["vision"], "capacity": 1, "load": 1 }
+    },
+    {
+      "id": "future-peer",
+      "cluster": "peerlink-staged",
+      "role": "local",
+      "position": { "x": 0.08, "y": 0.24, "z": 0.42 },
+      "tensor": { "capabilities": ["reasoning", "text"], "capacity": 8, "load": 2 }
+    }
+  ],
+  "task": { "requiredCapabilities": ["reasoning", "text"] }
+}

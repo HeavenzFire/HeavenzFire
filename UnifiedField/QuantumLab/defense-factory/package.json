@@ -1,0 +1,16 @@
+{
+  "name": "@heavenzfire/defense-factory",
+  "version": "0.3.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "scan": "node src/run-scan.cjs",
+    "test": "node --test",
+    "benchmark": "node src/benchmark-parallel.cjs",
+    "daily": "node daily-runner.cjs",
+    "council": "node src/run-council.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

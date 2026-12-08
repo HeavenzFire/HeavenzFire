@@ -1,0 +1,434 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-03",
+  "purpose": "Single source of truth for dashboard loopback service probes. Reachability is not end-to-end readiness.",
+  "overviewEndpoints": [
+    {
+      "id": "browserbridge",
+      "name": "144A BrowserBridge",
+      "url": "http://127.0.0.1:18795/health",
+      "requirement": "optional",
+      "domain": "browser-adapter",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "localruntime",
+      "name": "HeavenzFire direct local inference",
+      "url": "http://127.0.0.1:11801/health",
+      "requirement": "required",
+      "domain": "inference-runtime",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "ollama",
+      "name": "Local Ollama model provider",
+      "url": "http://127.0.0.1:11434/api/tags",
+      "requirement": "optional",
+      "domain": "model-provider",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "gateway",
+      "name": "HeavenzFire AI gateway",
+      "url": "http://127.0.0.1:11800/health",
+      "requirement": "required",
+      "domain": "inference-gateway",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": [
+        "localruntime"
+      ]
+    },
+    {
+      "id": "legacygateway",
+      "name": "Legacy gateway compatibility",
+      "url": "http://127.0.0.1:8787/health",
+      "requirement": "optional",
+      "domain": "legacy-compatibility",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "orchestrator",
+      "name": "HeavenzFire local orchestrator",
+      "url": "http://127.0.0.1:18797/health",
+      "requirement": "optional",
+      "domain": "task-orchestration",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": [
+        "gateway"
+      ]
+    },
+    {
+      "id": "legacy-orchestrator",
+      "name": "Legacy orchestrator compatibility",
+      "url": "http://127.0.0.1:8788/health",
+      "requirement": "optional",
+      "domain": "legacy-compatibility",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "agent",
+      "name": "HeavenzFire agent service",
+      "url": "http://127.0.0.1:8790/health",
+      "requirement": "optional",
+      "domain": "agent-runtime",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "senses",
+      "name": "Senses Console",
+      "url": "http://127.0.0.1:8794/health",
+      "requirement": "optional",
+      "domain": "perception",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "discovery",
+      "name": "Open-source model discovery",
+      "url": "http://127.0.0.1:8795/api/discover",
+      "requirement": "optional",
+      "domain": "model-discovery",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "voice",
+      "name": "Research / voice service",
+      "url": "http://127.0.0.1:8796/health",
+      "requirement": "optional",
+      "domain": "voice",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "brain",
+      "name": "Digital Brain runtime",
+      "url": "http://127.0.0.1:8797/api/health",
+      "requirement": "required",
+      "domain": "cognitive-state",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": [
+        "gateway"
+      ]
+    },
+    {
+      "id": "worker",
+      "name": "Unified Field local worker",
+      "url": "http://127.0.0.1:8798/health",
+      "requirement": "optional",
+      "domain": "task-journal",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "avatarvision",
+      "name": "Avatar local vision (OpenCV)",
+      "url": "http://127.0.0.1:11802/health",
+      "requirement": "optional",
+      "domain": "vision",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "meshbridge",
+      "name": "Unified Field mesh bridge",
+      "url": "http://127.0.0.1:8081/health",
+      "requirement": "optional",
+      "domain": "task-execution",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": [
+        "localruntime"
+      ]
+    },
+    {
+      "id": "taskinbox",
+      "name": "Unified Field proposal inbox",
+      "url": "http://127.0.0.1:18796/health",
+      "requirement": "optional",
+      "domain": "approval-inbox",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "legacy-mesh",
+      "name": "Legacy mesh coordinator",
+      "url": "http://127.0.0.1:8080/health",
+      "requirement": "optional",
+      "domain": "legacy-compatibility",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "avatarbody",
+      "name": "Avatar Body (simulated)",
+      "url": "http://127.0.0.1:8799/health",
+      "requirement": "optional",
+      "domain": "embodiment-simulation",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "swarm-18111",
+      "name": "Swarm text worker 18111",
+      "url": "http://127.0.0.1:18111/health",
+      "requirement": "optional",
+      "domain": "legacy-worker-pool",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "swarm-18112",
+      "name": "Swarm coding worker 18112",
+      "url": "http://127.0.0.1:18112/health",
+      "requirement": "optional",
+      "domain": "legacy-worker-pool",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "swarm-18113",
+      "name": "Swarm browser worker 18113",
+      "url": "http://127.0.0.1:18113/health",
+      "requirement": "optional",
+      "domain": "legacy-worker-pool",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "swarm-18114",
+      "name": "Swarm text worker 18114",
+      "url": "http://127.0.0.1:18114/health",
+      "requirement": "optional",
+      "domain": "legacy-worker-pool",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "swarm-18115",
+      "name": "Swarm coding worker 18115",
+      "url": "http://127.0.0.1:18115/health",
+      "requirement": "optional",
+      "domain": "legacy-worker-pool",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "swarm-18116",
+      "name": "Swarm browser worker 18116",
+      "url": "http://127.0.0.1:18116/health",
+      "requirement": "optional",
+      "domain": "legacy-worker-pool",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "swarm-18117",
+      "name": "Swarm text worker 18117",
+      "url": "http://127.0.0.1:18117/health",
+      "requirement": "optional",
+      "domain": "legacy-worker-pool",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "swarm-18118",
+      "name": "Swarm coding worker 18118",
+      "url": "http://127.0.0.1:18118/health",
+      "requirement": "optional",
+      "domain": "legacy-worker-pool",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "swarm-18119",
+      "name": "Swarm browser worker 18119",
+      "url": "http://127.0.0.1:18119/health",
+      "requirement": "optional",
+      "domain": "legacy-worker-pool",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "swarm-18120",
+      "name": "Swarm text worker 18120",
+      "url": "http://127.0.0.1:18120/health",
+      "requirement": "optional",
+      "domain": "legacy-worker-pool",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "swarm-18121",
+      "name": "Swarm coding worker 18121",
+      "url": "http://127.0.0.1:18121/health",
+      "requirement": "optional",
+      "domain": "legacy-worker-pool",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "swarm-18122",
+      "name": "Swarm browser worker 18122",
+      "url": "http://127.0.0.1:18122/health",
+      "requirement": "optional",
+      "domain": "legacy-worker-pool",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "swarm-18123",
+      "name": "Swarm text worker 18123",
+      "url": "http://127.0.0.1:18123/health",
+      "requirement": "optional",
+      "domain": "legacy-worker-pool",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "swarm-18124",
+      "name": "Swarm coding worker 18124",
+      "url": "http://127.0.0.1:18124/health",
+      "requirement": "optional",
+      "domain": "legacy-worker-pool",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "swarm-18125",
+      "name": "Swarm browser worker 18125",
+      "url": "http://127.0.0.1:18125/health",
+      "requirement": "optional",
+      "domain": "legacy-worker-pool",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "swarm-18126",
+      "name": "Swarm text worker 18126",
+      "url": "http://127.0.0.1:18126/health",
+      "requirement": "optional",
+      "domain": "legacy-worker-pool",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    }
+  ],
+  "buildTargets": [
+    {
+      "id": "momentumq",
+      "name": "MomentumQ IDE",
+      "url": "http://127.0.0.1:11810/api/health",
+      "requirement": "optional",
+      "domain": "build-readiness",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "gateway",
+      "name": "HeavenzFire inference gateway",
+      "url": "http://127.0.0.1:11800/health",
+      "requirement": "optional",
+      "domain": "build-readiness",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": [
+        "runtime"
+      ]
+    },
+    {
+      "id": "runtime",
+      "name": "HeavenzFire llama.cpp runtime",
+      "url": "http://127.0.0.1:11801/health",
+      "requirement": "optional",
+      "domain": "build-readiness",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "voice",
+      "name": "Tesla / Einstein voice console",
+      "url": "http://127.0.0.1:8796/health",
+      "requirement": "optional",
+      "domain": "build-readiness",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "brain",
+      "name": "Digital Brain",
+      "url": "http://127.0.0.1:8797/api/health",
+      "requirement": "optional",
+      "domain": "build-readiness",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": [
+        "gateway"
+      ]
+    },
+    {
+      "id": "research",
+      "name": "Einstein / Tesla R&D",
+      "url": "http://127.0.0.1:8765/",
+      "requirement": "optional",
+      "domain": "build-readiness",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "vision",
+      "name": "Local OpenCV vision",
+      "url": "http://127.0.0.1:11802/health",
+      "requirement": "optional",
+      "domain": "build-readiness",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    },
+    {
+      "id": "dashboard",
+      "name": "Unified Field dashboard",
+      "url": "http://127.0.0.1:8800/health",
+      "requirement": "optional",
+      "domain": "build-readiness",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": [
+        "brain"
+      ]
+    },
+    {
+      "id": "mesh",
+      "name": "Mesh bridge",
+      "url": "http://127.0.0.1:8081/health",
+      "requirement": "optional",
+      "domain": "build-readiness",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": [
+        "runtime"
+      ]
+    },
+    {
+      "id": "journal",
+      "name": "Local task journal worker",
+      "url": "http://127.0.0.1:8798/health",
+      "requirement": "optional",
+      "domain": "build-readiness",
+      "healthSemantics": "http_reachability_only",
+      "dependsOn": []
+    }
+  ],
+  "workflows": [
+    {
+      "id": "sixteen-role-dag",
+      "kind": "cli",
+      "entrypoint": "sixteen-role-orchestrator.cjs",
+      "inferenceEndpoint": "http://127.0.0.1:11800/v1",
+      "readiness": "process_and_task_evidence",
+      "note": "Sixteen logical DAG roles; not sixteen independent model processes.",
+      "dependsOn": [
+        "gateway"
+      ]
+    }
+  ]
+}

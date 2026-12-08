@@ -1,0 +1,946 @@
+{
+  "summary": {
+    "model": "144-role classical coupled-phase simulation",
+    "sweep": {
+      "seeds": [
+        144,
+        369
+      ],
+      "couplings": [
+        1,
+        2,
+        4
+      ],
+      "bridges": [
+        4,
+        12,
+        72
+      ],
+      "frequencySpreads": [
+        0,
+        0.05,
+        0.2
+      ],
+      "maxSteps": 600,
+      "totalRuns": 54,
+      "converged": 24,
+      "failed": 30
+    },
+    "byConfiguration": [
+      {
+        "coupling": 1,
+        "bridgeCount": 4,
+        "frequencySpread": 0,
+        "runs": 2,
+        "converged": 0,
+        "rate": 0,
+        "medianSteps": null,
+        "worstMaxError": 0.4571063719535715
+      },
+      {
+        "coupling": 1,
+        "bridgeCount": 4,
+        "frequencySpread": 0.05,
+        "runs": 2,
+        "converged": 0,
+        "rate": 0,
+        "medianSteps": null,
+        "worstMaxError": 0.4984389843521857
+      },
+      {
+        "coupling": 1,
+        "bridgeCount": 4,
+        "frequencySpread": 0.2,
+        "runs": 2,
+        "converged": 0,
+        "rate": 0,
+        "medianSteps": null,
+        "worstMaxError": 0.5816649128063283
+      },
+      {
+        "coupling": 1,
+        "bridgeCount": 12,
+        "frequencySpread": 0,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 330,
+        "worstMaxError": 0.43511142215948695
+      },
+      {
+        "coupling": 1,
+        "bridgeCount": 12,
+        "frequencySpread": 0.05,
+        "runs": 2,
+        "converged": 0,
+        "rate": 0,
+        "medianSteps": null,
+        "worstMaxError": 0.47575739893792957
+      },
+      {
+        "coupling": 1,
+        "bridgeCount": 12,
+        "frequencySpread": 0.2,
+        "runs": 2,
+        "converged": 0,
+        "rate": 0,
+        "medianSteps": null,
+        "worstMaxError": 0.5582712034448303
+      },
+      {
+        "coupling": 1,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 322,
+        "worstMaxError": 0.2867080298349869
+      },
+      {
+        "coupling": 1,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 471,
+        "worstMaxError": 0.2914713187441009
+      },
+      {
+        "coupling": 1,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "runs": 2,
+        "converged": 0,
+        "rate": 0,
+        "medianSteps": null,
+        "worstMaxError": 0.41284212924384533
+      },
+      {
+        "coupling": 2,
+        "bridgeCount": 4,
+        "frequencySpread": 0,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 314,
+        "worstMaxError": 0.44266570844038533
+      },
+      {
+        "coupling": 2,
+        "bridgeCount": 4,
+        "frequencySpread": 0.05,
+        "runs": 2,
+        "converged": 0,
+        "rate": 0,
+        "medianSteps": null,
+        "worstMaxError": 0.4284862830971683
+      },
+      {
+        "coupling": 2,
+        "bridgeCount": 4,
+        "frequencySpread": 0.2,
+        "runs": 2,
+        "converged": 0,
+        "rate": 0,
+        "medianSteps": null,
+        "worstMaxError": 0.4294675052967598
+      },
+      {
+        "coupling": 2,
+        "bridgeCount": 12,
+        "frequencySpread": 0,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 166,
+        "worstMaxError": 0.3943965831773788
+      },
+      {
+        "coupling": 2,
+        "bridgeCount": 12,
+        "frequencySpread": 0.05,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 446,
+        "worstMaxError": 0.4203685309632572
+      },
+      {
+        "coupling": 2,
+        "bridgeCount": 12,
+        "frequencySpread": 0.2,
+        "runs": 2,
+        "converged": 0,
+        "rate": 0,
+        "medianSteps": null,
+        "worstMaxError": 0.38480293983640124
+      },
+      {
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "runs": 2,
+        "converged": 2,
+        "rate": 1,
+        "medianSteps": 316,
+        "worstMaxError": 0.24478904108281796
+      },
+      {
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "runs": 2,
+        "converged": 2,
+        "rate": 1,
+        "medianSteps": 312,
+        "worstMaxError": 0.24869352475215578
+      },
+      {
+        "coupling": 2,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "runs": 2,
+        "converged": 2,
+        "rate": 1,
+        "medianSteps": 383,
+        "worstMaxError": 0.24991753443320341
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 4,
+        "frequencySpread": 0,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 158,
+        "worstMaxError": 0.41480736951995034
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 4,
+        "frequencySpread": 0.05,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 523,
+        "worstMaxError": 0.39495804499051346
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 4,
+        "frequencySpread": 0.2,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 570,
+        "worstMaxError": 0.3754623594363782
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 83,
+        "worstMaxError": 0.3221739073610532
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.05,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 276,
+        "worstMaxError": 0.30501771420539114
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 12,
+        "frequencySpread": 0.2,
+        "runs": 2,
+        "converged": 1,
+        "rate": 0.5,
+        "medianSteps": 395,
+        "worstMaxError": 0.28649902412955797
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0,
+        "runs": 2,
+        "converged": 2,
+        "rate": 1,
+        "medianSteps": 159,
+        "worstMaxError": 0.24311078303653488
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.05,
+        "runs": 2,
+        "converged": 2,
+        "rate": 1,
+        "medianSteps": 153,
+        "worstMaxError": 0.24834546249492817
+      },
+      {
+        "coupling": 4,
+        "bridgeCount": 72,
+        "frequencySpread": 0.2,
+        "runs": 2,
+        "converged": 2,
+        "rate": 1,
+        "medianSteps": 148.5,
+        "worstMaxError": 0.2425743293060254
+      }
+    ],
+    "recovery": [
+      {
+        "offlineCount": 9,
+        "activeDuring": 135,
+        "coherenceBeforeRejoin": 0.9801936268468582,
+        "maxErrorBeforeRejoin": 1.8628492216245718,
+        "recoverySteps": 14,
+        "finalCoherence": 0.9983084529192767,
+        "finalMaxError": 0.21819132147320275,
+        "withinHorizon": true
+      },
+      {
+        "offlineCount": 18,
+        "activeDuring": 126,
+        "coherenceBeforeRejoin": 0.9514995217933565,
+        "maxErrorBeforeRejoin": 3.097209692792722,
+        "recoverySteps": 34,
+        "finalCoherence": 0.9971874407456883,
+        "finalMaxError": 0.23419370125670724,
+        "withinHorizon": true
+      },
+      {
+        "offlineCount": 36,
+        "activeDuring": 108,
+        "coherenceBeforeRejoin": 0.907238562913755,
+        "maxErrorBeforeRejoin": 3.111306932947385,
+        "recoverySteps": 35,
+        "finalCoherence": 0.996858413686303,
+        "finalMaxError": 0.2346907355228307,
+        "withinHorizon": true
+      },
+      {
+        "offlineCount": 72,
+        "activeDuring": 72,
+        "coherenceBeforeRejoin": 0.8195836086511624,
+        "maxErrorBeforeRejoin": 3.082266250824669,
+        "recoverySteps": 35,
+        "finalCoherence": 0.9835374517833289,
+        "finalMaxError": 0.2401239723670443,
+        "withinHorizon": true
+      }
+    ],
+    "limitations": [
+      "Single deterministic seed per run; 2 seeds per configuration only",
+      "600-step convergence horizon; failure means not reached within horizon, not mathematical impossibility",
+      "Simulated message counts are not network traffic",
+      "No live agents or physical oscillators are measured"
+    ]
+  },
+  "rows": [
+    {
+      "seed": 144,
+      "coupling": 1,
+      "bridgeCount": 4,
+      "frequencySpread": 0,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9799422401453631,
+      "maxPhaseError": 0.20091644863445524,
+      "messages": 6139200
+    },
+    {
+      "seed": 144,
+      "coupling": 1,
+      "bridgeCount": 4,
+      "frequencySpread": 0.05,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9258371590132407,
+      "maxPhaseError": 0.4138309788213217,
+      "messages": 6139200
+    },
+    {
+      "seed": 144,
+      "coupling": 1,
+      "bridgeCount": 4,
+      "frequencySpread": 0.2,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.8870515097830994,
+      "maxPhaseError": 0.5816649128063283,
+      "messages": 6139200
+    },
+    {
+      "seed": 144,
+      "coupling": 1,
+      "bridgeCount": 12,
+      "frequencySpread": 0,
+      "converged": true,
+      "steps": 330,
+      "coherence": 0.9800040935698944,
+      "maxPhaseError": 0.23273184273171132,
+      "messages": 3381840
+    },
+    {
+      "seed": 144,
+      "coupling": 1,
+      "bridgeCount": 12,
+      "frequencySpread": 0.05,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9324512932752342,
+      "maxPhaseError": 0.39690431904476675,
+      "messages": 6148800
+    },
+    {
+      "seed": 144,
+      "coupling": 1,
+      "bridgeCount": 12,
+      "frequencySpread": 0.2,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.8980111403238822,
+      "maxPhaseError": 0.5582712034448303,
+      "messages": 6148800
+    },
+    {
+      "seed": 144,
+      "coupling": 1,
+      "bridgeCount": 72,
+      "frequencySpread": 0,
+      "converged": true,
+      "steps": 322,
+      "coherence": 0.9837606951972325,
+      "maxPhaseError": 0.24880311615828354,
+      "messages": 3338496
+    },
+    {
+      "seed": 144,
+      "coupling": 1,
+      "bridgeCount": 72,
+      "frequencySpread": 0.05,
+      "converged": true,
+      "steps": 471,
+      "coherence": 0.9800512536369721,
+      "maxPhaseError": 0.22552067798838848,
+      "messages": 4883328
+    },
+    {
+      "seed": 144,
+      "coupling": 1,
+      "bridgeCount": 72,
+      "frequencySpread": 0.2,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9512377287007874,
+      "maxPhaseError": 0.41284212924384533,
+      "messages": 6220800
+    },
+    {
+      "seed": 144,
+      "coupling": 2,
+      "bridgeCount": 4,
+      "frequencySpread": 0,
+      "converged": true,
+      "steps": 314,
+      "coherence": 0.9800026860594548,
+      "maxPhaseError": 0.2006119247920708,
+      "messages": 3212848
+    },
+    {
+      "seed": 144,
+      "coupling": 2,
+      "bridgeCount": 4,
+      "frequencySpread": 0.05,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9784062241557956,
+      "maxPhaseError": 0.22137306101726928,
+      "messages": 6139200
+    },
+    {
+      "seed": 144,
+      "coupling": 2,
+      "bridgeCount": 4,
+      "frequencySpread": 0.2,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9294267570825787,
+      "maxPhaseError": 0.4294675052967598,
+      "messages": 6139200
+    },
+    {
+      "seed": 144,
+      "coupling": 2,
+      "bridgeCount": 12,
+      "frequencySpread": 0,
+      "converged": true,
+      "steps": 166,
+      "coherence": 0.9800286449784402,
+      "maxPhaseError": 0.23180119194435633,
+      "messages": 1701168
+    },
+    {
+      "seed": 144,
+      "coupling": 2,
+      "bridgeCount": 12,
+      "frequencySpread": 0.05,
+      "converged": true,
+      "steps": 446,
+      "coherence": 0.9800200557890274,
+      "maxPhaseError": 0.2139773606583013,
+      "messages": 4570608
+    },
+    {
+      "seed": 144,
+      "coupling": 2,
+      "bridgeCount": 12,
+      "frequencySpread": 0.2,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9452026996748033,
+      "maxPhaseError": 0.38480293983640124,
+      "messages": 6148800
+    },
+    {
+      "seed": 144,
+      "coupling": 2,
+      "bridgeCount": 72,
+      "frequencySpread": 0,
+      "converged": true,
+      "steps": 163,
+      "coherence": 0.9838030826071464,
+      "maxPhaseError": 0.24478904108281796,
+      "messages": 1689984
+    },
+    {
+      "seed": 144,
+      "coupling": 2,
+      "bridgeCount": 72,
+      "frequencySpread": 0.05,
+      "converged": true,
+      "steps": 186,
+      "coherence": 0.9801320599995229,
+      "maxPhaseError": 0.24869352475215578,
+      "messages": 1928448
+    },
+    {
+      "seed": 144,
+      "coupling": 2,
+      "bridgeCount": 72,
+      "frequencySpread": 0.2,
+      "converged": true,
+      "steps": 441,
+      "coherence": 0.9800674814695376,
+      "maxPhaseError": 0.24991753443320341,
+      "messages": 4572288
+    },
+    {
+      "seed": 144,
+      "coupling": 4,
+      "bridgeCount": 4,
+      "frequencySpread": 0,
+      "converged": true,
+      "steps": 158,
+      "coherence": 0.9800005239698736,
+      "maxPhaseError": 0.2006227216352272,
+      "messages": 1616656
+    },
+    {
+      "seed": 144,
+      "coupling": 4,
+      "bridgeCount": 4,
+      "frequencySpread": 0.05,
+      "converged": true,
+      "steps": 523,
+      "coherence": 0.9800076423577221,
+      "maxPhaseError": 0.20705519180836163,
+      "messages": 5351336
+    },
+    {
+      "seed": 144,
+      "coupling": 4,
+      "bridgeCount": 4,
+      "frequencySpread": 0.2,
+      "converged": true,
+      "steps": 570,
+      "coherence": 0.9800378330501527,
+      "maxPhaseError": 0.22593902638150531,
+      "messages": 5832240
+    },
+    {
+      "seed": 144,
+      "coupling": 4,
+      "bridgeCount": 12,
+      "frequencySpread": 0,
+      "converged": true,
+      "steps": 83,
+      "coherence": 0.9800008705552217,
+      "maxPhaseError": 0.23713555596660285,
+      "messages": 850584
+    },
+    {
+      "seed": 144,
+      "coupling": 4,
+      "bridgeCount": 12,
+      "frequencySpread": 0.05,
+      "converged": true,
+      "steps": 276,
+      "coherence": 0.9800321845647765,
+      "maxPhaseError": 0.20751318038245437,
+      "messages": 2828448
+    },
+    {
+      "seed": 144,
+      "coupling": 4,
+      "bridgeCount": 12,
+      "frequencySpread": 0.2,
+      "converged": true,
+      "steps": 395,
+      "coherence": 0.9800359975011175,
+      "maxPhaseError": 0.2265181102487901,
+      "messages": 4047960
+    },
+    {
+      "seed": 144,
+      "coupling": 4,
+      "bridgeCount": 72,
+      "frequencySpread": 0,
+      "converged": true,
+      "steps": 83,
+      "coherence": 0.9838046550265016,
+      "maxPhaseError": 0.24311078303653488,
+      "messages": 860544
+    },
+    {
+      "seed": 144,
+      "coupling": 4,
+      "bridgeCount": 72,
+      "frequencySpread": 0.05,
+      "converged": true,
+      "steps": 79,
+      "coherence": 0.9839691267926687,
+      "maxPhaseError": 0.24834546249492817,
+      "messages": 819072
+    },
+    {
+      "seed": 144,
+      "coupling": 4,
+      "bridgeCount": 72,
+      "frequencySpread": 0.2,
+      "converged": true,
+      "steps": 90,
+      "coherence": 0.9808953025792716,
+      "maxPhaseError": 0.2425743293060254,
+      "messages": 933120
+    },
+    {
+      "seed": 369,
+      "coupling": 1,
+      "bridgeCount": 4,
+      "frequencySpread": 0,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.8975956959698789,
+      "maxPhaseError": 0.4571063719535715,
+      "messages": 6139200
+    },
+    {
+      "seed": 369,
+      "coupling": 1,
+      "bridgeCount": 4,
+      "frequencySpread": 0.05,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.8904955239555837,
+      "maxPhaseError": 0.4984389843521857,
+      "messages": 6139200
+    },
+    {
+      "seed": 369,
+      "coupling": 1,
+      "bridgeCount": 4,
+      "frequencySpread": 0.2,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9063159511429253,
+      "maxPhaseError": 0.5366965354104192,
+      "messages": 6139200
+    },
+    {
+      "seed": 369,
+      "coupling": 1,
+      "bridgeCount": 12,
+      "frequencySpread": 0,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9075479937673615,
+      "maxPhaseError": 0.43511142215948695,
+      "messages": 6148800
+    },
+    {
+      "seed": 369,
+      "coupling": 1,
+      "bridgeCount": 12,
+      "frequencySpread": 0.05,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9010902275682243,
+      "maxPhaseError": 0.47575739893792957,
+      "messages": 6148800
+    },
+    {
+      "seed": 369,
+      "coupling": 1,
+      "bridgeCount": 12,
+      "frequencySpread": 0.2,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.8987739209558782,
+      "maxPhaseError": 0.5556274973397741,
+      "messages": 6148800
+    },
+    {
+      "seed": 369,
+      "coupling": 1,
+      "bridgeCount": 72,
+      "frequencySpread": 0,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9591800702699627,
+      "maxPhaseError": 0.2867080298349869,
+      "messages": 6220800
+    },
+    {
+      "seed": 369,
+      "coupling": 1,
+      "bridgeCount": 72,
+      "frequencySpread": 0.05,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9648683472230872,
+      "maxPhaseError": 0.2914713187441009,
+      "messages": 6220800
+    },
+    {
+      "seed": 369,
+      "coupling": 1,
+      "bridgeCount": 72,
+      "frequencySpread": 0.2,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9722661123922643,
+      "maxPhaseError": 0.3340088248160704,
+      "messages": 6220800
+    },
+    {
+      "seed": 369,
+      "coupling": 2,
+      "bridgeCount": 4,
+      "frequencySpread": 0,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9038616543480189,
+      "maxPhaseError": 0.44266570844038533,
+      "messages": 6139200
+    },
+    {
+      "seed": 369,
+      "coupling": 2,
+      "bridgeCount": 4,
+      "frequencySpread": 0.05,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9150496278550508,
+      "maxPhaseError": 0.4284862830971683,
+      "messages": 6139200
+    },
+    {
+      "seed": 369,
+      "coupling": 2,
+      "bridgeCount": 4,
+      "frequencySpread": 0.2,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9296686673712039,
+      "maxPhaseError": 0.42820320247492916,
+      "messages": 6139200
+    },
+    {
+      "seed": 369,
+      "coupling": 2,
+      "bridgeCount": 12,
+      "frequencySpread": 0,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9238408276471901,
+      "maxPhaseError": 0.3943965831773788,
+      "messages": 6148800
+    },
+    {
+      "seed": 369,
+      "coupling": 2,
+      "bridgeCount": 12,
+      "frequencySpread": 0.05,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9187252870076558,
+      "maxPhaseError": 0.4203685309632572,
+      "messages": 6148800
+    },
+    {
+      "seed": 369,
+      "coupling": 2,
+      "bridgeCount": 12,
+      "frequencySpread": 0.2,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9457550066372913,
+      "maxPhaseError": 0.3825633928903649,
+      "messages": 6148800
+    },
+    {
+      "seed": 369,
+      "coupling": 2,
+      "bridgeCount": 72,
+      "frequencySpread": 0,
+      "converged": true,
+      "steps": 469,
+      "coherence": 0.9800708849905797,
+      "maxPhaseError": 0.19997831884942485,
+      "messages": 4862592
+    },
+    {
+      "seed": 369,
+      "coupling": 2,
+      "bridgeCount": 72,
+      "frequencySpread": 0.05,
+      "converged": true,
+      "steps": 438,
+      "coherence": 0.980023082292859,
+      "maxPhaseError": 0.21307983746496717,
+      "messages": 4541184
+    },
+    {
+      "seed": 369,
+      "coupling": 2,
+      "bridgeCount": 72,
+      "frequencySpread": 0.2,
+      "converged": true,
+      "steps": 325,
+      "coherence": 0.9801796887338851,
+      "maxPhaseError": 0.24954487401095804,
+      "messages": 3369600
+    },
+    {
+      "seed": 369,
+      "coupling": 4,
+      "bridgeCount": 4,
+      "frequencySpread": 0,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9154165830150611,
+      "maxPhaseError": 0.41480736951995034,
+      "messages": 6139200
+    },
+    {
+      "seed": 369,
+      "coupling": 4,
+      "bridgeCount": 4,
+      "frequencySpread": 0.05,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9256531092996004,
+      "maxPhaseError": 0.39495804499051346,
+      "messages": 6139200
+    },
+    {
+      "seed": 369,
+      "coupling": 4,
+      "bridgeCount": 4,
+      "frequencySpread": 0.2,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9395140973780064,
+      "maxPhaseError": 0.3754623594363782,
+      "messages": 6139200
+    },
+    {
+      "seed": 369,
+      "coupling": 4,
+      "bridgeCount": 12,
+      "frequencySpread": 0,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9489752728158043,
+      "maxPhaseError": 0.3221739073610532,
+      "messages": 6148800
+    },
+    {
+      "seed": 369,
+      "coupling": 4,
+      "bridgeCount": 12,
+      "frequencySpread": 0.05,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9561127040853977,
+      "maxPhaseError": 0.30501771420539114,
+      "messages": 6148800
+    },
+    {
+      "seed": 369,
+      "coupling": 4,
+      "bridgeCount": 12,
+      "frequencySpread": 0.2,
+      "converged": false,
+      "steps": null,
+      "coherence": 0.9663731865624084,
+      "maxPhaseError": 0.28649902412955797,
+      "messages": 6148800
+    },
+    {
+      "seed": 369,
+      "coupling": 4,
+      "bridgeCount": 72,
+      "frequencySpread": 0,
+      "converged": true,
+      "steps": 235,
+      "coherence": 0.9800784782597987,
+      "maxPhaseError": 0.19994009051465156,
+      "messages": 2436480
+    },
+    {
+      "seed": 369,
+      "coupling": 4,
+      "bridgeCount": 72,
+      "frequencySpread": 0.05,
+      "converged": true,
+      "steps": 227,
+      "coherence": 0.980071456976826,
+      "maxPhaseError": 0.20643384936033904,
+      "messages": 2353536
+    },
+    {
+      "seed": 369,
+      "coupling": 4,
+      "bridgeCount": 72,
+      "frequencySpread": 0.2,
+      "converged": true,
+      "steps": 207,
+      "coherence": 0.9801416143288909,
+      "maxPhaseError": 0.2251207399303734,
+      "messages": 2146176
+    }
+  ]
+}
