@@ -33,7 +33,7 @@ function roleOutputFor(roleId) {
   if (roleId === 'security-reviewer') return [
     'ASSET: orchestrator task API | TRUST BOUNDARY: orchestrator approval and dispatch boundary | THREAT: unauthorized task execution | IMPACT: unapproved local work may execute | MITIGATION: require task-bound approval evidence | NEGATIVE TEST: submit approval without verifier evidence | STATUS: SOURCE_ASSERTED',
     'ASSET: inference runtime | TRUST BOUNDARY: worker to local inference runtime | THREAT: malformed or empty model output | IMPACT: invalid role result | MITIGATION: enforce role-specific response validation | NEGATIVE TEST: submit an empty model response and assert review_required | STATUS: SOURCE_ASSERTED',
-    'ASSET: PeerLink worker process | TRUST BOUNDARY: PeerLink hub to authenticated worker | THREAT: unauthorized peer registration | IMPACT: untrusted inference task execution | MITIGATION: require authenticated peer registration | NEGATIVE TEST: connect without a valid token and assert rejection | STATUS: SOURCE_ASSERTED'
+    'ASSET: orchestrator task ledger | TRUST BOUNDARY: orchestrator to dependent role dispatch | THREAT: invalid prerequisite result reaches a dependent role | IMPACT: downstream work uses untrusted output | MITIGATION: block dispatch until prerequisite completion | NEGATIVE TEST: fail a prerequisite and assert dependent blocked | STATUS: SOURCE_ASSERTED'
   ].join('\n');
   if (roleId === 'adversarial-verifier') return [
     'CLAIM: the orchestrator dispatches approved tasks only through available dependency links',
@@ -43,7 +43,7 @@ function roleOutputFor(roleId) {
     'FAILURE CONDITION: any role is dispatched despite the blocked dependency; retain the task ledger and response as evidence'
   ].join('\n');
   if (roleId === 'evidence-auditor') return [
-    'CLAIM: The supplied goal describes a PeerLink-backed worker execution path.',
+    'CLAIM: The supplied task goal requests the workflow assigned to this role run.',
     'SOURCE: The task goal and prerequisite role outputs; model-generated text is not an independent artifact.',
     'INDEPENDENT_PROOF: UNKNOWN — no independently generated artifact is supplied by this test fixture.',
     'STATUS: ASSERTED',
