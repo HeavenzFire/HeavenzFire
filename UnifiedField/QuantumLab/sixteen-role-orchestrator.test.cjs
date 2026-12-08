@@ -13,8 +13,8 @@ function roleSpecificResponse(roleId) {
   ].join('\n');
   if (roleId === 'security-reviewer') return [
     'ASSET: dashboard and mesh bridge | TRUST BOUNDARY: separate loopback service endpoints | THREAT: unauthorized or malformed requests | IMPACT: untrusted service output | MITIGATION: validate request and response boundaries | NEGATIVE TEST: submit an invalid request and assert rejection | STATUS: SOURCE_ASSERTED',
-    'ASSET: local inference task | TRUST BOUNDARY: orchestrator to local inference endpoint | THREAT: empty or malformed model output | IMPACT: invalid role result | MITIGATION: enforce role-specific response validation | NEGATIVE TEST: submit an empty model response and assert review_required | STATUS: SOURCE_ASSERTED',
-    'ASSET: role dependency graph | TRUST BOUNDARY: prerequisite result to dependent dispatch | THREAT: dispatch after failed prerequisite | IMPACT: downstream work based on invalid output | MITIGATION: block dependents until prerequisite completion | NEGATIVE TEST: fail a prerequisite and assert dependent blocked | STATUS: SOURCE_ASSERTED'
+    'ASSET: dashboard endpoint | TRUST BOUNDARY: dashboard loopback listener | THREAT: malformed request | IMPACT: invalid service output | MITIGATION: validate request shape | NEGATIVE TEST: submit an empty request and assert rejection | STATUS: SOURCE_ASSERTED',
+    'ASSET: mesh bridge | TRUST BOUNDARY: mesh bridge loopback interface | THREAT: invalid peer message | IMPACT: incorrect routing result | MITIGATION: validate message envelope | NEGATIVE TEST: submit an invalid envelope and assert rejection | STATUS: SOURCE_ASSERTED'
   ].join('\n');
   if (roleId === 'adversarial-verifier') return [
     'CLAIM: The supplied goal identifies the dashboard and mesh bridge as local components.',
