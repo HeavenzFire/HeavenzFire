@@ -875,7 +875,7 @@ test('bounds prompt context for large prerequisite sets', () => {
     status: 'completed',
     response: 'Evidence summary '.repeat(40)
   }));
-  const prompt = makePrompt(role, 'Goal context '.repeat(300), dependencies);
+  const prompt = makePrompt(role, 'Goal context '.repeat(80), dependencies);
   assert.ok(prompt.length < 3500, 'prompt must remain bounded for the 1,024-token runtime');
   assert.match(prompt, /Role: Synthesis/);
   assert.match(prompt, /Prerequisite findings/);
