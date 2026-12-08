@@ -1,50 +1,56 @@
-# Selene — The Liminal Field / Living World
+# Selene — Living World
 
-A dependency-free browser world for the HeavenzFire Selene experience. It combines a Canvas field renderer, four navigable environments, browser-local continuity, and an optional loopback connection to the existing Unified Field Avatar Body service.
+Selene is a browser-rendered, first-person 3D environment with local journey memory and an optional connection to the HeavenzFire Cognitive Runtime.
 
-## Open locally
+## Launch
 
-Open `Selene-World.html` in a modern desktop browser. The visual world uses the Canvas 2D API and loads no remote scripts, fonts, analytics, images, or model APIs. The Digital Brain connection is optional and disabled until the user selects **Connect Local Brain**.
+Start the local Digital Brain server from this directory:
 
-## World systems
+```powershell
+node .\HeavenzFire-DigitalBrain-Server.cjs
+```
 
-- Layered oscillatory lattice and phase-shifted wave fields.
-- Interference patterns and orbiting field particles.
-- Animated geometric threshold / portal rendering.
-- Interactive oscillation rate, phase alignment, amplitude, and interference controls.
-- Relative phase-coherence and intensity indicators derived from the simulation parameters.
-- Pointer perturbation, scroll zoom, pause, and reset.
-- Four navigable environment presets: Liminal Field, Harmonic Observatory, Gyroidal Expanse, and Memory Garden.
-- Environment travel updates the active visual treatment and parameter preset.
-- Keyboard shortcuts: `1`–`4` travel between environments, `P` pauses/resumes, and `Escape` closes an open visual threshold.
-- Local continuity: the current environment and field parameters are restored from browser storage on return.
-- A bounded local journey journal stores up to 60 events and displays the latest eight. It can be cleared from the interface.
+Then open:
 
-## Local data and privacy
+`http://127.0.0.1:8797/selene`
 
-The world state and journey journal remain in the browser's local storage for the current browser profile. They are not synchronized to a server or shared across devices. When the optional bridge is enabled, scene names and numeric field parameters are sent to the local Avatar Body perception endpoint as structured `system` observations. No camera frames, images, audio, or prompts are sent. Clearing browser site data may erase the local journal. The journal is an event log, not an AI memory system.
+The server binds to loopback. The page is served by the same origin as its local API.
 
-## Model boundaries
+## World interaction
 
-This is a deterministic visual simulation. The phase-coherence indicator and relative-intensity value are visualization metrics computed from the selected parameters; they are not measured physical fields, energy production, quantum entanglement, or evidence of a real portal. The four environments are visual/parameter presets within the same Canvas renderer, not separate 3D worlds. No physical device, external service, local inference endpoint, avatar body, or agent runtime is controlled by this page.
+- WASD or arrow keys move through the First Meadow.
+- Drag the mouse to look around.
+- Click the ground to walk toward a point.
+- Approach The First Tree, The Memory Stone, The Quiet Pool, and The Observatory.
+- Use **Remember this place** or press **R** to add a local journey-memory entry.
+- Browser-local memories are bounded to 50 entries and can be cleared in the interface.
 
-## Optional Unified Field connection
+## Cognitive runtime connection
 
-The existing Digital Brain server exposes a same-origin proxy for the Avatar Body service. The bridge uses these verified routes:
+The **Connect local brain** button is explicit opt-in. Until it is selected, the world runs as a browser-only simulation and makes no runtime requests.
 
-- `GET /api/body/state` — read the current Avatar Body state.
-- `POST /api/body/perception` — submit a structured Selene world observation.
+After connection:
+- Selene checks `GET /api/health` and `GET /api/state`.
+- The current place and simulated player coordinates are submitted to `POST /api/sense`.
+- Landmark changes publish updated world observations while connected.
+- Messages entered by the user are sent to `POST /api/chat`.
+- The local runtime records conversation turns and uses its configured local inference provider.
 
-The Digital Brain server now serves the world at `http://127.0.0.1:8797/selene` (or `http://localhost:8797/selene`). The Digital Brain server must be running on port `8797`, and the Avatar Body service must be listening on loopback port `8799`. The connection button validates the response schema (`heavenzfire.avatar-body.v1`) before sending observations. A failed request marks the link offline; it does not silently fall back to a remote service.
+The browser only accepts the exact loopback origin `http://127.0.0.1:8797` or `http://localhost:8797`. There are no remote model calls, arbitrary command execution, file access, camera capture, microphone capture, or hardware actuation in this Selene integration.
 
-The current bridge is intentionally one-way for world observations. It does not move the avatar, activate hardware, enable camera or microphone access, invoke an LLM, or claim autonomous cognition. The Avatar Body service reports `mode: simulated` and `physicalActuationEnabled: false`. Movement synchronization is a separate future increment requiring an explicit coordinate mapping and user-controlled action.
+## Implementation boundaries
+
+The 3D world is a WebGL scene and the player/avatar is rendered in software. World coordinates are simulated values, not physical measurements. The local cognitive runtime provides a text-response interface with bounded memory and a computational graph; this is not evidence of consciousness or independent agency. The Avatar Body and physical actuation are not controlled by this interface.
 
 ## Verification
 
-Run from this directory:
+Run:
 
 ```powershell
-node --test .\Selene-World.test.cjs
+node --check .\HeavenzFire-DigitalBrain-Server.cjs
+node --test .\Selene-Living-World.test.cjs
 ```
 
-The tests check the standalone artifact's source contract. They do not replace browser rendering and interaction tests on the target desktop.
+The test suite checks source contracts. The local smoke checks also verify that `/selene` returns the 3D page and that the existing `/api/sense` and `/api/chat` endpoints accept local requests. A successful API smoke test does not replace interactive browser QA.
+
+[executed on device: ZDH (a567d953-9237-4af2-8bbd-99f530916ce3)]
