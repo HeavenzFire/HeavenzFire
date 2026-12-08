@@ -1,6 +1,6 @@
 # Selene — Living World
 
-Selene is a browser-rendered, first-person 3D environment with local journey memory and an optional connection to the HeavenzFire Cognitive Runtime.
+Selene is a browser-rendered WebGL world with a first-person avatar, procedural island landscape, local journey memory, and an optional connection to the HeavenzFire Cognitive Runtime.
 
 ## Launch
 
@@ -16,12 +16,24 @@ Then open:
 
 The server binds to loopback. The page is served by the same origin as its local API.
 
-## World interaction
+## World and environment
+
+- First-person WebGL environment with a procedural rolling-terrain island.
+- Generated 3D grass blades, tree trunks, and clustered leafy canopies.
+- A surrounding ocean plane and distant mountain range with snow caps.
+- A gradient sky dome with a moving sun, moving moon, and stars.
+- Eight drifting cloud formations.
+- Accelerated day/night cycle: one complete cycle takes six minutes.
+- Existing landmarks: The First Tree, The Memory Stone, The Quiet Pool, and The Observatory.
+
+The landscape, vegetation, sky objects, and clouds are generated geometry rendered locally by WebGL. They are not video backgrounds or downloaded images. Terrain height, grass placement, tree placement, and mountain placement are procedural. The ocean surface is currently a static geometric plane; animated waves and water reflections are not yet implemented.
+
+## Controls and journey memory
 
 - WASD or arrow keys move through the First Meadow.
 - Drag the mouse to look around.
 - Click the ground to walk toward a point.
-- Approach The First Tree, The Memory Stone, The Quiet Pool, and The Observatory.
+- Approach landmarks to record an encounter.
 - Use **Remember this place** or press **R** to add a local journey-memory entry.
 - Browser-local memories are bounded to 50 entries and can be cleared in the interface.
 
@@ -40,7 +52,7 @@ The browser only accepts the exact loopback origin `http://127.0.0.1:8797` or `h
 
 ## Implementation boundaries
 
-The 3D world is a WebGL scene and the player/avatar is rendered in software. World coordinates are simulated values, not physical measurements. The local cognitive runtime provides a text-response interface with bounded memory and a computational graph; this is not evidence of consciousness or independent agency. The Avatar Body and physical actuation are not controlled by this interface.
+World coordinates and all terrain/weather-like visuals are simulated. The cognitive runtime provides a local text-response interface with bounded memory and a computational graph, not evidence of consciousness or independent agency. The Avatar Body and physical actuation are not controlled by this interface.
 
 ## Verification
 
@@ -51,6 +63,4 @@ node --check .\HeavenzFire-DigitalBrain-Server.cjs
 node --test .\Selene-Living-World.test.cjs
 ```
 
-The test suite checks source contracts. The local smoke checks also verify that `/selene` returns the 3D page and that the existing `/api/sense` and `/api/chat` endpoints accept local requests. A successful API smoke test does not replace interactive browser QA.
-
-[executed on device: ZDH (a567d953-9237-4af2-8bbd-99f530916ce3)]
+The contract suite checks the world renderer features and local cognitive integration. Browser QA should additionally verify WebGL shader compilation, a live rendering frame, and console errors on the target GPU/browser.
