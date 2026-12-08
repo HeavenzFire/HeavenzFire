@@ -28,3 +28,27 @@ test('renderer has pause, reset, resize, pointer, and reduced-motion handling', 
     assert.ok(html.includes(token.replaceAll('\\\\', '\\')), 'missing ' + token);
   }
 });
+
+test('living world exposes four navigable environments', () => {
+  for (const scene of ['liminal', 'observatory', 'gyroid', 'garden']) {
+    assert.match(html, new RegExp('data-scene="' + scene + '"'));
+    assert.match(html, new RegExp(scene + ':\\{name:'));
+  }
+  assert.match(html, /function enterScene\(/);
+  assert.match(html, /TRAVERSE THE LIVING WORLD/);
+});
+
+test('world state and bounded journey journal persist locally', () => {
+  assert.match(html, /selene\.living-world\.state\.v1/);
+  assert.match(html, /selene\.living-world\.journal\.v1/);
+  assert.match(html, /function restoreWorld\(/);
+  assert.match(html, /function saveWorld\(/);
+  assert.match(html, /events\.slice\(-60\)/);
+  assert.match(html, /CLEAR LOCAL JOURNAL/);
+});
+
+test('keyboard navigation is available for scene travel and pause', () => {
+  assert.match(html, /document\.addEventListener\('keydown'/);
+  assert.match(html, /enterScene\(scenes\[Number\(event\.key\)-1\]\)/);
+  assert.match(html, /event\.key\.toLowerCase\(\)==='p'/);
+});
