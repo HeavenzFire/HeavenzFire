@@ -950,3 +950,131 @@ test('dispatch telemetry records role identity and rejects busy runs without que
     fs.rmSync(dispatchDir, { recursive: true, force: true });
   }
 });
+
+
+test('quantum bridge health and execution are exposed through the authenticated API boundary', async () => {
+  const calls = [];
+  const quantumRunner = async payload => {
+    calls.push(payload);
+    if (payload.action === 'health') {
+      return {
+        schema_version: 'heavenzfire.quantum-bridge-health.v1',
+        service: 'unifiedfield-quantum-bridge',
+        hardware_ready: false,
+        simulation_ready: true
+      };
+    }
+    return {
+      schema_version: 'heavenzfire.quantum-job-result.v1',
+      job_id: '00000000-0000-4000-8000-000000000001',
+      result: {
+        backend_name: payload.backend,
+        backend_id: payload.backend === 'qiskit-aer' ? 'qiskit-aer:aer_simulator' : 'heavenzfire.statevector-simulator',
+        shots: payload.shots,
+        seed: payload.seed,
+        counts: { '00': payload.shots / 2, '11': payload.shots / 2 },
+        hardware_execution: false
+      }
+    };
+  };
+  await withServer({ quantumRunner }, async base => {
+    const healthResponse = await fetch(base + '/api/quantum/health');
+    assert.equal(healthResponse.status, 200);
+    const health = await healthResponse.json();
+    assert.equal(health.ok, true);
+    assert.equal(health.quantum.hardware_ready, false);
+
+    const executeResponse = await fetch(base + '/api/quantum/execute', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        backend: 'qiskit-aer',
+        shots: 2048,
+        seed: 144,
+        circuit: {
+          name: 'orchestrator-bell',
+          qubits: 2,
+          operations: [
+            { gate: 'h', target: 0 },
+            { gate: 'cx', control: 0, target: 1 }
+          ]
+        }
+      })
+    });
+    assert.equal(executeResponse.status, 200);
+    const executed = await executeResponse.json();
+    assert.equal(executed.result.backend_name, 'qiskit-aer');
+    assert.equal(executed.result.shots, 2048);
+    assert.equal(executed.result.hardware_execution, false);
+    assert.equal(calls.length, 2);
+  });
+});
+
+test('quantum API rejects out-of-policy inputs before dispatch', async () => {
+  let dispatched = false;
+  await withServer({ quantumRunner: async () => { dispatched = true; return {}; } }, async base => {
+    const invalidBackend = await fetch(base + '/api/quantum/execute', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ backend: 'quantum-hardware', circuit: { qubits: 2, operations: [] } })
+    });
+    assert.equal(invalidBackend.status, 400);
+    assert.equal((await invalidBackend.json()).error, 'quantum_backend_not_allowed');
+
+    const tooManyShots = await fetch(base + '/api/quantum/execute', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ backend: 'statevector-simulator', shots: 100001, circuit: { qubits: 2, operations: [] } })
+    });
+    assert.equal(tooManyShots.status, 400);
+    assert.equal(dispatched, false);
+  });
+});
+
+test('quantum API serializes provider jobs and returns retryable busy response', async () => {
+  let releaseJob;
+  let entered;
+  const enteredJob = new Promise(resolve => { entered = resolve; });
+  const quantumRunner = async payload => {
+    if (payload.action === 'health') return { simulation_ready: true, hardware_ready: false };
+    entered();
+    await new Promise(resolve => { releaseJob = resolve; });
+    return { result: { shots: payload.shots, hardware_execution: false } };
+  };
+  await withServer({ quantumRunner }, async base => {
+    const body = JSON.stringify({
+      backend: 'statevector-simulator',
+      shots: 100,
+      seed: 144,
+      circuit: { qubits: 1, operations: [{ gate: 'h', target: 0 }] }
+    });
+    const first = fetch(base + '/api/quantum/execute', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body
+    });
+    await enteredJob;
+    const second = await fetch(base + '/api/quantum/execute', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body
+    });
+    assert.equal(second.status, 429);
+    assert.equal((await second.json()).retryable, true);
+    releaseJob();
+    assert.equal((await first).status, 200);
+  });
+});
+
+
+test('quantum API routes inherit the orchestrator bearer-token boundary', async () => {
+  const token = 'q'.repeat(48);
+  await withServer({
+    apiToken: token,
+    quantumRunner: async () => ({ simulation_ready: true, hardware_ready: false })
+  }, async base => {
+    const denied = await fetch(base + '/api/quantum/health');
+    assert.equal(denied.status, 401);
+    const allowed = await fetch(base + '/api/quantum/health', {
+      headers: { authorization: 'Bearer ' + token }
+    });
+    assert.equal(allowed.status, 200);
+    assert.equal((await allowed.json()).quantum.simulation_ready, true);
+  });
+});

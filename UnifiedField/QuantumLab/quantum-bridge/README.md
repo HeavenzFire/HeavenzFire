@@ -1,6 +1,6 @@
 # HeavenzFire Quantum Bridge
 
-A dependency-free, local-first quantum circuit execution bridge for Unified Field.
+A local-first quantum circuit execution bridge for Unified Field. Its reference statevector provider is dependency-free; Qiskit Aer is an optional provider.
 
 ## Capability
 
@@ -16,7 +16,7 @@ A dependency-free, local-first quantum circuit execution bridge for Unified Fiel
 
 ## Requirements and execution
 
-Python 3.10+; standard library only. No package installation required.
+Python 3.10+ for the dependency-free statevector provider. Qiskit Aer requires the isolated dependencies in `UnifiedField/quantum/requirements.txt` and the Windows setup documented in `UnifiedField/quantum/README.md`.
 
 From this directory run:
 
@@ -27,13 +27,45 @@ From this directory run:
 
 ## Result contract
 
-Every execution record includes a versioned schema, backend ID/version, execution kind, hardware flag, circuit and circuit SHA-256, shots, seed, counts, exact probabilities, statevector amplitudes, state norm and artifact SHA-256.
+Every execution record includes a versioned schema, backend ID/version, execution kind, hardware flag, circuit and circuit SHA-256, shots, seed, counts, probabilities derived from the returned provider data, and artifact SHA-256. The statevector provider additionally returns exact statevector probabilities, amplitudes and state norm; the Aer shot-based adapter marks the statevector unavailable rather than inventing one.
 
 The artifact hash is SHA-256 over canonical JSON before the artifact_sha256 field is added. Identical circuit, simulator version, seed and shot count produce identical records.
 
-## Unified Field integration boundary
+## Shared provider registry
 
-QuantumBridge.health() and QuantumBridge.execute() are the initial in-process API. This increment is isolated from Orchestrator-33 and the worker dispatcher. A future adapter requires an explicit task contract, resource budget, approval gate and audit record.
+The public `quantum_bridge.QuantumBridge` facade uses a common provider contract:
+
+- `statevector-simulator`: dependency-free statevector simulation.
+- `qiskit-aer`: optional adapter to the existing `UnifiedField/quantum/bridge/api.py` implementation.
+- `quantum-hardware`: always reported unavailable until a real hardware provider is explicitly configured.
+
+The optional Aer adapter is loaded lazily through the registry. If Qiskit/Aer is absent or its native runtime cannot load, the reference simulator remains available and the Aer provider is reported unavailable. Selecting an unavailable provider fails closed; no fallback silently changes the requested backend.
+
+```python
+from quantum_bridge import QuantumBridge, bell_state_circuit
+
+bridge = QuantumBridge()
+print(bridge.health())
+result = bridge.execute(
+    bell_state_circuit(),
+    backend="qiskit-aer",
+    shots=4096,
+    seed=144,
+)
+```
+
+CLI selection is also explicit:
+
+```powershell
+py -3.12 -m quantum_bridge health
+py -3.12 -m quantum_bridge bell --backend qiskit-aer --shots 4096 --seed 144
+```
+
+## Unified Field orchestration boundary
+
+The local 16-role orchestrator exposes an authenticated quantum job API at `/api/quantum/health` and `/api/quantum/execute`. It invokes the fixed `UnifiedField/quantum/quantum_runner.py` entrypoint with a bounded JSON request; it does not execute model-generated code. See `QuantumLab/README-16-ROLE-ORCHESTRATOR.md` for the request contract and limits.
+
+This is an integration point for higher-level Orchestrator-33/Pantheon control logic; it does not claim that the 16-role DAG is 33 independent quantum agents. The API is loopback-bound by the existing orchestrator, requires its bearer authentication when configured, and serializes quantum execution to one active job.
 
 ## Physical hardware
 

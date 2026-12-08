@@ -1,0 +1,8 @@
+qiskit==2.1.0
+qiskit-aer==0.17.1
+pennylane==0.41.0
+autoray==0.7.2
+numpy==1.26.4
+scipy==1.13.1
+symengine==0.13.0
+requests==2.34.2

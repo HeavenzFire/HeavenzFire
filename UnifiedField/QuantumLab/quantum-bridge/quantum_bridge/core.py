@@ -175,40 +175,12 @@ class StatevectorSimulator:
         }
 
 
-class BackendRegistry:
-    def __init__(self) -> None:
-        self._backends = {"statevector-simulator": StatevectorSimulator()}
-
-    def available(self) -> list[dict[str, Any]]:
-        return [
-            {"name": "statevector-simulator", "backend_id": SIMULATOR_ID,
-             "execution_kind": "SIMULATION", "available": True, "hardware": False},
-            {"name": "quantum-hardware", "backend_id": None, "execution_kind": "HARDWARE",
-             "available": False, "hardware": True,
-             "reason": "No physical quantum provider is configured."},
-        ]
-
-    def get(self, name: str) -> StatevectorSimulator:
-        try: return self._backends[name]
-        except KeyError as exc: raise ValueError(f"backend is not configured: {name}") from exc
-
-
-class QuantumBridge:
-    def __init__(self, registry: BackendRegistry | None = None) -> None:
-        self.registry = registry or BackendRegistry()
-
-    def health(self) -> dict[str, Any]:
-        backends = self.registry.available()
-        return {"status": "ok", "backends": backends,
-                "hardware_ready": any(b["available"] and b["hardware"] for b in backends)}
-
-    def execute(self, circuit: Circuit, backend: str = "statevector-simulator",
-                shots: int = 10_000, seed: int = 144) -> dict[str, Any]:
-        run = self.registry.get(backend).run(circuit, shots=shots, seed=seed)
-        payload = {"schema": SCHEMA, "circuit": circuit.to_dict(), **run}
-        payload["circuit_sha256"] = sha256_json(payload["circuit"])
-        payload["artifact_sha256"] = sha256_json(payload)
-        return payload
+def __getattr__(name: str):
+    """Compatibility re-export of the canonical shared registry/facade."""
+    if name in {"BackendRegistry", "QuantumBridge", "QuantumProvider"}:
+        from . import registry
+        return getattr(registry, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def verify_bell_state(result: dict[str, Any], tolerance: float = 1e-10) -> dict[str, Any]:

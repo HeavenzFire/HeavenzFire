@@ -61,6 +61,37 @@ The endpoint guard accepts HTTP(S) loopback destinations only. The runner writes
 - Overall report status remains `review_required` and `ok=false` until an independent semantic review is implemented and performed. Do not treat model prose as evidence that files were changed or tests passed.
 - This runner makes inference HTTP requests in the Node process rather than spawning one Node child process per role, avoiding the separate child-process initialization failure seen in one Windows run. It cannot guarantee the local model server itself remains healthy.
 
+## Quantum bridge API
+
+The local orchestrator also exposes a bounded quantum execution adapter:
+
+- `GET /api/quantum/health` — returns simulator availability and explicitly reports physical hardware readiness.
+- `POST /api/quantum/execute` — accepts a declarative circuit and returns the selected provider's execution record.
+
+Example request body:
+
+```json
+{
+  "backend": "qiskit-aer",
+  "shots": 4096,
+  "seed": 144,
+  "circuit": {
+    "name": "bell-phi-plus",
+    "qubits": 2,
+    "operations": [
+      { "gate": "h", "target": 0 },
+      { "gate": "cx", "control": 0, "target": 1 }
+    ]
+  }
+}
+```
+
+The endpoints are under `/api/` and therefore use the orchestrator's existing bearer-token authentication when enabled. Requests are limited to 12 qubits, 256 gates, 100,000 shots, and one active quantum job. The server launches a fixed Python runner with `spawn` (no shell), a 60-second timeout, a 16 KiB request limit, and bounded output. Only `statevector-simulator` and `qiskit-aer` are accepted; a requested backend is never silently substituted.
+
+The Python executable is selected from `HF_QUANTUM_PYTHON`, then the local `quantum/.venv-conda-probe`, then `quantum/.venv`. The runner uses the shared provider registry and returns a SHA-256-attested execution artifact. Aer output is marked `hardware_execution=false`; no physical QPU is implied.
+
+This endpoint is a quantum execution service boundary that a future Orchestrator-33/Pantheon adapter can call. The existing 16-role DAG remains a separate review/orchestration workflow; its roles are not reclassified as quantum agents.
+
 ## Tests
 
 ```powershell

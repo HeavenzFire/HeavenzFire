@@ -1,8 +1,11 @@
 import copy
 import unittest
-from quantum_bridge import (Circuit, QuantumBridge, bell_state_circuit,
-                            ghz_state_circuit, simulate_statevector, verify_bell_state)
-from quantum_bridge.core import sha256_json
+
+from quantum_bridge import (
+    BackendRegistry, Circuit, QuantumBridge, bell_state_circuit,
+    ghz_state_circuit, simulate_statevector, verify_bell_state,
+)
+from quantum_bridge.core import BackendRegistry as CoreBackendRegistry, QuantumBridge as CoreQuantumBridge, sha256_json
 
 
 class QuantumBridgeTests(unittest.TestCase):
@@ -38,12 +41,16 @@ class QuantumBridgeTests(unittest.TestCase):
         self.assertAlmostEqual(sum(abs(a) ** 2 for a in state), 1.0)
 
     def test_invalid_qubits_and_self_control_rejected(self):
-        with self.assertRaises(ValueError): Circuit(2).h(2)
-        with self.assertRaises(ValueError): Circuit(2).cx(1, 1)
+        with self.assertRaises(ValueError):
+            Circuit(2).h(2)
+        with self.assertRaises(ValueError):
+            Circuit(2).cx(1, 1)
 
     def test_shot_limits_fail_closed(self):
-        with self.assertRaises(ValueError): QuantumBridge().execute(bell_state_circuit(), shots=0)
-        with self.assertRaises(ValueError): QuantumBridge().execute(bell_state_circuit(), shots=1_000_001)
+        with self.assertRaises(ValueError):
+            QuantumBridge().execute(bell_state_circuit(), shots=0)
+        with self.assertRaises(ValueError):
+            QuantumBridge().execute(bell_state_circuit(), shots=1_000_001)
 
     def test_hardware_not_claimed_or_fallback(self):
         bridge = QuantumBridge()
@@ -58,6 +65,50 @@ class QuantumBridgeTests(unittest.TestCase):
         before = copy.deepcopy(circuit.operations)
         circuit.to_dict()
         self.assertEqual(circuit.operations, before)
+
+    def test_core_module_reexports_the_canonical_registry(self):
+        self.assertIs(CoreBackendRegistry, BackendRegistry)
+        self.assertIs(CoreQuantumBridge, QuantumBridge)
+
+    def test_registry_can_register_and_select_providers(self):
+        registry = BackendRegistry(include_qiskit_aer=False)
+        statevector = registry.get("statevector-simulator")
+        self.assertEqual(statevector.backend_id, "heavenzfire.statevector-simulator")
+        with self.assertRaises(ValueError):
+            registry.get("unknown-provider")
+
+    def test_qiskit_aer_is_registered_as_distinct_simulator(self):
+        bridge = QuantumBridge()
+        aer = next((item for item in bridge.health()["backends"] if item["name"] == "qiskit-aer"), None)
+        if aer is None or not aer["available"]:
+            self.skipTest("Optional Qiskit Aer runtime is not available in this Python environment")
+        self.assertEqual(aer["backend_id"], "qiskit-aer:aer_simulator")
+        self.assertFalse(aer["hardware"])
+        self.assertFalse(bridge.health()["hardware_ready"])
+
+    def test_qiskit_aer_executes_same_canonical_bell_circuit(self):
+        bridge = QuantumBridge()
+        aer = next((item for item in bridge.health()["backends"] if item["name"] == "qiskit-aer"), None)
+        if aer is None or not aer["available"]:
+            self.skipTest("Optional Qiskit Aer runtime is not available in this Python environment")
+        result = bridge.execute(bell_state_circuit(), backend="qiskit-aer", shots=4096, seed=144)
+        self.assertEqual(result["backend_id"], "qiskit-aer:aer_simulator")
+        self.assertEqual(result["execution_kind"], "SIMULATION")
+        self.assertFalse(result["hardware_execution"])
+        self.assertEqual(sum(result["counts"].values()), 4096)
+        self.assertEqual(set(result["counts"]), {"00", "11"})
+        self.assertIsNone(result["statevector"])
+        self.assertEqual(len(result["artifact_sha256"]), 64)
+
+    def test_qiskit_aer_supports_rotation_and_ghz_circuits(self):
+        bridge = QuantumBridge()
+        aer = next((item for item in bridge.health()["backends"] if item["name"] == "qiskit-aer"), None)
+        if aer is None or not aer["available"]:
+            self.skipTest("Optional Qiskit Aer runtime is not available in this Python environment")
+        circuit = Circuit(3, "ghz-test").h(0).cx(0, 1).cx(0, 2).rz(2, 0.125)
+        result = bridge.execute(circuit, backend="qiskit-aer", shots=2048, seed=7)
+        self.assertEqual(sum(result["counts"].values()), 2048)
+        self.assertTrue(set(result["counts"]).issubset({"000", "111"}))
 
 
 if __name__ == "__main__":
