@@ -31,23 +31,23 @@ function roleOutputFor(roleId) {
     'FAILURE: a closed dependency link prevents role dispatch before inference'
   ].join('\n');
   if (roleId === 'security-reviewer') return [
-    'ASSET: orchestrator task API | TRUST BOUNDARY: loopback listener and trusted approval verifier | THREAT: unauthorized task execution | IMPACT: unapproved local work may execute | MITIGATION: require task-bound approval evidence | NEGATIVE TEST: submit approval without verifier evidence | STATUS: SOURCE_ASSERTED',
-    'ASSET: shared registry | TRUST BOUNDARY: local file lock and owner lease | THREAT: concurrent task claim | IMPACT: duplicate work or conflicting results | MITIGATION: exclusive lock and idempotency key | NEGATIVE TEST: two workers claim one task | STATUS: SOURCE_ASSERTED',
-    'ASSET: nodlink controls | TRUST BOUNDARY: authenticated topology API | THREAT: unauthorized valve mutation | IMPACT: dispatch path changes | MITIGATION: bearer auth and endpoint validation | NEGATIVE TEST: invalid valve endpoint | STATUS: SOURCE_ASSERTED'
+    'ASSET: orchestrator task API | TRUST BOUNDARY: orchestrator approval and dispatch boundary | THREAT: unauthorized task execution | IMPACT: unapproved local work may execute | MITIGATION: require task-bound approval evidence | NEGATIVE TEST: submit approval without verifier evidence | STATUS: SOURCE_ASSERTED',
+    'ASSET: inference runtime | TRUST BOUNDARY: worker to local inference runtime | THREAT: malformed or empty model output | IMPACT: invalid role result | MITIGATION: enforce role-specific response validation | NEGATIVE TEST: submit an empty model response and assert review_required | STATUS: SOURCE_ASSERTED',
+    'ASSET: PeerLink worker process | TRUST BOUNDARY: PeerLink hub to authenticated worker | THREAT: unauthorized peer registration | IMPACT: untrusted inference task execution | MITIGATION: require authenticated peer registration | NEGATIVE TEST: connect without a valid token and assert rejection | STATUS: SOURCE_ASSERTED'
   ].join('\n');
   if (roleId === 'adversarial-verifier') return [
     'CLAIM: the orchestrator dispatches approved tasks only through available dependency links',
-    'COUNTEREXAMPLE: close every braid strand on one required dependency and attempt dispatch',
+    'COUNTEREXAMPLE: close a required dependency link and attempt dispatch for a dependent role',
     'NEGATIVE TEST: submit a valid approved task while the dependency route is blocked',
     'EXPECTED REJECTION: the run endpoint returns topology_dependencies_blocked before a shared lease is claimed',
     'FAILURE CONDITION: any role is dispatched despite the blocked dependency; retain the task ledger and response as evidence'
   ].join('\n');
   if (roleId === 'evidence-auditor') return [
-    'CLAIM: a successful role run records all role outputs and a shared-registry terminal state',
-    'SOURCE: orchestrator task ledger, role checkpoint journal, and shared task registry record',
-    'INDEPENDENT_PROOF: independently replay the tests and verify the recorded SHA-256 artifacts',
+    'CLAIM: The supplied goal describes a PeerLink-backed worker execution path.',
+    'SOURCE: The task goal and prerequisite role outputs; model-generated text is not an independent artifact.',
+    'INDEPENDENT_PROOF: UNKNOWN — no independently generated artifact is supplied by this test fixture.',
     'STATUS: ASSERTED',
-    'REQUIRED_EVIDENCE: retain the test report, artifact fingerprints, and an independent review'
+    'REQUIRED_EVIDENCE: retain the PeerLink event journal, run report, and independent verification record.'
   ].join('\n');
   if (roleId === 'researcher') return [
     'SUPPLIED FACTS: The test fixture marks orchestrator and inference runtime as VERIFIED; the task request supplies no source revision or quantum experiment artifact.',
