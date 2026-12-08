@@ -1244,4 +1244,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { ROLES, LOKI_PROFILE, ROLE_OUTPUT_CONTRACTS, validateEndpoint, isRefusal, invokeWithRepetitionRecovery, normalizeRoleResponse, normalizeRuntimeEvidence, findEvidenceContradictions, evaluateRoleSpecificity, makePrompt, makeRoleRepairPrompt, callLocalModel, parseRoleModelsJson, parseRuntimeEvidenceJson, readRuntimeEvidenceFile, verifyCheckpointJournal, runSixteenRoleField };
+module.exports = { ROLES, LOKI_PROFILE, ROLE_OUTPUT_CONTRACTS, validateEndpoint, isRefusal, invokeWithRepetitionRecovery, normalizeRoleResponse, normalizeRuntimeEvidence, findEvidenceContradictions, findContextContradictions, evaluateRoleSpecificity, makePrompt, makeRoleRepairPrompt, callLocalModel, parseRoleModelsJson, parseRuntimeEvidenceJson, readRuntimeEvidenceFile, verifyCheckpointJournal, runSixteenRoleField };
