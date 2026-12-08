@@ -499,7 +499,7 @@ function createOrchestrator(options = {}) {
               } : provider === 'peerlink' ? async request => {
                 const agent = manifest.agents.find(item => item.id === request.roleId);
                 const startedAt = Date.now();
-                const result = await invokePeerLinkRuntime({ agent, goal: task.goal, model: request.model, peerLinkUrl, peerLinkToken, timeoutMs: peerLinkTimeoutMs });
+                const result = await invokePeerLinkRuntime({ agent, goal: task.goal, prompt: request.prompt, model: request.model, maxTokens: request.maxTokens, temperature: request.temperature, peerLinkUrl, peerLinkToken, timeoutMs: peerLinkTimeoutMs });
                 return { response: result.output, finishReason: 'stop', durationMs: Date.now() - startedAt, model: result.model || request.model };
               } : provider === 'llama-cpp' ? request => callLocalModel({ endpoint: inferenceUrl, model: request.model, prompt: request.prompt, maxTokens: request.maxTokens, temperature: request.temperature, timeoutMs: 0 }) : undefined
             });
