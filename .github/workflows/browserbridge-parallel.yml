@@ -12,6 +12,7 @@ on:
       - "UnifiedField/PeerLink/**"
       - "UnifiedField/AGQI/**"
       - "UnifiedField/quantum/**"
+      - "UnifiedField/test-fabric/**"
       - "UnifiedField/PARALLEL-TEST-FABRIC.md"
       - ".github/workflows/browserbridge-parallel.yml"
   pull_request:
@@ -308,6 +309,44 @@ jobs:
             repository-inventory-report.json
           if-no-files-found: warn
           retention-days: 14
+
+  repository-intelligence-catalog:
+    name: Live repository intelligence catalog
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      HF_CATALOG_OWNER: HeavenzFire
+      HF_MANIFEST_SCAN_LIMIT: "40"
+      HF_CATALOG_OUT_DIR: artifacts/repository-catalog
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Test repository catalog logic
+        shell: bash
+        run: |
+          if node --test UnifiedField/test-fabric/*.test.cjs > catalog-unit-tests.txt 2>&1; then
+            result=0
+          else
+            result=$?
+          fi
+          cat catalog-unit-tests.txt
+          exit "$result"
+      - name: Discover repositories and inspect prioritized manifests
+        run: node UnifiedField/test-fabric/catalog-repositories.cjs
+      - name: Upload catalog and discovery evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: heavenzfire-repository-intelligence-catalog
+          path: |
+            artifacts/repository-catalog/repository-intelligence-catalog.json
+            artifacts/repository-catalog/repository-intelligence-catalog.md
+            catalog-unit-tests.txt
+          if-no-files-found: warn
+          retention-days: 30
 
   powershell-parse:
     name: Windows PowerShell 5.1 syntax validation
