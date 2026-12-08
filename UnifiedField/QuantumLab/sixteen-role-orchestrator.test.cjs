@@ -378,6 +378,58 @@ test('role checkpoints are emitted and checkpoint observer failures fail the str
   assert.ok(failedPersistence.roleObserverErrors.some(error => error.includes('ledger_write_failed')));
 });
 
+test('architect accepts a grounded standalone repository audit without a fixed component allowlist', () => {
+  const response = [
+    'COMPONENTS: Repository modules and task registry.',
+    'BOUNDARIES: Each module owns a bounded interface and persistence responsibility.',
+    'INTERFACES: Modules exchange validated task records through the registry contract.',
+    'UNKNOWNS: Runtime behavior and semantic correctness require independent verification.'
+  ].join('\\n');
+  const result = evaluateRoleSpecificity('architect', response, {
+    goal: 'Perform a standalone audit of the repository architecture.'
+  });
+  assert.equal(result.roleSpecificityPassed, true, JSON.stringify(result.roleSignals));
+});
+
+test('builder prompts retain the submitted goal during initial and repair requests', () => {
+  const role = ROLES.find(item => item.id === 'builder');
+  const goal = 'Add durable checkpoint reporting for every completed role.';
+  assert.ok(makePrompt(role, goal, []).includes(goal));
+  assert.ok(makeRoleRepairPrompt(role, goal, 'untrusted draft').includes(goal));
+});
+
+test('default inference timeout is bounded and explicit zero remains an opt-out', async () => {
+  let observed;
+  const run = await runSixteenRoleField({
+    goal: 'Check bounded timeout defaults.',
+    invoke: async request => {
+      observed = request.timeoutMs;
+      return { response: roleSpecificResponse(request.roleId), finishReason: 'stop' };
+    }
+  });
+  assert.equal(observed, 90000);
+  assert.equal(run.timeoutMs, 90000);
+  const noDeadline = await runSixteenRoleField({
+    goal: 'Check explicit timeout opt-out.',
+    timeoutMs: 0,
+    invoke: async request => ({ response: roleSpecificResponse(request.roleId), finishReason: 'stop' })
+  });
+  assert.equal(noDeadline.timeoutMs, 0);
+});
+
+test('rejected asynchronous observers are captured before the final quality gate', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Check asynchronous observer failure handling.',
+    invoke: async request => ({ response: roleSpecificResponse(request.roleId), finishReason: 'stop' }),
+    onProgress: event => event.type === 'run_started' ? Promise.reject(new Error('async_progress_failed')) : undefined,
+    onRoleUpdate: record => record.status === 'completed' && record.roleId === 'synthesis'
+      ? Promise.reject(new Error('async_checkpoint_failed')) : undefined
+  });
+  assert.ok(result.progressObserverErrors.some(error => error.includes('async_progress_failed')));
+  assert.ok(result.roleObserverErrors.some(error => error.includes('async_checkpoint_failed')));
+  assert.equal(result.qualityGate.passed, false);
+});
+
 test('all sixteen role prompts enforce role-specific deliverables and evidence labeling', () => {
   for (const role of ROLES) {
     const prompt = makePrompt(role, 'Assess a local engineering system.', []);
