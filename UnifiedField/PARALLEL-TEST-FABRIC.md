@@ -29,3 +29,11 @@ Each lane emits a test log and uploads it as a GitHub Actions artifact. Artifact
 - No credentials, cookies, production secrets, or private user data belong in CI fixtures.
 - Local hardware and local-model acceptance tests remain a separate self-hosted lane and must be explicitly provisioned and authenticated.
 - The CI workflow has read-only repository permissions and does not deploy, publish, merge, or mutate production services.
+
+## Repository-federation expansion
+
+The first 13-job fabric validates selected executable UnifiedField components. The separate GitHub inventory snapshot records 276 unique repositories for one paginated `user:HeavenzFire` search query; it explicitly does not prove every account repository is indexed. The snapshot currently marks all 276 entries `discovered_unreviewed`, and it does not record languages, test commands, license review, or source-inspection status.
+
+A new read-only inventory-integrity lane validates pagination reconciliation, unique repository identities, registry component identities, and evidence descriptions for any component marked `verified`. It does **not** execute code from those 276 repositories. Before a repository enters an executable CI matrix, it must be classified by source provenance, license, language/toolchain, existing tests, permissions, secrets requirements, and whether its tests can run safely in an isolated hosted runner.
+
+This creates a governed path to a larger federated matrix instead of blindly running unreviewed third-party or forked source.
