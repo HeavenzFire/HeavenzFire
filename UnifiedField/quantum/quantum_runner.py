@@ -79,7 +79,7 @@ def execute(request: dict[str, Any]) -> dict[str, Any]:
         return {
             "schema_version": "heavenzfire.quantum-bridge-health.v1",
             "service": "unifiedfield-quantum-bridge",
-            "timestamp_ns": time.time_ns(),
+            "timestamp_ns": str(time.time_ns()),
             **bridge.health(),
         }
     if action != "execute":
