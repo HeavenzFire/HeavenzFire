@@ -242,7 +242,7 @@ test('proposal cannot run until explicit approval and then fans out to all 16 ro
     assert.equal(result.task.state, 'completed');
     assert.equal(result.task.execution.executionModel, 'dependency-dag');
     assert.equal(result.task.execution.maxParallel, 1);
-    assert.equal(result.task.execution.timeoutMs, 0);
+    assert.equal(result.task.execution.timeoutMs, 90000);
     assert.deepEqual(result.task.execution.modelsUsed, ['gemma3:1b', 'qwen2.5:0.5b']);
     assert.deepEqual(result.task.results.find(item => item.agentId === 'builder').dependencyIds, ['planner', 'designer']);
     assert.equal(result.task.results.find(item => item.agentId === 'synthesis').dependencyIds.length, 11);
@@ -786,7 +786,7 @@ test('llama.cpp can run the validated sixteen-role dependency DAG when explicitl
   try {
     const health = await (await fetch(base + '/health')).json();
     assert.equal(health.execution, 'loopback-openai-compatible-llama.cpp-dependency-dag');
-    assert.equal(health.timeoutPolicy, 'disabled');
+    assert.equal(health.timeoutPolicy, 'bounded-90000ms');
     assert.equal(health.maxParallel, 1);
     assert.equal(health.dispatchTelemetry.mode, 'single-slot-reject-when-busy');
     assert.equal(health.dispatchTelemetry.activeRuns, 0);
