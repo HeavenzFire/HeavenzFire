@@ -430,6 +430,35 @@ test('rejected asynchronous observers are captured before the final quality gate
   assert.equal(result.qualityGate.passed, false);
 });
 
+test('adversarial verifier requires all five distinct structured fields', () => {
+  const valid = roleSpecificResponse('adversarial-verifier');
+  assert.equal(valid.split('\\n').length, 5);
+  assert.equal(evaluateRoleSpecificity('adversarial-verifier', valid).roleSpecificityPassed, true);
+  assert.equal(evaluateRoleSpecificity('adversarial-verifier', 'Test failed; see failure notes.').roleSpecificityPassed, false);
+});
+
+test('checkpoint journal rejects duplicate terminal events for a role', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-checkpoint-lifecycle-'));
+  try {
+    const filePath = path.join(directory, 'events.jsonl');
+    const runId = 'checkpoint-test-run';
+    const events = [
+      { runId, seq: 1, roleId: 'architect', status: 'running' },
+      { runId, seq: 2, roleId: 'architect', status: 'completed' },
+      { runId, seq: 3, roleId: 'architect', status: 'failed' }
+    ];
+    fs.writeFileSync(filePath, events.map(event => JSON.stringify(event)).join('\\n') + '\\n');
+    assert.throws(() => verifyCheckpointJournal(filePath, runId, ['architect']), /duplicate or invalid terminal checkpoint/);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('timeout validator rejects 1 through 999 milliseconds', async () => {
+  await assert.rejects(runSixteenRoleField({ goal: 'reject short deadlines', timeoutMs: 999 }), /timeoutMs must be 0/);
+  await assert.rejects(runSixteenRoleField({ goal: 'reject short deadlines', timeoutMs: 1 }), /timeoutMs must be 0/);
+});
+
 test('all sixteen role prompts enforce role-specific deliverables and evidence labeling', () => {
   for (const role of ROLES) {
     const prompt = makePrompt(role, 'Assess a local engineering system.', []);
