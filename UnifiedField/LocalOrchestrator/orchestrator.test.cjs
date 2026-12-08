@@ -8,6 +8,8 @@ const path = require('node:path');
 const { createOrchestrator, readManifest, runBounded, invokeGatewayRuntime, invokeLlamaCppRuntime } = require('./orchestrator.cjs');
 const { createTaskLedger } = require('./task-ledger.cjs');
 const crypto = require('node:crypto');
+const { createPeerLinkHub } = require('../PeerLink/peerlink-hub.cjs');
+const { createPeerLinkAgent } = require('../PeerLink/peerlink-agent.cjs');
 const ROLE_SIGNAL_FIXTURE = 'boundary interface component prerequisite completion step supplied unknown evidence requirement pass fail producer consumer state propose change file contract test expected negative threat mitigation counterexample failure recovery detection metric baseline measurement precondition rollback procedure independent proof status required evidence gate blocked hold risk action';
 
 function roleOutputFor(roleId) {
@@ -241,6 +243,93 @@ test('PeerLink provider dispatches the approved 16-role DAG through the authenti
     assert.equal(result.task.consensus.label, 'ABSTAIN');
     assert.equal(peak, 1);
   });
+});
+
+test('PeerLink-backed orchestrator completes a real 16-role hub-agent round trip', async t => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-peerlink-e2e-'));
+  const token = 'e'.repeat(48);
+  const hub = createPeerLinkHub({
+    token, host: '127.0.0.1', port: 0,
+    journalPath: path.join(tempDir, 'peerlink-events.jsonl')
+  });
+  const address = await hub.listen();
+  const hubUrl = 'http://127.0.0.1:' + address.port + '/';
+  const workerFetch = async (input, init) => {
+    const url = new URL(input);
+    if (url.pathname === '/v1/chat/completions') {
+      const body = JSON.parse(init.body);
+      const userText = body.messages.find(message => message.role === 'user')?.content || '';
+      const roleId = /Role: ([a-z0-9-]+)/.exec(userText)?.[1];
+      return {
+        ok: true, status: 200,
+        json: async () => ({
+          model: 'peerlink-test-model',
+          choices: [{ message: { content: roleOutputFor(roleId) } }]
+        })
+      };
+    }
+    return fetch(input, init);
+  };
+  const agent = createPeerLinkAgent({
+    hubUrl, token, peerId: 'integration-test-worker',
+    inferenceUrl: 'http://127.0.0.1:11800',
+    model: 'peerlink-test-model', fetchImpl: workerFetch
+  });
+  let stopping = false;
+  let pollerError = null;
+  try {
+    await agent.connect();
+    const poller = (async () => {
+      while (!stopping) {
+        try { await agent.runOnce(); }
+        catch (error) { pollerError = error; break; }
+        await new Promise(resolve => setTimeout(resolve, 2));
+      }
+    })();
+    await withServer({
+      provider: 'peerlink',
+      peerLinkUrl: hubUrl,
+      peerLinkToken: token,
+      peerLinkTimeoutMs: 20000,
+      invoke: null
+    }, async base => {
+      const goal = 'Run the complete 16-role worker integration check.';
+      const created = await fetch(base + '/api/tasks', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal })
+      });
+      assert.equal(created.status, 201);
+      const task = (await created.json()).task;
+      const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(taskApprovalPayload(task.id, goal))
+      });
+      assert.equal(approved.status, 200);
+      const ran = await fetch(base + '/api/tasks/' + task.id + '/run', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
+      });
+      assert.equal(ran.status, 200, await ran.clone().text());
+      const result = await ran.json();
+      assert.equal(result.completedRoles, 16);
+      assert.equal(result.failedRoles, 0);
+      assert.equal(result.task.execution.provider, 'peerlink');
+      assert.equal(result.task.execution.maxParallel, 1);
+      assert.equal(result.task.results.length, 16);
+      assert.equal(result.task.results.every(record => record.state === 'completed'), true);
+      assert.equal(result.task.consensus.label, 'ABSTAIN');
+      assert.equal(pollerError, null);
+    });
+    const hubHealth = await (await fetch(new URL('/health', hubUrl))).json();
+    assert.equal(hubHealth.peers_online, 1);
+    assert.equal(hubHealth.queued_tasks, 0);
+    assert.equal(hubHealth.active_leases, 0);
+    stopping = true;
+    await poller;
+  } finally {
+    stopping = true;
+    agent.stop();
+    await hub.close();
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
 });
 
 test('PeerLink provider fails closed without a valid token or secure hub URL', () => {
