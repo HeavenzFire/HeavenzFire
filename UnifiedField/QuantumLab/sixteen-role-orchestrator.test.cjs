@@ -312,3 +312,18 @@ test('async progress observer rejections are recorded without becoming unhandled
   assert.ok(result.progressObserverErrors.length > 0);
   assert.ok(result.progressObserverErrors.every(error => /synthetic async progress observer rejection/.test(error)));
 });
+
+
+test('records queue-originated model output as explicitly unverified', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Verify provenance of queued model output.',
+    invoke: async task => ({
+      response: validRoleResponse(task.roleId),
+      finishReason: 'stop',
+      modelOutputUnverified: true
+    })
+  });
+  assert.equal(result.counts.completed, 16);
+  assert.ok(result.roleRecords.every(record => record.modelOutputTrust === 'explicitly_unverified'));
+  assert.match(result.modelOutputPolicy, /unverified/);
+});
