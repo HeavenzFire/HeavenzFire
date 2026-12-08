@@ -121,3 +121,7 @@ Tests inject a deterministic stub and do not require Ollama. A passing stub test
 ## Status semantics
 
 `/health` means the coordinator process answers. `/api/agents` lists configured roles and explicitly labels them `AVAILABLE_ROLE_NOT_PROCESS_HEALTH`. Only a completed task with sixteen successful results establishes that all role calls returned for that task. Runtime, browser extension installation, and real Windows end-to-end integration still require local smoke tests.
+
+## Authenticated PeerLink worker transport
+
+The 16-role dependency DAG can dispatch through the existing PeerLink hub and outbound-only worker agent using `HF_ORCHESTRATOR_PROVIDER=peerlink`. This keeps role dependencies, approval, and evidence policy in LocalOrchestrator while PeerLink transports bounded inference requests. See [PEERLINK-WORKERS.md](PEERLINK-WORKERS.md) for the Windows controller and worker setup, security boundaries, and validation steps.
