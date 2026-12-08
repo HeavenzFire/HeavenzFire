@@ -43,6 +43,7 @@ jobs:
       - run: node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs
       - run: node --test UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs
       - run: node --test UnifiedField/QuantumLab/nodlink-network.test.cjs
+      - run: node --test UnifiedField/QuantumLab/quantum-orchestrator-bridge.test.cjs
       - name: Run shared registry regression tests
         working-directory: UnifiedField/QuantumLab/coordination
         run: python -m unittest -v
