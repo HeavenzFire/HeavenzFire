@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import json
 import os
 import tempfile
+import uuid
 from pathlib import Path
 
 from ..bridge.api import analyze, attest, compile, execute, verify
@@ -38,7 +39,7 @@ def run_experiment(circuit: dict, *, backend: str = "simulator", shots: int = 10
     if output_dir is not None:
         destination = Path(output_dir)
         destination.mkdir(parents=True, exist_ok=True)
-        target = destination / f"{record['experiment_id']}.json"
+        target = destination / f"{record['experiment_id']}-{uuid.uuid4().hex}.json"
         fd, temporary_name = tempfile.mkstemp(prefix=target.name + ".", suffix=".tmp", dir=destination)
         try:
             with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
