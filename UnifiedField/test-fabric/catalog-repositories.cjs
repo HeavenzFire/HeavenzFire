@@ -78,7 +78,7 @@ function buildCatalog({pages,totalCount,incompleteResults=false,generatedAt=new 
   const l=r.language||'Not reported', x=r.licenseSpdx||'No SPDX license reported';
   languages[l]=(languages[l]||0)+1; licenses[x]=(licenses[x]||0)+1;
  }
- const candidates=repos.map(r=>({repository:r.repository,score:scoreRepository(r)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.repository.localeCompare(b.repository)).slice(0,scanLimit).map(x=>x.repository);
+ const candidates=repos.filter(r=>!r.archived&&!r.fork&&r.defaultBranch&&(r.sizeKb===null||r.sizeKb<=250000)).map(r=>({repository:r.repository,score:scoreRepository(r)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.repository.localeCompare(b.repository)).slice(0,scanLimit).map(x=>x.repository);
  return {
   schema:'heavenzfire.repository-intelligence-catalog.v1',generatedAt,
   source:{provider:'GitHub REST Search API',query:'user:'+OWNER,pageSize:PAGE_SIZE,maxPages:MAX_PAGES},
@@ -130,7 +130,8 @@ async function scanTree(repo,token,fetchImpl=fetch) {
  if(repo.fork)return {status:'skipped-fork',details:{}};
  if(!repo.defaultBranch)return {status:'skipped-no-default-branch',details:{}};
  if(repo.sizeKb!==null&&repo.sizeKb>250000)return {status:'skipped-large-repository',details:{sizeKb:repo.sizeKb}};
- const url=API+'/repos/'+repo.repository+'/git/trees/'+encodeURIComponent(repo.defaultBranch)+'?recursive=1';
+ const safeSlug=repo.repository.split('/').map(encodeURIComponent).join('/');
+ const url=API+'/repos/'+safeSlug+'/git/trees/'+encodeURIComponent(repo.defaultBranch)+'?recursive=1';
  try{return {status:'scanned',details:inspectTree(await fetchJson(url,token,fetchImpl))};}
  catch(e){return {status:'scan-error',details:{error:String(e.message||e).slice(0,400)}};}
 }
