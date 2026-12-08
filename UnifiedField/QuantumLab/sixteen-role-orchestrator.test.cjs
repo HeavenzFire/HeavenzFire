@@ -1,8 +1,9 @@
 'use strict';
 
 const test = require('node:test');
+const fs = require('node:fs');
 const assert = require('node:assert/strict');
-const { ROLES, LOKI_PROFILE, validateEndpoint, parseRoleModelsJson, makePrompt, makeRoleRepairPrompt, normalizeRoleResponse, normalizeRuntimeEvidence, findEvidenceContradictions, evaluateRoleSpecificity, parseRuntimeEvidenceJson, callLocalModel, runSixteenRoleField } = require('./sixteen-role-orchestrator.cjs');
+const { ROLES, LOKI_PROFILE, validateEndpoint, parseRoleModelsJson, makePrompt, makeRoleRepairPrompt, normalizeRoleResponse, normalizeRuntimeEvidence, findEvidenceContradictions, findContextContradictions, evaluateRoleSpecificity, parseRuntimeEvidenceJson, callLocalModel, runSixteenRoleField } = require('./sixteen-role-orchestrator.cjs');
 const ROLE_SIGNAL_FIXTURE = 'boundary interface component prerequisite completion step supplied unknown evidence requirement pass fail producer consumer state propose change file contract test expected negative threat mitigation counterexample failure recovery detection metric baseline measurement precondition rollback procedure independent proof status required evidence gate blocked hold risk action';
 function roleSpecificResponse(roleId) {
   if (roleId === 'architect') return [
@@ -420,7 +421,7 @@ test('architect accepts a grounded standalone repository audit without a fixed c
     'BOUNDARIES: Each module owns a bounded interface and persistence responsibility.',
     'INTERFACES: Modules exchange validated task records through the registry contract.',
     'UNKNOWNS: Runtime behavior and semantic correctness require independent verification.'
-  ].join('\\n');
+  ].join('\n');
   const result = evaluateRoleSpecificity('architect', response, {
     goal: 'Perform a standalone audit of the repository architecture.'
   });
