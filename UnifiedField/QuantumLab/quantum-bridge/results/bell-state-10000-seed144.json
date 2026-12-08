@@ -1,0 +1,61 @@
+﻿{
+  "artifact_sha256": "4fd7ffbac1600ce87d7986633af3bddb621b9315dad4aea43b321fc1cf964107",
+  "backend_id": "heavenzfire.statevector-simulator",
+  "backend_version": "0.1.0",
+  "circuit": {
+    "name": "bell-state",
+    "num_qubits": 2,
+    "operations": [
+      {
+        "gate": "H",
+        "target": 0
+      },
+      {
+        "control": 0,
+        "gate": "CX",
+        "target": 1
+      }
+    ]
+  },
+  "circuit_sha256": "a7d50c9764da916c0d3c9ee981687a1072f435f6523d1dfff10da6dfb1febf97",
+  "counts": {
+    "00": 5021,
+    "11": 4979
+  },
+  "execution_kind": "SIMULATION",
+  "hardware_execution": false,
+  "probabilities": {
+    "00": 0.5,
+    "11": 0.5
+  },
+  "schema": "heavenzfire.quantum-execution.v1",
+  "seed": 144,
+  "shots": 10000,
+  "state_norm": 0.9999999999999998,
+  "statevector": [
+    {
+      "imag": 0.0,
+      "real": 0.707106781186547
+    },
+    {
+      "imag": 0.0,
+      "real": 0.0
+    },
+    {
+      "imag": 0.0,
+      "real": 0.0
+    },
+    {
+      "imag": 0.0,
+      "real": 0.707106781186547
+    }
+  ],
+  "verification": {
+    "correlated_fraction": 1.0,
+    "correlated_shots": 10000,
+    "passed": true,
+    "scope": "Ideal simulator statevector plus sampled Z-basis correlation; not a hardware entanglement certification.",
+    "shots": 10000,
+    "statevector_fidelity": 0.9999999999999984
+  }
+}

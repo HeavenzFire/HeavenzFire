@@ -1,0 +1,111 @@
+﻿{
+  "artifact_sha256": "4d81baf508b72f79819b8e3a36fd1d67722a9db6cc31ccd75db6e3f666bb9e1f",
+  "backend_id": "heavenzfire.statevector-simulator",
+  "backend_version": "0.1.0",
+  "circuit": {
+    "name": "ghz-state",
+    "num_qubits": 4,
+    "operations": [
+      {
+        "gate": "H",
+        "target": 0
+      },
+      {
+        "control": 0,
+        "gate": "CX",
+        "target": 1
+      },
+      {
+        "control": 0,
+        "gate": "CX",
+        "target": 2
+      },
+      {
+        "control": 0,
+        "gate": "CX",
+        "target": 3
+      }
+    ]
+  },
+  "circuit_sha256": "7a0b3fcb8fc8f92ce952390b54d8c861dfbce42fd2038e462a07f1cb6b28fe5e",
+  "counts": {
+    "0000": 515,
+    "1111": 485
+  },
+  "execution_kind": "SIMULATION",
+  "hardware_execution": false,
+  "probabilities": {
+    "0000": 0.5,
+    "1111": 0.5
+  },
+  "schema": "heavenzfire.quantum-execution.v1",
+  "seed": 144,
+  "shots": 1000,
+  "state_norm": 0.9999999999999998,
+  "statevector": [
+    {
+      "imag": 0.0,
+      "real": 0.707106781186547
+    },
+    {
+      "imag": 0.0,
+      "real": 0.0
+    },
+    {
+      "imag": 0.0,
+      "real": 0.0
+    },
+    {
+      "imag": 0.0,
+      "real": 0.0
+    },
+    {
+      "imag": 0.0,
+      "real": 0.0
+    },
+    {
+      "imag": 0.0,
+      "real": 0.0
+    },
+    {
+      "imag": 0.0,
+      "real": 0.0
+    },
+    {
+      "imag": 0.0,
+      "real": 0.0
+    },
+    {
+      "imag": 0.0,
+      "real": 0.0
+    },
+    {
+      "imag": 0.0,
+      "real": 0.0
+    },
+    {
+      "imag": 0.0,
+      "real": 0.0
+    },
+    {
+      "imag": 0.0,
+      "real": 0.0
+    },
+    {
+      "imag": 0.0,
+      "real": 0.0
+    },
+    {
+      "imag": 0.0,
+      "real": 0.0
+    },
+    {
+      "imag": 0.0,
+      "real": 0.0
+    },
+    {
+      "imag": 0.0,
+      "real": 0.707106781186547
+    }
+  ]
+}
