@@ -136,12 +136,25 @@ function taskApprovalPayload(taskId, goal) {
 
 async function withServer(options, fn) {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-orchestrator-test-'));
-  const app = createOrchestrator({ port: 0, ledgerPath: path.join(tempDir, 'tasks.jsonl'), invoke: async ({ agent }) => ({ agentId: agent.id, state: 'completed', output: roleOutputFor(agent.id) }), approvalVerifier: testApprovalVerifier, runtimeEvidence: TEST_RUNTIME_EVIDENCE, ...options });
-  await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
-  const address = app.server.address();
-  try { await fn('http://127.0.0.1:' + address.port); }
-  finally {
-    await new Promise(resolve => app.server.close(resolve));
+  const isolatedKeys = ['HF_ORCHESTRATOR_BEARER_TOKEN', 'HF_APPROVAL_HMAC_KEY'];
+  const previousEnv = new Map(isolatedKeys.map(key => [key, process.env[key]]));
+  let app;
+  try {
+    for (const key of isolatedKeys) delete process.env[key];
+    app = createOrchestrator({
+      port: 0, ledgerPath: path.join(tempDir, 'tasks.jsonl'),
+      invoke: async ({ agent }) => ({ agentId: agent.id, state: 'completed', output: roleOutputFor(agent.id) }),
+      approvalVerifier: testApprovalVerifier, runtimeEvidence: TEST_RUNTIME_EVIDENCE, ...options
+    });
+    await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
+    const address = app.server.address();
+    await fn('http://127.0.0.1:' + address.port);
+  } finally {
+    if (app && app.server.listening) await new Promise(resolve => app.server.close(resolve));
+    for (const [key, value] of previousEnv) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
 }
@@ -967,7 +980,11 @@ test('dispatch telemetry records role identity and rejects busy runs without que
     }
     const first = await approvedTask('First dispatch telemetry run.');
     const firstRun = fetch(base + '/api/tasks/' + first.id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
-    await firstRoleEntered;
+    const firstRunGate = await Promise.race([
+      firstRoleEntered.then(() => ({ entered: true })),
+      firstRun.then(async response => ({ entered: false, status: response.status, body: await response.clone().text() }))
+    ]);
+    assert.equal(firstRunGate.entered, true, 'first run exited before architect dispatch: ' + JSON.stringify(firstRunGate));
     const second = await approvedTask('Second run must be rejected while the slot is occupied.');
     const rejected = await fetch(base + '/api/tasks/' + second.id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
     assert.equal(rejected.status, 429);
