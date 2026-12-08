@@ -378,6 +378,27 @@ test('role checkpoints are emitted and checkpoint observer failures fail the str
   assert.ok(failedPersistence.roleObserverErrors.some(error => error.includes('ledger_write_failed')));
 });
 
+test('service negation is scoped to the service claim and explicit ports only', () => {
+  const evidence = normalizeRuntimeEvidence([
+    { subject: 'Dashboard', status: 'UNAVAILABLE', source: 'health probe', observedAt: '2026-12-07T00:00:00Z', value: 'HTTP 503' }
+  ]);
+  const unrelatedNegation = 'Dashboard is listening and the unrelated report is not retained.';
+  assert.ok(findEvidenceContradictions(unrelatedNegation, evidence).some(item => item.subject === 'Dashboard'));
+  assert.equal(findEvidenceContradictions('Dashboard is not listening.', evidence).length, 0);
+  const goal = 'Dashboard port 8800';
+  const runtimeEvidence = normalizeRuntimeEvidence([
+    { subject: 'Dashboard health', status: 'VERIFIED', source: 'health probe', observedAt: '2026-12-07T00:00:00Z', value: 'HTTP 200' }
+  ]);
+  assert.equal(findContextContradictions('Dashboard port 8800 is configured.', { goal, runtimeEvidence }).length, 0);
+});
+
+test('read-only validation checks every action clause independently', () => {
+  const contradictions = findContextContradictions('Do not edit files, then write a report into the source tree.', {
+    goal: 'Perform a read-only repository audit.'
+  });
+  assert.ok(contradictions.some(item => item.reason === 'read_only_scope_violation' && /write/i.test(item.excerpt)));
+});
+
 test('architect accepts a grounded standalone repository audit without a fixed component allowlist', () => {
   const response = [
     'COMPONENTS: Repository modules and task registry.',
