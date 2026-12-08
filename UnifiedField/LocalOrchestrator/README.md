@@ -4,13 +4,13 @@ A loopback-only, local-model analysis coordinator for sixteen named specialist r
 
 ## What it is (and is not)
 
-- Sixteen distinct role prompts dispatched to the configured local model; this is **not** evidence of sixteen independent model processes or separate GPT instances.
+- Sixteen distinct role prompts dispatched through the selected provider; this is **not** evidence of sixteen independent model processes or separate GPT instances.
 - At most four role calls run concurrently.
 - No shell, filesystem, browser, network-navigation, or arbitrary tool execution is exposed to workers.
 - Goals are proposals until a separate explicit approval request is received.
 - Task snapshots are appended to a local JSONL ledger (`UnifiedField/LocalOrchestrator/data/tasks.jsonl` by default); set `HF_TASK_LEDGER_PATH` to choose another path.
 - Ledger writes use an exclusive lock file, append-and-fsync, and torn-final-record recovery. A task found in `running` state at startup is marked failed with `process_interrupted_before_completion`; it is never silently rerun.
-- Running a task sends prompts only to the configured loopback runtime endpoint; the default source configuration is `http://127.0.0.1:11434`.
+- Local Ollama and llama.cpp requests stay on loopback. The authenticated gateway and PeerLink adapters may use their explicitly configured HTTPS tailnet transport; the orchestrator HTTP control server itself remains loopback-only.
 - The HTTP server refuses non-loopback bind addresses. Do not expose it directly to a LAN or Tailscale interface.
 
 ## Requirements
@@ -28,6 +28,7 @@ $env:HF_ORCHESTRATOR_HOST = '127.0.0.1'
 $env:HF_ORCHESTRATOR_PORT = '18797'
 $env:HF_LOCAL_MODEL = 'heavenzfire-runtime:latest'
 $env:HF_OLLAMA_URL = 'http://127.0.0.1:11434'
+$env:HF_PYTHON_EXECUTABLE = 'python'
 node .\UnifiedField\LocalOrchestrator\orchestrator.cjs
 ```
 
@@ -62,7 +63,7 @@ The API key for OpenAI (or another hosted provider) remains only in the API serv
 - `HF_ORCHESTRATOR_PROVIDER=ollama` selects the local Ollama dependency DAG.
 - `HF_ORCHESTRATOR_PROVIDER=llama-cpp` selects the loopback OpenAI-compatible llama.cpp adapter. Its DAG uses a bounded 90-second default request timeout.
 - `HF_ORCHESTRATOR_PROVIDER=heavenzfire-api` selects the authenticated local gateway. Set `HF_ORCHESTRATOR_EXECUTION_MODEL=dependency-dag` to use the 16-role DAG rather than the flat fallback.
-- `HF_ORCHESTRATOR_PROVIDER=peerlink` selects the authenticated PeerLink coordinator. Configure `HF_PEERLINK_URL` and `HF_PEERLINK_TOKEN`; use HTTPS for non-loopback tailnet endpoints.
+- `HF_ORCHESTRATOR_PROVIDER=peerlink` selects the authenticated PeerLink coordinator. Configure `HF_PEERLINK_URL` and `HF_PEERLINK_TOKEN`; set `HF_ORCHESTRATOR_EXECUTION_MODEL=dependency-dag` to run the 16-role DAG through PeerLink. Use HTTPS for non-loopback tailnet endpoints.
 - Ollama role-to-model assignments are validated against observed endpoint responses. The orchestrator does not unload models or enforce one-model residency; health reports that policy as advisory, not enforced.
 - A topology plan is rechecked after the shared registry claim. If a valve closes during the claim window, the run is rejected before inference.
 - Async observer/checkpoint failures fail the overall run without being added to the count of failed role executions.
