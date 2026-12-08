@@ -38,3 +38,13 @@ The first 13-job fabric validates selected executable UnifiedField components. T
 A new read-only inventory-integrity lane validates pagination reconciliation, unique repository identities, registry component identities, and evidence descriptions for any component marked `verified`. It does **not** execute code from those 276 repositories. Before a repository enters an executable CI matrix, it must be classified by source provenance, license, language/toolchain, existing tests, permissions, secrets requirements, and whether its tests can run safely in an isolated hosted runner.
 
 This creates a governed path to a larger federated matrix instead of blindly running unreviewed third-party or forked source.
+
+## Live repository intelligence catalog
+
+The catalog lane performs a fresh GitHub REST repository search for `user:HeavenzFire` on each workflow run. It records repository metadata (default branch, visibility, primary language, fork/archive state, size, topics, SPDX license metadata, timestamps and activity indicators) and preserves the returned search count, duplicate count, incomplete-results flag, and search-cap caveats.
+
+For up to 40 relevance-ranked, non-archived, non-fork repositories, the lane inspects the recursive Git tree for build manifests, test-like paths, and GitHub Actions workflow files. It does not download source files, install dependencies, or execute repository code. Tree scans are bounded to repositories no larger than 250,000 KB and run with a concurrency limit of five.
+
+The workflow uploads a JSON catalog and Markdown report as a 30-day artifact. A path resembling a test is classified as `test-files-detected-not-executed`; it is never reported as a passing test. A repository's reported SPDX identifier is metadata only and is not a legal license review. The catalog is discovery and triage evidence, not a security or quality certification.
+
+The GitHub Search API is indexed and caps a query at 1,000 results. Therefore, the catalog explicitly reports the scope it received and cannot claim complete account-wide coverage if the search result is truncated, incomplete, or not indexed. The older checked-in 276-entry snapshot remains historical input to the inventory-integrity validator; the live catalog is a separate fresh artifact.
