@@ -1150,6 +1150,8 @@ async function runSixteenRoleField(options = {}) {
     }
     if (checkpointErrors.length) checkpointIntegrity.valid = false;
   }
+  emitProgress({ type: 'run_finished', status: 'review_required', counts, modelsUsed: [...new Set(roleRecords.filter(record => ['completed', 'failed', 'review_required'].includes(record.status)).map(record => record.model).filter(Boolean))].sort() });
+  await Promise.all(observerPromises);
   const report = {
     schema: 'heavenzfire.sixteen-role-run-report.v1',
     runId, startedAt, finishedAt: new Date().toISOString(),
@@ -1161,7 +1163,7 @@ async function runSixteenRoleField(options = {}) {
     roleCount: ROLES.length, roleRecords, counts,
     modelsUsed: [...new Set(roleRecords.filter(record => ['completed', 'failed', 'review_required'].includes(record.status)).map(record => record.model).filter(Boolean))].sort(),
     qualityGate: {
-      passed: structuralPassed && roleObserverErrors.length === 0 && (!checkpointEnabled || checkpointIntegrity.valid),
+      passed: structuralPassed && progressObserverErrors.length === 0 && roleObserverErrors.length === 0 && (!checkpointEnabled || checkpointIntegrity.valid),
       structuralChecksOnly: true,
       semanticReviewRequired: true,
       policy: 'all-16-roles-must-return-nonempty-nonrefusal-untruncated-role-specific-output-and-role-checkpoints-must-persist',
@@ -1173,7 +1175,6 @@ async function runSixteenRoleField(options = {}) {
     roleObserverErrors,
     executionStarted: true
   };
-  emitProgress({ type: 'run_finished', status: report.status, counts, modelsUsed: report.modelsUsed });
   return report;
 }
 
