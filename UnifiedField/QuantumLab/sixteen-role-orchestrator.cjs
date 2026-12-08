@@ -396,7 +396,10 @@ function evaluateRoleSpecificity(roleId, response, context = {}) {
     const nonUnknown = fields.filter(field => values[field] && !/^(?:unknown|not measured|no baseline)[.! ]*$/i.test(values[field]));
     let grounded = true;
     if (roleId === 'designer') {
-      const knownText = [String(context.goal || '')].concat((context.runtimeEvidence || []).map(item => String(item.subject || '') + ' ' + String(item.value || ''))).join(' ').toLowerCase();
+      const knownText = [String(context.goal || '')]
+        .concat((context.runtimeEvidence || []).map(item => String(item.subject || '') + ' ' + String(item.value || '')))
+        .concat((context.dependencyResults || []).map(item => String(item.id || '') + ' ' + String(item.response || '')))
+        .join(' ').toLowerCase();
       const knownComponents = ['peerlink', 'worker process', 'orchestrator', 'inference endpoint', 'local model', 'dashboard', 'mesh bridge', 'ai gateway', 'quantumlab'];
       const isGroundedComponent = value => {
         const candidate = String(value || '').toLowerCase();
@@ -1039,7 +1042,7 @@ async function runSixteenRoleField(options = {}) {
         let response = output && typeof output.response === 'string' ? output.response.trim() : '';
         let finishReason = output && output.finishReason ? output.finishReason : 'unknown';
         let refusal = isRefusal(response);
-        let specificity = evaluateRoleSpecificity(role.id, response, { goal, runtimeEvidence });
+        let specificity = evaluateRoleSpecificity(role.id, response, { goal, runtimeEvidence, dependencyResults });
         response = specificity.normalizedResponse || response;
         let roleRepair = null;
         const shouldRepair = Boolean(response) && !refusal && finishReason !== 'length' && !specificity.roleSpecificityPassed;
@@ -1054,7 +1057,7 @@ async function runSixteenRoleField(options = {}) {
             let repairedResponse = repaired && typeof repaired.response === 'string' ? repaired.response.trim() : '';
             const repairedFinishReason = repaired && repaired.finishReason ? repaired.finishReason : 'unknown';
             const repairedRefusal = isRefusal(repairedResponse);
-            const repairedSpecificity = evaluateRoleSpecificity(role.id, repairedResponse, { goal, runtimeEvidence });
+            const repairedSpecificity = evaluateRoleSpecificity(role.id, repairedResponse, { goal, runtimeEvidence, dependencyResults });
             repairedResponse = repairedSpecificity.normalizedResponse || repairedResponse;
             roleRepair = { attempted: true, accepted: Boolean(repairedResponse) && !repairedRefusal && repairedFinishReason !== 'length' && repairedSpecificity.roleSpecificityPassed, initialSignals: specificity.roleSignals, repairSignals: repairedSpecificity.roleSignals, finishReason: repairedFinishReason };
             if (roleRepair.accepted) {
