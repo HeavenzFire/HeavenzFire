@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const html = fs.readFileSync(path.join(__dirname, 'Selene-World.html'), 'utf8');
+const server = fs.readFileSync(path.join(__dirname, 'HeavenzFire-DigitalBrain-Server.cjs'), 'utf8');
 
 test('Selene world is local-first and loads no remote scripts', () => {
   assert.match(html, /<canvas id="world"/);
@@ -79,4 +80,10 @@ test('world travel, field adjustments, and threshold toggles publish only after 
   assert.match(html, /publishWorldObservation\('parameter-adjusted'\)/);
   assert.match(html, /publishWorldObservation\('threshold-toggled'\)/);
   assert.match(html, /function disconnectBrain\(/);
+});
+
+test('Digital Brain serves Selene from the same loopback origin used by the bridge', () => {
+  assert.match(server, /req\.url==='\/selene'\|\|req\.url==='\/selene\/'/);
+  assert.match(server, /path\.join\(ROOT,'Selene-World\.html'\)/);
+  assert.match(html, /location\.port==='8797'/);
 });
