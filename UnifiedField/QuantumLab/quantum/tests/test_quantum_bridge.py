@@ -38,6 +38,45 @@ class QuantumBridgeTests(unittest.TestCase):
         self.assertTrue(verify(result)["valid"])
         self.assertTrue(set(result["counts"]).issubset({"00", "11"}))
 
+    def test_emulator_matches_reference_statevector_for_all_gate_families(self):
+        from quantum.circuits.variational import build as variational
+
+        circuits = [
+            {"schema": "heavenzfire.quantum.circuit.v1", "name": "H", "num_qubits": 1,
+             "operations": [{"gate": "H", "target": 0}], "metadata": {}},
+            {"schema": "heavenzfire.quantum.circuit.v1", "name": "X", "num_qubits": 1,
+             "operations": [{"gate": "X", "target": 0}], "metadata": {}},
+            {"schema": "heavenzfire.quantum.circuit.v1", "name": "Y", "num_qubits": 1,
+             "operations": [{"gate": "Y", "target": 0}], "metadata": {}},
+            {"schema": "heavenzfire.quantum.circuit.v1", "name": "RX", "num_qubits": 1,
+             "operations": [{"gate": "RX", "target": 0, "angle": 0.37}], "metadata": {}},
+            {"schema": "heavenzfire.quantum.circuit.v1", "name": "RY", "num_qubits": 1,
+             "operations": [{"gate": "RY", "target": 0, "angle": 1.13}], "metadata": {}},
+            {"schema": "heavenzfire.quantum.circuit.v1", "name": "RZ", "num_qubits": 1,
+             "operations": [{"gate": "H", "target": 0},
+                            {"gate": "RZ", "target": 0, "angle": 0.83}], "metadata": {}},
+            bell(), ghz(3), ghz(6), variational([0.1, 0.7, 1.2, 2.4]),
+        ]
+        for circuit in circuits:
+            reference = execute(compile(circuit, backend="simulator"), shots=128, seed=42)
+            emulated = execute(compile(circuit, backend="emulator"), shots=128, seed=42)
+            errors = [
+                abs(complex(*reference_amp) - complex(*emulated_amp))
+                for reference_amp, emulated_amp in zip(
+                    reference["statevector"], emulated["statevector"]
+                )
+            ]
+            self.assertLess(max(errors, default=0.0), 1e-14, circuit["name"])
+            self.assertTrue(verify(emulated)["valid"])
+            self.assertEqual(sum(emulated["counts"].values()), 128)
+
+    def test_emulator_executes_maximum_supported_qubit_count(self):
+        result = execute(compile(ghz(12), backend="emulator"), shots=256, seed=2026)
+        self.assertEqual(len(result["statevector"]), 4096)
+        self.assertTrue(set(result["counts"]).issubset({"0" * 12, "1" * 12}))
+        self.assertEqual(sum(result["counts"].values()), 256)
+        self.assertTrue(verify(result)["valid"])
+
     def test_execute_rejects_mutated_compiled_circuit(self):
         compiled = compile(bell(), backend="emulator")
         compiled["circuit"]["num_qubits"] = 30
