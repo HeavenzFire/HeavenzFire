@@ -419,6 +419,17 @@ test('builder prompts retain the submitted goal during initial and repair reques
   assert.ok(makeRoleRepairPrompt(role, goal, 'untrusted draft').includes(goal));
 });
 
+test('asynchronous final progress observer failure prevents quality-gate acceptance', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Check final observer handling for the dashboard and mesh bridge.',
+    invoke: async request => ({ response: roleSpecificResponse(request.roleId), finishReason: 'stop' }),
+    onProgress: event => event.type === 'run_finished' ? Promise.reject(new Error('final_progress_failed')) : undefined
+  });
+  assert.equal(result.roleObserverErrors.length, 0);
+  assert.ok(result.progressObserverErrors.some(error => error.includes('final_progress_failed')));
+  assert.equal(result.qualityGate.passed, false);
+});
+
 test('default inference timeout is bounded and explicit zero remains an opt-out', async () => {
   let observed;
   const run = await runSixteenRoleField({
