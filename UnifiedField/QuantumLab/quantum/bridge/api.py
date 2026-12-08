@@ -97,7 +97,10 @@ def execute(compiled: dict, *, shots: int = 1024, seed: int = 369) -> dict:
     backend = registry.get(compiled.get("backend"))
     safe_compiled = deepcopy(compiled)
     safe_compiled["circuit"] = circuit
-    return backend.execute(safe_compiled, shots=shots, seed=seed)
+    result = backend.execute(safe_compiled, shots=shots, seed=seed)
+    # Results own an immutable-in-practice snapshot, not the caller's compiled dict.
+    result["circuit"] = deepcopy(circuit)
+    return result
 
 
 def measure(result: dict) -> dict:
@@ -120,11 +123,15 @@ def _validate_result_shape(result: dict) -> None:
     if not isinstance(result, dict) or result.get("schema") != RESULT_SCHEMA:
         raise ValueError(f"result schema must be {RESULT_SCHEMA}")
     counts = result.get("counts")
+    shots = result.get("shots")
     if not isinstance(counts, dict) or not counts or any(
-        not isinstance(k, str) or not isinstance(v, int) or v < 0 for k, v in counts.items()
+        not isinstance(k, str) or not isinstance(v, int) or isinstance(v, bool) or v < 0
+        for k, v in counts.items()
     ):
         raise ValueError("result counts are invalid")
-    if not isinstance(result.get("shots"), int) or sum(counts.values()) != result["shots"]:
+    if not isinstance(shots, int) or isinstance(shots, bool) or shots <= 0:
+        raise ValueError("result shots must be a positive integer")
+    if sum(counts.values()) != shots:
         raise ValueError("measurement counts do not sum to shots")
 
 
