@@ -12,7 +12,10 @@ function validateRoles(roles){
   if(!Array.isArray(role.dependsOn)||role.dependsOn.some(id=>typeof id!=='string'))throw new TypeError('role dependencies must be an array of role IDs');
  }
  const completed=new Set();
- for(const role of roles)for(const dep of role.dependsOn){if(!ids.has(dep))throw new TypeError('unknown dependency '+dep+' for '+role.id);if(!completed.has(dep))throw new TypeError('roles must be supplied in dependency order: '+role.id);completed.add(role.id);}
+ for(const role of roles){
+  for(const dep of role.dependsOn){if(!ids.has(dep))throw new TypeError('unknown dependency '+dep+' for '+role.id);if(!completed.has(dep))throw new TypeError('roles must be supplied in dependency order: '+role.id);}
+  completed.add(role.id);
+ }
  return roles;
 }
 function normalizeBackends(backends,allowRemote){
