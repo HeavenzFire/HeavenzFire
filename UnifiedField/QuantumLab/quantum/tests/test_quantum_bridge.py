@@ -135,6 +135,22 @@ class QuantumBridgeTests(unittest.TestCase):
             self.assertTrue(stored["verification"]["valid"])
             self.assertEqual(record["attestation"]["artifacts"][0]["sha256"], sha256_file(artifact))
 
+    def test_concurrent_identical_experiments_publish_independent_attested_artifacts(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        with tempfile.TemporaryDirectory() as directory:
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                records = list(pool.map(
+                    lambda seed: run_experiment(bell(), shots=32, seed=seed, output_dir=directory),
+                    [17, 17, 17, 17]
+                ))
+            paths = [record["artifact_path"] for record in records]
+            self.assertEqual(len(set(paths)), 4)
+            for record in records:
+                artifact = Path(record["artifact_path"])
+                self.assertTrue(artifact.is_file())
+                self.assertEqual(record["attestation"]["artifacts"][0]["sha256"], sha256_file(artifact))
+
     def test_scheduler_is_serial_and_idempotency_keys_are_unique(self):
         scheduler = ExecutionScheduler(max_pending=2)
         job = scheduler.submit(bell(), idempotency_key="bell-1", shots=16)
