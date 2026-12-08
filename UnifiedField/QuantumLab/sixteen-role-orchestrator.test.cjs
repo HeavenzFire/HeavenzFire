@@ -55,7 +55,7 @@ function roleSpecificResponse(roleId) {
     'NEGATIVE TEST: Submit the same task identifier twice to an isolated test ledger.',
     'EXPECTED REJECTION: The second request must be recognized as a duplicate and must not enqueue another task.',
     'FAILURE CONDITION: Two distinct mesh task identifiers are created for the same source task.'
-  ].join('\\n');
+  ].join('\n');
   if (roleId === 'reliability-engineer') return [
     'FAILURE MODE: Concurrent repair writers can race on the latest report.',
     'TRIGGER: A second repair process starts while the exclusive lock is held.',
@@ -432,7 +432,7 @@ test('rejected asynchronous observers are captured before the final quality gate
 
 test('adversarial verifier requires all five distinct structured fields', () => {
   const valid = roleSpecificResponse('adversarial-verifier');
-  assert.equal(valid.split('\\n').length, 5);
+  assert.equal(valid.split('\n').length, 5);
   assert.equal(evaluateRoleSpecificity('adversarial-verifier', valid).roleSpecificityPassed, true);
   assert.equal(evaluateRoleSpecificity('adversarial-verifier', 'Test failed; see failure notes.').roleSpecificityPassed, false);
 });
@@ -447,7 +447,7 @@ test('checkpoint journal rejects duplicate terminal events for a role', () => {
       { runId, seq: 2, roleId: 'architect', status: 'completed' },
       { runId, seq: 3, roleId: 'architect', status: 'failed' }
     ];
-    fs.writeFileSync(filePath, events.map(event => JSON.stringify(event)).join('\\n') + '\\n');
+    fs.writeFileSync(filePath, events.map(event => JSON.stringify(event)).join('\n') + '\n');
     assert.throws(() => verifyCheckpointJournal(filePath, runId, ['architect']), /duplicate or invalid terminal checkpoint/);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
