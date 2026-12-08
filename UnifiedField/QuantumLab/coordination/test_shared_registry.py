@@ -4,7 +4,12 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
+from contextlib import contextmanager
+from unittest.mock import patch
+
+import shared_registry as shared_registry_module
 from pathlib import Path
 
 from shared_registry import SharedTaskRegistry, TaskOwnershipError
@@ -74,6 +79,21 @@ class SharedRegistryTests(unittest.TestCase):
         self.assertEqual(completed["status"], "completed")
         self.assertTrue(completed["result"]["verified"])
 
+    def test_claim_lease_starts_after_lock_wait(self):
+        self.registry.submit("lock contention lease", created_by="test")
+        real_lock = shared_registry_module._exclusive_lock
+
+        @contextmanager
+        def delayed_lock(path, timeout):
+            with real_lock(path, timeout):
+                time.sleep(0.6)
+                yield
+
+        with patch.object(shared_registry_module, "_exclusive_lock", delayed_lock):
+            claimed = self.registry.claim_next("worker-delayed", lease_seconds=5)
+
+        self.assertIsNotNone(claimed)
+        self.assertGreater(claimed["lease_epoch"] - time.time(), 4.7)
     def test_heartbeat_extends_lease_and_keeps_task_running(self):
         task = self.registry.submit("long task", created_by="a")
         claimed = self.registry.claim_next("worker-a", lease_seconds=30)
