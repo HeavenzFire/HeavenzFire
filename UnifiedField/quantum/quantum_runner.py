@@ -3,11 +3,17 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import sys
 import time
 import uuid
 from pathlib import Path
 from typing import Any
+
+# Keep native numerical runtimes bounded on the Windows local-model host.
+for _thread_var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "QISKIT_NUM_PROCS"):
+    os.environ[_thread_var] = "1"
+os.environ["OMP_DYNAMIC"] = "FALSE"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 REFERENCE_ENGINE = PROJECT_ROOT / "QuantumLab" / "quantum-bridge"

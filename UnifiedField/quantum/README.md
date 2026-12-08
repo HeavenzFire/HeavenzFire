@@ -25,7 +25,7 @@ The requested `.venv` directory was already occupied by existing files, includin
 
 ### Native Windows DLL handling
 
-The standalone Python 3.12.7 interpreter at `C:\Python312` could not load the Qiskit Aer and SymEngine native extensions. The working Python 3.12.3 base is the local Miniconda interpreter. The venv's local `sitecustomize.py` adds only its base interpreter's `Library\bin` directory to that process's Windows DLL search path; it does not alter machine-wide PATH or install a machine-wide redistributable.
+The standalone Python 3.12.7 interpreter at `C:\Python312` could not load the Qiskit Aer and SymEngine native extensions. The working Python 3.12.3 base is the local Miniconda interpreter. The venv's local `sitecustomize.py` adds only its base interpreter's `Library\bin` directory to that process's Windows DLL search path; it also caps OpenMP, BLAS, and Qiskit Aer parallelism at one thread to avoid native-runtime memory spikes on the 8 GB Windows host. It does not alter machine-wide PATH, registry settings, or install a machine-wide redistributable.
 
 For a clean checkout where `.venv` does not already exist, run:
 

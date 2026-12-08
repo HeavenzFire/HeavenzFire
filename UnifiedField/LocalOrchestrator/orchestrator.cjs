@@ -33,7 +33,13 @@ function invokeQuantumRunner({ payload, python, script, timeoutMs = 60000, spawn
         WINDIR: process.env.WINDIR || '',
         TEMP: process.env.TEMP || '',
         TMP: process.env.TMP || '',
-        PYTHONNOUSERSITE: '1'
+        PYTHONNOUSERSITE: '1',
+        OMP_NUM_THREADS: '1',
+        OMP_DYNAMIC: 'FALSE',
+        OPENBLAS_NUM_THREADS: '1',
+        MKL_NUM_THREADS: '1',
+        NUMEXPR_NUM_THREADS: '1',
+        QISKIT_NUM_PROCS: '1'
       },
       stdio: ['pipe', 'pipe', 'pipe']
     });

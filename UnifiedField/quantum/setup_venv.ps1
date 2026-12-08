@@ -49,6 +49,11 @@ import os
 import pathlib
 import sys
 
+# Keep numerical native runtimes bounded for the Windows local-model host.
+for _thread_var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "QISKIT_NUM_PROCS"):
+    os.environ[_thread_var] = "1"
+os.environ["OMP_DYNAMIC"] = "FALSE"
+
 _runtime = pathlib.Path(sys.base_prefix) / "Library" / "bin"
 _dll_directory_handle = os.add_dll_directory(str(_runtime)) if _runtime.is_dir() else None
 '@

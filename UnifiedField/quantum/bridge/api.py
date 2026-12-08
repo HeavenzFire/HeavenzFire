@@ -23,7 +23,7 @@ class SovereignQuantumBridge:
             raise ValueError("seed must be a non-negative integer or None.")
         self.backend_type = backend_type
         self.seed = seed
-        self.backend = AerSimulator()
+        self.backend = AerSimulator(max_parallel_threads=1, max_parallel_experiments=1, max_parallel_shots=1)
         self.orchestrator_node_id = "Orchestrator-33::QuantumEngine"
         self._compiled_circuits: dict[str, QuantumCircuit] = {}
 

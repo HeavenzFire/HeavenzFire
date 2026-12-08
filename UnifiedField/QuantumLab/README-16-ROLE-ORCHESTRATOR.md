@@ -90,7 +90,9 @@ The endpoints are under `/api/` and therefore use the orchestrator's existing be
 
 The Python executable is selected from `HF_QUANTUM_PYTHON`, then the local `quantum/.venv-conda-probe`, then `quantum/.venv`. The runner uses the shared provider registry and returns a SHA-256-attested execution artifact. Aer output is marked `hardware_execution=false`; no physical QPU is implied.
 
-This endpoint is a quantum execution service boundary that a future Orchestrator-33/Pantheon adapter can call. The existing 16-role DAG remains a separate review/orchestration workflow; its roles are not reclassified as quantum agents.
+The Pantheon repository now contains a server-side Orchestrator-33 adapter for this service. It registers logical slot 13 for quantum execution and slot 21 for result verification. To supply the DPAPI-backed bearer token to the Pantheon Node process, dot-source `LocalOrchestrator/Set-HeavenzFireQuantumBridgeEnvironment.ps1` in the same PowerShell session before launching the server; never expose the token through browser/Vite variables.
+
+The existing 16-role DAG remains a separate review/orchestration workflow; its roles are not reclassified as quantum agents. The adapter registers two logical slots, not 33 running workers.
 
 ## Tests
 

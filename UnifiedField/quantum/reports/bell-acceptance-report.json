@@ -6,7 +6,7 @@
     "physical_quantum_hardware": false,
     "qiskit_backend_version": "0.17.1",
     "status": "ready",
-    "timestamp_ns": "1796701715770680200"
+    "timestamp_ns": "1796702599097844200"
   },
   "checks": {
     "all_passed": true,
@@ -64,8 +64,8 @@
     "separable_state_upper_bound": 1.0
   },
   "execution": {
-    "x_basis_execution_time_ns": 24287100,
-    "z_basis_execution_time_ns": 25384000
+    "x_basis_execution_time_ns": 34336200,
+    "z_basis_execution_time_ns": 23623300
   },
   "experiment": "Bell Phi+ correlations, entanglement witness, and CHSH bound",
   "limitations": [
@@ -76,7 +76,7 @@
     "No 144 Hz coherence or zero-error physical claim is made."
   ],
   "physical_quantum_hardware": false,
-  "provenance_hash": "2fb33df0fd27b9637fea9cafe4e6e2294d032a0972832455f2c139b3b53d4456",
+  "provenance_hash": "9cc57220f9607da8f4fa3d2481cfc4e80f7f03d98b5494bcec3d24dd39f4b919",
   "schema_version": "heavenzfire.quantum.bell-acceptance.v1",
   "seed": 144,
   "shots_per_basis": 4096,
