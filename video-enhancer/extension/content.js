@@ -3,6 +3,7 @@
   const existing = document.getElementById(HOST_ID);
 
   if (existing) {
+    existing.__hfCleanup?.();
     existing.remove();
     return;
   }
@@ -28,6 +29,7 @@
 
   const host = document.createElement("div");
   host.id = HOST_ID;
+  host.__hfCleanup = () => restoreVideo(targetVideo);
   host.style.cssText = "all:initial;position:fixed;z-index:2147483647;top:16px;right:16px;";
   const shadow = host.attachShadow({ mode: "closed" });
 
@@ -56,7 +58,7 @@
       </div>
       <div class="row"><label for="preset">Preset</label><select id="preset" style="grid-column:span 2">
         <option value="natural">Natural</option><option value="vivid">Vivid</option>
-        <option value="cinematic">Cinematic</option><option value="mono">Monochrome</option>
+        <option value="cinematic">Cinematic</option><option value="mono">Monochrome</option><option value="custom">Custom</option>
       </select></div>
       <div class="row"><label for="brightness">Brightness</label><input id="brightness" type="range" min="50" max="150" value="100"><output>100%</output></div>
       <div class="row"><label for="contrast">Contrast</label><input id="contrast" type="range" min="50" max="180" value="110"><output>110%</output></div>
