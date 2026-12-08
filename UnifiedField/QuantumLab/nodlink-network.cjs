@@ -126,9 +126,16 @@ class NodlinkNetwork {
     while (fd === undefined) {
       try {
         fd = fs.openSync(this.lockPath, 'wx');
-        fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, createdAt: new Date().toISOString() }));
+        try {
+          fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, createdAt: new Date().toISOString() }));
+        } catch (error) {
+          try { fs.closeSync(fd); } catch {}
+          fd = undefined;
+          try { fs.unlinkSync(this.lockPath); } catch {}
+          throw Object.assign(error, { nodlinkLockMetadataWriteFailed: true });
+        }
       } catch (error) {
-        if (error.code !== 'EEXIST') throw error;
+        if (error.nodlinkLockMetadataWriteFailed || error.code !== 'EEXIST') throw error;
         if (Date.now() >= deadline) throw new Error('nodlink_lock_timeout; inspect lock owner before removing: ' + this.lockPath);
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
       }
