@@ -16,6 +16,7 @@ Run independent, reproducible validation lanes on isolated GitHub-hosted runners
 | Distributed fabric | Ubuntu + Node 22 | PeerLink and AGQI protocol, routing, authentication and delivery contracts |
 | Local orchestrator | Ubuntu + Node 22 | 16-role task orchestration, approval gate, bounded concurrency and ledger |
 | PowerShell parsing | Windows PowerShell 5.1 | Parse-only validation of Windows launch and task-inbox scripts |
+| Repository inventory integrity | Ubuntu + Node 22 | Reconcile 276-entry search snapshot, uniqueness, registry identities and evidence gates without executing external repositories |
 
 The browser contract matrix has six independent cells. The additional lanes are separate jobs and may run concurrently subject to GitHub account and runner availability limits.
 
