@@ -401,7 +401,7 @@ test('builder prompts retain the submitted goal during initial and repair reques
 test('default inference timeout is bounded and explicit zero remains an opt-out', async () => {
   let observed;
   const run = await runSixteenRoleField({
-    goal: 'Check bounded timeout defaults.',
+    goal: 'Check bounded timeout defaults for the dashboard and mesh bridge.',
     invoke: async request => {
       observed = request.timeoutMs;
       return { response: roleSpecificResponse(request.roleId), finishReason: 'stop' };
@@ -410,7 +410,7 @@ test('default inference timeout is bounded and explicit zero remains an opt-out'
   assert.equal(observed, 90000);
   assert.equal(run.timeoutMs, 90000);
   const noDeadline = await runSixteenRoleField({
-    goal: 'Check explicit timeout opt-out.',
+    goal: 'Check explicit timeout opt-out for the dashboard and mesh bridge.',
     timeoutMs: 0,
     invoke: async request => ({ response: roleSpecificResponse(request.roleId), finishReason: 'stop' })
   });
@@ -419,7 +419,7 @@ test('default inference timeout is bounded and explicit zero remains an opt-out'
 
 test('rejected asynchronous observers are captured before the final quality gate', async () => {
   const result = await runSixteenRoleField({
-    goal: 'Check asynchronous observer failure handling.',
+    goal: 'Check asynchronous observer failure handling for the dashboard and mesh bridge.',
     invoke: async request => ({ response: roleSpecificResponse(request.roleId), finishReason: 'stop' }),
     onProgress: event => event.type === 'run_started' ? Promise.reject(new Error('async_progress_failed')) : undefined,
     onRoleUpdate: record => record.status === 'completed' && record.roleId === 'synthesis'
