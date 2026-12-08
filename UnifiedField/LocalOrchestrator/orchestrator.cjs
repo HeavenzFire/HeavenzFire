@@ -220,7 +220,7 @@ function createOrchestrator(options = {}) {
   const gatewayTransport = options.gatewayTransport || DEFAULT_GATEWAY_TRANSPORT;
   const llamaCppUrl = options.llamaCppUrl || process.env.HF_LLAMA_CPP_URL || DEFAULT_LLAMA_CPP;
   const peerLinkUrl = options.peerLinkUrl || DEFAULT_PEERLINK_URL;
-  const peerLinkToken = options.peerLinkToken || process.env.HF_PEERLINK_TOKEN || '';
+  const peerLinkToken = Object.prototype.hasOwnProperty.call(options, 'peerLinkToken') ? String(options.peerLinkToken || '') : (process.env.HF_PEERLINK_TOKEN || '');
   if (provider === 'llama-cpp') {
     let localRuntime;
     try { localRuntime = new URL(llamaCppUrl); } catch { throw new Error('llama_cpp_url_invalid'); }
