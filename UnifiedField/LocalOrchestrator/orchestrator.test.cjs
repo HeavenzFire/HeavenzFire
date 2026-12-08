@@ -1195,7 +1195,7 @@ test('PeerLink DAG adapter forwards the full role prompt and rejects redirects',
 test('gateway dependency DAG uses the authenticated gateway rather than the llama.cpp endpoint', async () => {
   const requests = [];
   await withServer({
-    provider: 'heavenzfire-api', executionModel: 'dependency-dag',
+    provider: 'heavenzfire-api', executionModel: 'dependency-dag', invoke: undefined,
     gatewayUrl: 'http://127.0.0.1:18796', gatewayToken: 'g'.repeat(40),
     gatewayProvider: 'openai', llamaCppUrl: 'http://127.0.0.1:18080',
     fetchImpl: async (url, options) => {
