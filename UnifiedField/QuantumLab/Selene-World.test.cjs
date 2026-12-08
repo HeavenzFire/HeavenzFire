@@ -24,7 +24,7 @@ test('portal is explicitly represented as a visual simulation', () => {
 });
 
 test('renderer has pause, reset, resize, pointer, and reduced-motion handling', () => {
-  for (const token of ['PAUSE FIELD', 'RESUME FIELD', 'FIELD PARAMETERS RESTORED', 'pointermove', 'addEventListener\\(\\x27resize\\x27', 'prefers-reduced-motion']) {
+  for (const token of ['PAUSE FIELD', 'RESUME FIELD', 'FIELD PARAMETERS RESTORED', 'pointermove', "addEventListener('resize'", 'prefers-reduced-motion']) {
     assert.ok(html.includes(token.replaceAll('\\\\', '\\')), 'missing ' + token);
   }
 });
