@@ -227,6 +227,28 @@ test('adversarial verifier and evidence auditor enforce unique substantive field
   assert.equal(evaluateRoleSpecificity('evidence-auditor', roleSpecificResponse('evidence-auditor'), { goal }).roleSpecificityPassed, true);
 });
 
+test('security reviewer rejects assets absent from supplied goal and prerequisite evidence', () => {
+  const goal = 'The orchestrator uses a PeerLink hub to reach one worker process and an inference runtime.';
+  const invented = [
+    'ASSET: shared registry | TRUST BOUNDARY: local file lock | THREAT: concurrent claim | IMPACT: duplicate work | MITIGATION: exclusive lock | NEGATIVE TEST: race two claims | STATUS: SOURCE_ASSERTED',
+    'ASSET: nodlink controls | TRUST BOUNDARY: topology API | THREAT: unauthorized mutation | IMPACT: route change | MITIGATION: authenticate | NEGATIVE TEST: invalid endpoint | STATUS: SOURCE_ASSERTED',
+    'ASSET: dashboard | TRUST BOUNDARY: loopback endpoint | THREAT: malformed request | IMPACT: bad output | MITIGATION: validate | NEGATIVE TEST: invalid input | STATUS: SOURCE_ASSERTED'
+  ].join('\n');
+  assert.equal(evaluateRoleSpecificity('security-reviewer', invented, { goal }).roleSpecificityPassed, false);
+});
+
+test('adversarial verifier accepts a grounded dependency-closure counterexample', () => {
+  const goal = 'The orchestrator dispatches approved roles through dependency links.';
+  const output = [
+    'CLAIM: The orchestrator dispatches roles only when required dependency links are available.',
+    'COUNTEREXAMPLE: Close every dependency link for one required role and attempt dispatch.',
+    'NEGATIVE TEST: Submit an approved task while a required dependency link is closed.',
+    'EXPECTED REJECTION: The run must reject the blocked dependency before dispatch.',
+    'FAILURE CONDITION: A role is dispatched while its required dependency link is closed.'
+  ].join('\n');
+  assert.equal(evaluateRoleSpecificity('adversarial-verifier', output, { goal }).roleSpecificityPassed, true);
+});
+
 test('registry has sixteen unique roles with resolvable dependencies', () => {
   assert.equal(ROLES.length, 16);
   const ids = new Set(ROLES.map(role => role.id));
