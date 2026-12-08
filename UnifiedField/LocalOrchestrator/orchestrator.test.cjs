@@ -1215,3 +1215,92 @@ test('gateway dependency DAG uses the authenticated gateway rather than the llam
   assert.ok(requests.every(request => request.options.redirect === 'error'));
   assert.ok(requests.every(request => request.body.provider === 'openai'));
 });
+
+test('concurrent approval requests cannot overwrite the first verified approval', async () => {
+  const pending = [];
+  const approvalVerifier = async ({ subject }) => new Promise(resolve => pending.push(() => resolve({
+    approved: true, approvalId: 'approval-' + subject.taskId, approvedBy: 'verified-test-operator',
+    reason: 'Exact task approved in test.', method: 'test-verifier', verifiedAt: '2026-12-01T00:00:00.000Z'
+  })));
+  await withServer({ approvalVerifier }, async base => {
+    const goal = 'Serialize approval for the dashboard and mesh bridge task.';
+    const created = await fetch(base + '/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal }) });
+    const task = (await created.json()).task;
+    const url = base + '/api/tasks/' + task.id + '/approve';
+    const options = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(taskApprovalPayload(task.id, goal)) };
+    const first = fetch(url, options);
+    const second = fetch(url, options);
+    while (pending.length < 2) await new Promise(resolve => setTimeout(resolve, 1));
+    pending[0]();
+    const firstResponse = await first;
+    pending[1]();
+    const secondResponse = await second;
+    assert.equal(firstResponse.status, 200);
+    assert.equal(secondResponse.status, 409);
+    assert.equal((await (await fetch(base + '/api/tasks')).json()).tasks.find(item => item.id === task.id).state, 'approved');
+  });
+});
+
+test('restored legacy approved tasks require fresh trusted approval', async () => {
+  const id = '11111111-2222-4333-8444-555555555555';
+  let stored = [{ id, goal: 'Legacy task requiring reapproval.', state: 'approved', createdAt: '2026-11-01T00:00:00.000Z', updatedAt: '2026-11-01T00:00:00.000Z' }];
+  const ledger = { load: () => stored.map(task => ({ ...task })), save: task => { stored = stored.filter(item => item.id !== task.id).concat([{ ...task }]); } };
+  await withServer({ ledger }, async base => {
+    const response = await fetch(base + '/api/tasks');
+    const task = (await response.json()).tasks.find(item => item.id === id);
+    assert.equal(task.state, 'proposed');
+    assert.equal(task.approval, null);
+  });
+});
+
+test('single execution slot is reserved while shared registry claim is pending', async () => {
+  const topologyBridge = {
+    planRoleDag: () => ({ ok: true, routes: [] }),
+    claimTask: async ({ taskId }) => { await new Promise(resolve => setTimeout(resolve, 100)); return { registryTaskId: taskId }; },
+    startHeartbeat: () => ({ stop: async () => null }),
+    completeTask: async () => ({}), failTask: async () => ({}),
+    quantumHealth: async () => ({ ok: true }), runQuantumExperiment: async () => ({ ok: true })
+  };
+  await withServer({ topologyBridge }, async base => {
+    const tasks = [];
+    for (let i = 0; i < 2; i++) {
+      const goal = 'Run the dashboard and mesh bridge review ' + i + '.';
+      const created = await fetch(base + '/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal }) });
+      const task = (await created.json()).task;
+      const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(taskApprovalPayload(task.id, goal)) });
+      assert.equal(approved.status, 200);
+      tasks.push(task);
+    }
+    const firstRun = fetch(base + '/api/tasks/' + tasks[0].id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    await new Promise(resolve => setTimeout(resolve, 10));
+    const secondRun = await fetch(base + '/api/tasks/' + tasks[1].id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(secondRun.status, 429);
+    assert.equal((await firstRun).status, 200);
+  });
+});
+
+test('task remains non-verifiable until the shared registry accepts completion', async () => {
+  let signalComplete, releaseComplete;
+  const completeStarted = new Promise(resolve => { signalComplete = resolve; });
+  const completeGate = new Promise(resolve => { releaseComplete = resolve; });
+  const topologyBridge = {
+    planRoleDag: () => ({ ok: true, routes: [] }),
+    claimTask: async ({ taskId }) => ({ registryTaskId: taskId }),
+    startHeartbeat: () => ({ stop: async () => null }),
+    completeTask: async () => { signalComplete(); await completeGate; return {}; },
+    failTask: async () => ({}), quantumHealth: async () => ({ ok: true }), runQuantumExperiment: async () => ({ ok: true })
+  };
+  await withServer({ topologyBridge }, async base => {
+    const goal = 'Verify terminal ordering for dashboard and mesh bridge.';
+    const created = await fetch(base + '/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal }) });
+    const task = (await created.json()).task;
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(taskApprovalPayload(task.id, goal)) });
+    assert.equal(approved.status, 200);
+    const running = fetch(base + '/api/tasks/' + task.id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    await completeStarted;
+    const snapshot = await (await fetch(base + '/api/tasks')).json();
+    assert.equal(snapshot.tasks.find(item => item.id === task.id).state, 'running');
+    releaseComplete();
+    assert.equal((await running).status, 200);
+  });
+});
