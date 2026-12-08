@@ -136,7 +136,7 @@ function taskApprovalPayload(taskId, goal) {
 
 async function withServer(options, fn) {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-orchestrator-test-'));
-  const isolatedKeys = ['HF_ORCHESTRATOR_BEARER_TOKEN', 'HF_APPROVAL_HMAC_KEY'];
+  const isolatedKeys = ['HF_ORCHESTRATOR_BEARER_TOKEN', 'HF_APPROVAL_HMAC_KEY', 'HF_ORCHESTRATOR_PROVIDER', 'HF_ORCHESTRATOR_EXECUTION_MODEL', 'HF_GATEWAY_URL', 'HF_GATEWAY_TOKEN', 'HF_GATEWAY_PROVIDER', 'HF_PEERLINK_URL', 'HF_PEERLINK_TOKEN', 'HF_OLLAMA_URL', 'HF_LLAMA_CPP_URL', 'HF_LOCAL_MODEL', 'HF_PYTHON_EXECUTABLE'];
   const previousEnv = new Map(isolatedKeys.map(key => [key, process.env[key]]));
   let app;
   try {
@@ -1179,7 +1179,7 @@ test('end-to-end orchestrator uses the real nodlink network and Python shared re
 });
 
 test('PeerLink provider requires a bearer token and is available when configured', async () => {
-  assert.throws(() => createOrchestrator({ provider: 'peerlink' }), /peerlink_bearer_token_required/);
+  assert.throws(() => createOrchestrator({ provider: 'peerlink', peerLinkToken: '' }), /peerlink_bearer_token_required/);
   await withServer({ provider: 'peerlink', peerLinkToken: 'p'.repeat(32) }, async base => {
     const response = await fetch(base + '/health');
     assert.equal(response.status, 200);
