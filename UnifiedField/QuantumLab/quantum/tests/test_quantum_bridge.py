@@ -32,6 +32,9 @@ class QuantumBridgeTests(unittest.TestCase):
         self.assertEqual(result["execution_mode"], "emulation")
         self.assertFalse(result["emulation"]["physical_qubits"])
         self.assertEqual(result["emulation"]["instruction_count"], len(bell()["operations"]))
+        trace = result["emulation"]["instruction_trace"]
+        self.assertEqual([item["pc"] for item in trace], list(range(len(bell()["operations"]))))
+        self.assertEqual([item["opcode"] for item in trace], [op["gate"] for op in bell()["operations"]])
         self.assertTrue(verify(result)["valid"])
         self.assertTrue(set(result["counts"]).issubset({"00", "11"}))
 
