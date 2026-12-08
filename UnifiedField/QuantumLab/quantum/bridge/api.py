@@ -83,8 +83,20 @@ def execute(compiled: dict, *, shots: int = 1024, seed: int = 369) -> dict:
         raise ValueError("seed must be an integer from 0 to 2^32-1")
     if not isinstance(compiled, dict) or compiled.get("schema") != COMPILED_SCHEMA:
         raise ValueError(f"compiled circuit schema must be {COMPILED_SCHEMA}")
+    # A caller can mutate a previously compiled payload, so revalidate its embedded
+    # circuit at the execution boundary before a backend allocates simulator memory.
+    circuit = validate_circuit(compiled.get("circuit"))
+    canonical = json.dumps(circuit, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                           allow_nan=False).encode("utf-8")
+    digest = hashlib.sha256(canonical).hexdigest()
+    if not isinstance(compiled.get("circuit_sha256"), str) or not hashlib.compare_digest(
+        digest, compiled["circuit_sha256"]
+    ):
+        raise ValueError("compiled circuit digest mismatch")
     backend = registry.get(compiled.get("backend"))
-    return backend.execute(compiled, shots=shots, seed=seed)
+    safe_compiled = deepcopy(compiled)
+    safe_compiled["circuit"] = circuit
+    return backend.execute(safe_compiled, shots=shots, seed=seed)
 
 
 def measure(result: dict) -> dict:
