@@ -401,7 +401,7 @@ function evaluateRoleSpecificity(roleId, response, context = {}) {
       const isGroundedComponent = value => {
         const candidate = String(value || '').toLowerCase();
         return knownComponents.some(name => knownText.includes(name) && candidate.includes(name)) ||
-          (/\\binference runtime\\b/i.test(candidate) && /\\binference endpoint\\b|\\blocal inference\\b/i.test(knownText));
+          (/\binference runtime\b/i.test(candidate) && /\binference endpoint\b|\blocal inference\b/i.test(knownText));
       };
       const producerGrounded = isGroundedComponent(values.PRODUCER);
       const consumerGrounded = isGroundedComponent(values.CONSUMER);
