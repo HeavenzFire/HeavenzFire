@@ -421,6 +421,12 @@ function createOrchestrator(options = {}) {
         }
         if (task.state !== 'approved') return json(res, 409, { error: 'human_approval_required', state: task.state });
         if (active >= 1) { dispatchMetrics.rejectedBusyRuns++; return json(res, 429, { error: 'orchestrator_busy', retryable: true }); }
+        // Reserve the single execution slot before any asynchronous registry claim.
+        active++;
+        let slotReleased = false;
+        const releaseSlot = () => {
+          if (!slotReleased) { active = Math.max(0, active - 1); slotReleased = true; }
+        };
         let topologyRun = null;
         let topologyHeartbeat = null;
         let topologyFinished = false;
@@ -428,6 +434,7 @@ function createOrchestrator(options = {}) {
         if (topologyBridge) {
           topologyPlan = topologyBridge.planRoleDag(manifest.agents);
           if (!topologyPlan.ok) {
+            releaseSlot();
             return json(res, 409, { error: 'topology_dependencies_blocked', blocked: topologyPlan.blocked });
           }
           try {
@@ -436,14 +443,30 @@ function createOrchestrator(options = {}) {
               payload: { candidateCommit: task.candidateCommit }
             });
           } catch (error) {
+            releaseSlot();
             return json(res, 503, { error: 'shared_registry_unavailable', detail: String(error.message || error).slice(0, 500) });
           }
-          if (!topologyRun) return json(res, 409, { error: 'shared_task_already_claimed_or_terminal', retryable: false });
-          topologyHeartbeat = topologyBridge.startHeartbeat(topologyRun.registryTaskId, topologyOwner);
+          if (!topologyRun) {
+            releaseSlot();
+            return json(res, 409, { error: 'shared_task_already_claimed_or_terminal', retryable: false });
+          }
+          try { topologyHeartbeat = topologyBridge.startHeartbeat(topologyRun.registryTaskId, topologyOwner); }
+          catch (error) {
+            try { await topologyBridge.failTask(topologyRun.registryTaskId, topologyOwner, 'heartbeat_start_failed'); } catch {}
+            releaseSlot();
+            return json(res, 503, { error: 'shared_registry_heartbeat_start_failed' });
+          }
         }
         const runStartedAt = now();
         const runStartedMs = Date.now();
-        task.state = 'running'; task.updatedAt = runStartedAt; ledger.save(task); active++;
+        task.state = 'running'; task.updatedAt = runStartedAt;
+        try { ledger.save(task); }
+        catch (error) {
+          try { if (topologyHeartbeat) await topologyHeartbeat.stop(); } catch {}
+          try { if (topologyRun) await topologyBridge.failTask(topologyRun.registryTaskId, topologyOwner, 'local_ledger_start_failed'); } catch {}
+          releaseSlot();
+          throw error;
+        }
         dispatchMetrics.acceptedRuns++;
         dispatchMetrics.currentRunStartedAt = runStartedAt;
         dispatchMetrics.lastRunStartedAt = runStartedAt;
@@ -551,11 +574,11 @@ function createOrchestrator(options = {}) {
           }
           if (topologyPlan) task.execution.topology = topologyPlan;
           if (topologyRun) task.execution.sharedRegistry = { taskId: topologyRun.registryTaskId, owner: topologyOwner, status: 'claimed' };
-          task.state = failedRoles === 0 ? 'completed' : 'failed';
+          const terminalState = failedRoles === 0 ? 'completed' : 'failed';
           task.verificationStatus = failedRoles === 0 ? (task.candidateCommit ? 'pending' : 'not_applicable') : 'blocked';
           task.consensus = { policy: 'UF-TCP/0.2', decision: 0, label: 'ABSTAIN', code: failedRoles === 0 ? 'VERIFICATION_NOT_RUN' : 'EXECUTION_INCOMPLETE', reasons: [failedRoles === 0 ? 'All sixteen DAG roles returned structurally usable output; independent evidence verification has not run.' : 'One or more roles failed, refused, were truncated, or were blocked by a prerequisite.'] };
           task.completedAt = now(); task.updatedAt = task.completedAt;
-          ledger.save(task);
+          // Keep the local task non-verifiable until the shared registry accepts its terminal transition.
           if (topologyRun) {
             const heartbeatError = await topologyHeartbeat.stop();
             if (heartbeatError) {
@@ -565,9 +588,9 @@ function createOrchestrator(options = {}) {
               return json(res, 503, { task: publicTask(task), error: task.error });
             }
             try {
-              if (task.state === 'completed') {
+              if (terminalState === 'completed') {
                 await topologyBridge.completeTask(topologyRun.registryTaskId, topologyOwner, {
-                  orchestratorTaskId: task.id, state: task.state, completedRoles, failedRoles
+                  orchestratorTaskId: task.id, state: terminalState, completedRoles, failedRoles
                 });
                 task.execution.sharedRegistry.status = 'completed';
               } else {
@@ -584,17 +607,24 @@ function createOrchestrator(options = {}) {
               return json(res, 503, { task: publicTask(task), error: task.error });
             }
           }
+          task.state = terminalState;
+          task.updatedAt = now();
+          ledger.save(task);
           return json(res, failedRoles === 0 ? 200 : 502, { task: publicTask(task), completedRoles, failedRoles, executionStarted: true });
         } finally {
-          if (topologyRun && !topologyFinished) {
-            if (topologyHeartbeat) await topologyHeartbeat.stop();
-            if (task.state === 'running') {
-              task.state = 'failed'; task.error = 'orchestrator_execution_interrupted'; task.updatedAt = now(); ledger.save(task);
+          try {
+            if (topologyRun && !topologyFinished) {
+              try { if (topologyHeartbeat) await topologyHeartbeat.stop(); } catch {}
+              if (task.state === 'running') {
+                task.state = 'failed'; task.error = 'orchestrator_execution_interrupted'; task.updatedAt = now();
+                try { ledger.save(task); } catch {}
+              }
+              try { await topologyBridge.failTask(topologyRun.registryTaskId, topologyOwner, task.error || 'orchestrator_execution_interrupted'); } catch {}
+              topologyFinished = true;
             }
-            try { await topologyBridge.failTask(topologyRun.registryTaskId, topologyOwner, task.error || 'orchestrator_execution_interrupted'); } catch {}
-            topologyFinished = true;
+          } finally {
+            releaseSlot();
           }
-          active--;
           const finishedAt = now();
           const durationMs = Math.max(0, Date.now() - runStartedMs);
           dispatchMetrics.currentRunStartedAt = null;
