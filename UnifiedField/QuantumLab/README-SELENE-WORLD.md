@@ -35,7 +35,7 @@ The existing Digital Brain server exposes a same-origin proxy for the Avatar Bod
 - `GET /api/body/state` — read the current Avatar Body state.
 - `POST /api/body/perception` — submit a structured Selene world observation.
 
-The browser requires the page to be served from `http://127.0.0.1:8797/` or `http://localhost:8797/`. The Digital Brain server must be running on port `8797`, and the Avatar Body service must be listening on loopback port `8799`. The connection button validates the response schema (`heavenzfire.avatar-body.v1`) before sending observations. A failed request marks the link offline; it does not silently fall back to a remote service.
+The Digital Brain server now serves the world at `http://127.0.0.1:8797/selene` (or `http://localhost:8797/selene`). The Digital Brain server must be running on port `8797`, and the Avatar Body service must be listening on loopback port `8799`. The connection button validates the response schema (`heavenzfire.avatar-body.v1`) before sending observations. A failed request marks the link offline; it does not silently fall back to a remote service.
 
 The current bridge is intentionally one-way for world observations. It does not move the avatar, activate hardware, enable camera or microphone access, invoke an LLM, or claim autonomous cognition. The Avatar Body service reports `mode: simulated` and `physicalActuationEnabled: false`. Movement synchronization is a separate future increment requiring an explicit coordinate mapping and user-controlled action.
 
