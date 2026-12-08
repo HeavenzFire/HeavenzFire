@@ -133,6 +133,14 @@ def _validate_result_shape(result: dict) -> None:
         raise ValueError("result shots must be a positive integer")
     if sum(counts.values()) != shots:
         raise ValueError("measurement counts do not sum to shots")
+    circuit = validate_circuit(result.get("circuit"))
+    canonical = json.dumps(circuit, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                           allow_nan=False).encode("utf-8")
+    digest = hashlib.sha256(canonical).hexdigest()
+    if not isinstance(result.get("circuit_sha256"), str) or not hmac.compare_digest(
+        digest, result["circuit_sha256"]
+    ):
+        raise ValueError("result circuit digest mismatch")
 
 
 def verify(result: dict, *, tolerance: float = 1e-10) -> dict:
