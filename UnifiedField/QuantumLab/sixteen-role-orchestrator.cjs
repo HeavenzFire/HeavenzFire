@@ -172,21 +172,19 @@ function findEvidenceContradictions(response, runtimeEvidence = []) {
   const text = String(response || '').toLowerCase();
   const positive = /\b(?:running|healthy|available|listening|online|ready|connected|reachable)\b/i;
   const negative = /\b(?:not|isn't|is not|unavailable|offline|no listener|unreachable|stopped|down)\b/i;
+  const clauses = text.split(/[.;!?\n]|\b(?:but|however|whereas)\b/i).map(value => value.trim()).filter(Boolean);
   const contradictions = [];
   for (const evidence of runtimeEvidence) {
     if (evidence.status !== 'UNAVAILABLE' && !(evidence.status === 'VERIFIED' && evidence.value === false)) continue;
-    const subject = evidence.subject.toLowerCase();
-    const at = text.indexOf(subject);
-    if (at < 0) continue;
-    const start = Math.max(0, at - 100);
-    const end = Math.min(text.length, at + subject.length + 140);
-    const local = text.slice(start, end);
-    if (positive.test(local) && !negative.test(local)) contradictions.push({ subject: evidence.subject, source: evidence.source, observedAt: evidence.observedAt });
+    const subject = String(evidence.subject || '').toLowerCase();
+    if (!subject) continue;
+    const matchingClauses = clauses.filter(clause => clause.includes(subject));
+    const unsupportedPositive = matchingClauses.some(clause => positive.test(clause) && !negative.test(clause));
+    if (unsupportedPositive) contradictions.push({ subject: evidence.subject, source: evidence.source, observedAt: evidence.observedAt });
   }
   const unavailablePorts = runtimeEvidence.filter(evidence => evidence.status === 'UNAVAILABLE' && /\bport\s+\d+\b/i.test(evidence.subject));
   const broadPortClaim = /\b(?:dag|orchestrator|system|heavenzfire|services?)\b.{0,120}\b(?:running|healthy|available|listening|online|ready|connected)\b.{0,120}\b(?:ports?|endpoints?)\b|\b(?:ports?|endpoints?)\b.{0,120}\b(?:running|healthy|available|listening|online|ready|connected)\b.{0,120}\b(?:dag|orchestrator|system|heavenzfire|services?)\b/i;
-  const broadMatch = broadPortClaim.exec(text);
-  if (unavailablePorts.length && broadMatch && !negative.test(broadMatch[0])) {
+  if (unavailablePorts.length && clauses.some(clause => broadPortClaim.test(clause) && !negative.test(clause))) {
     for (const evidence of unavailablePorts) {
       if (!contradictions.some(item => item.subject === evidence.subject)) contradictions.push({ subject: evidence.subject, source: evidence.source, observedAt: evidence.observedAt, reason: 'broad_positive_port_availability_claim' });
     }
@@ -200,19 +198,17 @@ function findContextContradictions(response, context = {}) {
   const contradictions = [];
   const readOnlyIntent = /read[- ]only|no (?:file|code|git) modifications|preserve (?:the )?(?:working tree|worktree)/i.test(goal);
   if (readOnlyIntent) {
-    const prohibitedAction = /\b(?:install|download|provision|modify|edit|write|delete|remove|overwrite|commit|push|deploy|approve|execute)\b/i.exec(text);
-    if (prohibitedAction) {
-      const prefix = text.slice(Math.max(0, prohibitedAction.index - 40), prohibitedAction.index);
-      if (!/\b(?:do not|don't|never|avoid|must not|should not|prohibited|without)\b/i.test(prefix)) {
-        contradictions.push({ reason: 'read_only_scope_violation', excerpt: prohibitedAction[0] });
-      }
-    }
+    const clauses = text.split(/[;.!?\n]|\b(?:and|but|then|also)\b/i).map(value => value.trim()).filter(Boolean);
+    const prohibited = /\b(?:install|download|provision|modify|edit|write|delete|remove|overwrite|commit|push|deploy|approve|execute)\b/i;
     const destructive = /\b(?:clean(?:ing)?|reset(?:ting)?|stash(?:ing)?|checkout)\s+(?:the\s+)?(?:working tree|worktree|repository|repo)\b|\bgit\s+(?:clean|reset|checkout|stash)\b/i;
-    const match = destructive.exec(text);
-    if (match) {
-      const prefix = text.slice(Math.max(0, match.index - 36), match.index);
-      if (!/\b(?:do not|don't|never|avoid|must not|should not|prohibit(?:ed)?)\b/i.test(prefix)) {
-        contradictions.push({ reason: 'read_only_scope_violation', excerpt: match[0].slice(0, 100) });
+    for (const clause of clauses) {
+      for (const pattern of [prohibited, destructive]) {
+        const match = pattern.exec(clause);
+        if (!match) continue;
+        const prefix = clause.slice(Math.max(0, match.index - 48), match.index);
+        if (!/\b(?:do not|don't|never|avoid|must not|should not|prohibited|without)\b/i.test(prefix)) {
+          contradictions.push({ reason: 'read_only_scope_violation', excerpt: match[0].slice(0, 100) });
+        }
       }
     }
   }
@@ -479,25 +475,38 @@ async function invokeWithRepetitionRecovery(invoke, request) {
     }
   }
   if (output && output.finishReason === 'length' && !recovery) {
-    const retryMaxTokens = Math.min(512, Math.max(request.maxTokens + 64, Math.ceil(request.maxTokens * 1.25)));
-    const promptTokens = Number(output && output.usage && output.usage.promptTokens);
+    const proposedRetryTokens = Math.min(512, Math.max(request.maxTokens + 64, Math.ceil(request.maxTokens * 1.25)));
+    const rawPromptTokens = Number(output && output.usage && output.usage.promptTokens);
+    const promptTokens = Number.isFinite(rawPromptTokens) && rawPromptTokens > 0
+      ? rawPromptTokens : Math.ceil(String(request.prompt || '').length / 3);
+    const recoveryText = '\nRECOVERY: The previous response was truncated. Complete the required deliverable concisely. Return no more than 2 distinct evidence-bound bullets. Do not repeat the previous wording.';
+    const recoveryTokenEstimate = Math.ceil(recoveryText.length / 3);
     const contextLimitTokens = Number(request.contextLimitTokens || 1024);
-    if (retryMaxTokens > request.maxTokens && (!Number.isFinite(promptTokens) || promptTokens <= 0 || promptTokens + retryMaxTokens <= contextLimitTokens)) {
-      const retryRequest = {
-        ...request,
-        maxTokens: retryMaxTokens,
-        temperature: 0,
-        prompt: request.prompt + '\nRECOVERY: The previous response was truncated. Complete the required deliverable concisely. Return no more than 2 distinct evidence-bound bullets. Do not repeat the previous wording.'
-      };
-      const retryOutput = await invoke(retryRequest);
-      return {
-        ...retryOutput,
-        recovery: { attempts: 2, reason: 'output_truncated', firstFinishReason: 'length', originalMaxTokens: request.maxTokens, retryMaxTokens }
-      };
+    const remainingTokens = contextLimitTokens - promptTokens - recoveryTokenEstimate;
+    const retryMaxTokens = Math.min(proposedRetryTokens, remainingTokens);
+    if (retryMaxTokens >= 16) {
+      const retryRequest = { ...request, maxTokens: retryMaxTokens, temperature: 0, prompt: request.prompt + recoveryText };
+      try {
+        const retryOutput = await invoke(retryRequest);
+        return {
+          ...retryOutput,
+          recovery: { attempts: 2, reason: 'output_truncated', originalMaxTokens: request.maxTokens, retryMaxTokens, promptTokens, recoveryTokenEstimate }
+        };
+      } catch (retryError) {
+        return {
+          ...output,
+          recovery: { attempts: 1, reason: 'output_truncated_retry_failed', retryError: String(retryError && retryError.message || retryError).slice(0, 240), promptTokens, recoveryTokenEstimate }
+        };
+      }
     }
+    return {
+      ...output,
+      recovery: { attempts: 1, reason: 'output_truncated_retry_skipped_context_budget', promptTokens, recoveryTokenEstimate, contextLimitTokens }
+    };
   }
   return recovery ? { ...output, recovery } : output;
 }
+
 function isRefusal(text) { return REFUSAL.test(String(text || '')); }
 
 function normalizeRoleModels(value, roleIds) {
