@@ -1,127 +1,306 @@
-name: BrowserBridge Parallel Sandbox CI
+name: UnifiedField Parallel Sandbox Test Fabric
 
 on:
   push:
     branches:
+      - main
       - ci/browserbridge-parallel
     paths:
       - "UnifiedField/BrowserBridge/**"
+      - "UnifiedField/QuantumLab/**"
+      - "UnifiedField/FieldCore/**"
+      - "UnifiedField/LocalOrchestrator/**"
+      - "UnifiedField/PeerLink/**"
+      - "UnifiedField/AGQI/**"
+      - "UnifiedField/quantum/**"
+      - "UnifiedField/PARALLEL-TEST-FABRIC.md"
       - ".github/workflows/browserbridge-parallel.yml"
   pull_request:
     paths:
       - "UnifiedField/BrowserBridge/**"
+      - "UnifiedField/QuantumLab/**"
+      - "UnifiedField/FieldCore/**"
+      - "UnifiedField/LocalOrchestrator/**"
+      - "UnifiedField/PeerLink/**"
+      - "UnifiedField/AGQI/**"
+      - "UnifiedField/quantum/**"
+      - "UnifiedField/PARALLEL-TEST-FABRIC.md"
       - ".github/workflows/browserbridge-parallel.yml"
   workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
 
 permissions:
   contents: read
 
 concurrency:
-  group: browserbridge-parallel-${{ github.ref }}
+  group: unifiedfield-test-fabric-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  portable-contracts:
-    name: Contracts / ${{ matrix.os }} / Node ${{ matrix.node }}
+  browser-contracts:
+    name: Browser contracts / ${{ matrix.os }} / Node ${{ matrix.node }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 6
       matrix:
-        os:
-          - ubuntu-latest
-          - windows-latest
-          - macos-latest
-        node:
-          - 22
-          - 24
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [22, 24]
     defaults:
       run:
         shell: bash
         working-directory: UnifiedField/BrowserBridge
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: ${{ matrix.node }}
           cache: npm
           cache-dependency-path: UnifiedField/BrowserBridge/package-lock.json
-
       - name: Install locked dependencies
         run: npm ci
-
       - name: Validate JavaScript syntax
         run: |
           node --check browser-task-runner.cjs
+          node --check browser-bridge.test.cjs
+          node --check browser-task-runner.validation.test.cjs
           node --check task-record.js
           node --check popup.js
-
-      - name: Run portable bridge contract tests
+      - name: Run portable contract tests
         run: |
-          node --test browser-bridge.test.cjs > test-results.txt 2>&1
-          result=$?
+          if npm run test:contracts > test-results.txt 2>&1; then
+            result=0
+          else
+            result=$?
+          fi
           cat test-results.txt
-          exit $result
-
-      - name: Upload contract test evidence
+          exit "$result"
+      - name: Upload contract evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: browserbridge-contract-${{ matrix.os }}-node-${{ matrix.node }}
+          name: browser-contract-${{ matrix.os }}-node-${{ matrix.node }}
           path: UnifiedField/BrowserBridge/test-results.txt
           if-no-files-found: warn
           retention-days: 14
 
   edge-browser-integration:
-    name: Real Edge browser integration
+    name: Real Microsoft Edge integration
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: UnifiedField/BrowserBridge
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: UnifiedField/BrowserBridge/package-lock.json
-
       - name: Locate Microsoft Edge
         shell: pwsh
         run: |
-          $edge = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
-          if (-not (Test-Path $edge)) {
-            $edge = 'C:\Program Files\Microsoft\Edge\Application\msedge.exe'
-          }
-          if (-not (Test-Path $edge)) {
-            throw 'Microsoft Edge was not found on this runner.'
-          }
+          $candidates = @(
+            'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
+            'C:\Program Files\Microsoft\Edge\Application\msedge.exe'
+          )
+          $edge = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $edge) { throw 'Microsoft Edge was not found on this runner.' }
           "HF_BROWSER_EXECUTABLE=$edge" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-
       - name: Install locked dependencies
         run: npm ci
-
-      - name: Run browser runner and bridge integration tests
+      - name: Run complete BrowserBridge suite
         shell: pwsh
         run: |
-          node --test browser-bridge.test.cjs browser-task-runner.test.cjs *> test-results.txt
+          npm test *> test-results.txt
           $result = $LASTEXITCODE
           Get-Content test-results.txt
           if ($result -ne 0) { exit $result }
-
-      - name: Upload Edge integration evidence
+      - name: Upload Edge evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: browserbridge-edge-integration
+          name: browser-edge-integration
           path: UnifiedField/BrowserBridge/test-results.txt
           if-no-files-found: warn
           retention-days: 14
+
+  quantumlab-regression:
+    name: QuantumLab and worker regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Run QuantumLab regression suites
+        shell: bash
+        run: |
+          if node --test UnifiedField/QuantumLab/*.test.cjs > quantumlab-results.txt 2>&1; then
+            result=0
+          else
+            result=$?
+          fi
+          cat quantumlab-results.txt
+          exit "$result"
+      - name: Upload QuantumLab evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: quantumlab-regression
+          path: quantumlab-results.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+  fieldcore-contracts:
+    name: FieldCore contract and evidence tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Run FieldCore contract tests
+        shell: bash
+        run: |
+          if node --test UnifiedField/FieldCore/*.test.cjs > fieldcore-results.txt 2>&1; then
+            result=0
+          else
+            result=$?
+          fi
+          cat fieldcore-results.txt
+          exit "$result"
+      - name: Upload FieldCore evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fieldcore-contracts
+          path: fieldcore-results.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+  distributed-fabric:
+    name: PeerLink and AGQI distributed contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Run PeerLink and AGQI tests
+        shell: bash
+        run: |
+          if node --test UnifiedField/PeerLink/*.test.cjs UnifiedField/AGQI/*.test.cjs > distributed-results.txt 2>&1; then
+            result=0
+          else
+            result=$?
+          fi
+          cat distributed-results.txt
+          exit "$result"
+      - name: Upload distributed fabric evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: distributed-fabric
+          path: distributed-results.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+  local-orchestrator:
+    name: Local orchestrator and task ledger
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Run local orchestrator tests
+        shell: bash
+        run: |
+          if node --test UnifiedField/LocalOrchestrator/*.test.cjs > orchestrator-results.txt 2>&1; then
+            result=0
+          else
+            result=$?
+          fi
+          cat orchestrator-results.txt
+          exit "$result"
+      - name: Upload orchestrator evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: local-orchestrator
+          path: orchestrator-results.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+  quantum-numerical:
+    name: Quantum numerical regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Install numerical test dependency
+        run: python -m pip install --disable-pip-version-check numpy==2.2.6
+      - name: Run quantum numerical tests
+        shell: bash
+        run: |
+          if python -m unittest discover -s UnifiedField/quantum/tests -p 'test_*.py' -v > quantum-results.txt 2>&1; then
+            result=0
+          else
+            result=$?
+          fi
+          cat quantum-results.txt
+          exit "$result"
+      - name: Upload quantum evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: quantum-numerical
+          path: quantum-results.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+  powershell-parse:
+    name: Windows PowerShell 5.1 syntax validation
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Parse Windows launch and task-inbox scripts
+        shell: powershell
+        run: |
+          $paths = @(
+            'UnifiedField/FieldCore/Start-SixteenRoleOrchestrator.ps1',
+            'UnifiedField/FieldCore/Invoke-TaskInbox.ps1',
+            'UnifiedField/FieldCore/Review-TaskInbox.ps1',
+            'UnifiedField/FieldCore/Submit-TaskInbox.ps1',
+            'UnifiedField/FieldCore/Test-TaskInboxLauncher.ps1',
+            'UnifiedField/QuantumLab/Start-UnifiedFieldDashboard.ps1',
+            'UnifiedField/QuantumLab/Start-UnifiedFieldWorker.ps1'
+          )
+          $failed = $false
+          foreach ($relativePath in $paths) {
+            $tokens = $null
+            $errors = $null
+            $fullPath = Join-Path $PWD $relativePath
+            [System.Management.Automation.Language.Parser]::ParseFile($fullPath, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              Write-Host "FAIL: $relativePath"
+              $errors | Format-List * | Out-String | Write-Host
+              $failed = $true
+            } else {
+              Write-Host "PASS: $relativePath"
+            }
+          }
+          if ($failed) { exit 1 }
+          Write-Host 'PowerShell parser validation passed.'
