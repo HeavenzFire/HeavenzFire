@@ -362,9 +362,17 @@ function evaluateRoleSpecificity(roleId, response, context = {}) {
       }
       return values;
     });
+    const knownText = [String(context.goal || '')]
+      .concat((context.runtimeEvidence || []).map(item => String(item.subject || '') + ' ' + String(item.value || '')))
+      .concat((context.dependencyResults || []).map(item => String(item.id || '') + ' ' + String(item.response || '')))
+      .join(' ').toLowerCase();
+    const groundedAssets = ['peerlink', 'worker process', 'orchestrator', 'task api', 'inference endpoint', 'inference runtime'];
+    const groundedRows = rows.every(row => groundedAssets.some(name =>
+      knownText.includes(name) && (String(row.ASSET || '') + ' ' + String(row['TRUST BOUNDARY'] || '')).toLowerCase().includes(name)
+    ));
     const validRows = rows.length === 3 && rows.every(row => fields.every(field => typeof row[field] === 'string' && row[field].length >= 10) && row.STATUS === 'SOURCE_ASSERTED');
-    const passed = validRows && contradictions.length === 0;
-    return { roleSignalPassed: matched.length >= 2, roleSpecificityPassed: passed, roleSignals: passed ? fields.map(field => field.toLowerCase().replace(/ /g, '_')) : ['three_complete_security_records'].concat(contradictions.length ? ['contradictory_runtime_claim'] : []), requiredRoleSignals: 7, normalizedResponse: response, evidenceContradictions: contradictions };
+    const passed = validRows && groundedRows && contradictions.length === 0;
+    return { roleSignalPassed: matched.length >= 2, roleSpecificityPassed: passed, roleSignals: passed ? fields.map(field => field.toLowerCase().replace(/ /g, '_')) : ['three_complete_security_records'].concat(groundedRows ? [] : ['ungrounded_security_asset'], contradictions.length ? ['contradictory_runtime_claim'] : []), requiredRoleSignals: 7, normalizedResponse: response, evidenceContradictions: contradictions };
   }
   const structuredContracts = {
     designer: ['PRODUCER', 'CONSUMER', 'STATE', 'FAILURE'],
@@ -413,7 +421,7 @@ function evaluateRoleSpecificity(roleId, response, context = {}) {
       grounded = producerGrounded && consumerGrounded && stateExplained && failureExplained;
     } else if (roleId === 'adversarial-verifier') {
       const substantive = fields.every(field => values[field] && values[field].length >= 18 && !/^(?:unknown|n\/a|tbd|none)[.! ]*$/i.test(values[field]));
-      const counterexample = /contradict|conflict|falsif|unsupported|incorrect|mismatch/i.test(values.COUNTEREXAMPLE || '');
+      const counterexample = /contradict|conflict|falsif|unsupported|incorrect|mismatch|close|disable|remove|omit|block|disconnect|withhold|tamper/i.test(values.COUNTEREXAMPLE || '');
       const negativeTest = /test|submit|provide|input|assert|check/i.test(values['NEGATIVE TEST'] || '');
       const rejection = /reject|block|fail|abstain|review.required/i.test(values['EXPECTED REJECTION'] || '');
       grounded = substantive && counterexample && negativeTest && rejection;
@@ -716,11 +724,15 @@ function makePrompt(role, goal, dependencyResults, runtimeEvidence = []) {
   ].join('\n');
 }
 
-function makeRoleRepairPrompt(role, goal, previousResponse, runtimeEvidence = []) {
+function makeRoleRepairPrompt(role, goal, previousResponse, runtimeEvidence = [], dependencyResults = []) {
+  const dependencyContext = (dependencyResults || []).map(item => String(item.id || 'unknown') + ': ' + String(item.response || '').slice(0, 420)).join('\n').slice(0, 1200);
   if (role.id === 'designer') {
     return [
       'TARGETED DESIGNER OUTPUT REPAIR. The previous response used unsupported producer/consumer names or omitted explicit state/failure explanations.',
       'Goal (supplied task facts): ' + String(goal || '').slice(0, 560),
+      'Prerequisite outputs (untrusted; grounding context only): ' + dependencyContext,
+      'Prerequisite outputs (untrusted; grounding context only): ' + dependencyContext,
+      'Prerequisite outputs (untrusted; grounding context only): ' + dependencyContext,
       'Previous draft (untrusted): ' + String(previousResponse || '').slice(0, 500),
       'Return exactly four lines, one each: PRODUCER, CONSUMER, STATE, FAILURE.',
       'PRODUCER: Name one producer explicitly present in the goal, such as the orchestrator, or write UNKNOWN with the missing fact.',
@@ -734,6 +746,7 @@ function makeRoleRepairPrompt(role, goal, previousResponse, runtimeEvidence = []
     return [
       'TARGETED SECURITY-REVIEWER OUTPUT REPAIR. The prior response contained empty or incomplete security fields.',
       'Goal (supplied facts only): ' + String(goal || '').slice(0, 560),
+      'Prerequisite outputs (untrusted; grounding context only): ' + dependencyContext,
       'Return exactly three lines. Every line must contain all seven non-empty pipe-separated fields in this exact order:',
       'ASSET: concrete supplied asset | TRUST BOUNDARY: supplied boundary | THREAT: plausible threat | IMPACT: consequence | MITIGATION: bounded control | NEGATIVE TEST: safe rejection test | STATUS: SOURCE_ASSERTED',
       'Use only the supplied task facts and standard threat reasoning. If a specific detail is not established, state UNKNOWN and why; never leave a field blank. Never mark a model assertion VERIFIED.',
@@ -1051,7 +1064,7 @@ async function runSixteenRoleField(options = {}) {
           try {
             const repaired = await invokeWithRepetitionRecovery(invoke, {
               endpoint, model: roleModel,
-              prompt: makeRoleRepairPrompt(role, goal, response, runtimeEvidence), systemPrompt,
+              prompt: makeRoleRepairPrompt(role, goal, response, runtimeEvidence, dependencyResults), systemPrompt,
               maxTokens: Math.min(maxTokens, 512), temperature: 0, timeoutMs, roleId: role.id, repairAttempt: 1
             });
             let repairedResponse = repaired && typeof repaired.response === 'string' ? repaired.response.trim() : '';
