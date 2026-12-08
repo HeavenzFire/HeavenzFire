@@ -5,6 +5,31 @@ const assert = require('node:assert/strict');
 const { ROLES, LOKI_PROFILE, validateEndpoint, parseRoleModelsJson, makePrompt, makeRoleRepairPrompt, normalizeRoleResponse, normalizeRuntimeEvidence, findEvidenceContradictions, evaluateRoleSpecificity, parseRuntimeEvidenceJson, callLocalModel, runSixteenRoleField } = require('./sixteen-role-orchestrator.cjs');
 const ROLE_SIGNAL_FIXTURE = 'boundary interface component prerequisite completion step supplied unknown evidence requirement pass fail producer consumer state propose change file contract test expected negative threat mitigation counterexample failure recovery detection metric baseline measurement precondition rollback procedure independent proof status required evidence gate blocked hold risk action';
 function roleSpecificResponse(roleId) {
+  if (roleId === 'designer') return [
+    'PRODUCER: dashboard component',
+    'CONSUMER: mesh bridge component',
+    'STATE: UNKNOWN — the fixture does not supply the component state machine.',
+    'FAILURE: UNKNOWN — the fixture does not supply failure recovery behavior.'
+  ].join('\n');
+  if (roleId === 'security-reviewer') return [
+    'ASSET: dashboard and mesh bridge | TRUST BOUNDARY: separate loopback service endpoints | THREAT: unauthorized or malformed requests | IMPACT: untrusted service output | MITIGATION: validate request and response boundaries | NEGATIVE TEST: submit an invalid request and assert rejection | STATUS: SOURCE_ASSERTED',
+    'ASSET: local inference task | TRUST BOUNDARY: orchestrator to local inference endpoint | THREAT: empty or malformed model output | IMPACT: invalid role result | MITIGATION: enforce role-specific response validation | NEGATIVE TEST: submit an empty model response and assert review_required | STATUS: SOURCE_ASSERTED',
+    'ASSET: role dependency graph | TRUST BOUNDARY: prerequisite result to dependent dispatch | THREAT: dispatch after failed prerequisite | IMPACT: downstream work based on invalid output | MITIGATION: block dependents until prerequisite completion | NEGATIVE TEST: fail a prerequisite and assert dependent blocked | STATUS: SOURCE_ASSERTED'
+  ].join('\n');
+  if (roleId === 'adversarial-verifier') return [
+    'CLAIM: The supplied goal identifies the dashboard and mesh bridge as local components.',
+    'COUNTEREXAMPLE: A role response that invents an unrelated component is unsupported by the supplied goal.',
+    'NEGATIVE TEST: Submit an invented component name and assert the role validator rejects it.',
+    'EXPECTED REJECTION: The role remains review_required when no grounded component is present.',
+    'FAILURE CONDITION: An invented component passes the validator as a completed role.'
+  ].join('\n');
+  if (roleId === 'evidence-auditor') return [
+    'CLAIM: The supplied goal identifies the dashboard and mesh bridge as local components.',
+    'SOURCE: The task goal supplied to the role; no external test artifact is supplied.',
+    'INDEPENDENT_PROOF: UNKNOWN — model output is not independent proof and no independent artifact is supplied.',
+    'STATUS: ASSERTED',
+    'REQUIRED_EVIDENCE: A retained run report and independent service probe artifact are required.'
+  ].join('\n');
   if (roleId === 'architect') return [
     'COMPONENTS: Dashboard and mesh bridge are supplied local service components.',
     'BOUNDARIES: Each component has a separately probed loopback health endpoint; deeper ownership is not established.',
@@ -49,13 +74,7 @@ function roleSpecificResponse(roleId) {
     'FILE: sixteen-role-orchestrator.test.cjs | PROPOSED CHANGE: propose a change to the builder fixture | DEPENDENCIES: test contract | VERIFICATION: run the test suite',
     'FILE: sixteen-role-orchestrator.cjs | PROPOSED CHANGE: propose a change to response validation | DEPENDENCIES: role schema | VERIFICATION: reject malformed output'
   ].join('\n');
-  if (roleId === 'adversarial-verifier') return [
-    'CLAIM: The supplied dispatch ledger records one approved task identifier.',
-    'COUNTEREXAMPLE: A replay could be incorrectly treated as a new dispatch if the idempotency key is ignored.',
-    'NEGATIVE TEST: Submit the same task identifier twice to an isolated test ledger.',
-    'EXPECTED REJECTION: The second request must be recognized as a duplicate and must not enqueue another task.',
-    'FAILURE CONDITION: Two distinct mesh task identifiers are created for the same source task.'
-  ].join('\\n');
+
   if (roleId === 'reliability-engineer') return [
     'FAILURE MODE: Concurrent repair writers can race on the latest report.',
     'TRIGGER: A second repair process starts while the exclusive lock is held.',
@@ -162,6 +181,46 @@ test('worker-process count grounding handles number words and ignores negated co
   const rejected = evaluateRoleSpecificity('architect', unsupported, { goal });
   assert.equal(rejected.roleSpecificityPassed, false);
   assert.ok(rejected.evidenceContradictions.some(item => item.reason === 'unsupported_worker_process_count'));
+});
+
+test('designer rejects ungrounded producer and consumer identities', () => {
+  const goal = 'The orchestrator sends inference requests through the PeerLink hub to one worker process.';
+  const bad = [
+    'PRODUCER: HEAVENZFIRE',
+    'CONSUMER: OPENAI',
+    'STATE: UNKNOWN',
+    'FAILURE: UNKNOWN'
+  ].join('\n');
+  assert.equal(evaluateRoleSpecificity('designer', bad, { goal }).roleSpecificityPassed, false);
+  const good = [
+    'PRODUCER: orchestrator',
+    'CONSUMER: PeerLink worker process',
+    'STATE: UNKNOWN — the supplied goal does not define the task state machine.',
+    'FAILURE: UNKNOWN — the supplied goal does not define worker failure recovery.'
+  ].join('\n');
+  assert.equal(evaluateRoleSpecificity('designer', good, { goal }).roleSpecificityPassed, true);
+});
+
+test('security reviewer rejects blank fields and requires three complete source-asserted records', () => {
+  const blank = 'ASSET: | TRUST BOUNDARY: | THREAT: | IMPACT: | MITIGATION: | NEGATIVE TEST: | STATUS: SOURCE_ASSERTED';
+  assert.equal(evaluateRoleSpecificity('security-reviewer', [blank, blank, blank].join('\n'), { goal: 'PeerLink worker and local inference endpoint.' }).roleSpecificityPassed, false);
+  const good = roleSpecificResponse('security-reviewer');
+  assert.equal(evaluateRoleSpecificity('security-reviewer', good, { goal: 'The dashboard and mesh bridge expose loopback endpoints.' }).roleSpecificityPassed, true);
+});
+
+test('adversarial verifier and evidence auditor enforce unique substantive fields and evidence status', () => {
+  const goal = 'Sixteen specialist roles use one worker process through PeerLink.';
+  assert.equal(evaluateRoleSpecificity('adversarial-verifier', 'CLAIM: SUPPLIED', { goal }).roleSpecificityPassed, false);
+  assert.equal(evaluateRoleSpecificity('adversarial-verifier', roleSpecificResponse('adversarial-verifier'), { goal: 'The supplied goal identifies the dashboard and mesh bridge as local components.' }).roleSpecificityPassed, true);
+  const falseVerified = [
+    'CLAIM: The role output is correct.',
+    'SOURCE: A model response.',
+    'INDEPENDENT_PROOF: The model response verifies itself.',
+    'STATUS: VERIFIED',
+    'REQUIRED_EVIDENCE: No additional evidence is needed.'
+  ].join('\n');
+  assert.equal(evaluateRoleSpecificity('evidence-auditor', falseVerified, { goal }).roleSpecificityPassed, false);
+  assert.equal(evaluateRoleSpecificity('evidence-auditor', roleSpecificResponse('evidence-auditor'), { goal }).roleSpecificityPassed, true);
 });
 
 test('registry has sixteen unique roles with resolvable dependencies', () => {
