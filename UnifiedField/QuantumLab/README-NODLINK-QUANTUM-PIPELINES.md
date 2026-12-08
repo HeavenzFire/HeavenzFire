@@ -1,4 +1,4 @@
-# HeavenzFire Braided Nodlink + Quantum Pipelines
+﻿# HeavenzFire Braided Nodlink + Quantum Pipelines
 
 This implementation connects the existing 16-role dependency-DAG orchestrator to
 three software subsystems:
@@ -103,10 +103,12 @@ Proceedings of the NPA (2010):
 https://www.rexresearch.com/rodin/3-numbermapcoil.pdf
 
 The paper describes the modulo-9 doubling sequence and the 12:5 toroidal
-wrapping. The specific label "Diagram 11" could not be confirmed as a figure
-number in that paper. This implementation uses those documented mathematical
-features; if "Diagram 11" refers to another drawing, that source image is still
-needed to reproduce its exact wiring layout.
+wrapping. In the paper, [11] is used as a map-cell coordinate for the upper-left cell, not
+as a numbered diagram. The relevant toroidal illustration is Fig. 2. This
+implementation uses the documented modulo-9 doubling sequence and 12:5 winding
+as a discrete routing model; it does not reproduce the physical coil geometry.
+If "Diagram 11" refers to another drawing, provide that source so its exact
+node and crossing layout can be modeled separately.
 
 ## Orchestrator API
 
