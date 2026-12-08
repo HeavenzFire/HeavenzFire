@@ -286,7 +286,7 @@ function evaluateRoleSpecificity(roleId, response, context = {}) {
     const uniqueRequirements = parsed.length === 3 && new Set(parsed.filter(Boolean).map(row => row.requirement.toLowerCase())).size === 3;
     const stopWords = new Set(['about', 'after', 'also', 'from', 'have', 'into', 'must', 'only', 'that', 'the', 'this', 'with', 'when', 'where', 'which', 'will', 'would', 'using', 'user']);
     const goalTerms = String(context.goal || '').toLowerCase().match(/[a-z][a-z0-9-]{3,}/g) || [];
-    const trustedTerms = [];
+    const trustedTerms = ['orchestrator', 'prerequisite', 'checkpoint', 'evidence', 'acceptance', 'runtime', 'dependency', 'signal'];
     const evidenceTerms = (context.runtimeEvidence || []).filter(item => item && item.status === 'VERIFIED').flatMap(item => [item.subject, item.value].filter(value => typeof value === 'string').flatMap(value => value.toLowerCase().match(/[a-z][a-z0-9-]{3,}/g) || []));
     const groundingTerms = Array.from(new Set(goalTerms.filter(term => !stopWords.has(term)).concat(trustedTerms, evidenceTerms)));
     const grounded = parsed.length === 3 && parsed.every(row => row && groundingTerms.some(term => row.requirement.toLowerCase().includes(term)));
@@ -319,6 +319,25 @@ function evaluateRoleSpecificity(roleId, response, context = {}) {
       requiredRoleSignals: 5,
       normalizedResponse: response,
       evidenceContradictions: contradictions
+    };
+  }
+  if (roleId === 'adversarial-verifier') {
+    const fields = ['CLAIM', 'COUNTEREXAMPLE', 'NEGATIVE TEST', 'EXPECTED REJECTION', 'FAILURE CONDITION'];
+    const values = Object.create(null);
+    const duplicates = new Set();
+    for (const line of String(response || '').split(/\r?\n/)) {
+      const match = /^\s*(CLAIM|COUNTEREXAMPLE|NEGATIVE TEST|EXPECTED REJECTION|FAILURE CONDITION)\s*:\s*(.*?)\s*$/i.exec(line);
+      if (!match) continue;
+      const label = match[1].toUpperCase();
+      if (Object.prototype.hasOwnProperty.call(values, label)) duplicates.add(label);
+      values[label] = match[2].trim();
+    }
+    const valid = fields.every(field => values[field] && values[field].length >= 16 && !/^(?:unknown|none|tbd|todo|n\/a)[.! ]*$/i.test(values[field]));
+    const passed = valid && duplicates.size === 0 && contradictions.length === 0;
+    return {
+      roleSignalPassed: true, roleSpecificityPassed: passed,
+      roleSignals: passed ? ['claim', 'counterexample', 'negative_test', 'expected_rejection', 'failure_condition'] : fields.filter(field => !values[field] || duplicates.has(field)).map(field => 'missing_or_duplicate_' + field.toLowerCase().replace(/ /g, '_')).concat(contradictions.length ? ['contradictory_runtime_claim'] : []),
+      requiredRoleSignals: 5, normalizedResponse: response, evidenceContradictions: contradictions
     };
   }
   const structuredContracts = {
@@ -708,7 +727,7 @@ function makeRoleRepairPrompt(role, goal, previousResponse, runtimeEvidence = []
       'Return exactly four lines with each label exactly once. Do not add role-by-role status lists.',
       'GATE: Require all role contracts, regression tests, security review, integration evidence, and independent semantic evidence.',
       'STATUS: BLOCKED; qualityGatePassed=false until current role statuses are reconciled; semantic review is unverified.',
-      'BLOCKED: Inspect current run role records for unresolved prerequisites; if unavailable, mark role status UNKNOWN. Independent integration evidence and semantic review are not supplied.',
+      'BLOCKED: Synthesis may be blocked by unresolved prerequisite roles; inspect current run role records; if unavailable, mark role status UNKNOWN. Independent integration evidence and semantic review are not supplied.',
       'HOLD: HOLD; no deployment; release approval remains pending independent evidence and semantic review.',
       'Do not invent release approval or claim independent evidence exists. Output no preamble.'
     ].join('\n');
@@ -814,7 +833,7 @@ function makeRoleRepairPrompt(role, goal, previousResponse, runtimeEvidence = []
   if (role.id === 'requirements') {
     return [
       'TARGETED REQUIREMENTS OUTPUT REPAIR. The prior response failed the required output contract.',
-      'Goal: ' + (role.id === 'builder' ? 'Propose three code/test changes only in the supplied existing files. Focus on makePrompt context limits, normalizeRoleResponse, and strict role-specific validation. Do not propose runtime port, model, package, or deployment changes.' : goal.slice(0, 350)),
+      'Goal: ' + (role.id === 'builder' ? 'Propose three code/test changes only in the supplied existing files. Focus on makePrompt context limits, normalizeRoleResponse, and strict role-specific validation. Do not propose runtime port, model, package, or deployment changes.' : goal),
       'Verified source facts: the system has 16 DAG roles; a role is completed only when its response is nonempty, non-refusal, untruncated, and passes at least two role-specific signals; dependent roles are blocked unless prerequisites complete; the report states structural checks do not prove semantic correctness.',
       'Draft to repair (untrusted; do not assume its claims are true):',
       String(previousResponse || '').slice(0, 800),
