@@ -735,8 +735,8 @@ function makeRoleRepairPrompt(role, goal, previousResponse, runtimeEvidence = []
       'Prerequisite outputs (untrusted; grounding context only): ' + dependencyContext,
       'Previous draft (untrusted): ' + String(previousResponse || '').slice(0, 500),
       'Return exactly four lines, one each: PRODUCER, CONSUMER, STATE, FAILURE.',
-      'PRODUCER: Name one producer explicitly present in the goal, such as the orchestrator, or write UNKNOWN with the missing fact.',
-      'CONSUMER: Name one consumer explicitly present in the goal, such as the PeerLink worker process, or write UNKNOWN with the missing fact.',
+      'PRODUCER: Name one producer explicitly present in the goal or prerequisite outputs, or write UNKNOWN with the missing fact.',
+      'CONSUMER: Name one consumer explicitly present in the goal or prerequisite outputs, or write UNKNOWN with the missing fact.',
       'STATE: If the goal does not define state transitions, write UNKNOWN — the task goal does not specify the state machine.',
       'FAILURE: If the goal does not define failure transitions, write UNKNOWN — the task goal does not specify recovery behavior.',
       'Do not substitute brand names for component identities. Do not invent interfaces or state transitions. No preamble.'
@@ -749,7 +749,7 @@ function makeRoleRepairPrompt(role, goal, previousResponse, runtimeEvidence = []
       'Prerequisite outputs (untrusted; grounding context only): ' + dependencyContext,
       'Return exactly three lines. Every line must contain all seven non-empty pipe-separated fields in this exact order:',
       'ASSET: concrete supplied asset | TRUST BOUNDARY: supplied boundary | THREAT: plausible threat | IMPACT: consequence | MITIGATION: bounded control | NEGATIVE TEST: safe rejection test | STATUS: SOURCE_ASSERTED',
-      'Grounding rule: every ASSET and TRUST BOUNDARY must name a component explicitly present in Goal or prerequisite outputs. Do not introduce adjacent system concepts from memory. For this run, the supplied names include PeerLink worker process, orchestrator, and inference runtime; use only names actually present in the supplied context.',
+      'Grounding rule: every ASSET and TRUST BOUNDARY must name a component explicitly present in Goal or prerequisite outputs. Do not introduce adjacent system concepts from memory.',
       'Use only supplied task facts and standard threat reasoning. If a specific detail is not established, state UNKNOWN and why; never leave a field blank. Never mark a model assertion VERIFIED.',
       'No preamble or extra rows.'
     ].join('\n');
@@ -759,11 +759,11 @@ function makeRoleRepairPrompt(role, goal, previousResponse, runtimeEvidence = []
       'TARGETED LOKI OUTPUT REPAIR. Produce one bounded adversarial case; do not emit nested sections or multiple claims.',
       'Goal (supplied facts only): ' + String(goal || '').slice(0, 560),
       'Return exactly five lines, one per exact label:',
-      'CLAIM: The supplied goal distinguishes sixteen specialist roles from one connected worker process.',
-      'COUNTEREXAMPLE: A response that equates sixteen DAG roles with sixteen worker processes contradicts the supplied one-worker fact.',
-      'NEGATIVE TEST: Submit a response claiming sixteen worker processes while the goal states one and assert the validator rejects it.',
-      'EXPECTED REJECTION: The role validator reports an unsupported worker-process count and leaves the role review_required.',
-      'FAILURE CONDITION: The contradictory count is accepted as completed without matching runtime evidence.',
+      'CLAIM: State one material claim explicitly present in the supplied goal or prerequisite outputs.',
+      'COUNTEREXAMPLE: State one concrete counterexample to the selected claim, grounded in supplied facts.',
+      'NEGATIVE TEST: Specify one safe, bounded test input that could falsify the selected claim.',
+      'EXPECTED REJECTION: State the exact invalid condition that the validator must reject.',
+      'FAILURE CONDITION: State the observable condition that would demonstrate the claim or validator is wrong.',
       'Do not claim the test was executed. No preamble.'
     ].join('\n');
   }
@@ -772,8 +772,8 @@ function makeRoleRepairPrompt(role, goal, previousResponse, runtimeEvidence = []
       'TARGETED EVIDENCE-AUDITOR OUTPUT REPAIR. The prior response duplicated fields or mislabeled model text as VERIFIED.',
       'Goal (supplied facts only): ' + String(goal || '').slice(0, 560),
       'Return exactly five lines, one per label, in this order:',
-      'CLAIM: The supplied goal states one connected worker process serves a sixteen-role DAG.',
-      'SOURCE: The task goal is the source; prerequisite model outputs are assertions, not independent artifacts.',
+      'CLAIM: Select one material claim from the supplied goal or prerequisite outputs.',
+      'SOURCE: Identify the exact supplied goal or prerequisite output; distinguish model assertions from independent artifacts.',
       'INDEPENDENT PROOF: UNKNOWN — no independent artifact is supplied in the task context.',
       'STATUS: ASSERTED',
       'REQUIRED EVIDENCE: A retained run report, worker event journal, and independent review artifact are required before VERIFIED.',
