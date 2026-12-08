@@ -13,6 +13,8 @@ on:
       - "UnifiedField/AGQI/**"
       - "UnifiedField/quantum/**"
       - "UnifiedField/test-fabric/**"
+      - "UnifiedField/unified-field-repository-inventory.snapshot.json"
+      - "UnifiedField/unified-field-repository-registry.json"
       - "UnifiedField/PARALLEL-TEST-FABRIC.md"
       - ".github/workflows/browserbridge-parallel.yml"
   pull_request:
@@ -24,6 +26,9 @@ on:
       - "UnifiedField/PeerLink/**"
       - "UnifiedField/AGQI/**"
       - "UnifiedField/quantum/**"
+      - "UnifiedField/test-fabric/**"
+      - "UnifiedField/unified-field-repository-inventory.snapshot.json"
+      - "UnifiedField/unified-field-repository-registry.json"
       - "UnifiedField/PARALLEL-TEST-FABRIC.md"
       - ".github/workflows/browserbridge-parallel.yml"
   workflow_dispatch:
