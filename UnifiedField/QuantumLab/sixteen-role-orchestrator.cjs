@@ -11,7 +11,7 @@ const ROLES = Object.freeze([
   { id: 'planner', title: 'Planner', dependsOn: ['architect'], task: 'Produce an ordered implementation plan with concrete checkpoints.' },
   { id: 'researcher', title: 'Researcher', dependsOn: ['architect'], task: 'Separate repository evidence from assumptions and list unknowns.' },
   { id: 'requirements', title: 'Requirements', dependsOn: ['architect'], task: 'Convert the goal into testable acceptance criteria.' },
-  { id: 'designer', title: 'Designer', dependsOn: ['requirements'], task: 'Define component interfaces and failure-state behavior.' },
+  { id: 'designer', title: 'Designer', dependsOn: ['architect', 'requirements'], task: 'Define component interfaces and failure-state behavior using the architecture and acceptance criteria.' },
   { id: 'builder', title: 'Builder', dependsOn: ['planner', 'designer'], task: 'Propose minimal code changes; do not claim to have edited files.' },
   { id: 'integrator', title: 'Integrator', dependsOn: ['builder'], task: 'Check integration boundaries, contracts, and compatibility.' },
   { id: 'test-engineer', title: 'Test Engineer', dependsOn: ['builder'], task: 'Specify executable regression tests and expected results.' },
