@@ -400,7 +400,7 @@ function evaluateRoleSpecificity(roleId, response, context = {}) {
         .concat((context.runtimeEvidence || []).map(item => String(item.subject || '') + ' ' + String(item.value || '')))
         .concat((context.dependencyResults || []).map(item => String(item.id || '') + ' ' + String(item.response || '')))
         .join(' ').toLowerCase();
-      const knownComponents = ['peerlink', 'worker process', 'orchestrator', 'inference endpoint', 'local model', 'dashboard', 'mesh bridge', 'ai gateway', 'quantumlab'];
+      const knownComponents = ['peerlink', 'worker process', 'orchestrator', 'inference endpoint', 'inference runtime', 'local model', 'dashboard', 'mesh bridge', 'ai gateway', 'quantumlab'];
       const isGroundedComponent = value => {
         const candidate = String(value || '').toLowerCase();
         return knownComponents.some(name => knownText.includes(name) && candidate.includes(name)) ||
