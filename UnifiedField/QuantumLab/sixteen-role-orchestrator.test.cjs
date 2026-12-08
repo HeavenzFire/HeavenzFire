@@ -227,6 +227,16 @@ test('adversarial verifier and evidence auditor enforce unique substantive field
   assert.equal(evaluateRoleSpecificity('evidence-auditor', roleSpecificResponse('evidence-auditor'), { goal }).roleSpecificityPassed, true);
 });
 
+test('security repair prompt carries prerequisite grounding context and forbids invented assets', () => {
+  const role = ROLES.find(item => item.id === 'security-reviewer');
+  const prompt = makeRoleRepairPrompt(role, 'Review the PeerLink worker execution path.', 'ASSET: shared registry', [], [
+    { id: 'designer', response: 'PRODUCER: orchestrator; CONSUMER: inference runtime' }
+  ]);
+  assert.match(prompt, /Prerequisite outputs/);
+  assert.match(prompt, /must name a component explicitly present/);
+  assert.match(prompt, /inference runtime/);
+});
+
 test('security reviewer rejects assets absent from supplied goal and prerequisite evidence', () => {
   const goal = 'The orchestrator uses a PeerLink hub to reach one worker process and an inference runtime.';
   const invented = [
