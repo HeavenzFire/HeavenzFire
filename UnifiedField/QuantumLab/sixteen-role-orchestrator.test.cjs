@@ -95,6 +95,36 @@ function roleSpecificResponse(roleId) {
   return 'ROLE=' + roleId + ' ' + ROLE_SIGNAL_FIXTURE;
 }
 
+test('architect prompt preserves end-of-goal execution facts and process-count boundary', () => {
+  const role = ROLES.find(item => item.id === 'architect');
+  const goal = 'Review the authenticated PeerLink transport and specialist DAG. Runtime fact: exactly one separate worker process is connected; the sixteen entries are specialist roles, not sixteen worker processes.';
+  const prompt = makePrompt(role, goal, []);
+  assert.match(prompt, /one separate worker process is connected/);
+  assert.match(prompt, /not sixteen worker processes/);
+});
+
+test('architect rejects invented worker-process counts while accepting evidence-bound topology', () => {
+  const goal = 'A 16-role DAG is dispatched through one separate worker process connected to a PeerLink hub and local inference endpoint.';
+  const unsupported = [
+    'COMPONENTS: Sixteen independent worker processes execute the sixteen roles.',
+    'BOUNDARIES: The orchestrator delegates all role execution to the worker fleet.',
+    'INTERFACES: Workers exchange inference requests with the hub.',
+    'UNKNOWNS: Additional peer capacity is not established.'
+  ].join('\n');
+  const rejected = evaluateRoleSpecificity('architect', unsupported, { goal });
+  assert.equal(rejected.roleSpecificityPassed, false);
+  assert.ok(rejected.evidenceContradictions.some(item => item.reason === 'unsupported_worker_process_count'));
+
+  const grounded = [
+    'COMPONENTS: One connected PeerLink worker process, PeerLink hub, local inference endpoint, and sixteen specialist DAG roles.',
+    'BOUNDARIES: The orchestrator owns DAG dependencies and approval; the worker performs inference only.',
+    'INTERFACES: Authenticated PeerLink inference.chat requests connect the controller to the worker; the worker calls its local inference endpoint.',
+    'UNKNOWNS: Additional worker nodes, parallel capacity, and semantic acceptance remain unverified.'
+  ].join('\n');
+  const accepted = evaluateRoleSpecificity('architect', grounded, { goal });
+  assert.equal(accepted.roleSpecificityPassed, true, JSON.stringify(accepted));
+});
+
 test('registry has sixteen unique roles with resolvable dependencies', () => {
   assert.equal(ROLES.length, 16);
   const ids = new Set(ROLES.map(role => role.id));
