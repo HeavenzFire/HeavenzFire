@@ -94,6 +94,13 @@ class SharedRegistryTests(unittest.TestCase):
 
         self.assertIsNotNone(claimed)
         self.assertGreater(claimed["lease_epoch"] - time.time(), 4.7)
+    def test_owner_whitespace_is_normalized_for_claim_and_completion(self):
+        task = self.registry.submit("normalized owner", created_by="test")
+        claimed = self.registry.claim_next(" worker-a ")
+        self.assertEqual(claimed["owner"], "worker-a")
+        completed = self.registry.complete(task["task_id"], " worker-a ", {"ok": True})
+        self.assertEqual(completed["status"], "completed")
+
     def test_heartbeat_extends_lease_and_keeps_task_running(self):
         task = self.registry.submit("long task", created_by="a")
         claimed = self.registry.claim_next("worker-a", lease_seconds=30)
