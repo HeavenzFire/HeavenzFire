@@ -434,6 +434,7 @@ function createOrchestrator(options = {}) {
           return json(res, 200, { task: publicTask(task), executionStarted: false });
         }
         if (task.state !== 'approved') return json(res, 409, { error: 'human_approval_required', state: task.state });
+        if (useDependencyDag && task.goal.length > 1200) return json(res, 413, { error: 'goal_exceeds_dependency_dag_prompt_budget', maxCharacters: 1200 });
         if (active >= 1) { dispatchMetrics.rejectedBusyRuns++; return json(res, 429, { error: 'orchestrator_busy', retryable: true }); }
         // Reserve the single execution slot before any asynchronous registry claim.
         active++;
