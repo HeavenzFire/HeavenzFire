@@ -303,7 +303,7 @@ async function runSixteenRoleField(options = {}) {
           status: usable ? 'completed' : 'review_required',
           model: roleModel,
           providerModel: output && typeof output.model === 'string' && output.model.trim() ? output.model.trim() : null,
-          response, usable, refusal, finishReason,
+          response, usable, refusal, finishReason,\n          modelOutputTrust: output && output.modelOutputUnverified === true ? 'explicitly_unverified' : 'unverified_by_default',
           roleSpecificity: specificity,
           repair,
           dependencyIds: role.dependsOn.slice(),
@@ -373,8 +373,7 @@ async function runSixteenRoleField(options = {}) {
     status: 'review_required',
     ok: false,
     progressObserverErrors,
-    executionStarted: true
-  };
+    executionStarted: true,\n    modelOutputPolicy: 'all-model-generated-role-content-is-unverified-until-independent-review'\n  };
   emitProgress({ type: 'run_finished', status: report.status, counts, modelsUsed: report.modelsUsed });
   return report;
 }
