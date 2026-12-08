@@ -123,7 +123,7 @@ class QuantumOrchestratorBridge {
     if (typeof goal !== 'string' || !goal.trim()) throw new TypeError('goal is required');
     if (typeof owner !== 'string' || !owner.trim()) throw new TypeError('owner is required');
     await this._registry('submit', [
-      '--title', goal.trim().slice(0, 240),
+      '--title=' + goal.trim().slice(0, 240),
       '--owner', owner,
       '--key', taskId,
       '--payload', JSON.stringify({ taskId, ...payload })
