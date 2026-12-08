@@ -1276,7 +1276,7 @@ test('explicitly disabled approval verifier fails closed even when the process e
       body: JSON.stringify(taskApprovalPayload(task.id, goal))
     });
     assert.equal(response.status, 503);
-    assert.equal((await response.json()).error, 'trusted_approval_unavailable');
+    assert.equal((await response.json()).error, 'trusted_approval_verifier_not_configured');
   });
 });
 
