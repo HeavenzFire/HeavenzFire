@@ -415,7 +415,8 @@ function evaluateRoleSpecificity(roleId, response, context = {}) {
       const verifiedEvidence = (context.runtimeEvidence || []).some(item => item && item.status === 'VERIFIED');
       const proofBoundary = /unknown|not supplied|not provided|independent artifact|independent evidence/i.test(values['INDEPENDENT PROOF'] || '');
       const requiredEvidence = /artifact|report|log|test|evidence/i.test(values['REQUIRED EVIDENCE'] || '');
-      grounded = fields.every(field => values[field] && values[field].length >= 12) && statusValid && (status !== 'VERIFIED' || verifiedEvidence) && proofBoundary && requiredEvidence;
+      const substantiveFields = fields.filter(field => field !== 'STATUS').every(field => values[field] && values[field].length >= 12);
+      grounded = substantiveFields && statusValid && (status !== 'VERIFIED' || verifiedEvidence) && proofBoundary && requiredEvidence;
     } else if (roleId === 'integrator') {
       grounded = Boolean(values.PRODUCER && /builder/i.test(values.PRODUCER) &&
         values.CONSUMER && /integrator/i.test(values.CONSUMER) &&
