@@ -1299,6 +1299,36 @@ test('single execution slot is reserved while shared registry claim is pending',
   });
 });
 
+test('topology closure during an asynchronous registry claim blocks inference', async () => {
+  let planCalls = 0;
+  let inferenceCalls = 0;
+  let failedClaims = 0;
+  const topologyBridge = {
+    planRoleDag: () => (++planCalls === 1 ? { ok: true, routes: [] } : { ok: false, blocked: [{ roleId: 'builder', dependencyId: 'planner' }] }),
+    claimTask: async ({ taskId }) => ({ registryTaskId: taskId }),
+    startHeartbeat: () => { throw new Error('heartbeat must not start after topology closes'); },
+    failTask: async () => { failedClaims += 1; return {}; },
+    completeTask: async () => ({}),
+    quantumHealth: async () => ({ ok: true }), runQuantumExperiment: async () => ({ ok: true })
+  };
+  await withServer({ topologyBridge, invoke: async ({ agent }) => {
+    inferenceCalls += 1;
+    return { agentId: agent.id, state: 'completed', output: roleOutputFor(agent.id) };
+  } }, async base => {
+    const goal = 'Run a dashboard and mesh bridge dependency review.';
+    const created = await fetch(base + '/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal }) });
+    const task = (await created.json()).task;
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(taskApprovalPayload(task.id, goal)) });
+    assert.equal(approved.status, 200);
+    const response = await fetch(base + '/api/tasks/' + task.id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(response.status, 409);
+    assert.equal((await response.json()).error, 'topology_changed_during_claim');
+  });
+  assert.equal(planCalls, 2);
+  assert.equal(inferenceCalls, 0);
+  assert.equal(failedClaims, 1);
+});
+
 test('task remains non-verifiable until the shared registry accepts completion', async () => {
   let signalComplete, releaseComplete;
   const completeStarted = new Promise(resolve => { signalComplete = resolve; });
