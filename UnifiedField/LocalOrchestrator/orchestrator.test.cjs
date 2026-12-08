@@ -1198,8 +1198,8 @@ test('gateway dependency DAG uses the authenticated gateway rather than the llam
     fetchImpl: async (url, options) => {
       requests.push({ url: String(url), options, body: JSON.parse(options.body) });
       const user = JSON.parse(options.body).messages[1].content;
-      const match = /Role: [^\\n]+\\(([^)]+)\\)/.exec(user);
-      const roleId = match ? match[1] : 'architect';
+      const roleLine = user.split(String.fromCharCode(10)).find(line => line.startsWith('Role:')) || '';
+      const roleId = /\(([^)]+)\)/.exec(roleLine)?.[1] || 'architect';
       return { ok: true, status: 200, json: async () => ({ id: 'gateway-' + roleId, model: 'gateway-model', choices: [{ message: { content: roleOutputFor(roleId) } }] }) };
     }
   }, async base => {
