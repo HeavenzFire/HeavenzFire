@@ -172,7 +172,7 @@ function findEvidenceContradictions(response, runtimeEvidence = []) {
   const text = String(response || '').toLowerCase();
   const positive = /\b(?:running|healthy|available|listening|online|ready|connected|reachable)\b/i;
   const negative = /\b(?:not|isn't|is not|unavailable|offline|no listener|unreachable|stopped|down)\b/i;
-  const clauses = text.split(/[.;!?\n]|\b(?:but|however|whereas)\b/i).map(value => value.trim()).filter(Boolean);
+  const clauses = text.split(/[.;!?\n]|\b(?:and|but|however|whereas)\b/i).map(value => value.trim()).filter(Boolean);
   const contradictions = [];
   for (const evidence of runtimeEvidence) {
     if (evidence.status !== 'UNAVAILABLE' && !(evidence.status === 'VERIFIED' && evidence.value === false)) continue;
@@ -198,7 +198,7 @@ function findContextContradictions(response, context = {}) {
   const contradictions = [];
   const readOnlyIntent = /read[- ]only|no (?:file|code|git) modifications|preserve (?:the )?(?:working tree|worktree)/i.test(goal);
   if (readOnlyIntent) {
-    const clauses = text.split(/[;.!?\n]|\b(?:and|but|then|also)\b/i).map(value => value.trim()).filter(Boolean);
+    const clauses = text.split(/[,;.!?\n]|\b(?:and|but|then|also)\b/i).map(value => value.trim()).filter(Boolean);
     const prohibited = /\b(?:install|download|provision|modify|edit|write|delete|remove|overwrite|commit|push|deploy|approve|execute)\b/i;
     const destructive = /\b(?:clean(?:ing)?|reset(?:ting)?|stash(?:ing)?|checkout)\s+(?:the\s+)?(?:working tree|worktree|repository|repo)\b|\bgit\s+(?:clean|reset|checkout|stash)\b/i;
     for (const clause of clauses) {
@@ -225,7 +225,7 @@ function findContextContradictions(response, context = {}) {
   const endpointFacts = [];
   const sources = [goal].concat((context.runtimeEvidence || []).map(item => String(item && item.subject || '') + ' ' + String(item && item.value || '')));
   for (const source of sources) {
-    const re = /\b(mesh bridge|ai gateway|dashboard|cognitive runtime|vision service|elysium)\b[^.\r\n]{0,45}?\b(?:port\s*)?(\d{2,5})\b/ig;
+    const re = /\b(mesh bridge|ai gateway|dashboard|cognitive runtime|vision service|elysium)\b[^.\r\n]{0,45}?\bport\s*(\d{2,5})\b/ig;
     let match;
     while ((match = re.exec(source))) endpointFacts.push({ name: match[1].toLowerCase(), port: match[2] });
   }
