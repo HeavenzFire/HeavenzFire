@@ -538,8 +538,9 @@ function createOrchestrator(options = {}) {
               } : provider === 'llama-cpp' ? request => callLocalModel({ endpoint: inferenceUrl, model: request.model, prompt: request.prompt, systemPrompt: request.systemPrompt, maxTokens: request.maxTokens, temperature: request.temperature, timeoutMs: request.timeoutMs }) : provider === 'peerlink' ? async request => {
                 const agent = manifest.agents.find(item => item.id === request.roleId);
                 const result = await invokePeerLinkRuntime({
-                  agent, goal: task.goal, model: request.model, peerLinkUrl, peerLinkToken,
-                  timeoutMs: request.timeoutMs, fetchImpl: options.fetchImpl || fetch
+                  agent, goal: task.goal, model: request.model, prompt: request.prompt,
+                  systemPrompt: request.systemPrompt, maxTokens: request.maxTokens, temperature: request.temperature,
+                  peerLinkUrl, peerLinkToken, timeoutMs: request.timeoutMs, fetchImpl: options.fetchImpl || fetch
                 });
                 return {
                   response: result.state === 'completed' ? result.output : '',
@@ -598,7 +599,7 @@ function createOrchestrator(options = {}) {
             };
           } else {
             task.results = await runBounded(manifest.agents, effectiveMaxParallel, async agent => {
-              const result = await invoke({ agent, goal: task.goal, model, ollamaUrl, llamaCppUrl, provider, gatewayUrl, gatewayToken, gatewayProvider, timeoutMs: options.timeoutMs || 90000, fetchImpl: options.fetchImpl });
+              const result = await invoke({ agent, goal: task.goal, model, ollamaUrl, llamaCppUrl, provider, gatewayUrl, gatewayToken, gatewayProvider, peerLinkUrl, peerLinkToken, timeoutMs: options.timeoutMs ?? 90000, fetchImpl: options.fetchImpl });
               return { agentId: agent.id, state: result.state, output: result.output, error: result.error, model: result.model || model, provider: result.provider || (provider === 'heavenzfire-api' ? gatewayProvider : 'llama.cpp'), providerRequestId: result.providerRequestId || null };
             });
             completedRoles = task.results.filter(result => result.state === 'completed').length;
