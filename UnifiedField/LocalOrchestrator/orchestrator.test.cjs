@@ -878,7 +878,9 @@ test('DPAPI HMAC verifier approves only a signed, task-bound proposal through au
   const { createDpapiApprovalVerifier, signApprovalEvidence } = require('./dpapi-approval-verifier.cjs');
   const key = crypto.randomBytes(32).toString('base64');
   const token = 'integration-api-token-abcdefghijklmnopqrstuvwxyz-123456';
-  const verifier = createDpapiApprovalVerifier(key);
+  const baseVerifier = createDpapiApprovalVerifier(key);
+  let verifierCalls = 0;
+  const verifier = async input => { verifierCalls += 1; return baseVerifier(input); };
   await withServer({ approvalVerifier: verifier, apiToken: token }, async base => {
     const headers = { 'content-type': 'application/json', authorization: 'Bearer ' + token };
     const goal = 'Run the signed approval integration test.';
@@ -901,13 +903,16 @@ test('DPAPI HMAC verifier approves only a signed, task-bound proposal through au
       body: JSON.stringify({ approve: true, approvalContext: { taskId: task.id, goalHash }, approvalEvidence })
     });
     assert.equal(approved.status, 200);
-    assert.equal((await approved.json()).task.state, 'approved');
+    const approvedBody = await approved.json();
+    assert.equal(approvedBody.task.state, 'approved');
+    assert.equal(Object.prototype.hasOwnProperty.call(approvedBody.task, 'approvalEvidence'), false);
     const run = await fetch(base + '/api/tasks/' + task.id + '/run', { method: 'POST', headers, body: '{}' });
     assert.equal(run.status, 200);
     const result = (await run.json()).task;
     assert.equal(result.state, 'completed');
     assert.equal(result.approval.method, 'dpapi-hmac-sha256-interactive');
     assert.equal(result.approval.approvedBy, 'ZDH\\rucke');
+    assert.equal(verifierCalls, 2, 'signed approval must be checked at approval and execution');
   });
 });
 
