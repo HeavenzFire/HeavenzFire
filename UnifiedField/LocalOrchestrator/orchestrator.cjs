@@ -280,8 +280,10 @@ function createOrchestrator(options = {}) {
   // must be proposed again; state alone is never sufficient authorization.
   for (const task of tasks.values()) {
     const approval = task.approval;
-    const validApproval = approval && ['approvalId', 'approvedBy', 'reason', 'method', 'verifiedAt', 'evidenceSha256', 'subjectSha256']
-      .every(key => typeof approval[key] === 'string' && approval[key].trim());
+    const validApproval = approval && task.approvalEvidence && typeof task.approvalEvidence === 'object' &&
+      !Array.isArray(task.approvalEvidence) &&
+      ['approvalId', 'approvedBy', 'reason', 'method', 'verifiedAt', 'evidenceSha256', 'subjectSha256']
+        .every(key => typeof approval[key] === 'string' && approval[key].trim());
     if (task.state === 'approved' && !validApproval) {
       task.state = 'proposed';
       delete task.approval;
@@ -429,11 +431,32 @@ function createOrchestrator(options = {}) {
           // started this task while evidence was being checked.
           if (task.state !== 'proposed') return json(res, 409, { error: 'task_not_proposed', state: task.state });
           task.approval = approval;
+          task.approvalEvidence = JSON.parse(JSON.stringify(input.approvalEvidence));
           task.state = 'approved'; task.approvedAt = now(); task.updatedAt = task.approvedAt;
           ledger.save(task);
           return json(res, 200, { task: publicTask(task), executionStarted: false });
         }
         if (task.state !== 'approved') return json(res, 409, { error: 'human_approval_required', state: task.state });
+        if (typeof approvalVerifier !== 'function' || !task.approvalEvidence) {
+          return json(res, 503, { error: 'trusted_approval_reverification_unavailable' });
+        }
+        try {
+          const goalHash = crypto.createHash('sha256').update(task.goal).digest('hex');
+          task.approval = await resolveTrustedApproval({
+            verifier: approvalVerifier, action: 'execute_task',
+            subject: { taskId: task.id, goalHash }, evidence: task.approvalEvidence
+          });
+          ledger.save(task);
+        } catch (error) {
+          task.state = 'proposed';
+          delete task.approval;
+          delete task.approvalEvidence;
+          delete task.approvedAt;
+          task.updatedAt = now();
+          ledger.save(task);
+          return json(res, 403, { error: 'approval_reverification_failed', detail: String(error.message || error).slice(0, 240) });
+        }
+        if (task.state !== 'approved') return json(res, 409, { error: 'task_not_approved', state: task.state });
         if (useDependencyDag && task.goal.length > 1200) return json(res, 413, { error: 'goal_exceeds_dependency_dag_prompt_budget', maxCharacters: 1200 });
         if (active >= 1) { dispatchMetrics.rejectedBusyRuns++; return json(res, 429, { error: 'orchestrator_busy', retryable: true }); }
         // Reserve the single execution slot before any asynchronous registry claim.
