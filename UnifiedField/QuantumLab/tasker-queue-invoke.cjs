@@ -22,7 +22,7 @@ function createTaskerQueueInvoker(options={}){
   if(typeof prompt!=='string'||!prompt.trim()||prompt.length>4000)throw new TypeError('role prompt must be 1..4000 characters');
   if(typeof roleId!=='string'||!/^[a-z][a-z0-9-]{1,63}$/.test(roleId))throw new TypeError('roleId is invalid');
   const budget=Number(timeoutMs);if(!Number.isInteger(budget)||budget<1000||budget>120000)throw new RangeError('role timeoutMs must be 1000..120000');
-  const controller=new AbortController(),deadline=now()+budget;let taskId;
+  const controller=new AbortController(),deadline=now()+budget,timer=setTimeout(()=>controller.abort(),budget);let taskId;
   try{
    const accepted=await request('/api/worker-tasks',{type:'text',payload:{prompt,roleId},maxAttempts:1},controller.signal);
    taskId=accepted&&accepted.task&&accepted.task.id;if(typeof taskId!=='string'||!/^[0-9a-f-]{36}$/i.test(taskId))throw new Error('Tasker enqueue response did not contain a valid task ID');
@@ -40,6 +40,7 @@ function createTaskerQueueInvoker(options={}){
    }
    throw new Error('Tasker role task timed out: '+taskId);
   }catch(error){controller.abort();throw new Error(safeError(error));}
+  finally{clearTimeout(timer);}
  }
  return Object.freeze({invoke});
 }
