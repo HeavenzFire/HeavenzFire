@@ -10,6 +10,7 @@ const { resolveTrustedApproval } = require('../FieldCore/trusted-approval.cjs');
 const { createDpapiApprovalVerifier } = require('./dpapi-approval-verifier.cjs');
 const { ROLES, runSixteenRoleField, callLocalModel } = require('../QuantumLab/sixteen-role-orchestrator.cjs');
 const { createQuantumOrchestratorBridge } = require('../QuantumLab/quantum-orchestrator-bridge.cjs');
+const { invokePeerLinkRuntime, validatePeerLinkUrl } = require('../PeerLink/peerlink-client.cjs');
 
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = 18797;
@@ -19,6 +20,7 @@ const DEFAULT_LLAMA_CPP = 'http://127.0.0.1:18080';
 const DEFAULT_PROVIDER = process.env.HF_ORCHESTRATOR_PROVIDER || 'ollama';
 const DEFAULT_GATEWAY = process.env.HF_GATEWAY_URL || 'http://127.0.0.1:18796';
 const DEFAULT_GATEWAY_TRANSPORT = process.env.HF_GATEWAY_TRANSPORT || 'loopback';
+const DEFAULT_PEERLINK_URL = process.env.HF_PEERLINK_URL || 'http://127.0.0.1:18990';
 const GATEWAY_PROVIDERS = Object.freeze(['gemini', 'ollama', 'openai', 'anthropic', 'mistral', 'qwen', 'groq', 'openrouter', 'custom']);
 const MANIFEST_PATH = path.join(__dirname, 'agent-manifest.json');
 
@@ -179,10 +181,10 @@ function createOrchestrator(options = {}) {
   }
   const port = options.port ?? DEFAULT_PORT;
   const provider = options.provider || DEFAULT_PROVIDER;
-  const useDependencyDag = provider === 'ollama' || options.executionModel === 'dependency-dag' || process.env.HF_ORCHESTRATOR_EXECUTION_MODEL === 'dependency-dag';
-  const executionProvider = provider === 'ollama' ? 'ollama' : provider === 'llama-cpp' ? 'llama.cpp' : 'openai';
-  if (!['ollama', 'llama-cpp', 'heavenzfire-api'].includes(provider)) throw new Error('orchestrator_provider_unsupported');
-  const model = options.model || (provider === 'heavenzfire-api' ? process.env.HF_GATEWAY_MODEL || process.env.OPENAI_MODEL || 'gpt-4.1-mini' : provider === 'llama-cpp' ? process.env.HF_LLAMA_CPP_MODEL || process.env.HF_LOCAL_MODEL || 'qwen2.5-0.5b-instruct-q4_k_m.gguf' : DEFAULT_MODEL);
+  const useDependencyDag = provider === 'ollama' || provider === 'peerlink' || options.executionModel === 'dependency-dag' || process.env.HF_ORCHESTRATOR_EXECUTION_MODEL === 'dependency-dag';
+  const executionProvider = provider === 'peerlink' ? 'peerlink' : provider === 'ollama' ? 'ollama' : provider === 'llama-cpp' ? 'llama.cpp' : 'openai';
+  if (!['ollama', 'llama-cpp', 'heavenzfire-api', 'peerlink'].includes(provider)) throw new Error('orchestrator_provider_unsupported');
+  const model = options.model || (provider === 'peerlink' ? process.env.HF_PEERLINK_MODEL || 'heavenzfire-runtime:latest' : provider === 'heavenzfire-api' ? process.env.HF_GATEWAY_MODEL || process.env.OPENAI_MODEL || 'gpt-4.1-mini' : provider === 'llama-cpp' ? process.env.HF_LLAMA_CPP_MODEL || process.env.HF_LOCAL_MODEL || 'qwen2.5-0.5b-instruct-q4_k_m.gguf' : DEFAULT_MODEL);
   const ollamaUrl = options.ollamaUrl || DEFAULT_OLLAMA;
   let modelPool = null;
   let roleModels = Object.create(null);
@@ -209,6 +211,16 @@ function createOrchestrator(options = {}) {
   const gatewayToken = options.gatewayToken || process.env.HF_GATEWAY_API_KEY || '';
   const gatewayTransport = options.gatewayTransport || DEFAULT_GATEWAY_TRANSPORT;
   const llamaCppUrl = options.llamaCppUrl || process.env.HF_LLAMA_CPP_URL || DEFAULT_LLAMA_CPP;
+  const peerLinkUrl = options.peerLinkUrl || DEFAULT_PEERLINK_URL;
+  const peerLinkToken = options.peerLinkToken || process.env.HF_PEERLINK_TOKEN || '';
+  const peerLinkTimeoutMs = options.peerLinkTimeoutMs || Number(process.env.HF_PEERLINK_TIMEOUT_MS || 300000);
+  if (provider === 'peerlink') {
+    validatePeerLinkUrl(peerLinkUrl);
+    if (typeof peerLinkToken !== 'string' || peerLinkToken.length < 32) throw new Error('peerlink_bearer_token_required');
+    if (!Number.isInteger(peerLinkTimeoutMs) || peerLinkTimeoutMs < 1000 || peerLinkTimeoutMs > 300000) throw new Error('peerlink_timeout_must_be_1000_to_300000');
+    // One remote inference peer is not a pool. Serialize dispatch until peer capacity is explicitly measured.
+    effectiveMaxParallel = 1;
+  }
   if (provider === 'llama-cpp') {
     let localRuntime;
     try { localRuntime = new URL(llamaCppUrl); } catch { throw new Error('llama_cpp_url_invalid'); }
@@ -249,7 +261,7 @@ function createOrchestrator(options = {}) {
       throw new Error('ollama_must_use_http_loopback_without_credentials');
     }
   }
-  const invoke = options.invoke || (provider === 'heavenzfire-api' ? invokeGatewayRuntime : provider === 'llama-cpp' ? invokeLlamaCppRuntime : invokeLocalRuntime);
+  const invoke = options.invoke || (provider === 'peerlink' ? invokePeerLinkRuntime : provider === 'heavenzfire-api' ? invokeGatewayRuntime : provider === 'llama-cpp' ? invokeLlamaCppRuntime : invokeLocalRuntime);
   const apiToken = options.apiToken || process.env.HF_ORCHESTRATOR_BEARER_TOKEN || '';
   if (apiToken && (typeof apiToken !== 'string' || !/^[A-Za-z0-9._~-]{32,512}$/.test(apiToken))) {
     throw new Error('HF_ORCHESTRATOR_BEARER_TOKEN_must_be_32_to_512_url_safe_characters');
@@ -313,7 +325,7 @@ function createOrchestrator(options = {}) {
     try {
       const url = new URL(req.url, 'http://127.0.0.1');
       if (req.method === 'GET' && url.pathname === '/health') {
-        return json(res, 200, { ok: true, service: 'heavenzfire-local-16-agent-orchestrator', bind: host, port, agentRoles: manifest.agents.length, maxParallel: effectiveMaxParallel, activeRuns: active, dispatchTelemetry: { schemaVersion: 1, mode: 'single-slot-reject-when-busy', activeRuns: active, waitingRuns: 0, waitingRunsAvailable: true, acceptedRuns: dispatchMetrics.acceptedRuns, completedRuns: dispatchMetrics.completedRuns, failedRuns: dispatchMetrics.failedRuns, rejectedBusyRuns: dispatchMetrics.rejectedBusyRuns, currentRunStartedAt: dispatchMetrics.currentRunStartedAt, lastRunStartedAt: dispatchMetrics.lastRunStartedAt, lastRunFinishedAt: dispatchMetrics.lastRunFinishedAt, lastRunDurationMs: dispatchMetrics.lastRunDurationMs, maxRunDurationMs: dispatchMetrics.maxRunDurationMs, meanRunDurationMs: dispatchMetrics.completedRuns + dispatchMetrics.failedRuns ? Number((dispatchMetrics.totalRunDurationMs / (dispatchMetrics.completedRuns + dispatchMetrics.failedRuns)).toFixed(3)) : null, roleEvents: dispatchMetrics.roleEvents, roleDispatches: dispatchMetrics.roleDispatches, roleTerminalEvents: dispatchMetrics.roleTerminalEvents, activeRoles: dispatchMetrics.activeRoles, pendingUndispatchedRoles: Object.values(dispatchMetrics.roleStates).filter(state => state.status === 'pending').length, roleStates: Object.fromEntries(Object.entries(dispatchMetrics.roleStates).map(([roleId, state]) => [roleId, { status: state.status, dispatchedAt: state.dispatchedAt || null, terminalAt: state.terminalAt || null, durationMs: state.durationMs ?? null }])) }, modelAssignments: provider === 'ollama' ? Object.keys(roleModels).length : 0, activeModelCount: provider === 'ollama' ? new Set(Object.values(roleModels)).size : 0, activeModels: provider === 'ollama' ? [...new Set(Object.values(roleModels))].sort() : [], activeModelPolicy: provider === 'ollama' ? 'one-loaded-model-at-a-time' : null, timeoutPolicy: useDependencyDag ? 'disabled' : 'provider-default', provider: provider === 'heavenzfire-api' ? gatewayProvider : provider === 'llama-cpp' ? 'llama.cpp' : 'ollama', model, execution: provider === 'heavenzfire-api' ? (gatewayTransport === 'tailnet-https' ? 'authenticated-tailnet-https-heavenzfire-api' : gatewayTransport === 'tailnet-ip' ? 'authenticated-tailnet-ip-heavenzfire-api' : 'authenticated-loopback-heavenzfire-api') : provider === 'llama-cpp' ? (useDependencyDag ? 'loopback-openai-compatible-llama.cpp-dependency-dag' : 'loopback-openai-compatible-llama.cpp') : 'local-multimodel-dependency-dag-analysis-only', approvalVerifierConfigured: typeof approvalVerifier === 'function', authConfigured: Boolean(apiToken), gatewayTransport: provider === 'heavenzfire-api' ? gatewayTransport : null, browserExtensionRequired: false, topology: topologyBridge ? topologyBridge.health() : { enabled: false } });
+        return json(res, 200, { ok: true, service: 'heavenzfire-local-16-agent-orchestrator', bind: host, port, agentRoles: manifest.agents.length, maxParallel: effectiveMaxParallel, activeRuns: active, dispatchTelemetry: { schemaVersion: 1, mode: 'single-slot-reject-when-busy', activeRuns: active, waitingRuns: 0, waitingRunsAvailable: true, acceptedRuns: dispatchMetrics.acceptedRuns, completedRuns: dispatchMetrics.completedRuns, failedRuns: dispatchMetrics.failedRuns, rejectedBusyRuns: dispatchMetrics.rejectedBusyRuns, currentRunStartedAt: dispatchMetrics.currentRunStartedAt, lastRunStartedAt: dispatchMetrics.lastRunStartedAt, lastRunFinishedAt: dispatchMetrics.lastRunFinishedAt, lastRunDurationMs: dispatchMetrics.lastRunDurationMs, maxRunDurationMs: dispatchMetrics.maxRunDurationMs, meanRunDurationMs: dispatchMetrics.completedRuns + dispatchMetrics.failedRuns ? Number((dispatchMetrics.totalRunDurationMs / (dispatchMetrics.completedRuns + dispatchMetrics.failedRuns)).toFixed(3)) : null, roleEvents: dispatchMetrics.roleEvents, roleDispatches: dispatchMetrics.roleDispatches, roleTerminalEvents: dispatchMetrics.roleTerminalEvents, activeRoles: dispatchMetrics.activeRoles, pendingUndispatchedRoles: Object.values(dispatchMetrics.roleStates).filter(state => state.status === 'pending').length, roleStates: Object.fromEntries(Object.entries(dispatchMetrics.roleStates).map(([roleId, state]) => [roleId, { status: state.status, dispatchedAt: state.dispatchedAt || null, terminalAt: state.terminalAt || null, durationMs: state.durationMs ?? null }])) }, modelAssignments: provider === 'ollama' ? Object.keys(roleModels).length : 0, activeModelCount: provider === 'ollama' ? new Set(Object.values(roleModels)).size : 0, activeModels: provider === 'ollama' ? [...new Set(Object.values(roleModels))].sort() : [], activeModelPolicy: provider === 'ollama' ? 'one-loaded-model-at-a-time' : null, timeoutPolicy: useDependencyDag ? 'disabled' : 'provider-default', provider: provider === 'peerlink' ? 'peerlink' : provider === 'heavenzfire-api' ? gatewayProvider : provider === 'llama-cpp' ? 'llama.cpp' : 'ollama', model, execution: provider === 'peerlink' ? 'authenticated-peerlink-worker-queue-dependency-dag' : provider === 'heavenzfire-api' ? (gatewayTransport === 'tailnet-https' ? 'authenticated-tailnet-https-heavenzfire-api' : gatewayTransport === 'tailnet-ip' ? 'authenticated-tailnet-ip-heavenzfire-api' : 'authenticated-loopback-heavenzfire-api') : provider === 'llama-cpp' ? (useDependencyDag ? 'loopback-openai-compatible-llama.cpp-dependency-dag' : 'loopback-openai-compatible-llama.cpp') : 'local-multimodel-dependency-dag-analysis-only', approvalVerifierConfigured: typeof approvalVerifier === 'function', authConfigured: Boolean(apiToken), gatewayTransport: provider === 'heavenzfire-api' ? gatewayTransport : null, browserExtensionRequired: false, topology: topologyBridge ? topologyBridge.health() : { enabled: false } });
       }
       if (url.pathname.startsWith('/api/') && !requireApiAuth(req, res)) return;
       if (url.pathname.startsWith('/api/topology') && !topologyBridge) {
@@ -434,7 +446,7 @@ function createOrchestrator(options = {}) {
           let completedRoles = 0;
           let failedRoles = 0;
           if (useDependencyDag) {
-            const inferenceUrl = provider === 'ollama' ? ollamaUrl : llamaCppUrl;
+            const inferenceUrl = provider === 'ollama' ? ollamaUrl : provider === 'llama-cpp' ? llamaCppUrl : 'http://127.0.0.1:11800';
             const roleRun = await runSixteenRoleField({
               goal: task.goal,
               endpoint: inferenceUrl,
@@ -477,13 +489,18 @@ function createOrchestrator(options = {}) {
               },
               invoke: options.invoke ? async request => {
                 const agent = manifest.agents.find(item => item.id === request.roleId);
-                const result = await options.invoke({ agent, goal: task.goal, model: request.model, prompt: request.prompt, ollamaUrl, llamaCppUrl, timeoutMs: 0 });
+                const result = await options.invoke({ agent, goal: task.goal, model: request.model, prompt: request.prompt, ollamaUrl, llamaCppUrl, peerLinkUrl, peerLinkToken, timeoutMs: provider === 'peerlink' ? peerLinkTimeoutMs : 0 });
                 return {
                   response: result && result.state === 'completed' && typeof result.output === 'string' ? result.output : '',
                   finishReason: result && result.finishReason ? result.finishReason : (result && result.state === 'completed' ? 'stop' : 'error'),
                   durationMs: result && result.durationMs,
                   model: result && result.model ? result.model : request.model
                 };
+              } : provider === 'peerlink' ? async request => {
+                const agent = manifest.agents.find(item => item.id === request.roleId);
+                const startedAt = Date.now();
+                const result = await invokePeerLinkRuntime({ agent, goal: task.goal, model: request.model, peerLinkUrl, peerLinkToken, timeoutMs: peerLinkTimeoutMs });
+                return { response: result.output, finishReason: 'stop', durationMs: Date.now() - startedAt, model: result.model || request.model };
               } : provider === 'llama-cpp' ? request => callLocalModel({ endpoint: inferenceUrl, model: request.model, prompt: request.prompt, maxTokens: request.maxTokens, temperature: request.temperature, timeoutMs: 0 }) : undefined
             });
             task.results = roleRun.roleRecords.map(record => ({
