@@ -259,7 +259,8 @@ test('PeerLink-backed orchestrator completes a real 16-role hub-agent round trip
     if (url.pathname === '/v1/chat/completions') {
       const body = JSON.parse(init.body);
       const userText = body.messages.find(message => message.role === 'user')?.content || '';
-      const roleId = /Role: ([a-z0-9-]+)/.exec(userText)?.[1];
+      assert.match(userText, /ROLE-SPECIFIC OUTPUT CONTRACT:/);
+      const roleId = /Role: [^(]+\\(([a-z0-9-]+)\\)/.exec(userText)?.[1] || /Role: ([a-z0-9-]+)/.exec(userText)?.[1];
       return {
         ok: true, status: 200,
         json: async () => ({
