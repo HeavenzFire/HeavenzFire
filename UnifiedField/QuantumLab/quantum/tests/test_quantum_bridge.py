@@ -94,8 +94,7 @@ class QuantumBridgeTests(unittest.TestCase):
 
         result = execute(compile(bell()), shots=8)
         result["counts"] = {"00": True, "11": 7}
-        with self.assertRaisesRegex(ValueError, "counts are invalid"):
-            verify(result)
+        self.assertFalse(verify(result)["valid"])
 
     def test_scheduler_copies_circuit_at_submission(self):
         scheduler = ExecutionScheduler(max_pending=2)
