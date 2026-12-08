@@ -916,7 +916,7 @@ async function runSixteenRoleField(options = {}) {
   const maxTokens = Number(options.maxTokens === undefined ? 256 : options.maxTokens);
   const timeoutMs = Number(options.timeoutMs === undefined ? 90000 : options.timeoutMs);
   if (typeof goal !== 'string' || !goal.trim() || goal.length > 1200) throw new RangeError('goal must contain 1..1200 characters so mandatory constraints fit the bounded role prompt');
-  if (!Number.isInteger(timeoutMs) || (timeoutMs > 0 && timeoutMs < 1000) || timeoutMs > 120000) throw new RangeError('timeoutMs must be 0 (disabled) or 1000..120000');
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 0 || (timeoutMs > 0 && timeoutMs < 1000) || timeoutMs > 120000) throw new RangeError('timeoutMs must be 0 (disabled) or 1000..120000');
   if (!Number.isInteger(maxParallel) || maxParallel < 1 || maxParallel > 4) throw new RangeError('maxParallel must be 1..4');
   if (!Number.isInteger(maxTokens) || maxTokens < 16 || maxTokens > 512) throw new RangeError('maxTokens must be 16..512');
   const systemPrompt = String(options.systemPrompt || 'You are a strict engineering specialist. Follow exact role labels and line count. Use only supplied facts and prerequisite findings. Never invent components, files, measurements, ports, tests, or completed actions. If unavailable, write UNKNOWN. Output only requested fields, no summary or preamble.');
