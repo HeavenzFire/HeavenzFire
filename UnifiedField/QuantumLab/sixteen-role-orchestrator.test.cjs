@@ -201,6 +201,8 @@ test('designer rejects ungrounded producer and consumer identities', () => {
   assert.equal(evaluateRoleSpecificity('designer', good, { goal }).roleSpecificityPassed, true);
   const alias = good.replace('CONSUMER: PeerLink worker process', 'CONSUMER: inference runtime');
   assert.equal(evaluateRoleSpecificity('designer', alias, { goal: 'The orchestrator calls a local OpenAI-compatible inference endpoint.' }).roleSpecificityPassed, true);
+  const inherited = evaluateRoleSpecificity('designer', alias, { goal: 'Validate the worker execution path.', dependencyResults: [{ id: 'architect', response: 'orchestrator; inference runtime' }] });
+  assert.equal(inherited.roleSpecificityPassed, true);
 });
 
 test('security reviewer rejects blank fields and requires three complete source-asserted records', () => {
