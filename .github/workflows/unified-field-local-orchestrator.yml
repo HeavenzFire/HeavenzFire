@@ -14,6 +14,13 @@ on:
   pull_request:
     paths:
       - 'UnifiedField/LocalOrchestrator/**'
+      - 'UnifiedField/PeerLink/peerlink-client.cjs'
+      - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
+      - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'
+      - 'UnifiedField/QuantumLab/nodlink-network.cjs'
+      - 'UnifiedField/QuantumLab/nodlink-network.test.cjs'
+      - 'UnifiedField/QuantumLab/coordination/**'
+      - 'UnifiedField/QuantumLab/quantum/**'
       - '.github/workflows/unified-field-local-orchestrator.yml'
 permissions:
   contents: read
@@ -25,6 +32,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: node --check UnifiedField/LocalOrchestrator/orchestrator.cjs
       - run: node --check UnifiedField/LocalOrchestrator/task-ledger.cjs
       - run: node --check UnifiedField/PeerLink/peerlink-client.cjs
