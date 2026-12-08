@@ -10,3 +10,11 @@ test('detects technology manifests, test paths and workflow files from tree meta
 test('test-path discovery never marks tests as executed',()=>{const r=applyScan(normalizeRepository(repo),{status:'scanned',details:{manifestPaths:['package.json'],detectedStacks:['Node.js'],testPathCount:3,workflowCount:1}});assert.equal(r.testReadiness,'test-files-detected-not-executed');});
 test('catalog exposes search coverage and leaves unscanned projects unassessed',()=>{const c=buildCatalog({pages:[[repo]],totalCount:1,generatedAt:'2026-12-08T00:00:00Z',scanLimit:1});assert.equal(c.summary.repositoryCount,1);assert.equal(c.coverage.completeForSearchResponse,true);assert.equal(c.repositories[0].testReadiness,'not-assessed');assert.equal(c.manifestScanCandidates.length,1);});
 test('markdown report clearly distinguishes discovery from verification',()=>{const c=buildCatalog({pages:[[repo]],totalCount:1,generatedAt:'2026-12-08T00:00:00Z',scanLimit:1});assert.match(renderMarkdown(c),/Discovery catalog only/);assert.match(renderMarkdown(c),/test-files-detected-not-executed/);});
+
+test('manifest candidates exclude forks, archived repositories and oversized repositories',()=>{
+ const fork={...repo,name:'forked-quantum-agent',full_name:'HeavenzFire/forked-quantum-agent',fork:true};
+ const archived={...repo,name:'archived-quantum-agent',full_name:'HeavenzFire/archived-quantum-agent',archived:true};
+ const oversized={...repo,name:'large-quantum-agent',full_name:'HeavenzFire/large-quantum-agent',size:300000};
+ const c=buildCatalog({pages:[[fork,archived,oversized,repo]],totalCount:4,scanLimit:10});
+ assert.deepEqual(c.manifestScanCandidates,['HeavenzFire/UnifiedField-Orchestrator']);
+});
