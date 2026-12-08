@@ -624,8 +624,17 @@ function verifyCheckpointJournal(filePath, runId, expectedRoleIds) {
 
 function makePrompt(role, goal, dependencyResults, runtimeEvidence = []) {
   // Compact evidence tuples preserve provenance while reserving the local model's 1,024-token context.
-  const dependencyText = dependencyResults.length
-    ? dependencyResults.map(d => d.id + '(' + d.status + '):' + String(d.response || '').replace(/\s+/g, ' ').slice(0, 55)).join('\n').slice(0, 800)
+  const orderedDependencies = role.id === 'synthesis'
+    ? dependencyResults.slice().sort((a, b) => Number(b.id === 'release-manager') - Number(a.id === 'release-manager'))
+    : dependencyResults;
+  const dependencyText = orderedDependencies.length
+    ? orderedDependencies.map(d => {
+      const lines = String(d.response || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      const selected = role.id === 'synthesis' && d.id === 'release-manager'
+        ? lines.filter(line => /^(?:HOLD|GATE|STATUS):/i.test(line)).join(' ').slice(0, 260)
+        : String(d.response || '').replace(/\s+/g, ' ').slice(0, 55);
+      return d.id + '(' + d.status + '):' + selected;
+    }).join('\n').slice(0, 800)
     : 'None.';
   const evidenceTuples = runtimeEvidence.map(item => [item.subject, item.status, item.source, item.observedAt, item.value]);
   return [
