@@ -62,7 +62,7 @@ function scene(t,eye){
 const angle=t*(Math.PI*2/360)+Math.PI/2,day=(Math.sin(angle)+1)*.5,night=1-day;
 skyTopNow=mix3([.012,.025,.075],[.19,.48,.82],day);skyHorizonNow=mix3([.11,.15,.27],[.78,.87,.94],day);
 gl.enable(gl.DEPTH_TEST);gl.depthMask(true);draw(sphere,transform(eye[0],eye[1],eye[2],180,180,180),[1,1,1],1);
-const sunX=player.x+Math.cos(angle)*88,sunY=12+Math.sin(angle)*58,sunZ=player.z-92,moonX=player.x-Math.cos(angle)*88,moonY=12-Math.sin(angle)*58,moonZ=player.z-92;
+const sunX=player.x+Math.cos(angle)*52,sunY=6+Math.sin(angle)*40,sunZ=player.z-92,moonX=player.x-Math.cos(angle)*52,moonY=6-Math.sin(angle)*40,moonZ=player.z-92;
 if(sunY>-4)draw(sphere,transform(sunX,sunY,sunZ,3.5,3.5,3.5),[1,.78,.36],2);
 if(moonY>-4)draw(sphere,transform(moonX,moonY,moonZ,2.35,2.35,2.35),[.78,.86,1],2);
 if(night>.48)draw(starField,transform(eye[0],eye[1],eye[2],34,34,34),[.82,.9,1],2);
