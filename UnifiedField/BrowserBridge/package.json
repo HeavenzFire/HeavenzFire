@@ -5,7 +5,9 @@
   "description": "Local-first, allowlisted browser task runner for HeavenzFire Unified Field",
   "license": "MIT",
   "scripts": {
-    "test": "node --test browser-task-runner.test.cjs",
+    "test": "node --test browser-bridge.test.cjs browser-task-runner.validation.test.cjs browser-task-runner.test.cjs",
+    "test:contracts": "node --test browser-bridge.test.cjs browser-task-runner.validation.test.cjs",
+    "test:browser": "node --test browser-task-runner.test.cjs",
     "run-task": "node browser-task-runner.cjs"
   },
   "dependencies": {
