@@ -16,7 +16,8 @@ A loopback-only, local-model analysis coordinator for sixteen named specialist r
 ## Requirements
 
 - Node.js 18 or later
-- Local Ollama running on loopback with a model installed (default: `heavenzfire-runtime:latest`)
+- Python 3.11 or later for the shared registry and quantum bridge (`HF_PYTHON_EXECUTABLE` may select the interpreter; default is `python` on Windows or `python3` on Unix)
+- Local Ollama running on loopback with a model installed when using the default provider (default: `heavenzfire-runtime:latest`)
 
 ## PowerShell 5.1 launch
 
@@ -56,10 +57,20 @@ Use `HF_GATEWAY_PROVIDER` values supported by the API: `openai`, `gemini`, `olla
 
 The API key for OpenAI (or another hosted provider) remains only in the API server's environment/secret store. ChatGPT subscription access is not converted into API access or billing. This adapter connects to the configured provider API through the local gateway; it does not attach this ChatGPT web session's private runtime.
 
+## Provider and runtime constraints
+
+- `HF_ORCHESTRATOR_PROVIDER=ollama` selects the local Ollama dependency DAG.
+- `HF_ORCHESTRATOR_PROVIDER=llama-cpp` selects the loopback OpenAI-compatible llama.cpp adapter. Its DAG uses a bounded 90-second default request timeout.
+- `HF_ORCHESTRATOR_PROVIDER=heavenzfire-api` selects the authenticated local gateway. Set `HF_ORCHESTRATOR_EXECUTION_MODEL=dependency-dag` to use the 16-role DAG rather than the flat fallback.
+- `HF_ORCHESTRATOR_PROVIDER=peerlink` selects the authenticated PeerLink coordinator. Configure `HF_PEERLINK_URL` and `HF_PEERLINK_TOKEN`; use HTTPS for non-loopback tailnet endpoints.
+- Ollama role-to-model assignments are validated against observed endpoint responses. The orchestrator does not unload models or enforce one-model residency; health reports that policy as advisory, not enforced.
+- A topology plan is rechecked after the shared registry claim. If a valve closes during the claim window, the run is rejected before inference.
+- Async observer/checkpoint failures fail the overall run without being added to the count of failed role executions.
+
 ## Task lifecycle
 
 1. Submit a proposal: `POST /api/tasks` with JSON `{"goal":"Review a local change" }`.
-2. Explicitly approve it: `POST /api/tasks/{id}/approve` with JSON `{"approve":true}`.
+2. Explicitly approve it using task-bound evidence accepted by the configured trusted approval verifier. A self-asserted `{"approve":true}` is not sufficient; without a verifier the endpoint fails closed with HTTP 503.
 3. Run it: `POST /api/tasks/{id}/run`.
 4. Inspect results: `GET /api/tasks`.
 
@@ -68,9 +79,11 @@ PowerShell example:
 ```powershell
 $proposal = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:18797/api/tasks' -ContentType 'application/json' -Body (@{goal='Review the Unified Field launch path and report risks.'} | ConvertTo-Json)
 $proposal.task
-# Approval is a separate, explicit action:
+# Approval is separate. Obtain a signed, task-bound payload from the trusted
+# approval workflow configured for this host; never fabricate approvalEvidence.
 $taskId = $proposal.task.id
-Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:18797/api/tasks/$taskId/approve" -ContentType 'application/json' -Body '{"approve":true}'
+$approvalPayload = Get-Content -Raw -LiteralPath $env:HF_APPROVAL_PAYLOAD_FILE
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:18797/api/tasks/$taskId/approve" -ContentType 'application/json' -Body $approvalPayload
 Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:18797/api/tasks/$taskId/run" -ContentType 'application/json' -Body '{}'
 ```
 
