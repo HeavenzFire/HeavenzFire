@@ -7,6 +7,8 @@ on:
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'
       - 'UnifiedField/QuantumLab/deterministic-agent-fleet.cjs'
       - 'UnifiedField/QuantumLab/deterministic-agent-fleet.test.cjs'
+      - 'UnifiedField/QuantumLab/tasker-queue-invoke.cjs'
+      - 'UnifiedField/QuantumLab/tasker-queue-invoke.test.cjs'
       - 'UnifiedField/FieldCore/Start-SixteenRoleOrchestrator.ps1'
       - 'UnifiedField/FieldCore/LAUNCHER.md'
       - '.github/workflows/unified-field-sixteen-role.yml'
@@ -17,11 +19,12 @@ on:
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'
       - 'UnifiedField/QuantumLab/deterministic-agent-fleet.cjs'
       - 'UnifiedField/QuantumLab/deterministic-agent-fleet.test.cjs'
+      - 'UnifiedField/QuantumLab/tasker-queue-invoke.cjs'
+      - 'UnifiedField/QuantumLab/tasker-queue-invoke.test.cjs'
       - 'UnifiedField/FieldCore/Start-SixteenRoleOrchestrator.ps1'
       - 'UnifiedField/FieldCore/LAUNCHER.md'
       - '.github/workflows/unified-field-sixteen-role.yml'
   workflow_dispatch:
-
   schedule:
     - cron: '17 */6 * * *'
 
@@ -42,6 +45,8 @@ jobs:
         run: node --test UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs
       - name: Run deterministic agent fleet planner tests
         run: node --test UnifiedField/QuantumLab/deterministic-agent-fleet.test.cjs
+      - name: Run Tasker queue adapter tests
+        run: node --test UnifiedField/QuantumLab/tasker-queue-invoke.test.cjs
 
   powershell-5-1-parse:
     runs-on: windows-latest
@@ -54,7 +59,7 @@ jobs:
           $tokens = $null
           $errors = $null
           [System.Management.Automation.Language.Parser]::ParseFile(
-            (Join-Path $PWD 'UnifiedField\\FieldCore\\Start-SixteenRoleOrchestrator.ps1'),
+            (Join-Path $PWD 'UnifiedField\FieldCore\Start-SixteenRoleOrchestrator.ps1'),
             [ref]$tokens,
             [ref]$errors
           ) | Out-Null
