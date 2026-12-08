@@ -40,6 +40,7 @@ test('benchmark verifies full-corpus SHA-256 and reports complete container size
   assert.ok(result.baseline.containerBytes > 0);
   assert.ok(result.hfwbc3.containerBytes > 0);
   assert.equal(result.hfwbc3.resetInterval, 64);
+  assert.ok(result.hfwbc3.modes.xorPrevious > 0, 'benchmark corpus must exercise the XOR predictor');
 });
 
 test('decoder rejects payload corruption using the header SHA-256', () => {
