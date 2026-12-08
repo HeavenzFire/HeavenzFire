@@ -351,7 +351,7 @@ function evaluateRoleSpecificity(roleId, response, context = {}) {
   }
   if (roleId === 'security-reviewer') {
     const fields = ['ASSET', 'TRUST BOUNDARY', 'THREAT', 'IMPACT', 'MITIGATION', 'NEGATIVE TEST', 'STATUS'];
-    const lines = String(response || '').split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
+    const lines = String(response || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
     const rows = lines.map(line => {
       const values = Object.create(null);
       for (const cell of line.split('|')) {
@@ -400,11 +400,11 @@ function evaluateRoleSpecificity(roleId, response, context = {}) {
       const knownComponents = ['peerlink', 'worker process', 'orchestrator', 'inference endpoint', 'local model', 'dashboard', 'mesh bridge', 'ai gateway', 'quantumlab'];
       const producerGrounded = knownComponents.some(name => knownText.includes(name) && String(values.PRODUCER || '').toLowerCase().includes(name));
       const consumerGrounded = knownComponents.some(name => knownText.includes(name) && String(values.CONSUMER || '').toLowerCase().includes(name));
-      const stateExplained = values.STATE && values.STATE.length >= 16 && !/^(?:unknown|n\\/a|tbd)[.! ]*$/i.test(values.STATE);
-      const failureExplained = values.FAILURE && values.FAILURE.length >= 16 && !/^(?:unknown|n\\/a|tbd)[.! ]*$/i.test(values.FAILURE);
+      const stateExplained = values.STATE && values.STATE.length >= 16 && !/^(?:unknown|n\/a|tbd)[.! ]*$/i.test(values.STATE);
+      const failureExplained = values.FAILURE && values.FAILURE.length >= 16 && !/^(?:unknown|n\/a|tbd)[.! ]*$/i.test(values.FAILURE);
       grounded = producerGrounded && consumerGrounded && stateExplained && failureExplained;
     } else if (roleId === 'adversarial-verifier') {
-      const substantive = fields.every(field => values[field] && values[field].length >= 18 && !/^(?:unknown|n\\/a|tbd|none)[.! ]*$/i.test(values[field]));
+      const substantive = fields.every(field => values[field] && values[field].length >= 18 && !/^(?:unknown|n\/a|tbd|none)[.! ]*$/i.test(values[field]));
       const counterexample = /contradict|conflict|falsif|unsupported|incorrect|mismatch/i.test(values.COUNTEREXAMPLE || '');
       const negativeTest = /test|submit|provide|input|assert|check/i.test(values['NEGATIVE TEST'] || '');
       const rejection = /reject|block|fail|abstain|review.required/i.test(values['EXPECTED REJECTION'] || '');
