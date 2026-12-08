@@ -608,7 +608,7 @@ function createOrchestrator(options = {}) {
             failedRoles = roleRun.roleCount - completedRoles;
             task.execution = {
               executionModel: 'dependency-dag',
-              observerFailed: roleRun.roleObserverErrors.length > 0,
+              observerFailed: roleRun.roleObserverErrors.length > 0 || roleRun.progressObserverErrors.length > 0,
               provider: executionProvider,
               model: Object.keys(roleModels).length ? 'per-role-routing' : model,
               modelsUsed: roleRun.modelsUsed,
@@ -618,6 +618,7 @@ function createOrchestrator(options = {}) {
               counts: roleRun.counts,
               qualityGate: roleRun.qualityGate,
               roleObserverErrors: roleRun.roleObserverErrors,
+              progressObserverErrors: roleRun.progressObserverErrors,
               runId: roleRun.runId
             };
           } else {
