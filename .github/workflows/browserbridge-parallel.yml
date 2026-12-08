@@ -1,0 +1,127 @@
+name: BrowserBridge Parallel Sandbox CI
+
+on:
+  push:
+    branches:
+      - ci/browserbridge-parallel
+    paths:
+      - "UnifiedField/BrowserBridge/**"
+      - ".github/workflows/browserbridge-parallel.yml"
+  pull_request:
+    paths:
+      - "UnifiedField/BrowserBridge/**"
+      - ".github/workflows/browserbridge-parallel.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browserbridge-parallel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  portable-contracts:
+    name: Contracts / ${{ matrix.os }} / Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+          - macos-latest
+        node:
+          - 22
+          - 24
+    defaults:
+      run:
+        shell: bash
+        working-directory: UnifiedField/BrowserBridge
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: UnifiedField/BrowserBridge/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Validate JavaScript syntax
+        run: |
+          node --check browser-task-runner.cjs
+          node --check task-record.js
+          node --check popup.js
+
+      - name: Run portable bridge contract tests
+        run: |
+          node --test browser-bridge.test.cjs > test-results.txt 2>&1
+          result=$?
+          cat test-results.txt
+          exit $result
+
+      - name: Upload contract test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browserbridge-contract-${{ matrix.os }}-node-${{ matrix.node }}
+          path: UnifiedField/BrowserBridge/test-results.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+  edge-browser-integration:
+    name: Real Edge browser integration
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: UnifiedField/BrowserBridge
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: UnifiedField/BrowserBridge/package-lock.json
+
+      - name: Locate Microsoft Edge
+        shell: pwsh
+        run: |
+          $edge = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+          if (-not (Test-Path $edge)) {
+            $edge = 'C:\Program Files\Microsoft\Edge\Application\msedge.exe'
+          }
+          if (-not (Test-Path $edge)) {
+            throw 'Microsoft Edge was not found on this runner.'
+          }
+          "HF_BROWSER_EXECUTABLE=$edge" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run browser runner and bridge integration tests
+        shell: pwsh
+        run: |
+          node --test browser-bridge.test.cjs browser-task-runner.test.cjs *> test-results.txt
+          $result = $LASTEXITCODE
+          Get-Content test-results.txt
+          if ($result -ne 0) { exit $result }
+
+      - name: Upload Edge integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browserbridge-edge-integration
+          path: UnifiedField/BrowserBridge/test-results.txt
+          if-no-files-found: warn
+          retention-days: 14
