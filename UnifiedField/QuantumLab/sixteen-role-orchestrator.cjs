@@ -224,15 +224,18 @@ function findContextContradictions(response, context = {}) {
   }
   const endpointFacts = [];
   const sources = [goal].concat((context.runtimeEvidence || []).map(item => String(item && item.subject || '') + ' ' + String(item && item.value || '')));
+  const httpStatusCodes = new Set([200, 201, 202, 204, 301, 302, 304, 400, 401, 403, 404, 405, 408, 409, 410, 413, 415, 422, 429, 500, 501, 502, 503, 504]);
   for (const source of sources) {
-    const re = /\b(mesh bridge|ai gateway|dashboard|cognitive runtime|vision service|elysium)\b[^.\r\n]{0,45}?\bport\s*(\d{2,5})\b/ig;
+    const re = /\b(mesh bridge|ai gateway|dashboard|cognitive runtime|vision service|elysium)\b[^.\r\n]{0,45}?\b(?:port\s*)?(\d{2,5})\b/ig;
     let match;
-    while ((match = re.exec(source))) endpointFacts.push({ name: match[1].toLowerCase(), port: match[2] });
+    while ((match = re.exec(source))) {
+      if (!httpStatusCodes.has(Number(match[2]))) endpointFacts.push({ name: match[1].toLowerCase(), port: match[2] });
+    }
   }
   for (const fact of endpointFacts) {
-    const re = new RegExp('\\b' + fact.name + '\\b[^.\\r\\n]{0,55}?\\bport\\s*(\\d{2,5})\\b', 'i');
+    const re = new RegExp('\\b' + fact.name + '\\b[^.\\r\\n]{0,55}?\\b(?:port\\s*)?(\\d{2,5})\\b', 'i');
     const match = re.exec(text);
-    if (match && match[1] !== fact.port) contradictions.push({ reason: 'endpoint_port_mismatch', subject: fact.name, expectedPort: fact.port, claimedPort: match[1] });
+    if (match && !httpStatusCodes.has(Number(match[1])) && match[1] !== fact.port) contradictions.push({ reason: 'endpoint_port_mismatch', subject: fact.name, expectedPort: fact.port, claimedPort: match[1] });
   }
   return contradictions;
 }
