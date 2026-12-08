@@ -270,8 +270,8 @@ function createOrchestrator(options = {}) {
   if (apiToken && (typeof apiToken !== 'string' || !/^[A-Za-z0-9._~-]{32,512}$/.test(apiToken))) {
     throw new Error('HF_ORCHESTRATOR_BEARER_TOKEN_must_be_32_to_512_url_safe_characters');
   }
-  const approvalVerifier = typeof options.approvalVerifier === 'function'
-    ? options.approvalVerifier
+  const approvalVerifier = Object.prototype.hasOwnProperty.call(options, 'approvalVerifier')
+    ? (typeof options.approvalVerifier === 'function' ? options.approvalVerifier : null)
     : (process.env.HF_APPROVAL_HMAC_KEY ? createDpapiApprovalVerifier(process.env.HF_APPROVAL_HMAC_KEY) : null);
   const now = options.now || (() => new Date().toISOString());
   const ledger = options.ledger || createTaskLedger({ filePath: options.ledgerPath || process.env.HF_TASK_LEDGER_PATH || path.join(__dirname, 'data', 'tasks.jsonl') });
