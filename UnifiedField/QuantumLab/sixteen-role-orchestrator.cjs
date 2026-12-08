@@ -230,7 +230,7 @@ function findContextContradictions(response, context = {}) {
     while ((match = re.exec(source))) endpointFacts.push({ name: match[1].toLowerCase(), port: match[2] });
   }
   for (const fact of endpointFacts) {
-    const re = new RegExp('\\b' + fact.name + '\\b[^.\\r\\n]{0,55}?\\b(?:port\\s*)?(\\d{2,5})\\b', 'i');
+    const re = new RegExp('\\b' + fact.name + '\\b[^.\\r\\n]{0,55}?\\bport\\s*(\\d{2,5})\\b', 'i');
     const match = re.exec(text);
     if (match && match[1] !== fact.port) contradictions.push({ reason: 'endpoint_port_mismatch', subject: fact.name, expectedPort: fact.port, claimedPort: match[1] });
   }
