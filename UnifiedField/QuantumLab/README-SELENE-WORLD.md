@@ -1,10 +1,10 @@
 # Selene — The Liminal Field / Living World
 
-A standalone, dependency-free visual world for the HeavenzFire Selene experience. This is the first browser-side world layer; it is not yet a connected 3D avatar or a live Unified Field agent session.
+A dependency-free browser world for the HeavenzFire Selene experience. It combines a Canvas field renderer, four navigable environments, browser-local continuity, and an optional loopback connection to the existing Unified Field Avatar Body service.
 
 ## Open locally
 
-Open `Selene-World.html` in a modern desktop browser. It uses the browser's Canvas 2D API and does not load remote scripts, fonts, analytics, images, or model APIs.
+Open `Selene-World.html` in a modern desktop browser. The visual world uses the Canvas 2D API and loads no remote scripts, fonts, analytics, images, or model APIs. The Digital Brain connection is optional and disabled until the user selects **Connect Local Brain**.
 
 ## World systems
 
@@ -22,15 +22,22 @@ Open `Selene-World.html` in a modern desktop browser. It uses the browser's Canv
 
 ## Local data and privacy
 
-The world state and journey journal remain in the browser's local storage for the current browser profile. They are not synchronized to a server, sent to a model, or shared across devices. Clearing browser site data may erase them. The journal is an event log, not an AI memory system.
+The world state and journey journal remain in the browser's local storage for the current browser profile. They are not synchronized to a server or shared across devices. When the optional bridge is enabled, scene names and numeric field parameters are sent to the local Avatar Body perception endpoint as structured `system` observations. No camera frames, images, audio, or prompts are sent. Clearing browser site data may erase the local journal. The journal is an event log, not an AI memory system.
 
 ## Model boundaries
 
 This is a deterministic visual simulation. The phase-coherence indicator and relative-intensity value are visualization metrics computed from the selected parameters; they are not measured physical fields, energy production, quantum entanglement, or evidence of a real portal. The four environments are visual/parameter presets within the same Canvas renderer, not separate 3D worlds. No physical device, external service, local inference endpoint, avatar body, or agent runtime is controlled by this page.
 
-## Next integration boundary
+## Optional Unified Field connection
 
-The browser world should be integrated with the existing Unified Field services only through an explicit, versioned local bridge contract. The browser-side state/journal implemented here is intentionally local until the service's actual endpoints, authentication boundary, message schema, and failure behavior are verified. Do not infer a connected Digital Brain, avatar, perception pipeline, or agent orchestration from this standalone page.
+The existing Digital Brain server exposes a same-origin proxy for the Avatar Body service. The bridge uses these verified routes:
+
+- `GET /api/body/state` — read the current Avatar Body state.
+- `POST /api/body/perception` — submit a structured Selene world observation.
+
+The browser requires the page to be served from `http://127.0.0.1:8797/` or `http://localhost:8797/`. The Digital Brain server must be running on port `8797`, and the Avatar Body service must be listening on loopback port `8799`. The connection button validates the response schema (`heavenzfire.avatar-body.v1`) before sending observations. A failed request marks the link offline; it does not silently fall back to a remote service.
+
+The current bridge is intentionally one-way for world observations. It does not move the avatar, activate hardware, enable camera or microphone access, invoke an LLM, or claim autonomous cognition. The Avatar Body service reports `mode: simulated` and `physicalActuationEnabled: false`. Movement synchronization is a separate future increment requiring an explicit coordinate mapping and user-controlled action.
 
 ## Verification
 
