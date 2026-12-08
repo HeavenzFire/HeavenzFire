@@ -199,6 +199,8 @@ test('designer rejects ungrounded producer and consumer identities', () => {
     'FAILURE: UNKNOWN — the supplied goal does not define worker failure recovery.'
   ].join('\n');
   assert.equal(evaluateRoleSpecificity('designer', good, { goal }).roleSpecificityPassed, true);
+  const alias = good.replace('CONSUMER: PeerLink worker process', 'CONSUMER: inference runtime');
+  assert.equal(evaluateRoleSpecificity('designer', alias, { goal: 'The orchestrator calls a local OpenAI-compatible inference endpoint.' }).roleSpecificityPassed, true);
 });
 
 test('security reviewer rejects blank fields and requires three complete source-asserted records', () => {
