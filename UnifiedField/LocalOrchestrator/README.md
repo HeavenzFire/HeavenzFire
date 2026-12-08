@@ -66,6 +66,7 @@ The API key for OpenAI (or another hosted provider) remains only in the API serv
 - `HF_ORCHESTRATOR_PROVIDER=peerlink` selects the authenticated PeerLink coordinator. Configure `HF_PEERLINK_URL` and `HF_PEERLINK_TOKEN`; set `HF_ORCHESTRATOR_EXECUTION_MODEL=dependency-dag` to run the 16-role DAG through PeerLink. Use HTTPS for non-loopback tailnet endpoints.
 - Ollama role-to-model assignments are validated against observed endpoint responses. The orchestrator does not unload models or enforce one-model residency; health reports that policy as advisory, not enforced.
 - A topology plan is rechecked after the shared registry claim. If a valve closes during the claim window, the run is rejected before inference.
+- Signed approval evidence is stored privately, omitted from public task responses, and reverified against the exact task ID and goal hash immediately before every run. Legacy approved snapshots without evidence are downgraded to `proposed`.
 - Async observer/checkpoint failures fail the overall run without being added to the count of failed role executions.
 
 ## Task lifecycle
