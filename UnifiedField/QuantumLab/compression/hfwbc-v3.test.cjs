@@ -16,7 +16,7 @@ test('synthetic corpus is deterministic and contains all five workload classes',
   assert.equal(a.length, 25);
   assert.deepEqual(a, b);
   assert.ok(a.every(Buffer.isBuffer));
-  assert.ok(a.some(x => x.includes(Buffer.from('"worker-"'))));
+  assert.ok(a.some(x => x.includes(Buffer.from('worker-'))));
   assert.ok(a.some(x => x.includes(Buffer.from('node-'))));
   assert.ok(a.some(x => x.includes(Buffer.from('INFO worker='))));
 });
