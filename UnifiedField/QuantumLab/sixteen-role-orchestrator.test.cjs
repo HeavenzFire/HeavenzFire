@@ -412,6 +412,13 @@ test('architect accepts a grounded standalone repository audit without a fixed c
   assert.equal(result.roleSpecificityPassed, true, JSON.stringify(result.roleSignals));
 });
 
+test('prompt budget preserves constraints near the end of the submitted goal', () => {
+  const role = ROLES.find(item => item.id === 'planner');
+  const goal = 'Review the dashboard and mesh bridge. ' + 'context '.repeat(35) + 'FINAL CONSTRAINT: read-only; do not modify files.';
+  assert.ok(makePrompt(role, goal, []).includes('FINAL CONSTRAINT: read-only; do not modify files.'));
+  assert.throws(() => runSixteenRoleField({ goal: 'x'.repeat(1201) }), /1..1200 characters/);
+});
+
 test('builder prompts retain the submitted goal during initial and repair requests', () => {
   const role = ROLES.find(item => item.id === 'builder');
   const goal = 'Add durable checkpoint reporting for every completed role.';
@@ -688,6 +695,15 @@ test('requirements validator rejects placeholder fields and accepts three distin
   ].join('\n');
   assert.equal(evaluateRoleSpecificity('requirements', placeholders).roleSpecificityPassed, false);
   assert.equal(evaluateRoleSpecificity('requirements', valid + '\nExtra prose').roleSpecificityPassed, false);
+});
+
+test('requirements validator does not treat the generic word model as grounding', () => {
+  const unrelated = [
+    'REQ-1 | REQUIREMENT: Billing model calculates invoice totals | PASS: total matches invoice lines | FAIL: total differs from invoice lines',
+    'REQ-2 | REQUIREMENT: Billing model applies tax rules | PASS: tax matches configured rate | FAIL: tax differs from configured rate',
+    'REQ-3 | REQUIREMENT: Billing model stores payment state | PASS: state is persisted | FAIL: state is missing'
+  ].join('\\n');
+  assert.equal(evaluateRoleSpecificity('requirements', unrelated, { goal: 'Audit the dashboard health endpoint.' }).roleSpecificityPassed, false);
 });
 
 test('requirements validator rejects plausible-looking but ungrounded invented components', () => {
