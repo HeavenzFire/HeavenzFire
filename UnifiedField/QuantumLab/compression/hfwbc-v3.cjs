@@ -50,7 +50,8 @@ function createCorpus(options = {}) {
   const classes = ['json', 'csv', 'log', 'source', 'binary'];
 
   for (let i = 0; i < count; i += 1) {
-    const kind = classes[i % classes.length];
+    const groupSize = Math.ceil(count / classes.length);
+    const kind = classes[Math.min(classes.length - 1, Math.floor(i / groupSize))];
     const id = String(i).padStart(8, '0');
     const tick = (i * 7919 + seed) >>> 0;
     let text;
@@ -59,9 +60,9 @@ function createCorpus(options = {}) {
       const obj = {
         id: id,
         ts: 1796600000 + tick,
-        worker: 'worker-' + (i % 16),
-        state: ['queued', 'running', 'done', 'retry'][i % 4],
-        route: '/api/v1/tasks/' + (i % 97),
+        worker: 'worker-' + String(i % 16).padStart(2, '0'),
+        state: ['QUEUED  ', 'RUNNING ', 'COMPLETE', 'RETRY   '][i % 4],
+        route: '/api/v1/tasks/' + String(i % 97).padStart(2, '0'),
         digest: ('00000000' + tick.toString(16)).slice(-8),
         detail: 'bounded deterministic task record; evidence required'
       };
@@ -70,26 +71,26 @@ function createCorpus(options = {}) {
       text = [
         id,
         String(20 + (i % 70)),
-        String((tick % 100000) / 1000),
-        'node-' + (i % 32),
+        String(tick % 100000).padStart(5, '0'),
+        'node-' + String(i % 32).padStart(2, '0'),
         ['PASS', 'WARN', 'RETRY'][i % 3],
         'sha256:' + ('00000000' + tick.toString(16)).slice(-8),
-        'measurement batch ' + (i % 128)
+        'measurement batch ' + String(i % 128).padStart(3, '0')
       ].join(',') + '\n';
     } else if (kind === 'log') {
       text = '2026-12-07T18:' + String(i % 60).padStart(2, '0') +
-        ':00.000Z INFO worker=' + (i % 16) +
+        ':00.000Z INFO worker=' + String(i % 16).padStart(2, '0') +
         ' task=' + id + ' event=verified status=complete elapsed_ms=' +
-        (tick % 2500) + ' source=local evidence=sha256\n';
+        String(tick % 2500).padStart(4, '0') + ' source=local evidence=sha256\n';
     } else if (kind === 'source') {
       text = 'function processTask_' + (i % 23) + '(input) {\n' +
         '  const taskId = "' + id + '";\n' +
-        '  const sequence = ' + tick + ';\n' +
+        '  const sequence = ' + String(tick).padStart(10, '0') + ';\n' +
         '  if (!input || typeof input !== "object") throw new TypeError("invalid input");\n' +
         '  return { taskId, sequence, accepted: true, payload: input.payload ?? null };\n' +
         '}\n';
     } else {
-      const length = 192 + (i % 7) * 37;
+      const length = 512;
       const bytes = Buffer.allocUnsafe(length);
       for (let j = 0; j < length; j += 1) bytes[j] = randomByte();
       payloads.push(bytes);
