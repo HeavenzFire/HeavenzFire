@@ -534,7 +534,8 @@ async function callLocalModel({ endpoint, model, prompt, systemPrompt = '', maxT
         max_tokens: maxTokens,
         temperature
       }),
-      signal: controller ? controller.signal : undefined
+      signal: controller ? controller.signal : undefined,
+      redirect: 'error'
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
