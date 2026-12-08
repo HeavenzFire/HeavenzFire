@@ -366,7 +366,7 @@ function evaluateRoleSpecificity(roleId, response, context = {}) {
       .concat((context.runtimeEvidence || []).map(item => String(item.subject || '') + ' ' + String(item.value || '')))
       .concat((context.dependencyResults || []).map(item => String(item.id || '') + ' ' + String(item.response || '')))
       .join(' ').toLowerCase();
-    const groundedAssets = ['peerlink', 'worker process', 'orchestrator', 'task api', 'inference endpoint', 'inference runtime'];
+    const groundedAssets = ['peerlink', 'worker process', 'orchestrator', 'task api', 'inference endpoint', 'inference runtime', 'dashboard', 'mesh bridge'];
     const groundedRows = rows.every(row => groundedAssets.some(name =>
       knownText.includes(name) && (String(row.ASSET || '') + ' ' + String(row['TRUST BOUNDARY'] || '')).toLowerCase().includes(name)
     ));
