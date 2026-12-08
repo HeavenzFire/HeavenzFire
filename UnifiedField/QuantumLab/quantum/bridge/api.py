@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 import hashlib
+import hmac
 import json
 import math
 from typing import Any, Iterable
@@ -89,7 +90,7 @@ def execute(compiled: dict, *, shots: int = 1024, seed: int = 369) -> dict:
     canonical = json.dumps(circuit, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
                            allow_nan=False).encode("utf-8")
     digest = hashlib.sha256(canonical).hexdigest()
-    if not isinstance(compiled.get("circuit_sha256"), str) or not hashlib.compare_digest(
+    if not isinstance(compiled.get("circuit_sha256"), str) or not hmac.compare_digest(
         digest, compiled["circuit_sha256"]
     ):
         raise ValueError("compiled circuit digest mismatch")
