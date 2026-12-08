@@ -33,4 +33,23 @@ jobs:
         run: node --test UnifiedField/Voice/*.test.cjs
       - name: Unified Field integration and worker regression tests
         run: |
-          node --test UnifiedField/AvatarBody/avatar-body.test.cjs UnifiedField/QuantumLab/unified-field-dashboard.test.cjs UnifiedField/QuantumLab/embodied-avatar.integration.test.cjs UnifiedField/QuantumLab/worker-forge.test.cjs UnifiedField/QuantumLab/worker-result-store.test.cjs UnifiedField/QuantumLab/worker-forge-drafter.test.cjs UnifiedField/QuantumLab/worker-forge-adversarial.test.cjs UnifiedField/QuantumLab/worker-registry.test.cjs UnifiedField/QuantumLab/uf-model-worker-journal-publisher.test.cjs UnifiedField/QuantumLab/worker-forge-remediation.test.cjs
+          node --test UnifiedField/AvatarBody/avatar-body.test.cjs UnifiedField/QuantumLab/unified-field-dashboard.test.cjs UnifiedField/QuantumLab/embodied-avatar.integration.test.cjs UnifiedField/QuantumLab/worker-forge.test.cjs UnifiedField/QuantumLab/worker-result-store.test.cjs UnifiedField/QuantumLab/worker-forge-drafter.test.cjs UnifiedField/QuantumLab/worker-forge-adversarial.test.cjs UnifiedField/QuantumLab/worker-registry.test.cjs UnifiedField/QuantumLab/uf-model-worker-journal-publisher.test.cjs UnifiedField/QuantumLab/worker-forge-remediation.test.cjs UnifiedField/QuantumLab/Get-UnifiedFieldHostDiagnostics.test.cjs
+  windows-powershell-parse:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse host diagnostics script with Windows PowerShell
+        shell: powershell
+        run: |
+          $tokens = $null
+          $parseErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $PWD 'UnifiedField/QuantumLab/Get-UnifiedFieldHostDiagnostics.ps1'),
+            [ref]$tokens,
+            [ref]$parseErrors
+          ) | Out-Null
+          if ($parseErrors.Count -gt 0) {
+            $parseErrors | Format-List | Out-String | Write-Error
+            exit 1
+          }
+          Write-Output 'Windows PowerShell parser: PASS'
