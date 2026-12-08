@@ -56,6 +56,7 @@ async function invokeLocalRuntime({ agent, goal, model, ollamaUrl, timeoutMs = 9
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       signal: controller.signal,
+      redirect: 'error',
       body: JSON.stringify({
         model,
         stream: false,
@@ -135,6 +136,7 @@ async function invokeLlamaCppRuntime({ agent, goal, model, llamaCppUrl, timeoutM
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       signal: controller.signal,
+      redirect: 'error',
       body: JSON.stringify({
         model,
         stream: false,
@@ -260,6 +262,20 @@ function createOrchestrator(options = {}) {
   const now = options.now || (() => new Date().toISOString());
   const ledger = options.ledger || createTaskLedger({ filePath: options.ledgerPath || process.env.HF_TASK_LEDGER_PATH || path.join(__dirname, 'data', 'tasks.jsonl') });
   const tasks = new Map(ledger.load().map(task => [task.id, task]));
+  // Legacy snapshots marked approved before task-bound approval evidence existed
+  // must be proposed again; state alone is never sufficient authorization.
+  for (const task of tasks.values()) {
+    const approval = task.approval;
+    const validApproval = approval && ['approvalId', 'approvedBy', 'reason', 'method', 'verifiedAt', 'evidenceSha256', 'subjectSha256']
+      .every(key => typeof approval[key] === 'string' && approval[key].trim());
+    if (task.state === 'approved' && !validApproval) {
+      task.state = 'proposed';
+      delete task.approval;
+      delete task.approvedAt;
+      task.updatedAt = now();
+      ledger.save(task);
+    }
+  }
   const topologyBridge = options.topologyBridge || null;
   const topologyOwner = options.topologyOwner || ('orchestrator:' + process.pid);
   for (const task of tasks.values()) {
@@ -395,6 +411,9 @@ function createOrchestrator(options = {}) {
           const context = input.approvalContext;
           if (!context || context.taskId !== task.id || context.goalHash !== goalHash) return json(res, 403, { error: 'approval_context_mismatch' });
           const approval = await resolveTrustedApproval({ verifier: approvalVerifier, action: 'execute_task', subject: { taskId: context.taskId, goalHash }, evidence: input.approvalEvidence });
+          // The verifier is asynchronous: another request may have approved or
+          // started this task while evidence was being checked.
+          if (task.state !== 'proposed') return json(res, 409, { error: 'task_not_proposed', state: task.state });
           task.approval = approval;
           task.state = 'approved'; task.approvedAt = now(); task.updatedAt = task.approvedAt;
           ledger.save(task);
@@ -443,7 +462,7 @@ function createOrchestrator(options = {}) {
               runtimeEvidence: options.runtimeEvidence,
               maxParallel: effectiveMaxParallel,
               maxTokens: roleMaxTokens,
-              timeoutMs: 0,
+              timeoutMs: options.timeoutMs ?? 90000,
               onRoleUpdate: record => {
                 dispatchMetrics.roleEvents++;
                 const previous = dispatchMetrics.roleStates[record.roleId] || { status: 'pending' };
@@ -484,7 +503,7 @@ function createOrchestrator(options = {}) {
                   durationMs: result && result.durationMs,
                   model: result && result.model ? result.model : request.model
                 };
-              } : provider === 'llama-cpp' ? request => callLocalModel({ endpoint: inferenceUrl, model: request.model, prompt: request.prompt, maxTokens: request.maxTokens, temperature: request.temperature, timeoutMs: 0 }) : undefined
+              } : provider === 'llama-cpp' ? request => callLocalModel({ endpoint: inferenceUrl, model: request.model, prompt: request.prompt, systemPrompt: request.systemPrompt, maxTokens: request.maxTokens, temperature: request.temperature, timeoutMs: request.timeoutMs }) : undefined
             });
             task.results = roleRun.roleRecords.map(record => ({
               agentId: record.roleId,
