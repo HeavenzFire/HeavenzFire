@@ -1150,7 +1150,7 @@ async function runSixteenRoleField(options = {}) {
     }
     if (checkpointErrors.length) checkpointIntegrity.valid = false;
   }
-  emitProgress({ type: 'run_finished', status: 'review_required', counts, modelsUsed: [...new Set(roleRecords.filter(record => ['completed', 'failed', 'review_required'].includes(record.status)).map(record => record.model).filter(Boolean))].sort() });
+  emitProgress({ type: 'run_finalizing', status: 'pending', counts });
   await Promise.all(observerPromises);
   const report = {
     schema: 'heavenzfire.sixteen-role-run-report.v1',
@@ -1175,6 +1175,13 @@ async function runSixteenRoleField(options = {}) {
     roleObserverErrors,
     executionStarted: true
   };
+  emitProgress({ type: 'run_finished', status: report.status, counts, modelsUsed: report.modelsUsed });
+  await Promise.all(observerPromises);
+  if (progressObserverErrors.length > 0) {
+    report.qualityGate.passed = false;
+    report.qualityGate.reason = 'progress_observer_failed';
+    report.status = 'review_required';
+  }
   return report;
 }
 
