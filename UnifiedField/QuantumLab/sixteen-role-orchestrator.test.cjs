@@ -879,7 +879,7 @@ test('bounds prompt context for large prerequisite sets', () => {
   assert.ok(prompt.length < 3500, 'prompt must remain bounded for the 1,024-token runtime');
   assert.match(prompt, /Role: Synthesis/);
   assert.match(prompt, /Prerequisite findings/);
-  assert.match(prompt, /Goal:/);
+  assert.match(prompt, /Goal and mandatory constraints/);
 });
 test('passes a strict system contract to model calls', async () => {
   let captured;
