@@ -125,6 +125,45 @@ test('architect rejects invented worker-process counts while accepting evidence-
   assert.equal(accepted.roleSpecificityPassed, true, JSON.stringify(accepted));
 });
 
+test('architect normalizer folds markdown evidence bullets into the four contract fields', () => {
+  const markdown = [
+    'COMPONENTS:',
+    '- **VERIFIED runtime evidence**:',
+    '  - One separate worker process is connected to the loopback PeerLink hub.',
+    '  - The worker calls the local inference endpoint.',
+    'BOUNDARIES:',
+    '- **UNKNOWN**:',
+    '  - Role ownership beyond the supplied orchestrator boundary is not established.',
+    'INTERFACES:',
+    '- **UNKNOWN**:',
+    '  - No additional interface contract is supplied.',
+    'UNKNOWNS:',
+    '- Additional worker capacity remains unverified.'
+  ].join('\n');
+  const normalized = normalizeRoleResponse('architect', markdown);
+  assert.equal(normalized.split(/\r?\n/).length, 4);
+  assert.match(normalized, /COMPONENTS:.*One separate worker process/s);
+  assert.match(normalized, /BOUNDARIES:.*not established/s);
+  assert.match(normalized, /INTERFACES:.*No additional interface/s);
+});
+
+test('worker-process count grounding handles number words and ignores negated context claims', () => {
+  const goal = 'The DAG has sixteen specialist roles and one separate worker process connected to PeerLink.';
+  const response = [
+    'COMPONENTS: One separate worker process, PeerLink hub, and local inference endpoint.',
+    'BOUNDARIES: The orchestrator owns role dependencies and approvals.',
+    'INTERFACES: The worker sends authenticated inference requests through PeerLink.',
+    'UNKNOWNS: Additional worker capacity remains unverified.'
+  ].join('\n');
+  const accepted = evaluateRoleSpecificity('architect', response, { goal });
+  assert.equal(accepted.roleSpecificityPassed, true, JSON.stringify(accepted));
+
+  const unsupported = response.replace('One separate worker process', 'Sixteen independent worker processes');
+  const rejected = evaluateRoleSpecificity('architect', unsupported, { goal });
+  assert.equal(rejected.roleSpecificityPassed, false);
+  assert.ok(rejected.evidenceContradictions.some(item => item.reason === 'unsupported_worker_process_count'));
+});
+
 test('registry has sixteen unique roles with resolvable dependencies', () => {
   assert.equal(ROLES.length, 16);
   const ids = new Set(ROLES.map(role => role.id));
