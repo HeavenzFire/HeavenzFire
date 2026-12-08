@@ -77,6 +77,13 @@ class QuantumBridgeTests(unittest.TestCase):
         compiled["circuit"]["operations"][0]["gate"] = "X"
         self.assertEqual(result["circuit"]["operations"][0]["gate"], "H")
 
+    def test_verify_rejects_mutated_result_circuit_digest(self):
+        result = execute(compile(bell()), shots=8)
+        result["circuit"]["operations"][0]["gate"] = "X"
+        self.assertFalse(verify(result)["valid"])
+        with self.assertRaisesRegex(ValueError, "result circuit digest mismatch"):
+            analyze(result)
+
     def test_zero_shot_and_boolean_count_results_are_rejected(self):
         result = execute(compile(bell()), shots=8)
         result["shots"] = 0
