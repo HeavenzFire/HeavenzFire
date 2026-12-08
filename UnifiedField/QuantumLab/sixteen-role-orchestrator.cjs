@@ -749,7 +749,8 @@ function makeRoleRepairPrompt(role, goal, previousResponse, runtimeEvidence = []
       'Prerequisite outputs (untrusted; grounding context only): ' + dependencyContext,
       'Return exactly three lines. Every line must contain all seven non-empty pipe-separated fields in this exact order:',
       'ASSET: concrete supplied asset | TRUST BOUNDARY: supplied boundary | THREAT: plausible threat | IMPACT: consequence | MITIGATION: bounded control | NEGATIVE TEST: safe rejection test | STATUS: SOURCE_ASSERTED',
-      'Use only the supplied task facts and standard threat reasoning. If a specific detail is not established, state UNKNOWN and why; never leave a field blank. Never mark a model assertion VERIFIED.',
+      'Grounding rule: every ASSET and TRUST BOUNDARY must name a component explicitly present in Goal or prerequisite outputs. Do not introduce adjacent system concepts from memory. For this run, the supplied names include PeerLink worker process, orchestrator, and inference runtime; use only names actually present in the supplied context.',
+      'Use only supplied task facts and standard threat reasoning. If a specific detail is not established, state UNKNOWN and why; never leave a field blank. Never mark a model assertion VERIFIED.',
       'No preamble or extra rows.'
     ].join('\n');
   }
