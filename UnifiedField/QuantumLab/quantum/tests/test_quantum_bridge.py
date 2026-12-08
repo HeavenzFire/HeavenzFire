@@ -59,6 +59,18 @@ class QuantumBridgeTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "hardware backend unavailable"):
             compile(bell(), backend="hardware")
 
+    def test_execute_revalidates_mutated_compiled_circuit_before_backend_dispatch(self):
+        compiled = compile(bell())
+        compiled["circuit"]["num_qubits"] = 30
+        with self.assertRaisesRegex(ValueError, "1 to 12"):
+            execute(compiled, shots=8)
+
+    def test_execute_rejects_compiled_circuit_digest_mismatch(self):
+        compiled = compile(bell())
+        compiled["circuit"]["operations"][0]["gate"] = "X"
+        with self.assertRaisesRegex(ValueError, "digest mismatch"):
+            execute(compiled, shots=8)
+
     def test_circuit_validation_rejects_invalid_gate_and_qubit_count(self):
         bad = bell()
         bad["operations"][0]["gate"] = "MAGIC"
