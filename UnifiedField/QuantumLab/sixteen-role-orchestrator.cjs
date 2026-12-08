@@ -71,6 +71,7 @@ const ROLE_REQUIRED_SIGNALS = Object.freeze({
 });
 
 const STRUCTURED_ROLE_LABELS = Object.freeze({
+  architect: ['COMPONENTS', 'BOUNDARIES', 'INTERFACES', 'UNKNOWNS'],
   integrator: ['PRODUCER', 'CONSUMER', 'CONTRACT', 'MISMATCH', 'ORDERING', 'INTEGRATION CHECK'],
   researcher: ['SUPPLIED FACTS', 'INFERENCES', 'UNKNOWNS', 'EVIDENCE REQUIRED'],
   'test-engineer': ['TEST ID', 'PRECONDITIONS', 'ACTION', 'EXPECTED RESULT', 'NEGATIVE CASE', 'EVIDENCE ARTIFACT', 'EXECUTION STATUS'],
@@ -244,8 +245,18 @@ function findContextContradictions(response, context = {}) {
   let processClaim;
   while ((processClaim = processClaims.exec(text))) {
     const claimedCount = /^\d+$/.test(processClaim[1]) ? Number(processClaim[1]) : numberWords[processClaim[1].toLowerCase()];
-    const countPattern = new RegExp('\\b' + claimedCount + '\\s+(?:(?:independent|separate|distinct)\\s+)?(?:worker|agent)\\s+process(?:es)?\\b', 'i');
-    if (!countPattern.test(contextText)) contradictions.push({ reason: 'unsupported_worker_process_count', claimedCount, excerpt: processClaim[0] });
+    const countTokens = Array.from(new Set([processClaim[1].toLowerCase(), String(claimedCount)]));
+    const countPattern = new RegExp('\\b(?:' + countTokens.join('|') + ')\\s+(?:(?:independent|separate|distinct)\\s+)?(?:worker|agent)\\s+process(?:es)?\\b', 'gi');
+    let countFact;
+    let groundedCount = false;
+    while ((countFact = countPattern.exec(contextText))) {
+      const prefix = contextText.slice(Math.max(0, countFact.index - 48), countFact.index);
+      if (!/\b(?:not|no|never|isn't|aren't|rather than)\s*$/i.test(prefix)) {
+        groundedCount = true;
+        break;
+      }
+    }
+    if (!groundedCount) contradictions.push({ reason: 'unsupported_worker_process_count', claimedCount, excerpt: processClaim[0] });
   }
   return contradictions;
 }
