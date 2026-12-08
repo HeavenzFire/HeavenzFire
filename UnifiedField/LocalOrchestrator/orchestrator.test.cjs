@@ -195,6 +195,63 @@ function validConsensus(candidateCommit) {
   };
 }
 
+
+test('PeerLink provider dispatches the approved 16-role DAG through the authenticated worker transport boundary', async () => {
+  let active = 0;
+  let peak = 0;
+  await withServer({
+    provider: 'peerlink',
+    peerLinkUrl: 'http://127.0.0.1:18990',
+    peerLinkToken: 'p'.repeat(32),
+    invoke: async ({ agent }) => {
+      active++;
+      peak = Math.max(peak, active);
+      await new Promise(resolve => setTimeout(resolve, 1));
+      active--;
+      return { state: 'completed', output: roleOutputFor(agent.id), model: 'worker-model' };
+    }
+  }, async base => {
+    const health = await (await fetch(base + '/health')).json();
+    assert.equal(health.provider, 'peerlink');
+    assert.equal(health.execution, 'authenticated-peerlink-worker-queue-dependency-dag');
+    assert.equal(health.maxParallel, 1);
+
+    const goal = 'Validate the PeerLink-backed worker execution path.';
+    const created = await fetch(base + '/api/tasks', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal })
+    });
+    assert.equal(created.status, 201);
+    const task = (await created.json()).task;
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(taskApprovalPayload(task.id, goal))
+    });
+    assert.equal(approved.status, 200);
+    const ran = await fetch(base + '/api/tasks/' + task.id + '/run', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
+    });
+    assert.equal(ran.status, 200, await ran.clone().text());
+    const result = await ran.json();
+    assert.equal(result.completedRoles, 16);
+    assert.equal(result.failedRoles, 0);
+    assert.equal(result.task.execution.executionModel, 'dependency-dag');
+    assert.equal(result.task.execution.provider, 'peerlink');
+    assert.equal(result.task.execution.maxParallel, 1);
+    assert.equal(result.task.results.length, 16);
+    assert.equal(result.task.consensus.label, 'ABSTAIN');
+    assert.equal(peak, 1);
+  });
+});
+
+test('PeerLink provider fails closed without a valid token or secure hub URL', () => {
+  assert.throws(() => createOrchestrator({
+    provider: 'peerlink', peerLinkUrl: 'http://127.0.0.1:18990', peerLinkToken: ''
+  }), /peerlink_bearer_token_required/);
+  assert.throws(() => createOrchestrator({
+    provider: 'peerlink', peerLinkUrl: 'http://192.168.1.20:18990', peerLinkToken: 'p'.repeat(32)
+  }), /peerlink_url_must_be_https_or_loopback/);
+});
+
 test('manifest contains 16 unique named roles and caps parallelism at four', () => {
   const manifest = readManifest();
   assert.equal(manifest.agents.length, 16);
