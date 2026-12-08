@@ -10,6 +10,7 @@ const { resolveTrustedApproval } = require('../FieldCore/trusted-approval.cjs');
 const { createDpapiApprovalVerifier } = require('./dpapi-approval-verifier.cjs');
 const { ROLES, runSixteenRoleField, callLocalModel } = require('../QuantumLab/sixteen-role-orchestrator.cjs');
 const { createQuantumOrchestratorBridge } = require('../QuantumLab/quantum-orchestrator-bridge.cjs');
+const { invokePeerLinkRuntime, validatePeerLinkUrl } = require('../PeerLink/peerlink-client.cjs');
 
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = 18797;
@@ -19,6 +20,7 @@ const DEFAULT_LLAMA_CPP = 'http://127.0.0.1:18080';
 const DEFAULT_PROVIDER = process.env.HF_ORCHESTRATOR_PROVIDER || 'ollama';
 const DEFAULT_GATEWAY = process.env.HF_GATEWAY_URL || 'http://127.0.0.1:18796';
 const DEFAULT_GATEWAY_TRANSPORT = process.env.HF_GATEWAY_TRANSPORT || 'loopback';
+const DEFAULT_PEERLINK_URL = process.env.HF_PEERLINK_URL || 'http://127.0.0.1:18990';
 const GATEWAY_PROVIDERS = Object.freeze(['gemini', 'ollama', 'openai', 'anthropic', 'mistral', 'qwen', 'groq', 'openrouter', 'custom']);
 const MANIFEST_PATH = path.join(__dirname, 'agent-manifest.json');
 
@@ -183,9 +185,9 @@ function createOrchestrator(options = {}) {
   const port = options.port ?? DEFAULT_PORT;
   const provider = options.provider || DEFAULT_PROVIDER;
   const useDependencyDag = provider === 'ollama' || options.executionModel === 'dependency-dag' || process.env.HF_ORCHESTRATOR_EXECUTION_MODEL === 'dependency-dag';
-  const executionProvider = provider === 'ollama' ? 'ollama' : provider === 'llama-cpp' ? 'llama.cpp' : 'openai';
-  if (!['ollama', 'llama-cpp', 'heavenzfire-api'].includes(provider)) throw new Error('orchestrator_provider_unsupported');
-  const model = options.model || (provider === 'heavenzfire-api' ? process.env.HF_GATEWAY_MODEL || process.env.OPENAI_MODEL || 'gpt-4.1-mini' : provider === 'llama-cpp' ? process.env.HF_LLAMA_CPP_MODEL || process.env.HF_LOCAL_MODEL || 'qwen2.5-0.5b-instruct-q4_k_m.gguf' : DEFAULT_MODEL);
+  const executionProvider = provider === 'ollama' ? 'ollama' : provider === 'llama-cpp' ? 'llama.cpp' : provider === 'peerlink' ? 'peerlink' : 'openai';
+  if (!['ollama', 'llama-cpp', 'heavenzfire-api', 'peerlink'].includes(provider)) throw new Error('orchestrator_provider_unsupported');
+  const model = options.model || (provider === 'heavenzfire-api' ? process.env.HF_GATEWAY_MODEL || process.env.OPENAI_MODEL || 'gpt-4.1-mini' : provider === 'llama-cpp' ? process.env.HF_LLAMA_CPP_MODEL || process.env.HF_LOCAL_MODEL || 'qwen2.5-0.5b-instruct-q4_k_m.gguf' : provider === 'peerlink' ? process.env.HF_PEERLINK_MODEL || 'heavenzfire-runtime:latest' : DEFAULT_MODEL);
   const ollamaUrl = options.ollamaUrl || DEFAULT_OLLAMA;
   let modelPool = null;
   let roleModels = Object.create(null);
@@ -212,6 +214,8 @@ function createOrchestrator(options = {}) {
   const gatewayToken = options.gatewayToken || process.env.HF_GATEWAY_API_KEY || '';
   const gatewayTransport = options.gatewayTransport || DEFAULT_GATEWAY_TRANSPORT;
   const llamaCppUrl = options.llamaCppUrl || process.env.HF_LLAMA_CPP_URL || DEFAULT_LLAMA_CPP;
+  const peerLinkUrl = options.peerLinkUrl || DEFAULT_PEERLINK_URL;
+  const peerLinkToken = options.peerLinkToken || process.env.HF_PEERLINK_TOKEN || '';
   if (provider === 'llama-cpp') {
     let localRuntime;
     try { localRuntime = new URL(llamaCppUrl); } catch { throw new Error('llama_cpp_url_invalid'); }
@@ -220,6 +224,10 @@ function createOrchestrator(options = {}) {
     }
   }
   const gatewayProvider = options.gatewayProvider || process.env.HF_GATEWAY_PROVIDER || 'openai';
+  if (provider === 'peerlink') {
+    validatePeerLinkUrl(peerLinkUrl);
+    if (typeof peerLinkToken !== 'string' || peerLinkToken.length < 32) throw new Error('peerlink_bearer_token_required');
+  }
   if (provider === 'heavenzfire-api') {
     let gateway;
     try { gateway = new URL(gatewayUrl); } catch { throw new Error('gateway_url_invalid'); }
@@ -252,7 +260,7 @@ function createOrchestrator(options = {}) {
       throw new Error('ollama_must_use_http_loopback_without_credentials');
     }
   }
-  const invoke = options.invoke || (provider === 'heavenzfire-api' ? invokeGatewayRuntime : provider === 'llama-cpp' ? invokeLlamaCppRuntime : invokeLocalRuntime);
+  const invoke = options.invoke || (provider === 'heavenzfire-api' ? invokeGatewayRuntime : provider === 'peerlink' ? invokePeerLinkRuntime : provider === 'llama-cpp' ? invokeLlamaCppRuntime : invokeLocalRuntime);
   const apiToken = options.apiToken || process.env.HF_ORCHESTRATOR_BEARER_TOKEN || '';
   if (apiToken && (typeof apiToken !== 'string' || !/^[A-Za-z0-9._~-]{32,512}$/.test(apiToken))) {
     throw new Error('HF_ORCHESTRATOR_BEARER_TOKEN_must_be_32_to_512_url_safe_characters');
@@ -477,7 +485,7 @@ function createOrchestrator(options = {}) {
           let completedRoles = 0;
           let failedRoles = 0;
           if (useDependencyDag) {
-            const inferenceUrl = provider === 'ollama' ? ollamaUrl : llamaCppUrl;
+            const inferenceUrl = provider === 'ollama' ? ollamaUrl : provider === 'llama-cpp' ? llamaCppUrl : 'http://127.0.0.1:11800';
             const roleRun = await runSixteenRoleField({
               goal: task.goal,
               endpoint: inferenceUrl,
@@ -520,14 +528,25 @@ function createOrchestrator(options = {}) {
               },
               invoke: options.invoke ? async request => {
                 const agent = manifest.agents.find(item => item.id === request.roleId);
-                const result = await options.invoke({ agent, goal: task.goal, model: request.model, prompt: request.prompt, ollamaUrl, llamaCppUrl, timeoutMs: 0 });
+                const result = await options.invoke({ agent, goal: task.goal, model: request.model, prompt: request.prompt, systemPrompt: request.systemPrompt, ollamaUrl, llamaCppUrl, peerLinkUrl, peerLinkToken, timeoutMs: request.timeoutMs });
                 return {
                   response: result && result.state === 'completed' && typeof result.output === 'string' ? result.output : '',
                   finishReason: result && result.finishReason ? result.finishReason : (result && result.state === 'completed' ? 'stop' : 'error'),
                   durationMs: result && result.durationMs,
                   model: result && result.model ? result.model : request.model
                 };
-              } : provider === 'llama-cpp' ? request => callLocalModel({ endpoint: inferenceUrl, model: request.model, prompt: request.prompt, systemPrompt: request.systemPrompt, maxTokens: request.maxTokens, temperature: request.temperature, timeoutMs: request.timeoutMs }) : provider === 'heavenzfire-api' ? async request => {
+              } : provider === 'llama-cpp' ? request => callLocalModel({ endpoint: inferenceUrl, model: request.model, prompt: request.prompt, systemPrompt: request.systemPrompt, maxTokens: request.maxTokens, temperature: request.temperature, timeoutMs: request.timeoutMs }) : provider === 'peerlink' ? async request => {
+                const agent = manifest.agents.find(item => item.id === request.roleId);
+                const result = await invokePeerLinkRuntime({
+                  agent, goal: task.goal, model: request.model, peerLinkUrl, peerLinkToken,
+                  timeoutMs: request.timeoutMs, fetchImpl: options.fetchImpl || fetch
+                });
+                return {
+                  response: result.state === 'completed' ? result.output : '',
+                  finishReason: result.state === 'completed' ? 'stop' : 'error',
+                  model: result.model || request.model
+                };
+              } : provider === 'heavenzfire-api' ? async request => {
                 const agent = manifest.agents.find(item => item.id === request.roleId);
                 const result = await invokeGatewayRuntime({
                   agent, goal: task.goal, model: request.model, gatewayUrl, gatewayToken, gatewayProvider,
@@ -694,7 +713,8 @@ if (require.main === module) {
     ? process.env.HF_GATEWAY_MODEL || process.env.OPENAI_MODEL || 'gpt-4.1-mini'
     : provider === 'llama-cpp'
       ? process.env.HF_LLAMA_CPP_MODEL || process.env.HF_LOCAL_MODEL || 'qwen2.5-0.5b-instruct-q4_k_m.gguf'
-      : process.env.HF_LOCAL_MODEL || DEFAULT_MODEL;
+      : provider === 'peerlink' ? process.env.HF_PEERLINK_MODEL || 'heavenzfire-runtime:latest'
+        : process.env.HF_LOCAL_MODEL || DEFAULT_MODEL;
   const ollamaUrl = process.env.HF_OLLAMA_URL || DEFAULT_OLLAMA;
   const llamaCppUrl = process.env.HF_LLAMA_CPP_URL || DEFAULT_LLAMA_CPP;
   const executionModel = process.env.HF_ORCHESTRATOR_EXECUTION_MODEL || undefined;
