@@ -398,8 +398,13 @@ function evaluateRoleSpecificity(roleId, response, context = {}) {
     if (roleId === 'designer') {
       const knownText = [String(context.goal || '')].concat((context.runtimeEvidence || []).map(item => String(item.subject || '') + ' ' + String(item.value || ''))).join(' ').toLowerCase();
       const knownComponents = ['peerlink', 'worker process', 'orchestrator', 'inference endpoint', 'local model', 'dashboard', 'mesh bridge', 'ai gateway', 'quantumlab'];
-      const producerGrounded = knownComponents.some(name => knownText.includes(name) && String(values.PRODUCER || '').toLowerCase().includes(name));
-      const consumerGrounded = knownComponents.some(name => knownText.includes(name) && String(values.CONSUMER || '').toLowerCase().includes(name));
+      const isGroundedComponent = value => {
+        const candidate = String(value || '').toLowerCase();
+        return knownComponents.some(name => knownText.includes(name) && candidate.includes(name)) ||
+          (/\\binference runtime\\b/i.test(candidate) && /\\binference endpoint\\b|\\blocal inference\\b/i.test(knownText));
+      };
+      const producerGrounded = isGroundedComponent(values.PRODUCER);
+      const consumerGrounded = isGroundedComponent(values.CONSUMER);
       const stateExplained = values.STATE && values.STATE.length >= 16 && !/^(?:unknown|n\/a|tbd)[.! ]*$/i.test(values.STATE);
       const failureExplained = values.FAILURE && values.FAILURE.length >= 16 && !/^(?:unknown|n\/a|tbd)[.! ]*$/i.test(values.FAILURE);
       grounded = producerGrounded && consumerGrounded && stateExplained && failureExplained;
