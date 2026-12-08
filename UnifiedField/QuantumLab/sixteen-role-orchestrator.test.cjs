@@ -309,6 +309,21 @@ test('truncated output does not retry beyond the provider context budget', async
   assert.equal(calls, 1);
   assert.equal(result.finishReason, 'length');
 });
+test('truncated draft is retained when the bounded recovery request fails', async () => {
+  let calls = 0;
+  const { invokeWithRepetitionRecovery } = require('./sixteen-role-orchestrator.cjs');
+  const result = await invokeWithRepetitionRecovery(async () => {
+    calls += 1;
+    if (calls === 1) return { response: 'partial but useful draft', finishReason: 'length', usage: { promptTokens: 100 } };
+    throw new Error('synthetic recovery timeout');
+  }, { prompt: 'bounded prompt', maxTokens: 256, contextLimitTokens: 1024 });
+  assert.equal(calls, 2);
+  assert.equal(result.response, 'partial but useful draft');
+  assert.equal(result.finishReason, 'length');
+  assert.equal(result.recovery.reason, 'output_truncated_retry_failed');
+  assert.match(result.recovery.retryError, /synthetic recovery timeout/);
+});
+
 test('refusal detection handles leading whitespace', async () => {
   const result = await runSixteenRoleField({
     goal: 'Check whitespace-tolerant refusal handling.',
