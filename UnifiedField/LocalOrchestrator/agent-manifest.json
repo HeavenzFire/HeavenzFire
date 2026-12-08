@@ -1,72 +1,134 @@
 {
   "schemaVersion": 1,
-  "description": "Sixteen role-specialized local model workers. These are worker roles, not sixteen independent model processes.",
+  "description": "Canonical sixteen-role dependency DAG. The QuantumLab role registry is the execution source of truth; this manifest is validated against it.",
   "maxParallel": 4,
   "maxGoalChars": 4000,
   "agents": [
     {
-      "id": "planner",
-      "objective": "Decompose the goal into verifiable subproblems."
-    },
-    {
       "id": "architect",
-      "objective": "Assess system architecture and interfaces."
+      "objective": "Define boundaries, interfaces, and the smallest viable design.",
+      "dependsOn": []
     },
     {
-      "id": "implementer",
-      "objective": "Propose a minimal implementation plan."
+      "id": "planner",
+      "objective": "Produce an ordered implementation plan with concrete checkpoints.",
+      "dependsOn": [
+        "architect"
+      ]
+    },
+    {
+      "id": "researcher",
+      "objective": "Separate repository evidence from assumptions and list unknowns.",
+      "dependsOn": [
+        "architect"
+      ]
+    },
+    {
+      "id": "requirements",
+      "objective": "Convert the goal into testable acceptance criteria.",
+      "dependsOn": [
+        "architect"
+      ]
+    },
+    {
+      "id": "designer",
+      "objective": "Define component interfaces and failure-state behavior.",
+      "dependsOn": [
+        "requirements"
+      ]
+    },
+    {
+      "id": "builder",
+      "objective": "Propose minimal code changes; do not claim to have edited files.",
+      "dependsOn": [
+        "planner",
+        "designer"
+      ]
+    },
+    {
+      "id": "integrator",
+      "objective": "Check integration boundaries, contracts, and compatibility.",
+      "dependsOn": [
+        "builder"
+      ]
     },
     {
       "id": "test-engineer",
-      "objective": "Define tests and acceptance criteria."
+      "objective": "Specify executable regression tests and expected results.",
+      "dependsOn": [
+        "builder"
+      ]
     },
     {
       "id": "security-reviewer",
-      "objective": "Find trust-boundary, authorization, and data-exposure risks."
+      "objective": "Identify concrete trust boundaries, threats, and mitigations.",
+      "dependsOn": [
+        "designer"
+      ]
     },
     {
-      "id": "adversarial-reviewer",
-      "objective": "Challenge assumptions and construct safe negative tests."
-    },
-    {
-      "id": "browser-integration",
-      "objective": "Review browser-extension and loopback bridge boundaries; do not assume browser access."
-    },
-    {
-      "id": "runtime-integrator",
-      "objective": "Assess local runtime and service integration."
+      "id": "adversarial-verifier",
+      "objective": "Challenge claims and propose negative tests.",
+      "dependsOn": [
+        "builder",
+        "security-reviewer"
+      ]
     },
     {
       "id": "reliability-engineer",
-      "objective": "Assess timeouts, retries, idempotency, and recovery."
+      "objective": "Analyze timeouts, retries, crashes, recovery, and idempotency.",
+      "dependsOn": [
+        "designer",
+        "builder"
+      ]
     },
     {
-      "id": "data-integrity",
-      "objective": "Assess schemas, persistence, and evidence provenance."
-    },
-    {
-      "id": "privacy-reviewer",
-      "objective": "Minimize data exposure and outbound traffic."
-    },
-    {
-      "id": "windows-operator",
-      "objective": "Review Windows PowerShell compatibility and launch behavior."
-    },
-    {
-      "id": "network-reviewer",
-      "objective": "Assess loopback binding, Tailscale boundaries, and port conflicts."
+      "id": "performance-analyst",
+      "objective": "Identify measurable bottlenecks and a reproducible benchmark.",
+      "dependsOn": [
+        "test-engineer"
+      ]
     },
     {
       "id": "documentation",
-      "objective": "Produce concise operator instructions."
+      "objective": "Draft operator instructions and clearly state limitations.",
+      "dependsOn": [
+        "builder"
+      ]
     },
     {
-      "id": "independent-verifier",
-      "objective": "Check claims against evidence and identify missing proof."
+      "id": "evidence-auditor",
+      "objective": "Classify each claim as verified, unverified, or contradicted.",
+      "dependsOn": [
+        "test-engineer",
+        "adversarial-verifier"
+      ]
     },
     {
-      "id": "synthesizer",
-      "objective": "Summarize agreements, conflicts, and next actions."
+      "id": "release-manager",
+      "objective": "Define release gates and rollback; never assume CI passed.",
+      "dependsOn": [
+        "integrator",
+        "evidence-auditor",
+        "documentation"
+      ]
+    },
+    {
+      "id": "synthesis",
+      "objective": "Summarize cross-role findings, unresolved risks, and next steps.",
+      "dependsOn": [
+        "researcher",
+        "requirements",
+        "integrator",
+        "test-engineer",
+        "security-reviewer",
+        "adversarial-verifier",
+        "reliability-engineer",
+        "performance-analyst",
+        "documentation",
+        "evidence-auditor",
+        "release-manager"
+      ]
     }
   ],
   "safety": {
