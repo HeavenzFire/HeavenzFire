@@ -1261,6 +1261,42 @@ test('concurrent approval requests cannot overwrite the first verified approval'
   });
 });
 
+test('explicitly disabled approval verifier fails closed even when the process environment is isolated', async () => {
+  await withServer({ approvalVerifier: null }, async base => {
+    const goal = 'Approval must fail closed without a trusted verifier.';
+    const created = await fetch(base + '/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal }) });
+    const task = (await created.json()).task;
+    const response = await fetch(base + '/api/tasks/' + task.id + '/approve', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(taskApprovalPayload(task.id, goal))
+    });
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).error, 'trusted_approval_unavailable');
+  });
+});
+
+test('oversized DAG goal is rejected before registry claim or inference', async () => {
+  let claims = 0;
+  const topologyBridge = {
+    planRoleDag: () => ({ ok: true, routes: [] }),
+    claimTask: async ({ taskId }) => { claims += 1; return { registryTaskId: taskId }; },
+    startHeartbeat: () => ({ stop: async () => null }),
+    completeTask: async () => ({}), failTask: async () => ({}),
+    quantumHealth: async () => ({ ok: true }), runQuantumExperiment: async () => ({ ok: true })
+  };
+  await withServer({ executionModel: 'dependency-dag', topologyBridge }, async base => {
+    const goal = 'x'.repeat(1201);
+    const created = await fetch(base + '/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal }) });
+    const task = (await created.json()).task;
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(taskApprovalPayload(task.id, goal)) });
+    assert.equal(approved.status, 200);
+    const response = await fetch(base + '/api/tasks/' + task.id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(response.status, 413);
+    assert.equal((await response.json()).error, 'goal_exceeds_dependency_dag_prompt_budget');
+  });
+  assert.equal(claims, 0);
+});
+
 test('restored legacy approved tasks require fresh trusted approval', async () => {
   const id = '11111111-2222-4333-8444-555555555555';
   let stored = [{ id, goal: 'Legacy task requiring reapproval.', state: 'approved', createdAt: '2026-11-01T00:00:00.000Z', updatedAt: '2026-11-01T00:00:00.000Z' }];
