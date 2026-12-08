@@ -201,10 +201,15 @@ function createOrchestrator(options = {}) {
     if (modelPool.schemaVersion !== 1 || policy.oneLoadedModelAtATime !== true || !Number.isInteger(policy.maxParallel) || policy.maxParallel < 1 || policy.maxParallel > 4 || !Number.isInteger(policy.maxTokens) || policy.maxTokens < 16 || policy.maxTokens > 512 || !modelPool.roleAssignments || !Array.isArray(modelPool.models)) {
       throw new Error('local_model_pool_configuration_invalid');
     }
-    const availableModels = new Set(modelPool.models.filter(item => item && item.status === 'endpoint_response_observed').map(item => item.id));
+    const availableModels = new Set(modelPool.models
+      .filter(item => item && item.status === 'endpoint_response_observed' && typeof item.id === 'string' &&
+        item.id.trim() === item.id && item.id.length > 0 && item.id.length <= 128)
+      .map(item => item.id));
     for (const role of ROLES) {
       const assigned = modelPool.roleAssignments[role.id];
-      if (typeof assigned !== 'string' || !availableModels.has(assigned)) throw new Error('role_model_not_verified_available:' + role.id);
+      if (typeof assigned !== 'string' || !assigned.trim() || assigned.trim() !== assigned || assigned.length > 128 || !availableModels.has(assigned)) {
+        throw new Error('role_model_not_verified_available:' + role.id);
+      }
       roleModels[role.id] = assigned;
     }
     effectiveMaxParallel = Math.min(manifest.maxParallel, policy.maxParallel);
@@ -338,7 +343,7 @@ function createOrchestrator(options = {}) {
     try {
       const url = new URL(req.url, 'http://127.0.0.1');
       if (req.method === 'GET' && url.pathname === '/health') {
-        return json(res, 200, { ok: true, service: 'heavenzfire-local-16-agent-orchestrator', bind: host, port, agentRoles: manifest.agents.length, maxParallel: effectiveMaxParallel, activeRuns: active, dispatchTelemetry: { schemaVersion: 1, mode: 'single-slot-reject-when-busy', activeRuns: active, waitingRuns: 0, waitingRunsAvailable: true, acceptedRuns: dispatchMetrics.acceptedRuns, completedRuns: dispatchMetrics.completedRuns, failedRuns: dispatchMetrics.failedRuns, rejectedBusyRuns: dispatchMetrics.rejectedBusyRuns, currentRunStartedAt: dispatchMetrics.currentRunStartedAt, lastRunStartedAt: dispatchMetrics.lastRunStartedAt, lastRunFinishedAt: dispatchMetrics.lastRunFinishedAt, lastRunDurationMs: dispatchMetrics.lastRunDurationMs, maxRunDurationMs: dispatchMetrics.maxRunDurationMs, meanRunDurationMs: dispatchMetrics.completedRuns + dispatchMetrics.failedRuns ? Number((dispatchMetrics.totalRunDurationMs / (dispatchMetrics.completedRuns + dispatchMetrics.failedRuns)).toFixed(3)) : null, roleEvents: dispatchMetrics.roleEvents, roleDispatches: dispatchMetrics.roleDispatches, roleTerminalEvents: dispatchMetrics.roleTerminalEvents, activeRoles: dispatchMetrics.activeRoles, pendingUndispatchedRoles: Object.values(dispatchMetrics.roleStates).filter(state => state.status === 'pending').length, roleStates: Object.fromEntries(Object.entries(dispatchMetrics.roleStates).map(([roleId, state]) => [roleId, { status: state.status, dispatchedAt: state.dispatchedAt || null, terminalAt: state.terminalAt || null, durationMs: state.durationMs ?? null }])) }, modelAssignments: provider === 'ollama' ? Object.keys(roleModels).length : 0, activeModelCount: provider === 'ollama' ? new Set(Object.values(roleModels)).size : 0, activeModels: provider === 'ollama' ? [...new Set(Object.values(roleModels))].sort() : [], activeModelPolicy: provider === 'ollama' ? 'one-loaded-model-at-a-time' : null, timeoutPolicy: useDependencyDag ? 'disabled' : 'provider-default', provider: provider === 'heavenzfire-api' ? gatewayProvider : provider === 'llama-cpp' ? 'llama.cpp' : 'ollama', model, execution: provider === 'heavenzfire-api' ? (gatewayTransport === 'tailnet-https' ? 'authenticated-tailnet-https-heavenzfire-api' : gatewayTransport === 'tailnet-ip' ? 'authenticated-tailnet-ip-heavenzfire-api' : 'authenticated-loopback-heavenzfire-api') : provider === 'llama-cpp' ? (useDependencyDag ? 'loopback-openai-compatible-llama.cpp-dependency-dag' : 'loopback-openai-compatible-llama.cpp') : 'local-multimodel-dependency-dag-analysis-only', approvalVerifierConfigured: typeof approvalVerifier === 'function', authConfigured: Boolean(apiToken), gatewayTransport: provider === 'heavenzfire-api' ? gatewayTransport : null, browserExtensionRequired: false, topology: topologyBridge ? topologyBridge.health() : { enabled: false } });
+        return json(res, 200, { ok: true, service: 'heavenzfire-local-16-agent-orchestrator', bind: host, port, agentRoles: manifest.agents.length, maxParallel: effectiveMaxParallel, activeRuns: active, dispatchTelemetry: { schemaVersion: 1, mode: 'single-slot-reject-when-busy', activeRuns: active, waitingRuns: 0, waitingRunsAvailable: true, acceptedRuns: dispatchMetrics.acceptedRuns, completedRuns: dispatchMetrics.completedRuns, failedRuns: dispatchMetrics.failedRuns, rejectedBusyRuns: dispatchMetrics.rejectedBusyRuns, currentRunStartedAt: dispatchMetrics.currentRunStartedAt, lastRunStartedAt: dispatchMetrics.lastRunStartedAt, lastRunFinishedAt: dispatchMetrics.lastRunFinishedAt, lastRunDurationMs: dispatchMetrics.lastRunDurationMs, maxRunDurationMs: dispatchMetrics.maxRunDurationMs, meanRunDurationMs: dispatchMetrics.completedRuns + dispatchMetrics.failedRuns ? Number((dispatchMetrics.totalRunDurationMs / (dispatchMetrics.completedRuns + dispatchMetrics.failedRuns)).toFixed(3)) : null, roleEvents: dispatchMetrics.roleEvents, roleDispatches: dispatchMetrics.roleDispatches, roleTerminalEvents: dispatchMetrics.roleTerminalEvents, activeRoles: dispatchMetrics.activeRoles, pendingUndispatchedRoles: Object.values(dispatchMetrics.roleStates).filter(state => state.status === 'pending').length, roleStates: Object.fromEntries(Object.entries(dispatchMetrics.roleStates).map(([roleId, state]) => [roleId, { status: state.status, dispatchedAt: state.dispatchedAt || null, terminalAt: state.terminalAt || null, durationMs: state.durationMs ?? null }])) }, modelAssignments: provider === 'ollama' ? Object.keys(roleModels).length : 0, assignedModelCount: provider === 'ollama' ? new Set(Object.values(roleModels)).size : 0, assignedModels: provider === 'ollama' ? [...new Set(Object.values(roleModels))].sort() : [], modelResidencyPolicy: provider === 'ollama' ? 'advisory-not-enforced-by-orchestrator' : null, modelResidencyEnforced: false, timeoutPolicy: 'bounded-' + String(options.timeoutMs ?? 90000) + 'ms', provider: provider === 'heavenzfire-api' ? gatewayProvider : provider === 'llama-cpp' ? 'llama.cpp' : provider === 'peerlink' ? 'peerlink' : 'ollama', model, execution: provider === 'heavenzfire-api' ? (gatewayTransport === 'tailnet-https' ? 'authenticated-tailnet-https-heavenzfire-api' : gatewayTransport === 'tailnet-ip' ? 'authenticated-tailnet-ip-heavenzfire-api' : 'authenticated-loopback-heavenzfire-api') : provider === 'peerlink' ? 'authenticated-peerlink-transport' : provider === 'llama-cpp' ? (useDependencyDag ? 'loopback-openai-compatible-llama.cpp-dependency-dag' : 'loopback-openai-compatible-llama.cpp') : 'local-multimodel-dependency-dag-analysis-only', approvalVerifierConfigured: typeof approvalVerifier === 'function', authConfigured: Boolean(apiToken), gatewayTransport: provider === 'heavenzfire-api' ? gatewayTransport : null, browserExtensionRequired: false, topology: topologyBridge ? topologyBridge.health() : { enabled: false } });
       }
       if (url.pathname.startsWith('/api/') && !requireApiAuth(req, res)) return;
       if (url.pathname.startsWith('/api/topology') && !topologyBridge) {
@@ -441,7 +446,11 @@ function createOrchestrator(options = {}) {
         let topologyFinished = false;
         let topologyPlan = null;
         if (topologyBridge) {
-          topologyPlan = topologyBridge.planRoleDag(manifest.agents);
+          try { topologyPlan = topologyBridge.planRoleDag(manifest.agents); }
+          catch (error) {
+            releaseSlot();
+            return json(res, 503, { error: 'topology_plan_unavailable', detail: String(error.message || error).slice(0, 300) });
+          }
           if (!topologyPlan.ok) {
             releaseSlot();
             return json(res, 409, { error: 'topology_dependencies_blocked', blocked: topologyPlan.blocked });
@@ -458,6 +467,19 @@ function createOrchestrator(options = {}) {
           if (!topologyRun) {
             releaseSlot();
             return json(res, 409, { error: 'shared_task_already_claimed_or_terminal', retryable: false });
+          }
+          try {
+            const currentPlan = topologyBridge.planRoleDag(manifest.agents);
+            if (!currentPlan.ok) {
+              try { await topologyBridge.failTask(topologyRun.registryTaskId, topologyOwner, 'topology_closed_during_claim'); } catch {}
+              releaseSlot();
+              return json(res, 409, { error: 'topology_changed_during_claim', blocked: currentPlan.blocked });
+            }
+            topologyPlan = currentPlan;
+          } catch (error) {
+            try { await topologyBridge.failTask(topologyRun.registryTaskId, topologyOwner, 'topology_recheck_failed'); } catch {}
+            releaseSlot();
+            return json(res, 503, { error: 'topology_recheck_unavailable' });
           }
           try { topologyHeartbeat = topologyBridge.startHeartbeat(topologyRun.registryTaskId, topologyOwner); }
           catch (error) {
@@ -583,14 +605,15 @@ function createOrchestrator(options = {}) {
               recovery: record.recovery || null
             }));
             completedRoles = roleRun.counts.completed;
-            failedRoles = roleRun.roleCount - completedRoles + (roleRun.roleObserverErrors.length > 0 ? 1 : 0);
+            failedRoles = roleRun.roleCount - completedRoles;
             task.execution = {
               executionModel: 'dependency-dag',
+              observerFailed: roleRun.roleObserverErrors.length > 0,
               provider: executionProvider,
               model: Object.keys(roleModels).length ? 'per-role-routing' : model,
               modelsUsed: roleRun.modelsUsed,
               maxParallel: effectiveMaxParallel,
-              timeoutMs: 0,
+              timeoutMs: options.timeoutMs ?? 90000,
               roleCount: roleRun.roleCount,
               counts: roleRun.counts,
               qualityGate: roleRun.qualityGate,
@@ -604,13 +627,19 @@ function createOrchestrator(options = {}) {
             });
             completedRoles = task.results.filter(result => result.state === 'completed').length;
             failedRoles = task.results.length - completedRoles;
-            task.execution = { executionModel: 'flat-fallback', provider: provider === 'heavenzfire-api' ? gatewayProvider : 'llama.cpp', model, maxParallel: effectiveMaxParallel, completedRoles, failedRoles, providerRequestIds: task.results.map(result => result.providerRequestId).filter(Boolean) };
+            task.execution = { executionModel: 'flat-fallback', provider: executionProvider, model, maxParallel: effectiveMaxParallel, completedRoles, failedRoles, providerRequestIds: task.results.map(result => result.providerRequestId).filter(Boolean) };
           }
           if (topologyPlan) task.execution.topology = topologyPlan;
           if (topologyRun) task.execution.sharedRegistry = { taskId: topologyRun.registryTaskId, owner: topologyOwner, status: 'claimed' };
-          const terminalState = failedRoles === 0 ? 'completed' : 'failed';
-          task.verificationStatus = failedRoles === 0 ? (task.candidateCommit ? 'pending' : 'not_applicable') : 'blocked';
-          task.consensus = { policy: 'UF-TCP/0.2', decision: 0, label: 'ABSTAIN', code: failedRoles === 0 ? 'VERIFICATION_NOT_RUN' : 'EXECUTION_INCOMPLETE', reasons: [failedRoles === 0 ? 'All sixteen DAG roles returned structurally usable output; independent evidence verification has not run.' : 'One or more roles failed, refused, were truncated, or were blocked by a prerequisite.'] };
+          const observerFailed = Boolean(task.execution && task.execution.observerFailed);
+          const executionAccepted = failedRoles === 0 && !observerFailed;
+          const terminalState = executionAccepted ? 'completed' : 'failed';
+          task.verificationStatus = executionAccepted ? (task.candidateCommit ? 'pending' : 'not_applicable') : 'blocked';
+          const isDagExecution = task.execution && task.execution.executionModel === 'dependency-dag';
+          const completionReason = isDagExecution
+            ? 'All sixteen DAG roles returned structurally usable output; independent semantic review has not run.'
+            : 'All sixteen flat specialist calls returned nonempty output; DAG structural checks were not run and independent semantic review has not run.';
+          task.consensus = { policy: 'UF-TCP/0.2', decision: 0, label: 'ABSTAIN', code: executionAccepted ? 'VERIFICATION_NOT_RUN' : 'EXECUTION_INCOMPLETE', reasons: [executionAccepted ? completionReason : observerFailed ? 'A checkpoint observer failed; role result counts are reported separately and the run is not accepted.' : 'One or more roles failed, refused, were truncated, or were blocked by a prerequisite.'] };
           task.completedAt = now(); task.updatedAt = task.completedAt;
           // Keep the local task non-verifiable until the shared registry accepts its terminal transition.
           if (topologyRun) {
@@ -644,7 +673,7 @@ function createOrchestrator(options = {}) {
           task.state = terminalState;
           task.updatedAt = now();
           ledger.save(task);
-          return json(res, failedRoles === 0 ? 200 : 502, { task: publicTask(task), completedRoles, failedRoles, executionStarted: true });
+          return json(res, executionAccepted ? 200 : 502, { task: publicTask(task), completedRoles, failedRoles, observerFailed, executionStarted: true });
         } finally {
           try {
             if (topologyRun && !topologyFinished) {
