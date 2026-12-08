@@ -269,6 +269,46 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  repository-inventory-integrity:
+    name: Federated repository inventory integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Test inventory and registry invariants
+        shell: bash
+        run: |
+          if node --test UnifiedField/test-fabric/*.test.cjs > inventory-test-results.txt 2>&1; then
+            result=0
+          else
+            result=$?
+          fi
+          cat inventory-test-results.txt
+          exit "$result"
+      - name: Generate repository inventory integrity report
+        shell: bash
+        run: |
+          if node UnifiedField/test-fabric/validate-repository-inventory.cjs > repository-inventory-report.json 2>&1; then
+            result=0
+          else
+            result=$?
+          fi
+          cat repository-inventory-report.json
+          exit "$result"
+      - name: Upload repository inventory evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: federated-repository-inventory
+          path: |
+            inventory-test-results.txt
+            repository-inventory-report.json
+          if-no-files-found: warn
+          retention-days: 14
+
   powershell-parse:
     name: Windows PowerShell 5.1 syntax validation
     runs-on: windows-latest
