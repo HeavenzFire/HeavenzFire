@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - ci/browserbridge-parallel
     paths:
       - "UnifiedField/BrowserBridge/**"
       - "UnifiedField/QuantumLab/**"
@@ -279,6 +278,7 @@ jobs:
       - name: Parse Windows launch and task-inbox scripts
         shell: powershell
         run: |
+          $log = 'powershell-results.txt'
           $paths = @(
             'UnifiedField/FieldCore/Start-SixteenRoleOrchestrator.ps1',
             'UnifiedField/FieldCore/Invoke-TaskInbox.ps1',
@@ -295,12 +295,20 @@ jobs:
             $fullPath = Join-Path $PWD $relativePath
             [System.Management.Automation.Language.Parser]::ParseFile($fullPath, [ref]$tokens, [ref]$errors) | Out-Null
             if ($errors.Count -gt 0) {
-              Write-Host "FAIL: $relativePath"
-              $errors | Format-List * | Out-String | Write-Host
+              "FAIL: $relativePath" | Tee-Object -FilePath $log -Append
+              ($errors | Format-List * | Out-String) | Tee-Object -FilePath $log -Append
               $failed = $true
             } else {
-              Write-Host "PASS: $relativePath"
+              "PASS: $relativePath" | Tee-Object -FilePath $log -Append
             }
           }
           if ($failed) { exit 1 }
-          Write-Host 'PowerShell parser validation passed.'
+          'PowerShell parser validation passed.' | Tee-Object -FilePath $log -Append
+      - name: Upload PowerShell evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: powershell-parse
+          path: powershell-results.txt
+          if-no-files-found: warn
+          retention-days: 14
