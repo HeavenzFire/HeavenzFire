@@ -23,6 +23,29 @@ class QuantumBridgeTests(unittest.TestCase):
         self.assertEqual(report["backends"]["simulator"]["status"], "available")
         self.assertEqual(report["backends"]["hardware"]["status"], "unavailable")
 
+    def test_classical_emulator_is_distinct_from_simulation_and_hardware(self):
+        report = health()
+        self.assertEqual(report["backends"]["emulator"]["execution_mode"], "emulation")
+        self.assertFalse(report["backends"]["emulator"]["physical_qubits"])
+        result = execute(compile(bell(), backend="emulator"), shots=512, seed=369)
+        self.assertEqual(result["backend"], "emulator")
+        self.assertEqual(result["execution_mode"], "emulation")
+        self.assertFalse(result["emulation"]["physical_qubits"])
+        self.assertEqual(result["emulation"]["instruction_count"], len(bell()["operations"]))
+        self.assertTrue(verify(result)["valid"])
+        self.assertTrue(set(result["counts"]).issubset({"00", "11"}))
+
+    def test_execute_rejects_mutated_compiled_circuit(self):
+        compiled = compile(bell(), backend="emulator")
+        compiled["circuit"]["num_qubits"] = 30
+        with self.assertRaisesRegex(ValueError, "1 to 12"):
+            execute(compiled, shots=16, seed=1)
+
+        compiled = compile(bell(), backend="emulator")
+        compiled["circuit"]["name"] = "tampered"
+        with self.assertRaisesRegex(ValueError, "digest mismatch"):
+            execute(compiled, shots=16, seed=1)
+
     def test_bell_state_has_only_correlated_ideal_outcomes(self):
         result = execute(compile(bell()), shots=2048, seed=369)
         self.assertTrue(set(measure(result)).issubset({"00", "11"}))
