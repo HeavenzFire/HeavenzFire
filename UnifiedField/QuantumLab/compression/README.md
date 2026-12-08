@@ -21,7 +21,7 @@ node .\\hfwbc-v3.cjs --count 10000 --seed 729
 node .\\hfwbc-v3.cjs --count 10000 --seed 729 --reset-interval 64 --json
 \`\`\`
 
-The default run creates 10,000 deterministic synthetic records across JSON, CSV-like rows, log lines, source snippets, and pseudo-random binary. It is a workload generator, not a substitute for a consented production corpus. No network calls or external dependencies are used.
+The default run creates 10,000 deterministic synthetic records in five grouped workload classes: JSON, CSV-like rows, log lines, source snippets, and pseudo-random binary. Grouping creates adjacent same-class records so the XOR predictor is actually exercised; random binary remains a negative-control class. It is a workload generator, not a substitute for a consented production corpus. No network calls or external dependencies are used.
 
 ## Interpretation
 
