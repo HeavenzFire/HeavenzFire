@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { createOrchestrator, readManifest, runBounded, invokeGatewayRuntime, invokeLlamaCppRuntime } = require('./orchestrator.cjs');
 const { createTaskLedger } = require('./task-ledger.cjs');
+const { invokePeerLinkRuntime } = require('../PeerLink/peerlink-client.cjs');
 const crypto = require('node:crypto');
 const ROLE_SIGNAL_FIXTURE = 'boundary interface component prerequisite completion step supplied unknown evidence requirement pass fail producer consumer state propose change file contract test expected negative threat mitigation counterexample failure recovery detection metric baseline measurement precondition rollback procedure independent proof status required evidence gate blocked hold risk action';
 
@@ -1158,4 +1159,59 @@ test('end-to-end orchestrator uses the real nodlink network and Python shared re
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }
+});
+
+test('PeerLink provider requires a bearer token and is available when configured', () => {
+  assert.throws(() => createOrchestrator({ provider: 'peerlink' }), /peerlink_bearer_token_required/);
+  const app = createOrchestrator({ provider: 'peerlink', peerLinkToken: 'p'.repeat(32), invoke: async () => ({ state: 'completed', output: 'ok' }) });
+  assert.equal(app.manifest.agents.length, 16);
+});
+
+test('PeerLink DAG adapter forwards the full role prompt and rejects redirects', async () => {
+  const requests = [];
+  const result = await invokePeerLinkRuntime({
+    agent: { id: 'architect', objective: 'Define interfaces.' },
+    goal: 'Review the dashboard and mesh bridge.', model: 'remote-qwen',
+    prompt: 'FULL ROLE CONTRACT PROMPT', systemPrompt: 'bounded system policy',
+    maxTokens: 96, peerLinkUrl: 'http://127.0.0.1:18990', peerLinkToken: 'p'.repeat(32),
+    fetchImpl: async (url, options) => {
+      requests.push({ url: String(url), options });
+      if (String(url).endsWith('/v1/tasks')) return { ok: true, json: async () => ({ ok: true }) };
+      return { ok: true, json: async () => ({ ok: true, task: { status: 'COMPLETED', result: { response: 'peer output', model: 'remote-qwen' }, peer_id: 'worker-1' } }) };
+    }
+  });
+  const submitted = JSON.parse(requests[0].options.body);
+  assert.equal(submitted.task.payload.messages[0].content, 'bounded system policy');
+  assert.equal(submitted.task.payload.messages[1].content, 'FULL ROLE CONTRACT PROMPT');
+  assert.equal(submitted.task.payload.max_tokens, 96);
+  assert.equal(requests[0].options.redirect, 'error');
+  assert.equal(result.state, 'completed');
+  assert.equal(result.output, 'peer output');
+});
+
+test('gateway dependency DAG uses the authenticated gateway rather than the llama.cpp endpoint', async () => {
+  const requests = [];
+  await withServer({
+    provider: 'heavenzfire-api', executionModel: 'dependency-dag',
+    gatewayUrl: 'http://127.0.0.1:18796', gatewayToken: 'g'.repeat(40),
+    gatewayProvider: 'openai', llamaCppUrl: 'http://127.0.0.1:18080',
+    fetchImpl: async (url, options) => {
+      requests.push({ url: String(url), options, body: JSON.parse(options.body) });
+      const user = JSON.parse(options.body).messages[1].content;
+      const match = /Role: [^\\n]+\\(([^)]+)\\)/.exec(user);
+      const roleId = match ? match[1] : 'architect';
+      return { ok: true, status: 200, json: async () => ({ id: 'gateway-' + roleId, model: 'gateway-model', choices: [{ message: { content: roleOutputFor(roleId) } }] }) };
+    }
+  }, async base => {
+    const created = await fetch(base + '/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal: 'Review the dashboard and mesh bridge integration.' }) });
+    const task = (await created.json()).task;
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(taskApprovalPayload(task.id, task.goal)) });
+    assert.equal(approved.status, 200);
+    const ran = await fetch(base + '/api/tasks/' + task.id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(ran.status, 200, await ran.clone().text());
+  });
+  assert.equal(requests.length, 16);
+  assert.ok(requests.every(request => request.url === 'http://127.0.0.1:18796/v1/chat/completions'));
+  assert.ok(requests.every(request => request.options.redirect === 'error'));
+  assert.ok(requests.every(request => request.body.provider === 'openai'));
 });
