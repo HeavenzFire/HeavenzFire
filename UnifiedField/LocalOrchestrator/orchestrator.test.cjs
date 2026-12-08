@@ -1161,10 +1161,13 @@ test('end-to-end orchestrator uses the real nodlink network and Python shared re
   }
 });
 
-test('PeerLink provider requires a bearer token and is available when configured', () => {
+test('PeerLink provider requires a bearer token and is available when configured', async () => {
   assert.throws(() => createOrchestrator({ provider: 'peerlink' }), /peerlink_bearer_token_required/);
-  const app = createOrchestrator({ provider: 'peerlink', peerLinkToken: 'p'.repeat(32), invoke: async () => ({ state: 'completed', output: 'ok' }) });
-  assert.equal(app.manifest.agents.length, 16);
+  await withServer({ provider: 'peerlink', peerLinkToken: 'p'.repeat(32) }, async base => {
+    const response = await fetch(base + '/health');
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).agentRoles, 16);
+  });
 });
 
 test('PeerLink DAG adapter forwards the full role prompt and rejects redirects', async () => {
