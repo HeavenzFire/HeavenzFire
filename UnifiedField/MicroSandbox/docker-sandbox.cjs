@@ -8,7 +8,12 @@ const { spawn } = require('node:child_process');
 const IMAGE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,240}@sha256:[a-f0-9]{64}$/;
 const MAX_WORKSPACE_BYTES = 128 * 1024 * 1024;
 const MAX_OUTPUT_BYTES = 256 * 1024;
-const DENIED_NAMES = new Set(['.git', '.env', '.env.local', '.env.production', 'secrets', 'credentials']);
+const DENIED_NAMES = new Set(['.git', '.env', '.env.local', '.env.production', 'secrets', 'credentials', 'node_modules']);
+
+function isDeniedName(name) {
+  const lower = name.toLowerCase();
+  return DENIED_NAMES.has(name) || lower.startsWith('.env.') || /(?:secret|credential|token|private[-_.]?key)/i.test(name) || /\\.(?:pem|key|p12|pfx)$/i.test(name);
+}
 
 function validateImage(image) {
   if (typeof image !== 'string' || !IMAGE_PATTERN.test(image)) {
@@ -41,7 +46,7 @@ async function inspectWorkspace(root) {
   async function walk(dir) {
     const entries = await fs.readdir(dir, { withFileTypes: true });
     for (const entry of entries) {
-      if (DENIED_NAMES.has(entry.name) || entry.name.startsWith('.env.')) continue;
+      if (isDeniedName(entry.name)) continue;
       const full = path.join(dir, entry.name);
       const info = await fs.lstat(full);
       if (info.isSymbolicLink()) throw new Error('workspace_symlink_rejected:' + path.relative(absolute, full));
@@ -54,6 +59,31 @@ async function inspectWorkspace(root) {
   }
   await walk(absolute);
   return { absolute, bytes: total };
+}
+
+async function stageWorkspace(root, destination) {
+  const checked = await inspectWorkspace(root);
+  await fs.mkdir(destination, { recursive: true });
+  async function copyDir(source, target) {
+    const entries = await fs.readdir(source, { withFileTypes: true });
+    for (const entry of entries) {
+      if (isDeniedName(entry.name)) continue;
+      const from = path.join(source, entry.name);
+      const to = path.join(target, entry.name);
+      const info = await fs.lstat(from);
+      if (info.isSymbolicLink()) throw new Error('workspace_symlink_rejected:' + path.relative(checked.absolute, from));
+      if (info.isDirectory()) {
+        await fs.mkdir(to, { recursive: true });
+        await copyDir(from, to);
+      } else if (info.isFile()) {
+        await fs.copyFile(from, to, fs.constants.COPYFILE_EXCL);
+      } else {
+        throw new Error('workspace_special_file_rejected:' + path.relative(checked.absolute, from));
+      }
+    }
+  }
+  await copyDir(checked.absolute, destination);
+  return { ...checked, stagedPath: destination };
 }
 
 function buildDockerArgs({ image, workspace, profile, paths }) {
@@ -115,24 +145,37 @@ function createMicroSandbox(options = {}) {
       if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 600000) {
         throw new RangeError('timeoutMs must be 1000..600000');
       }
-      const checked = await inspectWorkspace(workspace);
-      const args = buildDockerArgs({ image, workspace: checked.absolute, profile, paths });
-      const result = await Promise.race([
-        execute(docker, args),
-        new Promise(resolve => setTimeout(() => resolve({ code: 124, signal: null, stdout: '', stderr: 'sandbox_timeout' }), timeoutMs))
-      ]);
-      return Object.freeze({
-        schema: 'heavenzfire.microsandbox-result.v1',
-        isolation: 'docker-container-network-disabled-readonly-workspace',
-        image,
-        profile,
-        workspaceBytes: checked.bytes,
-        exitCode: result.code,
-        signal: result.signal || null,
-        passed: result.code === 0,
-        stdout: String(result.stdout || '').slice(0, MAX_OUTPUT_BYTES),
-        stderr: String(result.stderr || '').slice(0, MAX_OUTPUT_BYTES)
-      });
+      const stageRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-microsandbox-'));
+      const staged = path.join(stageRoot, 'workspace');
+      try {
+        const checked = await stageWorkspace(workspace, staged);
+        const args = buildDockerArgs({ image, workspace: checked.stagedPath, profile, paths });
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        let result;
+        try {
+          result = await execute(docker, args, { signal: controller.signal });
+        } catch (error) {
+          if (!controller.signal.aborted) throw error;
+          result = { code: 124, signal: 'SIGTERM', stdout: '', stderr: 'sandbox_timeout' };
+        } finally {
+          clearTimeout(timer);
+        }
+        return Object.freeze({
+          schema: 'heavenzfire.microsandbox-result.v1',
+          isolation: 'docker-container-network-disabled-readonly-staged-workspace',
+          image,
+          profile,
+          workspaceBytes: checked.bytes,
+          exitCode: result.code,
+          signal: result.signal || null,
+          passed: result.code === 0,
+          stdout: String(result.stdout || '').slice(0, MAX_OUTPUT_BYTES),
+          stderr: String(result.stderr || '').slice(0, MAX_OUTPUT_BYTES)
+        });
+      } finally {
+        await fs.rm(stageRoot, { recursive: true, force: true });
+      }
     }
   });
 }
