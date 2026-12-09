@@ -169,3 +169,160 @@ class HybridQuantumClassifier:
             "hardware_execution": False,
             "gradient_method": "parameter-shift",
         }
+
+
+class HybridQuantumNeuralNetwork(HybridQuantumClassifier):
+    """A one-hidden-layer MLP whose inputs are variational-circuit observables.
+
+    Backpropagation trains the classical hidden/output layers; the parameter-
+    shift rule propagates the loss gradient into the circuit's trainable RY
+    angles. This is a small, dependency-free reference implementation.
+    """
+
+    def __init__(
+        self,
+        num_features: int,
+        hidden_units: int = 4,
+        depth: int = 1,
+        seed: int = 144,
+    ):
+        if isinstance(hidden_units, bool) or not isinstance(hidden_units, int) or hidden_units < 1:
+            raise ValueError("hidden_units must be a positive integer")
+        super().__init__(num_features=num_features, depth=depth, seed=seed)
+        rng = random.Random(seed + 1)
+        self.hidden_units = hidden_units
+        self.hidden_weights = [
+            [rng.uniform(-0.25, 0.25) for _ in range(num_features)]
+            for _ in range(hidden_units)
+        ]
+        self.hidden_biases = [0.0] * hidden_units
+        self.output_weights = [rng.uniform(-0.25, 0.25) for _ in range(hidden_units)]
+        self.output_bias = 0.0
+
+    def _forward(self, inputs: Sequence[float]) -> tuple[list[float], list[float], float]:
+        features = self._features(inputs)
+        hidden = [
+            math.tanh(bias + sum(w * x for w, x in zip(row, features)))
+            for row, bias in zip(self.hidden_weights, self.hidden_biases)
+        ]
+        probability = _sigmoid(
+            self.output_bias + sum(w * h for w, h in zip(self.output_weights, hidden))
+        )
+        return features, hidden, probability
+
+    def predict_proba(self, inputs: Sequence[float]) -> float:
+        return self._forward(inputs)[2]
+
+    def fit(
+        self,
+        samples: Sequence[Sequence[float]],
+        labels: Sequence[int],
+        *,
+        epochs: int = 100,
+        learning_rate: float = 0.08,
+    ) -> list[float]:
+        if not samples or len(samples) != len(labels):
+            raise ValueError("samples and labels must have the same non-zero length")
+        if isinstance(epochs, bool) or not isinstance(epochs, int) or epochs < 1:
+            raise ValueError("epochs must be a positive integer")
+        if not math.isfinite(learning_rate) or learning_rate <= 0:
+            raise ValueError("learning_rate must be finite and positive")
+        targets = [float(y) for y in labels]
+        if any(y not in (0.0, 1.0) for y in targets):
+            raise ValueError("binary labels must be 0 or 1")
+        for sample in samples:
+            if len(sample) != self.num_features:
+                raise ValueError(f"each sample must contain {self.num_features} features")
+
+        history: list[float] = []
+        shift = math.pi / 2.0
+        for _ in range(epochs):
+            grad_hidden_weights = [[0.0] * self.num_features for _ in range(self.hidden_units)]
+            grad_hidden_biases = [0.0] * self.hidden_units
+            grad_output_weights = [0.0] * self.hidden_units
+            grad_output_bias = 0.0
+            grad_theta = [[0.0] * self.num_features for _ in range(self.depth)]
+
+            old_output_weights = list(self.output_weights)
+            old_hidden_weights = [list(row) for row in self.hidden_weights]
+
+            for sample, target in zip(samples, targets):
+                features, hidden, probability = self._forward(sample)
+                delta_output = probability - target
+                grad_output_bias += delta_output
+                for h in range(self.hidden_units):
+                    grad_output_weights[h] += delta_output * hidden[h]
+
+                delta_hidden = [
+                    delta_output * old_output_weights[h] * (1.0 - hidden[h] ** 2)
+                    for h in range(self.hidden_units)
+                ]
+                for h in range(self.hidden_units):
+                    grad_hidden_biases[h] += delta_hidden[h]
+                    for q in range(self.num_features):
+                        grad_hidden_weights[h][q] += delta_hidden[h] * features[q]
+
+                dlogit_dfeatures = [
+                    sum(
+                        old_output_weights[h] * (1.0 - hidden[h] ** 2)
+                        * old_hidden_weights[h][q]
+                        for h in range(self.hidden_units)
+                    )
+                    for q in range(self.num_features)
+                ]
+                for layer_index in range(self.depth):
+                    for parameter_index in range(self.num_features):
+                        plus = [list(layer) for layer in self.theta]
+                        minus = [list(layer) for layer in self.theta]
+                        plus[layer_index][parameter_index] += shift
+                        minus[layer_index][parameter_index] -= shift
+                        f_plus = self._features(sample, plus)
+                        f_minus = self._features(sample, minus)
+                        derivative_logit = sum(
+                            dlogit_dfeatures[q] * 0.5 * (f_plus[q] - f_minus[q])
+                            for q in range(self.num_features)
+                        )
+                        grad_theta[layer_index][parameter_index] += (
+                            delta_output * derivative_logit
+                        )
+
+            scale = 1.0 / len(samples)
+            self.output_weights = [
+                w - learning_rate * g * scale
+                for w, g in zip(self.output_weights, grad_output_weights)
+            ]
+            self.output_bias -= learning_rate * grad_output_bias * scale
+            self.hidden_biases = [
+                b - learning_rate * g * scale
+                for b, g in zip(self.hidden_biases, grad_hidden_biases)
+            ]
+            self.hidden_weights = [
+                [w - learning_rate * g * scale for w, g in zip(row, grad_row)]
+                for row, grad_row in zip(self.hidden_weights, grad_hidden_weights)
+            ]
+            for layer_index in range(self.depth):
+                for q in range(self.num_features):
+                    self.theta[layer_index][q] -= (
+                        learning_rate * grad_theta[layer_index][q] * scale
+                    )
+            self.training_steps += 1
+            history.append(self.loss(samples, labels))
+        return history
+
+    def to_dict(self) -> dict:
+        return {
+            "model": "hybrid-variational-quantum-neural-network",
+            "model_version": "0.1.0",
+            "num_features": self.num_features,
+            "hidden_units": self.hidden_units,
+            "depth": self.depth,
+            "theta": [list(layer) for layer in self.theta],
+            "hidden_weights": [list(row) for row in self.hidden_weights],
+            "hidden_biases": list(self.hidden_biases),
+            "output_weights": list(self.output_weights),
+            "output_bias": self.output_bias,
+            "training_steps": self.training_steps,
+            "execution_kind": "EMULATION",
+            "hardware_execution": False,
+            "gradient_method": "classical-backpropagation+parameter-shift",
+        }
