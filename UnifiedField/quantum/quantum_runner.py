@@ -26,7 +26,7 @@ MAX_INPUT_BYTES = 16_384
 MAX_QUBITS = 12
 MAX_OPERATIONS = 256
 MAX_SHOTS = 100_000
-BACKENDS = {"statevector-simulator", "qiskit-aer"}
+BACKENDS = {"statevector-emulator", "qiskit-aer"}
 SINGLE_QUBIT_GATES = {
     "h": "h", "x": "x", "y": "y", "z": "z",
     "rx": "rx", "ry": "ry", "rz": "rz",
@@ -90,7 +90,7 @@ def execute(request: dict[str, Any]) -> dict[str, Any]:
         }
     if action != "execute":
         raise ValueError("action_must_be_health_or_execute")
-    backend = request.get("backend", "statevector-simulator")
+    backend = request.get("backend", "statevector-emulator")
     if backend not in BACKENDS:
         raise ValueError("backend_not_allowed")
     shots = request.get("shots", 10_000)
