@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
     paths:
+      - 'UnifiedField/QuantumLab/uf-tcp-ed25519.cjs'
+      - 'UnifiedField/QuantumLab/uf-tcp-ed25519.test.cjs'
+      - 'UnifiedField/QuantumLab/UF-TCP-SPEC.md'
       - 'UnifiedField/QuantumLab/uf-tcp-policy.cjs'
       - 'UnifiedField/QuantumLab/uf-tcp-policy.test.cjs'
       - 'UnifiedField/QuantumLab/uf-144-council.cjs'
@@ -59,5 +62,5 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Run deterministic policy tests
-        run: node --test UnifiedField/QuantumLab/uf-tcp-policy.test.cjs UnifiedField/QuantumLab/uf-144-council.test.cjs UnifiedField/QuantumLab/uf-bridge-journal.test.cjs UnifiedField/QuantumLab/uf-topology.test.cjs UnifiedField/QuantumLab/uf-topology-cli.test.cjs UnifiedField/QuantumLab/uf-local-worker.test.cjs UnifiedField/QuantumLab/uf-local-worker-input-hardening.test.cjs UnifiedField/QuantumLab/uf-handshake-client.test.cjs UnifiedField/QuantumLab/uf-remote-task-client.test.cjs
+      - name: Run Ed25519 attestation and deterministic policy tests
+        run: node --test UnifiedField/QuantumLab/uf-tcp-ed25519.test.cjs UnifiedField/QuantumLab/uf-tcp-policy.test.cjs UnifiedField/QuantumLab/uf-144-council.test.cjs UnifiedField/QuantumLab/uf-bridge-journal.test.cjs UnifiedField/QuantumLab/uf-topology.test.cjs UnifiedField/QuantumLab/uf-topology-cli.test.cjs UnifiedField/QuantumLab/uf-local-worker.test.cjs UnifiedField/QuantumLab/uf-local-worker-input-hardening.test.cjs UnifiedField/QuantumLab/uf-handshake-client.test.cjs UnifiedField/QuantumLab/uf-remote-task-client.test.cjs
