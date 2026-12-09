@@ -112,3 +112,20 @@ Run from this directory:
     python experiments/run_adaptive_architecture_search.py
 
 The seeded report is stored at `reports/adaptive-architecture-search.json`. The benchmark uses 144 training, 48 validation, and 48 test examples. It compares the selected circuit with a fixed chain/CX circuit and a classical-only polynomial-feature logistic model. This is a small synthetic benchmark, not evidence of broad generalization or quantum advantage. All circuit execution is classical emulation; no physical QPU is involved.
+
+
+## Multi-seed benchmark and baseline discipline
+
+Run the ten-seed held-out comparison:
+
+    python experiments/run_multi_seed_benchmark.py
+
+This compares validation-selected adaptive circuit search with a fixed chain/CX circuit and an eight-hidden-unit classical tanh MLP. The task-informed polynomial-feature logistic baseline is run separately:
+
+    python experiments/run_classical_polynomial_baseline.py
+
+Both scripts use identical seeded train/validation/test partitions (180/60/60 per seed) and write machine-readable reports under `reports/`. The MLP uses only raw two-dimensional inputs, while the polynomial baseline explicitly includes the interaction feature x*y; report both rather than treating either as a universal classical comparator.
+
+Preliminary local ten-seed results for adaptive search averaged 94.7% test accuracy (sample standard deviation 4.1 percentage points), versus 90.2% for the fixed circuit (7.2 points) and 48.7% for the initial raw-input MLP (15.8 points). The paired adaptive-minus-fixed mean difference was 4.5 percentage points, but its 95% t-interval included zero (approximately -0.7 to +9.7 points; n=10). Thus the current sample does not establish a statistically reliable improvement over the fixed circuit. The weak raw-input MLP is not a sufficient classical benchmark; the polynomial baseline is included to expose task structure and prevent inflated claims.
+
+All results are classical CPU statevector emulation on a small synthetic task. They do not establish physical quantum execution, generalization to real-world datasets, or quantum advantage. Timings are machine-dependent. CI regenerates the reports and validates their schema; the generated reports should be retained with the run artifacts for full result inspection.
