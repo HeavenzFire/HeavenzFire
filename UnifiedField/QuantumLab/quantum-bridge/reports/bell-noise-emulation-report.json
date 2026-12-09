@@ -1,0 +1,53 @@
+{
+  "all_passed": true,
+  "backend": "Qiskit Aer local emulator",
+  "bell_state": "(|00>+|11>)/sqrt(2)",
+  "hardware_execution": false,
+  "qiskit_aer_version": "0.17.1",
+  "qiskit_version": "2.1.0",
+  "results": [
+    {
+      "absolute_error": 0.00104,
+      "analytic_model": "E_ZZ=(1-2p)^2; independent X errors on both Bell qubits",
+      "analytic_prediction": 0.64,
+      "backend": "Qiskit Aer local circuit emulation",
+      "execution_kind": "EMULATION",
+      "experiment": "independent_bit_flip",
+      "hardware_execution": false,
+      "observed_parity_correlation": 0.64104,
+      "passed": true,
+      "raw_counts": {
+        "10": 4463,
+        "11": 20368,
+        "00": 20658,
+        "01": 4511
+      },
+      "seed": 20261209,
+      "shots": 50000,
+      "tolerance": 0.015
+    },
+    {
+      "absolute_error": 0.00044,
+      "analytic_model": "E_ZZ=1-2*gamma+2*gamma^2; independent amplitude damping on both Bell qubits",
+      "analytic_prediction": 0.68,
+      "backend": "Qiskit Aer local circuit emulation",
+      "execution_kind": "EMULATION",
+      "experiment": "independent_amplitude_damping",
+      "hardware_execution": false,
+      "observed_parity_correlation": 0.68044,
+      "passed": true,
+      "raw_counts": {
+        "10": 4032,
+        "11": 15842,
+        "00": 26169,
+        "01": 3957
+      },
+      "seed": 20261209,
+      "shots": 50000,
+      "tolerance": 0.015
+    }
+  ],
+  "schema": "heavenzfire.quantum-emulation.noise-report.v1",
+  "seed": 20261209,
+  "shots_per_experiment": 50000
+}
