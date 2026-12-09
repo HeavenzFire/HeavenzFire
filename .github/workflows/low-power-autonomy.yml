@@ -5,6 +5,8 @@ on:
     paths:
       - 'UnifiedField/FieldCore/autonomy-core.cjs'
       - 'UnifiedField/FieldCore/autonomy-core.test.cjs'
+      - 'UnifiedField/FieldCore/deterministic-event-queue.cjs'
+      - 'UnifiedField/FieldCore/deterministic-event-queue.test.cjs'
       - 'UnifiedField/FieldCore/ternary-policy-engine.cjs'
       - '.github/workflows/low-power-autonomy.yml'
   push:
@@ -12,6 +14,8 @@ on:
     paths:
       - 'UnifiedField/FieldCore/autonomy-core.cjs'
       - 'UnifiedField/FieldCore/autonomy-core.test.cjs'
+      - 'UnifiedField/FieldCore/deterministic-event-queue.cjs'
+      - 'UnifiedField/FieldCore/deterministic-event-queue.test.cjs'
       - 'UnifiedField/FieldCore/ternary-policy-engine.cjs'
       - '.github/workflows/low-power-autonomy.yml'
 
@@ -27,10 +31,31 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
+      # Avoid actions/checkout submodule cleanup against the repository's
+      # existing gitlink without a matching .gitmodules entry.
+      - name: Fetch source without submodule cleanup hooks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FETCH_REF: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.sha }}
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          ASKPASS="$RUNNER_TEMP/git-askpass.sh"
+          trap 'rm -f "$ASKPASS"' EXIT
+          cat > "$ASKPASS" <<'ASKPASS_SCRIPT'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\\n' 'x-access-token' ;;
+            *Password*) printf '%s\\n' "$GH_TOKEN" ;;
+            *) exit 1 ;;
+          esac
+          ASKPASS_SCRIPT
+          chmod 700 "$ASKPASS"
+          export GIT_ASKPASS="$ASKPASS"
+          export GIT_TERMINAL_PROMPT=0
+          git fetch --depth=1 origin "$FETCH_REF"
+          git checkout --detach FETCH_HEAD
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -40,5 +65,7 @@ jobs:
           node --check UnifiedField/FieldCore/ternary-policy-engine.cjs
           node --check UnifiedField/FieldCore/autonomy-core.cjs
           node --check UnifiedField/FieldCore/autonomy-core.test.cjs
-      - name: Deterministic policy and autonomy tests
-        run: node --test UnifiedField/FieldCore/ternary-policy-engine.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs
+          node --check UnifiedField/FieldCore/deterministic-event-queue.cjs
+          node --check UnifiedField/FieldCore/deterministic-event-queue.test.cjs
+      - name: Deterministic policy, autonomy, and queue tests
+        run: node --test UnifiedField/FieldCore/ternary-policy-engine.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/FieldCore/deterministic-event-queue.test.cjs
