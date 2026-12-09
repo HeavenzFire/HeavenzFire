@@ -6,7 +6,7 @@
     "physical_quantum_hardware": false,
     "qiskit_backend_version": "0.17.1",
     "status": "ready",
-    "timestamp_ns": "1796702599097844200"
+    "timestamp_ns": "1796815825349950700"
   },
   "checks": {
     "all_passed": true,
@@ -27,30 +27,10 @@
       "E11": -0.706298828125
     },
     "counts": {
-      "00": {
-        "00": 3445,
-        "01": 589,
-        "10": 610,
-        "11": 3548
-      },
-      "01": {
-        "00": 3445,
-        "01": 589,
-        "10": 610,
-        "11": 3548
-      },
-      "10": {
-        "00": 3445,
-        "01": 589,
-        "10": 610,
-        "11": 3548
-      },
-      "11": {
-        "00": 584,
-        "01": 3450,
-        "10": 3539,
-        "11": 619
-      }
+      "00": {"00": 3445, "01": 589, "10": 610, "11": 3548},
+      "01": {"00": 3445, "01": 589, "10": 610, "11": 3548},
+      "10": {"00": 3445, "01": 589, "10": 610, "11": 3548},
+      "11": {"00": 584, "01": 3450, "10": 3539, "11": 619}
     },
     "finite_shot_upper_tolerance": 0.05,
     "local_hidden_variable_bound": 2.0,
@@ -64,8 +44,8 @@
     "separable_state_upper_bound": 1.0
   },
   "execution": {
-    "x_basis_execution_time_ns": 34336200,
-    "z_basis_execution_time_ns": 23623300
+    "x_basis_execution_time_ns": 8383900,
+    "z_basis_execution_time_ns": 26011100
   },
   "experiment": "Bell Phi+ correlations, entanglement witness, and CHSH bound",
   "limitations": [
@@ -76,23 +56,17 @@
     "No 144 Hz coherence or zero-error physical claim is made."
   ],
   "physical_quantum_hardware": false,
-  "provenance_hash": "9cc57220f9607da8f4fa3d2481cfc4e80f7f03d98b5494bcec3d24dd39f4b919",
+  "provenance_hash": "915ab818379251165d710c38283655cd122498b023287010dd5814954bc9c8a8",
   "schema_version": "heavenzfire.quantum.bell-acceptance.v1",
   "seed": 144,
   "shots_per_basis": 4096,
   "statevector_norm": 0.9999999999999998,
   "x_basis": {
     "correlation_xx": 1.0,
-    "counts": {
-      "00": 2012,
-      "11": 2084
-    }
+    "counts": {"00": 2012, "11": 2084}
   },
   "z_basis": {
     "correlation_zz": 1.0,
-    "counts": {
-      "00": 2012,
-      "11": 2084
-    }
+    "counts": {"00": 2012, "11": 2084}
   }
 }
