@@ -5,13 +5,47 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const { spawn, spawnSync } = require('child_process');
-const { runUnifiedField } = require('../FieldCore/unified-field.cjs');
-const { runCouncilDebate } = require('../FieldCore/council-debate-adaptive.cjs');
-const { createSeraphimSnapshot } = require('../FieldCore/seraphim-777.cjs');
-const { createResonanceAtlas } = require('../FieldCore/resonance-engine.cjs');
-const { runPixelDensitySweep, runHyperOscillationSweep } = require('../FieldCore/resonance-pixel-lab.cjs');
-const { createGuardianWatch } = require('../FieldCore/guardian-watch.cjs');
-const { runRDCycle } = require('../FieldCore/rd-pipeline.cjs');
+function unavailableFieldCore(name) {
+  return function () {
+    throw new Error('FieldCore capability is unavailable in this checkout: ' + name);
+  };
+}
+function loadOptionalFieldCore(modulePath) {
+  try {
+    return { available: true, exports: require(modulePath) };
+  } catch (error) {
+    if (error && error.code === 'MODULE_NOT_FOUND' && String(error.message || '').includes(modulePath)) {
+      return { available: false, exports: {} };
+    }
+    throw error;
+  }
+}
+const fieldCoreModules = {
+  unified: loadOptionalFieldCore('../FieldCore/unified-field.cjs'),
+  council: loadOptionalFieldCore('../FieldCore/council-debate-adaptive.cjs'),
+  seraphim: loadOptionalFieldCore('../FieldCore/seraphim-777.cjs'),
+  resonance: loadOptionalFieldCore('../FieldCore/resonance-engine.cjs'),
+  sweeps: loadOptionalFieldCore('../FieldCore/resonance-pixel-lab.cjs'),
+  guardian: loadOptionalFieldCore('../FieldCore/guardian-watch.cjs'),
+  rd: loadOptionalFieldCore('../FieldCore/rd-pipeline.cjs')
+};
+const FIELDCORE_AVAILABLE = Object.values(fieldCoreModules).every(item => item.available);
+const { runUnifiedField = unavailableFieldCore('unified-field') } = fieldCoreModules.unified.exports;
+const { runCouncilDebate = unavailableFieldCore('council-debate') } = fieldCoreModules.council.exports;
+const { createSeraphimSnapshot = unavailableFieldCore('seraphim-snapshot') } = fieldCoreModules.seraphim.exports;
+const { createResonanceAtlas = unavailableFieldCore('resonance-atlas') } = fieldCoreModules.resonance.exports;
+const {
+  runPixelDensitySweep = unavailableFieldCore('pixel-density-sweep'),
+  runHyperOscillationSweep = unavailableFieldCore('hyper-oscillation-sweep')
+} = fieldCoreModules.sweeps.exports;
+const { runRDCycle = unavailableFieldCore('rd-pipeline') } = fieldCoreModules.rd.exports;
+const createGuardianWatch = fieldCoreModules.guardian.exports.createGuardianWatch || function () {
+  return {
+    checkNow: async () => ({ checkedAt: null, overall: 'unavailable', reason: 'FieldCore guardian module is not installed.' }),
+    getState: () => ({ checkedAt: null, overall: 'unavailable', reason: 'FieldCore guardian module is not installed.' }),
+    start: () => {}
+  };
+};
 const { runTask: runBrowserTask, validateTask: validateBrowserTask } = require('./browser-task-runner.cjs');
 
 const HOME = path.resolve(process.env.USERPROFILE || os.homedir(), 'HeavenzFire');
@@ -104,7 +138,7 @@ async function route(req, res) {
   }
   if (req.method === 'GET' && u.pathname === '/health') {
     let browserWorker='not_started'; try { browserWorker=JSON.parse(fs.readFileSync(path.join(DATA,'browser-worker-state.json'),'utf8')).status || 'unknown'; } catch {}
-    return send(res, 200, { ok:true, service:'HeavenzFire-144A-BrowserBridge', host:HOST, port:PORT, browserUiExists:fs.existsSync(UI), registryExists:fs.existsSync(REGISTRY), taskCount:readTasks().length, guardianAvailable:true, fieldExecution:true, browserWorker, executionMode:'persistent-visible-Chrome; approved read-only jobs; exact-origin allowlist' });
+    return send(res, 200, { ok:true, service:'HeavenzFire-144A-BrowserBridge', host:HOST, port:PORT, browserUiExists:fs.existsSync(UI), registryExists:fs.existsSync(REGISTRY), taskCount:readTasks().length, guardianAvailable:fieldCoreModules.guardian.available, fieldCoreAvailable:FIELDCORE_AVAILABLE, fieldExecution:fieldCoreModules.unified.available, browserWorker, executionMode:'persistent-visible-Chrome; approved read-only jobs; exact-origin allowlist' });
   }
   if (req.method === 'GET' && u.pathname === '/') {
     if (!fs.existsSync(UI)) return send(res, 404, { ok:false, error:'144A UI not found' });
