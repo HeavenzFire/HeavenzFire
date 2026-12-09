@@ -32,7 +32,7 @@ These tests use real TLS sockets on loopback. They do **not** establish WAN perf
 
 ## Isolated Linux `tc netem` testing
 
-`scripts/tc-netem-lab.sh` only accepts interface names beginning with `veth` or `htas`. It requires the explicit environment flag `HTAS_NETEM_LAB=1`, an explicit `--apply`, and a default `noqueue` root qdisc. It refuses to replace an existing non-default qdisc and refuses to restore a qdisc it did not create.
+`scripts/tc-netem-lab.sh` only accepts interface names beginning with `veth` or `htas`. It requires the explicit environment flag `HTAS_NETEM_LAB=1`, an explicit `--apply`, and a default `noqueue` root qdisc. It refuses to replace an existing non-default qdisc and refuses to restore a qdisc it did not create. It also verifies the kernel reports the interface kind as `veth`; a matching interface name alone is not sufficient.
 
 Create an isolated veth pair in a disposable Linux test namespace or VM. Do not use a physical NIC, the production interface, loopback, or a shared host interface.
 
