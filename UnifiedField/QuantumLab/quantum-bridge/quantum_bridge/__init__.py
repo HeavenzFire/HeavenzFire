@@ -1,7 +1,7 @@
-"""HeavenzFire Quantum Bridge with pluggable local simulation providers."""
+"""HeavenzFire Quantum Bridge with pluggable local emulation providers."""
 from .core import (
     Circuit,
-    StatevectorSimulator,
+    StatevectorEmulator,
     bell_state_circuit,
     ghz_state_circuit,
     simulate_statevector,
@@ -14,7 +14,7 @@ __all__ = [
     "Circuit",
     "QuantumBridge",
     "QuantumProvider",
-    "StatevectorSimulator",
+    "StatevectorEmulator",
     "bell_state_circuit",
     "ghz_state_circuit",
     "simulate_statevector",
