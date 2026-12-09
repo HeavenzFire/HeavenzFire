@@ -47,6 +47,10 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Run shared provider parity and statevector tests
         run: PYTHONPATH=../QuantumLab/quantum-bridge python -m unittest discover -s ../QuantumLab/quantum-bridge/tests -v
+      - name: Run seeded Bell noise emulation and validate evidence report
+        run: |
+          python ../QuantumLab/quantum-bridge/experiments/run_bell_noise_emulation.py
+          python -c "import json; d=json.load(open('../QuantumLab/quantum-bridge/reports/bell-noise-emulation-report.json')); assert d['all_passed']; assert all(x['hardware_execution'] is False for x in d['results']); print('Bell noise emulation evidence validated')"
       - name: Run default model and validate JSON output
         run: |
           python soft_bowl.py > soft-bowl-output.txt
