@@ -122,18 +122,7 @@ class QuantumBridge:
         run = provider.run(snapshot, shots=shots, seed=seed)
         if not isinstance(run, dict):
             raise TypeError("provider run() must return a dictionary")
-        reserved = {
-            "schema", "backend_name", "backend_id", "backend_version",
-            "execution_kind", "hardware_execution", "circuit",
-        }
-        collisions = reserved.intersection(run)
-        if collisions:
-            raise ValueError(
-                "provider output contains reserved execution-envelope fields: "
-                + ", ".join(sorted(collisions))
-            )
-        payload = {
-            **run,
+        envelope = {
             "schema": SCHEMA,
             "backend_name": backend,
             "backend_id": provider.backend_id,
@@ -142,6 +131,15 @@ class QuantumBridge:
             "hardware_execution": False,
             "circuit": snapshot_data,
         }
+        collisions = set(envelope).intersection(run)
+        conflicting = [key for key in collisions if run[key] != envelope[key]]
+        if conflicting:
+            raise ValueError(
+                "provider output conflicts with reserved execution-envelope fields: "
+                + ", ".join(sorted(conflicting))
+            )
+        payload = {**{key: value for key, value in run.items() if key not in envelope},
+                   **envelope}
         payload["circuit_sha256"] = sha256_json(payload["circuit"])
         payload["artifact_sha256"] = sha256_json(payload)
         return payload
