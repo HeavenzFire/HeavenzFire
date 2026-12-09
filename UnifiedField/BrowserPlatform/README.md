@@ -5,6 +5,7 @@ HeavenzFire-owned browser automation for local Windows agents and self-hosted on
 ## What is included
 
 - One HTTP control API for local and online browser workers.
+- A standard stateless Streamable HTTP MCP endpoint at `/mcp` for MCP-compatible clients.
 - Isolated Playwright browser contexts per session.
 - Session-scoped exact-origin allowlists applied to every browser request.
 - Navigation, click, fill, press, scroll, back, forward, reload, page snapshot, and screenshot actions.
@@ -85,6 +86,23 @@ The HTTP API is the shared browser-control contract. Local and online agents cal
 The existing HeavenzFire workstation MCP bridge now exposes browser tools for creating/listing/closing sessions, navigation, click, fill, keypress, scroll, history, reload, page snapshots, and screenshots. On Windows, the MCP bridge starts the local browser service automatically on the first browser-tool call after the Playwright runtime is installed. Screenshots are returned as MCP image content so a visual agent can inspect the page.
 
 Online agents can call the same REST API through the authenticated self-hosted endpoint. A remote MCP gateway can be layered over that API without changing the browser engine or action contract. Do not give browser sessions unrestricted shell or filesystem access.
+
+## Connect from MCP-compatible clients
+
+The browser worker also exposes a standard Streamable HTTP MCP endpoint at `/mcp`. This is the portable connection for MCP-compatible clients; it does not require the HeavenzFire desktop stdio adapter.
+
+- Endpoint: `https://<BROWSER_DOMAIN>/mcp` for an online deployment.
+- Transport: Streamable HTTP (JSON-RPC 2.0), stateless.
+- Authentication: `Authorization: Bearer <HF_BROWSER_TOKEN>` in online mode.
+- Discovery: `tools/list` returns the 13 browser tools; `tools/call` executes them.
+- Screenshots are returned as MCP image content.
+- Local Windows endpoint: `http://127.0.0.1:18889/mcp`; it is loopback-only and intended for clients running on that same machine.
+
+Configure a client that supports remote Streamable HTTP MCP with the endpoint and bearer token. For example, in a client configuration that accepts an HTTP MCP server, use the endpoint URL above and set its bearer-token authentication header. Keep the token in the client's secret store or environment, never in a shared repository or prompt.
+
+This endpoint is compatible with standard MCP clients and agent runtimes that support Streamable HTTP. ChatGPT web custom-MCP availability and private-tunnel selection remain subject to the target ChatGPT account/workspace features and permissions; a public HTTPS endpoint can be used where remote MCP connections are enabled. OpenAI Secure MCP Tunnel is an optional private-network path for supported OpenAI products, not a requirement for other MCP clients.
+
+The existing stdio adapter remains available for desktop clients that prefer launching a local process. The REST API remains available for agents that use HTTP directly. All three connection methods call the same browser engine and session security checks.
 
 ## License and dependencies
 
