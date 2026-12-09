@@ -7,7 +7,7 @@ This is an execution ledger, not a claim that the stages are complete. Productio
 - Repository baseline: main at ac797d7c5813fb01d89d55ba40533aee6f5d355e.
 - PR #249 and PR #252: merged.
 - PR #251: open draft with overlapping autonomy work; do not merge without reconciling implementation differences.
-- Stage 1 is complete. Stages 2-5 have local implementation and exact-head CI success; reviewer sign-off and deployment-owned provider integration remain pending.
+- Stages 1-6 have implementation evidence and exact-head CI success; reviewer sign-off and deployment-owned provider integration remain pending.
 - Stage 35 (live Docker MicroSandbox acceptance on GitHub Actions) passed on workflow run 48361970934.
 - Other stages remain pending.
 
@@ -24,7 +24,7 @@ This is an execution ledger, not a claim that the stages are complete. Productio
 5. Require trusted, exact action-and-run-scoped approval verification for remote inference.
    - Status: CI PASSED: remote inference requires exact run-scoped approval and a trusted verifier callback; production approval-provider integration pending.
 6. Connect the bounded deterministic event queue to Hive task admission and scheduling.
-   - Status: IMPLEMENTED LOCALLY: ready role envelopes are queued deterministically, capacity is reserved before enqueue, and claimed tasks are acknowledged only after completion; exact-head CI pending.
+   - Status: CI PASSED: ready role envelopes are queued deterministically, capacity is reserved before enqueue, and claimed tasks are acknowledged only after completion; durable queue work remains pending.
 7. Replace in-memory-only queue state with a durable transactional queue.
    - Status: PENDING
 8. Add worker leases with bounded lease duration and ownership fencing.
