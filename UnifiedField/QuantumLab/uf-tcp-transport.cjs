@@ -102,6 +102,7 @@ function createMutualTlsServer({
     ALPNProtocols: [ALPN_PROTOCOL],
     handshakeTimeout: handshakeTimeoutMs
   }, socket => {
+    socket.on('error', () => {});
     if (!socket.authorized || socket.alpnProtocol !== ALPN_PROTOCOL) {
       socket.destroy();
       return;
@@ -126,6 +127,7 @@ function createMutualTlsServer({
       await writeFrame(socket, response, limit);
     }, () => {});
   });
+  server.on('tlsClientError', () => {});
   server.maxConnections = maxConnections;
   return server;
 }
