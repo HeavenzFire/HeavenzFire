@@ -21,13 +21,13 @@ The MicroSandbox runs only fixed command profiles inside a Docker container pinn
 - `node-check`: Node syntax checks for selected JavaScript files.
 - `node-test`: Node's built-in test runner for selected test files.
 
-The container has no network, a read-only workspace, bounded memory/CPU/PIDs, dropped Linux capabilities, no-new-privileges, and a bounded temporary filesystem. Paths are relative and extension-allowlisted. Symlinks and special files in the workspace are rejected. Credential files and Git metadata are excluded from workspace-size accounting.
+The container has no network, a read-only workspace, bounded memory/CPU/PIDs, dropped Linux capabilities, no-new-privileges, and a bounded temporary filesystem. Paths are relative and extension-allowlisted. Symlinks and special files in the workspace are rejected. Credential files, common credential directories, dependency trees, and Git metadata are excluded from the staged workspace before the container mount.
 
 The sandbox is not a general shell, does not install dependencies, does not execute arbitrary model-generated commands, and does not write changes back to the host. Code changes require a separate reviewed patch workflow.
 
 ## Configure
 
-Set `HF_MICROSANDBOX_IMAGE` to an immutable image reference ending in `@sha256:<64 lowercase hex characters>`. The CI image is built from a digest-resolved Node.js base and its local image ID is used for the actual container run. Docker must be available to the runner.
+Set `HF_MICROSANDBOX_IMAGE` to an immutable registry reference ending in `@sha256:<64 lowercase hex characters>` or a local Docker image ID (`sha256:<64 lowercase hex characters>`). The CI workflow resolves the Node.js base image digest, builds the runner image, and uses its immutable local image ID for execution. Docker must be available to the runner.
 
 ## Tests
 
