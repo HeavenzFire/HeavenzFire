@@ -38,23 +38,23 @@ function isPrivateAddress(address) {
 }
 
 function validateTarget(rawUrl, allowedOrigins, mode) {
-  if (typeof rawUrl !== 'string' || rawUrl.length > 4096) throw new Error('URL is required and must be no longer than 4096 characters.');
+  if (typeof rawUrl !== 'string' || rawUrl.length > 4096) throw Object.assign(new Error('URL is required and must be no longer than 4096 characters.'), { status: 400 });
   let url;
-  try { url = new URL(rawUrl); } catch { throw new Error('Invalid URL.'); }
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('Only credential-free HTTP(S) URLs are allowed.');
-  if (!allowedOrigins.has(url.origin)) throw new Error('Navigation blocked: origin is not in this session allowlist.');
-  if (mode === 'online' && ['localhost', 'localhost.localdomain'].includes(url.hostname.toLowerCase())) throw new Error('Online sessions cannot access localhost.');
+  try { url = new URL(rawUrl); } catch { throw Object.assign(new Error('Invalid URL.'), { status: 400 }); }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw Object.assign(new Error('Only credential-free HTTP(S) URLs are allowed.'), { status: 400 });
+  if (!allowedOrigins.has(url.origin)) throw Object.assign(new Error('Navigation blocked: origin is not in this session allowlist.'), { status: 403 });
+  if (mode === 'online' && ['localhost', 'localhost.localdomain'].includes(url.hostname.toLowerCase())) throw Object.assign(new Error('Online sessions cannot access localhost.'), { status: 403 });
   return url;
 }
 
 async function assertPublicDns(hostname) {
   if (net.isIP(hostname)) {
-    if (isPrivateAddress(hostname)) throw new Error('Online browser blocked a private or reserved network address.');
+    if (isPrivateAddress(hostname)) throw Object.assign(new Error('Online browser blocked a private or reserved network address.'), { status: 403 });
     return;
   }
   const records = await dns.lookup(hostname, { all: true, verbatim: true });
   if (!records.length || records.some(record => isPrivateAddress(record.address))) {
-    throw new Error('Online browser blocked a hostname resolving to a private or reserved network address.');
+    throw Object.assign(new Error('Online browser blocked a hostname resolving to a private or reserved network address.'), { status: 403 });
   }
 }
 
