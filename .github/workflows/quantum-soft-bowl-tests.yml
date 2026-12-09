@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "UnifiedField/quantum/**"
+      - "UnifiedField/QuantumLab/quantum/**"
       - ".github/workflows/quantum-soft-bowl-tests.yml"
   pull_request:
     paths:

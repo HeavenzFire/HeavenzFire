@@ -59,6 +59,52 @@ class QuantumBridgeTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "hardware backend unavailable"):
             compile(bell(), backend="hardware")
 
+    def test_execute_revalidates_mutated_compiled_circuit_before_backend_dispatch(self):
+        compiled = compile(bell())
+        compiled["circuit"]["num_qubits"] = 30
+        with self.assertRaisesRegex(ValueError, "1 to 12"):
+            execute(compiled, shots=8)
+
+    def test_execute_rejects_compiled_circuit_digest_mismatch(self):
+        compiled = compile(bell())
+        compiled["circuit"]["operations"][0]["gate"] = "X"
+        with self.assertRaisesRegex(ValueError, "digest mismatch"):
+            execute(compiled, shots=8)
+
+    def test_result_circuit_is_a_snapshot_not_a_mutable_compiled_reference(self):
+        compiled = compile(bell())
+        result = execute(compiled, shots=8)
+        compiled["circuit"]["operations"][0]["gate"] = "X"
+        self.assertEqual(result["circuit"]["operations"][0]["gate"], "H")
+
+    def test_verify_rejects_mutated_result_circuit_digest(self):
+        result = execute(compile(bell()), shots=8)
+        result["circuit"]["operations"][0]["gate"] = "X"
+        self.assertFalse(verify(result)["valid"])
+        with self.assertRaisesRegex(ValueError, "result circuit digest mismatch"):
+            analyze(result)
+
+    def test_zero_shot_and_boolean_count_results_are_rejected(self):
+        result = execute(compile(bell()), shots=8)
+        result["shots"] = 0
+        result["counts"] = {"00": 0}
+        self.assertFalse(verify(result)["valid"])
+        with self.assertRaisesRegex(ValueError, "positive integer"):
+            analyze(result)
+
+        result = execute(compile(bell()), shots=8)
+        result["counts"] = {"00": True, "11": 7}
+        self.assertFalse(verify(result)["valid"])
+
+    def test_scheduler_copies_circuit_at_submission(self):
+        scheduler = ExecutionScheduler(max_pending=2)
+        circuit = bell()
+        job = scheduler.submit(circuit, idempotency_key="snapshot-bell", shots=16)
+        circuit["operations"][0]["gate"] = "X"
+        completed = scheduler.run_next()
+        self.assertEqual(completed["status"], "completed")
+        self.assertEqual(scheduler.result(job["job_id"])["circuit"]["operations"][0]["gate"], "H")
+
     def test_circuit_validation_rejects_invalid_gate_and_qubit_count(self):
         bad = bell()
         bad["operations"][0]["gate"] = "MAGIC"
@@ -94,6 +140,22 @@ class QuantumBridgeTests(unittest.TestCase):
             self.assertEqual(stored["execution_mode"], "simulation")
             self.assertTrue(stored["verification"]["valid"])
             self.assertEqual(record["attestation"]["artifacts"][0]["sha256"], sha256_file(artifact))
+
+    def test_concurrent_identical_experiments_publish_independent_attested_artifacts(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        with tempfile.TemporaryDirectory() as directory:
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                records = list(pool.map(
+                    lambda seed: run_experiment(bell(), shots=32, seed=seed, output_dir=directory),
+                    [17, 17, 17, 17]
+                ))
+            paths = [record["artifact_path"] for record in records]
+            self.assertEqual(len(set(paths)), 4)
+            for record in records:
+                artifact = Path(record["artifact_path"])
+                self.assertTrue(artifact.is_file())
+                self.assertEqual(record["attestation"]["artifacts"][0]["sha256"], sha256_file(artifact))
 
     def test_scheduler_is_serial_and_idempotency_keys_are_unique(self):
         scheduler = ExecutionScheduler(max_pending=2)

@@ -3,10 +3,24 @@ on:
   push:
     paths:
       - 'UnifiedField/LocalOrchestrator/**'
+      - 'UnifiedField/PeerLink/peerlink-client.cjs'
+      - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
+      - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'
+      - 'UnifiedField/QuantumLab/nodlink-network.cjs'
+      - 'UnifiedField/QuantumLab/nodlink-network.test.cjs'
+      - 'UnifiedField/QuantumLab/coordination/**'
+      - 'UnifiedField/QuantumLab/quantum/**'
       - '.github/workflows/unified-field-local-orchestrator.yml'
   pull_request:
     paths:
       - 'UnifiedField/LocalOrchestrator/**'
+      - 'UnifiedField/PeerLink/peerlink-client.cjs'
+      - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
+      - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'
+      - 'UnifiedField/QuantumLab/nodlink-network.cjs'
+      - 'UnifiedField/QuantumLab/nodlink-network.test.cjs'
+      - 'UnifiedField/QuantumLab/coordination/**'
+      - 'UnifiedField/QuantumLab/quantum/**'
       - '.github/workflows/unified-field-local-orchestrator.yml'
 permissions:
   contents: read
@@ -18,6 +32,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: node --check UnifiedField/LocalOrchestrator/orchestrator.cjs
       - run: node --check UnifiedField/LocalOrchestrator/task-ledger.cjs
+      - run: node --check UnifiedField/PeerLink/peerlink-client.cjs
+      - run: node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
+      - run: node --check UnifiedField/QuantumLab/nodlink-network.cjs
       - run: node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs
+      - run: node --test UnifiedField/LocalOrchestrator/dpapi-approval-verifier.test.cjs
+      - run: node --test UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs
+      - run: node --test UnifiedField/QuantumLab/nodlink-network.test.cjs
+      - run: node --test UnifiedField/QuantumLab/quantum-orchestrator-bridge.test.cjs
+      - name: Run shared registry regression tests
+        working-directory: UnifiedField/QuantumLab/coordination
+        run: python -m unittest -v
+      - name: Run quantum bridge regression tests
+        env:
+          PYTHONPATH: UnifiedField/QuantumLab
+        run: python -m unittest discover -s UnifiedField/QuantumLab/quantum/tests -v

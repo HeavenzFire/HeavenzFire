@@ -40,6 +40,15 @@ test('rejects changed goal, task, action, or signature', async () => {
   await assert.rejects(verify({ action: 'execute_task', subject: { taskId, goalHash }, evidence: changed }), /signature_invalid/);
 });
 
+test('rejects a valid signed evidence record bound to a different task UUID', async () => {
+  const verify = createDpapiApprovalVerifier(key, { now: () => now });
+  const otherTaskId = '99999999-2222-4333-8444-555555555555';
+  await assert.rejects(
+    verify({ action: 'execute_task', subject: { taskId: otherTaskId, goalHash }, evidence: evidence() }),
+    /context_mismatch/
+  );
+});
+
 test('rejects expired, future-dated, and malformed signatures', async () => {
   const verify = createDpapiApprovalVerifier(key, { now: () => now });
   await assert.rejects(verify({ action: 'execute_task', subject: { taskId, goalHash }, evidence: evidence({ issuedAt: new Date(now - 6 * 60 * 1000).toISOString() }) }), /expired/);

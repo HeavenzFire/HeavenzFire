@@ -4,7 +4,12 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
+from contextlib import contextmanager
+from unittest.mock import patch
+
+import shared_registry as shared_registry_module
 from pathlib import Path
 
 from shared_registry import SharedTaskRegistry, TaskOwnershipError
@@ -73,6 +78,28 @@ class SharedRegistryTests(unittest.TestCase):
         completed = self.registry.complete(task["task_id"], "gpt-instance-1", {"verified": True})
         self.assertEqual(completed["status"], "completed")
         self.assertTrue(completed["result"]["verified"])
+
+    def test_claim_lease_starts_after_lock_wait(self):
+        self.registry.submit("lock contention lease", created_by="test")
+        real_lock = shared_registry_module._exclusive_lock
+
+        @contextmanager
+        def delayed_lock(path, timeout):
+            with real_lock(path, timeout):
+                time.sleep(0.6)
+                yield
+
+        with patch.object(shared_registry_module, "_exclusive_lock", delayed_lock):
+            claimed = self.registry.claim_next("worker-delayed", lease_seconds=5)
+
+        self.assertIsNotNone(claimed)
+        self.assertGreater(claimed["lease_epoch"] - time.time(), 4.7)
+    def test_owner_whitespace_is_normalized_for_claim_and_completion(self):
+        task = self.registry.submit("normalized owner", created_by="test")
+        claimed = self.registry.claim_next(" worker-a ")
+        self.assertEqual(claimed["owner"], "worker-a")
+        completed = self.registry.complete(task["task_id"], " worker-a ", {"ok": True})
+        self.assertEqual(completed["status"], "completed")
 
     def test_heartbeat_extends_lease_and_keeps_task_running(self):
         task = self.registry.submit("long task", created_by="a")

@@ -132,7 +132,7 @@
     }
   ],
   "safety": {
-    "network": "Ollama loopback only",
+    "network": "Local loopback inference providers; authenticated PeerLink supports loopback or HTTPS tailnet transport; gateway transport is separately constrained by orchestrator policy.",
     "tools": "No shell, filesystem, browser, or arbitrary tool execution",
     "taskLifecycle": [
       "proposed",

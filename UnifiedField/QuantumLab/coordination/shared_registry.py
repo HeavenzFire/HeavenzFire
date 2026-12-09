@@ -140,9 +140,10 @@ class SharedTaskRegistry:
         owner = str(owner).strip()
         if not owner or len(owner) > 120 or not 5 <= lease_seconds <= 3600:
             raise ValueError("owner is required; lease_seconds must be 5..3600")
-        now = time.time()
         with _exclusive_lock(self.lock_path, self.lock_timeout):
             data = self._read()
+            # Lease time starts only after lock acquisition and state loading complete.
+            now = time.time()
             changed = False
             for task in data["tasks"]:
                 if task["status"] == "running" and task.get("lease_epoch", 0) <= now:
@@ -166,6 +167,9 @@ class SharedTaskRegistry:
     def _owned_update(self, task_id: str, owner: str, status: str, *,
                       result: dict | None = None, error: str | None = None,
                       lease_seconds: int | None = None) -> dict:
+        owner = str(owner).strip()
+        if not owner or len(owner) > 120:
+            raise ValueError("owner must contain 1..120 non-whitespace characters")
         with _exclusive_lock(self.lock_path, self.lock_timeout):
             data = self._read()
             task = next((t for t in data["tasks"] if t["task_id"] == task_id), None)
