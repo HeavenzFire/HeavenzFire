@@ -7,21 +7,22 @@ This is an execution ledger, not a claim that the stages are complete. Productio
 - Repository baseline: main at ac797d7c5813fb01d89d55ba40533aee6f5d355e.
 - PR #249 and PR #252: merged.
 - PR #251: open draft with overlapping autonomy work; do not merge without reconciling implementation differences.
-- Stages 1-5 have baseline or local implementation work; stages 2-5 are not complete until CI and review pass.
-- Stages 6-50 remain pending.
+- Stage 1 is complete. Stages 2-5 have local implementation and exact-head CI success; reviewer sign-off and deployment-owned provider integration remain pending.
+- Stage 35 (live Docker MicroSandbox acceptance on GitHub Actions) passed on workflow run 48361970934.
+- Other stages remain pending.
 
 ## Stages
 
 1. Baseline audit of main, merged PRs, active branches, and existing test evidence.
    - Status: COMPLETE: verified current main SHA, merged PR #249 and #252, and inspected open competing PRs.
 2. Integrate ternary admission into Agent Hive dispatch before any role invocation.
-   - Status: IMPLEMENTED LOCALLY: admission is now required before Hive invokes roles; exact-head CI and review pending.
+   - Status: CI PASSED: admission is required before Hive invokes roles; reviewer sign-off pending.
 3. Bind local and remote backend classes to fixed trusted risk classes; prohibit risk downgrades.
-   - Status: IMPLEMENTED LOCALLY: fixed backend-to-risk mapping and downgrade rejection; exact-head CI and review pending.
+   - Status: CI PASSED: fixed backend-to-risk mapping and downgrade rejection; reviewer sign-off pending.
 4. Enable only verified, allowlisted, budgeted local compute for autonomous dispatch.
-   - Status: IMPLEMENTED LOCALLY: verified bounded local compute can dispatch without per-run human approval; test and policy review pending.
+   - Status: CI PASSED: verified bounded local compute can dispatch without per-run human approval; trusted-provider review pending.
 5. Require trusted, exact action-and-run-scoped approval verification for remote inference.
-   - Status: IMPLEMENTED LOCALLY: remote inference requires exact run-scoped approval and a trusted verifier callback; deployment verifier integration pending.
+   - Status: CI PASSED: remote inference requires exact run-scoped approval and a trusted verifier callback; production approval-provider integration pending.
 6. Connect the bounded deterministic event queue to Hive task admission and scheduling.
    - Status: PENDING
 7. Replace in-memory-only queue state with a durable transactional queue.
@@ -81,7 +82,7 @@ This is an execution ledger, not a claim that the stages are complete. Productio
 34. Add platform-specific isolation review for Windows, Linux containers, and cloud runners.
    - Status: PENDING
 35. Run live Docker MicroSandbox acceptance on supported CI runners.
-   - Status: PENDING
+   - Status: COMPLETE for the current GitHub Actions live-container acceptance; multi-platform acceptance remains pending.
 36. Create append-only, tamper-evident, privacy-minimized audit records.
    - Status: PENDING
 37. Add audit retention, bounded memory, rotation, and recovery policies.
