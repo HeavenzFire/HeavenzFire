@@ -58,19 +58,22 @@ async function main() {
       const admission = evaluateAutonomyAdmission({
         action: 'agent_hive.role_inference',
         taskId: request.taskId,
-        riskClass: 'compute',
+        riskClass: 'external_effect',
         policy: {
           allowActions: ['agent_hive.role_inference'],
           denyActions: [],
-          riskByAction: { 'agent_hive.role_inference': 'compute' }
+          riskByAction: { 'agent_hive.role_inference': 'external_effect' }
         },
-        evidence: { status: 'verified', refs: ['peerlink-health-check', 'github-workflow-run:' + cloudRunId, 'github-workflow-actor:' + approvalActor, 'explicit-cloud-approval:' + approvalId] },
-        approval: { status: 'approved', action: 'agent_hive.role_inference', taskId: request.taskId },
+        // Workflow metadata is traceability, not cryptographic proof. Keep
+        // admission closed until a signed approval/evidence verifier is deployed.
+        evidence: { status: 'incomplete', refs: [] },
+        approval: { status: 'pending' },
         safety: {
           enabled: process.env.HF_AUTONOMY_ENABLED === 'true',
           killSwitch: process.env.HF_AUTONOMY_KILL_SWITCH === 'false'
             ? false : process.env.HF_AUTONOMY_KILL_SWITCH === 'true' ? true : null,
-          isolationVerified: health.worker_isolation_attested === true
+          // A self-reported health flag is not a verifiable isolation attestation.
+          isolationVerified: false
         },
         budget: {
           remainingEnergyWh: energyRemainingWh,
@@ -122,6 +125,9 @@ async function main() {
     schema: report.schema,
     runId: report.runId,
     approvalId,
+    approvalActor,
+    cloudRunId,
+    approvalProvenance: 'workflow_metadata_only_not_cryptographically_verified',
     state: report.state,
     verification: report.verification,
     modelOutputUnverified: report.modelOutputUnverified,
