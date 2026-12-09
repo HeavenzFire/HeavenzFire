@@ -1,0 +1,19 @@
+services:
+  heavenzfire-browser:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: heavenzfire/browser-platform:local
+    restart: unless-stopped
+    init: true
+    shm_size: "1gb"
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      NODE_ENV: production
+      HF_BROWSER_MODE: online
+      HF_BROWSER_HOST: 0.0.0.0
+      HF_BROWSER_PORT: "18889"
+      HF_BROWSER_TOKEN: ${HF_BROWSER_TOKEN:?Set HF_BROWSER_TOKEN in your deployment environment}
+    ports:
+      - "127.0.0.1:18889:18889"
