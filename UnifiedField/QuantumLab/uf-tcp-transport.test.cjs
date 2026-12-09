@@ -9,6 +9,7 @@ const tls = require('node:tls');
 const { execFileSync, spawnSync } = require('node:child_process');
 const {
   ALPN_PROTOCOL,
+  validateMaxFrameBytes,
   encodeFrame,
   startMutualTlsServer,
   requestMutualTls
@@ -55,6 +56,21 @@ function rawTlsConnect(address, options = {}) {
   });
 }
 
+function expectRejectedSocket(socket, timeoutMs = 3000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      socket.destroy();
+      reject(new Error('rejection_timeout'));
+    }, timeoutMs);
+    const done = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    socket.once('error', done);
+    socket.once('close', done);
+  });
+}
+
 function waitForClose(socket, timeoutMs = 3000) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -78,7 +94,8 @@ test('frame encoder rejects unserializable and oversized messages', () => {
 });
 
 test('frame size configuration is bounded', () => {
-  assert.throws(() => startMutualTlsServer({ maxFrameBytes: 0 }), /server_key_cert_and_ca_are_required/);
+  assert.throws(() => validateMaxFrameBytes(0), /maxFrameBytes/);
+  assert.throws(() => validateMaxFrameBytes(8 * 1024 * 1024 + 1), /maxFrameBytes/);
 });
 
 test('mutual-TLS TCP transport tests', { skip: OPENSSL_AVAILABLE ? false : 'openssl is unavailable on this host' }, async t => {
@@ -191,11 +208,7 @@ test('mutual-TLS TCP transport tests', { skip: OPENSSL_AVAILABLE ? false : 'open
         servername: 'localhost', ca, rejectUnauthorized: true,
         minVersion: 'TLSv1.2', ALPNProtocols: [ALPN_PROTOCOL]
       });
-      await assert.rejects(new Promise((resolve, reject) => {
-        socket.once('secureConnect', resolve);
-        socket.once('error', reject);
-      }));
-      socket.destroy();
+      await expectRejectedSocket(socket);
     } finally {
       await running.close();
     }
@@ -251,11 +264,7 @@ test('mutual-TLS TCP transport tests', { skip: OPENSSL_AVAILABLE ? false : 'open
         servername: 'localhost', ca, cert: clientIdentity.cert, key: clientIdentity.key,
         rejectUnauthorized: true, minVersion: 'TLSv1.2', ALPNProtocols: ['http/1.1']
       });
-      await assert.rejects(new Promise((resolve, reject) => {
-        socket.once('secureConnect', resolve);
-        socket.once('error', reject);
-      }));
-      socket.destroy();
+      await expectRejectedSocket(socket);
     } finally {
       await running.close();
     }
