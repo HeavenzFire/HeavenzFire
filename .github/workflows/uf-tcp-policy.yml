@@ -2,6 +2,7 @@ name: Unified Field Ternary Policy Tests
 # Includes HTAS v1.3 evidence geometry and hardware-telemetry reference tests.
 # CI remains fail-closed when telemetry is unavailable; tests require NOT_MEASURED, not synthetic values.
 # Per-package RAPL counters are differenced independently to preserve wrap correctness.
+# Sysfs fixture paths are platform-native so the same suite runs on Windows and Linux.
 
 on:
   push:
