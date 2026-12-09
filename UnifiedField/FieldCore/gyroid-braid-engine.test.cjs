@@ -79,7 +79,23 @@ test('allow decision routes and records braid without changing policy result', (
   assert.equal(out.braid.steps, 1);
 });
 
-test('input bounds are validated', () => {
+
+test('admitted path reads shared coordinate lanes directly without task-object copying', () => {
+  const manifold = buildStaticManifold({ bins: 4 });
+  const braids = new BraidTensorRegistry(8);
+  const lanes = createSharedTaskLanes(2);
+  lanes.x[0] = 1; lanes.y[0] = 2; lanes.z[0] = 3;
+  const out = evaluateAdmissionFromLanes(allowed, manifold, braids, lanes, 0, 0, 2);
+  assert.equal(out.decision.decision, 1);
+  assert.ok(out.route.worker < manifold.workerCount);
+  assert.equal(out.braid.steps, 1);
+  const blocked = evaluateAdmissionFromLanes({
+    ...allowed, evidence: { status: 'not_run', refs: [] }
+  }, manifold, braids, lanes, 1, 0, 1);
+  assert.equal(blocked.decision.decision, 0);
+  assert.equal(braids.steps[0], 1);
+});
+\ntest('input bounds are validated', () => {
   assert.throws(() => buildStaticManifold({ bins: 1 }), /bins/);
   assert.throws(() => new BraidTensorRegistry(0), /capacity/);
   assert.throws(() => hasDependencyCycle(2, [[0, 2]]), /endpoint/);
