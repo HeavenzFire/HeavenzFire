@@ -1,0 +1,61 @@
+'use strict';
+
+const dns = require('node:dns').promises;
+const net = require('node:net');
+
+function parseOrigin(value) {
+  if (typeof value !== 'string' || value.length > 512) throw new Error('Origin must be a string no longer than 512 characters.');
+  let url;
+  try { url = new URL(value); } catch { throw new Error('Invalid origin URL.'); }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+    throw new Error('Allowed origins must be exact HTTP(S) origins without credentials, paths, queries, or fragments.');
+  }
+  if (url.origin !== value) throw new Error('Allowed origins must use canonical lowercase origin form.');
+  return url.origin;
+}
+
+function isPrivateAddress(address) {
+  const family = net.isIP(address);
+  if (family === 4) {
+    const p = address.split('.').map(Number);
+    return p[0] === 0 || p[0] === 10 || p[0] === 127 ||
+      (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
+      (p[0] === 169 && p[1] === 254) ||
+      (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
+      (p[0] === 192 && p[1] === 168) ||
+      (p[0] === 192 && p[1] === 0 && p[2] === 0) ||
+      (p[0] === 198 && (p[1] === 18 || p[1] === 19)) ||
+      p[0] >= 224;
+  }
+  if (family === 6) {
+    const v = address.toLowerCase();
+    return v === '::' || v === '::1' || v.startsWith('fc') || v.startsWith('fd') ||
+      v.startsWith('fe8') || v.startsWith('fe9') || v.startsWith('fea') || v.startsWith('feb') ||
+      v.startsWith('ff') || v.startsWith('::ffff:127.') || v.startsWith('::ffff:10.') ||
+      v.startsWith('::ffff:192.168.') || v.startsWith('::ffff:169.254.');
+  }
+  return true;
+}
+
+function validateTarget(rawUrl, allowedOrigins, mode) {
+  if (typeof rawUrl !== 'string' || rawUrl.length > 4096) throw new Error('URL is required and must be no longer than 4096 characters.');
+  let url;
+  try { url = new URL(rawUrl); } catch { throw new Error('Invalid URL.'); }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('Only credential-free HTTP(S) URLs are allowed.');
+  if (!allowedOrigins.has(url.origin)) throw new Error('Navigation blocked: origin is not in this session allowlist.');
+  if (mode === 'online' && ['localhost', 'localhost.localdomain'].includes(url.hostname.toLowerCase())) throw new Error('Online sessions cannot access localhost.');
+  return url;
+}
+
+async function assertPublicDns(hostname) {
+  if (net.isIP(hostname)) {
+    if (isPrivateAddress(hostname)) throw new Error('Online browser blocked a private or reserved network address.');
+    return;
+  }
+  const records = await dns.lookup(hostname, { all: true, verbatim: true });
+  if (!records.length || records.some(record => isPrivateAddress(record.address))) {
+    throw new Error('Online browser blocked a hostname resolving to a private or reserved network address.');
+  }
+}
+
+module.exports = { parseOrigin, isPrivateAddress, validateTarget, assertPublicDns };
