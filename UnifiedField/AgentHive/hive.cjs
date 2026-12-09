@@ -112,6 +112,11 @@ function createAgentHive(options = {}) {
             state: 'blocked',
             error: !admission ? 'dispatch_admission_missing_or_failed' : 'dispatch_admission_not_approved_or_scope_mismatch',
             admissionDecision: admission && Number.isInteger(admission.decision) ? admission.decision : 0,
+            admission: Object.freeze({
+              decision: admission && Number.isInteger(admission.decision) ? admission.decision : 0,
+              label: admission && admission.label ? admission.label : 'abstain',
+              reasons: Object.freeze(Array.isArray(admission && admission.reasons) ? [...admission.reasons] : ['dispatch_admission_missing_or_failed'])
+            }),
             modelOutputUnverified: true
           });
           launched = true;
