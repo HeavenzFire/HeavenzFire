@@ -8,6 +8,13 @@ on:
       - 'UnifiedField/FieldCore/deterministic-event-queue.cjs'
       - 'UnifiedField/FieldCore/deterministic-event-queue.test.cjs'
       - 'UnifiedField/FieldCore/ternary-policy-engine.cjs'
+      - 'UnifiedField/AgentHive/hive.cjs'
+      - 'UnifiedField/AgentHive/hive.test.cjs'
+      - 'UnifiedField/AgentHive/README.md'
+      - 'UnifiedField/QuantumLab/deterministic-agent-fleet.cjs'
+      - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
+      - 'UnifiedField/MicroSandbox/docker-sandbox.cjs'
+      - 'UnifiedField/MicroSandbox/docker-sandbox.test.cjs'
       - '.github/workflows/low-power-autonomy.yml'
   push:
     branches: [main]
@@ -17,6 +24,13 @@ on:
       - 'UnifiedField/FieldCore/deterministic-event-queue.cjs'
       - 'UnifiedField/FieldCore/deterministic-event-queue.test.cjs'
       - 'UnifiedField/FieldCore/ternary-policy-engine.cjs'
+      - 'UnifiedField/AgentHive/hive.cjs'
+      - 'UnifiedField/AgentHive/hive.test.cjs'
+      - 'UnifiedField/AgentHive/README.md'
+      - 'UnifiedField/QuantumLab/deterministic-agent-fleet.cjs'
+      - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
+      - 'UnifiedField/MicroSandbox/docker-sandbox.cjs'
+      - 'UnifiedField/MicroSandbox/docker-sandbox.test.cjs'
       - '.github/workflows/low-power-autonomy.yml'
 
 permissions:
@@ -67,5 +81,12 @@ jobs:
           node --check UnifiedField/FieldCore/autonomy-core.test.cjs
           node --check UnifiedField/FieldCore/deterministic-event-queue.cjs
           node --check UnifiedField/FieldCore/deterministic-event-queue.test.cjs
+          node --check UnifiedField/AgentHive/hive.cjs
+          node --check UnifiedField/AgentHive/hive.test.cjs
+          node --check UnifiedField/AgentHive/cloud-hive-runner.cjs
+          node --check UnifiedField/QuantumLab/deterministic-agent-fleet.cjs
+          node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
+          node --check UnifiedField/MicroSandbox/docker-sandbox.cjs
+          node --check UnifiedField/MicroSandbox/docker-sandbox.test.cjs
       - name: Deterministic policy, autonomy, and queue tests
-        run: node --test UnifiedField/FieldCore/ternary-policy-engine.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/FieldCore/deterministic-event-queue.test.cjs
+        run: node --test UnifiedField/FieldCore/ternary-policy-engine.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/FieldCore/deterministic-event-queue.test.cjs UnifiedField/AgentHive/hive.test.cjs UnifiedField/MicroSandbox/docker-sandbox.test.cjs

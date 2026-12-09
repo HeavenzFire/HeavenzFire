@@ -3,6 +3,8 @@
 const crypto = require('node:crypto');
 const { ROLES } = require('../QuantumLab/sixteen-role-orchestrator.cjs');
 const { planDeterministicAgentFleet } = require('../QuantumLab/deterministic-agent-fleet.cjs');
+const { RISK, evaluateAutonomyAdmission } = require('../FieldCore/autonomy-core.cjs');
+const { createDeterministicEventQueue } = require('../FieldCore/deterministic-event-queue.cjs');
 
 const MAX_GOAL_CHARS = 4000;
 const MAX_PARALLEL = 16;
@@ -43,12 +45,21 @@ function createAgentHive(options = {}) {
   }
   const invokeRole = options.invokeRole;
   if (typeof invokeRole !== 'function') throw new TypeError('invokeRole function is required');
+  const suppliedPolicy = options.autonomyPolicy;
+  if (!suppliedPolicy || !Array.isArray(suppliedPolicy.allowActions) || !Array.isArray(suppliedPolicy.denyActions) ||
+      !suppliedPolicy.riskByAction || typeof suppliedPolicy.riskByAction !== 'object' || Array.isArray(suppliedPolicy.riskByAction)) {
+    throw new TypeError('trusted_autonomy_policy_required');
+  }
+  // Snapshot policy at construction so a caller cannot mutate risk classifications mid-run.
+  const autonomyPolicy = Object.freeze({
+    allowActions: Object.freeze([...suppliedPolicy.allowActions]),
+    denyActions: Object.freeze([...suppliedPolicy.denyActions]),
+    riskByAction: Object.freeze({ ...suppliedPolicy.riskByAction })
+  });
+  if (typeof options.resolveAdmissionContext !== 'function') throw new TypeError('trusted_admission_context_provider_required');
 
   async function run({ goal: rawGoal, backends, requestedParallelism = maxParallel, approved = false, approvalId }) {
     const goal = canonicalGoal(rawGoal);
-    if (approved !== true || typeof approvalId !== 'string' || !/^[A-Za-z0-9._:-]{8,128}$/.test(approvalId)) {
-      throw new Error('explicit_human_approval_required');
-    }
     const plan = planDeterministicAgentFleet({
       roles,
       backends,
@@ -58,77 +69,160 @@ function createAgentHive(options = {}) {
     });
     if (plan.unassignedRoleSlots) throw new Error('hive_capacity_insufficient:' + plan.unassignedRoleSlots);
     const runId = stableRunId(goal, plan);
+    const backendById = new Map(plan.backends.map(item => [item.id, item]));
+    // A run touching any non-local/unknown backend is conservatively an external effect.
+    const usesOnlyLocalBackends = plan.assignments.every(item => backendById.get(item.backendId)?.kind === 'local');
+    const action = usesOnlyLocalBackends ? 'agent_hive_local_compute' : 'agent_hive_remote_inference';
+    const riskClass = autonomyPolicy.riskByAction[action];
+    const requiredRiskClass = usesOnlyLocalBackends ? RISK.COMPUTE : RISK.EXTERNAL_EFFECT;
+    if (riskClass !== requiredRiskClass) throw new Error('trusted_policy_risk_class_mismatch');
+    const admissionContext = await options.resolveAdmissionContext({
+      action,
+      taskId: runId,
+      goalDigest: crypto.createHash('sha256').update(goal).digest('hex'),
+      planDigest: crypto.createHash('sha256').update(JSON.stringify(plan)).digest('hex')
+    });
+    if (!admissionContext || typeof admissionContext !== 'object' || Array.isArray(admissionContext)) {
+      throw new Error('trusted_admission_context_unavailable');
+    }
+    const autonomousRisk = riskClass === RISK.READ_ONLY || riskClass === RISK.COMPUTE;
+    let verifiedApproval = admissionContext.approval || { status: 'not_required' };
+    if (!autonomousRisk) {
+      if (approved !== true || typeof approvalId !== 'string' || !/^[A-Za-z0-9._:-]{8,128}$/.test(approvalId)) {
+        throw new Error('explicit_human_approval_required');
+      }
+      if (admissionContext.approval && admissionContext.approval.status === 'approved') {
+        if (typeof options.verifyApproval !== 'function') throw new Error('trusted_approval_verifier_required');
+        verifiedApproval = await options.verifyApproval({ action, taskId: runId, approvalId, proposedApproval: admissionContext.approval });
+        if (!verifiedApproval || verifiedApproval.status !== 'approved' || verifiedApproval.action !== action || verifiedApproval.taskId !== runId) {
+          throw new Error('trusted_approval_verification_failed');
+        }
+      }
+    }
+    const admission = evaluateAutonomyAdmission({
+      ...admissionContext,
+      approval: verifiedApproval,
+      action,
+      taskId: runId,
+      riskClass,
+      policy: autonomyPolicy
+    });
+    if (admission.decision !== 1) {
+      throw new Error('autonomy_admission_' + admission.label + ':' + admission.reasons.join(','));
+    }
     const assignment = new Map(plan.assignments.map(item => [item.roleId, item]));
     const roleById = new Map(roles.map(role => [role.id, role]));
-    const pending = new Set(roles.map(role => role.id));
     const active = new Map();
     const backendCapacity = new Map(plan.backends.map(item => [item.id, item.maxParallel]));
     const backendActive = new Map(plan.backends.map(item => [item.id, 0]));
+    const backendQueued = new Map(plan.backends.map(item => [item.id, 0]));
     const records = Object.create(null);
     const limit = Math.min(plan.effectiveParallelism, maxParallel);
-    while (pending.size || active.size) {
-      let launched = false;
-      for (const role of roles) {
-        if (active.size >= limit) break;
-        if (!pending.has(role.id)) continue;
-        const failedDependency = role.dependsOn.find(id => records[id] && records[id].state !== 'completed');
-        if (failedDependency) {
-          pending.delete(role.id);
-          records[role.id] = Object.freeze({
-            roleId: role.id,
-            taskId: crypto.createHash('sha256').update(runId + ':' + role.id).digest('hex'),
-            backendId: assignment.get(role.id).backendId,
-            model: assignment.get(role.id).model,
-            state: 'blocked',
-            error: 'dependency_not_completed:' + failedDependency,
-            modelOutputUnverified: true
+    const eventQueue = createDeterministicEventQueue({ maxPending: Math.max(1, roles.length) });
+    const queued = new Map();
+    const queueStats = { enqueued: 0, claimed: 0, acknowledged: 0, maxOutstanding: 0 };
+    const goalDigest = crypto.createHash('sha256').update(goal).digest('hex');
+    const planDigest = crypto.createHash('sha256').update(JSON.stringify(plan)).digest('hex');
+    function taskIdFor(role) {
+      return crypto.createHash('sha256').update(runId + ':' + role.id).digest('hex');
+    }
+    function enqueueReadyRoles() {
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const role of roles) {
+          if (records[role.id] || active.has(role.id)) continue;
+          const failedDependency = role.dependsOn.find(id => records[id] && records[id].state !== 'completed');
+          if (failedDependency) {
+            const assigned = assignment.get(role.id);
+            records[role.id] = Object.freeze({
+              roleId: role.id, taskId: taskIdFor(role), backendId: assigned.backendId, model: assigned.model,
+              state: 'blocked', error: 'dependency_not_completed:' + failedDependency, modelOutputUnverified: true
+            });
+            changed = true;
+            continue;
+          }
+          if (!role.dependsOn.every(id => records[id] && records[id].state === 'completed')) continue;
+          const assigned = assignment.get(role.id);
+          const eventKey = runId + ':' + role.id;
+          if (queued.has(eventKey)) continue;
+          const backendLimit = backendCapacity.get(assigned.backendId) || 0;
+          const occupied = (backendActive.get(assigned.backendId) || 0) + (backendQueued.get(assigned.backendId) || 0);
+          if (occupied >= backendLimit) continue;
+          const payloadDigest = crypto.createHash('sha256').update(JSON.stringify({
+            schema: 'heavenzfire.agent-hive-task.v1', runId, roleId: role.id, goalDigest, planDigest, dependsOn: role.dependsOn
+          })).digest('hex');
+          const inserted = eventQueue.enqueue({
+            taskId: taskIdFor(role), eventKey, payloadDigest,
+            priority: Number.isSafeInteger(role.priority) ? role.priority : 0
           });
-          launched = true;
-          continue;
+          if (inserted) {
+            queued.set(eventKey, { role, assigned });
+            backendQueued.set(assigned.backendId, (backendQueued.get(assigned.backendId) || 0) + 1);
+            queueStats.enqueued++;
+            queueStats.maxOutstanding = Math.max(queueStats.maxOutstanding, eventQueue.dedupeSize);
+            changed = true;
+          }
         }
-        if (!role.dependsOn.every(id => records[id] && records[id].state === 'completed')) continue;
+      }
+    }
+    enqueueReadyRoles();
+    while (Object.keys(records).length < roles.length || active.size || eventQueue.size) {
+      while (eventQueue.size && active.size < limit) {
+        const envelope = eventQueue.claim();
+        if (!envelope) break;
+        const meta = queued.get(envelope.eventKey);
+        if (!meta) throw new Error('hive_queue_envelope_metadata_missing');
+        const { role, assigned } = meta;
+        queued.delete(envelope.eventKey);
+        backendQueued.set(assigned.backendId, Math.max(0, (backendQueued.get(assigned.backendId) || 1) - 1));
+        backendActive.set(assigned.backendId, (backendActive.get(assigned.backendId) || 0) + 1);
         const prerequisites = role.dependsOn.map(id => records[id]);
-        const assigned = assignment.get(role.id);
-        const backendLimit = backendCapacity.get(assigned.backendId) || 0;
-        if ((backendActive.get(assigned.backendId) || 0) >= backendLimit) continue;
-        pending.delete(role.id);
         const prompt = makeRolePrompt(role, goal, prerequisites);
-        const taskId = crypto.createHash('sha256').update(runId + ':' + role.id).digest('hex');
+        const taskId = envelope.taskId;
+        queueStats.claimed++;
         const work = Promise.resolve().then(() => invokeRole({
           runId, taskId, roleId: role.id, backendId: assigned.backendId,
           model: assigned.model, prompt, timeoutMs: options.roleTimeoutMs || 120000
         })).then(result => {
-          if (!result || typeof result.output !== 'string' || !result.output.trim()) {
-            throw new Error('role_output_invalid');
-          }
+          if (!result || typeof result.output !== 'string' || !result.output.trim()) throw new Error('role_output_invalid');
           records[role.id] = Object.freeze({
             roleId: role.id, taskId, backendId: assigned.backendId, model: assigned.model,
-            state: 'completed', output: result.output.slice(0, 12000),
-            modelOutputUnverified: true
+            state: 'completed', output: result.output.slice(0, 12000), modelOutputUnverified: true
           });
         }).catch(error => {
           records[role.id] = Object.freeze({
             roleId: role.id, taskId, backendId: assigned.backendId, model: assigned.model,
-            state: 'failed', error: String(error && error.message || error).slice(0, 240),
-            modelOutputUnverified: true
+            state: 'failed', error: String(error && error.message || error).slice(0, 240), modelOutputUnverified: true
           });
-        }).finally(() => active.delete(role.id));
+        }).finally(() => {
+          active.delete(role.id);
+          backendActive.set(assigned.backendId, Math.max(0, (backendActive.get(assigned.backendId) || 1) - 1));
+          eventQueue.acknowledge(envelope.eventKey);
+          queueStats.acknowledged++;
+          enqueueReadyRoles();
+        });
         active.set(role.id, work);
-        backendActive.set(assigned.backendId, (backendActive.get(assigned.backendId) || 0) + 1);
-        work.finally(() => backendActive.set(assigned.backendId, Math.max(0, (backendActive.get(assigned.backendId) || 1) - 1)));
-        launched = true;
       }
-      if (active.size) await Promise.race(active.values());
-      else if (pending.size && !launched) throw new Error('hive_dag_stalled');
+      if (active.size) {
+        await Promise.race(active.values());
+      } else if (eventQueue.size) {
+        throw new Error('hive_queue_stalled');
+      } else if (Object.keys(records).length < roles.length) {
+        throw new Error('hive_dag_stalled');
+      }
+    }
+    if (eventQueue.dedupeSize !== 0 || queueStats.enqueued !== queueStats.acknowledged) {
+      throw new Error('hive_queue_drain_invariant_failed');
     }
     const results = roles.map(role => records[role.id]);
     return Object.freeze({
       schema: 'heavenzfire.agent-hive-report.v1',
-      runId, approvalId, state: results.every(item => item.state === 'completed') ? 'completed' : 'failed',
+      runId, approvalId: approvalId || null, action, admission, state: results.every(item => item.state === 'completed') ? 'completed' : 'failed',
       verification: 'REVIEW_REQUIRED', modelOutputUnverified: true,
       roleCount: roles.length, completedRoles: results.filter(item => item.state === 'completed').length,
       failedRoles: results.filter(item => item.state !== 'completed').length,
-      maxParallel: limit, plan, results
+      maxParallel: limit, scheduler: Object.freeze({ ...queueStats, outstanding: eventQueue.dedupeSize }), plan, results
     });
   }
   return Object.freeze({ run });

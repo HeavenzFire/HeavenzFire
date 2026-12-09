@@ -5,12 +5,18 @@ This increment adds a deterministic role scheduler and a container-backed valida
 ## Agent Hive
 
 - Reuses the canonical 16-role dependency DAG and deterministic backend planner.
-- Requires explicit approval ID before dispatch.
+- Runs every dispatch through the ternary autonomy admission gate (-1 deny, 0 abstain, +1 allow); missing policy/evidence/safety/isolation/budget context fails closed.
+- The risk class is selected from the assigned backend class: local inference is bounded compute; any remote or unknown backend is an external effect. The mapping is checked against a fixed expected class so configuration cannot downgrade remote work.
+- Only verified, allowlisted local compute can bypass per-run human approval. Remote inference requires both the existing explicit approval ID and a trusted verifyApproval callback that verifies the exact action and run ID; a caller-provided approval object alone is not trusted.
+- Admission policy is snapshotted when the Hive is constructed. Run context must provide verified evidence, known kill-switch state, verified isolation, and aggregate energy/runtime budgets.
+- Uses the bounded deterministic event queue for dependency-ready role envelopes; claimed tasks retain dedupe capacity until completion acknowledgement, and backend queue slots are reserved before enqueue to prevent capacity stalls.
+- Reports enqueue/claim/acknowledgement counts and verifies the queue drains with no outstanding task envelopes.
+- The queue is still in-memory; durable recovery and worker leases remain future stages.
 - Derives stable run/task IDs from the goal and deterministic plan.
 - Bounds concurrency by requested parallelism, configured limit, and healthy backend capacity.
 - Blocks dependent roles after prerequisite failure.
 - Marks every model output unverified; reports remain `REVIEW_REQUIRED`.
-- Remote backends remain disabled unless the deployment explicitly opts in.
+- Remote backends remain disabled unless the deployment explicitly opts in; when enabled, they remain approval-gated as external effects.
 
 A role worker is a bounded inference task, not a persistent autonomous process. The manually dispatched cloud workflow uses GitHub-hosted ephemeral runners, joins the private tailnet, reads the PeerLink hub's online-worker count, and caps concurrent role tasks at the configured limit and available peer capacity. With one online peer it runs sequentially; multiple healthy inference peers permit bounded parallel dispatch. It requires the repository secrets `HF_PEERLINK_URL`, `HF_PEERLINK_TOKEN`, `TS_OAUTH_CLIENT_ID`, and `TS_OAUTH_SECRET`, plus a narrowly scoped Tailscale grant. The workflow stores only redacted role metadata and output hashes as its evidence artifact.
 
@@ -40,3 +46,7 @@ node --test UnifiedField/AgentHive/hive.test.cjs UnifiedField/MicroSandbox/docke
 ```
 
 The GitHub Actions workflow additionally builds a digest-resolved Node.js image, captures its immutable local image ID, and executes the tests inside the container through the MicroSandbox. Local unit tests alone do not prove the Docker daemon path.
+
+## Ternary dispatch configuration
+
+createAgentHive now requires a trusted autonomyPolicy at construction. It must allow the two fixed action names agent_hive_local_compute and agent_hive_remote_inference, and map them to compute and external_effect respectively. Do not build this policy from task input. Each run call must supply admissionContext containing evidence, safety, budget, and estimated fields accepted by FieldCore/autonomy-core.cjs. The budget and estimate apply to the whole Hive run, not independently to each role. For remote backends, inject a deployment-owned asynchronous verifyApproval function; it must authenticate the task-scoped approval against a trusted approval source and return the verified { status: 'approved', action, taskId } record. Without that verifier, remote dispatch fails closed. Model outputs remain unverified and reports remain REVIEW_REQUIRED.
