@@ -61,9 +61,20 @@ async function main() {
         },
         evidence: { status: 'verified', refs: ['peerlink-health-check', 'explicit-cloud-approval'] },
         approval: { status: 'approved', action: 'agent_hive.role_inference', taskId: request.taskId },
-        safety: { enabled: true, killSwitch: false, isolationVerified: true },
-        budget: { remainingEnergyWh: 1, remainingRuntimeMs: 180000 },
-        estimated: { energyWh: 1, runtimeMs: 180000 }
+        safety: {
+          enabled: process.env.HF_AUTONOMY_ENABLED === 'true',
+          killSwitch: process.env.HF_AUTONOMY_KILL_SWITCH === 'false'
+            ? false : process.env.HF_AUTONOMY_KILL_SWITCH === 'true' ? true : null,
+          isolationVerified: health.worker_isolation_verified === true
+        },
+        budget: {
+          remainingEnergyWh: Number(process.env.HF_CLOUD_REMAINING_ENERGY_WH),
+          remainingRuntimeMs: Number(process.env.HF_CLOUD_REMAINING_RUNTIME_MS)
+        },
+        estimated: {
+          energyWh: Number(process.env.HF_CLOUD_ROLE_ESTIMATED_ENERGY_WH),
+          runtimeMs: Number(process.env.HF_CLOUD_ROLE_ESTIMATED_RUNTIME_MS)
+        }
       });
       return { ...admission, taskId: request.taskId, approvalId };
     },
