@@ -30,6 +30,7 @@ test('stable goal and backend inventory produce deterministic role task IDs and 
   assert.equal(report.verification, 'REVIEW_REQUIRED');
   assert.equal(report.modelOutputUnverified, true);
   assert.equal(report.results.length, ROLES.length);
+  assert.ok(report.results.every(item => item.admission && item.admission.decision === 1));
   assert.equal(new Set(seen.map(item => item.taskId)).size, ROLES.length);
   assert.deepEqual(report.plan.assignments.map(x => x.backendId), report.plan.assignments.map(x => x.backendId));
   const rolePositions = new Map(report.results.map((x, i) => [x.roleId, i]));
