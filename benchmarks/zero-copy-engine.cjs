@@ -27,7 +27,7 @@ class BloomFilter {
   indexes(v) {
     const d=crypto.createHash('sha256').update(String(v)).digest();
     const a=d.readUInt32LE(0), b=d.readUInt32LE(4)|1, out=[];
-    for(let i=0;i<this.hashCount;i++) out.push((a+Math.imul(i,b)+Math.imul(i,i))>>>0 % this.bitCount);
+    for(let i=0;i<this.hashCount;i++) out.push((a+Math.imul(i,b)+Math.imul(i,i))>>>0);
     return out.map(x=>x%this.bitCount);
   }
   add(v) { for(const bit of this.indexes(v)) this.words[bit>>>5]|=(1<<(bit&31)); }
