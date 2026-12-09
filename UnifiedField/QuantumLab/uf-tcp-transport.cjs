@@ -78,8 +78,10 @@ function createMutualTlsServer({
   handshakeTimeoutMs = 5000,
   idleTimeoutMs = 15000,
   maxConnections = 64,
+  authorizePeer,
   onTlsError = () => {},
-  onProtocolError = () => {}
+  onProtocolError = () => {},
+  onPeerRejected = () => {}
 } = {}) {
   if (!key || !cert || !ca) throw new TypeError('server_key_cert_and_ca_are_required');
   if (typeof handler !== 'function') throw new TypeError('handler_must_be_a_function');
@@ -93,7 +95,11 @@ function createMutualTlsServer({
   if (!Number.isSafeInteger(maxConnections) || maxConnections < 1 || maxConnections > 1024) {
     throw new RangeError('maxConnections_must_be_between_1_and_1024');
   }
-  if (typeof onTlsError !== 'function' || typeof onProtocolError !== 'function') {
+  if (typeof authorizePeer !== 'function') {
+    throw new TypeError('authorizePeer_callback_required');
+  }
+  if (typeof onTlsError !== 'function' || typeof onProtocolError !== 'function' ||
+      typeof onPeerRejected !== 'function') {
     throw new TypeError('audit_callbacks_must_be_functions');
   }
 
@@ -121,6 +127,13 @@ function createMutualTlsServer({
       issuer: certificate && certificate.issuer || null,
       alpnProtocol: socket.alpnProtocol
     });
+    let peerAllowed = false;
+    try { peerAllowed = authorizePeer(peer) === true; } catch {}
+    if (!peerAllowed) {
+      try { onPeerRejected({ code: 'PEER_NOT_ALLOWLISTED', fingerprint256: peer.fingerprint256 }); } catch {}
+      socket.destroy();
+      return;
+    }
     installFrameReader(socket, limit, async message => {
       let response;
       try {
