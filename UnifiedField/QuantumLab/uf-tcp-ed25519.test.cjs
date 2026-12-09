@@ -54,7 +54,11 @@ function fixture() {
       privateKey: verifierB.privateKey, issuedAt: now + 160
     })
   ];
-  return { coordinatorKeys, workerKeys, verifierKeys, verifierAttestations, now, payload, output, evidence, signedChallenge, signedResult };
+  return {
+    coordinatorKeys, workerKeys, verifierKeys, verifierAttestations, now, payload, output, evidence,
+    coordinatorPrivateKey: coordinator.privateKey, workerPrivateKey: worker.privateKey,
+    signedChallenge, signedResult
+  };
 }
 
 test('creates and verifies a coordinator-signed, task-bound, short-lived challenge', () => {
@@ -302,6 +306,38 @@ test('rejects verifier keys reused across distinct verifier labels', async () =>
   });
   assert.equal(result.decision, 0);
   assert.equal(result.reason, 'verifier_independence_insufficient');
+});
+
+test('rejects verifier signatures that reuse the coordinator or worker signing key', async () => {
+  const f = fixture();
+  const outputSha256 = digestJson(f.output);
+  const evidenceDigest = digestJson({ outputSha256, evidence: f.evidence });
+  const attestations = [
+    signVerifierAttestation({
+      taskId: 'task-001', nonce: f.signedChallenge.challenge.nonce, workerId: 'worker-a',
+      verifierId: 'verifier-a', keyId: 'reused-a', executionId: 'exec-a', isolationId: 'iso-a',
+      outputSha256, evidenceDigest, rationale: 'incorrectly reuses worker key',
+      privateKey: f.workerPrivateKey, issuedAt: f.now + 150
+    }),
+    signVerifierAttestation({
+      taskId: 'task-001', nonce: f.signedChallenge.challenge.nonce, workerId: 'worker-a',
+      verifierId: 'verifier-b', keyId: 'reused-b', executionId: 'exec-b', isolationId: 'iso-b',
+      outputSha256, evidenceDigest, rationale: 'incorrectly reuses worker key again',
+      privateKey: f.workerPrivateKey, issuedAt: f.now + 160
+    })
+  ];
+  const publicKey = f.workerKeys['worker-a:worker-k1'].publicKey;
+  const result = await verifyWorkerResult({
+    ...f,
+    verifierKeys: {
+      'verifier-a:reused-a': { publicKey },
+      'verifier-b:reused-b': { publicKey }
+    },
+    verifierAttestations: attestations,
+    nonceStore: new InMemoryNonceStore(), now: f.now + 200, verifyOutput: () => true
+  });
+  assert.equal(result.decision, 0);
+  assert.equal(result.reason, 'verifier_key_reused_across_roles');
 });
 
 test('rejects untrusted or revoked worker signing keys', async () => {
