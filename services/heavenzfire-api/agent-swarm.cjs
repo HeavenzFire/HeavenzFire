@@ -3,6 +3,8 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { runBounded } = require('../../shared/runtime/bounded-runner.cjs');
+const { createCapacityGovernor } = require('../../shared/runtime/capacity-governor.cjs');
 
 const AGENTS = Object.freeze([
   ['coordinator', 'Coordinator', 'Decompose the mission into work packages, dependencies, and acceptance criteria.'],
@@ -58,6 +60,10 @@ function createAgentSwarm(options = {}) {
   const maxContextChars = options.maxContextChars ?? 8000;
   const maxOutputChars = options.maxOutputChars ?? 12000;
   const stateDir = options.stateDir || process.env.HF_SWARM_STATE_DIR || '';
+  const capacityGovernor = options.capacityGovernor || createCapacityGovernor({
+    maxWorkers: maxConcurrency,
+    ...(options.capacityOptions || {})
+  });
 
   async function run(input) {
     if (!input || typeof input.mission !== 'string' || !input.mission.trim()) {
@@ -81,58 +87,57 @@ function createAgentSwarm(options = {}) {
     const selected = AGENTS.slice(0, agentCount);
     const runId = crypto.randomUUID();
     const startedAt = new Date().toISOString();
-    const results = new Array(selected.length);
-    let cursor = 0;
-    let active = 0;
     let peakActive = 0;
-
-    async function worker() {
-      while (true) {
-        const index = cursor++;
-        if (index >= selected.length) return;
-        const agent = selected[index];
-        const prompt = buildPrompt(agent, mission, context);
-        const started = Date.now();
-        active += 1;
-        peakActive = Math.max(peakActive, active);
-        try {
-          const response = await options.dispatch({
-            provider: input.provider,
-            model: input.model,
-            messages: [
-              { role: 'system', content: 'You are a rigorous engineering specialist. Follow the agent objective and output contract.' },
-              { role: 'user', content: prompt }
-            ],
-            agent: { id: agent.id, role: agent.role }
-          });
-          const output = typeof response === 'string' ? response : response?.text;
-          if (typeof output !== 'string' || !output.trim()) {
-            throw new Error('provider returned an empty response');
-          }
-          const boundedOutput = output.slice(0, maxOutputChars);
-          results[index] = {
-            agentId: agent.id,
-            role: agent.role,
-            status: 'completed',
-            elapsedMs: Date.now() - started,
-            output: boundedOutput,
-            outputSha256: sha256(boundedOutput)
-          };
-        } catch (error) {
-          results[index] = {
-            agentId: agent.id,
-            role: agent.role,
-            status: 'failed',
-            elapsedMs: Date.now() - started,
-            error: String(error?.message || 'agent dispatch failed').slice(0, 500)
-          };
-        } finally {
-          active -= 1;
+    const reservation = capacityGovernor.reserve(concurrency, { backendSlots: concurrency, workloadClass: 'io' });
+    if (reservation.grantedWorkers < 1) {
+      throw Object.assign(new Error('insufficient local capacity for swarm execution'), { status: 503, code: 'capacity_unavailable', capacity: reservation.plan });
+    }
+    let results;
+    try {
+      results = await runBounded(selected, reservation.grantedWorkers, async (agent, index) => {
+      const prompt = buildPrompt(agent, mission, context);
+      const started = Date.now();
+      try {
+        const response = await options.dispatch({
+          provider: input.provider,
+          model: input.model,
+          messages: [
+            { role: 'system', content: 'You are a rigorous engineering specialist. Follow the agent objective and output contract.' },
+            { role: 'user', content: prompt }
+          ],
+          agent: { id: agent.id, role: agent.role }
+        });
+        const output = typeof response === 'string' ? response : response?.text;
+        if (typeof output !== 'string' || !output.trim()) {
+          throw new Error('provider returned an empty response');
         }
+        const boundedOutput = output.slice(0, maxOutputChars);
+        return {
+          agentId: agent.id,
+          role: agent.role,
+          status: 'completed',
+          elapsedMs: Date.now() - started,
+          output: boundedOutput,
+          outputSha256: sha256(boundedOutput)
+        };
+      } catch (error) {
+        return {
+          agentId: agent.id,
+          role: agent.role,
+          status: 'failed',
+          elapsedMs: Date.now() - started,
+          error: String(error?.message || 'agent dispatch failed').slice(0, 500)
+        };
       }
+    }, {
+      onActiveChange(active) {
+        peakActive = Math.max(peakActive, active);
+      }
+      });
+    } finally {
+      reservation.release();
     }
 
-    await Promise.all(Array.from({ length: concurrency }, () => worker()));
     const completed = results.filter(item => item.status === 'completed').length;
     const report = {
       schemaVersion: 1,
@@ -146,6 +151,8 @@ function createAgentSwarm(options = {}) {
       completedAgents: completed,
       failedAgents: selected.length - completed,
       concurrency,
+      effectiveConcurrency: reservation.grantedWorkers,
+      capacity: reservation.plan,
       peakConcurrency: peakActive,
       status: completed === selected.length ? 'completed' : completed > 0 ? 'partial' : 'failed',
       results

@@ -4,6 +4,7 @@ const http = require('node:http');
 const crypto = require('node:crypto');
 const path = require('node:path');
 const { createAgentSwarm } = require('./agent-swarm.cjs');
+const { createCapacityGovernor } = require('../../shared/runtime/capacity-governor.cjs');
 
 const MAX_BODY_BYTES = Number(process.env.HF_MAX_BODY_BYTES || 1024 * 1024);
 const REQUEST_TIMEOUT_MS = Number(process.env.HF_REQUEST_TIMEOUT_MS || 60000);
@@ -223,6 +224,7 @@ function configuredProviders() {
 }
 
 function createServer() {
+  const capacityGovernor = createCapacityGovernor({ maxWorkers: 16 });
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
     if (req.method === 'GET' && url.pathname === '/health') {
@@ -267,6 +269,7 @@ function createServer() {
         const swarm = createAgentSwarm({
           maxAgents: 16,
           maxConcurrency: 16,
+          capacityGovernor,
           stateDir: process.env.HF_SWARM_STATE_DIR || path.join(process.cwd(), 'state', 'swarm'),
           dispatch: ({ messages }) => dispatchProvider(provider, model, messages, maxOutputTokens)
         });

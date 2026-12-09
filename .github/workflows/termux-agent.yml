@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'UnifiedField/TermuxAgent/**'
+      - 'shared/runtime/**'
       - 'UnifiedField/QuantumLab/uf-remote-task-client.cjs'
       - 'UnifiedField/QuantumLab/uf-handshake-client.cjs'
       - '.github/workflows/termux-agent.yml'
@@ -11,6 +12,7 @@ on:
     branches: [main]
     paths:
       - 'UnifiedField/TermuxAgent/**'
+      - 'shared/runtime/**'
       - 'UnifiedField/QuantumLab/uf-remote-task-client.cjs'
       - 'UnifiedField/QuantumLab/uf-handshake-client.cjs'
       - '.github/workflows/termux-agent.yml'
@@ -38,3 +40,7 @@ jobs:
         run: bash -n UnifiedField/TermuxAgent/setup-and-run.sh
       - name: Run Termux agent syntax and unit tests
         run: bash UnifiedField/TermuxAgent/verify-termux.sh
+      - name: Verify shared capacity policy and scaling harness
+        run: |
+          node --test shared/runtime/capacity-governor.test.cjs
+          node shared/runtime/benchmarks/capacity-scaling.cjs --tasks=8 --rounds=1 --delay-ms=1 --workers=1,2,4
