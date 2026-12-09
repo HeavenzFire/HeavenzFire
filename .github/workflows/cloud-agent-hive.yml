@@ -1,0 +1,100 @@
+name: HeavenzFire Cloud Agent Hive
+
+on:
+  workflow_dispatch:
+    inputs:
+      goal:
+        description: Bounded goal for the deterministic 16-role agent hive
+        required: true
+        type: string
+      approve_execution:
+        description: Explicitly approve sending the goal to connected PeerLink workers
+        required: true
+        default: false
+        type: boolean
+      max_parallel:
+        description: Maximum concurrent role tasks (capped by online PeerLink workers)
+        required: true
+        default: 16
+        type: number
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heavenzfire-cloud-agent-hive
+  cancel-in-progress: false
+
+jobs:
+  approval-required:
+    if: ${{ inputs.approve_execution != true }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: No dispatch without approval
+        run: |
+          echo "No agent tasks were dispatched."
+          echo "Re-run the workflow and explicitly set approve_execution=true."
+
+  cloud-hive:
+    if: ${{ inputs.approve_execution == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate cloud connection settings
+        env:
+          HF_PEERLINK_URL: ${{ secrets.HF_PEERLINK_URL }}
+          HF_PEERLINK_TOKEN: ${{ secrets.HF_PEERLINK_TOKEN }}
+          TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+        shell: bash
+        run: |
+          test -n "$HF_PEERLINK_URL"
+          test -n "$HF_PEERLINK_TOKEN"
+          test -n "$TS_OAUTH_CLIENT_ID"
+          test -n "$TS_OAUTH_SECRET"
+          node -e "const u=new URL(process.env.HF_PEERLINK_URL); if(u.protocol!=='https:' || u.pathname!=='/' || u.username || u.password || u.search || u.hash) process.exit(1)"
+      - name: Join private tailnet
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:github-actions
+      - name: Resolve immutable Node base image digest
+        id: base
+        shell: bash
+        run: |
+          docker pull node:22-bookworm-slim
+          BASE_IMAGE="$(docker image inspect node:22-bookworm-slim --format '{{index .RepoDigests 0}}')"
+          test -n "$BASE_IMAGE"
+          echo "image=$BASE_IMAGE" >> "$GITHUB_OUTPUT"
+      - name: Build MicroSandbox image
+        shell: bash
+        run: |
+          docker build --pull=false --build-arg NODE_BASE_IMAGE="${{ steps.base.outputs.image }}" -t heavenzfire-microsandbox:cloud -f UnifiedField/MicroSandbox/Dockerfile UnifiedField/MicroSandbox
+          IMAGE_ID="$(docker image inspect heavenzfire-microsandbox:cloud --format '{{.Id}}')"
+          echo "HF_MICROSANDBOX_IMAGE=$IMAGE_ID" >> "$GITHUB_ENV"
+      - name: Run deterministic cloud Agent Hive
+        env:
+          HF_CLOUD_GOAL: ${{ inputs.goal }}
+          HF_CLOUD_APPROVED: ${{ inputs.approve_execution }}
+          HF_CLOUD_APPROVAL_ID: ${{ github.run_id }}:${{ github.run_attempt }}
+          HF_CLOUD_MAX_PARALLEL: ${{ inputs.max_parallel }}
+          HF_CLOUD_REPORT_PATH: ${{ runner.temp }}/heavenzfire-agent-hive-report.json
+          HF_PEERLINK_URL: ${{ secrets.HF_PEERLINK_URL }}
+          HF_PEERLINK_TOKEN: ${{ secrets.HF_PEERLINK_TOKEN }}
+          HF_PEERLINK_MODEL: ${{ vars.HF_PEERLINK_MODEL }}
+        run: node UnifiedField/AgentHive/cloud-hive-runner.cjs
+      - name: Upload redacted run evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: heavenzfire-agent-hive-evidence
+          path: ${{ runner.temp }}/heavenzfire-agent-hive-report.json
+          if-no-files-found: ignore
+          retention-days: 7

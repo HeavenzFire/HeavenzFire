@@ -195,6 +195,39 @@ test('orchestrator PeerLink client submits a bounded role task and waits for its
   assert.ok(calls.some(call => /^\/v1\/tasks\/uf-[0-9a-f-]{36}$/.test(call.path)));
 });
 
+test('PeerLink client preserves deterministic task IDs and idempotency keys', async () => {
+  const { invokePeerLinkRuntime } = require('./peerlink-client.cjs');
+  const taskId = 'hf-hive:' + 'a'.repeat(64);
+  const idempotencyKey = 'hf-hive:' + 'a'.repeat(64);
+  let submitted;
+  const result = await invokePeerLinkRuntime({
+    agent: { id: 'deterministic-reviewer', objective: 'Verify stable dispatch.' },
+    goal: 'Use stable identity.',
+    model: 'heavenzfire-qwen',
+    peerLinkUrl: 'http://127.0.0.1:18990',
+    peerLinkToken: TOKEN,
+    taskId,
+    idempotencyKey,
+    timeoutMs: 5000,
+    pollIntervalMs: 1,
+    fetchImpl: async (url, init) => {
+      const parsed = new URL(url);
+      if (parsed.pathname === '/v1/tasks') {
+        submitted = JSON.parse(init.body).task;
+        return Response.json({ ok: true, task: { task_id: taskId } }, { status: 202 });
+      }
+      return Response.json({ ok: true, task: {
+        status: 'COMPLETED',
+        result: { model: 'heavenzfire-qwen', response: 'Stable dispatch confirmed.' }
+      } });
+    }
+  });
+  assert.equal(submitted.task_id, taskId);
+  assert.equal(submitted.idempotency_key, idempotencyKey);
+  assert.equal(result.providerRequestId, taskId);
+  assert.equal(result.output, 'Stable dispatch confirmed.');
+});
+
 test('PeerLink client rejects remote plaintext and malformed credentials', async () => {
   const { validatePeerLinkUrl, invokePeerLinkRuntime } = require('./peerlink-client.cjs');
   assert.throws(() => validatePeerLinkUrl('http://192.168.1.20:18990'), /https_or_loopback/);

@@ -6,6 +6,10 @@ const { ROLES } = require('./sixteen-role-orchestrator.cjs');
 const PLAN_STATE = 'PLANNED_NOT_DISPATCHED';
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
+function compareText(left, right) {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
 function validateRoles(roles) {
   if (!Array.isArray(roles) || roles.length < 1 || roles.length > 144) {
     throw new TypeError('roles must contain 1..144 role definitions');
@@ -14,6 +18,9 @@ function validateRoles(roles) {
   for (const role of roles) {
     if (!role || typeof role.id !== 'string' || !ID_PATTERN.test(role.id)) {
       throw new TypeError('every role must have a valid id');
+    }
+    if (role.title !== undefined && (typeof role.title !== 'string' || !role.title.trim() || role.title.length > 128)) {
+      throw new TypeError('role title must be non-empty text up to 128 characters');
     }
     if (byId.has(role.id)) throw new TypeError('duplicate role id: ' + role.id);
     if (!Array.isArray(role.dependsOn) || role.dependsOn.some(id => typeof id !== 'string')) {
@@ -58,7 +65,7 @@ function normalizeBackends(backends, allowRemote) {
       throw new TypeError('backend priority must be 0..10000: ' + backend.id);
     }
     return { id: backend.id, kind: backend.kind, model: backend.model, maxParallel: backend.maxParallel, priority };
-  }).sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
+  }).sort((a, b) => a.priority - b.priority || compareText(a.id, b.id));
 }
 
 function compareLoad(a, b, loads) {
@@ -66,7 +73,7 @@ function compareLoad(a, b, loads) {
   const right = loads.get(b.id) * a.maxParallel;
   if (left !== right) return left - right;
   if (a.kind !== b.kind) return a.kind === 'local' ? -1 : 1;
-  return a.priority - b.priority || a.id.localeCompare(b.id);
+  return a.priority - b.priority || compareText(a.id, b.id);
 }
 
 function planDeterministicAgentFleet({
@@ -87,7 +94,7 @@ function planDeterministicAgentFleet({
 
   const eligible = normalizeBackends(backends, allowRemote);
   const backendSlots = eligible.reduce((sum, backend) => sum + backend.maxParallel, 0);
-  const effectiveParallelism = Math.min(requestedParallelism, maxParallel, backendSlots);
+  const effectiveParallelism = Math.min(requestedParallelism, maxParallel, roles.length, backendSlots);
   const loads = new Map(eligible.map(backend => [backend.id, 0]));
   const assignments = roles.map(role => {
     if (!eligible.length) {

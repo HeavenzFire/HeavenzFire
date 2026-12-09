@@ -9,6 +9,8 @@ on:
       - 'UnifiedField/QuantumLab/deterministic-agent-fleet.test.cjs'
       - 'UnifiedField/FieldCore/Start-SixteenRoleOrchestrator.ps1'
       - 'UnifiedField/FieldCore/LAUNCHER.md'
+      - 'UnifiedField/AgentHive/**'
+      - 'UnifiedField/MicroSandbox/**'
       - '.github/workflows/unified-field-sixteen-role.yml'
   push:
     branches: [main]
@@ -19,6 +21,8 @@ on:
       - 'UnifiedField/QuantumLab/deterministic-agent-fleet.test.cjs'
       - 'UnifiedField/FieldCore/Start-SixteenRoleOrchestrator.ps1'
       - 'UnifiedField/FieldCore/LAUNCHER.md'
+      - 'UnifiedField/AgentHive/**'
+      - 'UnifiedField/MicroSandbox/**'
       - '.github/workflows/unified-field-sixteen-role.yml'
   workflow_dispatch:
 
@@ -42,6 +46,14 @@ jobs:
         run: node --test UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs
       - name: Run deterministic agent fleet planner tests
         run: node --test UnifiedField/QuantumLab/deterministic-agent-fleet.test.cjs
+      - name: Run deterministic Hive and MicroSandbox policy tests
+        run: node --test UnifiedField/AgentHive/hive.test.cjs UnifiedField/MicroSandbox/docker-sandbox.test.cjs
+      - name: Check Hive and MicroSandbox syntax
+        run: |
+          node --check UnifiedField/AgentHive/hive.cjs
+          node --check UnifiedField/MicroSandbox/docker-sandbox.cjs
+          node --check UnifiedField/MicroSandbox/live-smoke.cjs
+          node --check UnifiedField/AgentHive/cloud-hive-runner.cjs
 
   powershell-5-1-parse:
     runs-on: windows-latest
@@ -63,3 +75,24 @@ jobs:
             exit 1
           }
           Write-Host 'Windows PowerShell parser reported no syntax errors.'
+  microsandbox-container-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Resolve immutable Node base image digest
+        id: base
+        shell: bash
+        run: |
+          docker pull node:22-bookworm-slim
+          BASE_IMAGE="$(docker image inspect node:22-bookworm-slim --format '{{index .RepoDigests 0}}')"
+          test -n "$BASE_IMAGE"
+          echo "image=$BASE_IMAGE" >> "$GITHUB_OUTPUT"
+      - name: Build MicroSandbox image
+        run: docker build --pull=false --build-arg NODE_BASE_IMAGE="${{ steps.base.outputs.image }}" -t heavenzfire-microsandbox:ci -f UnifiedField/MicroSandbox/Dockerfile UnifiedField/MicroSandbox
+      - name: Run acceptance tests inside MicroSandbox
+        shell: bash
+        run: |
+          IMAGE_ID="$(docker image inspect heavenzfire-microsandbox:ci --format '{{.Id}}')"
+          HF_MICROSANDBOX_IMAGE="$IMAGE_ID" node UnifiedField/MicroSandbox/live-smoke.cjs
