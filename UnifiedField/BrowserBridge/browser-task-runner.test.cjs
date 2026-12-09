@@ -55,8 +55,8 @@ testRunner('runs a local browser task and blocks a page resource outside the exa
 
 testRunner('uses a protocol timeout longer than the configured task operation timeout and blocks popup creation', () => {
   const source = fs.readFileSync(path.join(__dirname, 'browser-task-runner.cjs'), 'utf8');
-  assert.match(source, /protocolTimeout:\\s*checked\\.timeoutMs\\s*\\+\\s*5000/);
-  assert.match(source, /browser\\.on\\('targetcreated'/);
-  assert.match(source, /page\\.evaluateOnNewDocument/);
-  assert.match(source, /window\\.open\\s*=\\s*function/);
+  assert.match(source, /protocolTimeout:\s*checked\.timeoutMs\s*\+\s*5000/);
+  assert.match(source, /browser\.on\('targetcreated'/);
+  assert.match(source, /page\.evaluateOnNewDocument/);
+  assert.match(source, /window\.open\s*=\s*function/);
 });
