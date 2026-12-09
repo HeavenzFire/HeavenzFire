@@ -73,7 +73,7 @@ function compareLoad(a, b, loads) {
   const right = loads.get(b.id) * a.maxParallel;
   if (left !== right) return left - right;
   if (a.kind !== b.kind) return a.kind === 'local' ? -1 : 1;
-  return a.priority - b.priority || a.id.localeCompare(b.id);
+  return a.priority - b.priority || compareText(a.id, b.id);
 }
 
 function planDeterministicAgentFleet({
