@@ -3,6 +3,7 @@ import argparse
 import json
 import sys
 from . import QuantumBridge, bell_state_circuit, ghz_state_circuit, verify_bell_state
+from .core import sha256_json
 
 
 def main() -> int:
@@ -33,6 +34,8 @@ def main() -> int:
                 "Qiskit Aer sampled emulator result. Use the X/Z and CHSH acceptance "
                 "suite for entanglement-witness checks; this output is not hardware evidence."
             )
+        unsigned = {key: value for key, value in output.items() if key != "artifact_sha256"}
+        output["artifact_sha256"] = sha256_json(unsigned)
     else:
         output = bridge.execute(
             ghz_state_circuit(args.qubits), backend=args.backend, shots=args.shots, seed=args.seed
