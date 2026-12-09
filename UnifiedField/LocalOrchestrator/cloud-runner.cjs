@@ -39,7 +39,7 @@ async function main() {
     peerLinkToken,
     model,
     ledgerPath,
-    timeoutMs: 180000
+    peerLinkTimeoutMs: 120000
   });
   const server = app.server;
   await new Promise((resolve, reject) => {
@@ -56,6 +56,21 @@ async function main() {
     const result = await call(base, '/api/tasks/' + taskId + '/run', 'POST', {});
     const task = result.task;
     const execution = task && task.execution;
+    const completedRoles = Number.isInteger(execution && execution.completedRoles)
+      ? execution.completedRoles
+      : Number.isInteger(execution && execution.counts && execution.counts.completed)
+        ? execution.counts.completed
+        : Array.isArray(task && task.results)
+          ? task.results.filter(item => item.state === 'completed').length
+          : 0;
+    const roleCount = Number.isInteger(execution && execution.roleCount)
+      ? execution.roleCount
+      : Array.isArray(task && task.results) ? task.results.length : 16;
+    const failedRoles = Number.isInteger(execution && execution.failedRoles)
+      ? execution.failedRoles
+      : Number.isInteger(execution && execution.counts && execution.counts.failed)
+        ? execution.counts.failed
+        : Math.max(0, roleCount - completedRoles);
     const summary = {
       task_id: taskId,
       state: task && task.state,
@@ -63,13 +78,15 @@ async function main() {
       consensus: task && task.consensus && task.consensus.label,
       provider: execution && execution.provider,
       model: execution && execution.model,
-      completed_roles: execution && execution.completedRoles,
-      failed_roles: execution && execution.failedRoles,
+      completed_roles: completedRoles,
+      failed_roles: failedRoles,
+      role_count: roleCount,
       max_parallel: execution && execution.maxParallel,
-      result_count: Array.isArray(task && task.results) ? task.results.length : 0
+      result_count: Array.isArray(task && task.results) ? task.results.length : null,
+      quality_gate: execution && execution.qualityGate
     };
     process.stdout.write(JSON.stringify(summary, null, 2) + '\n');
-    if (!task || task.state !== 'completed' || !execution || execution.completedRoles !== 16 || execution.failedRoles !== 0) {
+    if (!task || task.state !== 'completed' || completedRoles !== 16 || failedRoles !== 0 || roleCount !== 16) {
       throw new Error('cloud_orchestration_incomplete');
     }
     if (!task.consensus || task.consensus.label !== 'ABSTAIN') throw new Error('unexpected_verification_state');
