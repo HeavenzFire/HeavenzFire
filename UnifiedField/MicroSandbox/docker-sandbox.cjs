@@ -76,7 +76,7 @@ async function stageWorkspace(root, destination) {
         await fs.mkdir(to, { recursive: true });
         await copyDir(from, to);
       } else if (info.isFile()) {
-        await fs.copyFile(from, to, fs.constants.COPYFILE_EXCL);
+        await fs.copyFile(from, to);
       } else {
         throw new Error('workspace_special_file_rejected:' + path.relative(checked.absolute, from));
       }
@@ -102,7 +102,7 @@ function buildDockerArgs({ image, workspace, profile, paths }) {
       ? ['node', '--test', '--test-concurrency=1', ...selected.map(p => '/workspace/' + p)]
       : ['python3', '-I', '-m', 'py_compile', ...selected.map(p => '/workspace/' + p)];
   return [
-    'run', '--rm', '--network', 'none', '--read-only',
+    'run', '--rm', '--pull=never', '--network', 'none', '--read-only',
     '--memory', '512m', '--memory-swap', '512m', '--cpus', '1',
     '--pids-limit', '64', '--cap-drop', 'ALL',
     '--security-opt', 'no-new-privileges', '--user', '65534:65534',
