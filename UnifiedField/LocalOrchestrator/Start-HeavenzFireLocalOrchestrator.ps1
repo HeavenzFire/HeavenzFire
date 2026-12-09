@@ -60,8 +60,13 @@ try {
     [Array]::Clear($approvalBytes, 0, $approvalBytes.Length)
 }
 $Pool = Get-Content -LiteralPath $ModelPoolPath -Raw | ConvertFrom-Json
-if ($Pool.schemaVersion -ne 1 -or $Pool.gateway.provider -ne 'llama.cpp-openai-compatible' -or $Pool.gateway.baseUrl -ne 'http://127.0.0.1:11800' -or $Pool.gateway.activeModel -ne 'heavenzfire-qwen-0.5b' -or $Pool.resourcePolicy.oneLoadedModelAtATime -ne $true -or $Pool.resourcePolicy.maxParallel -ne 1) {
+if ($Pool.schemaVersion -ne 1 -or $Pool.gateway.provider -ne 'llama.cpp-openai-compatible' -or $Pool.gateway.baseUrl -ne 'http://127.0.0.1:11800' -or $Pool.resourcePolicy.oneLoadedModelAtATime -ne $true -or $Pool.resourcePolicy.maxParallel -ne 1) {
     throw 'Model pool failed loopback gateway or single-model resource-policy validation.'
+}
+$activeModel = [string]$Pool.gateway.activeModel
+$manifestModels = @($Pool.models | ForEach-Object { [string]$_.id })
+if ([string]::IsNullOrWhiteSpace($activeModel) -or $manifestModels -notcontains $activeModel) {
+    throw 'The active model must be declared in the local model-pool manifest.'
 }
 $env:HF_ORCHESTRATOR_HOST = '127.0.0.1'
 $env:HF_ORCHESTRATOR_PORT = '18797'

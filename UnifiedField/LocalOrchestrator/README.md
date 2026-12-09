@@ -16,26 +16,26 @@ A loopback-only, local-model analysis coordinator for sixteen named specialist r
 ## Requirements
 
 - Node.js 18 or later
-- Either Ollama on loopback (default model: `heavenzfire-runtime:latest`) or llama.cpp `llama-server` on loopback with a GGUF model installed.
+- The current Windows setup uses the HeavenzFire OpenAI-compatible gateway on loopback at `http://127.0.0.1:11800`, backed by Ollama. The verified local model pool currently exposes `qwen3:0.6b` and `gemma3:1b`.
+- Direct llama.cpp `llama-server` on loopback with a GGUF model is also supported.
 
 ## PowerShell 5.1 launch
 
-From the repository root:
+From the repository root, use the guarded launcher:
 
 ```powershell
-$env:HF_ORCHESTRATOR_HOST = '127.0.0.1'
-$env:HF_ORCHESTRATOR_PORT = '18797'
-$env:HF_LOCAL_MODEL = 'heavenzfire-runtime:latest'
-$env:HF_OLLAMA_URL = 'http://127.0.0.1:11434'
-node .\UnifiedField\LocalOrchestrator\orchestrator.cjs
+.\UnifiedField\LocalOrchestrator\Start-HeavenzFireLocalOrchestrator.ps1
 ```
 
-In a second PowerShell window, verify status:
+The launcher validates the loopback gateway and active model from `model-pool.json`, provisions the API bearer token and approval HMAC key under the current Windows user's DPAPI protection, and starts the service on `127.0.0.1:18797`. It refuses to replace an unknown listener or bypass missing model validation.
+
+Verify public process health:
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:18797/health
-Invoke-RestMethod http://127.0.0.1:18797/api/agents
 ```
+
+The `/api/*` routes require the DPAPI-backed bearer token. Do not remove that boundary to make a local integration easier.
 
 ## Android Termux: one-command local runtime
 
@@ -113,6 +113,26 @@ export HF_GATEWAY_MODEL='exact-model-served-by-the-worker-runtime'
 The `100.x.y.z` values are placeholders: use the actual two device addresses shown in the Tailscale app/admin device list. The worker allowlist contains the ARM32 coordinator address; the coordinator URL contains the ARM64 worker address. Tailscale Android permits incoming connections by default, but the end-to-end TCP path must be verified from the coordinator before enabling inference. The worker runtime must separately expose an OpenAI-compatible `/v1/chat/completions` endpoint on its own loopback address; the API's `custom` provider can be configured with `HF_CUSTOM_API_BASE_URL=http://127.0.0.1:18888/v1`, `HF_CUSTOM_API_KEY`, and `HF_CUSTOM_MODEL` if port 18888 is confirmed to be that runtime. Do not assume port 18888 is healthy until `/v1/models` responds. The API gateway never executes shell commands on the worker.
 
 Keep the token in the Termux environment or a protected local secret file; never commit it or paste it into chat. The `.ts.net` hostname is a placeholder until the worker's actual Tailscale DNS name is confirmed. This code path has deterministic policy tests, but a successful handshake and real inference still require both devices to be online and the exact hostname/model to be supplied. Tailscale Serve requires a supported Tailscale CLI host and HTTPS certificates enabled in the tailnet; current Tailscale documentation states there is no CLI support on Android. Therefore this Serve setup is for a Linux/Windows worker or a separate supported tailnet relay, **not a direct Android Termux worker**. For an Android-to-Android worker, use a dedicated authenticated peer listener bound to the device's Tailscale address and verify Android's inbound VPN routing before enabling it; do not substitute a public listener or Funnel. See the [Tailscale CLI support matrix](https://tailscale.com/docs/reference/tailscale-cli) and [Serve documentation](https://tailscale.com/docs/features/tailscale-serve).
+
+## Quantum bridge API
+
+The service exposes the Qiskit/statevector subsystem through two bearer-authenticated loopback endpoints:
+
+- `GET /api/quantum/health`
+- `POST /api/quantum/execute`
+
+Execution accepts only declarative circuits and the explicit `statevector-simulator` or `qiskit-aer` backend. The Python runner is a fixed file under `UnifiedField/quantum`; model outputs are never executed. Limits are 12 qubits, 256 gates, 100,000 shots, 16 KiB input, 60-second timeout, and one active quantum job. Hardware is reported unavailable until a physical provider is separately configured.
+
+The Orchestrator-33 adapter in the Pantheon repository can call these endpoints through its server-side `QuantumBridgeClient`. In the PowerShell session used to launch the Pantheon Node server, dot-source `Set-HeavenzFireQuantumBridgeEnvironment.ps1` first:
+
+```powershell
+. .\UnifiedField\LocalOrchestrator\Set-HeavenzFireQuantumBridgeEnvironment.ps1
+# Then launch the Pantheon server from this same PowerShell process.
+```
+
+The helper decrypts the current user's DPAPI token in memory, verifies the authenticated quantum health endpoint, and exports `HF_ORCHESTRATOR_BEARER_TOKEN` plus `HF_UNIFIED_FIELD_ORCHESTRATOR_URL` to that PowerShell process and its child processes. It never prints or writes the token in plaintext. The TypeScript factory `createQuantumBridgeClientFromEnvironment()` reads these variables server-side; never prefix the token with `VITE_` or expose it to browser code.
+
+The Orchestrator-33 logical slot 13 submits a circuit and slot 21 independently verifies the circuit fingerprint, result digest, simulator identity, and shot conservation. This is a real local simulator integration, not physical entanglement or QPU access.
 
 ## Task lifecycle
 

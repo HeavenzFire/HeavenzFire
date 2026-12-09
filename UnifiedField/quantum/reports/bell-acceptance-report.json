@@ -1,0 +1,72 @@
+{
+  "backend": {
+    "backend": "aer_simulator",
+    "backend_type": "local_simulator",
+    "frequency_hz": null,
+    "physical_quantum_hardware": false,
+    "qiskit_backend_version": "0.17.1",
+    "status": "ready",
+    "timestamp_ns": "1796815825349950700"
+  },
+  "checks": {
+    "all_passed": true,
+    "chsh_violates_local_bound": true,
+    "chsh_within_tsirelson_bound_plus_sampling_tolerance": true,
+    "entanglement_witness_exceeds_separable_bound": true,
+    "shot_counts_conserved": true,
+    "statevector_normalized": true,
+    "x_basis_correlated": true,
+    "z_basis_correlated": true
+  },
+  "chsh": {
+    "S": 2.828125,
+    "correlations": {
+      "E00": 0.707275390625,
+      "E01": 0.707275390625,
+      "E10": 0.707275390625,
+      "E11": -0.706298828125
+    },
+    "counts": {
+      "00": {"00": 3445, "01": 589, "10": 610, "11": 3548},
+      "01": {"00": 3445, "01": 589, "10": 610, "11": 3548},
+      "10": {"00": 3445, "01": 589, "10": 610, "11": 3548},
+      "11": {"00": 584, "01": 3450, "10": 3539, "11": 619}
+    },
+    "finite_shot_upper_tolerance": 0.05,
+    "local_hidden_variable_bound": 2.0,
+    "settings": "A0=Z, A1=X, B0=(Z+X)/sqrt(2), B1=(Z-X)/sqrt(2)",
+    "tsirelson_bound": 2.8284271247461903
+  },
+  "chsh_shots_per_setting": 8192,
+  "entanglement_witness": {
+    "definition": "|E(ZZ)| + |E(XX)|",
+    "observed": 2.0,
+    "separable_state_upper_bound": 1.0
+  },
+  "execution": {
+    "x_basis_execution_time_ns": 8383900,
+    "z_basis_execution_time_ns": 26011100
+  },
+  "experiment": "Bell Phi+ correlations, entanglement witness, and CHSH bound",
+  "limitations": [
+    "This is a local Qiskit Aer simulation on classical hardware.",
+    "It is not a physical QPU run or a quantum-network experiment.",
+    "The entanglement witness and CHSH violation validate this simulated circuit only.",
+    "Finite-shot CHSH estimates can fluctuate around the exact Tsirelson bound.",
+    "No 144 Hz coherence or zero-error physical claim is made."
+  ],
+  "physical_quantum_hardware": false,
+  "provenance_hash": "915ab818379251165d710c38283655cd122498b023287010dd5814954bc9c8a8",
+  "schema_version": "heavenzfire.quantum.bell-acceptance.v1",
+  "seed": 144,
+  "shots_per_basis": 4096,
+  "statevector_norm": 0.9999999999999998,
+  "x_basis": {
+    "correlation_xx": 1.0,
+    "counts": {"00": 2012, "11": 2084}
+  },
+  "z_basis": {
+    "correlation_zz": 1.0,
+    "counts": {"00": 2012, "11": 2084}
+  }
+}

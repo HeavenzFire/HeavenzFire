@@ -6,7 +6,7 @@
     "baseUrl": "http://127.0.0.1:11800",
     "upstream": "http://127.0.0.1:11800",
     "loopbackOnly": true,
-    "activeModel": "heavenzfire-qwen-0.5b"
+    "activeModel": "qwen3:0.6b"
   },
   "resourcePolicy": {
     "maxParallel": 1,
@@ -26,13 +26,13 @@
       "quality": "not independently quality-validated"
     },
     {
-      "id": "qwen2.5:0.5b",
-      "family": "qwen2",
-      "parameters": "494M",
-      "sizeMiB": 379,
+      "id": "qwen3:0.6b",
+      "family": "qwen3",
+      "parameters": "751.63M",
+      "sizeMiB": 499,
       "role": "planning and concise task decomposition",
       "status": "endpoint_response_observed",
-      "quality": "not independently quality-validated"
+      "quality": "single-prompt gateway smoke response received; task-quality and role-level accuracy not independently validated"
     },
     {
       "id": "llama3.2:1b",
@@ -65,31 +65,31 @@
     }
   ],
   "roleAssignments": {
-    "adversarial-verifier": "qwen2.5:0.5b",
+    "adversarial-verifier": "qwen3:0.6b",
     "architect": "gemma3:1b",
-    "builder": "qwen2.5:0.5b",
+    "builder": "qwen3:0.6b",
     "data-integrity": "gemma3:1b",
     "documentation": "gemma3:1b",
     "designer": "gemma3:1b",
     "planner": "gemma3:1b",
     "researcher": "gemma3:1b",
-    "implementer": "qwen2.5:0.5b",
+    "implementer": "qwen3:0.6b",
     "integrator": "gemma3:1b",
     "runtime-integrator": "gemma3:1b",
     "reliability-engineer": "gemma3:1b",
-    "release-manager": "qwen2.5:0.5b",
+    "release-manager": "qwen3:0.6b",
     "synthesizer": "gemma3:1b",
-    "windows-operator": "qwen2.5:0.5b",
-    "browser-integration": "qwen2.5:0.5b",
-    "test-engineer": "qwen2.5:0.5b",
+    "windows-operator": "qwen3:0.6b",
+    "browser-integration": "qwen3:0.6b",
+    "test-engineer": "qwen3:0.6b",
     "privacy-reviewer": "gemma3:1b",
     "evidence-auditor": "gemma3:1b",
-    "requirements": "qwen2.5:0.5b",
+    "requirements": "qwen3:0.6b",
     "independent-verifier": "gemma3:1b",
     "security-reviewer": "gemma3:1b",
     "network-reviewer": "gemma3:1b",
-    "adversarial-reviewer": "qwen2.5:0.5b",
+    "adversarial-reviewer": "qwen3:0.6b",
     "synthesis": "gemma3:1b",
-    "performance-analyst": "qwen2.5:0.5b"
+    "performance-analyst": "qwen3:0.6b"
   }
 }

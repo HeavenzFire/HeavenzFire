@@ -11,6 +11,17 @@ const crypto = require('node:crypto');
 const ROLE_SIGNAL_FIXTURE = 'boundary interface component prerequisite completion step supplied unknown evidence requirement pass fail producer consumer state propose change file contract test expected negative threat mitigation counterexample failure recovery detection metric baseline measurement precondition rollback procedure independent proof status required evidence gate blocked hold risk action';
 
 function roleOutputFor(roleId) {
+  if (roleId === 'architect') return [
+    'COMPONENTS: orchestrator and dashboard services on loopback, with the mesh bridge as the integration surface.',
+    'BOUNDARIES: loopback-only HTTP on 127.0.0.1; no remote endpoints are accepted.',
+    'INTERFACES: the orchestrator API exposes task creation, approval, run, and health endpoints.',
+    'UNKNOWNS: independent integration evidence and semantic review are not supplied.'
+  ].join('\n');
+  if (roleId === 'planner') return [
+    'STEP-1 | PREREQUISITE: approved orchestrator and dashboard task | ACTION: define the orchestrator and dashboard review scope | OWNER: architect | COMPLETION: written review scope retained in the task ledger',
+    'STEP-2 | PREREQUISITE: completed architect review scope | ACTION: run the sixteen-role dependency DAG checks | OWNER: planner | COMPLETION: sixteen role checkpoints recorded in the task ledger',
+    'STEP-3 | PREREQUISITE: completed sixteen-role role checkpoints | ACTION: verify the task against UF-TCP evidence rules | OWNER: test-engineer | COMPLETION: verification decision recorded with retained evidence'
+  ].join('\n');
   if (roleId === 'researcher') return [
     'SUPPLIED FACTS: The supplied task asks to exercise the UF-TCP task verification boundary; no source revision or execution artifact is provided.',
     'INFERENCES: A complete role run may permit later verification, but role completion alone does not establish candidate correctness.',
@@ -107,7 +118,7 @@ async function withServer(options, fn) {
 
 
 async function createCompletedTask(base, candidateCommit) {
-  const body = { goal: 'Exercise the UF-TCP task verification boundary.' };
+  const body = { goal: 'Exercise the UF-TCP task verification boundary for the orchestrator and dashboard.' };
   if (candidateCommit !== undefined) body.candidateCommit = candidateCommit;
   const created = await fetch(base + '/api/tasks', {
     method: 'POST',
@@ -171,14 +182,14 @@ test('refuses non-loopback bind addresses and remote Ollama endpoints', () => {
 test('proposal cannot run until explicit approval and then fans out to all 16 roles', async () => {
   let calls = 0;
   await withServer({ invoke: async ({ agent }) => { calls++; return { agentId: agent.id, state: 'completed', output: roleOutputFor(agent.id) }; } }, async base => {
-    const created = await fetch(base + '/api/tasks', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({ goal: 'Review the local orchestrator safely.' }) });
+    const created = await fetch(base + '/api/tasks', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({ goal: 'Review the local orchestrator and dashboard safely.' }) });
     assert.equal(created.status, 201);
     const task = (await created.json()).task;
     assert.equal(task.state, 'proposed');
     const denied = await fetch(base + '/api/tasks/' + task.id + '/run', { method: 'POST', headers: {'content-type':'application/json'}, body: '{}' });
     assert.equal(denied.status, 409);
     assert.equal(calls, 0);
-    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify(taskApprovalPayload(task.id, 'Review the local orchestrator safely.')) });
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify(taskApprovalPayload(task.id, 'Review the local orchestrator and dashboard safely.')) });
     assert.equal(approved.status, 200);
     const ran = await fetch(base + '/api/tasks/' + task.id + '/run', { method: 'POST', headers: {'content-type':'application/json'}, body: '{}' });
     assert.equal(ran.status, 200, await ran.clone().text());
@@ -189,7 +200,7 @@ test('proposal cannot run until explicit approval and then fans out to all 16 ro
     assert.equal(result.task.execution.executionModel, 'dependency-dag');
     assert.equal(result.task.execution.maxParallel, 1);
     assert.equal(result.task.execution.timeoutMs, 0);
-    assert.deepEqual(result.task.execution.modelsUsed, ['gemma3:1b', 'qwen2.5:0.5b']);
+    assert.deepEqual(result.task.execution.modelsUsed, ['gemma3:1b', 'qwen3:0.6b']);
     assert.deepEqual(result.task.results.find(item => item.agentId === 'builder').dependencyIds, ['planner', 'designer']);
     assert.equal(result.task.results.find(item => item.agentId === 'synthesis').dependencyIds.length, 11);
     assert.equal(result.task.approval.approvedBy, 'verified-test-operator');
@@ -739,7 +750,7 @@ test('llama.cpp can run the validated sixteen-role dependency DAG when explicitl
     assert.equal(health.dispatchTelemetry.waitingRuns, 0);
     assert.equal(health.dispatchTelemetry.waitingRunsAvailable, true);
     assert.equal(health.dispatchTelemetry.acceptedRuns, 0);
-    const goal = 'Validate the local sixteen-role dependency DAG.';
+    const goal = 'Validate the local sixteen-role dependency DAG for the orchestrator and dashboard.';
     const created = await fetch(base + '/api/tasks', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({ goal }) });
     const task = (await created.json()).task;
     const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify(taskApprovalPayload(task.id, goal)) });
@@ -827,7 +838,7 @@ test('DPAPI HMAC verifier approves only a signed, task-bound proposal through au
   const verifier = createDpapiApprovalVerifier(key);
   await withServer({ approvalVerifier: verifier, apiToken: token }, async base => {
     const headers = { 'content-type': 'application/json', authorization: 'Bearer ' + token };
-    const goal = 'Run the signed approval integration test.';
+    const goal = 'Run the signed approval integration test for the orchestrator and dashboard.';
     const created = await fetch(base + '/api/tasks', { method: 'POST', headers, body: JSON.stringify({ goal }) });
     assert.equal(created.status, 201);
     const task = (await created.json()).task;
@@ -863,7 +874,7 @@ test('approved dependency-DAG run persists role checkpoints before inference and
   const ledgerPath = path.join(directory, 'tasks.jsonl');
   const ledger = createTaskLedger({ filePath: ledgerPath });
   let observedRunningCheckpoint = false;
-  const goal = 'Verify role-by-role durable checkpoints.';
+  const goal = 'Verify role-by-role durable checkpoints for the orchestrator and dashboard.';
   const app = createOrchestrator({
     port: 0,
     ledgerPath,
@@ -899,13 +910,15 @@ test('dispatch telemetry records role identity and rejects busy runs without que
   const dispatchDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-dispatch-metrics-'));
   let releaseFirstRole;
   let markFirstRoleEntered;
+  let architectBlockedOnce = false;
   const firstRoleEntered = new Promise(resolve => { markFirstRoleEntered = resolve; });
   const app = createOrchestrator({
     port: 0,
     ledgerPath: path.join(dispatchDir, 'tasks.jsonl'),
     approvalVerifier: testApprovalVerifier,
     invoke: async ({ agent }) => {
-      if (agent.id === 'architect') {
+      if (agent.id === 'architect' && !architectBlockedOnce) {
+        architectBlockedOnce = true;
         markFirstRoleEntered();
         await new Promise(resolve => { releaseFirstRole = resolve; });
       }
@@ -922,7 +935,7 @@ test('dispatch telemetry records role identity and rejects busy runs without que
       assert.equal(approved.status, 200);
       return task;
     }
-    const first = await approvedTask('First dispatch telemetry run.');
+    const first = await approvedTask('First dispatch telemetry run for the orchestrator and dashboard.');
     const firstRun = fetch(base + '/api/tasks/' + first.id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
     await firstRoleEntered;
     const second = await approvedTask('Second run must be rejected while the slot is occupied.');
@@ -949,4 +962,146 @@ test('dispatch telemetry records role identity and rejects busy runs without que
     await new Promise(resolve => app.server.close(resolve));
     fs.rmSync(dispatchDir, { recursive: true, force: true });
   }
+});
+
+
+test('quantum bridge health and execution are exposed through the authenticated API boundary', async () => {
+  const calls = [];
+  const quantumRunner = async payload => {
+    calls.push(payload);
+    if (payload.action === 'health') {
+      return {
+        schema_version: 'heavenzfire.quantum-bridge-health.v1',
+        service: 'unifiedfield-quantum-bridge',
+        hardware_ready: false,
+        simulation_ready: true
+      };
+    }
+    return {
+      schema_version: 'heavenzfire.quantum-job-result.v1',
+      job_id: '00000000-0000-4000-8000-000000000001',
+      result: {
+        backend_name: payload.backend,
+        backend_id: payload.backend === 'qiskit-aer' ? 'qiskit-aer:aer_simulator' : 'heavenzfire.statevector-emulator',
+        shots: payload.shots,
+        seed: payload.seed,
+        counts: { '00': payload.shots / 2, '11': payload.shots / 2 },
+        hardware_execution: false
+      }
+    };
+  };
+  await withServer({ quantumRunner }, async base => {
+    const healthResponse = await fetch(base + '/api/quantum/health');
+    assert.equal(healthResponse.status, 200);
+    const health = await healthResponse.json();
+    assert.equal(health.ok, true);
+    assert.equal(health.quantum.hardware_ready, false);
+
+    const executeResponse = await fetch(base + '/api/quantum/execute', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        backend: 'qiskit-aer',
+        shots: 2048,
+        seed: 144,
+        circuit: {
+          name: 'orchestrator-bell',
+          qubits: 2,
+          operations: [
+            { gate: 'h', target: 0 },
+            { gate: 'cx', control: 0, target: 1 }
+          ]
+        }
+      })
+    });
+    assert.equal(executeResponse.status, 200);
+    const executed = await executeResponse.json();
+    assert.equal(executed.result.backend_name, 'qiskit-aer');
+    assert.equal(executed.result.shots, 2048);
+    assert.equal(executed.result.hardware_execution, false);
+
+    const defaultResponse = await fetch(base + '/api/quantum/execute', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        shots: 128,
+        seed: 7,
+        circuit: { name: 'default-statevector', qubits: 1, operations: [{ gate: 'h', target: 0 }] }
+      })
+    });
+    assert.equal(defaultResponse.status, 200);
+    const defaultResult = await defaultResponse.json();
+    assert.equal(defaultResult.result.backend_name, 'statevector-emulator');
+    assert.equal(calls[2].backend, 'statevector-emulator');
+    assert.equal(calls.length, 3);
+  });
+});
+
+test('quantum API rejects out-of-policy inputs before dispatch', async () => {
+  let dispatched = false;
+  await withServer({ quantumRunner: async () => { dispatched = true; return {}; } }, async base => {
+    const invalidBackend = await fetch(base + '/api/quantum/execute', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ backend: 'quantum-hardware', circuit: { qubits: 2, operations: [] } })
+    });
+    assert.equal(invalidBackend.status, 400);
+    assert.equal((await invalidBackend.json()).error, 'quantum_backend_not_allowed');
+
+    const tooManyShots = await fetch(base + '/api/quantum/execute', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ backend: 'statevector-emulator', shots: 100001, circuit: { qubits: 2, operations: [] } })
+    });
+    assert.equal(tooManyShots.status, 400);
+    assert.equal(dispatched, false);
+  });
+});
+
+test('quantum API serializes provider jobs and returns retryable busy response', async () => {
+  let releaseJob;
+  let entered;
+  const enteredJob = new Promise(resolve => { entered = resolve; });
+  const quantumRunner = async payload => {
+    if (payload.action === 'health') return { simulation_ready: true, hardware_ready: false };
+    entered();
+    await new Promise(resolve => { releaseJob = resolve; });
+    return { result: { shots: payload.shots, hardware_execution: false } };
+  };
+  await withServer({ quantumRunner }, async base => {
+    const body = JSON.stringify({
+      backend: 'statevector-emulator',
+      shots: 100,
+      seed: 144,
+      circuit: { qubits: 1, operations: [{ gate: 'h', target: 0 }] }
+    });
+    const first = fetch(base + '/api/quantum/execute', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body
+    });
+    await enteredJob;
+    const second = await fetch(base + '/api/quantum/execute', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body
+    });
+    assert.equal(second.status, 429);
+    assert.equal((await second.json()).retryable, true);
+    releaseJob();
+    assert.equal((await first).status, 200);
+  });
+});
+
+
+test('quantum API routes inherit the orchestrator bearer-token boundary', async () => {
+  const token = 'q'.repeat(48);
+  await withServer({
+    apiToken: token,
+    quantumRunner: async () => ({ simulation_ready: true, hardware_ready: false })
+  }, async base => {
+    const denied = await fetch(base + '/api/quantum/health');
+    assert.equal(denied.status, 401);
+    const allowed = await fetch(base + '/api/quantum/health', {
+      headers: { authorization: 'Bearer ' + token }
+    });
+    assert.equal(allowed.status, 200);
+    assert.equal((await allowed.json()).quantum.simulation_ready, true);
+  });
 });

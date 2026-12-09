@@ -1,6 +1,7 @@
 'use strict';
 
 const http = require('node:http');
+const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -20,6 +21,70 @@ const DEFAULT_GATEWAY = process.env.HF_GATEWAY_URL || 'http://127.0.0.1:18796';
 const DEFAULT_GATEWAY_TRANSPORT = process.env.HF_GATEWAY_TRANSPORT || 'loopback';
 const GATEWAY_PROVIDERS = Object.freeze(['gemini', 'ollama', 'openai', 'anthropic', 'mistral', 'qwen', 'groq', 'openrouter', 'custom']);
 const MANIFEST_PATH = path.join(__dirname, 'agent-manifest.json');
+
+function invokeQuantumRunner({ payload, python, script, timeoutMs = 60000, spawnImpl = spawn }) {
+  return new Promise((resolve, reject) => {
+    const child = spawnImpl(python, [script], {
+      cwd: path.dirname(script),
+      windowsHide: true,
+      env: {
+        PATH: process.env.PATH || '',
+        SYSTEMROOT: process.env.SYSTEMROOT || '',
+        WINDIR: process.env.WINDIR || '',
+        TEMP: process.env.TEMP || '',
+        TMP: process.env.TMP || '',
+        PYTHONNOUSERSITE: '1',
+        OMP_NUM_THREADS: '1',
+        OMP_DYNAMIC: 'FALSE',
+        OPENBLAS_NUM_THREADS: '1',
+        MKL_NUM_THREADS: '1',
+        NUMEXPR_NUM_THREADS: '1',
+        QISKIT_NUM_PROCS: '1'
+      },
+      stdio: ['pipe', 'pipe', 'pipe']
+    });
+    let stdout = '';
+    let stderr = '';
+    let settled = false;
+    const finish = (error, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (error) reject(error); else resolve(value);
+    };
+    const timer = setTimeout(() => {
+      child.kill();
+      finish(Object.assign(new Error('quantum_runner_timeout'), { statusCode: 504 }));
+    }, timeoutMs);
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', chunk => {
+      stdout += chunk;
+      if (Buffer.byteLength(stdout) > 512 * 1024) {
+        child.kill();
+        finish(Object.assign(new Error('quantum_runner_output_too_large'), { statusCode: 502 }));
+      }
+    });
+    child.stderr.on('data', chunk => {
+      if (stderr.length < 8192) stderr += chunk.slice(0, 8192 - stderr.length);
+    });
+    child.on('error', error => finish(Object.assign(new Error('quantum_runner_start_failed: ' + error.message), { statusCode: 503 })));
+    child.on('close', code => {
+      if (settled) return;
+      let result;
+      try { result = JSON.parse(stdout); }
+      catch { return finish(Object.assign(new Error('quantum_runner_invalid_json: ' + stderr.slice(0, 300)), { statusCode: 502 })); }
+      if (code !== 0 || result.error) {
+        return finish(Object.assign(new Error('quantum_runner_rejected: ' + String(result.error || stderr || 'nonzero_exit').slice(0, 400)), { statusCode: 422 }));
+      }
+      finish(null, result);
+    });
+    child.stdin.on('error', error => {
+      if (!settled) finish(Object.assign(new Error('quantum_runner_stdin_failed: ' + error.message), { statusCode: 502 }));
+    });
+    child.stdin.end(JSON.stringify(payload));
+  });
+}
 
 function isTailscaleIPv4(hostname) {
   const parts = String(hostname || '').split('.').map(Number);
@@ -257,6 +322,19 @@ function createOrchestrator(options = {}) {
     ? options.approvalVerifier
     : (process.env.HF_APPROVAL_HMAC_KEY ? createDpapiApprovalVerifier(process.env.HF_APPROVAL_HMAC_KEY) : null);
   const now = options.now || (() => new Date().toISOString());
+  const quantumEnvironmentCandidates = [
+    path.join(__dirname, '..', 'quantum', '.venv-conda-probe', 'Scripts', 'python.exe'),
+    path.join(__dirname, '..', 'quantum', '.venv', 'Scripts', 'python.exe')
+  ];
+  const quantumPython = options.quantumPython || process.env.HF_QUANTUM_PYTHON ||
+    quantumEnvironmentCandidates.find(candidate => fs.existsSync(candidate)) ||
+    quantumEnvironmentCandidates[0];
+  const quantumRunnerPath = options.quantumRunnerPath || path.join(__dirname, '..', 'quantum', 'quantum_runner.py');
+  const quantumRunner = options.quantumRunner || (payload => invokeQuantumRunner({
+    payload, python: quantumPython, script: quantumRunnerPath,
+    timeoutMs: options.quantumTimeoutMs || 60000
+  }));
+  let quantumActive = 0;
   const ledger = options.ledger || createTaskLedger({ filePath: options.ledgerPath || process.env.HF_TASK_LEDGER_PATH || path.join(__dirname, 'data', 'tasks.jsonl') });
   const tasks = new Map(ledger.load().map(task => [task.id, task]));
   for (const task of tasks.values()) {
@@ -313,6 +391,52 @@ function createOrchestrator(options = {}) {
         return json(res, 200, { ok: true, service: 'heavenzfire-local-16-agent-orchestrator', bind: host, port, agentRoles: manifest.agents.length, maxParallel: effectiveMaxParallel, activeRuns: active, dispatchTelemetry: { schemaVersion: 1, mode: 'single-slot-reject-when-busy', activeRuns: active, waitingRuns: 0, waitingRunsAvailable: true, acceptedRuns: dispatchMetrics.acceptedRuns, completedRuns: dispatchMetrics.completedRuns, failedRuns: dispatchMetrics.failedRuns, rejectedBusyRuns: dispatchMetrics.rejectedBusyRuns, currentRunStartedAt: dispatchMetrics.currentRunStartedAt, lastRunStartedAt: dispatchMetrics.lastRunStartedAt, lastRunFinishedAt: dispatchMetrics.lastRunFinishedAt, lastRunDurationMs: dispatchMetrics.lastRunDurationMs, maxRunDurationMs: dispatchMetrics.maxRunDurationMs, meanRunDurationMs: dispatchMetrics.completedRuns + dispatchMetrics.failedRuns ? Number((dispatchMetrics.totalRunDurationMs / (dispatchMetrics.completedRuns + dispatchMetrics.failedRuns)).toFixed(3)) : null, roleEvents: dispatchMetrics.roleEvents, roleDispatches: dispatchMetrics.roleDispatches, roleTerminalEvents: dispatchMetrics.roleTerminalEvents, activeRoles: dispatchMetrics.activeRoles, pendingUndispatchedRoles: Object.values(dispatchMetrics.roleStates).filter(state => state.status === 'pending').length, roleStates: Object.fromEntries(Object.entries(dispatchMetrics.roleStates).map(([roleId, state]) => [roleId, { status: state.status, dispatchedAt: state.dispatchedAt || null, terminalAt: state.terminalAt || null, durationMs: state.durationMs ?? null }])) }, modelAssignments: provider === 'ollama' ? Object.keys(roleModels).length : 0, activeModelCount: provider === 'ollama' ? new Set(Object.values(roleModels)).size : 0, activeModels: provider === 'ollama' ? [...new Set(Object.values(roleModels))].sort() : [], activeModelPolicy: provider === 'ollama' ? 'one-loaded-model-at-a-time' : null, timeoutPolicy: useDependencyDag ? 'disabled' : 'provider-default', provider: provider === 'heavenzfire-api' ? gatewayProvider : provider === 'llama-cpp' ? 'llama.cpp' : 'ollama', model, execution: provider === 'heavenzfire-api' ? (gatewayTransport === 'tailnet-https' ? 'authenticated-tailnet-https-heavenzfire-api' : gatewayTransport === 'tailnet-ip' ? 'authenticated-tailnet-ip-heavenzfire-api' : 'authenticated-loopback-heavenzfire-api') : provider === 'llama-cpp' ? (useDependencyDag ? 'loopback-openai-compatible-llama.cpp-dependency-dag' : 'loopback-openai-compatible-llama.cpp') : 'local-multimodel-dependency-dag-analysis-only', approvalVerifierConfigured: typeof approvalVerifier === 'function', authConfigured: Boolean(apiToken), gatewayTransport: provider === 'heavenzfire-api' ? gatewayTransport : null, browserExtensionRequired: false });
       }
       if (url.pathname.startsWith('/api/') && !requireApiAuth(req, res)) return;
+      if (req.method === 'GET' && url.pathname === '/api/quantum/health') {
+        try {
+          const health = await quantumRunner({ action: 'health' });
+          return json(res, 200, { ok: true, quantum: health });
+        } catch (error) {
+          return json(res, error.statusCode || 503, { ok: false, error: 'quantum_provider_unavailable', detail: String(error.message || error).slice(0, 400) });
+        }
+      }
+      if (req.method === 'POST' && url.pathname === '/api/quantum/execute') {
+        const input = await readBody(req);
+        if (!input || typeof input !== 'object' || Array.isArray(input)) {
+          return json(res, 400, { error: 'quantum_request_must_be_object' });
+        }
+        const backend = input.backend || 'statevector-emulator';
+        if (!['statevector-emulator', 'qiskit-aer'].includes(backend)) {
+          return json(res, 400, { error: 'quantum_backend_not_allowed' });
+        }
+        const circuit = input.circuit;
+        if (!circuit || typeof circuit !== 'object' || Array.isArray(circuit) ||
+            !Number.isInteger(circuit.qubits) || circuit.qubits < 1 || circuit.qubits > 12 ||
+            !Array.isArray(circuit.operations) || circuit.operations.length > 256) {
+          return json(res, 400, { error: 'quantum_circuit_invalid_or_out_of_bounds' });
+        }
+        const shots = input.shots === undefined ? 10000 : input.shots;
+        const seed = input.seed === undefined ? 144 : input.seed;
+        if (!Number.isInteger(shots) || shots < 1 || shots > 100000 ||
+            !Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) {
+          return json(res, 400, { error: 'quantum_shots_or_seed_out_of_bounds' });
+        }
+        if (quantumActive >= 1) return json(res, 429, { error: 'quantum_provider_busy', retryable: true });
+        quantumActive++;
+        try {
+          const result = await quantumRunner({
+            action: 'execute', backend, shots, seed,
+            circuit: { name: circuit.name, qubits: circuit.qubits, operations: circuit.operations }
+          });
+          return json(res, 200, result);
+        } catch (error) {
+          return json(res, error.statusCode || 502, {
+            error: 'quantum_execution_failed',
+            detail: String(error.message || error).slice(0, 400)
+          });
+        } finally {
+          quantumActive = Math.max(0, quantumActive - 1);
+        }
+      }
       if (req.method === 'GET' && url.pathname === '/api/agents') {
         return json(res, 200, { count: manifest.agents.length, executionModel: useDependencyDag ? 'dependency-dag' : 'flat-fallback', agents: manifest.agents.map(a => ({ id: a.id, objective: a.objective, dependsOn: a.dependsOn, model: roleModels[a.id] || model, state: 'AVAILABLE_ROLE_NOT_PROCESS_HEALTH' })) });
       }

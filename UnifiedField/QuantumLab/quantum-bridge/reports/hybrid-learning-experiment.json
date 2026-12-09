@@ -1,0 +1,151 @@
+{
+  "all_models_learned": true,
+  "circuit_training_gradient": "parameter-shift",
+  "classical_training_gradient": "binary cross-entropy backpropagation",
+  "dataset": [
+    {
+      "input_angle_radians": 0,
+      "label": 0
+    },
+    {
+      "input_angle_radians": 0.3,
+      "label": 0
+    },
+    {
+      "input_angle_radians": 0.6,
+      "label": 0
+    },
+    {
+      "input_angle_radians": 0.9,
+      "label": 1
+    },
+    {
+      "input_angle_radians": 1.2,
+      "label": 1
+    },
+    {
+      "input_angle_radians": 1.5,
+      "label": 1
+    }
+  ],
+  "execution_kind": "EMULATION",
+  "experiment": "one-dimensional binary threshold classification",
+  "feature_encoding": "RY(input_angle) per circuit feature",
+  "hardware_execution": false,
+  "quantum_feature_engine": "dependency-free statevector emulation",
+  "results": [
+    {
+      "accuracy": 1,
+      "epochs": 120,
+      "final_binary_cross_entropy": 0.30405426542029823,
+      "initial_binary_cross_entropy": 0.6932251767544219,
+      "learning_rate": 0.2,
+      "loss_decreased": true,
+      "model_parameters": {
+        "classical_bias": 0.1912656837463398,
+        "classical_weights": [
+          -2.770567942055316
+        ],
+        "depth": 1,
+        "execution_kind": "EMULATION",
+        "gradient_method": "parameter-shift",
+        "hardware_execution": false,
+        "model": "hybrid-variational-quantum-classifier",
+        "model_version": "0.1.0",
+        "num_features": 1,
+        "theta": [
+          [
+            0.7555913654646641
+          ]
+        ],
+        "training_steps": 120
+      },
+      "name": "variational-circuit-plus-logistic-head",
+      "predictions": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ],
+      "probabilities": [
+        0.13879471100105456,
+        0.23616343592276398,
+        0.4012204113513437,
+        0.6048977080995988,
+        0.7740375366745936,
+        0.8747569086367994
+      ]
+    },
+    {
+      "accuracy": 1,
+      "epochs": 160,
+      "final_binary_cross_entropy": 0.08683865074246627,
+      "initial_binary_cross_entropy": 0.7007432996354712,
+      "learning_rate": 0.25,
+      "loss_decreased": true,
+      "model_parameters": {
+        "depth": 1,
+        "execution_kind": "EMULATION",
+        "gradient_method": "classical-backpropagation+parameter-shift",
+        "hardware_execution": false,
+        "hidden_biases": [
+          0.06661205023067603,
+          0.09984477484905703,
+          0.019599264895854125,
+          -0.013475677026953138
+        ],
+        "hidden_units": 4,
+        "hidden_weights": [
+          [
+            -1.5995242292445606
+          ],
+          [
+            -2.0772607828575116
+          ],
+          [
+            -1.066673261933774
+          ],
+          [
+            0.9247611342017376
+          ]
+        ],
+        "model": "hybrid-variational-quantum-neural-network",
+        "model_version": "0.1.0",
+        "num_features": 1,
+        "output_bias": 0.0770007868119093,
+        "output_weights": [
+          1.7016431168204165,
+          2.3090644127781252,
+          1.0889029478165388,
+          -0.9567295171871617
+        ],
+        "theta": [
+          [
+            0.773171460730094
+          ]
+        ],
+        "training_steps": 160
+      },
+      "name": "variational-circuit-plus-one-hidden-layer-mlp",
+      "predictions": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ],
+      "probabilities": [
+        0.010532037909496866,
+        0.030089146661896687,
+        0.1996013399942271,
+        0.8025232314421619,
+        0.9722931217248569,
+        0.9908866642588928
+      ]
+    }
+  ],
+  "schema": "heavenzfire.hybrid-learning-experiment.v1"
+}

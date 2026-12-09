@@ -1,13 +1,15 @@
-name: Quantum Soft-Bowl Numerical Tests
+name: Quantum Soft-Bowl and Bridge Tests
 
 on:
   push:
     paths:
       - "UnifiedField/quantum/**"
+      - "UnifiedField/QuantumLab/quantum-bridge/**"
       - ".github/workflows/quantum-soft-bowl-tests.yml"
   pull_request:
     paths:
       - "UnifiedField/quantum/**"
+      - "UnifiedField/QuantumLab/quantum-bridge/**"
       - ".github/workflows/quantum-soft-bowl-tests.yml"
   workflow_dispatch:
 
@@ -17,7 +19,17 @@ permissions:
 jobs:
   numerical-validation:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: "1"
+      OMP_DYNAMIC: "FALSE"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      NUMEXPR_NUM_THREADS: "1"
+      QISKIT_NUM_PROCS: "1"
+    defaults:
+      run:
+        working-directory: UnifiedField/quantum
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -26,11 +38,46 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - name: Install numerical dependency
-        run: python -m pip install --upgrade pip numpy
-      - name: Run regression and convergence tests
-        run: python -m unittest discover -s UnifiedField/quantum/tests -v
+          cache-dependency-path: UnifiedField/quantum/requirements.txt
+      - name: Install pinned quantum and numerical dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Run quantum bridge and harmonic-oscillator tests
+        run: python -m unittest discover -s tests -v
+      - name: Run shared provider parity and statevector tests
+        run: PYTHONPATH=../QuantumLab/quantum-bridge python -m unittest discover -s ../QuantumLab/quantum-bridge/tests -v
+      - name: Run seeded Bell noise emulation and validate evidence report
+        run: |
+          python ../QuantumLab/quantum-bridge/experiments/run_bell_noise_emulation.py
+          python -c "import json; d=json.load(open('../QuantumLab/quantum-bridge/reports/bell-noise-emulation-report.json')); assert d['all_passed']; assert all(x['hardware_execution'] is False for x in d['results']); print('Bell noise emulation evidence validated')"
+      - name: Run hybrid neural learning experiment and validate evidence
+        run: |
+          PYTHONPATH=../QuantumLab/quantum-bridge python ../QuantumLab/quantum-bridge/experiments/run_hybrid_learning_experiment.py
+          python -c "import json; d=json.load(open('../QuantumLab/quantum-bridge/reports/hybrid-learning-experiment.json')); assert d['all_models_learned']; assert all(x['accuracy'] >= 5/6 and x['loss_decreased'] for x in d['results']); assert d['hardware_execution'] is False; print('Hybrid neural learning evidence validated')"
+      - name: Run adaptive circuit architecture search and validate held-out evidence
+        run: |
+          PYTHONPATH=../QuantumLab/quantum-bridge python ../QuantumLab/quantum-bridge/experiments/run_adaptive_architecture_search.py
+          python -c "import json; d=json.load(open('../QuantumLab/quantum-bridge/reports/adaptive-architecture-search.json')); assert d['search']['candidate_count'] == 24; assert d['execution']['kind'] == 'EMULATION'; assert d['execution']['physical_hardware'] is False; assert d['dataset']['train'] == 144 and d['dataset']['validation'] == 48 and d['dataset']['test'] == 48; print('Adaptive circuit architecture evidence validated')"
+      - name: Run multi-seed adaptive benchmark and stronger classical baseline
+        run: |
+          PYTHONPATH=../QuantumLab/quantum-bridge python ../QuantumLab/quantum-bridge/experiments/run_multi_seed_benchmark.py
+          PYTHONPATH=../QuantumLab/quantum-bridge python ../QuantumLab/quantum-bridge/experiments/run_classical_polynomial_baseline.py
+          python -c "import json; p='../QuantumLab/quantum-bridge/reports/multi-seed-benchmark.json'; d=json.load(open(p)); assert len(d['runs']) == 30; assert d['execution']['kind'] == 'EMULATION'; assert d['protocol']['architecture_search_candidates'] == 24; assert 'best_gyroid_test_accuracy' in d['aggregate']; assert all('best_gyroid_circuit' in r for r in d['runs']); assert 'best_entangled_test_accuracy' in d['aggregate'] and 'best_non_gyroid_entangled_test_accuracy' in d['aggregate'] and 'best_product_only_test_accuracy' in d['aggregate']; assert set(d['aggregate']['paired_differences']) == {'adaptive_minus_fixed','adaptive_minus_classical_mlp','adaptive_minus_classical_polynomial','adaptive_minus_known_interaction_rule','gyroid_minus_best_non_gyroid_entangled'}; assert all(v['n_independent_seeds'] == 30 and len(v['bootstrap_95pct_ci']) == 2 for v in d['aggregate']['paired_differences'].values()); assert 0 <= d['aggregate']['adaptive_zero_entanglement_selection_count'] <= 30; q='../QuantumLab/quantum-bridge/reports/classical-polynomial-baseline.json'; b=json.load(open(q)); assert len(b['runs']) == 30; print('Multi-seed gyroid, entanglement ablation, and classical baseline evidence validated')"
       - name: Run default model and validate JSON output
         run: |
-          python UnifiedField/quantum/soft_bowl.py > soft-bowl-output.txt
+          python soft_bowl.py > soft-bowl-output.txt
           python -c "import json; p='soft-bowl-output.txt'; s=open(p).read(); data=json.loads(s[:s.index('\\nVALIDATION PASSED:')]); assert data['checks']['all_norms_within_1e-10']; assert data['checks']['energies_increasing']; print('Default model JSON validation passed; max relative energy error =', data['checks']['maximum_relative_energy_error'])"
+      - name: Upload reproducible benchmark evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: heavenzfire-quantum-emulation-evidence
+          if-no-files-found: warn
+          path: |
+            UnifiedField/QuantumLab/quantum-bridge/reports/bell-noise-emulation-report.json
+            UnifiedField/QuantumLab/quantum-bridge/reports/hybrid-learning-experiment.json
+            UnifiedField/QuantumLab/quantum-bridge/reports/adaptive-architecture-search.json
+            UnifiedField/QuantumLab/quantum-bridge/reports/multi-seed-benchmark.json
+            UnifiedField/QuantumLab/quantum-bridge/reports/classical-polynomial-baseline.json
+            UnifiedField/quantum/soft-bowl-output.txt
