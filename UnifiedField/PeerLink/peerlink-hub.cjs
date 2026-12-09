@@ -34,6 +34,7 @@ function createPeerLinkHub(options = {}) {
   const journalPath = options.journalPath || process.env.HF_PEERLINK_JOURNAL ||
     path.join(process.cwd(), 'state', 'peerlink-events.jsonl');
   const leaseMs = Math.max(10000, Math.min(Number(options.leaseMs || 60000), 300000));
+  const workerIsolationAttested = options.workerIsolationAttested === true || process.env.HF_PEERLINK_WORKER_ISOLATION_ATTESTED === 'true';
   const peers = new Map();
   const tasks = new Map();
   const idempotency = new Map();
@@ -112,7 +113,7 @@ function createPeerLinkHub(options = {}) {
           host, port, peers_online: [...peers.values()].filter(p => Date.now() - p.last_seen < 45000).length,
           queued_tasks: [...tasks.values()].filter(t => t.status === 'QUEUED').length,
           active_leases: [...tasks.values()].filter(t => t.status === 'LEASED').length,
-          persistence: 'append-only-jsonl'
+          persistence: 'append-only-jsonl', worker_isolation_attested: workerIsolationAttested
         });
       }
       const auth = authenticate(req, res);
