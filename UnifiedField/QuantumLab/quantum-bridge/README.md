@@ -105,7 +105,7 @@ No physical quantum hardware provider is configured. The registry reports quantu
 
 ## Adaptive circuit architecture search
 
-The `quantum_bridge.adaptive` module introduces a bounded architecture-search experiment. It evaluates 18 candidate circuit structures across three depths, three entanglement topologies (chain, ring, alternating), and two entangler families (CX, CZ). Each candidate is evaluated by the same classical logistic readout over single- and pairwise-Z observables from the statevector emulation engine. Selection uses validation accuracy with gate count as a tie-breaker; the test partition is held out until after selection.
+The `quantum_bridge.adaptive` module introduces a bounded architecture-search experiment. It evaluates 24 candidate circuit structures across three depths, four coupling topologies (chain, ring, alternating, periodic gyroid), and two entangler families (CX, CZ). Each candidate is evaluated by the same classical logistic readout over single- and pairwise-Z observables from the statevector emulation engine. Selection uses validation accuracy with gate count as a tie-breaker; the test partition is held out until after selection.
 
 Run from this directory:
 
@@ -164,3 +164,15 @@ refined = engine.optimize_parameters(
 ```
 
 The optimizer reports objective-evaluation count, total allocated shots, per-iteration shot budgets, seed, and explicit `EMULATION` provenance. Evaluation counts are not wall-clock or physical-energy measurements. Run `python -m unittest discover -s tests -v` to execute the SPSA and morphogenesis budget tests.
+
+## Periodic tensor-gyroid circuit topology
+
+The adaptive grammar now includes a periodic gyroid coupling topology. Its implicit field is the same triply-periodic expression used by UnifiedField's tensor-gyroidial mesh planner:
+
+    sin(2πx)cos(2πy) + sin(2πy)cos(2πz) + sin(2πz)cos(2πx)
+
+The quantum bridge uses the normalized four-node design coordinates from `UnifiedField/QuantumLab/tensor-gyroidial-nodes.example.json`, computes wrapped 3-torus distances, combines spatial and gyroid-surface affinity (0.6/0.4), keeps at most two directed neighbor proposals per node, and folds those proposals into deterministic undirected entangling pairs. The same pairs are translated into CX or CZ circuit operations.
+
+Public helpers are available from `quantum_bridge.gyroid` and package exports: `gyroid_field`, `toroidal_distance`, and `gyroid_couplings`. The ten-seed benchmark now reports a gyroid-only validation-selected circuit result alongside best entangled, product-only, fixed-circuit, and classical baselines.
+
+This is a discrete graph-to-circuit mapping inspired by the tensor-gyroidial mesh planner. It is not a continuous minimal-surface solver, physical torus, physical device network, or proof that gyroid couplings are superior. Geometry-derived connectivity is an architectural hypothesis to be tested through held-out accuracy, circuit cost, runtime, and ablation. The original tensor-gyroidial planner remains PLAN_ONLY and its sample worker metadata does not imply live peers.
