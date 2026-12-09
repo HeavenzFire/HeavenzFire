@@ -189,5 +189,6 @@ module.exports = {
   inspectWorkspace,
   stageWorkspace,
   buildDockerArgs,
+  runProcess,
   createMicroSandbox
 };
