@@ -25,3 +25,5 @@ jobs:
         working-directory: UnifiedField/BrowserPlatform
       - run: npm run check && npm test
         working-directory: UnifiedField/BrowserPlatform
+      - run: node --check UnifiedField/PeerLink/heavenzfire-mcp.cjs && node --test UnifiedField/PeerLink/heavenzfire-mcp.test.cjs
+        working-directory: .
