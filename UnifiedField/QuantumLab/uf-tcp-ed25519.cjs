@@ -34,6 +34,7 @@ function canonicalize(value, seen = new Set()) {
     return JSON.stringify(value);
   }
   if (Array.isArray(value)) {
+    if (Object.getPrototypeOf(value) !== Array.prototype) throw new TypeError('unsupported_array_prototype');
     if (seen.has(value)) throw new TypeError('cyclic_value');
     seen.add(value);
     if (Object.getOwnPropertySymbols(value).length) throw new TypeError('symbol_key_not_supported');
@@ -90,10 +91,27 @@ function keyId(ownerId, id) {
 }
 
 function trustedPublicKey(keyring, ownerId, id) {
-  const entry = keyring && keyring[keyId(ownerId, id)];
-  if (!entry || entry.revoked === true || !entry.publicKey) return null;
-  try { return createPublicKey(entry.publicKey); }
+  if (!keyring || typeof keyring !== 'object') return null;
+  let composite;
+  try { composite = keyId(ownerId, id); }
   catch { return null; }
+  const entryDescriptor = Object.getOwnPropertyDescriptor(keyring, composite);
+  if (!entryDescriptor || entryDescriptor.get || entryDescriptor.set) return null;
+  const entry = entryDescriptor.value;
+  if (!entry || typeof entry !== 'object') return null;
+  const publicDescriptor = Object.getOwnPropertyDescriptor(entry, 'publicKey');
+  const revokedDescriptor = Object.getOwnPropertyDescriptor(entry, 'revoked');
+  if (!publicDescriptor || publicDescriptor.get || publicDescriptor.set ||
+      revokedDescriptor?.get || revokedDescriptor?.set || revokedDescriptor?.value === true ||
+      !publicDescriptor.value) return null;
+  try { return createPublicKey(publicDescriptor.value); }
+  catch { return null; }
+}
+
+function decodeEd25519Signature(value) {
+  if (typeof value !== 'string' || !/^[A-Za-z0-9_-]{86}$/.test(value)) return null;
+  const decoded = Buffer.from(value, 'base64url');
+  return decoded.length === 64 ? decoded : null;
 }
 
 function generateEd25519KeyPair() {
@@ -145,9 +163,8 @@ function verifyTaskChallenge({ signedChallenge, coordinatorKeys, now = Date.now(
   }
   const publicKey = trustedPublicKey(coordinatorKeys, c.coordinatorId, c.keyId);
   if (!publicKey) return { ok: false, reason: 'coordinator_key_untrusted_or_revoked' };
-  let signature;
-  try { signature = Buffer.from(signedChallenge.signature, 'base64url'); }
-  catch { return { ok: false, reason: 'challenge_signature_malformed' }; }
+  const signature = decodeEd25519Signature(signedChallenge.signature);
+  if (!signature) return { ok: false, reason: 'challenge_signature_malformed' };
   let challengeSignatureValid = false;
   try { challengeSignatureValid = verify(null, signingBytes(c), publicKey, signature); }
   catch { return { ok: false, reason: 'challenge_signature_malformed' }; }
@@ -252,9 +269,8 @@ async function verifyWorkerResult({
   if (s.outputSha256 !== outputSha256 || s.evidenceDigest !== evidenceDigest) {
     return { decision: -1, label: 'REJECT', reason: 'output_or_evidence_digest_mismatch' };
   }
-  let signature;
-  try { signature = Buffer.from(signedResult.signature, 'base64url'); }
-  catch { return { decision: -1, label: 'REJECT', reason: 'worker_signature_malformed' }; }
+  const signature = decodeEd25519Signature(signedResult.signature);
+  if (!signature) return { decision: -1, label: 'REJECT', reason: 'worker_signature_malformed' };
   let workerSignatureValid = false;
   try { workerSignatureValid = verify(null, signingBytes(s), publicKey, signature); }
   catch { return { decision: -1, label: 'REJECT', reason: 'worker_signature_malformed' }; }
