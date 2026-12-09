@@ -12,6 +12,25 @@ PeerLink connects a Unified Field control node to one or more compute nodes with
 
 Node.js 18+; no npm dependencies.
 
+## HeavenzFire workstation MCP and browser tools
+
+The separate `heavenzfire-mcp.cjs` service exposes authenticated workstation tools to the ChatGPT desktop plugin. It now also exposes the HeavenzFire Browser Platform tools:
+
+- `browser_create_session`, `browser_list_sessions`, `browser_close_session`
+- `browser_navigate`, `browser_click`, `browser_fill`, `browser_press`, `browser_scroll`
+- `browser_back`, `browser_forward`, `browser_reload`, `browser_snapshot`, `browser_screenshot`
+
+Install the browser runtime once from Windows PowerShell:
+
+```powershell
+cd .\UnifiedField\BrowserPlatform
+.\Install-HeavenzFire-Browser.ps1
+```
+
+The MCP bridge starts the browser service automatically on the first browser-tool call. It binds only to `127.0.0.1:18889`; the workstation MCP service remains on `127.0.0.1:18888`. Each browser session requires an explicit exact-origin allowlist and receives a separate isolated context. Browser tools are part of the MCP workstation bridge; they are not tasks supported by the PeerLink inference protocol described below.
+
+For the self-hosted online browser worker, see [UnifiedField/BrowserPlatform](../BrowserPlatform/README.md). Do not expose either local workstation port directly to the public internet.
+
 ## Network modes
 
 ### Loopback development
