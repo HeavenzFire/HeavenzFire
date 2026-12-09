@@ -1,4 +1,4 @@
-# Unified Field Ternary Consensus Protocol (UF-TCP) — v0.2
+# Unified Field Ternary Consensus Protocol (UF-TCP) — v0.3
 
 Status: implemented as a deterministic policy module with unit tests; runtime adoption remains in progress.
 
@@ -91,3 +91,27 @@ The test suite covers:
 ## 9. Current adoption boundary
 
 The policy module and tests are deterministic and dependency-free. The GitHub Actions workflow runs the policy and LocalOrchestrator test suites on relevant pushes and pull requests. This does not yet mean every Unified Field service calls UF-TCP before marking tasks verified. That runtime integration requires the canonical task-envelope adapter and independent verifier evidence.
+
+
+## 10. Cryptographic task and result attestation (v0.3)
+
+The companion module `uf-tcp-ed25519.cjs` adds a cryptographic envelope around task execution:
+
+1. The coordinator issues a short-lived challenge binding protocol version, task ID, canonical payload SHA-256, 96-bit random nonce, coordinator key ID, issue time, and expiry. The coordinator signs the canonical challenge with Ed25519. The challenge lifetime MUST NOT exceed 5,000 ms; verifiers MUST reject longer TTLs. The nonce MUST be generated from 12 bytes of a cryptographically secure random source.
+2. A worker result binds that exact task ID, payload digest, nonce, challenge times, worker identity, worker key ID, output SHA-256, and evidence digest. The evidence digest is SHA-256 over the canonical pair of output digest and evidence. The worker signs the statement with Ed25519.
+3. The verifier checks the coordinator signature and key status, challenge freshness, payload/task binding, worker key status, worker signature, output digest, and evidence digest.
+4. The verifier requires an independent output-verification callback and at least two separately signed verifier attestations. Each attestation binds the task, nonce, worker, output digest, evidence digest, verifier key ID, execution ID, isolation ID, decision, and timestamp. Verifier identities, key fingerprints, executions, and isolation contexts must all be distinct. Only an explicit callback `true` plus two valid ACCEPT attestations permits ACCEPT; explicit callback `false` rejects; missing, throwing, inconclusive, or disagreeing verification abstains.
+5. A replay-store adapter must atomically consume each nonce across all verifier instances, after the independent checks have passed. The included `InMemoryNonceStore` is for tests and single-process development only; it is not durable and MUST NOT be used for production or multi-process deployments.
+6. The audit helpers create a hash-linked record chain. Hash chaining detects edits and reordering but does not itself provide immutable storage; production audit persistence must be append-only or externally anchored and access-controlled.
+
+### Key custody and rotation
+
+Private keys are never generated, stored, or committed by CI. Generate keys in a protected environment, keep coordinator and worker keys separate, restrict private-key access to the signing service, and store only public keys in the verifier keyring. Key IDs are explicit so rotation can overlap old and new public keys. Mark compromised or retired keys revoked; a revoked key cannot authenticate a challenge or result. Rotate credentials after suspected exposure. The helper's key-generation function returns PEM strings only; callers are responsible for secure custody and must not log or commit private material.
+
+### Security limits
+
+Ed25519 proves that a statement was signed by the holder of a trusted private key and that the signed bytes have not changed. It does not prove that a worker's computation is correct, that its process is isolated, or that two verifiers are truly independent. Those properties require independent recomputation, externally enforced isolation/attestation, and separate execution contexts. The protocol therefore never converts a valid worker signature into ACCEPT without the independent verifier.
+
+### Adoption boundary
+
+The v0.3 module is a tested protocol library, not yet a drop-in integration into every TCP server/client or worker runtime. The previously referenced `hive_vortex/scripts/tcp-server.mjs`, `tcp-client.mjs`, `tcp-benchmark.mjs`, `test-tcp.mjs`, and `tc-netem.sh` were not found in the inspected local checkout or the inspected GitHub branches. TCP transport wiring, mutual-TLS configuration, and real multi-host fault-injection benchmarks remain blocked until those actual transport entry points are available. No worker should be exposed externally on the strength of this library alone.
