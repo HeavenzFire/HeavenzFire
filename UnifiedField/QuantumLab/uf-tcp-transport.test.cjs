@@ -1,0 +1,263 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const tls = require('node:tls');
+const { execFileSync, spawnSync } = require('node:child_process');
+const {
+  ALPN_PROTOCOL,
+  encodeFrame,
+  startMutualTlsServer,
+  requestMutualTls
+} = require('./uf-tcp-transport.cjs');
+
+const OPENSSL_AVAILABLE = spawnSync('openssl', ['version'], { stdio: 'ignore' }).status === 0;
+
+function runOpenSSL(args) {
+  execFileSync('openssl', args, { stdio: 'ignore' });
+}
+
+function makeCertificate(directory, name, caCert, caKey, extendedKeyUsage, subjectAltName = '') {
+  const key = path.join(directory, name + '.key');
+  const csr = path.join(directory, name + '.csr');
+  const cert = path.join(directory, name + '.crt');
+  const ext = path.join(directory, name + '.ext');
+  runOpenSSL(['req', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', csr, '-subj', '/CN=' + name]);
+  fs.writeFileSync(ext, [
+    'basicConstraints=CA:FALSE',
+    'keyUsage=digitalSignature,keyEncipherment',
+    'extendedKeyUsage=' + extendedKeyUsage,
+    subjectAltName ? 'subjectAltName=' + subjectAltName : ''
+  ].filter(Boolean).join('\n') + '\n');
+  runOpenSSL(['x509', '-req', '-in', csr, '-CA', caCert, '-CAkey', caKey,
+    '-CAcreateserial', '-out', cert, '-days', '1', '-sha256', '-extfile', ext]);
+  return { key: fs.readFileSync(key), cert: fs.readFileSync(cert) };
+}
+
+function rawTlsConnect(address, options = {}) {
+  return new Promise((resolve, reject) => {
+    const socket = tls.connect({
+      host: address.address,
+      port: address.port,
+      servername: 'localhost',
+      ca: options.ca,
+      cert: options.cert,
+      key: options.key,
+      rejectUnauthorized: true,
+      minVersion: 'TLSv1.2',
+      ALPNProtocols: options.alpn === false ? [] : [ALPN_PROTOCOL]
+    });
+    socket.once('secureConnect', () => resolve(socket));
+    socket.once('error', reject);
+  });
+}
+
+function waitForClose(socket, timeoutMs = 3000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      socket.destroy();
+      reject(new Error('socket_close_timeout'));
+    }, timeoutMs);
+    socket.once('close', () => {
+      clearTimeout(timer);
+      resolve();
+    });
+    socket.once('error', error => {
+      clearTimeout(timer);
+      reject(error);
+    });
+  });
+}
+
+test('frame encoder rejects unserializable and oversized messages', () => {
+  assert.throws(() => encodeFrame(undefined), /json_serializable/);
+  assert.throws(() => encodeFrame({ data: 'x'.repeat(100) }, 32), /frame_size_out_of_bounds/);
+});
+
+test('frame size configuration is bounded', () => {
+  assert.throws(() => startMutualTlsServer({ maxFrameBytes: 0 }), /server_key_cert_and_ca_are_required/);
+});
+
+test('mutual-TLS TCP transport tests', { skip: OPENSSL_AVAILABLE ? false : 'openssl is unavailable on this host' }, async t => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'uf-tcp-mtls-'));
+  const caKey = path.join(directory, 'ca.key');
+  const caCert = path.join(directory, 'ca.crt');
+  const otherCaKey = path.join(directory, 'other-ca.key');
+  const otherCaCert = path.join(directory, 'other-ca.crt');
+
+  runOpenSSL(['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', caKey,
+    '-out', caCert, '-subj', '/CN=UF-TCP-Test-CA', '-days', '1']);
+  runOpenSSL(['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', otherCaKey,
+    '-out', otherCaCert, '-subj', '/CN=UF-TCP-Other-Test-CA', '-days', '1']);
+
+  const serverIdentity = makeCertificate(directory, 'localhost', caCert, caKey, 'serverAuth', 'DNS:localhost,IP:127.0.0.1');
+  const clientIdentity = makeCertificate(directory, 'htas-test-client', caCert, caKey, 'clientAuth');
+  const otherClientIdentity = makeCertificate(directory, 'untrusted-client', otherCaCert, otherCaKey, 'clientAuth');
+  const otherServerIdentity = makeCertificate(directory, 'untrusted-server', otherCaCert, otherCaKey, 'serverAuth', 'DNS:localhost,IP:127.0.0.1');
+  const ca = fs.readFileSync(caCert);
+  const otherCa = fs.readFileSync(otherCaCert);
+
+  async function start(handler, options = {}) {
+    return startMutualTlsServer({
+      key: serverIdentity.key,
+      cert: serverIdentity.cert,
+      ca,
+      handler,
+      ...options
+    });
+  }
+
+  async function send(server, message, options = {}) {
+    return requestMutualTls({
+      host: '127.0.0.1',
+      port: server.address.port,
+      ca,
+      cert: clientIdentity.cert,
+      key: clientIdentity.key,
+      message,
+      timeoutMs: 3000,
+      ...options
+    });
+  }
+
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+
+  await t.test('binds to loopback by default and verifies both TLS peers', async () => {
+    let observedPeer;
+    const running = await start(async (message, peer) => {
+      observedPeer = peer;
+      return { ok: true, echo: message };
+    });
+    try {
+      assert.equal(running.address.address, '127.0.0.1');
+      const response = await send(running, { taskId: 't-1', payloadHash: 'abc' });
+      assert.deepEqual(response, { ok: true, echo: { taskId: 't-1', payloadHash: 'abc' } });
+      assert.equal(observedPeer.authorized, true);
+      assert.equal(observedPeer.alpnProtocol, ALPN_PROTOCOL);
+      assert.match(observedPeer.fingerprint256, /^[0-9A-F:]+$/i);
+    } finally {
+      await running.close();
+    }
+  });
+
+  await t.test('serves concurrent authenticated clients independently', async () => {
+    const running = await start(async message => ({ ok: true, id: message.id }));
+    try {
+      const responses = await Promise.all(Array.from({ length: 8 }, (_, id) => send(running, { id })));
+      assert.deepEqual(responses.map(x => x.id).sort((a, b) => a - b), [0,1,2,3,4,5,6,7]);
+    } finally {
+      await running.close();
+    }
+  });
+
+  await t.test('rejects a client certificate signed by an untrusted CA', async () => {
+    const running = await start(async () => ({ ok: true }));
+    try {
+      await assert.rejects(requestMutualTls({
+        host: '127.0.0.1', port: running.address.port,
+        ca, cert: otherClientIdentity.cert, key: otherClientIdentity.key,
+        message: { action: 'must-reject' }, timeoutMs: 3000
+      }));
+    } finally {
+      await running.close();
+    }
+  });
+
+  await t.test('rejects a server certificate signed by an untrusted CA', async () => {
+    const server = await startMutualTlsServer({
+      host: '127.0.0.1', port: 0,
+      key: otherServerIdentity.key, cert: otherServerIdentity.cert, ca: otherCa,
+      handler: async () => ({ ok: true })
+    });
+    try {
+      await assert.rejects(requestMutualTls({
+        host: '127.0.0.1', port: server.address.port,
+        ca, cert: clientIdentity.cert, key: clientIdentity.key,
+        message: { action: 'must-reject' }, timeoutMs: 3000
+      }));
+    } finally {
+      await server.close();
+    }
+  });
+
+  await t.test('rejects a client that omits its certificate', async () => {
+    const running = await start(async () => ({ ok: true }));
+    try {
+      const socket = tls.connect({
+        host: '127.0.0.1', port: running.address.port,
+        servername: 'localhost', ca, rejectUnauthorized: true,
+        minVersion: 'TLSv1.2', ALPNProtocols: [ALPN_PROTOCOL]
+      });
+      await assert.rejects(new Promise((resolve, reject) => {
+        socket.once('secureConnect', resolve);
+        socket.once('error', reject);
+      }));
+      socket.destroy();
+    } finally {
+      await running.close();
+    }
+  });
+
+  await t.test('rejects an oversized frame before parsing its body', async () => {
+    const running = await start(async () => ({ ok: true }), { maxFrameBytes: 32 });
+    try {
+      const socket = await rawTlsConnect(running.address, { ca, cert: clientIdentity.cert, key: clientIdentity.key });
+      const header = Buffer.alloc(4);
+      header.writeUInt32BE(33, 0);
+      socket.write(header);
+      await waitForClose(socket);
+    } finally {
+      await running.close();
+    }
+  });
+
+  await t.test('rejects malformed JSON frames', async () => {
+    const running = await start(async () => ({ ok: true }));
+    try {
+      const socket = await rawTlsConnect(running.address, { ca, cert: clientIdentity.cert, key: clientIdentity.key });
+      socket.write(Buffer.concat([Buffer.from([0, 0, 0, 1]), Buffer.from('{')]));
+      await waitForClose(socket);
+    } finally {
+      await running.close();
+    }
+  });
+
+  await t.test('returns a bounded handler error without leaking exception details', async () => {
+    const running = await start(async () => { throw new Error('private handler detail'); });
+    try {
+      assert.deepEqual(await send(running, { action: 'trigger' }), { ok: false, error: 'handler_error' });
+    } finally {
+      await running.close();
+    }
+  });
+
+  await t.test('enforces client request timeout', async () => {
+    const running = await start(async () => new Promise(resolve => setTimeout(() => resolve({ ok: true }), 1000)));
+    try {
+      await assert.rejects(send(running, { action: 'slow' }, { timeoutMs: 100 }), /request_timeout/);
+    } finally {
+      await running.close();
+    }
+  });
+
+  await t.test('rejects a non-negotiated ALPN protocol', async () => {
+    const running = await start(async () => ({ ok: true }));
+    try {
+      const socket = tls.connect({
+        host: '127.0.0.1', port: running.address.port,
+        servername: 'localhost', ca, cert: clientIdentity.cert, key: clientIdentity.key,
+        rejectUnauthorized: true, minVersion: 'TLSv1.2', ALPNProtocols: ['http/1.1']
+      });
+      await assert.rejects(new Promise((resolve, reject) => {
+        socket.once('secureConnect', resolve);
+        socket.once('error', reject);
+      }));
+      socket.destroy();
+    } finally {
+      await running.close();
+    }
+  });
+});
