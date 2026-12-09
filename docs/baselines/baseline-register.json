@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0.0",
+  "baseline_id": "WORLD-BASELINE-001",
+  "status": "PROPOSED_NOT_RATIFIED",
+  "created_at": "2026-12-07",
+  "repository": "HeavenzFire/HeavenzFire",
+  "source_document": "docs/baselines/WORLD-BASELINE-001.md",
+  "evidence_states": [
+    "UNMEASURED",
+    "ASSERTED",
+    "REPRODUCED",
+    "CORROBORATED",
+    "FIELD-VALIDATED",
+    "REJECTED"
+  ],
+  "domains": [
+    {
+      "id": "WB-01",
+      "name": "Reliability and continuity"
+    },
+    {
+      "id": "WB-02",
+      "name": "Integrity and correctness"
+    },
+    {
+      "id": "WB-03",
+      "name": "Security and authority"
+    },
+    {
+      "id": "WB-04",
+      "name": "Privacy and data minimization"
+    },
+    {
+      "id": "WB-05",
+      "name": "Human outcomes and remedy"
+    },
+    {
+      "id": "WB-06",
+      "name": "Accessibility and inclusion"
+    },
+    {
+      "id": "WB-07",
+      "name": "Labor, attention, and agency"
+    },
+    {
+      "id": "WB-08",
+      "name": "Economic fairness"
+    },
+    {
+      "id": "WB-09",
+      "name": "Resource and environmental cost"
+    },
+    {
+      "id": "WB-10",
+      "name": "Reproducibility and governance"
+    }
+  ],
+  "metrics": [],
+  "policy": {
+    "unmeasured_is_default": true,
+    "builder_summary_is_not_proof": true,
+    "synthetic_evidence_cannot_establish_field_impact": true,
+    "model_worker_provider_or_payload_may_self_approve": false,
+    "human_data_allowed_before_privacy_and_threat_review": false,
+    "release_requires_independent_review": true
+  },
+  "next_increment": "WB-10 reproducible evidence register with schema validation and anti-promotion tests"
+}
