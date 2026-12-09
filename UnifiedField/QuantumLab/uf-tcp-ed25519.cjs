@@ -3,6 +3,7 @@
 // UF-TCP/0.3 Ed25519 task/result attestation.
 // This module authenticates bindings and detects tampering. It does NOT prove
 // worker honesty: a mandatory independent verifier must still validate output.
+// Challenges use 96-bit CSPRNG nonces and expire within 5 seconds.
 // Production deployments MUST inject a durable, atomic nonce store and an
 // independently administered keyring. InMemoryNonceStore is test/dev only.
 
@@ -17,9 +18,9 @@ const {
 } = require('node:crypto');
 
 const PROTOCOL = 'UF-TCP/0.3';
-const MAX_CHALLENGE_TTL_MS = 5 * 60 * 1000;
-const DEFAULT_CHALLENGE_TTL_MS = 60 * 1000;
-const DEFAULT_CLOCK_SKEW_MS = 30 * 1000;
+const MAX_CHALLENGE_TTL_MS = 5_000;
+const DEFAULT_CHALLENGE_TTL_MS = 5_000;
+const DEFAULT_CLOCK_SKEW_MS = 1_000;
 
 function nonBlank(value) {
   return typeof value === 'string' && value.trim().length > 0;
@@ -139,7 +140,7 @@ function issueTaskChallenge({
     protocol: PROTOCOL,
     taskId: taskId.trim(),
     payloadSha256: digestJson(payload),
-    nonce: randomBytes(32).toString('hex'),
+    nonce: randomBytes(12).toString('hex'),
     coordinatorId: coordinatorId.trim(),
     keyId: coordinatorKeyId.trim(),
     issuedAt: now,
@@ -155,7 +156,7 @@ function verifyTaskChallenge({ signedChallenge, coordinatorKeys, now = Date.now(
   }
   const c = signedChallenge.challenge;
   if (c.protocol !== PROTOCOL || !nonBlank(c.taskId) || !/^[a-f0-9]{64}$/.test(c.payloadSha256 || '') ||
-      !/^[a-f0-9]{64}$/.test(c.nonce || '') || !Number.isSafeInteger(c.issuedAt) ||
+      !/^[a-f0-9]{24}$/.test(c.nonce || '') || !Number.isSafeInteger(c.issuedAt) ||
       !Number.isSafeInteger(c.expiresAt) || c.expiresAt <= c.issuedAt ||
       c.expiresAt - c.issuedAt > MAX_CHALLENGE_TTL_MS ||
       !nonBlank(c.coordinatorId) || !nonBlank(c.keyId)) {
@@ -223,7 +224,7 @@ function signVerifierAttestation({
   privateKey,
   issuedAt = Date.now()
 }) {
-  if (!nonBlank(taskId) || !/^[a-f0-9]{64}$/.test(nonce || '') || !nonBlank(workerId) ||
+  if (!nonBlank(taskId) || !/^[a-f0-9]{24}$/.test(nonce || '') || !nonBlank(workerId) ||
       !nonBlank(verifierId) || !nonBlank(verifierKeyId) || !nonBlank(executionId) ||
       !nonBlank(isolationId) || !/^[a-f0-9]{64}$/.test(outputSha256 || '') ||
       !/^[a-f0-9]{64}$/.test(evidenceDigest || '') || ![-1, 0, 1].includes(decision) ||
@@ -311,7 +312,7 @@ class InMemoryNonceStore {
   }
 
   async consume(nonce, expiresAt, now = Date.now()) {
-    if (!/^[a-f0-9]{64}$/.test(nonce || '') || !Number.isSafeInteger(expiresAt) || !Number.isSafeInteger(now)) {
+    if (!/^[a-f0-9]{24}$/.test(nonce || '') || !Number.isSafeInteger(expiresAt) || !Number.isSafeInteger(now)) {
       throw new TypeError('nonce_record_invalid');
     }
     for (const [key, expiry] of this.used) if (expiry <= now) this.used.delete(key);
