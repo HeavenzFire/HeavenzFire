@@ -97,7 +97,7 @@ test('agent claims bounded inference task, calls local runtime, and returns resu
   };
   const agent = createPeerLinkAgent({
     hubUrl: base, token: TOKEN, peerId: PEER,
-    inferenceUrl: 'http://127.0.0.1:11800', fetchImpl: fakeFetch
+    inferenceUrl: 'http://127.0.0.1:11820', fetchImpl: fakeFetch
   });
   await agent.connect();
   // Submit through the controller credential, not the peer session.
@@ -211,7 +211,7 @@ test('real PeerLink hub, orchestrator client, and worker complete an end-to-end 
   const { base } = await setup(t);
   const agentFetch = async (url, init) => {
     const parsed = new URL(url);
-    if (parsed.port === '11800' && parsed.pathname === '/v1/chat/completions') {
+    if (parsed.port === '11820' && parsed.pathname === '/v1/chat/completions') {
       return Response.json({
         model: 'arm64-qwen-test',
         choices: [{ message: { content: 'End-to-end PeerLink inference passed.' } }],
@@ -222,7 +222,7 @@ test('real PeerLink hub, orchestrator client, and worker complete an end-to-end 
   };
   const agent = createPeerLinkAgent({
     hubUrl: base, token: TOKEN, peerId: PEER,
-    inferenceUrl: 'http://127.0.0.1:11800', model: 'arm64-qwen-test',
+    inferenceUrl: 'http://127.0.0.1:11820', model: 'arm64-qwen-test',
     fetchImpl: agentFetch
   });
   await agent.connect();
