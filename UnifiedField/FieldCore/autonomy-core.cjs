@@ -24,6 +24,8 @@ function evaluateAutonomyAdmission(input) {
   if (!budget || !estimated || !Number.isFinite(budget.remainingEnergyWh) || !Number.isFinite(budget.remainingRuntimeMs) || !Number.isFinite(estimated.energyWh) || !Number.isFinite(estimated.runtimeMs) || budget.remainingEnergyWh < 0 || budget.remainingRuntimeMs < 0 || estimated.energyWh < 0 || estimated.runtimeMs < 0) return abstain(action, 'resource_budget_missing_or_invalid');
   if (estimated.energyWh > budget.remainingEnergyWh || estimated.runtimeMs > budget.remainingRuntimeMs) return deny(action, 'resource_budget_exceeded');
   if (!policy || !Array.isArray(policy.allowActions) || !Array.isArray(policy.denyActions) || !policy.allowActions.includes(action)) return deny(action, 'action_not_allowlisted');
+  if (!policy.riskByAction || typeof policy.riskByAction !== 'object' || Array.isArray(policy.riskByAction) || typeof policy.riskByAction[action] !== 'string') return deny(action, 'action_risk_classification_missing');
+  if (policy.riskByAction[action] !== riskClass) return deny(action, 'action_risk_classification_mismatch');
   const approvalRequired = !AUTO_CLASSES.has(riskClass);
   const decision = evaluatePolicy({ action, taskId, policy: { allowActions: policy.allowActions, denyActions: policy.denyActions, requireApproval: approvalRequired }, evidence, approval: approval || { status: 'not_required' }, taskId });
   return Object.freeze({ ...decision, riskClass, approvalRequired, autonomousDispatch: decision.decision === DECISIONS.ALLOW, resourceEstimate: Object.freeze({ energyWh: estimated.energyWh, runtimeMs: estimated.runtimeMs }) });
