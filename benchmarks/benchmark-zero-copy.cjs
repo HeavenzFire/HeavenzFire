@@ -20,7 +20,8 @@ function run({tasks=100000,uniqueDags=50,rounds=32,trials=5}={}) {
  const base=[],opt=[];let equivalent=true,bc,oc,safetyViolations=0;
  for(let i=0;i<trials;i++) {
   let b,o;if(i%2===0){b=measure(()=>executeBaseline(workload,opts));o=measure(()=>executeOptimized(workload,opts));}else{o=measure(()=>executeOptimized(workload,opts));b=measure(()=>executeBaseline(workload,opts));}
-  equivalent=equivalent&&compareOutputs(b.result.outputs,o.result.outputs);\n  safetyViolations=Math.max(safetyViolations,countSafetyViolations(workload,o.result.outputs,revoked,opts.policy));
+  equivalent=equivalent&&compareOutputs(b.result.outputs,o.result.outputs);
+  safetyViolations=Math.max(safetyViolations,countSafetyViolations(workload,o.result.outputs,revoked,opts.policy));
   bc={denied:b.result.denied,abstained:b.result.abstained,executedTasks:b.result.executedTasks,executedNodes:b.result.executedNodes};
   oc={denied:o.result.denied,abstained:o.result.abstained,executedTasks:o.result.executedTasks,executedNodes:o.result.executedNodes,normalizedNodesExecuted:o.result.normalizedNodesExecuted,terminalNodesExecuted:o.result.terminalNodesExecuted,normalizedCacheHits:o.result.normalizedCacheHits,terminalCacheHits:o.result.terminalCacheHits,cacheHits:o.result.cacheHits};
   base.push({wallMs:b.wallMs,cpuMs:b.cpuMs,rssDeltaBytes:b.rssDeltaBytes});
