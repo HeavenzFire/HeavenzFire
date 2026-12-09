@@ -11,6 +11,8 @@ on:
       - 'benchmarks/zero-copy-*'
       - 'benchmarks/benchmark-fair-*'
       - 'benchmarks/fair-ablation-*'
+      - 'benchmarks/benchmark-worker-*'
+      - 'benchmarks/worker-baseline-*'
       - '.github/workflows/low-power-autonomy.yml'
   push:
     branches: [main]
@@ -75,6 +77,7 @@ jobs:
           node --check benchmarks/zero-copy-engine.test.cjs
           node --check benchmarks/benchmark-zero-copy.cjs
           node --check benchmarks/benchmark-fair-ablation.cjs
+          node --check benchmarks/benchmark-worker-baselines.cjs
       - name: Deterministic policy, autonomy, and queue tests
         run: node --test UnifiedField/FieldCore/ternary-policy-engine.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/FieldCore/deterministic-event-queue.test.cjs
       - name: Zero-copy prototype correctness tests
@@ -83,6 +86,8 @@ jobs:
         run: node benchmarks/benchmark-zero-copy.cjs --tasks 100000 --uniqueDags 50 --rounds 32 --trials 5 > zero-copy-benchmark-results.json
       - name: Run fair ablation matrix
         run: node benchmarks/benchmark-fair-ablation.cjs --tasks 20000 --rounds 8 --trials 3 --unique-dags 20,200,2000,20000 > fair-ablation-results.json
+      - name: Run worker-thread competitive baselines
+        run: node benchmarks/benchmark-worker-baselines.cjs --tasks 20000 --rounds 8 --trials 3 --unique-dags 20,2000,20000 --workers 1,2,4 > worker-baseline-results.json
       - name: Upload benchmark results
         uses: actions/upload-artifact@v4
         with:
@@ -90,3 +95,4 @@ jobs:
           path: |
             zero-copy-benchmark-results.json
             fair-ablation-results.json
+            worker-baseline-results.json
