@@ -259,6 +259,7 @@ function verifyVerifierAttestations({
   outputSha256,
   evidenceDigest,
   now,
+  challengeIssuedAt,
   expiresAt,
   minimum = 2
 }) {
@@ -277,8 +278,8 @@ function verifyVerifierAttestations({
         s.decision !== 1 || !nonBlank(s.verifierId) || !nonBlank(s.keyId) ||
         !nonBlank(s.executionId) || !nonBlank(s.isolationId) ||
         s.verifierId === workerId || s.verifierId === coordinatorId ||
-        !Number.isSafeInteger(s.issuedAt) || s.issuedAt < now - DEFAULT_CLOCK_SKEW_MS ||
-        s.issuedAt > expiresAt) {
+        !Number.isSafeInteger(s.issuedAt) || s.issuedAt < challengeIssuedAt - DEFAULT_CLOCK_SKEW_MS ||
+        s.issuedAt > now + DEFAULT_CLOCK_SKEW_MS || s.issuedAt > expiresAt) {
       return { ok: false, reason: 'verifier_attestation_binding_or_decision_invalid' };
     }
     const publicKey = trustedPublicKey(verifierKeys, s.verifierId, s.keyId);
@@ -408,6 +409,7 @@ async function verifyWorkerResult({
     outputSha256,
     evidenceDigest,
     now,
+    challengeIssuedAt: c.issuedAt,
     expiresAt: c.expiresAt
   });
   if (!verifierCheck.ok) {
