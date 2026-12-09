@@ -1,6 +1,11 @@
 name: GitHub 72-worker repository validation swarm
 
 on:
+  push:
+    branches: [feat/github-72-worker-launch]
+    paths:
+      - 'tools/github-72-worker.cjs'
+      - '.github/workflows/github-72-worker-swarm.yml'
   pull_request:
     branches: [main]
     paths:
