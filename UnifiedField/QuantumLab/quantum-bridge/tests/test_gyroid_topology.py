@@ -52,6 +52,21 @@ class GyroidTopologyTests(unittest.TestCase):
                     reached.add(a); changed = True
         self.assertEqual(reached, {0, 1, 2, 3})
 
+    def test_eight_qubit_layout_is_connected_with_degree_two(self):
+        pairs = gyroid_couplings(8)
+        degrees = [sum(q in edge for edge in pairs) for q in range(8)]
+        self.assertTrue(all(degree <= 2 for degree in degrees))
+        reached = {0}
+        changed = True
+        while changed:
+            changed = False
+            for a, b in pairs:
+                if a in reached and b not in reached:
+                    reached.add(b); changed = True
+                if b in reached and a not in reached:
+                    reached.add(a); changed = True
+        self.assertEqual(reached, set(range(8)))
+
     def test_invalid_geometry_inputs_fail_closed(self):
         with self.assertRaises(ValueError):
             gyroid_couplings(1)
