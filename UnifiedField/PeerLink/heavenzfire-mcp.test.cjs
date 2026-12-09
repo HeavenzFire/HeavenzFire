@@ -65,6 +65,15 @@ test('MCP health endpoint does not disclose the authorized filesystem root', asy
   assert.equal(JSON.stringify(health).includes(root), false);
 });
 
+test('MCP status tool does not disclose the authorized filesystem root', async t => {
+  const { base, root } = await startServer(t);
+  const response = await rpc(base, 'tools/call', { name: 'heavenzfire_status', arguments: {} });
+  const payload = await response.json();
+  assert.equal(payload.result.structuredContent.mcp, 'online');
+  assert.equal(Object.hasOwn(payload.result.structuredContent, 'root'), false);
+  assert.equal(JSON.stringify(payload).includes(root), false);
+});
+
 test('MCP endpoint requires bearer authentication and lists bounded tools', async t => {
   const { base } = await startServer(t);
   const denied = await rpc(base, 'tools/list', {}, 'wrong-token');
