@@ -77,7 +77,9 @@ function createMutualTlsServer({
   maxFrameBytes = DEFAULT_MAX_FRAME_BYTES,
   handshakeTimeoutMs = 5000,
   idleTimeoutMs = 15000,
-  maxConnections = 64
+  maxConnections = 64,
+  onTlsError = () => {},
+  onProtocolError = () => {}
 } = {}) {
   if (!key || !cert || !ca) throw new TypeError('server_key_cert_and_ca_are_required');
   if (typeof handler !== 'function') throw new TypeError('handler_must_be_a_function');
@@ -90,6 +92,9 @@ function createMutualTlsServer({
   }
   if (!Number.isSafeInteger(maxConnections) || maxConnections < 1 || maxConnections > 1024) {
     throw new RangeError('maxConnections_must_be_between_1_and_1024');
+  }
+  if (typeof onTlsError !== 'function' || typeof onProtocolError !== 'function') {
+    throw new TypeError('audit_callbacks_must_be_functions');
   }
 
   const server = tls.createServer({
@@ -125,9 +130,13 @@ function createMutualTlsServer({
         response = { ok: false, error: 'handler_error' };
       }
       await writeFrame(socket, response, limit);
-    }, () => {});
+    }, error => {
+      try { onProtocolError({ code: error.code || 'PROTOCOL_ERROR' }); } catch {}
+    });
   });
-  server.on('tlsClientError', () => {});
+  server.on('tlsClientError', error => {
+    try { onTlsError({ code: error.code || 'TLS_CLIENT_ERROR' }); } catch {}
+  });
   server.maxConnections = maxConnections;
   return server;
 }
