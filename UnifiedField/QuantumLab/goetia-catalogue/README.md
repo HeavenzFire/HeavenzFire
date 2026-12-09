@@ -13,6 +13,12 @@ This module indexes the 72 numbered names in the **Ars Goetia**, the first book 
 - **Enochic Watchers:** the separate AZRAEL research emulator remains separate.
 - The seven Goetic figures previously selected for HeavenzFire artwork (Bael, Paimon, Beleth, Purson, Asmoday, Vine, Balam) are a project-specific subset, not the complete set of Kings in this edition. The edition's classified list also places Zagan and Belial among the Kings.
 
+## Comparative research
+
+The *Corpus Hermeticum* is a separate late-antique Graeco-Egyptian philosophical-religious collection, not part of the *Ars Goetia* or the *Lemegeton*. For a carefully separated overview of Treatises I (*Poimandres*), IV (*The Mixing Bowl*), and XIII (*On Being Born Again*), see [Corpus Hermeticum — Historical and Interpretive Research Notes](../hermetic-studies/CORPUS-HERMETICUM-RESEARCH-NOTES.md).
+
+That note distinguishes ancient treatises, scholarly interpretation, and modern applications. It also records the 2026 Library of Sophia video as a modern retelling; its seven-stage and seven-force frameworks are not canonical numbered systems in the ancient corpus. Cross-reference does not imply that the traditions share one historical origin or operational system.
+
 ## Provenance
 
 Primary dataset basis:
