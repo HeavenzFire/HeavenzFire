@@ -982,7 +982,7 @@ test('quantum bridge health and execution are exposed through the authenticated 
       job_id: '00000000-0000-4000-8000-000000000001',
       result: {
         backend_name: payload.backend,
-        backend_id: payload.backend === 'qiskit-aer' ? 'qiskit-aer:aer_simulator' : 'heavenzfire.statevector-simulator',
+        backend_id: payload.backend === 'qiskit-aer' ? 'qiskit-aer:aer_simulator' : 'heavenzfire.statevector-emulator',
         shots: payload.shots,
         seed: payload.seed,
         counts: { '00': payload.shots / 2, '11': payload.shots / 2 },
@@ -1037,7 +1037,7 @@ test('quantum API rejects out-of-policy inputs before dispatch', async () => {
     const tooManyShots = await fetch(base + '/api/quantum/execute', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ backend: 'statevector-simulator', shots: 100001, circuit: { qubits: 2, operations: [] } })
+      body: JSON.stringify({ backend: 'statevector-emulator', shots: 100001, circuit: { qubits: 2, operations: [] } })
     });
     assert.equal(tooManyShots.status, 400);
     assert.equal(dispatched, false);
@@ -1056,7 +1056,7 @@ test('quantum API serializes provider jobs and returns retryable busy response',
   };
   await withServer({ quantumRunner }, async base => {
     const body = JSON.stringify({
-      backend: 'statevector-simulator',
+      backend: 'statevector-emulator',
       shots: 100,
       seed: 144,
       circuit: { qubits: 1, operations: [{ gate: 'h', target: 0 }] }
