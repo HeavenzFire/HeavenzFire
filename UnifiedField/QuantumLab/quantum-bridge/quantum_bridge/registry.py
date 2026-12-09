@@ -50,6 +50,10 @@ class BackendRegistry:
             raise TypeError("provider must declare a string backend_id")
         if getattr(provider, "hardware_execution", None) is not False:
             raise ValueError("hardware providers require a separate hardware-specific registration policy")
+        if getattr(provider, "execution_kind", None) != "EMULATION":
+            raise ValueError("emulation providers must declare execution_kind='EMULATION'")
+        if not isinstance(getattr(provider, "backend_version", None), str):
+            raise TypeError("provider must declare a string backend_version")
         self._backends[name] = provider
         self._unavailable = [item for item in self._unavailable if item["name"] != name]
 
@@ -116,11 +120,27 @@ class QuantumBridge:
         )
         provider = self.registry.get(backend)
         run = provider.run(snapshot, shots=shots, seed=seed)
+        if not isinstance(run, dict):
+            raise TypeError("provider run() must return a dictionary")
+        reserved = {
+            "schema", "backend_name", "backend_id", "backend_version",
+            "execution_kind", "hardware_execution", "circuit",
+        }
+        collisions = reserved.intersection(run)
+        if collisions:
+            raise ValueError(
+                "provider output contains reserved execution-envelope fields: "
+                + ", ".join(sorted(collisions))
+            )
         payload = {
+            **run,
             "schema": SCHEMA,
             "backend_name": backend,
+            "backend_id": provider.backend_id,
+            "backend_version": provider.backend_version,
+            "execution_kind": "EMULATION",
+            "hardware_execution": False,
             "circuit": snapshot_data,
-            **run,
         }
         payload["circuit_sha256"] = sha256_json(payload["circuit"])
         payload["artifact_sha256"] = sha256_json(payload)
