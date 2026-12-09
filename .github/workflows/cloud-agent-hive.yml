@@ -37,6 +37,7 @@ jobs:
 
   cloud-hive:
     if: ${{ inputs.approve_execution == true }}
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
