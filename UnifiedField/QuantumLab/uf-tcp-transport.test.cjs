@@ -100,6 +100,15 @@ test('frame size configuration is bounded', () => {
 
 test('mutual-TLS TCP transport tests', { skip: OPENSSL_AVAILABLE ? false : 'openssl is unavailable on this host' }, async t => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'uf-tcp-mtls-'));
+  const previousOpenSslConf = process.env.OPENSSL_CONF;
+  const opensslConfig = path.join(directory, 'openssl.cnf');
+  fs.writeFileSync(opensslConfig, '[ req ]\\ndefault_bits = 2048\\ndefault_md = sha256\\ndistinguished_name = req_distinguished_name\\nprompt = no\\n[ req_distinguished_name ]\\n');
+  process.env.OPENSSL_CONF = opensslConfig;
+  t.after(() => {
+    if (previousOpenSslConf === undefined) delete process.env.OPENSSL_CONF;
+    else process.env.OPENSSL_CONF = previousOpenSslConf;
+    fs.rmSync(directory, { recursive: true, force: true });
+  });
   const caKey = path.join(directory, 'ca.key');
   const caCert = path.join(directory, 'ca.crt');
   const otherCaKey = path.join(directory, 'other-ca.key');
@@ -139,8 +148,6 @@ test('mutual-TLS TCP transport tests', { skip: OPENSSL_AVAILABLE ? false : 'open
       ...options
     });
   }
-
-  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
 
   await t.test('binds to loopback by default and verifies both TLS peers', async () => {
     let observedPeer;
