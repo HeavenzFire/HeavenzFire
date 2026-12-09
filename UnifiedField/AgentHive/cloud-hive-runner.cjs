@@ -90,6 +90,12 @@ async function main() {
     completedRoles: report.completedRoles,
     failedRoles: report.failedRoles,
     roleCount: report.roleCount,
+    sandboxValidation: {
+      passed: sandboxResult.passed,
+      exitCode: sandboxResult.exitCode,
+      image: sandboxResult.image,
+      isolation: sandboxResult.isolation
+    },
     assignments: report.plan.assignments,
     results: report.results.map(item => ({
       roleId: item.roleId,
