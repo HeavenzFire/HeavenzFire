@@ -48,7 +48,7 @@ On the ARM64 compute node:
 export HF_PEERLINK_HUB_URL="https://peerlink.example.net/"
 export HF_PEERLINK_TOKEN="<same-secret-from-secure-local-secret-store>"
 export HF_PEERLINK_PEER_ID="heavenzfire-arm64"
-export HF_PEERLINK_INFERENCE_URL="http://127.0.0.1:11800"
+export HF_PEERLINK_INFERENCE_URL="http://127.0.0.1:11820"
 node UnifiedField/PeerLink/peerlink.cjs agent
 ```
 
