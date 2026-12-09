@@ -16,7 +16,7 @@ def run(seed):
       "test_accuracy":accuracy(model,[features(x) for x,_ in test],[y for _,y in test])}
 
 def main():
-    seeds=list(range(20261209,20261219))
+    seeds=list(range(20261209,20261239))
     runs=[run(s) for s in seeds]
     vals=[r["test_accuracy"] for r in runs]
     report={"schema":"heavenzfire.classical-polynomial-baseline.v1",
