@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const root = __dirname;
 const server = fs.readFileSync(path.join(root, 'UnifiedField-Dashboard-Server.cjs'), 'utf8');
 const dashboard = fs.readFileSync(path.join(root, 'UnifiedField-Dashboard.html'), 'utf8');
-const worker = fs.readFileSync(path.join(root, 'Run-LocalAIWorkerSmokeTest.ps1'), 'utf8');
+const worker = fs.readFileSync(path.join(root, 'Invoke-LocalModelWorkerBatch.ps1'), 'utf8');
 
 test('server binds loopback and exposes only the fixed worker action', () => {
   assert.match(server, /HOST\s*=\s*['"]127\.0\.0\.1['"]/);
@@ -28,13 +28,18 @@ test('dashboard provides live overview, model-worker action, and GitHub route', 
   assert.match(dashboard, /Generated code is not executed automatically/);
 });
 
-test('worker is fixed-scope local Ollama work and never executes model output', () => {
-  for (const model of ['qwen2.5:0.5b','heavenzfire-runtime:latest','heavenzfire:latest','llama3.2:1b']) assert.ok(worker.includes(model));
-  assert.match(worker, /127\.0\.0\.1:11434\/api\/generate/);
-  assert.match(worker, /num_predict/);
+test('worker is fixed-scope local inference, allowlisted, bounded, and never executes model output', () => {
+  assert.match(server, /WORKER_SCRIPT=path\\.join\\(ROOT,'UnifiedField','QuantumLab','Invoke-LocalModelWorkerBatch\\.ps1'\\)/);
+  assert.match(server, /WORKER_MODEL_ALLOWLIST=Object\\.freeze\\(\\['heavenzfire-qwen-0\\.5b'\\]\\)/);
+  assert.ok(worker.includes('heavenzfire-qwen-0.5b'));
+  assert.match(worker, /127\\.0\\.0\\.1:11800\\/v1/);
+  assert.match(worker, /chat\\/completions/);
+  assert.match(worker, /max_tokens=220/);
+  assert.match(worker, /TimeoutSec 180/);
   assert.match(worker, /worker-smoke-/);
-  assert.doesNotMatch(worker, /Invoke-Expression|\biex\b|ScriptBlock::Create|Start-Process|cmd\.exe/i);
-});
+  assert.match(worker, /Test-WorkerResponse/);
+  assert.doesNotMatch(worker, /Invoke-Expression|\\biex\\b|ScriptBlock::Create|Start-Process|cmd\\.exe/i);
+});;
 
 test('dashboard embedded JavaScript parses', () => {
   const match = dashboard.match(/<script>([\s\S]*?)<\/script>/i);
