@@ -1,6 +1,6 @@
 # Paired Admission Benchmark — 100,000 Tasks
 
-**Status:** REPRODUCED by repository CI on one hosted runner; synthetic only  
+**Status:** CI-measured synthetic benchmark; not independently reproduced or corroborated  
 **Date:** 2026-12-09  
 **Repository:** `HeavenzFire/HeavenzFire`  
 **Benchmark commit:** `d92f1e8fbf9eb1192814dff4010d998566015d00`  
