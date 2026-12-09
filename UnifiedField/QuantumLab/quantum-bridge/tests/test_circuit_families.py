@@ -2,6 +2,7 @@ import unittest
 
 from quantum_bridge import (
     HybridQuantumClassifier,
+    QuantumBridge,
     hardware_efficient_circuit,
     qaoa_maxcut_circuit,
     simulate_statevector,
@@ -34,6 +35,23 @@ class CircuitFamilyTests(unittest.TestCase):
             qaoa_maxcut_circuit(2, [(0, 1)], [0.2], [])
         with self.assertRaises(ValueError):
             qaoa_maxcut_circuit(2, [(0, 2)], [0.2], [0.1])
+
+
+    def test_new_circuit_families_execute_on_qiskit_aer(self):
+        bridge = QuantumBridge()
+        aer = next((item for item in bridge.health()["backends"]
+                    if item["name"] == "qiskit-aer"), None)
+        if aer is None or not aer["available"]:
+            self.skipTest("Optional Qiskit Aer runtime is not available")
+        circuits = [
+            hardware_efficient_circuit(3, [[0.1, 0.2, 0.3, 0.4, 0.5, 0.6]]),
+            qaoa_maxcut_circuit(3, [(0, 1), (1, 2), (0, 2)], [0.31], [0.22]),
+        ]
+        for circuit in circuits:
+            result = bridge.execute(circuit, backend="qiskit-aer", shots=1024, seed=2026)
+            self.assertEqual(sum(result["counts"].values()), 1024)
+            self.assertEqual(result["execution_kind"], "EMULATION")
+            self.assertFalse(result["hardware_execution"])
 
 
 class HybridClassifierTests(unittest.TestCase):
