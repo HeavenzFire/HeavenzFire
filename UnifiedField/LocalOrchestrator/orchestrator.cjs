@@ -404,8 +404,8 @@ function createOrchestrator(options = {}) {
         if (!input || typeof input !== 'object' || Array.isArray(input)) {
           return json(res, 400, { error: 'quantum_request_must_be_object' });
         }
-        const backend = input.backend || 'statevector-simulator';
-        if (!['statevector-simulator', 'qiskit-aer'].includes(backend)) {
+        const backend = input.backend || 'statevector-emulator';
+        if (!['statevector-emulator', 'qiskit-aer'].includes(backend)) {
           return json(res, 400, { error: 'quantum_backend_not_allowed' });
         }
         const circuit = input.circuit;
