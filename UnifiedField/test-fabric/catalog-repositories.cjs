@@ -14,14 +14,14 @@ const RULES = [
  ['Java/JVM', /(^|\/)(pom\.xml|build\.gradle(\.kts)?|settings\.gradle(\.kts)?)$/i],
  ['.NET', /\.(sln|csproj|fsproj|vbproj)$/i],
  ['PHP', /(^|\/)(composer\.json|composer\.lock)$/i],
- ['Ruby', /(^|\/)(Gemfile|\.gemspec)$/i],
+ ['Ruby', /(^|\/)(Gemfile|[^/]+\.gemspec)$/i],
  ['Elixir', /(^|\/)(mix\.exs|mix\.lock)$/i],
  ['Dart/Flutter', /(^|\/)pubspec\.yaml$/i],
  ['Swift', /(^|\/)(Package\.swift|Podfile)$/i],
  ['C/C++', /(^|\/)(CMakeLists\.txt|Makefile|meson\.build)$/i],
  ['Docker', /(^|\/)(Dockerfile|docker-compose\.ya?ml|compose\.ya?ml)$/i]
 ];
-const TEST_PATH = /(^|\/)(__tests__|tests?|spec)(\/|$)|(^|\/)[^/]+\.(test|spec)\.[^.]+$|(^|\/)(pytest\.ini|tox\.ini|jest\.config\.[^/]+|vitest\.config\.[^/]+)$/i;
+const TEST_PATH = /(^|\/)(__tests__|tests?|spec)(\/|$)|(^|\/)[^/]+\.(test|spec)\.[^.]+$|(^|\/)(pytest\.ini|tox\.ini|jest\.config\.[^/]+|vitest\.config\.[^/]+)$|(^|\/)[^/]+_test\.go$|(^|\/)test_[^/]+\.py$/i;
 const WORKFLOW_PATH = /^\.github\/workflows\/[^/]+\.ya?ml$/i;
 const TERMS = ['unifiedfield','unified-field','quantum','orchestrator','browser','peerlink','swarm','agent','energy','ollama','gateway','pantheon','elysium','neural','fabric','heavenzfire','qwen','gemma'];
 
