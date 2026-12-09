@@ -31,16 +31,21 @@ function rpcError(id, code, message) { return { jsonrpc: '2.0', id: id ?? null, 
 function rpcResult(id, result) { return { jsonrpc: '2.0', id, result }; }
 function auth(req) {
   const supplied = String(req.headers.authorization || '').match(/^Bearer (.+)$/i)?.[1] || '';
-  if (!TOKEN || supplied.length !== TOKEN.length) return false;
-  return crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(TOKEN));
+  const suppliedBytes = Buffer.from(supplied);
+  const tokenBytes = Buffer.from(TOKEN);
+  if (!TOKEN || suppliedBytes.length !== tokenBytes.length) return false;
+  return crypto.timingSafeEqual(suppliedBytes, tokenBytes);
 }
 async function body(req) {
-  let raw = '';
+  const chunks = [];
+  let size = 0;
   for await (const chunk of req) {
-    raw += chunk;
-    if (Buffer.byteLength(raw) > MAX_BODY) throw new Error('request_too_large');
+    const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += bytes.length;
+    if (size > MAX_BODY) throw new Error('request_too_large');
+    chunks.push(bytes);
   }
-  return JSON.parse(raw || '{}');
+  return JSON.parse(Buffer.concat(chunks, size).toString('utf8') || '{}');
 }
 function safePath(relative) {
   if (typeof relative !== 'string' || !relative.trim()) throw new Error('path_required');
@@ -49,14 +54,32 @@ function safePath(relative) {
   if (rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) throw new Error('path_outside_authorized_root');
   return target;
 }
+function assertInsideRoot(rootReal, candidateReal) {
+  const relative = path.relative(rootReal, candidateReal);
+  if (relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) {
+    throw new Error('symlink_outside_authorized_root');
+  }
+}
+async function assertSafeExistingParent(target) {
+  const rootReal = await fs.realpath(ROOT);
+  let parent = path.dirname(target);
+  while (true) {
+    try {
+      assertInsideRoot(rootReal, await fs.realpath(parent));
+      return;
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      const next = path.dirname(parent);
+      if (next === parent) throw error;
+      parent = next;
+    }
+  }
+}
 async function realSafePath(relative, allowMissing = false) {
   const target = safePath(relative);
-  let parent = target;
-  if (allowMissing) parent = path.dirname(target);
-  const real = await fs.realpath(parent);
-  const rootReal = await fs.realpath(ROOT);
-  const relFromRoot = path.relative(rootReal, real);
-  if (relFromRoot === '..' || relFromRoot.startsWith('..' + path.sep) || path.isAbsolute(relFromRoot)) throw new Error('symlink_outside_authorized_root');
+  const checked = allowMissing ? path.dirname(target) : target;
+  const real = await fs.realpath(checked);
+  assertInsideRoot(await fs.realpath(ROOT), real);
   return target;
 }
 async function callTool(name, args) {
@@ -83,6 +106,9 @@ async function callTool(name, args) {
   if (name === 'write_file') {
     if (typeof args.content !== 'string' || Buffer.byteLength(args.content) > MAX_BODY) throw new Error('content_over_1MiB');
     const target = safePath(args.path);
+    // Validate the nearest existing ancestor before mkdir: recursive mkdir follows
+    // directory symlinks/junctions and could otherwise create directories outside ROOT.
+    await assertSafeExistingParent(target);
     await fs.mkdir(path.dirname(target), { recursive: true });
     await realSafePath(path.relative(ROOT, target), true);
     try {
@@ -117,7 +143,7 @@ async function callTool(name, args) {
 }
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return reply(res, 204, {});
-  if (req.method === 'GET' && req.url === '/health') return reply(res, 200, { ok: true, service: 'heavenzfire-mcp', protocol: PROTOCOL, root: ROOT });
+  if (req.method === 'GET' && req.url === '/health') return reply(res, 200, { ok: true, service: 'heavenzfire-mcp', protocol: PROTOCOL });
   if (req.method !== 'POST' || req.url !== '/mcp') return reply(res, 404, { error: 'not_found' });
   if (!auth(req)) return reply(res, 401, { error: 'unauthorized' }, { 'www-authenticate': 'Bearer' });
   let msg;
