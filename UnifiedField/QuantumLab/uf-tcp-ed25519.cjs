@@ -208,6 +208,101 @@ function signWorkerResult({
   return Object.freeze({ statement, signature });
 }
 
+function signVerifierAttestation({
+  taskId,
+  nonce,
+  workerId,
+  verifierId,
+  keyId: verifierKeyId,
+  executionId,
+  isolationId,
+  outputSha256,
+  evidenceDigest,
+  decision = 1,
+  rationale,
+  privateKey,
+  issuedAt = Date.now()
+}) {
+  if (!nonBlank(taskId) || !/^[a-f0-9]{64}$/.test(nonce || '') || !nonBlank(workerId) ||
+      !nonBlank(verifierId) || !nonBlank(verifierKeyId) || !nonBlank(executionId) ||
+      !nonBlank(isolationId) || !/^[a-f0-9]{64}$/.test(outputSha256 || '') ||
+      !/^[a-f0-9]{64}$/.test(evidenceDigest || '') || ![-1, 0, 1].includes(decision) ||
+      !nonBlank(rationale) || !Number.isSafeInteger(issuedAt)) {
+    throw new TypeError('verifier_attestation_input_invalid');
+  }
+  const statement = Object.freeze({
+    protocol: PROTOCOL,
+    taskId: taskId.trim(),
+    nonce,
+    workerId: workerId.trim(),
+    verifierId: verifierId.trim(),
+    keyId: verifierKeyId.trim(),
+    executionId: executionId.trim(),
+    isolationId: isolationId.trim(),
+    outputSha256,
+    evidenceDigest,
+    decision,
+    rationaleSha256: sha256(Buffer.from(rationale, 'utf8')),
+    issuedAt
+  });
+  const signature = sign(null, signingBytes(statement), createPrivateKey(privateKey)).toString('base64url');
+  return Object.freeze({ statement, signature });
+}
+
+function verifyVerifierAttestations({
+  attestations,
+  verifierKeys,
+  taskId,
+  nonce,
+  workerId,
+  coordinatorId,
+  outputSha256,
+  evidenceDigest,
+  now,
+  expiresAt,
+  minimum = 2
+}) {
+  if (!Array.isArray(attestations) || attestations.length < minimum) {
+    return { ok: false, reason: 'two_independent_verifier_attestations_required' };
+  }
+  const identities = new Set();
+  const keyIds = new Set();
+  const executions = new Set();
+  const isolations = new Set();
+  const publicKeyFingerprints = new Set();
+  for (const item of attestations) {
+    const s = item && item.statement;
+    if (!s || s.protocol !== PROTOCOL || s.taskId !== taskId || s.nonce !== nonce ||
+        s.workerId !== workerId || s.outputSha256 !== outputSha256 || s.evidenceDigest !== evidenceDigest ||
+        s.decision !== 1 || !nonBlank(s.verifierId) || !nonBlank(s.keyId) ||
+        !nonBlank(s.executionId) || !nonBlank(s.isolationId) ||
+        s.verifierId === workerId || s.verifierId === coordinatorId ||
+        !Number.isSafeInteger(s.issuedAt) || s.issuedAt < now - DEFAULT_CLOCK_SKEW_MS ||
+        s.issuedAt > expiresAt) {
+      return { ok: false, reason: 'verifier_attestation_binding_or_decision_invalid' };
+    }
+    const publicKey = trustedPublicKey(verifierKeys, s.verifierId, s.keyId);
+    if (!publicKey) return { ok: false, reason: 'verifier_key_untrusted_or_revoked' };
+    const signature = decodeEd25519Signature(item.signature);
+    if (!signature) return { ok: false, reason: 'verifier_signature_malformed' };
+    let valid = false;
+    try { valid = verify(null, signingBytes(s), publicKey, signature); }
+    catch { return { ok: false, reason: 'verifier_signature_malformed' }; }
+    if (!valid) return { ok: false, reason: 'verifier_signature_invalid' };
+    const fingerprint = publicKey.export({ type: 'spki', format: 'der' }).toString('hex');
+    identities.add(s.verifierId);
+    keyIds.add(s.keyId);
+    executions.add(s.executionId);
+    isolations.add(s.isolationId);
+    publicKeyFingerprints.add(fingerprint);
+  }
+  if (identities.size < minimum || keyIds.size < minimum || executions.size < minimum ||
+      isolations.size < minimum || publicKeyFingerprints.size < minimum) {
+    return { ok: false, reason: 'verifier_independence_insufficient' };
+  }
+  return { ok: true, count: attestations.length };
+}
+
 class InMemoryNonceStore {
   constructor() {
     this.used = new Map();
@@ -232,6 +327,8 @@ async function verifyWorkerResult({
   evidence,
   coordinatorKeys,
   workerKeys,
+  verifierKeys,
+  verifierAttestations,
   nonceStore,
   verifyOutput,
   now = Date.now(),
@@ -254,6 +351,11 @@ async function verifyWorkerResult({
   }
   const publicKey = trustedPublicKey(workerKeys, s.workerId, s.keyId);
   if (!publicKey) return { decision: -1, label: 'REJECT', reason: 'worker_key_untrusted_or_revoked' };
+  const coordinatorPublicKey = trustedPublicKey(coordinatorKeys, c.coordinatorId, c.keyId);
+  if (s.workerId === c.coordinatorId ||
+      publicKey.export({ type: 'spki', format: 'der' }).equals(coordinatorPublicKey.export({ type: 'spki', format: 'der' }))) {
+    return { decision: -1, label: 'REJECT', reason: 'coordinator_worker_identity_or_key_reuse' };
+  }
   if (!Number.isSafeInteger(s.issuedAt) || s.issuedAt < c.issuedAt - clockSkewMs || s.issuedAt > c.expiresAt ||
       now > c.expiresAt || now < c.issuedAt - clockSkewMs) {
     return { decision: -1, label: 'REJECT', reason: 'worker_result_expired_or_outside_challenge_window' };
@@ -294,13 +396,28 @@ async function verifyWorkerResult({
   try { consumed = await nonceStore.consume(c.nonce, c.expiresAt, now); }
   catch { return { decision: 0, label: 'ABSTAIN', reason: 'replay_store_unavailable', outputSha256, evidenceDigest }; }
   if (!consumed) return { decision: -1, label: 'REJECT', reason: 'nonce_replay_detected' };
-  if (independentlyVerified === true) {
-    return { decision: 1, label: 'ACCEPT', reason: 'signature_binding_and_independent_verification_passed', workerId: s.workerId, outputSha256, evidenceDigest };
-  }
   if (independentlyVerified === false) {
     return { decision: -1, label: 'REJECT', reason: 'independent_output_verification_failed', workerId: s.workerId, outputSha256, evidenceDigest };
   }
-  return { decision: 0, label: 'ABSTAIN', reason: 'independent_verifier_did_not_return_boolean', outputSha256, evidenceDigest };
+  if (independentlyVerified !== true) {
+    return { decision: 0, label: 'ABSTAIN', reason: 'independent_verifier_did_not_return_boolean', outputSha256, evidenceDigest };
+  }
+  const verifierCheck = verifyVerifierAttestations({
+    attestations: verifierAttestations,
+    verifierKeys,
+    taskId: c.taskId,
+    nonce: c.nonce,
+    workerId: s.workerId,
+    coordinatorId: c.coordinatorId,
+    outputSha256,
+    evidenceDigest,
+    now,
+    expiresAt: c.expiresAt
+  });
+  if (!verifierCheck.ok) {
+    return { decision: 0, label: 'ABSTAIN', reason: verifierCheck.reason, outputSha256, evidenceDigest };
+  }
+  return { decision: 1, label: 'ACCEPT', reason: 'worker_signature_and_two_independent_verifier_attestations_passed', workerId: s.workerId, verifierCount: verifierCheck.count, outputSha256, evidenceDigest };
 }
 
 function createAuditRecord(previousHash, event, createdAt = Date.now()) {
@@ -337,6 +454,8 @@ module.exports = {
   issueTaskChallenge,
   verifyTaskChallenge,
   signWorkerResult,
+  signVerifierAttestation,
+  verifyVerifierAttestations,
   InMemoryNonceStore,
   verifyWorkerResult,
   createAuditRecord,
