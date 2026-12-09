@@ -1,0 +1,99 @@
+"""Multi-seed benchmark with a trained classical MLP baseline."""
+from __future__ import annotations
+import json, math, random, statistics, time
+from pathlib import Path
+from quantum_bridge.adaptive import LogisticReadout, accuracy, circuit_features, search_architectures
+
+def dataset(seed):
+    rng=random.Random(seed); rows=[]
+    for _ in range(300):
+        x,y=rng.uniform(-1.25,1.25),rng.uniform(-1.25,1.25)
+        rows.append(([x,y,x,y],int(x*y>0)))
+    rng.shuffle(rows)
+    return rows[:180],rows[180:240],rows[240:]
+
+class ClassicalMLP:
+    def __init__(self,inputs=2,hidden=8,seed=0):
+        rng=random.Random(seed)
+        self.w1=[[rng.uniform(-.3,.3) for _ in range(inputs)] for _ in range(hidden)]
+        self.b1=[0.0]*hidden
+        self.w2=[rng.uniform(-.3,.3) for _ in range(hidden)]
+        self.b2=0.0
+    @staticmethod
+    def sig(z):
+        if z>=0:
+            e=math.exp(-min(z,700)); return 1/(1+e)
+        e=math.exp(max(z,-700)); return e/(1+e)
+    def prob(self,x):
+        h=[math.tanh(b+sum(w*v for w,v in zip(row,x))) for row,b in zip(self.w1,self.b1)]
+        return self.sig(self.b2+sum(w*v for w,v in zip(self.w2,h)))
+    def fit(self,rows,labels,epochs=500,lr=.08):
+        for _ in range(epochs):
+            gw1=[[0.0]*2 for _ in self.w1]; gb1=[0.0]*len(self.b1)
+            gw2=[0.0]*len(self.w2); gb2=0.0; oldw2=list(self.w2)
+            for x,y in zip(rows,labels):
+                h=[math.tanh(b+sum(w*v for w,v in zip(row,x))) for row,b in zip(self.w1,self.b1)]
+                p=self.sig(self.b2+sum(w*v for w,v in zip(self.w2,h)))
+                d=p-y; gb2+=d
+                for j in range(len(h)): gw2[j]+=d*h[j]
+                for j in range(len(h)):
+                    dh=d*oldw2[j]*(1-h[j]*h[j]); gb1[j]+=dh
+                    for k in range(2): gw1[j][k]+=dh*x[k]
+            s=1/len(rows)
+            self.w2=[w-lr*g*s for w,g in zip(self.w2,gw2)]; self.b2-=lr*gb2*s
+            self.b1=[b-lr*g*s for b,g in zip(self.b1,gb1)]
+            self.w1=[[w-lr*g*s for w,g in zip(row,grad)] for row,grad in zip(self.w1,gw1)]
+        return self
+    def score(self,rows,labels):
+        return sum((self.prob(x[:2])>=.5)==bool(y) for x,y in zip(rows,labels))/len(labels)
+
+def summary(rows,key):
+    vals=[r[key] for r in rows]
+    return {"mean":statistics.mean(vals),"sample_stddev":statistics.stdev(vals),
+            "min":min(vals),"max":max(vals),"per_seed":vals}
+
+def run_seed(seed):
+    train,val,test=dataset(seed)
+    tx,ty=[x for x,y in train],[y for x,y in train]
+    vx,vy=[x for x,y in val],[y for x,y in val]
+    sx,sy=[x for x,y in test],[y for x,y in test]
+    start=time.perf_counter(); best,candidates=search_architectures(tx,ty,vx,vy,seed=seed)
+    search_seconds=time.perf_counter()-start
+    start=time.perf_counter()
+    adaptive_acc=accuracy(best["model"],[circuit_features(x,best["circuit"]) for x in sx],sy)
+    fixed=next(c for c in candidates if c["depth"]==1 and c["topology"]=="chain" and c["entangler"]=="CX")
+    fixed_model=LogisticReadout(len(fixed["train_features"][0])).fit(fixed["train_features"],ty)
+    fixed_acc=accuracy(fixed_model,[circuit_features(x,fixed["circuit"]) for x in sx],sy)
+    circuit_seconds=time.perf_counter()-start
+    start=time.perf_counter(); mlp=ClassicalMLP(seed=seed+17).fit([x[:2] for x in tx],ty)
+    mlp_seconds=time.perf_counter()-start; mlp_acc=mlp.score(sx,sy)
+    return {"seed":seed,"adaptive_validation_accuracy":best["validation_accuracy"],
+      "adaptive_test_accuracy":adaptive_acc,"fixed_validation_accuracy":fixed["validation_accuracy"],
+      "fixed_test_accuracy":fixed_acc,"classical_mlp_test_accuracy":mlp_acc,
+      "selected":{"depth":best["depth"],"topology":best["topology"],
+                  "entangler":best["entangler"],"gate_count":best["gate_count"]},
+      "timing_seconds":{"search_including_candidate_training":search_seconds,
+                        "circuit_test_evaluation":circuit_seconds,
+                        "classical_mlp_training":mlp_seconds},"candidate_count":len(candidates)}
+
+def main():
+    seeds=list(range(20261209,20261219)); results=[run_seed(s) for s in seeds]
+    report={"schema":"heavenzfire.multi-seed-benchmark.v1",
+      "experiment":"adaptive four-qubit statevector circuit search vs fixed circuit and classical MLP",
+      "seeds":seeds,"split":{"per_seed":{"train":180,"validation":60,"test":60},
+      "fresh_seeded_synthetic_dataset_per_run":True,"label":"x0*x1 > 0"},
+      "protocol":{"architecture_search_candidates":18,
+      "selection_metric":"validation accuracy; gate count tie-break",
+      "test_policy":"held out until architecture selected",
+      "classical_baseline":"8-hidden-unit tanh MLP, raw two-dimensional inputs, full-batch backprop",
+      "limitations":"Synthetic task; small sample; timing is machine-specific; no physical QPU; no quantum advantage claim."},
+      "aggregate":{"adaptive_test_accuracy":summary(results,"adaptive_test_accuracy"),
+      "fixed_test_accuracy":summary(results,"fixed_test_accuracy"),
+      "classical_mlp_test_accuracy":summary(results,"classical_mlp_test_accuracy"),
+      "architecture_search_seconds":{"mean":statistics.mean(r["timing_seconds"]["search_including_candidate_training"] for r in results)},
+      "classical_mlp_training_seconds":{"mean":statistics.mean(r["timing_seconds"]["classical_mlp_training"] for r in results)}},
+      "runs":results,"execution":{"kind":"EMULATION","engine":"dependency-free statevector","physical_hardware":False}}
+    out=Path(__file__).resolve().parents[1]/"reports"/"multi-seed-benchmark.json"
+    out.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n",encoding="utf-8")
+    print(json.dumps(report,indent=2,sort_keys=True))
+if __name__=="__main__": main()
