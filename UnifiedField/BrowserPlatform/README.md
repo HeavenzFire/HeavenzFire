@@ -75,7 +75,11 @@ The screenshot response contains JPEG base64 data. Session contexts are ephemera
 
 ## Agent integration
 
-The HTTP API is the shared browser-control contract. Local and online agents call the same endpoints. The next integration layer exposes these routes as MCP tools through the HeavenzFire local MCP bridge and remote agent gateway. Do not give browser sessions unrestricted shell or filesystem access.
+The HTTP API is the shared browser-control contract. Local and online agents call the same endpoints.
+
+The existing HeavenzFire workstation MCP bridge now exposes browser tools for creating/listing/closing sessions, navigation, click, fill, keypress, scroll, history, reload, page snapshots, and screenshots. On Windows, the MCP bridge starts the local browser service automatically on the first browser-tool call after the Playwright runtime is installed. Screenshots are returned as MCP image content so a visual agent can inspect the page.
+
+Online agents can call the same REST API through the authenticated self-hosted endpoint. A remote MCP gateway can be layered over that API without changing the browser engine or action contract. Do not give browser sessions unrestricted shell or filesystem access.
 
 ## License and dependencies
 
