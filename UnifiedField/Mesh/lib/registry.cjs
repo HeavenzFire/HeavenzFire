@@ -41,7 +41,7 @@ class NodeRegistry {
   }
 
   list() {
-    return [...this.nodes.values()].map(node => ({ ...node, publicKey: undefined }));
+    return [...this.nodes.values()].map(({ publicKey, ...node }) => ({ ...node }));
   }
 
   heartbeat(nodeId) {
