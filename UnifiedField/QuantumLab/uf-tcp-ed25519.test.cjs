@@ -167,6 +167,20 @@ test('rejects a replayed nonce', async () => {
   assert.equal(replay.reason, 'nonce_replay_detected');
 });
 
+test('only one concurrent verifier can consume a task nonce', async () => {
+  const f = fixture();
+  const nonceStore = new InMemoryNonceStore();
+  const args = {
+    ...f, nonceStore, now: f.now + 200,
+    verifyOutput: async () => { await Promise.resolve(); return true; }
+  };
+  const results = await Promise.all([
+    verifyWorkerResult(args),
+    verifyWorkerResult(args)
+  ]);
+  assert.deepEqual(results.map(x => x.decision).sort(), [-1, 1]);
+});
+
 test('abstains when no replay store or independent verifier is supplied', async () => {
   const f = fixture();
   const noStore = await verifyWorkerResult({ ...f, now: f.now + 200, verifyOutput: () => true });
@@ -260,6 +274,36 @@ test('rejects reuse of coordinator identity or signing key by a worker', async (
   assert.equal(result.reason, 'coordinator_worker_identity_or_key_reuse');
 });
 
+test('rejects verifier keys reused across distinct verifier labels', async () => {
+  const f = fixture();
+  const shared = generateEd25519KeyPair();
+  const outputSha256 = digestJson(f.output);
+  const evidenceDigest = digestJson({ outputSha256, evidence: f.evidence });
+  const attestations = [
+    signVerifierAttestation({
+      taskId: 'task-001', nonce: f.signedChallenge.challenge.nonce, workerId: 'worker-a',
+      verifierId: 'verifier-a', keyId: 'key-a', executionId: 'exec-a', isolationId: 'iso-a',
+      outputSha256, evidenceDigest, rationale: 'first check', privateKey: shared.privateKey, issuedAt: f.now + 150
+    }),
+    signVerifierAttestation({
+      taskId: 'task-001', nonce: f.signedChallenge.challenge.nonce, workerId: 'worker-a',
+      verifierId: 'verifier-b', keyId: 'key-b', executionId: 'exec-b', isolationId: 'iso-b',
+      outputSha256, evidenceDigest, rationale: 'second label, same signing key', privateKey: shared.privateKey, issuedAt: f.now + 160
+    })
+  ];
+  const result = await verifyWorkerResult({
+    ...f,
+    verifierKeys: {
+      'verifier-a:key-a': { publicKey: shared.publicKey },
+      'verifier-b:key-b': { publicKey: shared.publicKey }
+    },
+    verifierAttestations: attestations,
+    nonceStore: new InMemoryNonceStore(), now: f.now + 200, verifyOutput: () => true
+  });
+  assert.equal(result.decision, 0);
+  assert.equal(result.reason, 'verifier_independence_insufficient');
+});
+
 test('rejects untrusted or revoked worker signing keys', async () => {
   const f = fixture();
   const revoked = { 'worker-a:worker-k1': { publicKey: f.workerKeys['worker-a:worker-k1'].publicKey, revoked: true } };
@@ -280,6 +324,31 @@ test('rejects expired challenges and overlong challenge requests', () => {
     taskId: 'x', payload: {}, coordinatorId: 'c', keyId: 'k',
     privateKey: generateEd25519KeyPair().privateKey, now: f.now, ttlMs: 999_999
   }), /challenge_time_window_invalid/);
+});
+
+test('rejects verifier attestations timestamped outside the short challenge window', async () => {
+  const f = fixture();
+  const late = { ...f.verifierAttestations[1] };
+  const statement = { ...late.statement, issuedAt: f.now + 40_000 };
+  const lateKey = generateEd25519KeyPair();
+  const lateAttestation = signVerifierAttestation({
+    taskId: statement.taskId, nonce: statement.nonce, workerId: statement.workerId,
+    verifierId: statement.verifierId, keyId: statement.keyId, executionId: statement.executionId,
+    isolationId: statement.isolationId, outputSha256: statement.outputSha256,
+    evidenceDigest: statement.evidenceDigest, decision: 1, rationale: 'late verifier',
+    privateKey: lateKey.privateKey, issuedAt: f.now + 40_000
+  });
+  const result = await verifyWorkerResult({
+    ...f,
+    verifierKeys: {
+      ...f.verifierKeys,
+      'verifier-b:verifier-k1': { publicKey: lateKey.publicKey }
+    },
+    verifierAttestations: [f.verifierAttestations[0], lateAttestation],
+    nonceStore: new InMemoryNonceStore(), now: f.now + 200, verifyOutput: () => true
+  });
+  assert.equal(result.decision, 0);
+  assert.equal(result.reason, 'verifier_attestation_binding_or_decision_invalid');
 });
 
 test('canonical hashing is independent of object insertion order', () => {
