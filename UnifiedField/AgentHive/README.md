@@ -1,0 +1,41 @@
+# Deterministic Agent Hive and MicroSandbox
+
+This increment adds a deterministic role scheduler and a container-backed validation boundary. It does not claim that planning creates live processes or that model output is trusted.
+
+## Agent Hive
+
+- Reuses the canonical 16-role dependency DAG and deterministic backend planner.
+- Requires explicit approval ID before dispatch.
+- Derives stable run/task IDs from the goal and deterministic plan.
+- Bounds concurrency by requested parallelism, configured limit, and healthy backend capacity.
+- Blocks dependent roles after prerequisite failure.
+- Marks every model output unverified; reports remain `REVIEW_REQUIRED`.
+- Remote backends remain disabled unless the deployment explicitly opts in.
+
+A role worker is an inference task, not a persistent autonomous process. Cloud execution is supplied by the separately approved GitHub Actions + Tailscale + PeerLink workflow.
+
+## MicroSandbox
+
+The MicroSandbox runs only fixed command profiles inside a Docker container pinned by image digest:
+
+- `node-check`: Node syntax checks for selected JavaScript files.
+- `node-test`: Node's built-in test runner for selected test files.
+- `python-compile`: isolated Python bytecode compilation.
+
+The container has no network, a read-only workspace, bounded memory/CPU/PIDs, dropped Linux capabilities, no-new-privileges, and a bounded temporary filesystem. Paths are relative and extension-allowlisted. Symlinks and special files in the workspace are rejected. Credential files and Git metadata are excluded from workspace-size accounting.
+
+The sandbox is not a general shell, does not install dependencies, does not execute arbitrary model-generated commands, and does not write changes back to the host. Code changes require a separate reviewed patch workflow.
+
+## Configure
+
+Set `HF_MICROSANDBOX_IMAGE` to an immutable image reference ending in `@sha256:<64 lowercase hex characters>`. The image must contain Node.js and Python 3 for the corresponding profiles. Docker must be available to the runner.
+
+## Tests
+
+Run:
+
+```sh
+node --test UnifiedField/AgentHive/hive.test.cjs UnifiedField/MicroSandbox/docker-sandbox.test.cjs
+```
+
+The tests exercise deterministic scheduling, approval gating, dependency failure behavior, Docker isolation flags, path validation, symlink rejection, and executor evidence. They do not replace a live Docker acceptance test.
