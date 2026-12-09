@@ -14,6 +14,10 @@ The module is pure: no clock, filesystem, network, model calls, or side effects.
 
 Routine **read-only** and **bounded compute** actions may run without per-task human approval only when pre-authorized by an explicit action allowlist and when every deterministic gate passes. Reversible writes and external effects require task-scoped approval. Irreversible actions are denied by this autonomous execution path. A policy decision is not proof that execution occurred or that evidence is authentic.
 
+## Event-driven bounded queue
+
+`createDeterministicEventQueue` provides a bounded in-memory queue with no polling loop or background worker. It orders by descending priority and stable task ID, suppresses duplicate event keys until acknowledged, and rejects reuse of an event key with a different payload digest. The queue only stores and claims envelopes; it never executes task payloads. A durable task ledger must own cross-process idempotency and recovery.
+
 ## Power-aware backend choice
 
 The selector chooses the eligible backend with the lowest declared energy-per-task estimate, then lowest latency, then stable backend ID. It excludes unhealthy, saturated, over-budget, or capability-incompatible workers. It does not claim measured energy savings: estimates must be calibrated against actual wall-power or platform energy telemetry and reported alongside task completion and latency.
@@ -26,5 +30,5 @@ This first increment is deliberately an admission library, not an auto-dispatch 
 
 ```sh
 node --check UnifiedField/FieldCore/autonomy-core.cjs
-node --test UnifiedField/FieldCore/autonomy-core.test.cjs
+node --test UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/FieldCore/deterministic-event-queue.test.cjs
 ```
