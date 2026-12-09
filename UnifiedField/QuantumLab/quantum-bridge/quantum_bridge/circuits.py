@@ -74,3 +74,42 @@ def qaoa_maxcut_circuit(
         for q in range(num_qubits):
             circuit.rx(q, 2.0 * float(beta))
     return circuit
+
+
+def qft_circuit(num_qubits: int, *, inverse: bool = False) -> Circuit:
+    """Build an n-qubit QFT or inverse QFT from H, RZ and CX primitives.
+
+    Controlled-phase gates are decomposed into local RZ rotations and CX
+    gates. The final bit-reversal swaps are decomposed into three CX gates.
+    """
+    if isinstance(inverse, bool) is False:
+        raise TypeError("inverse must be a boolean")
+    forward = Circuit(num_qubits, "quantum-fourier-transform")
+    for target in range(num_qubits):
+        forward.h(target)
+        for control in range(target + 1, num_qubits):
+            angle = math.pi / (2 ** (control - target))
+            forward.rz(control, angle / 2.0)
+            forward.rz(target, angle / 2.0)
+            forward.cx(control, target)
+            forward.rz(target, -angle / 2.0)
+            forward.cx(control, target)
+    for left in range(num_qubits // 2):
+        right = num_qubits - 1 - left
+        forward.cx(left, right).cx(right, left).cx(left, right)
+
+    if not inverse:
+        return forward
+
+    result = Circuit(num_qubits, "inverse-quantum-fourier-transform")
+    for operation in reversed(forward.operations):
+        gate = operation["gate"]
+        if gate == "H":
+            result.h(operation["target"])
+        elif gate == "CX":
+            result.cx(operation["control"], operation["target"])
+        elif gate == "RZ":
+            result.rz(operation["target"], -operation["angle"])
+        else:
+            raise ValueError(f"cannot invert QFT primitive: {gate}")
+    return result
