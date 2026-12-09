@@ -54,3 +54,37 @@ Never commit or paste the token or OAuth secret into source files, issue comment
 - Agents cannot run arbitrary shell commands, browse the internet, edit repository files, merge pull requests, or deploy code.
 - MicroSandbox only runs fixed syntax/test profiles. It does not install dependencies, use the network, or write results back to the host.
 - Cloud execution is not available until Tailscale Serve and the four repository secrets are configured. A healthy loopback PeerLink hub alone is not remotely reachable from GitHub-hosted runners.
+
+
+## Enterprise admission controls (fail closed)
+
+The dispatch path now calls the shared ternary autonomy admission policy for
+**each role task** immediately before invoking a worker. An absent gate,
+abstention, denial, task-ID mismatch, or approval-ID mismatch blocks dispatch.
+The existing run-level human approval remains required.
+
+Configure these GitHub Actions repository variables before expecting a cloud
+run to dispatch:
+
+- `HF_AUTONOMY_ENABLED=true`
+- `HF_AUTONOMY_KILL_SWITCH=false` (set to `true` to stop dispatch; unset/unknown also blocks)
+- `HF_CLOUD_REMAINING_ENERGY_WH`: operator-maintained remaining energy budget
+- `HF_CLOUD_ROLE_ESTIMATED_ENERGY_WH`: conservative per-role energy estimate
+- `HF_CLOUD_REMAINING_RUNTIME_MS`: remaining run-time budget
+- `HF_CLOUD_ROLE_ESTIMATED_RUNTIME_MS`: conservative per-role runtime estimate
+
+On the PeerLink hub host, set
+`HF_PEERLINK_WORKER_ISOLATION_ATTESTED=true` only after verifying that worker
+processes are restricted to the intended inference-only boundary, have no
+shell/command capability, and cannot access controller secrets or files. The
+hub exposes this operator attestation on `/health`; it is **not** a
+cryptographically verified remote attestation. Without it, the policy abstains
+and no role task is dispatched.
+
+These budget values are configuration inputs, not measured telemetry. Do not
+treat them as calibrated energy accounting. A production deployment still
+needs signed, independently verifiable approval/evidence provenance,
+measured resource telemetry, secret rotation, centralized tamper-evident
+audit storage, multi-instance persistence/locking, disaster-recovery exercises,
+and an external security review. The current JSONL journal is a single-host
+append-only log, not a distributed enterprise ledger.
