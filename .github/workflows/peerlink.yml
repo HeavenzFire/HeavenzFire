@@ -44,6 +44,8 @@ jobs:
           node --check UnifiedField/PeerLink/peerlink-client.cjs
           node --check UnifiedField/PeerLink/peerlink-lease-benchmark.cjs
           node --check UnifiedField/PeerLink/peerlink-hub-load-benchmark.cjs
+          node --check UnifiedField/PeerLink/peerlink-backup.cjs
+          node --check UnifiedField/PeerLink/peerlink-backup.test.cjs
           node --check UnifiedField/PeerLink/peerlink.test.cjs
           node --check UnifiedField/PeerLink/peerlink.failure-injection.test.cjs
           node --check UnifiedField/PeerLink/peerlink.process-crash-recovery.test.cjs
@@ -54,6 +56,7 @@ jobs:
       - name: Run PeerLink and orchestrator integration tests
         run: |
           node --test UnifiedField/PeerLink/peerlink.test.cjs
+          node --test UnifiedField/PeerLink/peerlink-backup.test.cjs
           node --test UnifiedField/PeerLink/peerlink.failure-injection.test.cjs
           node --test UnifiedField/PeerLink/peerlink.process-crash-recovery.test.cjs
           node --test UnifiedField/PeerLink/peerlink.transport-interruption.test.cjs
@@ -69,3 +72,30 @@ jobs:
       - name: Run coordinator maximum-admission stress workload
         run: |
           node UnifiedField/PeerLink/peerlink-hub-load-benchmark.cjs --tasks=5000 --peers=8 --rounds=1
+
+  windows-backup-restore-drill:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch source without submodule checkout hooks
+        shell: bash
+        env:
+          REPOSITORY: ${{ github.repository }}
+          REVISION: ${{ github.sha }}
+        run: |
+          git init .
+          git remote add origin "https://github.com/${REPOSITORY}.git"
+          git -c protocol.version=2 fetch --no-recurse-submodules --depth=1 origin "${REVISION}"
+          git checkout --detach FETCH_HEAD
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check Windows backup and coordinator syntax
+        run: |
+          node --check UnifiedField/PeerLink/peerlink-backup.cjs
+          node --check UnifiedField/PeerLink/peerlink-backup.test.cjs
+          node --check UnifiedField/PeerLink/peerlink-hub.cjs
+      - name: Run native Windows backup, shutdown, restore, and fresh-process recovery drill
+        run: node --test UnifiedField/PeerLink/peerlink-backup.test.cjs
+

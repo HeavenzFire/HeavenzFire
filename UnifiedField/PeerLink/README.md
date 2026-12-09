@@ -304,3 +304,23 @@ Each threshold accepts zero to disable that trigger; setting both to zero disabl
 Before a write that would extend an over-threshold journal, the hub commits a checksummed snapshot of the current in-memory state and compacts all journal events it covers. Only then is the pending event appended. This ordering is deliberate: a snapshot failure returns HTTP 503 for the pending state transition, leaves the existing durable state unchanged, and prevents unbounded journal growth from continuing silently. Clients may retry after the storage fault is resolved. If a snapshot was committed but journal compaction failed, the next append retries compaction against that committed snapshot instead of rewriting it.
 
 Because the threshold is evaluated before the next append, the journal may exceed the configured byte threshold by at most one accepted event before the next write triggers compaction. The health response exposes both thresholds, automatic snapshot successes/failures, the last successful snapshot time, and the last error. Snapshots remain full retained-state images; terminal-task retention bounds the task index while queued/leased tasks remain protected.
+
+
+## Verified rotating backups and restore drills
+
+The controller can create a verified rotating recovery point with authenticated \`POST /v1/admin/backup\`. The hub first commits a fresh checksummed snapshot and compacts its covered journal prefix, then copies the snapshot and journal into a new backup directory. The default location is \`<journalPath>.backups\`; configure \`backup.directory\` or \`HF_PEERLINK_BACKUP_DIR\`. The default rotation retains five backups; configure \`backup.maxBackups\` or \`HF_PEERLINK_BACKUP_COUNT\` (1 through 100).
+
+Each backup contains \`peerlink.snapshot.json\`, \`peerlink-events.jsonl\`, and \`manifest.json\`. The manifest records SHA-256 and byte length for both state files, plus the snapshot and last journal sequence. Verification checks both file hashes, the snapshot's own checksum/schema, and exact journal sequence continuity. Authenticated \`POST /v1/admin/backup/verify\` accepts a backup ID and verifies the corresponding retained backup. Worker sessions cannot create or verify backups.
+
+A backup is a recovery pair. Never copy or restore only one of its state files. The backup utility also supports offline verification and restore:
+
+\`\`\`sh
+node UnifiedField/PeerLink/peerlink-backup.cjs verify <backup-directory>
+node UnifiedField/PeerLink/peerlink-backup.cjs restore <backup-directory> <new-state-directory>
+\`\`\`
+
+Restore verifies the bundle before writing and creates a new state directory containing both files. It refuses to overwrite a non-empty directory or existing live state. Start a fresh hub using the restored \`peerlink.snapshot.json\` and \`peerlink-events.jsonl\` paths, then run the application-level recovery checks before directing workers to it.
+
+Backups contain task payloads and results. Restrict filesystem access and protect backup storage with the host's encryption-at-rest and off-host backup controls. SHA-256 checksums detect accidental corruption; they do not authenticate a maliciously replaced manifest or provide encryption. For adversarial tamper resistance, store backups in an independently access-controlled immutable location and add a separately managed signing key.
+
+**Durability boundary:** file contents are fsynced before publication; POSIX parent directories are fsynced where supported. Windows directory-entry durability and power-loss behavior still require validation on the target filesystem. Rotation is local to the configured backup directory; it is not an off-host disaster-recovery strategy.

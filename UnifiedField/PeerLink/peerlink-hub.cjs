@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { performance } = require('node:perf_hooks');
+const { createBackup, verifyBackup } = require('./peerlink-backup.cjs');
 const {
   PROTOCOL_VERSION, send, readJson, bearerMatches, validPeerId, validNonce,
   validateCapabilities, validateResources, validateTask, isLoopback
@@ -35,6 +36,18 @@ function createPeerLinkHub(options = {}) {
   const journalPath = options.journalPath || process.env.HF_PEERLINK_JOURNAL ||
     path.join(process.cwd(), 'state', 'peerlink-events.jsonl');
   const snapshotPath = options.snapshotPath || process.env.HF_PEERLINK_SNAPSHOT || (journalPath + '.snapshot.json');
+  const backupOptions = options.backup ?? {};
+  if (!backupOptions || typeof backupOptions !== 'object' || Array.isArray(backupOptions)) {
+    throw new Error('backup must be an object');
+  }
+  const backupDirectory = path.resolve(backupOptions.directory || process.env.HF_PEERLINK_BACKUP_DIR || (journalPath + '.backups'));
+  const maxBackups = Number(backupOptions.maxBackups ?? process.env.HF_PEERLINK_BACKUP_COUNT ?? 5);
+  if (!Number.isSafeInteger(maxBackups) || maxBackups < 1 || maxBackups > 100) {
+    throw new Error('backup.maxBackups must be an integer from 1 to 100');
+  }
+  if ([path.resolve(snapshotPath), path.resolve(journalPath)].includes(backupDirectory)) {
+    throw new Error('backup.directory must differ from live state files');
+  }
   if (path.resolve(snapshotPath) === path.resolve(journalPath)) throw new Error('snapshotPath must differ from journalPath');
   const leaseMs = Math.max(10000, Math.min(Number(options.leaseMs || 60000), 300000));
   const now = typeof options.now === 'function' ? options.now : Date.now;
@@ -621,6 +634,8 @@ function createPeerLinkHub(options = {}) {
           automatic_snapshot_failures_total: automaticSnapshotFailuresTotal,
           last_automatic_snapshot_at: lastAutomaticSnapshotAt,
           last_automatic_snapshot_error: lastAutomaticSnapshotError,
+          backup_directory: backupDirectory,
+          backup_max_count: maxBackups,
           recovery_duration_ms: Number(recoveryDurationMs.toFixed(3))
         });
       }
@@ -631,6 +646,32 @@ function createPeerLinkHub(options = {}) {
         if (auth.role !== 'controller') return send(res, 403, { ok: false, error: 'controller_auth_required' });
         try { return send(res, 200, { ok: true, ...createSnapshot() }); }
         catch (error) { error.status = 500; throw error; }
+      }
+      if (req.method === 'POST' && url.pathname === '/v1/admin/backup') {
+        if (auth.role !== 'controller') return send(res, 403, { ok: false, error: 'controller_auth_required' });
+        try {
+          createSnapshot();
+          const backup = createBackup({ journalPath, snapshotPath, backupDirectory, maxBackups });
+          return send(res, 201, { ok: true, ...backup });
+        } catch (error) {
+          error.status = 500;
+          error.code = 'backup_creation_failed';
+          throw error;
+        }
+      }
+      if (req.method === 'POST' && url.pathname === '/v1/admin/backup/verify') {
+        if (auth.role !== 'controller') return send(res, 403, { ok: false, error: 'controller_auth_required' });
+        const body = await readJson(req, 4096);
+        if (typeof body.backup_id !== 'string' || !/^backup-[0-9]+-[0-9]+-[a-f0-9]{8}$/.test(body.backup_id)) {
+          return send(res, 400, { ok: false, error: 'invalid_backup_id' });
+        }
+        try {
+          const target = path.resolve(backupDirectory, body.backup_id);
+          if (path.dirname(target) !== backupDirectory) return send(res, 400, { ok: false, error: 'invalid_backup_id' });
+          return send(res, 200, verifyBackup(target));
+        } catch (error) {
+          return send(res, 422, { ok: false, error: 'backup_verification_failed', message: String(error.message || error).slice(0, 300) });
+        }
       }
       if (req.method === 'POST' && url.pathname === '/v1/admin/retention/sweep') {
         if (auth.role !== 'controller') return send(res, 403, { ok: false, error: 'controller_auth_required' });
