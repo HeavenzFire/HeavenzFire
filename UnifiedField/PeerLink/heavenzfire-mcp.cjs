@@ -166,6 +166,6 @@ const server = http.createServer(async (req, res) => {
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error('HF_MCP_PORT_invalid');
 if (!['127.0.0.1','::1','localhost'].includes(HOST)) throw new Error('MCP_server_must_bind_loopback');
 if (TOKEN.length < 40) throw new Error('Set HF_MCP_TOKEN to a random secret of at least 40 characters');
-server.listen(PORT, HOST, () => process.stdout.write(JSON.stringify({ event: 'mcp_ready', host: HOST, port: PORT, root: ROOT }) + '\n'));
+server.listen(PORT, HOST, () => process.stdout.write(JSON.stringify({ event: 'mcp_ready', host: HOST, port: PORT }) + '\n'));
 process.on('SIGINT', () => server.close(() => process.exit(0)));
 process.on('SIGTERM', () => server.close(() => process.exit(0)));
