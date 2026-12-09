@@ -33,6 +33,7 @@ if ($existing) {
     $health = Get-FabricHealth
     if ($null -eq $health) { throw "Port 11820 is occupied by PID $($existing[0].OwningProcess); refusing to stop or replace it." }
     $health | ConvertTo-Json -Depth 8
+    if ($health.providers_ready -ne 2) { throw 'Existing fabric process is degraded: expected two healthy providers before reporting success.' }
     exit 0
 }
 $ollama = Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 5
