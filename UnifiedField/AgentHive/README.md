@@ -14,7 +14,9 @@ This increment adds a deterministic role scheduler and a container-backed valida
 
 A role worker is a bounded inference task, not a persistent autonomous process. The manually dispatched cloud workflow uses GitHub-hosted ephemeral runners, joins the private tailnet, reads the PeerLink hub's online-worker count, and caps concurrent role tasks at the configured limit and available peer capacity. With one online peer it runs sequentially; multiple healthy inference peers permit bounded parallel dispatch. It requires the repository secrets `HF_PEERLINK_URL`, `HF_PEERLINK_TOKEN`, `TS_OAUTH_CLIENT_ID`, and `TS_OAUTH_SECRET`, plus a narrowly scoped Tailscale grant. The workflow stores only redacted role metadata and output hashes as its evidence artifact.
 
-Cloud deployment instructions, required Tailscale policy, and launch procedure: [CLOUD-AGENT-HIVE-SETUP.md](./CLOUD-AGENT-HIVE-SETUP.md).\n\n## MicroSandbox
+Cloud deployment instructions, required Tailscale policy, and launch procedure: [CLOUD-AGENT-HIVE-SETUP.md](./CLOUD-AGENT-HIVE-SETUP.md).
+
+## MicroSandbox
 
 The MicroSandbox runs only fixed command profiles inside a Docker container pinned by image digest:
 
