@@ -48,6 +48,11 @@ class MorphogenesisTests(unittest.TestCase):
         self.assertLessEqual(len(result["circuit"]["operations"]), 8)
         self.assertEqual(result["execution_kind"], "EMULATION")
 
+    def test_initial_circuit_must_fit_operation_budget(self):
+        engine = DynamicCircuitMorphogenesis(max_operations=1)
+        with self.assertRaises(ValueError):
+            engine.search(Circuit(1).x(0).z(0), lambda circuit, shots, seed: 0.0)
+
     def test_parameter_refinement_uses_spsa_budget(self):
         def objective(circuit, shots, seed):
             return sum(op["angle"] ** 2 for op in circuit.operations if "angle" in op)
@@ -61,6 +66,16 @@ class MorphogenesisTests(unittest.TestCase):
         self.assertEqual(result["circuit_evaluations"], 10)
         self.assertEqual(result["parameter_count"], 1)
         self.assertFalse(result["hardware_execution"])
+
+    def test_default_optimizer_uses_requested_initial_shots(self):
+        result = DynamicCircuitMorphogenesis().optimize_parameters(
+            Circuit(1).ry(0, 0.4),
+            lambda circuit, shots, seed: sum(op.get("angle", 0.0) ** 2 for op in circuit.operations),
+            iterations=2,
+            shots=64,
+            seed=3,
+        )
+        self.assertEqual(result["shots_per_iteration"][0], 64)
 
     def test_empty_parameter_circuit_is_a_noop(self):
         result = DynamicCircuitMorphogenesis().optimize_parameters(
