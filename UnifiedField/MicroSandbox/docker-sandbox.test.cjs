@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { buildDockerArgs, validateImage, inspectWorkspace, createMicroSandbox } = require('./docker-sandbox.cjs');
+const { buildDockerArgs, validateImage, inspectWorkspace, createMicroSandbox, runProcess, MAX_OUTPUT_BYTES } = require('./docker-sandbox.cjs');
 
 const IMAGE = 'ghcr.io/heavenzfire/node-runner@sha256:' + 'a'.repeat(64);
 
@@ -98,4 +98,37 @@ test('runner reports evidence from the injected isolated executor', async () => 
   } finally {
     await fs.rm(root, { recursive: true, force: true });
   }
+});
+
+test('case-insensitive credential names and key suffixes are excluded from staging', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-microsandbox-secret-names-'));
+  try {
+    for (const name of ['.ENV', '.Env.local', 'id_rsa.key', 'server.pem', 'client.p12', 'signing.pfx']) {
+      await fs.writeFile(path.join(root, name), 'secret');
+    }
+    await fs.writeFile(path.join(root, 'safe.cjs'), 'safe');
+    const checked = await inspectWorkspace(root);
+    assert.equal(checked.bytes, 4);
+    const { stageWorkspace } = require('./docker-sandbox.cjs');
+    const destination = path.join(root, '..', path.basename(root) + '-staged');
+    try {
+      const staged = await stageWorkspace(root, destination);
+      for (const name of ['.ENV', '.Env.local', 'id_rsa.key', 'server.pem', 'client.p12', 'signing.pfx']) {
+        await assert.rejects(fs.stat(path.join(staged.stagedPath, name)), { code: 'ENOENT' });
+      }
+      assert.equal(await fs.readFile(path.join(staged.stagedPath, 'safe.cjs'), 'utf8'), 'safe');
+    } finally {
+      await fs.rm(destination, { recursive: true, force: true });
+    }
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
+test('process runner stops retaining stdout and stderr after the byte cap', async () => {
+  const script = "process.stdout.write('x'.repeat(1024 * 1024)); process.stderr.write('y'.repeat(1024 * 1024));";
+  const result = await runProcess(process.execPath, ['-e', script]);
+  assert.equal(result.code, 125);
+  assert.ok(Buffer.byteLength(result.stdout) <= MAX_OUTPUT_BYTES);
+  assert.equal(result.stderr, 'sandbox_output_limit_exceeded');
 });
