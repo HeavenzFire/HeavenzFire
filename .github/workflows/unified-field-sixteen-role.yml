@@ -53,6 +53,7 @@ jobs:
           node --check UnifiedField/AgentHive/hive.cjs
           node --check UnifiedField/MicroSandbox/docker-sandbox.cjs
           node --check UnifiedField/MicroSandbox/live-smoke.cjs
+          node --check UnifiedField/AgentHive/cloud-hive-runner.cjs
 
   powershell-5-1-parse:
     runs-on: windows-latest
