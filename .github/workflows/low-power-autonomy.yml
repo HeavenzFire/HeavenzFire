@@ -1,0 +1,44 @@
+name: Low-Power Ternary Autonomy Core
+
+on:
+  pull_request:
+    paths:
+      - 'UnifiedField/FieldCore/autonomy-core.cjs'
+      - 'UnifiedField/FieldCore/autonomy-core.test.cjs'
+      - 'UnifiedField/FieldCore/ternary-policy-engine.cjs'
+      - '.github/workflows/low-power-autonomy.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'UnifiedField/FieldCore/autonomy-core.cjs'
+      - 'UnifiedField/FieldCore/autonomy-core.test.cjs'
+      - 'UnifiedField/FieldCore/ternary-policy-engine.cjs'
+      - '.github/workflows/low-power-autonomy.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: low-power-autonomy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  autonomy-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Syntax checks
+        run: |
+          node --check UnifiedField/FieldCore/ternary-policy-engine.cjs
+          node --check UnifiedField/FieldCore/autonomy-core.cjs
+          node --check UnifiedField/FieldCore/autonomy-core.test.cjs
+      - name: Deterministic policy and autonomy tests
+        run: node --test UnifiedField/FieldCore/ternary-policy-engine.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs
