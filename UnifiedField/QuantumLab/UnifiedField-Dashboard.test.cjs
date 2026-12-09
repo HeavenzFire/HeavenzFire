@@ -29,16 +29,18 @@ test('dashboard provides live overview, model-worker action, and GitHub route', 
 });
 
 test('worker is fixed-scope local inference, allowlisted, bounded, and never executes model output', () => {
-  assert.match(server, /WORKER_SCRIPT=path\\.join\\(ROOT,'UnifiedField','QuantumLab','Invoke-LocalModelWorkerBatch\\.ps1'\\)/);
-  assert.match(server, /WORKER_MODEL_ALLOWLIST=Object\\.freeze\\(\\['heavenzfire-qwen-0\\.5b'\\]\\)/);
+  assert.ok(server.includes("WORKER_SCRIPT=path.join(ROOT,'UnifiedField','QuantumLab','Invoke-LocalModelWorkerBatch.ps1')"));
+  assert.ok(server.includes("WORKER_MODEL_ALLOWLIST=Object.freeze(['heavenzfire-qwen-0.5b'])"));
   assert.ok(worker.includes('heavenzfire-qwen-0.5b'));
-  assert.match(worker, /127\\.0\\.0\\.1:11800\\/v1/);
-  assert.match(worker, /chat\\/completions/);
-  assert.match(worker, /max_tokens=220/);
-  assert.match(worker, /TimeoutSec 180/);
-  assert.match(worker, /worker-smoke-/);
-  assert.match(worker, /Test-WorkerResponse/);
-  assert.doesNotMatch(worker, /Invoke-Expression|\\biex\\b|ScriptBlock::Create|Start-Process|cmd\\.exe/i);
+  assert.ok(worker.includes('http://127.0.0.1:11800/v1'));
+  assert.ok(worker.includes('/chat/completions'));
+  assert.ok(worker.includes('max_tokens=220'));
+  assert.ok(worker.includes('TimeoutSec 180'));
+  assert.ok(worker.includes('worker-smoke-'));
+  assert.ok(worker.includes('Test-WorkerResponse'));
+  for (const forbidden of ['Invoke-Expression', 'iex', 'ScriptBlock::Create', 'Start-Process', 'cmd.exe']) {
+    assert.equal(worker.includes(forbidden), false, 'worker must not execute model output');
+  }
 });;
 
 test('dashboard embedded JavaScript parses', () => {
