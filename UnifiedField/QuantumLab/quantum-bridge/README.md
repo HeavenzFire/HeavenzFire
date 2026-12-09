@@ -129,3 +129,38 @@ Both scripts use identical seeded train/validation/test partitions (180/60/60 pe
 Preliminary local ten-seed results for adaptive search averaged 94.7% test accuracy (sample standard deviation 4.1 percentage points), versus 90.2% for the fixed circuit (7.2 points) and 48.7% for the initial raw-input MLP (15.8 points). The paired adaptive-minus-fixed mean difference was 4.5 percentage points, but its 95% t-interval included zero (approximately -0.7 to +9.7 points; n=10). Thus the current sample does not establish a statistically reliable improvement over the fixed circuit. The task-informed polynomial logistic baseline scored 92.2% mean test accuracy (sample standard deviation 4.3 points; range 86.7–100%). Adaptive search exceeded it by 2.5 percentage points on average, but the paired 95% t-interval was approximately -1.6 to +6.6 points (p≈0.20, n=10), so this experiment does not establish superiority over the stronger classical baseline. The weak raw-input MLP is not a sufficient classical benchmark; the polynomial baseline exposes the task's interaction structure and prevents inflated claims.
 
 All results are classical CPU statevector emulation on a small synthetic task. They do not establish physical quantum execution, generalization to real-world datasets, or quantum advantage. Timings are machine-dependent. CI regenerates the reports and validates their schema; the generated reports should be retained with the run artifacts for full result inspection.
+
+
+## SPSA optimization and dynamic circuit morphogenesis
+
+The new `quantum_bridge.optimization.SPSAOptimizer` uses simultaneous perturbation stochastic approximation: two objective evaluations estimate a full parameter gradient per iteration, independent of the number of trainable angles. Its adaptive shot heuristic increases the budget when the paired perturbation signal is small and reduces it when the signal is comfortably above the configured threshold. This is a deterministic emulation-side allocation heuristic, not a calibrated physical measurement-noise estimator.
+
+`quantum_bridge.morphogenesis.DynamicCircuitMorphogenesis` performs bounded structural search. Each generation proposes a grown and a pruned circuit, scores both with the same objective, and retains the lowest complexity-regularized score. Maximum operations and objective evaluations are enforced. Rotation parameters can then be refined with SPSA through `optimize_parameters`.
+
+Example:
+
+```python
+from quantum_bridge import Circuit, DynamicCircuitMorphogenesis, SPSAOptimizer
+
+engine = DynamicCircuitMorphogenesis(
+    max_operations=128,
+    max_evaluations=101,
+    complexity_penalty=1e-4,
+)
+
+def loss(circuit, shots, seed):
+    # Replace with a deterministic, seeded task-specific circuit objective.
+    return sum(op.get("angle", 0.0) ** 2 for op in circuit.operations)
+
+initial = Circuit(2, "seed").ry(0, 0.4).rz(1, -0.2)
+searched = engine.search(initial, loss, generations=25, shots=128, seed=144)
+refined = engine.optimize_parameters(
+    Circuit(2, "seed").ry(0, 0.4).rz(1, -0.2),
+    loss,
+    optimizer=SPSAOptimizer(initial_shots=64, min_shots=32, max_shots=512),
+    iterations=50,
+    seed=144,
+)
+```
+
+The optimizer reports objective-evaluation count, total allocated shots, per-iteration shot budgets, seed, and explicit `EMULATION` provenance. Evaluation counts are not wall-clock or physical-energy measurements. Run `python -m unittest discover -s tests -v` to execute the SPSA and morphogenesis budget tests.
