@@ -296,8 +296,9 @@ function verifyVerifierAttestations({
     isolations.add(s.isolationId);
     publicKeyFingerprints.add(fingerprint);
   }
-  if (identities.size < minimum || keyIds.size < minimum || executions.size < minimum ||
-      isolations.size < minimum || publicKeyFingerprints.size < minimum) {
+  if (identities.size !== attestations.length || keyIds.size !== attestations.length ||
+      executions.size !== attestations.length || isolations.size !== attestations.length ||
+      publicKeyFingerprints.size !== attestations.length || identities.size < minimum) {
     return { ok: false, reason: 'verifier_independence_insufficient' };
   }
   return { ok: true, count: attestations.length };
@@ -391,11 +392,6 @@ async function verifyWorkerResult({
   } catch {
     return { decision: 0, label: 'ABSTAIN', reason: 'independent_verifier_error', outputSha256, evidenceDigest };
   }
-  // The store's consume operation must be atomic across verifier instances.
-  let consumed;
-  try { consumed = await nonceStore.consume(c.nonce, c.expiresAt, now); }
-  catch { return { decision: 0, label: 'ABSTAIN', reason: 'replay_store_unavailable', outputSha256, evidenceDigest }; }
-  if (!consumed) return { decision: -1, label: 'REJECT', reason: 'nonce_replay_detected' };
   if (independentlyVerified === false) {
     return { decision: -1, label: 'REJECT', reason: 'independent_output_verification_failed', workerId: s.workerId, outputSha256, evidenceDigest };
   }
@@ -417,6 +413,11 @@ async function verifyWorkerResult({
   if (!verifierCheck.ok) {
     return { decision: 0, label: 'ABSTAIN', reason: verifierCheck.reason, outputSha256, evidenceDigest };
   }
+  // The store's consume operation must be atomic across verifier instances.
+  let consumed;
+  try { consumed = await nonceStore.consume(c.nonce, c.expiresAt, now); }
+  catch { return { decision: 0, label: 'ABSTAIN', reason: 'replay_store_unavailable', outputSha256, evidenceDigest }; }
+  if (!consumed) return { decision: -1, label: 'REJECT', reason: 'nonce_replay_detected' };
   return { decision: 1, label: 'ACCEPT', reason: 'worker_signature_and_two_independent_verifier_attestations_passed', workerId: s.workerId, verifierCount: verifierCheck.count, outputSha256, evidenceDigest };
 }
 
