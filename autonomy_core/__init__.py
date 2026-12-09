@@ -5,7 +5,6 @@ from .core import (
     AgentRuntime,
     AuditEvent,
     Budget,
-    Decision,
     TaskSpec,
     TaskStatus,
     Ternary,
@@ -13,6 +12,6 @@ from .core import (
 )
 
 __all__ = [
-    "ActionPolicy", "AgentRuntime", "AuditEvent", "Budget", "Decision",
+    "ActionPolicy", "AgentRuntime", "AuditEvent", "Budget",
     "TaskSpec", "TaskStatus", "Ternary", "classify",
 ]
