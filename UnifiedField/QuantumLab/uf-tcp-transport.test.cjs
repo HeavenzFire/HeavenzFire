@@ -106,9 +106,9 @@ test('mutual-TLS TCP transport tests', { skip: OPENSSL_AVAILABLE ? false : 'open
   const otherCaCert = path.join(directory, 'other-ca.crt');
 
   runOpenSSL(['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', caKey,
-    '-out', caCert, '-subj', '/CN=UF-TCP-Test-CA', '-days', '1']);
+    '-out', caCert, '-subj', '/CN=UF-TCP-Test-CA', '-days', '1', '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign,cRLSign']);
   runOpenSSL(['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', otherCaKey,
-    '-out', otherCaCert, '-subj', '/CN=UF-TCP-Other-Test-CA', '-days', '1']);
+    '-out', otherCaCert, '-subj', '/CN=UF-TCP-Other-Test-CA', '-days', '1', '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign,cRLSign']);
 
   const serverIdentity = makeCertificate(directory, 'localhost', caCert, caKey, 'serverAuth', 'DNS:localhost,IP:127.0.0.1');
   const clientIdentity = makeCertificate(directory, 'htas-test-client', caCert, caKey, 'clientAuth');
