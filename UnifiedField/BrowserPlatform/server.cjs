@@ -77,7 +77,7 @@ async function createSession(input) {
     await session.context.route('**/*', route => guardRequest(session, route));
     session.context.on('page', page => {
       page.on('dialog', dialog => dialog.dismiss().catch(() => {}));
-      page.on('framenavigated', frame => { if (frame === page.mainFrame()) session.pageTitle = page.title().catch(() => ''); });
+      page.on('framenavigated', frame => { if (frame === page.mainFrame()) page.title().then(title => { session.pageTitle = title; }).catch(() => {}); });
     });
     session.page = await session.context.newPage();
     session.page.setDefaultTimeout(ACTION_TIMEOUT_MS);
