@@ -56,7 +56,7 @@ test('lists tools and supports bounded file operations', async t => {
   assert.ok(listed.body.result.tools.some(tool => tool.name === 'find_largest_files'));
   const file = path.join(f.root, 'sample.txt');
   const write = await f.rpc('tools/call', { name: 'write_file', arguments: { path: file, content: 'hello HeavenzFire' } });
-  assert.equal(write.body.result.isError, undefined);
+  assert.equal(write.body.result.isError, undefined, write.body.result.content?.[0]?.text || 'write_file failed');
   const read = await f.rpc('tools/call', { name: 'read_file', arguments: { path: file } });
   assert.equal(read.body.result.content[0].text, 'hello HeavenzFire');
   const info = await f.rpc('tools/call', { name: 'get_file_info', arguments: { path: file } });
