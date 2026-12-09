@@ -43,6 +43,7 @@ function createAgentHive(options = {}) {
   }
   const invokeRole = options.invokeRole;
   if (typeof invokeRole !== 'function') throw new TypeError('invokeRole function is required');
+  const authorizeDispatch = options.authorizeDispatch;
 
   async function run({ goal: rawGoal, backends, requestedParallelism = maxParallel, approved = false, approvalId }) {
     const goal = canonicalGoal(rawGoal);
@@ -91,9 +92,33 @@ function createAgentHive(options = {}) {
         const assigned = assignment.get(role.id);
         const backendLimit = backendCapacity.get(assigned.backendId) || 0;
         if ((backendActive.get(assigned.backendId) || 0) >= backendLimit) continue;
+        const taskId = crypto.createHash('sha256').update(runId + ':' + role.id).digest('hex');
+        let admission = null;
+        if (typeof authorizeDispatch === 'function') {
+          try {
+            admission = await authorizeDispatch(Object.freeze({
+              runId, taskId, roleId: role.id, backendId: assigned.backendId,
+              model: assigned.model, approvalId, goalDigest: crypto.createHash('sha256').update(goal).digest('hex')
+            }));
+          } catch {
+            admission = null;
+          }
+        }
+        if (!admission || admission.decision !== 1 ||
+            admission.taskId !== taskId || admission.approvalId !== approvalId) {
+          pending.delete(role.id);
+          records[role.id] = Object.freeze({
+            roleId: role.id, taskId, backendId: assigned.backendId, model: assigned.model,
+            state: 'blocked',
+            error: !admission ? 'dispatch_admission_missing_or_failed' : 'dispatch_admission_not_approved_or_scope_mismatch',
+            admissionDecision: admission && Number.isInteger(admission.decision) ? admission.decision : 0,
+            modelOutputUnverified: true
+          });
+          launched = true;
+          continue;
+        }
         pending.delete(role.id);
         const prompt = makeRolePrompt(role, goal, prerequisites);
-        const taskId = crypto.createHash('sha256').update(runId + ':' + role.id).digest('hex');
         const work = Promise.resolve().then(() => invokeRole({
           runId, taskId, roleId: role.id, backendId: assigned.backendId,
           model: assigned.model, prompt, timeoutMs: options.roleTimeoutMs || 120000
