@@ -1,0 +1,77 @@
+name: HeavenzFire Cloud Agent Orchestrator
+
+on:
+  workflow_dispatch:
+    inputs:
+      goal:
+        description: Bounded goal for the 16-role analysis team (maximum 4000 characters)
+        required: true
+        type: string
+      approve_execution:
+        description: Explicitly approve dispatching this goal to the connected PeerLink inference worker
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heavenzfire-cloud-orchestrator-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  approval-required:
+    if: ${{ inputs.approve_execution != true }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require explicit execution approval
+        run: |
+          echo "No agent tasks were dispatched."
+          echo "Re-run this workflow and set approve_execution=true after reviewing the goal."
+
+  orchestrate:
+    if: ${{ inputs.approve_execution == true && github.ref == 'refs/heads/main' }}
+    environment: heavenzfire-cloud-orchestrator
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+
+      - name: Validate cloud connection settings
+        env:
+          HF_PEERLINK_URL: ${{ secrets.HF_PEERLINK_URL }}
+          HF_PEERLINK_TOKEN: ${{ secrets.HF_PEERLINK_TOKEN }}
+          TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+        run: |
+          test -n "$HF_PEERLINK_URL"
+          test -n "$HF_PEERLINK_TOKEN"
+          test -n "$TS_OAUTH_CLIENT_ID"
+          test -n "$TS_OAUTH_SECRET"
+          node -e "const u=new URL(process.env.HF_PEERLINK_URL); if(u.protocol!=='https:' || u.pathname!=='/' || u.search || u.hash) process.exit(1)"
+
+      - name: Join private tailnet
+        uses: tailscale/github-action@6cae46e2d796f265265cfcf628b72a32b4d7cade
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:github-actions
+
+      - name: Run approved cloud orchestration
+        env:
+          HF_CLOUD_GOAL: ${{ inputs.goal }}
+          HF_CLOUD_APPROVED: ${{ inputs.approve_execution }}
+          HF_PEERLINK_URL: ${{ secrets.HF_PEERLINK_URL }}
+          HF_PEERLINK_TOKEN: ${{ secrets.HF_PEERLINK_TOKEN }}
+          HF_PEERLINK_MODEL: ${{ vars.HF_PEERLINK_MODEL }}
+        run: node UnifiedField/LocalOrchestrator/cloud-runner.cjs

@@ -210,7 +210,7 @@ function createOrchestrator(options = {}) {
   const useDependencyDag = provider === 'ollama' || provider === 'peerlink' || options.executionModel === 'dependency-dag' || process.env.HF_ORCHESTRATOR_EXECUTION_MODEL === 'dependency-dag';
   const executionProvider = provider === 'ollama' ? 'ollama' : provider === 'llama-cpp' ? 'llama.cpp' : provider === 'peerlink' ? 'peerlink' : 'openai';
   if (!['ollama', 'llama-cpp', 'heavenzfire-api', 'peerlink'].includes(provider)) throw new Error('orchestrator_provider_unsupported');
-  const model = options.model || (provider === 'heavenzfire-api' ? process.env.HF_GATEWAY_MODEL || process.env.OPENAI_MODEL || 'gpt-4.1-mini' : provider === 'llama-cpp' ? process.env.HF_LLAMA_CPP_MODEL || process.env.HF_LOCAL_MODEL || 'qwen2.5-0.5b-instruct-q4_k_m.gguf' : provider === 'peerlink' ? process.env.HF_PEERLINK_MODEL || 'heavenzfire-runtime:latest' : DEFAULT_MODEL);
+  const model = options.model || (provider === 'heavenzfire-api' ? process.env.HF_GATEWAY_MODEL || process.env.OPENAI_MODEL || 'gpt-4.1-mini' : provider === 'llama-cpp' ? process.env.HF_LLAMA_CPP_MODEL || process.env.HF_LOCAL_MODEL || 'qwen2.5-0.5b-instruct-q4_k_m.gguf' : provider === 'peerlink' ? process.env.HF_PEERLINK_MODEL || 'heavenzfire-fast' : DEFAULT_MODEL);
   const ollamaUrl = options.ollamaUrl || DEFAULT_OLLAMA;
   let modelPool = null;
   let roleModels = Object.create(null);
