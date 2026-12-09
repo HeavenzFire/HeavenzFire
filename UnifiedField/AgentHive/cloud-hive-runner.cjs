@@ -45,6 +45,11 @@ async function main() {
     priority: 10
   };
 
+  let energyRemainingWh = Number(process.env.HF_CLOUD_REMAINING_ENERGY_WH);
+  let runtimeRemainingMs = Number(process.env.HF_CLOUD_REMAINING_RUNTIME_MS);
+  const energyPerRoleWh = Number(process.env.HF_CLOUD_ROLE_ESTIMATED_ENERGY_WH);
+  const runtimePerRoleMs = Number(process.env.HF_CLOUD_ROLE_ESTIMATED_RUNTIME_MS);
+
   const hive = createAgentHive({
     maxParallel: configuredParallel,
     allowRemote: true,
@@ -68,14 +73,18 @@ async function main() {
           isolationVerified: health.worker_isolation_attested === true
         },
         budget: {
-          remainingEnergyWh: Number(process.env.HF_CLOUD_REMAINING_ENERGY_WH),
-          remainingRuntimeMs: Number(process.env.HF_CLOUD_REMAINING_RUNTIME_MS)
+          remainingEnergyWh: energyRemainingWh,
+          remainingRuntimeMs: runtimeRemainingMs
         },
         estimated: {
-          energyWh: Number(process.env.HF_CLOUD_ROLE_ESTIMATED_ENERGY_WH),
-          runtimeMs: Number(process.env.HF_CLOUD_ROLE_ESTIMATED_RUNTIME_MS)
+          energyWh: energyPerRoleWh,
+          runtimeMs: runtimePerRoleMs
         }
       });
+      if (admission.decision === 1) {
+        energyRemainingWh -= energyPerRoleWh;
+        runtimeRemainingMs -= runtimePerRoleMs;
+      }
       return { ...admission, taskId: request.taskId, approvalId };
     },
     invokeRole: request => invokePeerLinkRuntime({
