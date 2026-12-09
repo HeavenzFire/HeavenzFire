@@ -7,11 +7,11 @@
     bridge = QuantumBridge()
     health = bridge.health()
     record = bridge.execute(bell_state_circuit(),
-                            backend="statevector-simulator",
+                            backend="statevector-emulator",
                             shots=10_000, seed=144)
     verification = verify_bell_state(record)
 
-The bridge returns explicit SIMULATION provenance. Callers must not reinterpret a simulator result as physical device execution.
+The bridge returns explicit EMULATION provenance. Callers must not reinterpret an emulation result as physical device execution.
 
 ## Proposed Orchestrator-33 adapter (not implemented)
 
