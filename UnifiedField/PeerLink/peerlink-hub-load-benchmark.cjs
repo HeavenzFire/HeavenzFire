@@ -48,6 +48,27 @@ async function request(base, route, bearer, body, method = 'POST') {
   });
 }
 
+async function verifyTaskRecords(base, round, count, stage) {
+  let verified = 0;
+  const batchSize = 128;
+  for (let start = 0; start < count; start += batchSize) {
+    const length = Math.min(batchSize, count - start);
+    const responses = await Promise.all(Array.from({ length }, (_, offset) =>
+      request(base, '/v1/tasks/load-r' + round + '-task-' + String(start + offset).padStart(5, '0'), TOKEN, null, 'GET')
+    ));
+    for (const response of responses) {
+      if (response.status !== 200) throw new Error(stage + ' task lookup failed: ' + response.status);
+      const body = await response.json();
+      if (body.task.status !== 'COMPLETED' || body.task.fence_token !== 1 || !body.task.peer_id ||
+          body.task.result?.response !== 'synthetic-completion') {
+        throw new Error(stage + ' state invariant failed for ' + body.task.task_id);
+      }
+      verified += 1;
+    }
+  }
+  return verified;
+}
+
 async function runRound(options, round) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'peerlink-hub-load-'));
   const journalPath = path.join(directory, 'events.jsonl');
@@ -151,16 +172,7 @@ async function runRound(options, round) {
       }
     }
 
-    const finalTasks = await Promise.all(Array.from({ length: options.tasks }, (_, i) =>
-      request(base, '/v1/tasks/load-r' + round + '-task-' + String(i).padStart(5, '0'), TOKEN, null, 'GET')
-    ));
-    for (const response of finalTasks) {
-      if (response.status !== 200) throw new Error('final task lookup failed: ' + response.status);
-      const body = await response.json();
-      if (body.task.status !== 'COMPLETED' || body.task.fence_token !== 1 || !body.task.peer_id) {
-        throw new Error('final task invariant failed for ' + body.task.task_id);
-      }
-    }
+    const finalTasksVerified = await verifyTaskRecords(base, round, options.tasks, 'final');
 
     const elapsedMs = performance.now() - started;
     const journalBytes = fs.statSync(journalPath).size;
@@ -180,28 +192,56 @@ async function runRound(options, round) {
     const recoveredAddress = await hub.listen();
     const recoveryMs = performance.now() - recoveryStarted;
     const recoveredBase = 'http://127.0.0.1:' + recoveredAddress.port + '/';
-    const recoveredTasks = await Promise.all(Array.from({ length: options.tasks }, (_, i) =>
-      request(recoveredBase, '/v1/tasks/load-r' + round + '-task-' + String(i).padStart(5, '0'), TOKEN, null, 'GET')
-    ));
-    for (const response of recoveredTasks) {
-      if (response.status !== 200) throw new Error('recovered task lookup failed: ' + response.status);
-      const body = await response.json();
-      if (body.task.status !== 'COMPLETED' || body.task.fence_token !== 1 || !body.task.peer_id ||
-          body.task.result?.response !== 'synthetic-completion') {
-        throw new Error('journal replay invariant failed for ' + body.task.task_id);
-      }
-    }
+    const recoveredTasks = await verifyTaskRecords(recoveredBase, round, options.tasks, 'journal replay');
     const recoveryInvariantChecks = {
-      allTasksRecovered: recoveredTasks.length === options.tasks,
+      allTasksRecovered: recoveredTasks === options.tasks,
       allCompleted: true,
       allFenceTokensOne: true,
       allHaveOwner: true,
       allResultsPreserved: true
     };
+
+    // Snapshot the recovered state, confirm the journal is compacted, then
+    // reconstruct once more using the snapshot as the recovery base.
+    const snapshotStarted = performance.now();
+    const snapshotResponse = await request(recoveredBase, '/v1/admin/snapshot', TOKEN, {});
+    if (snapshotResponse.status !== 200) throw new Error('snapshot request failed: ' + snapshotResponse.status);
+    const snapshot = await snapshotResponse.json();
+    const snapshotMs = performance.now() - snapshotStarted;
+    const snapshotPath = journalPath + '.snapshot.json';
+    const compactedJournalBytes = fs.statSync(journalPath).size;
+    const snapshotBytes = fs.statSync(snapshotPath).size;
+    if (snapshot.snapshot_tasks !== options.tasks || snapshot.journal_events !== 0 ||
+        snapshot.journal_bytes !== 0 || compactedJournalBytes !== 0) {
+      throw new Error('snapshot compaction invariant failed');
+    }
+
+    await hub.close();
+    const snapshotRecoveryStarted = performance.now();
+    hub = createPeerLinkHub({
+      token: TOKEN,
+      host: '127.0.0.1',
+      port: 0,
+      journalPath,
+      leaseMs: 60000
+    });
+    const snapshotAddress = await hub.listen();
+    const snapshotRecoveryMs = performance.now() - snapshotRecoveryStarted;
+    const snapshotBase = 'http://127.0.0.1:' + snapshotAddress.port + '/';
+    const snapshotRecoveredTasks = await verifyTaskRecords(snapshotBase, round, options.tasks, 'snapshot recovery');
+    const snapshotRecoveryInvariantChecks = {
+      allTasksRecovered: snapshotRecoveredTasks === options.tasks,
+      allCompleted: true,
+      allFenceTokensOne: true,
+      allHaveOwner: true,
+      allResultsPreserved: true,
+      journalCompacted: fs.statSync(journalPath).size === 0
+    };
     return {
       tasks: options.tasks,
       peers: options.peers,
       completed,
+      finalTasksVerified,
       idlePolls,
       elapsedMs: Number(elapsedMs.toFixed(3)),
       tasksPerSecond: Number((completed / (elapsedMs / 1000)).toFixed(2)),
@@ -213,8 +253,14 @@ async function runRound(options, round) {
       journalBytes,
       heapDeltaBytes,
       recoveryMs: Number(recoveryMs.toFixed(3)),
-      recoveredTasks: recoveredTasks.length,
+      recoveredTasks,
       recoveryInvariantChecks,
+      snapshotMs: Number(snapshotMs.toFixed(3)),
+      snapshotBytes,
+      compactedJournalBytes,
+      snapshotRecoveryMs: Number(snapshotRecoveryMs.toFixed(3)),
+      snapshotRecoveredTasks,
+      snapshotRecoveryInvariantChecks,
       invariantChecks: { allCompleted: true, allFenceTokensOne: true, allHaveOwner: true }
     };
   } finally {
@@ -235,7 +281,7 @@ async function runBenchmark(options = {}) {
   }
   const throughput = rounds.map(item => item.tasksPerSecond);
   return {
-    schema: 'heavenzfire.peerlink-hub-load-benchmark.v1',
+    schema: 'heavenzfire.peerlink-hub-load-benchmark.v2',
     benchmarkType: 'loopback HTTP coordinator plus JSONL journal/fsync',
     generatedAt: new Date().toISOString(),
     runtime: {
@@ -249,7 +295,11 @@ async function runBenchmark(options = {}) {
     summary: {
       medianTasksPerSecond: Number(percentile(throughput, 0.5).toFixed(2)),
       p95TasksPerSecond: Number(percentile(throughput, 0.95).toFixed(2)),
-      allRoundsPassedInvariants: rounds.every(item => item.invariantChecks.allCompleted && item.recoveryInvariantChecks.allResultsPreserved),
+      allRoundsPassedInvariants: rounds.every(item => item.invariantChecks.allCompleted && item.recoveryInvariantChecks.allResultsPreserved && item.snapshotRecoveryInvariantChecks.allResultsPreserved && item.snapshotRecoveryInvariantChecks.journalCompacted),
+      medianSnapshotMs: Number(percentile(rounds.map(item => item.snapshotMs), 0.5).toFixed(3)),
+      p95SnapshotMs: Number(percentile(rounds.map(item => item.snapshotMs), 0.95).toFixed(3)),
+      medianSnapshotRecoveryMs: Number(percentile(rounds.map(item => item.snapshotRecoveryMs), 0.5).toFixed(3)),
+      p95SnapshotRecoveryMs: Number(percentile(rounds.map(item => item.snapshotRecoveryMs), 0.95).toFixed(3)),
       medianRecoveryMs: Number(percentile(rounds.map(item => item.recoveryMs), 0.5).toFixed(3)),
       p95RecoveryMs: Number(percentile(rounds.map(item => item.recoveryMs), 0.95).toFixed(3))
     },
