@@ -54,29 +54,34 @@ class TaskSoA {
   }
 }
 function executeBaseline(tasks,o={}) {
-  const p=o.policy||DEFAULT_POLICY, pv=o.policyVersion||'policy-v1', tenant=o.tenantId||'benchmark-tenant';
-  const rounds=o.rounds??32, revoked=o.revoked||new Set(), outputs=new Array(tasks.length);
-  let denied=0,abstained=0,executed=0;
+  const p=o.policy||DEFAULT_POLICY,pv=o.policyVersion||'policy-v1',tenant=o.tenantId||'benchmark-tenant';
+  const rounds=o.rounds??32,revoked=o.revoked||new Set(),outputs=new Array(tasks.length);
+  let denied=0,abstained=0,executedTasks=0,executedNodes=0;
   for(let i=0;i<tasks.length;i++) {
-    const t=tasks[i], state=decide(t,p);
+    const t=tasks[i],state=decide(t,p);
     if(state!==1||revoked.has(t.signature)) {
-      const s=state===1?-1:state; outputs[i]={state:s,result:null};
-      if(s===-1)denied++;else abstained++; continue;
+      const finalState=state===1?-1:state;outputs[i]={state:finalState,result:null};
+      if(finalState===-1)denied++;else abstained++;continue;
     }
-    const k=stableKey(t,pv,tenant), a=digestWork(k+':normalize',rounds), b=digestWork(a+':execute',rounds);
-    outputs[i]={state:1,result:b}; executed++;
+    const normalizeKey=[tenant,pv,CODE_VERSION,'normalize',hashHex(t.canonicalInput)].join(':');
+    const normalized=digestWork(normalizeKey,rounds);
+    const executeKey=[tenant,pv,CODE_VERSION,'execute',hashHex(normalized+':'+t.delta)].join(':');
+    const result=digestWork(executeKey,rounds);
+    outputs[i]={state:1,result};executedTasks++;executedNodes+=2;
   }
-  return {outputs,denied,abstained,executed,cacheHits:0};
+  return {outputs,denied,abstained,executedTasks,executedNodes,cacheHits:0};
 }
 function executeOptimized(tasks,o={}) {
   const p=o.policy||DEFAULT_POLICY,pv=o.policyVersion||'policy-v1',tenant=o.tenantId||'benchmark-tenant';
   const rounds=o.rounds??32,revoked=o.revoked||new Set();
   const bloom=new BloomFilter(Math.max(64,revoked.size*2+1),0.001);
-  for(const s of revoked)bloom.add(s);
+  for(const signature of revoked)bloom.add(signature);
   const soa=new TaskSoA(tasks.length),cache=new Map(),outputs=new Array(tasks.length);
-  let denied=0,abstained=0,executed=0,cacheHits=0;
+  let denied=0,abstained=0,executedTasks=0,normalizedNodesExecuted=0,terminalNodesExecuted=0;
+  let normalizedCacheHits=0,terminalCacheHits=0;
   for(let i=0;i<tasks.length;i++) {
     const t=tasks[i],state=decide(t,p);
+    // Bloom is only a prefilter. Exact revocation membership decides the result.
     const revokedCandidate=bloom.mightContain(t.signature);
     const isRevoked=revokedCandidate&&revoked.has(t.signature);
     const finalState=isRevoked&&state===1?-1:state;
@@ -85,14 +90,23 @@ function executeOptimized(tasks,o={}) {
       outputs[i]={state:finalState,result:null};
       if(finalState===-1)denied++;else abstained++;continue;
     }
-    const k=stableKey(t,pv,tenant);let result=cache.get(k);
+    const normalizeKey=[tenant,pv,CODE_VERSION,'normalize',hashHex(t.canonicalInput)].join(':');
+    let normalized=cache.get(normalizeKey);
+    if(normalized===undefined) {
+      normalized=digestWork(normalizeKey,rounds);cache.set(normalizeKey,normalized);normalizedNodesExecuted++;
+    } else normalizedCacheHits++;
+    const executeKey=[tenant,pv,CODE_VERSION,'execute',hashHex(normalized+':'+t.delta)].join(':');
+    let result=cache.get(executeKey);
     if(result===undefined) {
-      const a=digestWork(k+':normalize',rounds);result=digestWork(a+':execute',rounds);
-      cache.set(k,result);executed++;
-    } else cacheHits++;
-    outputs[i]={state:1,result};
+      result=digestWork(executeKey,rounds);cache.set(executeKey,result);terminalNodesExecuted++;
+    } else terminalCacheHits++;
+    outputs[i]={state:1,result};executedTasks++;
   }
-  return {outputs,denied,abstained,executed,cacheHits,soa};
+  return {outputs,denied,abstained,executedTasks,
+    normalizedNodesExecuted,terminalNodesExecuted,
+    executedNodes:normalizedNodesExecuted+terminalNodesExecuted,
+    normalizedCacheHits,terminalCacheHits,
+    cacheHits:normalizedCacheHits+terminalCacheHits,soa};
 }
 function makeWorkload(count=100000,uniqueDagCount=50) {
   if(!Number.isInteger(count)||count<1||!Number.isInteger(uniqueDagCount)||uniqueDagCount<1)throw new RangeError('invalid workload size');
@@ -100,7 +114,7 @@ function makeWorkload(count=100000,uniqueDagCount=50) {
   for(let i=0;i<count;i++) {
     const burst=Math.floor(i/2500)%4,key=(i+burst*7)%uniqueDagCount;
     const riskDenied=i%20===0,revokedTask=i%20===10,abstain=!riskDenied&&!revokedTask&&i%10===1;
-    tasks[i]={id:'task-'+i,op:'transform',canonicalInput:'shared-subdag-'+key,
+    tasks[i]={id:'task-'+i,op:'transform',canonicalInput:'shared-subdag-'+key,delta:'delta-'+(i%7),
       risk:riskDenied?0.95:0.2,trust:0.95,evidence:abstain?0.2:0.98,
       signature:(riskDenied||revokedTask)?'revoked-signature-'+(i%97):'valid-signature',
       leaseExpiry:2000000000+i,x:burst*10+(key%10),y:key%7};
