@@ -98,7 +98,7 @@ function buildDockerArgs({ image, workspace, profile, paths }) {
       : null;
   if (!selected) throw new TypeError('unsupported sandbox profile');
   const command = profile === 'node-check'
-    ? ['node', '--check', ...selected.map(p => '/workspace/' + p)]
+    ? ['node', '-e', "const {spawnSync}=require('node:child_process'); for (const file of process.argv.slice(1)) { const r=spawnSync(process.execPath,['--check',file],{stdio:'inherit'}); if(r.error) throw r.error; if(r.status!==0) process.exit(r.status || 1); }", ...selected.map(p => '/workspace/' + p)]
     : profile === 'node-test'
       ? ['node', '--test', '--test-concurrency=1', ...selected.map(p => '/workspace/' + p)]
       : null;
