@@ -5,10 +5,10 @@ const os = require('node:os');
 const path = require('node:path');
 const { createMicroSandbox } = require('./docker-sandbox.cjs');
 
-async function main() {
-  const image = process.env.HF_MICROSANDBOX_IMAGE;
+async function runLiveSmoke(options = {}) {
+  const image = options.image || process.env.HF_MICROSANDBOX_IMAGE;
   if (!image) throw new Error('HF_MICROSANDBOX_IMAGE must contain the built immutable image ID');
-  const repo = path.resolve(__dirname, '..', '..');
+  const repo = path.resolve(options.repo || path.join(__dirname, '..', '..'));
   const workspace = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-hive-ci-'));
   const files = [
     ['AgentHive', 'hive.cjs'],
@@ -37,14 +37,23 @@ async function main() {
       ],
       timeoutMs: 120000
     });
-    process.stdout.write(JSON.stringify(result, null, 2) + '\\n');
     if (!result.passed) throw new Error('microsandbox_live_acceptance_failed');
+    return result;
   } finally {
     await fs.rm(workspace, { recursive: true, force: true });
   }
 }
 
-main().catch(error => {
-  process.stderr.write('MICROSANDBOX_LIVE_FAILED=' + String(error.message || error) + '\\n');
-  process.exitCode = 1;
-});
+async function main() {
+  const result = await runLiveSmoke();
+  process.stdout.write(JSON.stringify(result, null, 2) + '\\n');
+}
+
+if (require.main === module) {
+  main().catch(error => {
+    process.stderr.write('MICROSANDBOX_LIVE_FAILED=' + String(error.message || error) + '\\n');
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { runLiveSmoke };
