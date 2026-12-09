@@ -46,7 +46,7 @@ Implementations MUST report energy and thermal telemetry as `NOT_MEASURED` when 
 
 Where available:
 
-- RAPL/powercap energy counters MUST be sampled as monotonic counter deltas with documented counter-wrap handling.
+- RAPL/powercap energy counters MUST be sampled as monotonic counter deltas with documented counter-wrap handling. Multi-package hosts MUST retain and difference each package counter independently; summing raw counters before wrap handling is not conformant.
 - Thermal-zone readings MUST preserve units and identify the source zone.
 - Sampling cadence, sensor coverage, host model, kernel, and counter domain MUST be recorded.
 - Energy per verified task MUST divide measured energy only by independently verified completed tasks.
