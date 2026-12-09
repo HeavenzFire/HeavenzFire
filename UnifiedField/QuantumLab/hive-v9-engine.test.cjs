@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test');const assert=require('node:assert/strict');
-const {evaluatePolicy}=require('../../FieldCore/ternary-policy-engine.cjs');
+const {evaluatePolicy}=require('../FieldCore/ternary-policy-engine.cjs');
 const {Rank2SwarmCF,Stigmergy,DenyOnlyMemo,fusionVeto,chooseSurfaceDistance,quorumRequired,surfaceVote,BBRPacer,Anycast,GlymphaticPurger,fountainEnabled,AlignedV9,GossipMesh,ACOGlobal,ImmuneDetectors,AuctionScheduler,CellularAutomataScheduler}=require('./hive-v9-engine.cjs');
 test('SwarmCF learns and predicts with rank-2 factors',()=>{const m=new Rank2SwarmCF(4,3);const f=[1,.5,-.2];const before=m.predict(0,f);for(let i=0;i<20;i++)m.update(0,f,1);assert.ok(m.predict(0,f)>before);assert.equal(m.samples,20);});
 test('stigmergy evaporates and rewards successful worker',()=>{const s=new Stigmergy(3,2,.5);s.update(0,1,true);assert.equal(s.choose(0),1);s.update(0,1,false);assert.ok(s.trails[0][1]<1);});
