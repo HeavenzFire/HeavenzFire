@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseOrigin, isPrivateAddress, validateTarget } = require('./security.cjs');
+const { parseOrigin, isPrivateAddress, validateTarget, assertPublicDns } = require('./security.cjs');
 
 test('accepts exact canonical HTTP and HTTPS origins', () => {
   assert.equal(parseOrigin('https://example.com'), 'https://example.com');
@@ -30,4 +30,11 @@ test('enforces exact session origin allowlists and HTTP(S)', () => {
 
 test('online mode explicitly rejects localhost', () => {
   assert.throws(() => validateTarget('http://localhost:3000/', new Set(['http://localhost:3000']), 'online'), /localhost/);
+});
+
+test('online DNS guard rejects private and mapped-address literals', async () => {
+  await assert.rejects(assertPublicDns('127.0.0.1'), /private or reserved/);
+  await assert.rejects(assertPublicDns('169.254.169.254'), /private or reserved/);
+  await assert.rejects(assertPublicDns('::ffff:7f00:1'), /private or reserved/);
+  await assert.doesNotReject(assertPublicDns('8.8.8.8'));
 });
