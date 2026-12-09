@@ -23,6 +23,8 @@ test('optimized results equal baseline and repeated DAGs are reused',()=>{
  const a=executeBaseline(tasks,opts),b=executeOptimized(tasks,opts);
  assert.equal(compareOutputs(a.outputs,b.outputs),true);assert.equal(a.denied,b.denied);assert.equal(a.abstained,b.abstained);
  assert.ok(b.cacheHits>0);assert.ok(b.executed<a.executed);assert.equal(b.soa.stateLane.length,tasks.length);
+ const revokedValid=tasks.find(x=>x.signature.startsWith('revoked-')&&x.risk<0.85);
+ assert.ok(revokedValid);assert.equal(b.outputs[Number(revokedValid.id.slice(5))].state,-1);
 });
 test('policy version and tenant are included in cache key namespace',()=>{
  const tasks=makeWorkload(100,2),a=executeOptimized(tasks,{rounds:1,policyVersion:'p1',tenantId:'a'});
