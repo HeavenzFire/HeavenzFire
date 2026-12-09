@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
-from .core import Circuit, SCHEMA, StatevectorSimulator, sha256_json
+from .core import Circuit, SCHEMA, StatevectorEmulator, sha256_json
 
 
 class QuantumProvider(Protocol):
@@ -20,7 +20,7 @@ class BackendRegistry:
 
     def __init__(self, include_qiskit_aer: bool = True):
         self._backends: dict[str, QuantumProvider] = {
-            "statevector-simulator": StatevectorSimulator()
+            "statevector-emulator": StatevectorEmulator()
         }
         self._unavailable: list[dict[str, Any]] = []
         if include_qiskit_aer:
@@ -30,7 +30,7 @@ class BackendRegistry:
                 self._unavailable.append({
                     "name": "qiskit-aer",
                     "backend_id": None,
-                    "execution_kind": "SIMULATION",
+                    "execution_kind": "EMULATION",
                     "available": False,
                     "hardware": False,
                     "reason": f"Optional Qiskit Aer provider unavailable: {type(exc).__name__}: {exc}",
@@ -95,13 +95,13 @@ class QuantumBridge:
             "status": "ok",
             "backends": backends,
             "hardware_ready": any(item["available"] and item["hardware"] for item in backends),
-            "simulation_ready": any(item["available"] and not item["hardware"] for item in backends),
+            "emulation_ready": any(item["available"] and not item["hardware"] for item in backends),
         }
 
     def execute(
         self,
         circuit: Circuit,
-        backend: str = "statevector-simulator",
+        backend: str = "statevector-emulator",
         shots: int = 10_000,
         seed: int = 144,
     ) -> dict[str, Any]:
