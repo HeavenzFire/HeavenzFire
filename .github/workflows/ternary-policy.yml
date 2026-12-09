@@ -17,6 +17,8 @@ on:
       - "UnifiedField/FieldCore/ternary-policy-engine.test.cjs"
       - "UnifiedField/FieldCore/autonomy-core.cjs"
       - "UnifiedField/FieldCore/autonomy-core.test.cjs"
+      - "UnifiedField/FieldCore/deterministic-event-queue.cjs"
+      - "UnifiedField/FieldCore/deterministic-event-queue.test.cjs"
       - ".github/workflows/ternary-policy.yml"
   workflow_dispatch:
 
