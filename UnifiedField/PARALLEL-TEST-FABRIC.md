@@ -22,7 +22,7 @@ The browser contract matrix has six independent cells. The additional lanes are 
 
 ## Evidence
 
-Each lane emits a test log and uploads it as a GitHub Actions artifact. Artifacts are retained for 14 days. The workflow records the commit SHA through the native GitHub Actions run metadata. A green result means only that the named checks passed on that runner and commit.
+Each lane emits a test log and uploads it as a GitHub Actions artifact. Most artifacts are retained for 14 days; the repository intelligence catalog artifact is retained for 30 days. The workflow records the commit SHA through the native GitHub Actions run metadata. A green result means only that the named checks passed on that runner and commit.
 
 ## Boundaries
 
@@ -33,7 +33,7 @@ Each lane emits a test log and uploads it as a GitHub Actions artifact. Artifact
 
 ## Repository-federation expansion
 
-The first 13-job fabric validates selected executable UnifiedField components. The separate GitHub inventory snapshot records 276 unique repositories for one paginated `user:HeavenzFire` search query; it explicitly does not prove every account repository is indexed. The snapshot currently marks all 276 entries `discovered_unreviewed`, and it does not record languages, test commands, license review, or source-inspection status.
+The workflow expands to 15 runner executions: six browser-contract matrix cells and nine additional jobs. It validates selected executable UnifiedField components. The separate GitHub inventory snapshot records 276 unique repositories for one paginated `user:HeavenzFire` search query; it explicitly does not prove every account repository is indexed. The snapshot currently marks all 276 entries `discovered_unreviewed`, and it does not record languages, test commands, license review, or source-inspection status.
 
 A new read-only inventory-integrity lane validates pagination reconciliation, unique repository identities, registry component identities, and evidence descriptions for any component marked `verified`. It does **not** execute code from those 276 repositories. Before a repository enters an executable CI matrix, it must be classified by source provenance, license, language/toolchain, existing tests, permissions, secrets requirements, and whether its tests can run safely in an isolated hosted runner.
 
