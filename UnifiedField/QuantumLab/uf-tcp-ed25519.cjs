@@ -1,0 +1,292 @@
+'use strict';
+
+// UF-TCP/0.3 Ed25519 task/result attestation.
+// This module authenticates bindings and detects tampering. It does NOT prove
+// worker honesty: a mandatory independent verifier must still validate output.
+// Production deployments MUST inject a durable, atomic nonce store and an
+// independently administered keyring. InMemoryNonceStore is test/dev only.
+
+const {
+  createHash,
+  generateKeyPairSync,
+  randomBytes,
+  sign,
+  verify,
+  createPrivateKey,
+  createPublicKey
+} = require('node:crypto');
+
+const PROTOCOL = 'UF-TCP/0.3';
+const MAX_CHALLENGE_TTL_MS = 5 * 60 * 1000;
+const DEFAULT_CHALLENGE_TTL_MS = 60 * 1000;
+const DEFAULT_CLOCK_SKEW_MS = 30 * 1000;
+
+function nonBlank(value) {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function canonicalize(value, seen = new Set()) {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') {
+    return JSON.stringify(value);
+  }
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) throw new TypeError('non_finite_number');
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    if (seen.has(value)) throw new TypeError('cyclic_value');
+    seen.add(value);
+    const encoded = '[' + value.map(item => canonicalize(item, seen)).join(',') + ']';
+    seen.delete(value);
+    return encoded;
+  }
+  if (typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) {
+    throw new TypeError('unsupported_value_type');
+  }
+  if (seen.has(value)) throw new TypeError('cyclic_value');
+  seen.add(value);
+  const keys = Object.keys(value).sort();
+  for (const key of keys) {
+    if (key === '__proto__' || key === 'prototype') throw new TypeError('unsafe_object_key');
+    if (value[key] === undefined || typeof value[key] === 'function' || typeof value[key] === 'symbol' || typeof value[key] === 'bigint') {
+      throw new TypeError('unsupported_object_value');
+    }
+  }
+  const encoded = '{' + keys.map(key => JSON.stringify(key) + ':' + canonicalize(value[key], seen)).join(',') + '}';
+  seen.delete(value);
+  return encoded;
+}
+
+function sha256(value) {
+  return createHash('sha256').update(value).digest('hex');
+}
+
+function digestJson(value) {
+  return sha256(Buffer.from(canonicalize(value), 'utf8'));
+}
+
+function signingBytes(value) {
+  return Buffer.from(canonicalize(value), 'utf8');
+}
+
+function keyId(ownerId, id) {
+  if (!nonBlank(ownerId) || !nonBlank(id)) throw new TypeError('key_identity_invalid');
+  return ownerId.trim() + ':' + id.trim();
+}
+
+function trustedPublicKey(keyring, ownerId, id) {
+  const entry = keyring && keyring[keyId(ownerId, id)];
+  if (!entry || entry.revoked === true || !entry.publicKey) return null;
+  return createPublicKey(entry.publicKey);
+}
+
+function generateEd25519KeyPair() {
+  const pair = generateKeyPairSync('ed25519');
+  return Object.freeze({
+    privateKey: pair.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+    publicKey: pair.publicKey.export({ type: 'spki', format: 'pem' }).toString()
+  });
+}
+
+function issueTaskChallenge({
+  taskId,
+  payload,
+  coordinatorId,
+  keyId: coordinatorKeyId,
+  privateKey,
+  now = Date.now(),
+  ttlMs = DEFAULT_CHALLENGE_TTL_MS
+}) {
+  if (!nonBlank(taskId) || !nonBlank(coordinatorId) || !nonBlank(coordinatorKeyId)) throw new TypeError('challenge_identity_invalid');
+  if (!Number.isSafeInteger(now) || !Number.isSafeInteger(ttlMs) || ttlMs < 1000 || ttlMs > MAX_CHALLENGE_TTL_MS) {
+    throw new RangeError('challenge_time_window_invalid');
+  }
+  const challenge = Object.freeze({
+    protocol: PROTOCOL,
+    taskId: taskId.trim(),
+    payloadSha256: digestJson(payload),
+    nonce: randomBytes(32).toString('hex'),
+    coordinatorId: coordinatorId.trim(),
+    keyId: coordinatorKeyId.trim(),
+    issuedAt: now,
+    expiresAt: now + ttlMs
+  });
+  const signature = sign(null, signingBytes(challenge), createPrivateKey(privateKey)).toString('base64url');
+  return Object.freeze({ challenge, signature });
+}
+
+function verifyTaskChallenge({ signedChallenge, coordinatorKeys, now = Date.now(), clockSkewMs = DEFAULT_CLOCK_SKEW_MS }) {
+  if (!signedChallenge || !signedChallenge.challenge || !nonBlank(signedChallenge.signature)) {
+    return { ok: false, reason: 'challenge_missing_or_malformed' };
+  }
+  const c = signedChallenge.challenge;
+  if (c.protocol !== PROTOCOL || !nonBlank(c.taskId) || !/^[a-f0-9]{64}$/.test(c.payloadSha256 || '') ||
+      !/^[a-f0-9]{64}$/.test(c.nonce || '') || !Number.isSafeInteger(c.issuedAt) ||
+      !Number.isSafeInteger(c.expiresAt) || c.expiresAt <= c.issuedAt ||
+      c.expiresAt - c.issuedAt > MAX_CHALLENGE_TTL_MS ||
+      !nonBlank(c.coordinatorId) || !nonBlank(c.keyId)) {
+    return { ok: false, reason: 'challenge_fields_invalid' };
+  }
+  const publicKey = trustedPublicKey(coordinatorKeys, c.coordinatorId, c.keyId);
+  if (!publicKey) return { ok: false, reason: 'coordinator_key_untrusted_or_revoked' };
+  let signature;
+  try { signature = Buffer.from(signedChallenge.signature, 'base64url'); }
+  catch { return { ok: false, reason: 'challenge_signature_malformed' }; }
+  if (!verify(null, signingBytes(c), publicKey, signature)) return { ok: false, reason: 'challenge_signature_invalid' };
+  if (!Number.isSafeInteger(now) || !Number.isSafeInteger(clockSkewMs) || clockSkewMs < 0) {
+    return { ok: false, reason: 'verification_clock_invalid' };
+  }
+  if (now > c.expiresAt || now < c.issuedAt - clockSkewMs) return { ok: false, reason: 'challenge_expired_or_not_yet_valid' };
+  return { ok: true, challenge: c };
+}
+
+function signWorkerResult({
+  signedChallenge,
+  output,
+  evidence,
+  workerId,
+  keyId: workerKeyId,
+  privateKey,
+  issuedAt = Date.now()
+}) {
+  const c = signedChallenge && signedChallenge.challenge;
+  if (!c || c.protocol !== PROTOCOL || !nonBlank(workerId) || !nonBlank(workerKeyId) || !Number.isSafeInteger(issuedAt)) {
+    throw new TypeError('worker_result_input_invalid');
+  }
+  const outputSha256 = digestJson(output);
+  const evidenceDigest = digestJson({ outputSha256, evidence });
+  const statement = Object.freeze({
+    protocol: PROTOCOL,
+    taskId: c.taskId,
+    payloadSha256: c.payloadSha256,
+    nonce: c.nonce,
+    challengeIssuedAt: c.issuedAt,
+    expiresAt: c.expiresAt,
+    workerId: workerId.trim(),
+    keyId: workerKeyId.trim(),
+    issuedAt,
+    outputSha256,
+    evidenceDigest
+  });
+  const signature = sign(null, signingBytes(statement), createPrivateKey(privateKey)).toString('base64url');
+  return Object.freeze({ statement, signature });
+}
+
+class InMemoryNonceStore {
+  constructor() {
+    this.used = new Map();
+  }
+
+  async consume(nonce, expiresAt, now = Date.now()) {
+    if (!/^[a-f0-9]{64}$/.test(nonce || '') || !Number.isSafeInteger(expiresAt) || !Number.isSafeInteger(now)) {
+      throw new TypeError('nonce_record_invalid');
+    }
+    for (const [key, expiry] of this.used) if (expiry <= now) this.used.delete(key);
+    if (this.used.has(nonce)) return false;
+    this.used.set(nonce, expiresAt);
+    return true;
+  }
+}
+
+async function verifyWorkerResult({
+  signedChallenge,
+  signedResult,
+  payload,
+  output,
+  evidence,
+  coordinatorKeys,
+  workerKeys,
+  nonceStore,
+  verifyOutput,
+  now = Date.now(),
+  clockSkewMs = DEFAULT_CLOCK_SKEW_MS
+}) {
+  const challengeCheck = verifyTaskChallenge({ signedChallenge, coordinatorKeys, now, clockSkewMs });
+  if (!challengeCheck.ok) return { decision: 0, label: 'ABSTAIN', reason: challengeCheck.reason };
+  const c = challengeCheck.challenge;
+  const s = signedResult && signedResult.statement;
+  if (!s || !nonBlank(s.workerId) || !nonBlank(s.keyId) || !nonBlank(signedResult.signature)) {
+    return { decision: 0, label: 'ABSTAIN', reason: 'worker_attestation_missing_or_malformed' };
+  }
+  if (digestJson(payload) !== c.payloadSha256 || s.taskId !== c.taskId || s.payloadSha256 !== c.payloadSha256 ||
+      s.nonce !== c.nonce || s.challengeIssuedAt !== c.issuedAt || s.expiresAt !== c.expiresAt ||
+      s.protocol !== PROTOCOL) {
+    return { decision: -1, label: 'REJECT', reason: 'task_binding_mismatch' };
+  }
+  const publicKey = trustedPublicKey(workerKeys, s.workerId, s.keyId);
+  if (!publicKey) return { decision: -1, label: 'REJECT', reason: 'worker_key_untrusted_or_revoked' };
+  if (!Number.isSafeInteger(s.issuedAt) || s.issuedAt < c.issuedAt - clockSkewMs || s.issuedAt > c.expiresAt ||
+      now > c.expiresAt || now < c.issuedAt - clockSkewMs) {
+    return { decision: -1, label: 'REJECT', reason: 'worker_result_expired_or_outside_challenge_window' };
+  }
+  const outputSha256 = digestJson(output);
+  const evidenceDigest = digestJson({ outputSha256, evidence });
+  if (s.outputSha256 !== outputSha256 || s.evidenceDigest !== evidenceDigest) {
+    return { decision: -1, label: 'REJECT', reason: 'output_or_evidence_digest_mismatch' };
+  }
+  let signature;
+  try { signature = Buffer.from(signedResult.signature, 'base64url'); }
+  catch { return { decision: -1, label: 'REJECT', reason: 'worker_signature_malformed' }; }
+  if (!verify(null, signingBytes(s), publicKey, signature)) {
+    return { decision: -1, label: 'REJECT', reason: 'worker_signature_invalid' };
+  }
+  if (!nonceStore || typeof nonceStore.consume !== 'function') {
+    return { decision: 0, label: 'ABSTAIN', reason: 'durable_replay_store_required' };
+  }
+  let consumed;
+  try { consumed = await nonceStore.consume(c.nonce, c.expiresAt, now); }
+  catch { return { decision: 0, label: 'ABSTAIN', reason: 'replay_store_unavailable' }; }
+  if (!consumed) return { decision: -1, label: 'REJECT', reason: 'nonce_replay_detected' };
+  if (typeof verifyOutput !== 'function') {
+    return { decision: 0, label: 'ABSTAIN', reason: 'independent_output_verifier_required', outputSha256, evidenceDigest };
+  }
+  let independentlyVerified;
+  try {
+    independentlyVerified = await verifyOutput({ task: { taskId: c.taskId, payload }, output, evidence, outputSha256, evidenceDigest });
+  } catch {
+    return { decision: 0, label: 'ABSTAIN', reason: 'independent_verifier_error', outputSha256, evidenceDigest };
+  }
+  if (independentlyVerified === true) {
+    return { decision: 1, label: 'ACCEPT', reason: 'signature_binding_and_independent_verification_passed', workerId: s.workerId, outputSha256, evidenceDigest };
+  }
+  if (independentlyVerified === false) {
+    return { decision: -1, label: 'REJECT', reason: 'independent_output_verification_failed', workerId: s.workerId, outputSha256, evidenceDigest };
+  }
+  return { decision: 0, label: 'ABSTAIN', reason: 'independent_verifier_did_not_return_boolean', outputSha256, evidenceDigest };
+}
+
+function createAuditRecord(previousHash, event, createdAt = Date.now()) {
+  if (previousHash !== null && !/^[a-f0-9]{64}$/.test(previousHash || '')) throw new TypeError('audit_previous_hash_invalid');
+  if (!Number.isSafeInteger(createdAt)) throw new TypeError('audit_timestamp_invalid');
+  const body = { protocol: PROTOCOL, previousHash, createdAt, event };
+  return Object.freeze({ ...body, hash: digestJson(body) });
+}
+
+function verifyAuditChain(records) {
+  if (!Array.isArray(records)) return { ok: false, index: -1, reason: 'audit_chain_not_array' };
+  let previousHash = null;
+  for (let i = 0; i < records.length; i += 1) {
+    const record = records[i];
+    if (!record || record.previousHash !== previousHash) return { ok: false, index: i, reason: 'audit_link_mismatch' };
+    const { hash, ...body } = record;
+    if (typeof hash !== 'string' || digestJson(body) !== hash) return { ok: false, index: i, reason: 'audit_record_digest_mismatch' };
+    previousHash = hash;
+  }
+  return { ok: true, count: records.length, head: previousHash };
+}
+
+module.exports = {
+  PROTOCOL,
+  MAX_CHALLENGE_TTL_MS,
+  DEFAULT_CHALLENGE_TTL_MS,
+  generateEd25519KeyPair,
+  digestJson,
+  canonicalize,
+  issueTaskChallenge,
+  verifyTaskChallenge,
+  signWorkerResult,
+  InMemoryNonceStore,
+  verifyWorkerResult,
+  createAuditRecord,
+  verifyAuditChain
+};
