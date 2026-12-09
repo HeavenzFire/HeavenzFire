@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node server.cjs",
     "test": "node --test *.test.cjs",
-    "check": "node --check server.cjs && node --check security.cjs && node --check server.test.cjs && node --check browser.integration.test.cjs"
+    "check": "node --check server.cjs && node --check security.cjs && node --check mcp-transport.cjs && node --check mcp-transport.test.cjs && node --check server.test.cjs && node --check browser.integration.test.cjs"
   },
   "engines": { "node": ">=20.18.0" },
   "dependencies": { "playwright": "1.61.0" }
