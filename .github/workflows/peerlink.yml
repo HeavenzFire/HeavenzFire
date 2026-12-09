@@ -1,6 +1,7 @@
 name: HeavenzFire PeerLink v0.1
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - 'UnifiedField/PeerLink/**'
