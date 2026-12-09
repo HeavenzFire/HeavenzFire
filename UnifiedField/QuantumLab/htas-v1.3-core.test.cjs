@@ -46,9 +46,9 @@ test('rejects wrong evidence dimensionality', () => {
 });
 
 test('rejects non-finite and out-of-range evidence coordinates', () => {
-  assert.throws(() => normalizeEvidence10D([NaN, ...CLEAN.slice(1)]), /finite_values/);
-  assert.throws(() => normalizeEvidence10D([-0.1, ...CLEAN.slice(1)]), /finite_values/);
-  assert.throws(() => normalizeEvidence10D([1.1, ...CLEAN.slice(1)]), /finite_values/);
+  assert.throws(() => normalizeEvidence10D([NaN, ...CLEAN.slice(1)]), /finite_numbers/);
+  assert.throws(() => normalizeEvidence10D([-0.1, ...CLEAN.slice(1)]), /in_\\[0,1\\]/);
+  assert.throws(() => normalizeEvidence10D([1.1, ...CLEAN.slice(1)]), /in_\\[0,1\\]/);
 });
 
 test('zero-magnitude evidence is rejected instead of normalized', () => {
