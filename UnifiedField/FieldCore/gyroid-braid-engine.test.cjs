@@ -95,7 +95,8 @@ test('admitted path reads shared coordinate lanes directly without task-object c
   assert.equal(blocked.decision.decision, 0);
   assert.equal(braids.steps[0], 1);
 });
-\ntest('input bounds are validated', () => {
+
+test('input bounds are validated', () => {
   assert.throws(() => buildStaticManifold({ bins: 1 }), /bins/);
   assert.throws(() => new BraidTensorRegistry(0), /capacity/);
   assert.throws(() => hasDependencyCycle(2, [[0, 2]]), /endpoint/);
