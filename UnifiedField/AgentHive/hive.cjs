@@ -129,12 +129,14 @@ function createAgentHive(options = {}) {
           records[role.id] = Object.freeze({
             roleId: role.id, taskId, backendId: assigned.backendId, model: assigned.model,
             state: 'completed', output: result.output.slice(0, 12000),
+            admission: Object.freeze({ decision: admission.decision, label: admission.label || 'allow', reasons: Object.freeze(Array.isArray(admission.reasons) ? [...admission.reasons] : []) }),
             modelOutputUnverified: true
           });
         }).catch(error => {
           records[role.id] = Object.freeze({
             roleId: role.id, taskId, backendId: assigned.backendId, model: assigned.model,
             state: 'failed', error: String(error && error.message || error).slice(0, 240),
+            admission: Object.freeze({ decision: admission.decision, label: admission.label || 'allow', reasons: Object.freeze(Array.isArray(admission.reasons) ? [...admission.reasons] : []) }),
             modelOutputUnverified: true
           });
         }).finally(() => active.delete(role.id));
