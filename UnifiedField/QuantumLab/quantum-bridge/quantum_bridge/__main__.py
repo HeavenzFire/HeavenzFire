@@ -12,12 +12,12 @@ def main() -> int:
     bell = sub.add_parser("bell")
     bell.add_argument("--shots", type=int, default=10_000)
     bell.add_argument("--seed", type=int, default=144)
-    bell.add_argument("--backend", choices=("statevector-simulator", "qiskit-aer"), default="statevector-simulator")
+    bell.add_argument("--backend", choices=("statevector-emulator", "qiskit-aer"), default="statevector-emulator")
     ghz = sub.add_parser("ghz")
     ghz.add_argument("--qubits", type=int, default=3)
     ghz.add_argument("--shots", type=int, default=10_000)
     ghz.add_argument("--seed", type=int, default=144)
-    ghz.add_argument("--backend", choices=("statevector-simulator", "qiskit-aer"), default="statevector-simulator")
+    ghz.add_argument("--backend", choices=("statevector-emulator", "qiskit-aer"), default="statevector-emulator")
     args = parser.parse_args()
     bridge = QuantumBridge()
     if args.command == "health":
@@ -30,7 +30,7 @@ def main() -> int:
             output["verification"] = verify_bell_state(output)
         else:
             output["verification_scope"] = (
-                "Qiskit Aer sampled simulator result. Use the X/Z and CHSH acceptance "
+                "Qiskit Aer sampled emulator result. Use the X/Z and CHSH acceptance "
                 "suite for entanglement-witness checks; this output is not hardware evidence."
             )
     else:
