@@ -29,5 +29,3 @@ const assert = require('node:assert/strict');
   });
   console.log(JSON.stringify({health:h, messages, result:'PASS: health, WebSocket handshake, valid metrics, score calculation, invalid metrics rejection'},null,2));
 })().catch(e=>{console.error(e);process.exit(1);});
-
-[executed on device: ZDH (77b98796-cf81-45a3-96ca-7c08c8e2b595)]
