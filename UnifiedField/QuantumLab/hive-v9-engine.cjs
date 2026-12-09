@@ -92,6 +92,14 @@ class AlignedV9 {
     this.anycast=new Anycast(3);
     this.purger=new GlymphaticPurger(options.coldAfter??100);
   }
+  chooseWorker(type,features) {
+    let best=0,bestScore=-Infinity;
+    for(let w=0;w<this.workers;w++){
+      const score=this.swarm.predict(w,features)+this.stigmergy.trails[type%this.types][w];
+      if(score>bestScore){bestScore=score;best=w;}
+    }
+    return best;
+  }
   evaluate(task,context={}) {
     const input={action:task.action,taskId:task.id,policy:this.policy,evidence:task.evidence,approval:task.approval};
     const cached=this.denyMemo.get(input);
@@ -102,7 +110,7 @@ class AlignedV9 {
     if(fusion.veto)return {decision:DECISIONS.DENY,source:'fusion_veto',routed:false,fusion};
     const distance=chooseSurfaceDistance(context.workerErrorRate??0,context.gateErrorRate??0);
     const quorum=quorumRequired(context.evidenceSigma??0);
-    const worker=this.stigmergy.choose(task.type??0);
+    const worker=this.chooseWorker(task.type??0,task.features.slice(0,3));
     const paced=this.pacer.submit(task.id);
     return {decision:DECISIONS.ALLOW,source:'policy',routed:paced.state==='dispatched',queued:paced.state==='queued',worker,distance,quorum,fusion};
   }
