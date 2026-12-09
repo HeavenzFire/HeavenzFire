@@ -59,6 +59,11 @@ jobs:
         run: |
           PYTHONPATH=../QuantumLab/quantum-bridge python ../QuantumLab/quantum-bridge/experiments/run_adaptive_architecture_search.py
           python -c "import json; d=json.load(open('../QuantumLab/quantum-bridge/reports/adaptive-architecture-search.json')); assert d['search']['candidate_count'] == 18; assert d['execution']['kind'] == 'EMULATION'; assert d['execution']['physical_hardware'] is False; assert d['dataset']['train'] == 144 and d['dataset']['validation'] == 48 and d['dataset']['test'] == 48; print('Adaptive circuit architecture evidence validated')"
+      - name: Run multi-seed adaptive benchmark and stronger classical baseline
+        run: |
+          PYTHONPATH=../QuantumLab/quantum-bridge python ../QuantumLab/quantum-bridge/experiments/run_multi_seed_benchmark.py
+          PYTHONPATH=../QuantumLab/quantum-bridge python ../QuantumLab/quantum-bridge/experiments/run_classical_polynomial_baseline.py
+          python -c "import json; p='../QuantumLab/quantum-bridge/reports/multi-seed-benchmark.json'; d=json.load(open(p)); assert len(d['runs']) == 10; assert d['execution']['kind'] == 'EMULATION'; q='../QuantumLab/quantum-bridge/reports/classical-polynomial-baseline.json'; b=json.load(open(q)); assert len(b['runs']) == 10; print('Multi-seed and classical baseline evidence validated')"
       - name: Run default model and validate JSON output
         run: |
           python soft_bowl.py > soft-bowl-output.txt
