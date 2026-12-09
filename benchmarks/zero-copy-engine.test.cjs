@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {decide,BloomFilter,TaskSoA,makeWorkload,executeBaseline,executeOptimized,compareOutputs}=require('./zero-copy-engine.cjs');
+const {decide,BloomFilter,TaskSoA,makeWorkload,makeCacheKey,executeBaseline,executeOptimized,compareOutputs}=require('./zero-copy-engine.cjs');
 test('ternary admission thresholds and malformed evidence fail closed',()=>{
  assert.equal(decide({risk:.9,trust:.9,evidence:1}),-1);
  assert.equal(decide({risk:.2,trust:.9,evidence:.2}),0);
@@ -26,10 +26,12 @@ test('optimized results equal baseline and repeated DAGs are reused',()=>{
  const revokedValid=tasks.find(x=>x.signature.startsWith('revoked-')&&x.risk<0.85);
  assert.ok(revokedValid);assert.equal(b.outputs[Number(revokedValid.id.slice(5))].state,-1);
 });
-test('policy version and tenant are included in cache key namespace',()=>{
- const tasks=makeWorkload(100,2),a=executeOptimized(tasks,{rounds:1,policyVersion:'p1',tenantId:'a'});
- const b=executeOptimized(tasks,{rounds:1,policyVersion:'p2',tenantId:'a'}),c=executeOptimized(tasks,{rounds:1,policyVersion:'p1',tenantId:'b'});
- assert.equal(a.executed,b.executed);assert.equal(a.executed,c.executed);
+test('cache key binds tenant, policy, code, operation node, and input digest',()=>{
+ const base=makeCacheKey('tenant-a','policy-v1','op:normalize','digest-a');
+ assert.notEqual(base,makeCacheKey('tenant-b','policy-v1','op:normalize','digest-a'));
+ assert.notEqual(base,makeCacheKey('tenant-a','policy-v2','op:normalize','digest-a'));
+ assert.notEqual(base,makeCacheKey('tenant-a','policy-v1','other-op:normalize','digest-a'));
+ assert.notEqual(base,makeCacheKey('tenant-a','policy-v1','op:normalize','digest-b'));
 });
 test('admission gate is reapplied before any cache reuse',()=>{
  const tasks=makeWorkload(100,2),a=executeOptimized(tasks,{rounds:1});
