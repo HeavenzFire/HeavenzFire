@@ -1,0 +1,63 @@
+import unittest
+
+from quantum_bridge import (
+    HybridQuantumClassifier,
+    hardware_efficient_circuit,
+    qaoa_maxcut_circuit,
+    simulate_statevector,
+)
+
+
+class CircuitFamilyTests(unittest.TestCase):
+    def test_hardware_efficient_ansatz_is_normalized(self):
+        circuit = hardware_efficient_circuit(
+            3,
+            [[0.1, 0.2, 0.3, 0.4, 0.5, 0.6], [0.7, 0.8, 0.9, 1.0, 1.1, 1.2]],
+            circular_entanglement=True,
+        )
+        self.assertEqual(circuit.name, "hardware-efficient-ansatz")
+        self.assertAlmostEqual(sum(abs(a) ** 2 for a in simulate_statevector(circuit)), 1.0)
+        self.assertEqual(sum(op["gate"] == "CX" for op in circuit.operations), 6)
+
+    def test_qaoa_maxcut_circuit_is_normalized(self):
+        circuit = qaoa_maxcut_circuit(
+            3, [(0, 1), (1, 2), (0, 2)], [0.31], [0.22]
+        )
+        self.assertEqual(circuit.name, "qaoa-maxcut")
+        self.assertAlmostEqual(sum(abs(a) ** 2 for a in simulate_statevector(circuit)), 1.0)
+        self.assertEqual(sum(op["gate"] == "CX" for op in circuit.operations), 6)
+
+    def test_circuit_builders_reject_invalid_parameters(self):
+        with self.assertRaises(ValueError):
+            hardware_efficient_circuit(2, [[0.1, 0.2]])
+        with self.assertRaises(ValueError):
+            qaoa_maxcut_circuit(2, [(0, 1)], [0.2], [])
+        with self.assertRaises(ValueError):
+            qaoa_maxcut_circuit(2, [(0, 2)], [0.2], [0.1])
+
+
+class HybridClassifierTests(unittest.TestCase):
+    def test_parameter_shift_hybrid_classifier_learns_monotonic_boundary(self):
+        samples = [[x] for x in (0.0, 0.3, 0.6, 0.9, 1.2, 1.5)]
+        labels = [0, 0, 0, 1, 1, 1]
+        model = HybridQuantumClassifier(num_features=1, depth=1, seed=2026)
+        before = model.loss(samples, labels)
+        history = model.fit(samples, labels, epochs=120, learning_rate=0.2)
+        after = model.loss(samples, labels)
+        self.assertLess(after, before * 0.65)
+        self.assertLess(history[-1], history[0])
+        self.assertEqual(model.to_dict()["gradient_method"], "parameter-shift")
+        self.assertEqual(model.to_dict()["execution_kind"], "EMULATION")
+        self.assertFalse(model.to_dict()["hardware_execution"])
+        self.assertEqual(model.training_steps, 120)
+
+    def test_classifier_validates_shapes_and_labels(self):
+        model = HybridQuantumClassifier(2)
+        with self.assertRaises(ValueError):
+            model.predict_proba([0.1])
+        with self.assertRaises(ValueError):
+            model.fit([[0.1, 0.2]], [2])
+
+
+if __name__ == "__main__":
+    unittest.main()
