@@ -136,6 +136,21 @@ test('independent verifier false rejects and verifier exception abstains', async
   assert.equal(abstained.reason, 'independent_verifier_error');
 });
 
+test('does not burn a valid nonce when the independent verifier is temporarily unavailable', async () => {
+  const f = fixture();
+  const nonceStore = new InMemoryNonceStore();
+  const failedAttempt = await verifyWorkerResult({
+    ...f, nonceStore, now: f.now + 200,
+    verifyOutput: () => { throw new Error('temporary verifier outage'); }
+  });
+  assert.equal(failedAttempt.decision, 0);
+  const retry = await verifyWorkerResult({
+    ...f, nonceStore, now: f.now + 200,
+    verifyOutput: () => true
+  });
+  assert.equal(retry.decision, 1);
+});
+
 test('rejects untrusted or revoked worker signing keys', async () => {
   const f = fixture();
   const revoked = { 'worker-a:worker-k1': { publicKey: f.workerKeys['worker-a:worker-k1'].publicKey, revoked: true } };
@@ -167,6 +182,9 @@ test('canonicalization rejects cyclic and non-JSON values', () => {
   assert.throws(() => digestJson(cycle), /cyclic_value/);
   assert.throws(() => digestJson({ value: undefined }), /unsupported_object_value/);
   assert.throws(() => digestJson({ value: Number.NaN }), /non_finite_number/);
+  const accessor = {};
+  Object.defineProperty(accessor, 'value', { enumerable: true, get() { throw new Error('getter must not execute'); } });
+  assert.throws(() => digestJson(accessor), /accessor_property_not_supported/);
 });
 
 test('audit hash chain validates and detects altered records', () => {
