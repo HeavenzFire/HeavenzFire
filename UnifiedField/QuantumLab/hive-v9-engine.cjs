@@ -2,7 +2,7 @@
 
 // Aligned v9 Hive controller. All learning/routing signals are advisory;
 // evaluatePolicy remains the only authority that can ALLOW an action.
-const { DECISIONS, evaluatePolicy } = require('./ternary-policy-engine.cjs');
+const { DECISIONS, evaluatePolicy } = require('../FieldCore/ternary-policy-engine.cjs');
 
 function stable(value) {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
