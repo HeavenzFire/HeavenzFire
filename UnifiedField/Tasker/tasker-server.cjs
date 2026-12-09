@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { createTasker } = require('./tasker.cjs');
 const { createGitHubPrMonitorHandler } = require('./github-pr-monitor.cjs');
+const { createWorkerCoordinator } = require('./worker-coordinator.cjs');
 
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = 18810;
@@ -64,6 +65,11 @@ function createTaskerServer(options = {}) {
     })
   });
 
+  const workerCoordinator = options.workerCoordinator || createWorkerCoordinator({
+    ledgerPath: options.workerLedgerPath || ((options.ledgerPath || defaultLedgerPath) + '.workers'),
+    taskTypes: options.workerTaskTypes || []
+  });
+
   function json(res, status, value) {
     const body = JSON.stringify(value);
     res.writeHead(status, {
@@ -92,12 +98,30 @@ function createTaskerServer(options = {}) {
     try {
       const url = new URL(req.url, 'http://127.0.0.1');
       if (req.method === 'GET' && url.pathname === '/health') {
-        return json(res, 200, { ok: true, service: 'heavenzfire-tasker', version: '0.1', bind: host, port, handlers: ['github.pr-monitor'] });
+        return json(res, 200, { ok: true, service: 'heavenzfire-tasker', version: '0.2.0', bind: host, port, handlers: Object.keys(handlers), workerProtocol: '0.1', workerTaskTypes: workerCoordinator.allowedTypes });
+      }
+      const workerMatch = url.pathname.match(/^\/api\/workers\/([0-9a-f-]{36})\/(heartbeat|claim|receipts)$/);
+      if (workerMatch && req.method === 'POST') {
+        const body = await readBody(req);
+        const workerToken = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+        try {
+          if (workerMatch[2] === 'heartbeat') return json(res, 200, { worker: workerCoordinator.heartbeat(workerMatch[1], workerToken, body) });
+          if (workerMatch[2] === 'claim') return json(res, 200, { assignment: workerCoordinator.claim(workerMatch[1], workerToken, body) });
+          return json(res, 200, { task: workerCoordinator.receipt(workerMatch[1], workerToken, body) });
+        } catch (error) {
+          if (error.message === 'worker_unauthorized') return json(res, 401, { error: 'unauthorized' });
+          return json(res, 409, { error: String(error.message || 'worker_request_failed').slice(0, 200) });
+        }
       }
       const authorization = req.headers.authorization || '';
       if (!safeEqual(authorization, 'Bearer ' + apiToken)) {
         return json(res, 401, { error: 'unauthorized' });
       }
+      if (req.method === 'GET' && url.pathname === '/api/workers') return json(res, 200, { workers: workerCoordinator.listWorkers() });
+      if (req.method === 'POST' && url.pathname === '/api/workers/register') return json(res, 201, workerCoordinator.register(await readBody(req)));
+      if (req.method === 'GET' && url.pathname === '/api/worker-tasks') return json(res, 200, { tasks: workerCoordinator.listTasks() });
+      if (req.method === 'POST' && url.pathname === '/api/worker-tasks') return json(res, 201, { task: workerCoordinator.enqueue(await readBody(req)) });
+      if (req.method === 'GET' && url.pathname === '/api/worker-audit') return json(res, 200, { events: workerCoordinator.listAudit(url.searchParams.get('limit')) });
       if (req.method === 'GET' && url.pathname === '/api/jobs') {
         return json(res, 200, { jobs: tasker.list() });
       }
@@ -123,7 +147,7 @@ function createTaskerServer(options = {}) {
     }
   });
 
-  return Object.freeze({ server, tasker, host, port });
+  return Object.freeze({ server, tasker, workerCoordinator, host, port });
 }
 
 if (require.main === module) {
@@ -132,7 +156,7 @@ if (require.main === module) {
   const app = createTaskerServer({ host, port });
   app.server.listen(port, host, () => {
     app.tasker.start();
-    process.stdout.write(JSON.stringify({ event: 'tasker_listening', host, port, service: 'heavenzfire-tasker', version: '0.1' }) + '\n');
+    process.stdout.write(JSON.stringify({ event: 'tasker_listening', host, port, service: 'heavenzfire-tasker', version: '0.2.0' }) + '\n');
   });
   const shutdown = async () => {
     await app.tasker.stop();
@@ -141,5 +165,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-
 module.exports = { createTaskerServer, safeEqual, DEFAULT_HOST, DEFAULT_PORT };

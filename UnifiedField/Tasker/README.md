@@ -113,3 +113,55 @@ Remove automatic startup:
 ```powershell
 .\UnifiedField\Tasker\Start-HeavenzFireTasker.ps1 -Action RemoveStartup
 ```
+# HeavenzFire Tasker v0.2 — worker protocol
+
+This increment adds a durable, authenticated worker protocol while retaining the v0.1 Windows scheduler as the single scheduling authority. It is designed to support future local, Android/Termux, and Linux workers; it does not claim any remote device is currently connected.
+
+## Protocol boundaries
+
+- The coordinator remains in the Windows Tasker process and binds only to loopback (`127.0.0.1:18810`). It does not expose an unauthenticated LAN listener.
+- Coordinator operations (worker registration, task enqueue, worker/task/audit listing) require the Tasker administrator bearer token.
+- Registration returns a cryptographically random per-worker token once. Only its SHA-256 hash is persisted. The worker uses that token for heartbeat, claim, and receipt operations.
+- A worker can advertise only task types explicitly allowlisted by the coordinator (`workerTaskTypes` in `createTaskerServer`). The default allowlist is empty. The worker agent executes only handlers explicitly registered in its own process; it never evaluates payloads as code or shell commands.
+- Remote worker transport requires HTTPS. Plain HTTP is accepted only for loopback development/testing.
+- A worker may hold one lease at a time. Leases expire after 5–300 seconds; expired work returns to the pending queue until its bounded attempt limit is reached.
+- Task-level idempotency keys remain stable across lease retries. This is an at-least-once delivery protocol: a worker must use the key to deduplicate external side effects.
+- Worker heartbeats older than 60 seconds are considered stale and cannot claim new work.
+- Worker/task/lease snapshots and audit events are persisted using the existing locked, fsync-backed JSONL ledger. The coordinator is intentionally single-process/single-writer; this is not a distributed consensus or multi-coordinator locking protocol.
+
+## HTTP endpoints
+
+All paths are relative to the loopback Tasker base URL. JSON request bodies are required where noted.
+
+| Method and path | Authentication | Purpose |
+|---|---|---|
+| `POST /api/workers/register` | Coordinator bearer | Register name and allowlisted capabilities; returns worker ID and one-time worker token |
+| `GET /api/workers` | Coordinator bearer | List workers (heartbeat freshness reflected as `online` or `stale`) |
+| `POST /api/workers/:id/heartbeat` | Worker bearer | Refresh liveness and capability declaration |
+| `POST /api/worker-tasks` | Coordinator bearer | Enqueue a task of an allowlisted type |
+| `GET /api/worker-tasks` | Coordinator bearer | Inspect durable task state |
+| `POST /api/workers/:id/claim` | Worker bearer | Claim one compatible pending task and receive a time-bounded lease |
+| `POST /api/workers/:id/receipts` | Worker bearer | Submit success/failure for the active lease |
+| `GET /api/worker-audit` | Coordinator bearer | Read the append-only event history |
+
+## Worker agent library
+
+`worker-agent.cjs` exports `createWorkerAgent({ baseUrl, workerId, token, handlers })`. Call `runOnce()` from a separately managed worker process or loop. It heartbeats, claims at most one task, invokes only the matching registered handler, and submits a receipt. Handler context includes `taskId`, stable `idempotencyKey`, and attempt number. It does not spawn a shell or load handlers from task data.
+
+## Current limitations
+
+- The current Windows service has no worker task types enabled by default. A host must explicitly pass an allowlist and register matching worker handlers before worker tasks can be queued.
+- No Android device is available for live connectivity testing. Windows protocol and worker-agent integration tests are local evidence only.
+- The worker protocol is single-coordinator. Multi-host leader election, distributed consensus, coordinator failover, signed device attestation, lease renewal, and revocation workflows are not implemented.
+- A worker crash after an external side effect but before receipt can cause redelivery. Exactly-once external effects are not promised.
+- The existing scheduler does not automatically convert scheduled jobs into worker tasks in this increment. The worker queue is a separate execution substrate pending an explicit job-dispatch policy and approval contract.
+
+## Verification
+
+Run from the repository root:
+
+```powershell
+node --check .\UnifiedField\Tasker\worker-coordinator.cjs
+node --check .\UnifiedField\Tasker\worker-agent.cjs
+node --test .\UnifiedField\Tasker\worker-coordinator.test.cjs .\UnifiedField\Tasker\worker-agent.test.cjs .\UnifiedField\Tasker\tasker-server.test.cjs
+```
