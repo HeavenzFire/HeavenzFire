@@ -7,7 +7,7 @@ on:
       - 'UnifiedField/Mesh/**'
       - '.github/workflows/heavenzfire-mesh.yml'
   push:
-    branches: [main, feat/unifiedfield-heavenzfire-mesh]
+    branches: [main, feat/unifiedfield-heavenzfire-mesh, feat/heavenzfire-mesh-core-libraries]
     paths:
       - 'UnifiedField/Mesh/**'
       - '.github/workflows/heavenzfire-mesh.yml'
@@ -16,15 +16,15 @@ permissions:
   contents: read
 
 jobs:
-  mesh-preflight:
+  mesh-core:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Syntax check
-        run: node --check UnifiedField/Mesh/mesh-preflight.cjs
-      - name: Unit tests
-        run: node --test UnifiedField/Mesh/mesh-preflight.test.cjs
+      - name: Syntax check all mesh JavaScript modules
+        run: find UnifiedField/Mesh -type f \( -name '*.cjs' -o -name '*.js' \) -print0 | xargs -0 -n1 node --check
+      - name: Mesh foundation tests
+        run: node --test UnifiedField/Mesh/mesh-preflight.test.cjs UnifiedField/Mesh/mesh-core.test.cjs
