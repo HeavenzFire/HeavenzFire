@@ -16,7 +16,7 @@ test('rejects origins containing paths, credentials, queries, fragments, or non-
 });
 
 test('identifies private and reserved address ranges', () => {
-  for (const ip of ['127.0.0.1', '10.0.0.1', '172.16.0.1', '192.168.1.1', '169.254.169.254', '::1', 'fc00::1', 'fe80::1']) assert.equal(isPrivateAddress(ip), true, ip);
+  for (const ip of ['127.0.0.1', '10.0.0.1', '172.16.0.1', '192.168.1.1', '169.254.169.254', '::1', 'fc00::1', 'fe80::1', '::ffff:127.0.0.1', '::ffff:ac10:0001', '2001:db8::1', '192.0.2.1']) assert.equal(isPrivateAddress(ip), true, ip);
   for (const ip of ['8.8.8.8', '1.1.1.1', '2606:4700:4700::1111']) assert.equal(isPrivateAddress(ip), false, ip);
 });
 
