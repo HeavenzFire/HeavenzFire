@@ -144,6 +144,7 @@ async function main() {
       backendId: item.backendId,
       model: item.model,
       state: item.state,
+      admission: item.admission || null,
       outputBytes: item.output ? Buffer.byteLength(item.output, 'utf8') : 0,
       outputSha256: item.output ? crypto.createHash('sha256').update(item.output).digest('hex') : null,
       error: item.error || null,
