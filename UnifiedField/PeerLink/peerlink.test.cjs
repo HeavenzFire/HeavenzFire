@@ -987,3 +987,94 @@ test('partial journal writes are truncated before a retry reuses the sequence', 
     await restarted.close();
   }
 });
+
+
+test('repeated snapshots and coordinator restarts preserve monotonic state without journal growth', async t => {
+  const state = await setup(t);
+  let hub = state.hub;
+  t.after(async () => { await hub.close(); });
+  let base = state.base;
+  const completed = [];
+
+  async function registerWorker(cycle) {
+    const response = await request(base, '/v1/peers/register', TOKEN, {
+      protocol_version: 2,
+      peer_id: 'snapshot-cycle-worker-' + cycle,
+      client_nonce: String(cycle).padStart(32, 'N').slice(-32),
+      capabilities: ['inference.chat']
+    });
+    assert.equal(response.status, 200);
+    return response.json();
+  }
+
+  async function restart() {
+    await hub.close();
+    hub = createPeerLinkHub({
+      token: TOKEN, host: '127.0.0.1', port: 0,
+      journalPath: state.journalPath
+    });
+    const address = await hub.listen();
+    base = 'http://127.0.0.1:' + address.port + '/';
+  }
+
+  for (let cycle = 1; cycle <= 4; cycle++) {
+    const task = {
+      task_id: 'snapshot-cycle-task-' + cycle,
+      idempotency_key: 'snapshot-cycle-idem-' + cycle,
+      type: 'inference.chat',
+      payload: { model: 'model-x', messages: [{ role: 'user', content: 'snapshot cycle ' + cycle }] }
+    };
+    assert.equal((await request(base, '/v1/tasks', TOKEN, { task })).status, 202);
+
+    const worker = await registerWorker(cycle);
+    const claimResponse = await request(base, '/v1/peers/poll', worker.session_token, {
+      peer_id: 'snapshot-cycle-worker-' + cycle
+    });
+    const claim = await claimResponse.json();
+    assert.equal(claim.task.task_id, task.task_id);
+    assert.equal(claim.fence_token, 1);
+
+    assert.equal((await request(base, '/v1/peers/result', worker.session_token, {
+      peer_id: 'snapshot-cycle-worker-' + cycle,
+      task_id: task.task_id,
+      fence_token: claim.fence_token,
+      ok: true,
+      result: { cycle, response: 'durable-cycle-' + cycle }
+    })).status, 200);
+    completed.push(task);
+
+    const snapshotResponse = await request(base, '/v1/admin/snapshot', TOKEN, {});
+    assert.equal(snapshotResponse.status, 200);
+    const snapshot = await snapshotResponse.json();
+    assert.equal(snapshot.snapshot_sequence, cycle * 3);
+    assert.equal(snapshot.snapshot_tasks, cycle);
+    assert.equal(snapshot.journal_events, 0);
+    assert.equal(snapshot.journal_bytes, 0);
+    assert.equal(fs.statSync(state.journalPath).size, 0);
+
+    await restart();
+    const health = await (await fetch(new URL('/health', base))).json();
+    assert.equal(health.snapshot_sequence, cycle * 3);
+    assert.equal(health.journal_events, 0);
+
+    for (const saved of completed) {
+      const response = await request(base, '/v1/tasks/' + saved.task_id, TOKEN, null, 'GET');
+      assert.equal(response.status, 200);
+      const body = await response.json();
+      assert.equal(body.task.status, 'COMPLETED');
+      assert.equal(body.task.fence_token, 1);
+      assert.deepEqual(body.task.result, {
+        cycle: Number(saved.task_id.split('-').at(-1)),
+        response: 'durable-cycle-' + saved.task_id.split('-').at(-1)
+      });
+    }
+
+    const duplicate = await request(base, '/v1/tasks', TOKEN, {
+      task: { ...task, task_id: 'snapshot-cycle-duplicate-' + cycle }
+    });
+    assert.equal(duplicate.status, 200);
+    assert.equal((await duplicate.json()).duplicate, true);
+  }
+
+  await hub.close();
+});
