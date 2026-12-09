@@ -156,7 +156,7 @@ async function route(req, res) {
   const url = new URL(req.url, 'http://localhost');
   if (req.method === 'GET' && url.pathname === '/health') return send(res, 200, { ok: true, service: 'heavenzfire-browser-platform', mode: MODE, sessions: sessions.size });
   if (!authorized(req)) return send(res, 401, { error: 'Unauthorized.' });
-  if (req.method === 'POST' && url.pathname === '/mcp') return handleMcp(req, res, {
+  if (url.pathname === '/mcp') return handleMcp(req, res, {
     createSession,
     getSession,
     perform,
