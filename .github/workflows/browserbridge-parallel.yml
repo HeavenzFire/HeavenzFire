@@ -145,7 +145,7 @@ jobs:
       - name: Run QuantumLab regression suites
         shell: bash
         run: |
-          if node --test UnifiedField/QuantumLab/*.test.cjs > quantumlab-results.txt 2>&1; then
+          if node --test UnifiedField/QuantumLab/*.test.cjs UnifiedField/QuantumLab/azrael-emulator/engine.test.cjs UnifiedField/QuantumLab/compression/hfwbc-v3.test.cjs UnifiedField/QuantumLab/goetia-catalogue/catalogue.test.cjs > quantumlab-results.txt 2>&1; then
             result=0
           else
             result=$?
