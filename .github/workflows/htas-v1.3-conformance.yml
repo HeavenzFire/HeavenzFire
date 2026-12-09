@@ -1,0 +1,30 @@
+name: HTAS v1.3 reference conformance
+on:
+  pull_request:
+    paths:
+      - 'UnifiedField/QuantumLab/htas-v1.3-core.cjs'
+      - 'UnifiedField/QuantumLab/htas-v1.3-core.test.cjs'
+      - 'docs/HTAS-V1.3-NORMATIVE-ADDENDUM.md'
+      - '.github/workflows/htas-v1.3-conformance.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'UnifiedField/QuantumLab/htas-v1.3-core.cjs'
+      - 'UnifiedField/QuantumLab/htas-v1.3-core.test.cjs'
+      - 'docs/HTAS-V1.3-NORMATIVE-ADDENDUM.md'
+      - '.github/workflows/htas-v1.3-conformance.yml'
+permissions:
+  contents: read
+jobs:
+  htas-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax check
+        run: node --check UnifiedField/QuantumLab/htas-v1.3-core.cjs
+      - name: Run HTAS geometry and telemetry conformance
+        run: node --test UnifiedField/QuantumLab/htas-v1.3-core.test.cjs
