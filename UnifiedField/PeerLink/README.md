@@ -261,7 +261,7 @@ The harness starts a fresh real PeerLink hub for each round, registers independe
 
 Output includes registration, enqueue, claim, heartbeat, and result latency distributions; tasks per second; journal bytes; heap delta; runtime/host metadata; and final-state invariants. After each measured round, it reconstructs the coordinator from the journal and verifies all terminal records, creates a checksummed snapshot, measures snapshot latency and size, confirms the journal compacts to zero bytes, then reconstructs again from the snapshot and verifies all records a second time. Task lookups are bounded in batches of 128 so the verification phase does not create an unbounded request fan-out. It intentionally uses synthetic completions and does not call a model provider.
 
-This is a local coordinator-plus-journal load measurement. It is not a cross-host, Android, WAN, inference-throughput, or production capacity benchmark. Replay and snapshot timings are local filesystem/runner-specific and are not machine-crash or storage durability guarantees. Snapshot files retain all task records; compaction bounds the journal, not total historical task-state storage. No automatic retention or pruning policy is enabled. Results are informational and must be compared only with the same runtime, host class, workload, and revision.
+This is a local coordinator-plus-journal load measurement. It is not a cross-host, Android, WAN, inference-throughput, or production capacity benchmark. Replay and snapshot timings are local filesystem/runner-specific and are not machine-crash or storage durability guarantees. The benchmark configures terminal retention to the workload size so it can verify every synthetic record through both recovery paths. It does not benchmark production retention sizing. Results are informational and must be compared only with the same runtime, host class, workload, and revision.
 
 
 ## Durable recovery snapshots
@@ -271,3 +271,26 @@ The controller can request a checksummed state snapshot with authenticated `POST
 Startup validates the snapshot SHA-256 checksum and schema, then replays only contiguous journal sequence numbers newer than the snapshot. In-flight leases are normalized to queued work while preserving their fencing token. Corrupt snapshots, malformed journal records, and sequence gaps fail closed. If compaction fails after snapshot commit, the snapshot and original journal remain recoverable together. Back up the snapshot and journal as a pair; snapshot creation is explicit and is not automatically scheduled.
 
 The unauthenticated health response exposes aggregate snapshot sequence, journal event/byte counts, snapshot presence, and recovery duration. The snapshot endpoint requires the controller bootstrap bearer token; worker sessions are denied.
+
+## Bounded terminal-task retention
+
+The hub applies a durable retention policy to terminal task records (`COMPLETED` and `FAILED`). Queued and leased tasks are never eligible for pruning.
+
+Configuration is supplied to `createPeerLinkHub` through the `retention` option:
+
+```js
+createPeerLinkHub({
+  retention: {
+    terminalTtlMs: 7 * 24 * 60 * 60 * 1000,
+    maxTerminalTasks: 1000
+  }
+});
+```
+
+The same values can be supplied with `HF_PEERLINK_TERMINAL_TTL_MS` and `HF_PEERLINK_MAX_TERMINAL_TASKS`. Defaults are seven days and 1,000 terminal tasks. TTL is limited to 1 ms through 365 days; the terminal-task cap is limited to 1 through 5,000.
+
+A min-heap indexes terminal completion times. Expired records and the oldest records above the capacity cap are pruned oldest-first. Sweeps run during startup, after a task completes, and before accepting a new task. A controller can request an immediate sweep with authenticated `POST /v1/admin/retention/sweep`; peer sessions are not authorized.
+
+Pruning appends and fsyncs a `task_pruned` journal event before deleting the task and its idempotency mapping from memory. Replay applies the same deletion. Snapshot format version 2 persists the cumulative prune count and remains compatible with version 1 snapshots. A task's idempotency key remains protected while its task is retained. After pruning, that key may be reused, so callers must keep their retry horizon within the configured retention window. Pruned task results are no longer queryable from the hub.
+
+Retention bounds the in-memory task and idempotency indexes, not the append-only journal by itself. Continue taking durable snapshots to compact the journal, and back up the snapshot and journal as a pair. The policy does not automatically archive or export pruned task results.

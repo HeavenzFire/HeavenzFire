@@ -33,6 +33,179 @@ function request(base, route, token, body, method = 'POST') {
   });
 }
 
+
+test('terminal retention prunes oldest completed tasks durably and releases their idempotency keys', async t => {
+  const state = await setup(t, {
+    retention: { terminalTtlMs: 24 * 60 * 60 * 1000, maxTerminalTasks: 2 }
+  });
+  const peerId = 'retention-capacity-worker';
+  const registration = await request(state.base, '/v1/peers/register', TOKEN, {
+    protocol_version: 2, peer_id: peerId, client_nonce: 'R'.repeat(32),
+    capabilities: ['inference.chat']
+  });
+  assert.equal(registration.status, 200);
+  const session = (await registration.json()).session_token;
+
+  for (let i = 1; i <= 3; i += 1) {
+    const task = {
+      task_id: 'retention-capacity-task-' + i,
+      idempotency_key: 'retention-capacity-idem-' + i,
+      type: 'inference.chat',
+      payload: { model: 'model-x', messages: [{ role: 'user', content: 'retention ' + i }] }
+    };
+    assert.equal((await request(state.base, '/v1/tasks', TOKEN, { task })).status, 202);
+    const claim = await (await request(state.base, '/v1/peers/poll', session, { peer_id: peerId })).json();
+    assert.equal(claim.task.task_id, task.task_id);
+    const result = await request(state.base, '/v1/peers/result', session, {
+      peer_id: peerId, task_id: task.task_id, fence_token: claim.fence_token,
+      ok: true, result: { completed: i }
+    });
+    assert.equal(result.status, 200);
+  }
+
+  assert.equal((await request(state.base, '/v1/tasks/retention-capacity-task-1', TOKEN, null, 'GET')).status, 404);
+  assert.equal((await request(state.base, '/v1/tasks/retention-capacity-task-2', TOKEN, null, 'GET')).status, 200);
+  assert.equal((await request(state.base, '/v1/tasks/retention-capacity-task-3', TOKEN, null, 'GET')).status, 200);
+
+  const reused = await request(state.base, '/v1/tasks', TOKEN, {
+    task: {
+      task_id: 'retention-capacity-reused-task',
+      idempotency_key: 'retention-capacity-idem-1',
+      type: 'inference.chat',
+      payload: { model: 'model-x', messages: [{ role: 'user', content: 'reused after retention' }] }
+    }
+  });
+  assert.equal(reused.status, 202);
+  const snapshot = await request(state.base, '/v1/admin/snapshot', TOKEN, {});
+  assert.equal(snapshot.status, 200);
+  const healthBefore = await (await fetch(new URL('/health', state.base))).json();
+  assert.equal(healthBefore.terminal_tasks, 2);
+  assert.equal(healthBefore.pruned_tasks_total, 1);
+
+  await state.hub.close();
+  const restarted = createPeerLinkHub({
+    token: TOKEN, host: '127.0.0.1', port: 0, journalPath: state.journalPath,
+    retention: { terminalTtlMs: 24 * 60 * 60 * 1000, maxTerminalTasks: 2 }
+  });
+  t.after(async () => restarted.close());
+  const address = await restarted.listen();
+  const base = 'http://127.0.0.1:' + address.port + '/';
+  assert.equal((await request(base, '/v1/tasks/retention-capacity-task-1', TOKEN, null, 'GET')).status, 404);
+  const duplicate = await request(base, '/v1/tasks', TOKEN, {
+    task: {
+      task_id: 'retention-capacity-another-id',
+      idempotency_key: 'retention-capacity-idem-1',
+      type: 'inference.chat',
+      payload: { model: 'model-x', messages: [{ role: 'user', content: 'duplicate after restart' }] }
+    }
+  });
+  assert.equal(duplicate.status, 200);
+  assert.equal((await duplicate.json()).duplicate, true);
+  const healthAfter = await (await fetch(new URL('/health', base))).json();
+  assert.equal(healthAfter.terminal_tasks, 2);
+  assert.equal(healthAfter.pruned_tasks_total, 1);
+});
+
+test('terminal retention never prunes queued or leased tasks', async t => {
+  const { base } = await setup(t, {
+    retention: { terminalTtlMs: 24 * 60 * 60 * 1000, maxTerminalTasks: 1 }
+  });
+  async function register(peerId, nonce) {
+    const response = await request(base, '/v1/peers/register', TOKEN, {
+      protocol_version: 2, peer_id: peerId, client_nonce: nonce.repeat(32),
+      capabilities: ['inference.chat']
+    });
+    assert.equal(response.status, 200);
+    return (await response.json()).session_token;
+  }
+  const workerA = await register('retention-worker-a', 'A');
+  const workerB = await register('retention-worker-b', 'B');
+  const workerC = await register('retention-worker-c', 'C');
+
+  async function enqueue(id) {
+    const task = {
+      task_id: id, idempotency_key: id + '-idem', type: 'inference.chat',
+      payload: { model: 'model-x', messages: [{ role: 'user', content: id }] }
+    };
+    assert.equal((await request(base, '/v1/tasks', TOKEN, { task })).status, 202);
+    return task;
+  }
+  const leasedA = await enqueue('retention-leased-a');
+  const leasedB = await enqueue('retention-leased-b');
+  const leasedC = await enqueue('retention-leased-c');
+  const queued = await enqueue('retention-still-queued');
+
+  const claimA = await (await request(base, '/v1/peers/poll', workerA, { peer_id: 'retention-worker-a' })).json();
+  const claimB = await (await request(base, '/v1/peers/poll', workerB, { peer_id: 'retention-worker-b' })).json();
+  const claimC = await (await request(base, '/v1/peers/poll', workerC, { peer_id: 'retention-worker-c' })).json();
+  assert.equal(claimA.task.task_id, leasedA.task_id);
+  assert.equal(claimB.task.task_id, leasedB.task_id);
+  assert.equal(claimC.task.task_id, leasedC.task_id);
+
+  for (const [worker, peerId, claim] of [
+    [workerA, 'retention-worker-a', claimA],
+    [workerB, 'retention-worker-b', claimB]
+  ]) {
+    assert.equal((await request(base, '/v1/peers/result', worker, {
+      peer_id: peerId, task_id: claim.task.task_id,
+      fence_token: claim.fence_token, ok: true, result: { complete: true }
+    })).status, 200);
+  }
+
+  assert.equal((await request(base, '/v1/tasks/' + leasedA.task_id, TOKEN, null, 'GET')).status, 404);
+  for (const task of [leasedB, leasedC, queued]) {
+    const response = await request(base, '/v1/tasks/' + task.task_id, TOKEN, null, 'GET');
+    assert.equal(response.status, 200);
+  }
+  const leasedState = await (await request(base, '/v1/tasks/' + leasedC.task_id, TOKEN, null, 'GET')).json();
+  const queuedState = await (await request(base, '/v1/tasks/' + queued.task_id, TOKEN, null, 'GET')).json();
+  assert.equal(leasedState.task.status, 'LEASED');
+  assert.equal(queuedState.task.status, 'QUEUED');
+});
+
+test('terminal TTL sweep durably expires records and allows idempotency reuse', async t => {
+  let clock = 1800000010000;
+  const { base } = await setup(t, {
+    now: () => clock,
+    retention: { terminalTtlMs: 1000, maxTerminalTasks: 10 }
+  });
+  const peerId = 'retention-ttl-worker';
+  const registration = await request(base, '/v1/peers/register', TOKEN, {
+    protocol_version: 2, peer_id: peerId, client_nonce: 'T'.repeat(32),
+    capabilities: ['inference.chat']
+  });
+  assert.equal(registration.status, 200);
+  const session = (await registration.json()).session_token;
+  const task = {
+    task_id: 'retention-ttl-task',
+    idempotency_key: 'retention-ttl-idem',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'expire this record' }] }
+  };
+  assert.equal((await request(base, '/v1/tasks', TOKEN, { task })).status, 202);
+  const claim = await (await request(base, '/v1/peers/poll', session, { peer_id: peerId })).json();
+  assert.equal(claim.task.task_id, task.task_id);
+  assert.equal((await request(base, '/v1/peers/result', session, {
+    peer_id: peerId, task_id: task.task_id, fence_token: claim.fence_token,
+    ok: true, result: { completed: true }
+  })).status, 200);
+
+  clock += 1001;
+  const sweep = await request(base, '/v1/admin/retention/sweep', TOKEN, {});
+  assert.equal(sweep.status, 200);
+  const sweepBody = await sweep.json();
+  assert.equal(sweepBody.pruned, 1);
+  assert.equal(sweepBody.terminal_tasks, 0);
+  assert.equal((await request(base, '/v1/tasks/retention-ttl-task', TOKEN, null, 'GET')).status, 404);
+
+  const reused = await request(base, '/v1/tasks', TOKEN, {
+    task: { ...task, task_id: 'retention-ttl-reused-task' }
+  });
+  assert.equal(reused.status, 202);
+  const health = await (await fetch(new URL('/health', base))).json();
+  assert.equal(health.pruned_tasks_total, 1);
+});
+
 test('remote URLs require HTTPS while loopback development may use HTTP', () => {
   assert.equal(validateBaseUrl('http://127.0.0.1:18990/').hostname, '127.0.0.1');
   assert.equal(validateBaseUrl('https://peer.example/').hostname, 'peer.example');

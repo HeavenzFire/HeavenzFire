@@ -77,7 +77,8 @@ async function runRound(options, round) {
     host: '127.0.0.1',
     port: 0,
     journalPath,
-    leaseMs: 60000
+    leaseMs: 60000,
+    retention: { maxTerminalTasks: options.tasks }
   });
   let base;
   const registrationMs = [];
@@ -187,7 +188,8 @@ async function runRound(options, round) {
       host: '127.0.0.1',
       port: 0,
       journalPath,
-      leaseMs: 60000
+      leaseMs: 60000,
+      retention: { maxTerminalTasks: options.tasks }
     });
     const recoveredAddress = await hub.listen();
     const recoveryMs = performance.now() - recoveryStarted;
@@ -223,7 +225,8 @@ async function runRound(options, round) {
       host: '127.0.0.1',
       port: 0,
       journalPath,
-      leaseMs: 60000
+      leaseMs: 60000,
+      retention: { maxTerminalTasks: options.tasks }
     });
     const snapshotAddress = await hub.listen();
     const snapshotRecoveryMs = performance.now() - snapshotRecoveryStarted;
