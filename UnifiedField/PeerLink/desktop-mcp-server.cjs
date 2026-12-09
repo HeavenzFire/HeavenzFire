@@ -153,7 +153,7 @@ async function invokeTool(name, args, roots) {
       await handle.sync();
       await handle.close();
       handle = null;
-      if (await fs.realpath(parent) !== parent) throw new Error('Parent directory changed during write.');
+      if (!isWithin(target.root, await fs.realpath(parent))) throw new Error('Parent directory changed outside the authorized root during write.');
       try {
         const current = await fs.lstat(target.path);
         if (current.isSymbolicLink() || !current.isFile()) throw new Error('Target changed to a non-regular file during write.');
