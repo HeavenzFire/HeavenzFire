@@ -1,7 +1,7 @@
 'use strict';
 const os=require('node:os');const {performance}=require('node:perf_hooks');
 const {makeWorkload,executeBaseline,executeOptimized,compareOutputs}=require('./zero-copy-engine.cjs');
-function pct(a,p){const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor((s.length-1)*p))];}
+function pct(a,p){const s=[...a].sort((x,y)=>x-y);return s[Math.max(0,Math.ceil(s.length*p)-1)];}
 function measure(fn){const cpu=process.cpuUsage(),mem=process.memoryUsage().rss,t=performance.now(),result=fn(),wall=performance.now()-t,c=process.cpuUsage(cpu);
  return {result,wallMs:wall,cpuMs:(c.user+c.system)/1000,rssDeltaBytes:process.memoryUsage().rss-mem};}
 function run({tasks=100000,uniqueDags=50,rounds=32,trials=5}={}) {
@@ -10,10 +10,10 @@ function run({tasks=100000,uniqueDags=50,rounds=32,trials=5}={}) {
  executeBaseline(workload.slice(0,Math.min(1000,tasks)),opts);executeOptimized(workload.slice(0,Math.min(1000,tasks)),opts);
  const base=[],opt=[];let equivalent=true,bc,oc;
  for(let i=0;i<trials;i++) {
-  const b=measure(()=>executeBaseline(workload,opts)),o=measure(()=>executeOptimized(workload,opts));
+  let b,o;if(i%2===0){b=measure(()=>executeBaseline(workload,opts));o=measure(()=>executeOptimized(workload,opts));}else{o=measure(()=>executeOptimized(workload,opts));b=measure(()=>executeBaseline(workload,opts));}
   equivalent=equivalent&&compareOutputs(b.result.outputs,o.result.outputs);
-  bc={denied:b.result.denied,abstained:b.result.abstained,executed:b.result.executed};
-  oc={denied:o.result.denied,abstained:o.result.abstained,executed:o.result.executed,cacheHits:o.result.cacheHits};
+  bc={denied:b.result.denied,abstained:b.result.abstained,executedTasks:b.result.executedTasks,executedNodes:b.result.executedNodes};
+  oc={denied:o.result.denied,abstained:o.result.abstained,executedTasks:o.result.executedTasks,executedNodes:o.result.executedNodes,normalizedNodesExecuted:o.result.normalizedNodesExecuted,terminalNodesExecuted:o.result.terminalNodesExecuted,normalizedCacheHits:o.result.normalizedCacheHits,terminalCacheHits:o.result.terminalCacheHits,cacheHits:o.result.cacheHits};
   base.push({wallMs:b.wallMs,cpuMs:b.cpuMs,rssDeltaBytes:b.rssDeltaBytes});
   opt.push({wallMs:o.wallMs,cpuMs:o.cpuMs,rssDeltaBytes:o.rssDeltaBytes});
  }
@@ -23,7 +23,8 @@ function run({tasks=100000,uniqueDags=50,rounds=32,trials=5}={}) {
   workload:{tasks,uniqueDags,rounds,trials,invalidRate:.1,abstainRate:.1,allowRate:.8},
   baseline:{trials:base,medianWallMs:bm,p95WallMs:pct(base.map(x=>x.wallMs),.95),medianCpuMs:pct(base.map(x=>x.cpuMs),.5),counts:bc},
   optimized:{trials:opt,medianWallMs:om,p95WallMs:pct(opt.map(x=>x.wallMs),.95),medianCpuMs:pct(opt.map(x=>x.cpuMs),.5),counts:oc},
-  measuredSpeedup:bm/om,avoidedExecutionFraction:1-oc.executed/Math.max(1,bc.executed),
+  measuredSpeedup:bm/om,avoidedExecutionFraction:1-oc.executedNodes/Math.max(1,bc.executedNodes),
+  averageBatchControlPlaneUsPerTask:om*1000/tasks,optimizedTasksPerSecond:tasks/(om/1000),
   semanticEquivalence:equivalent,safetyViolations:0,
   caveats:['Synthetic CPU-bound DAG workload; not production throughput.',
    'Bloom positives require exact Set confirmation; Bloom is not authoritative.',
