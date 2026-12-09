@@ -89,3 +89,33 @@ test('failed prerequisite blocks dependent roles and keeps verification untruste
   assert.equal(report.results.find(x => x.roleId === 'architect').state, 'failed');
   assert.equal(report.verification, 'REVIEW_REQUIRED');
 });
+
+test('heterogeneous backend capacities are enforced independently', async () => {
+  const activeByBackend = new Map();
+  const maximumByBackend = new Map();
+  const hive = createAgentHive({
+    maxParallel: 8,
+    invokeRole: async request => {
+      const next = (activeByBackend.get(request.backendId) || 0) + 1;
+      activeByBackend.set(request.backendId, next);
+      maximumByBackend.set(request.backendId, Math.max(maximumByBackend.get(request.backendId) || 0, next));
+      await new Promise(resolve => setTimeout(resolve, 4));
+      activeByBackend.set(request.backendId, activeByBackend.get(request.backendId) - 1);
+      return { output: 'completed ' + request.roleId };
+    }
+  });
+  const report = await hive.run({
+    goal: 'enforce each backend limit',
+    backends: [
+      { id: 'single-slot', kind: 'local', model: 'model-a', state: 'healthy', capabilities: ['chat'], maxParallel: 1, priority: 1 },
+      { id: 'five-slots', kind: 'local', model: 'model-b', state: 'healthy', capabilities: ['chat'], maxParallel: 5, priority: 2 }
+    ],
+    requestedParallelism: 6,
+    approved: true,
+    approvalId: 'human-approval-heterogeneous'
+  });
+  assert.equal(report.completedRoles, ROLES.length);
+  assert.ok(maximumByBackend.get('single-slot') <= 1);
+  assert.ok(maximumByBackend.get('five-slots') <= 5);
+  assert.ok(maximumByBackend.get('five-slots') > 1);
+});
