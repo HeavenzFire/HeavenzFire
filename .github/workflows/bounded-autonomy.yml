@@ -1,0 +1,31 @@
+name: Bounded autonomy tests
+
+on:
+  push:
+    branches: [feat/bounded-autonomy-control-plane]
+    paths:
+      - 'autonomy/**'
+      - 'tests/test_autonomy_policy.py'
+      - '.github/workflows/bounded-autonomy.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'autonomy/**'
+      - 'tests/test_autonomy_policy.py'
+      - '.github/workflows/bounded-autonomy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run bounded autonomy tests
+        run: python -m unittest tests.test_autonomy_policy -v
