@@ -19,7 +19,7 @@ test('Docker policy disables network, writes, capabilities, and privilege escala
   for (const flag of ['--network', 'none', '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--pids-limit', '64']) {
     assert.ok(args.includes(flag), 'missing policy flag ' + flag);
   }
-  assert.ok(args.includes('readonly'));
+  assert.ok(args.some(value => value.endsWith(',readonly')));
   assert.ok(args.includes('--memory'));
   assert.ok(args.includes('--cpus'));
 });
@@ -47,6 +47,25 @@ test('rejects symlinks and excludes credential files from workspace accounting',
   }
 });
 
+test('staged workspace excludes credentials and dependency trees', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-microsandbox-stage-'));
+  const staged = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-microsandbox-copy-'));
+  try {
+    await fs.writeFile(path.join(root, 'safe.cjs'), 'safe');
+    await fs.writeFile(path.join(root, '.env'), 'TOP_SECRET=do-not-copy');
+    await fs.mkdir(path.join(root, 'node_modules'));
+    await fs.writeFile(path.join(root, 'node_modules', 'package.js'), 'not copied');
+    const { stageWorkspace } = require('./docker-sandbox.cjs');
+    const result = await stageWorkspace(root, path.join(staged, 'workspace'));
+    assert.equal(await fs.readFile(path.join(result.stagedPath, 'safe.cjs'), 'utf8'), 'safe');
+    await assert.rejects(fs.stat(path.join(result.stagedPath, '.env')), { code: 'ENOENT' });
+    await assert.rejects(fs.stat(path.join(result.stagedPath, 'node_modules')), { code: 'ENOENT' });
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+    await fs.rm(staged, { recursive: true, force: true });
+  }
+});
+
 test('runner reports evidence from the injected isolated executor', async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-microsandbox-run-'));
   try {
@@ -62,7 +81,7 @@ test('runner reports evidence from the injected isolated executor', async () => 
     const result = await sandbox.run({ workspace: root, profile: 'node-test', paths: ['ok.test.cjs'] });
     assert.equal(called, true);
     assert.equal(result.passed, true);
-    assert.equal(result.isolation, 'docker-container-network-disabled-readonly-workspace');
+    assert.equal(result.isolation, 'docker-container-network-disabled-readonly-staged-workspace');
   } finally {
     await fs.rm(root, { recursive: true, force: true });
   }
