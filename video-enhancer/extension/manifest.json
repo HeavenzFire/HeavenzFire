@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "HeavenzFire Video Enhancer",
+  "version": "0.1.0",
+  "description": "User-invoked live video color controls for the current browser tab.",
+  "permissions": ["activeTab", "scripting"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Toggle HeavenzFire Video Enhancer"
+  }
+}

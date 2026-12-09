@@ -1,0 +1,13 @@
+{
+  "name": "@heavenzfire/video-enhancer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first live browser video controls and FFmpeg export pipeline.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
