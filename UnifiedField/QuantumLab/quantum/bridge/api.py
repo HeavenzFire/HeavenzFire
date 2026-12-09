@@ -160,11 +160,26 @@ def verify(result: dict, *, tolerance: float = 1e-10) -> dict:
         failures.append("statevector normalization invariant failed")
     backend = result.get("backend")
     mode = result.get("execution_mode")
-    backend_ok = (backend == "simulator" and mode == "simulation") or (backend == "hardware" and mode == "hardware")
+    backend_ok = (
+        (backend == "simulator" and mode == "simulation")
+        or (backend == "emulator" and mode == "emulation")
+        or (backend == "hardware" and mode == "hardware")
+    )
     checks.append({"name": "backend_execution_identity", "passed": backend_ok,
                    "backend": backend, "execution_mode": mode})
     if not backend_ok:
         failures.append("backend identity and execution mode do not agree")
+    if backend == "emulator":
+        emulation = result.get("emulation")
+        emulation_ok = (
+            isinstance(emulation, dict)
+            and emulation.get("runtime") == "heavenzfire.classical_quantum_emulator.v1"
+            and emulation.get("physical_qubits") is False
+            and emulation.get("state_engine") == "classical_statevector"
+        )
+        checks.append({"name": "emulator_execution_attestation", "passed": emulation_ok})
+        if not emulation_ok:
+            failures.append("emulator execution metadata is missing or inconsistent")
     return {"valid": not failures, "checks": checks, "failures": failures}
 
 
