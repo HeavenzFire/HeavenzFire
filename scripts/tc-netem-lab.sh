@@ -21,6 +21,10 @@ if [[ "${HTAS_NETEM_LAB:-}" != "1" ]]; then
 fi
 command -v tc >/dev/null 2>&1 || { echo "tc is required (iproute2)." >&2; exit 5; }
 ip link show dev "$iface" >/dev/null 2>&1 || { echo "Interface does not exist: $iface" >&2; exit 6; }
+if ! ip -details link show dev "$iface" | grep -Eiq '^[[:space:]]+veth([[:space:]]|$)'; then
+  echo "Refusing interface that is not an actual veth device: $iface" >&2
+  exit 9
+fi
 
 case "$action" in
   --apply)
