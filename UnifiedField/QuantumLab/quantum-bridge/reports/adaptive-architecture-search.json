@@ -1,0 +1,179 @@
+{
+  "dataset": {
+    "label_rule": "int(x0*x1 > 0)",
+    "split_method": "seeded shuffle; disjoint partitions",
+    "test": 48,
+    "total": 240,
+    "train": 144,
+    "validation": 48
+  },
+  "execution": {
+    "engine": "dependency-free statevector",
+    "kind": "EMULATION",
+    "physical_hardware": false,
+    "quantum_advantage_claimed": false
+  },
+  "experiment": "four-qubit emulated circuit search on XOR quadrant classification",
+  "interpretation": "Small synthetic benchmark only; no claim of generalization beyond this split or quantum advantage.",
+  "metrics": {
+    "adaptive_circuit": {
+      "test_accuracy": 1.0,
+      "validation_accuracy": 0.9583333333333334
+    },
+    "classical_only": {
+      "model": "classical-logistic-polynomial-features",
+      "test_accuracy": 0.9583333333333334,
+      "validation_accuracy": 0.8958333333333334
+    },
+    "fixed_hardware_efficient_style": {
+      "test_accuracy": 1.0,
+      "validation_accuracy": 0.8958333333333334
+    }
+  },
+  "schema": "heavenzfire.adaptive-circuit-search.v1",
+  "search": {
+    "candidate_count": 18,
+    "grammar": {
+      "depths": [
+        0,
+        1,
+        2
+      ],
+      "entanglers": [
+        "CX",
+        "CZ"
+      ],
+      "topologies": [
+        "chain",
+        "ring",
+        "alternating"
+      ]
+    },
+    "selection": "highest validation accuracy, then fewer gates"
+  },
+  "seed": 20261209,
+  "selected_circuit": {
+    "depth": 2,
+    "entangler": "CZ",
+    "gate_count": 23,
+    "name": "adaptive-alternating-CZ-d2",
+    "operations": [
+      {
+        "angle": 1.5707963267948966,
+        "gate": "RY",
+        "target": 0
+      },
+      {
+        "angle": 1.5707963267948966,
+        "gate": "RY",
+        "target": 1
+      },
+      {
+        "angle": 1.5707963267948966,
+        "gate": "RY",
+        "target": 2
+      },
+      {
+        "angle": 1.5707963267948966,
+        "gate": "RY",
+        "target": 3
+      },
+      {
+        "angle": -0.6094081840576591,
+        "gate": "RZ",
+        "target": 0
+      },
+      {
+        "angle": 0.004025208370000977,
+        "gate": "RY",
+        "target": 0
+      },
+      {
+        "angle": 0.018916340436913592,
+        "gate": "RZ",
+        "target": 1
+      },
+      {
+        "angle": 0.5760009402388409,
+        "gate": "RY",
+        "target": 1
+      },
+      {
+        "angle": -0.6357810391888643,
+        "gate": "RZ",
+        "target": 2
+      },
+      {
+        "angle": -0.44274470931521503,
+        "gate": "RY",
+        "target": 2
+      },
+      {
+        "angle": 0.16164904381613854,
+        "gate": "RZ",
+        "target": 3
+      },
+      {
+        "angle": 0.0904944350792759,
+        "gate": "RY",
+        "target": 3
+      },
+      {
+        "control": 0,
+        "gate": "CZ",
+        "target": 1
+      },
+      {
+        "control": 2,
+        "gate": "CZ",
+        "target": 3
+      },
+      {
+        "angle": 0.45339741197310457,
+        "gate": "RZ",
+        "target": 0
+      },
+      {
+        "angle": 0.07649832776071697,
+        "gate": "RY",
+        "target": 0
+      },
+      {
+        "angle": 0.3688623878547259,
+        "gate": "RZ",
+        "target": 1
+      },
+      {
+        "angle": 0.42898451675062654,
+        "gate": "RY",
+        "target": 1
+      },
+      {
+        "angle": 0.4016415330537888,
+        "gate": "RZ",
+        "target": 2
+      },
+      {
+        "angle": 0.13843335439079996,
+        "gate": "RY",
+        "target": 2
+      },
+      {
+        "angle": -0.41610547301131684,
+        "gate": "RZ",
+        "target": 3
+      },
+      {
+        "angle": 0.1827268490877587,
+        "gate": "RY",
+        "target": 3
+      },
+      {
+        "control": 1,
+        "gate": "CZ",
+        "target": 2
+      }
+    ],
+    "topology": "alternating"
+  }
+}
