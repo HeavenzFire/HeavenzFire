@@ -42,6 +42,7 @@ jobs:
           node --check UnifiedField/PeerLink/peerlink-agent.cjs
           node --check UnifiedField/PeerLink/peerlink.cjs
           node --check UnifiedField/PeerLink/peerlink-client.cjs
+          node --check UnifiedField/PeerLink/peerlink-lease-benchmark.cjs
           node --check UnifiedField/PeerLink/peerlink.test.cjs
           node --check UnifiedField/PeerLink/peerlink.failure-injection.test.cjs
           node --check UnifiedField/PeerLink/peerlink.process-crash-recovery.test.cjs
@@ -58,3 +59,6 @@ jobs:
           node --test UnifiedField/PeerLink/peerlink.multiworker-restart-cycles.test.cjs
           node --test UnifiedField/PeerLink/peerlink.process-isolated-partition.test.cjs
           node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs
+      - name: Run informational lease algorithm benchmark
+        run: |
+          node UnifiedField/PeerLink/peerlink-lease-benchmark.cjs --tasks=1000,5000 --peers=8,32 --rounds=7 --burst=150
