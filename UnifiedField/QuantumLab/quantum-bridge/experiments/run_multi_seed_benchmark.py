@@ -52,6 +52,30 @@ def summary(rows,key):
     return {"mean":statistics.mean(vals),"sample_stddev":statistics.stdev(vals),
             "min":min(vals),"max":max(vals),"per_seed":vals}
 
+def paired_bootstrap(left, right, *, seed=20261209, resamples=10000):
+    """Seed-paired difference and deterministic percentile bootstrap interval."""
+    differences=[a-b for a,b in zip(left,right)]
+    if len(differences) < 2:
+        raise ValueError("paired comparison requires at least two independent seeds")
+    rng=random.Random(seed)
+    means=[]
+    n=len(differences)
+    for _ in range(resamples):
+        means.append(statistics.mean(differences[rng.randrange(n)] for _ in range(n)))
+    means.sort()
+    lo=means[int(0.025*resamples)]
+    hi=means[min(resamples-1,int(0.975*resamples))]
+    return {"comparison":"left_minus_right","mean_difference":statistics.mean(differences),
+            "sample_stddev":statistics.stdev(differences),"bootstrap_95pct_ci":[lo,hi],
+            "left_wins":sum(value>0 for value in differences),
+            "ties":sum(value==0 for value in differences),"n_independent_seeds":n,
+            "per_seed_difference":differences,"bootstrap_resamples":resamples,
+            "bootstrap_seed":seed}
+
+def classical_polynomial_features(row):
+    x,y=row[0],row[1]
+    return [x,y,x*y,x*x,y*y]
+
 def run_seed(seed):
     train,val,test=dataset(seed)
     tx,ty=[x for x,y in train],[y for x,y in train]
@@ -59,7 +83,7 @@ def run_seed(seed):
     sx,sy=[x for x,y in test],[y for x,y in test]
     start=time.perf_counter(); best,candidates=search_architectures(tx,ty,vx,vy,seed=seed)
     search_seconds=time.perf_counter()-start
-    entangled_best=sorted((c for c in candidates if c["depth"]>=1),
+    entangled_best=sorted((c for c in candidates if c["depth"]>=1 and c["topology"]!="gyroid"),
         key=lambda item:(-item["validation_accuracy"],item["gate_count"],item["depth"],item["topology"],item["entangler"]))[0]
     gyroid_best=sorted((c for c in candidates if c["depth"]>=1 and c["topology"]=="gyroid"),
         key=lambda item:(-item["validation_accuracy"],item["gate_count"],item["depth"],item["entangler"]))[0]
@@ -74,8 +98,11 @@ def run_seed(seed):
     fixed_model=LogisticReadout(len(fixed["train_features"][0])).fit(fixed["train_features"],ty)
     fixed_acc=accuracy(fixed_model,[circuit_features(x,fixed["circuit"]) for x in sx],sy)
     circuit_seconds=time.perf_counter()-start
-    start=time.perf_counter(); mlp=ClassicalMLP(seed=seed+17).fit([x[:2] for x in tx],ty)
+    start=time.perf_counter()
+    mlp=ClassicalMLP(seed=seed+17).fit([x[:2] for x in tx],ty)
     mlp_seconds=time.perf_counter()-start; mlp_acc=mlp.score(sx,sy)
+    polynomial=LogisticReadout(5).fit([classical_polynomial_features(x) for x in tx],ty)
+    polynomial_acc=accuracy(polynomial,[classical_polynomial_features(x) for x in sx],sy)
     return {"seed":seed,"adaptive_validation_accuracy":best["validation_accuracy"],
       "adaptive_test_accuracy":adaptive_acc,"best_entangled_test_accuracy":entangled_acc,
       "best_gyroid_test_accuracy":gyroid_acc,
@@ -87,6 +114,7 @@ def run_seed(seed):
       "best_entangled_validation_accuracy":entangled_best["validation_accuracy"],
       "fixed_validation_accuracy":fixed["validation_accuracy"],
       "fixed_test_accuracy":fixed_acc,"classical_mlp_test_accuracy":mlp_acc,
+      "classical_polynomial_test_accuracy":polynomial_acc,
       "selected":{"depth":best["depth"],"topology":best["topology"],
                   "entangler":best["entangler"],"gate_count":best["gate_count"]},
       "timing_seconds":{"search_including_candidate_training":search_seconds,
@@ -94,23 +122,34 @@ def run_seed(seed):
                         "classical_mlp_training":mlp_seconds},"candidate_count":len(candidates)}
 
 def main():
-    seeds=list(range(20261209,20261219)); results=[run_seed(s) for s in seeds]
+    seeds=list(range(20261209,20261239)); results=[run_seed(s) for s in seeds]
     report={"schema":"heavenzfire.multi-seed-benchmark.v1",
-      "experiment":"adaptive four-qubit statevector circuit search vs fixed circuit and classical MLP",
+      "experiment":"30-seed held-out adaptive four-qubit statevector search with gyroid ablation and paired classical baselines",
       "seeds":seeds,"split":{"per_seed":{"train":180,"validation":60,"test":60},
       "fresh_seeded_synthetic_dataset_per_run":True,"label":"x0*x1 > 0"},
       "protocol":{"architecture_search_candidates":24,
       "selection_metric":"validation accuracy; gate count tie-break",
+      "primary_comparison":"adaptive circuit search minus task-informed polynomial-feature classical logistic baseline on per-seed held-out test sets",
+      "statistical_method":"paired bootstrap over independent dataset seeds; 10000 resamples; percentile 95% interval",
+      "gyroid_ablation":"best validation-selected entangled non-gyroid candidate compared with best validation-selected gyroid candidate on the same per-seed held-out test set",
       "test_policy":"held out until architecture selected",
-      "classical_baseline":"8-hidden-unit tanh MLP, raw two-dimensional inputs, full-batch backprop",
-      "limitations":"Synthetic task; small sample; timing is machine-specific; no physical QPU; no quantum advantage claim."},
+      "classical_baseline":"8-hidden-unit tanh MLP on raw inputs plus task-informed polynomial-feature logistic regression on [x,y,x*y,x^2,y^2]; both share each seed's train/validation/test split",
+      "limitations":"Synthetic task; 30 independent seeds with 60 held-out examples each; timing is machine-specific; all circuits use classical statevector emulation; no physical QPU; no quantum advantage claim."},
       "aggregate":{"adaptive_test_accuracy":summary(results,"adaptive_test_accuracy"),
       "best_entangled_test_accuracy":summary(results,"best_entangled_test_accuracy"),
+      "best_non_gyroid_entangled_test_accuracy":summary(results,"best_non_gyroid_entangled_test_accuracy"),
       "best_gyroid_test_accuracy":summary(results,"best_gyroid_test_accuracy"),
       "best_product_only_test_accuracy":summary(results,"best_product_only_test_accuracy"),
       "adaptive_zero_entanglement_selection_count":sum(r["selected"]["depth"]==0 for r in results),
       "fixed_test_accuracy":summary(results,"fixed_test_accuracy"),
       "classical_mlp_test_accuracy":summary(results,"classical_mlp_test_accuracy"),
+      "classical_polynomial_test_accuracy":summary(results,"classical_polynomial_test_accuracy"),
+      "paired_differences":{
+        "adaptive_minus_fixed":paired_bootstrap([r["adaptive_test_accuracy"] for r in results],[r["fixed_test_accuracy"] for r in results]),
+        "adaptive_minus_classical_mlp":paired_bootstrap([r["adaptive_test_accuracy"] for r in results],[r["classical_mlp_test_accuracy"] for r in results],seed=20261210),
+        "adaptive_minus_classical_polynomial":paired_bootstrap([r["adaptive_test_accuracy"] for r in results],[r["classical_polynomial_test_accuracy"] for r in results],seed=20261211),
+        "gyroid_minus_best_non_gyroid_entangled":paired_bootstrap([r["best_gyroid_test_accuracy"] for r in results],[r["best_non_gyroid_entangled_test_accuracy"] for r in results],seed=20261212)
+      },
       "architecture_search_seconds":{"mean":statistics.mean(r["timing_seconds"]["search_including_candidate_training"] for r in results)},
       "classical_mlp_training_seconds":{"mean":statistics.mean(r["timing_seconds"]["classical_mlp_training"] for r in results)}},
       "runs":results,"execution":{"kind":"EMULATION","engine":"dependency-free statevector","physical_hardware":False}}
