@@ -55,8 +55,9 @@ function deduplicate(pages) {
  const map = new Map(), duplicates = [];
  for (const page of pages) for (const raw of page) {
   const r = normalizeRepository(raw);
-  if (map.has(r.repository)) duplicates.push(r.repository);
-  else map.set(r.repository,r);
+  const identity = r.repository.toLowerCase();
+  if (map.has(identity)) duplicates.push(r.repository);
+  else map.set(identity,r);
  }
  return {repositories:[...map.values()],duplicates:[...new Set(duplicates)].sort()};
 }
@@ -72,7 +73,7 @@ function applyScan(repo,scan) {
  repo.testReadiness=scan.status==='scanned'?(scan.details.testPathCount?'test-files-detected-not-executed':'no-test-files-detected'):'not-assessed';
  return repo;
 }
-function buildCatalog({pages,totalCount,incompleteResults=false,generatedAt=new Date().toISOString(),scanLimit=SCAN_LIMIT}) {
+function buildCatalog({pages,totalCount,incompleteResults=false,generatedAt=new Date().toISOString(),scanLimit=SCAN_LIMIT,owner=OWNER}) {
  const d=deduplicate(pages), repos=d.repositories, languages={},licenses={};
  for (const r of repos) {
   const l=r.language||'Not reported', x=r.licenseSpdx||'No SPDX license reported';
@@ -81,7 +82,7 @@ function buildCatalog({pages,totalCount,incompleteResults=false,generatedAt=new 
  const candidates=repos.filter(r=>!r.archived&&!r.fork&&r.defaultBranch&&(r.sizeKb===null||r.sizeKb<=250000)).map(r=>({repository:r.repository,score:scoreRepository(r)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.repository.localeCompare(b.repository)).slice(0,scanLimit).map(x=>x.repository);
  return {
   schema:'heavenzfire.repository-intelligence-catalog.v1',generatedAt,
-  source:{provider:'GitHub REST Search API',query:'user:'+OWNER,pageSize:PAGE_SIZE,maxPages:MAX_PAGES},
+  source:{provider:'GitHub REST Search API',query:'user:'+owner,pageSize:PAGE_SIZE,maxPages:MAX_PAGES},
   coverage:{searchTotalCount:Number.isInteger(totalCount)?totalCount:null,returnedCount:repos.length,duplicateCount:d.duplicates.length,duplicateRepositories:d.duplicates,incompleteResults:!!incompleteResults,searchApiCapReached:Number.isInteger(totalCount)&&totalCount>PAGE_SIZE*MAX_PAGES,completeForSearchResponse:Number.isInteger(totalCount)&&repos.length>=Math.min(totalCount,PAGE_SIZE*MAX_PAGES)&&!incompleteResults,
    caveats:['GitHub search is indexed and does not prove every owned repository is visible or indexed.','Manifest scans inspect tree paths only; they do not download or execute source.','Detected test files do not prove tests pass.','License metadata is not a legal compatibility review.','Forks and archived repositories are not automatically eligible for execution.']},
   summary:{repositoryCount:repos.length,archivedCount:repos.filter(r=>r.archived).length,forkCount:repos.filter(r=>r.fork).length,privateCount:repos.filter(r=>r.private).length,publicCount:repos.filter(r=>!r.private).length,languageCounts:Object.fromEntries(Object.entries(languages).sort((a,b)=>b[1]-a[1])),licenseCounts:Object.fromEntries(Object.entries(licenses).sort((a,b)=>b[1]-a[1])),manifestScanPlanned:candidates.length,manifestScanLimit:scanLimit},
@@ -138,7 +139,7 @@ async function scanTree(repo,token,fetchImpl=fetch) {
 async function generateCatalog(options={}) {
  const owner=options.owner||OWNER,token=options.token||process.env.GITHUB_TOKEN,fetchImpl=options.fetchImpl||fetch;
  const search=await collectSearchPages({owner,token,fetchImpl});
- const catalog=buildCatalog({...search,scanLimit:options.scanLimit??SCAN_LIMIT});
+ const catalog=buildCatalog({...search,owner,scanLimit:options.scanLimit??SCAN_LIMIT});
  const byName=new Map(catalog.repositories.map(r=>[r.repository,r]));
  const targets=catalog.manifestScanCandidates.map(n=>byName.get(n)).filter(Boolean);
  const results=await mapLimit(targets,5,r=>scanTree(r,token,fetchImpl));
