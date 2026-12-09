@@ -24,13 +24,21 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest]
         node: [18, 20, 22]
-    runs-on: \${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: \${{ matrix.node }}
+          node-version: ${{ matrix.node }}
       - name: Syntax check
         run: node --check UnifiedField/PeerLink/desktop-mcp-server.cjs
       - name: Integration tests
         run: node --test test/desktop-mcp-server.test.cjs
+      - name: PowerShell syntax check
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile('UnifiedField/PeerLink/Start-HeavenzFire-Desktop-MCP.ps1', [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | Format-List | Out-String | Write-Error }
