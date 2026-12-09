@@ -12,7 +12,7 @@ The module is pure: no clock, filesystem, network, model calls, or side effects.
 
 ## Human-out-of-the-loop boundary
 
-Routine **read-only** and **bounded compute** actions may run without per-task human approval only when pre-authorized by an explicit action allowlist and when every deterministic gate passes. Reversible writes and external effects require task-scoped approval. Irreversible actions are denied by this autonomous execution path. A policy decision is not proof that execution occurred or that evidence is authentic.
+Routine **read-only** and **bounded compute** actions may run without per-task human approval only when pre-authorized by an explicit action allowlist, a trusted `riskByAction` classification that matches the request, and every deterministic gate passes. Callers cannot downgrade a write or external effect by relabeling its risk class. Reversible writes and external effects require task-scoped approval. Irreversible actions are denied by this autonomous execution path. A policy decision is not proof that execution occurred or that evidence is authentic.
 
 ## Event-driven bounded queue
 
