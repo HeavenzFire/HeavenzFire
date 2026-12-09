@@ -229,6 +229,16 @@ const server = http.createServer(async (req, res) => {
   if (msg.method === 'tools/call') {
     try {
       const result = await callTool(msg.params?.name, msg.params?.arguments || {});
+      if (msg.params?.name === 'browser_screenshot' && result?.mimeType === 'image/jpeg' && typeof result.base64 === 'string') {
+        return reply(res, 200, rpcResult(msg.id, {
+          content: [
+            { type: 'image', data: result.base64, mimeType: 'image/jpeg' },
+            { type: 'text', text: 'Browser screenshot: ' + result.title + ' — ' + result.url }
+          ],
+          structuredContent: { mimeType: result.mimeType, title: result.title, url: result.url },
+          isError: false
+        }));
+      }
       return reply(res, 200, rpcResult(msg.id, { content: [{ type: 'text', text: typeof result === 'string' ? result : JSON.stringify(result) }], structuredContent: result, isError: false }));
     } catch (e) {
       return reply(res, 200, rpcResult(msg.id, { content: [{ type: 'text', text: String(e.message || e) }], isError: true }));
