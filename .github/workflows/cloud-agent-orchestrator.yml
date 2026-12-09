@@ -31,15 +31,19 @@ jobs:
           echo "Re-run this workflow and set approve_execution=true after reviewing the goal."
 
   orchestrate:
-    if: ${{ inputs.approve_execution == true }}
+    if: ${{ inputs.approve_execution == true && github.ref == 'refs/heads/main' }}
+    environment: heavenzfire-cloud-orchestrator
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
 
@@ -57,7 +61,7 @@ jobs:
           node -e "const u=new URL(process.env.HF_PEERLINK_URL); if(u.protocol!=='https:' || u.pathname!=='/' || u.search || u.hash) process.exit(1)"
 
       - name: Join private tailnet
-        uses: tailscale/github-action@v3
+        uses: tailscale/github-action@6cae46e2d796f265265cfcf628b72a32b4d7cade
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
