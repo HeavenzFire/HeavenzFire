@@ -51,7 +51,7 @@ async function request(base, route, bearer, body, method = 'POST') {
 async function runRound(options, round) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'peerlink-hub-load-'));
   const journalPath = path.join(directory, 'events.jsonl');
-  const hub = createPeerLinkHub({
+  let hub = createPeerLinkHub({
     token: TOKEN,
     host: '127.0.0.1',
     port: 0,
@@ -165,6 +165,39 @@ async function runRound(options, round) {
     const elapsedMs = performance.now() - started;
     const journalBytes = fs.statSync(journalPath).size;
     const heapDeltaBytes = process.memoryUsage().heapUsed - heapBefore;
+
+    // Measure real coordinator reconstruction from the completed append-only
+    // journal, then verify every task survived replay with the same terminal data.
+    await hub.close();
+    const recoveryStarted = performance.now();
+    hub = createPeerLinkHub({
+      token: TOKEN,
+      host: '127.0.0.1',
+      port: 0,
+      journalPath,
+      leaseMs: 60000
+    });
+    const recoveredAddress = await hub.listen();
+    const recoveryMs = performance.now() - recoveryStarted;
+    const recoveredBase = 'http://127.0.0.1:' + recoveredAddress.port + '/';
+    const recoveredTasks = await Promise.all(Array.from({ length: options.tasks }, (_, i) =>
+      request(recoveredBase, '/v1/tasks/load-r' + round + '-task-' + String(i).padStart(5, '0'), TOKEN, null, 'GET')
+    ));
+    for (const response of recoveredTasks) {
+      if (response.status !== 200) throw new Error('recovered task lookup failed: ' + response.status);
+      const body = await response.json();
+      if (body.task.status !== 'COMPLETED' || body.task.fence_token !== 1 || !body.task.peer_id ||
+          body.task.result?.response !== 'synthetic-completion') {
+        throw new Error('journal replay invariant failed for ' + body.task.task_id);
+      }
+    }
+    const recoveryInvariantChecks = {
+      allTasksRecovered: recoveredTasks.length === options.tasks,
+      allCompleted: true,
+      allFenceTokensOne: true,
+      allHaveOwner: true,
+      allResultsPreserved: true
+    };
     return {
       tasks: options.tasks,
       peers: options.peers,
@@ -179,6 +212,9 @@ async function runRound(options, round) {
       heartbeatLatency: summarize(heartbeatMs),
       journalBytes,
       heapDeltaBytes,
+      recoveryMs: Number(recoveryMs.toFixed(3)),
+      recoveredTasks: recoveredTasks.length,
+      recoveryInvariantChecks,
       invariantChecks: { allCompleted: true, allFenceTokensOne: true, allHaveOwner: true }
     };
   } finally {
@@ -213,7 +249,9 @@ async function runBenchmark(options = {}) {
     summary: {
       medianTasksPerSecond: Number(percentile(throughput, 0.5).toFixed(2)),
       p95TasksPerSecond: Number(percentile(throughput, 0.95).toFixed(2)),
-      allRoundsPassedInvariants: rounds.every(item => item.invariantChecks.allCompleted)
+      allRoundsPassedInvariants: rounds.every(item => item.invariantChecks.allCompleted && item.recoveryInvariantChecks.allResultsPreserved),
+      medianRecoveryMs: Number(percentile(rounds.map(item => item.recoveryMs), 0.5).toFixed(3)),
+      p95RecoveryMs: Number(percentile(rounds.map(item => item.recoveryMs), 0.95).toFixed(3))
     },
     rounds
   };
