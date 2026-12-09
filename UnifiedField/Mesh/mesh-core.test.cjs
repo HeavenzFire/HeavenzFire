@@ -99,3 +99,10 @@ test('invalid signatures cannot consume a valid node nonce', () => {
   const accepted = require('./lib/auth.cjs').verifyNodeRequest(registry, guard, valid);
   assert.equal(accepted.ok, true);
 });
+
+test('registry rejects non-Ed25519 PEM keys during enrollment', () => {
+  const rsa = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const registry = new NodeRegistry();
+  const pem = rsa.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  assert.throws(() => registry.enroll('rsa-node', pem), /valid Ed25519 public key/);
+});
