@@ -58,7 +58,7 @@ jobs:
       - name: Run adaptive circuit architecture search and validate held-out evidence
         run: |
           PYTHONPATH=../QuantumLab/quantum-bridge python ../QuantumLab/quantum-bridge/experiments/run_adaptive_architecture_search.py
-          python -c "import json; d=json.load(open('../QuantumLab/quantum-bridge/reports/adaptive-architecture-search.json')); assert d['search']['candidate_count'] == 18; assert d['execution']['kind'] == 'EMULATION'; assert d['execution']['physical_hardware'] is False; assert d['dataset']['train'] == 144 and d['dataset']['validation'] == 48 and d['dataset']['test'] == 48; print('Adaptive circuit architecture evidence validated')"
+          python -c "import json; d=json.load(open('../QuantumLab/quantum-bridge/reports/adaptive-architecture-search.json')); assert d['search']['candidate_count'] == 24; assert d['execution']['kind'] == 'EMULATION'; assert d['execution']['physical_hardware'] is False; assert d['dataset']['train'] == 144 and d['dataset']['validation'] == 48 and d['dataset']['test'] == 48; print('Adaptive circuit architecture evidence validated')"
       - name: Run multi-seed adaptive benchmark and stronger classical baseline
         run: |
           PYTHONPATH=../QuantumLab/quantum-bridge python ../QuantumLab/quantum-bridge/experiments/run_multi_seed_benchmark.py
