@@ -1,12 +1,12 @@
-"""Dependency-free statevector simulator and provenance-aware quantum bridge."""
+"""Dependency-free statevector emulator and provenance-aware quantum bridge."""
 from __future__ import annotations
 import hashlib, json, math, random
 from dataclasses import dataclass, field
 from typing import Any
 
 SCHEMA = "heavenzfire.quantum-execution.v1"
-SIMULATOR_ID = "heavenzfire.statevector-simulator"
-SIMULATOR_VERSION = "0.1.0"
+EMULATOR_ID = "heavenzfire.statevector-emulator"
+EMULATOR_VERSION = "0.1.0"
 MAX_QUBITS = 12
 MAX_SHOTS = 1_000_000
 
@@ -151,10 +151,10 @@ def _sample_counts(probabilities: list[float], n: int, shots: int, seed: int) ->
     return dict(sorted(counts.items()))
 
 
-class StatevectorSimulator:
-    backend_id = SIMULATOR_ID
-    backend_version = SIMULATOR_VERSION
-    execution_kind = "SIMULATION"
+class StatevectorEmulator:
+    backend_id = EMULATOR_ID
+    backend_version = EMULATOR_VERSION
+    execution_kind = "EMULATION"
     hardware_execution = False
 
     def run(self, circuit: Circuit, shots: int = 10_000, seed: int = 144) -> dict[str, Any]:
