@@ -53,3 +53,15 @@ Do not call a proposed or authorized remedy compensation delivered. Do not claim
 This is a workflow and evidence model, not legal advice or a guarantee that compensation is available. Actual entitlement and remedies depend on the applicable program, contract, statute, facts, jurisdiction, limitation periods, and authorized decision-maker. Families should have access to qualified legal aid or an appropriate ombuds or advocacy office where needed.
 
 Initial implementation is synthetic-data only. No real family case data should be entered until a qualified operator completes privacy, security, legal, and safeguarding review.
+
+## Executable contract checks
+
+Run the dependency-free semantic checks from this directory with Node.js 18 or newer:
+
+```sh
+node --test validate-case.test.cjs
+```
+
+`validate-case.cjs` enforces a narrow set of cross-field safeguards that the current JSON Schema does not express: a `paid_verified` status requires a positive verified payment, a verification timestamp and method, an evidence reference and SHA-256 digest, a matching payment-verification event, and a paid amount no greater than the authorized remedy amount. It also checks opaque identifier shape, event identifier uniqueness, status vocabulary, and selected text/reference bounds.
+
+This is **not** a complete JSON Schema Draft 2020-12 validator, identity/PHI detector, evidence authenticity check, payment processor, or legal decision engine. The tests inspect selected schema constraints and exercise the semantic validator; they do not establish operational privacy or payment verification. Keep all fixtures synthetic.
