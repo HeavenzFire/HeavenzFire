@@ -46,12 +46,12 @@ async function runLiveSmoke(options = {}) {
 
 async function main() {
   const result = await runLiveSmoke();
-  process.stdout.write(JSON.stringify(result, null, 2) + '\\n');
+  process.stdout.write(JSON.stringify(result, null, 2) + '\n');
 }
 
 if (require.main === module) {
   main().catch(error => {
-    process.stderr.write('MICROSANDBOX_LIVE_FAILED=' + String(error.message || error) + '\\n');
+    process.stderr.write('MICROSANDBOX_LIVE_FAILED=' + String(error.message || error) + '\n');
     process.exitCode = 1;
   });
 }
