@@ -1,0 +1,147 @@
+'use strict';
+
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const os = require('node:os');
+const { spawn } = require('node:child_process');
+
+const IMAGE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,240}@sha256:[a-f0-9]{64}$/;
+const MAX_WORKSPACE_BYTES = 128 * 1024 * 1024;
+const MAX_OUTPUT_BYTES = 256 * 1024;
+const DENIED_NAMES = new Set(['.git', '.env', '.env.local', '.env.production', 'secrets', 'credentials']);
+
+function validateImage(image) {
+  if (typeof image !== 'string' || !IMAGE_PATTERN.test(image)) {
+    throw new TypeError('MicroSandbox image must be pinned by sha256 digest');
+  }
+  return image;
+}
+
+function validateRelativePaths(paths, extensions) {
+  if (!Array.isArray(paths) || paths.length < 1 || paths.length > 64) {
+    throw new TypeError('paths must contain 1..64 relative file paths');
+  }
+  return paths.map(value => {
+    if (typeof value !== 'string' || !value || path.isAbsolute(value) ||
+        value.includes('\\') || value.split('/').some(part => !part || part === '.' || part === '..')) {
+      throw new TypeError('sandbox paths must be normalized relative paths');
+    }
+    if (!extensions.some(ext => value.endsWith(ext))) {
+      throw new TypeError('unsupported sandbox file extension: ' + value);
+    }
+    return value;
+  });
+}
+
+async function inspectWorkspace(root) {
+  const absolute = path.resolve(root);
+  const stat = await fs.stat(absolute);
+  if (!stat.isDirectory()) throw new TypeError('workspace must be a directory');
+  let total = 0;
+  async function walk(dir) {
+    const entries = await fs.readdir(dir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (DENIED_NAMES.has(entry.name) || entry.name.startsWith('.env.')) continue;
+      const full = path.join(dir, entry.name);
+      const info = await fs.lstat(full);
+      if (info.isSymbolicLink()) throw new Error('workspace_symlink_rejected:' + path.relative(absolute, full));
+      if (info.isDirectory()) await walk(full);
+      else if (info.isFile()) {
+        total += info.size;
+        if (total > MAX_WORKSPACE_BYTES) throw new Error('workspace_size_limit_exceeded');
+      } else throw new Error('workspace_special_file_rejected:' + path.relative(absolute, full));
+    }
+  }
+  await walk(absolute);
+  return { absolute, bytes: total };
+}
+
+function buildDockerArgs({ image, workspace, profile, paths }) {
+  validateImage(image);
+  const selected = profile === 'node-check'
+    ? validateRelativePaths(paths, ['.js', '.cjs', '.mjs'])
+    : profile === 'node-test'
+      ? validateRelativePaths(paths, ['.test.js', '.test.cjs', '.test.mjs'])
+      : profile === 'python-compile'
+        ? validateRelativePaths(paths, ['.py'])
+        : null;
+  if (!selected) throw new TypeError('unsupported sandbox profile');
+  const command = profile === 'node-check'
+    ? ['node', '--check', ...selected.map(p => '/workspace/' + p)]
+    : profile === 'node-test'
+      ? ['node', '--test', '--test-concurrency=1', ...selected.map(p => '/workspace/' + p)]
+      : ['python3', '-I', '-m', 'py_compile', ...selected.map(p => '/workspace/' + p)];
+  return [
+    'run', '--rm', '--network', 'none', '--read-only',
+    '--memory', '512m', '--memory-swap', '512m', '--cpus', '1',
+    '--pids-limit', '64', '--cap-drop', 'ALL',
+    '--security-opt', 'no-new-privileges', '--user', '65534:65534',
+    '--tmpfs', '/tmp:rw,noexec,nosuid,nodev,size=64m',
+    '--mount', 'type=bind,src=' + workspace + ',dst=/workspace,readonly',
+    image, ...command
+  ];
+}
+
+function runProcess(command, args, options = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], ...options });
+    let stdout = '';
+    let stderr = '';
+    let overflow = false;
+    child.stdout.on('data', chunk => {
+      stdout += chunk.toString('utf8');
+      if (Buffer.byteLength(stdout) > MAX_OUTPUT_BYTES) overflow = true;
+    });
+    child.stderr.on('data', chunk => {
+      stderr += chunk.toString('utf8');
+      if (Buffer.byteLength(stderr) > MAX_OUTPUT_BYTES) overflow = true;
+    });
+    child.once('error', reject);
+    child.once('close', (code, signal) => resolve({
+      code: overflow ? 125 : (Number.isInteger(code) ? code : 1),
+      signal: signal || null,
+      stdout: stdout.slice(0, MAX_OUTPUT_BYTES),
+      stderr: overflow ? 'sandbox_output_limit_exceeded' : stderr.slice(0, MAX_OUTPUT_BYTES)
+    }));
+  });
+}
+
+function createMicroSandbox(options = {}) {
+  const image = validateImage(options.image || process.env.HF_MICROSANDBOX_IMAGE || '');
+  const docker = options.docker || 'docker';
+  const execute = options.execute || runProcess;
+  return Object.freeze({
+    async run({ workspace, profile, paths, timeoutMs = 120000 }) {
+      if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 600000) {
+        throw new RangeError('timeoutMs must be 1000..600000');
+      }
+      const checked = await inspectWorkspace(workspace);
+      const args = buildDockerArgs({ image, workspace: checked.absolute, profile, paths });
+      const result = await Promise.race([
+        execute(docker, args),
+        new Promise(resolve => setTimeout(() => resolve({ code: 124, signal: null, stdout: '', stderr: 'sandbox_timeout' }), timeoutMs))
+      ]);
+      return Object.freeze({
+        schema: 'heavenzfire.microsandbox-result.v1',
+        isolation: 'docker-container-network-disabled-readonly-workspace',
+        image,
+        profile,
+        workspaceBytes: checked.bytes,
+        exitCode: result.code,
+        signal: result.signal || null,
+        passed: result.code === 0,
+        stdout: String(result.stdout || '').slice(0, MAX_OUTPUT_BYTES),
+        stderr: String(result.stderr || '').slice(0, MAX_OUTPUT_BYTES)
+      });
+    }
+  });
+}
+
+module.exports = {
+  MAX_WORKSPACE_BYTES,
+  validateImage,
+  validateRelativePaths,
+  inspectWorkspace,
+  buildDockerArgs,
+  createMicroSandbox
+};
