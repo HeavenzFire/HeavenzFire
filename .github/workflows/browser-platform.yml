@@ -1,0 +1,29 @@
+name: Browser Platform
+on:
+  push:
+    paths:
+      - 'UnifiedField/BrowserPlatform/**'
+      - '.github/workflows/browser-platform.yml'
+  pull_request:
+    paths:
+      - 'UnifiedField/BrowserPlatform/**'
+      - '.github/workflows/browser-platform.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+        working-directory: UnifiedField/BrowserPlatform
+      - run: npx playwright install chromium
+        working-directory: UnifiedField/BrowserPlatform
+      - run: npm run check && npm test
+        working-directory: UnifiedField/BrowserPlatform
+      - run: node --check UnifiedField/PeerLink/heavenzfire-mcp.cjs && node --test UnifiedField/PeerLink/heavenzfire-mcp.test.cjs
+        working-directory: .
