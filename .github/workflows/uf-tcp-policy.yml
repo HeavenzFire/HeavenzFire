@@ -7,6 +7,9 @@ on:
       - 'UnifiedField/QuantumLab/uf-tcp-ed25519.cjs'
       - 'UnifiedField/QuantumLab/uf-tcp-ed25519.test.cjs'
       - 'UnifiedField/QuantumLab/UF-TCP-SPEC.md'
+      - 'UnifiedField/QuantumLab/htas-v1.3-core.cjs'
+      - 'UnifiedField/QuantumLab/htas-v1.3-core.test.cjs'
+      - 'docs/HTAS-V1.3-NORMATIVE-ADDENDUM.md'
       - 'UnifiedField/QuantumLab/uf-tcp-policy.cjs'
       - 'UnifiedField/QuantumLab/uf-tcp-policy.test.cjs'
       - 'UnifiedField/QuantumLab/uf-144-council.cjs'
@@ -31,6 +34,9 @@ on:
       - 'UnifiedField/QuantumLab/uf-tcp-ed25519.cjs'
       - 'UnifiedField/QuantumLab/uf-tcp-ed25519.test.cjs'
       - 'UnifiedField/QuantumLab/UF-TCP-SPEC.md'
+      - 'UnifiedField/QuantumLab/htas-v1.3-core.cjs'
+      - 'UnifiedField/QuantumLab/htas-v1.3-core.test.cjs'
+      - 'docs/HTAS-V1.3-NORMATIVE-ADDENDUM.md'
       - 'UnifiedField/QuantumLab/uf-tcp-policy.cjs'
       - 'UnifiedField/QuantumLab/uf-tcp-policy.test.cjs'
       - 'UnifiedField/QuantumLab/uf-144-council.cjs'
@@ -66,4 +72,4 @@ jobs:
         with:
           node-version: '22'
       - name: Run Ed25519 attestation and deterministic policy tests
-        run: node --test UnifiedField/QuantumLab/uf-tcp-ed25519.test.cjs UnifiedField/QuantumLab/uf-tcp-policy.test.cjs UnifiedField/QuantumLab/uf-144-council.test.cjs UnifiedField/QuantumLab/uf-bridge-journal.test.cjs UnifiedField/QuantumLab/uf-topology.test.cjs UnifiedField/QuantumLab/uf-topology-cli.test.cjs UnifiedField/QuantumLab/uf-local-worker.test.cjs UnifiedField/QuantumLab/uf-local-worker-input-hardening.test.cjs UnifiedField/QuantumLab/uf-handshake-client.test.cjs UnifiedField/QuantumLab/uf-remote-task-client.test.cjs
+        run: node --test UnifiedField/QuantumLab/htas-v1.3-core.test.cjs node --test UnifiedField/QuantumLab/uf-tcp-ed25519.test.cjs UnifiedField/QuantumLab/uf-tcp-policy.test.cjs UnifiedField/QuantumLab/uf-144-council.test.cjs UnifiedField/QuantumLab/uf-bridge-journal.test.cjs UnifiedField/QuantumLab/uf-topology.test.cjs UnifiedField/QuantumLab/uf-topology-cli.test.cjs UnifiedField/QuantumLab/uf-local-worker.test.cjs UnifiedField/QuantumLab/uf-local-worker-input-hardening.test.cjs UnifiedField/QuantumLab/uf-handshake-client.test.cjs UnifiedField/QuantumLab/uf-remote-task-client.test.cjs
