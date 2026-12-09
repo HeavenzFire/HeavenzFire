@@ -13,6 +13,13 @@ if(-not (Test-Path $tokenFile)){
  [IO.File]::WriteAllText($tokenFile,[Convert]::ToBase64String($bytes),[Text.Encoding]::ASCII)
  [Array]::Clear($bytes,0,$bytes.Length)
 }
+# Restrict the bearer credential to the current Windows account.
+$acl=Get-Acl -LiteralPath $tokenFile
+$acl.SetAccessRuleProtection($true,$false)
+$acl.Access | ForEach-Object { [void]$acl.RemoveAccessRule($_) }
+$rule=New-Object System.Security.AccessControl.FileSystemAccessRule($env:USERNAME,'FullControl','Allow')
+$acl.SetAccessRule($rule)
+Set-Acl -LiteralPath $tokenFile -AclObject $acl
 $env:HF_DESKTOP_MCP_TOKEN=(Get-Content $tokenFile -Raw).Trim()
 $env:HF_DESKTOP_ROOTS="$HOME\Downloads;$HOME\Documents;$HOME\Desktop"
 if($Foreground){& node $entry;exit $LASTEXITCODE}
