@@ -1,0 +1,71 @@
+name: GitHub 72-worker repository validation swarm
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tools/github-72-worker.cjs'
+      - '.github/workflows/github-72-worker-swarm.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  worker:
+    name: Worker ${{ matrix.worker }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 72
+      matrix:
+        worker: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run isolated repository shard
+        env:
+          WORKER_ID: ${{ matrix.worker }}
+        run: node tools/github-72-worker.cjs
+      - name: Upload worker evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: worker-report-${{ matrix.worker }}
+          path: worker-reports/worker-*.json
+          if-no-files-found: error
+          retention-days: 14
+
+  aggregate:
+    name: Aggregate all 72 worker reports
+    if: always()
+    needs: [worker]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Download worker evidence
+        uses: actions/download-artifact@v4
+        with:
+          pattern: worker-report-*
+          path: worker-reports
+          merge-multiple: true
+      - name: Verify all 72 workers reported and passed
+        run: node tools/github-72-worker.cjs --aggregate worker-reports
+      - name: Upload aggregate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: github-72-worker-aggregate
+          path: worker-reports/aggregate.json
+          if-no-files-found: warn
+          retention-days: 30
