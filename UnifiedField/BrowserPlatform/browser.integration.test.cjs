@@ -83,7 +83,7 @@ test('local browser session navigates, interacts, snapshots, screenshots, and cl
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ type: 'navigate', url: 'https://example.org/' })
   });
-  assert.equal(denied.status, 500);
+  assert.equal(denied.status, 403);
   assert.match((await denied.json()).error, /allowlist/);
 
   const closed = await fetch(base + '/v1/sessions/' + session.id, { method: 'DELETE' });
