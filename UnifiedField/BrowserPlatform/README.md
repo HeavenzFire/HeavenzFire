@@ -49,6 +49,16 @@ docker run --rm -p 127.0.0.1:18889:18889 \
   -e HF_BROWSER_TOKEN="$HF_BROWSER_TOKEN" heavenzfire-browser:local
 ```
 
+For a repeatable server deployment, use the Compose file:
+
+```bash
+cp .env.example .env
+# Replace HF_BROWSER_TOKEN in .env with: openssl rand -hex 32
+docker compose up -d --build
+```
+
+Compose publishes the worker only on host loopback (`127.0.0.1:18889)); terminate TLS at a reverse proxy on that host or connect through a private overlay network. Never commit the real `.env` file.
+
 The example publishes only to the host loopback interface. Configure a TLS reverse proxy or private overlay network to reach it remotely. For internet-facing deployment, add rate limiting, per-agent identities, secret rotation, monitoring, and a durable session store before production use.
 
 Online mode rejects localhost and blocks DNS resolutions to private/reserved IP ranges. The session origin allowlist is mandatory in both modes. DNS is checked before navigation and each routed browser request. Local mode can access explicitly allowlisted local development services; online mode cannot.
