@@ -36,32 +36,27 @@ Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:18889/v1/sessions/$($s.ses
 
 ## Self-hosted online mode
 
-Run the same service on a machine/container you control. Supply a cryptographically random bearer secret of at least 32 characters, bind to a non-loopback interface, and put a TLS reverse proxy in front of it. Do not expose the raw HTTP service directly to the public internet.
+Run the same browser service on a Linux machine or server you control. The online deployment uses a high-entropy bearer token, a private Docker network between the browser and reverse proxy, and Caddy for automatic HTTPS. The raw browser-control port is never published directly.
 
-```bash
-export HF_BROWSER_MODE=online
-export HF_BROWSER_HOST=0.0.0.0
-export HF_BROWSER_PORT=18889
-export HF_BROWSER_TOKEN="$(openssl rand -hex 32)"
-docker build -t heavenzfire-browser:local UnifiedField/BrowserPlatform
-docker run --rm -p 127.0.0.1:18889:18889 \
-  -e HF_BROWSER_MODE=online -e HF_BROWSER_HOST=0.0.0.0 \
-  -e HF_BROWSER_TOKEN="$HF_BROWSER_TOKEN" heavenzfire-browser:local
-```
+Requirements:
+- A Linux server with Docker Engine and the Compose plugin.
+- A DNS name whose A/AAAA record points to that server.
+- Inbound TCP ports 80 and 443 available for Caddy's ACME certificate flow.
 
-For a repeatable server deployment, use the Compose file:
+From `UnifiedField/BrowserPlatform` on the server:
 
 ```bash
 cp .env.example .env
-# Replace HF_BROWSER_TOKEN in .env with: openssl rand -hex 32
+# Edit .env: set BROWSER_DOMAIN, ACME_EMAIL, and HF_BROWSER_TOKEN.
+# Generate the token with: openssl rand -hex 32
 docker compose up -d --build
 ```
 
-Compose publishes the worker only on host loopback (`127.0.0.1:18889)); terminate TLS at a reverse proxy on that host or connect through a private overlay network. Never commit the real `.env` file.
+Caddy obtains and renews HTTPS certificates automatically. The public endpoint is `https://<BROWSER_DOMAIN>`; send `Authorization: Bearer <HF_BROWSER_TOKEN>` with every API request except `GET /health`. The browser container is reachable only on the internal Compose network. Never commit the real `.env` file.
 
-The example publishes only to the host loopback interface. Configure a TLS reverse proxy or private overlay network to reach it remotely. For internet-facing deployment, add rate limiting, per-agent identities, secret rotation, monitoring, and a durable session store before production use.
+For a manual deployment behind an existing TLS reverse proxy, run the container with `HF_BROWSER_MODE=online`, `HF_BROWSER_HOST=0.0.0.0`, and a unique `HF_BROWSER_TOKEN` of at least 32 characters. Publish the service only to the reverse proxy's private interface, not directly to the public internet.
 
-Online mode rejects localhost and blocks DNS resolutions to private/reserved IP ranges. The session origin allowlist is mandatory in both modes. DNS is checked before navigation and each routed browser request. Local mode can access explicitly allowlisted local development services; online mode cannot.
+Online mode rejects localhost and blocks DNS resolutions to private/reserved IP ranges. The session origin allowlist is mandatory in both modes. DNS is checked before navigation and each routed browser request. Keep the worker in an isolated container/network with outbound egress restrictions as an additional SSRF defense. Local mode can access explicitly allowlisted local development services; online mode cannot. For production multi-agent use, add per-agent identities, token rotation, rate limiting, monitoring, and a durable session store.
 
 ## API
 
