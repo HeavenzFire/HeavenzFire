@@ -150,6 +150,7 @@ test('dispatch admission abstention blocks all workers', async () => {
   assert.equal(report.completedRoles, 0);
   assert.ok(report.results.every(item => item.state === 'blocked'));
   assert.ok(report.results.some(item => item.error === 'dispatch_admission_not_approved_or_scope_mismatch'));
+  assert.ok(report.results.filter(item => item.state === 'blocked').every(item => item.admission && item.admission.decision === 0));
 });
 
 test('dispatch admission must be bound to exact task and approval IDs', async () => {
