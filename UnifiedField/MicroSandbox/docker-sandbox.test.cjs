@@ -24,6 +24,19 @@ test('Docker policy disables network, writes, capabilities, and privilege escala
   assert.ok(args.includes('--cpus'));
 });
 
+test('node-check profile checks every selected source file without a shell', () => {
+  const args = buildDockerArgs({
+    image: IMAGE,
+    workspace: '/tmp/work',
+    profile: 'node-check',
+    paths: ['src/a.cjs', 'src/b.js']
+  });
+  assert.equal(args[args.indexOf('node') + 1], '-e');
+  assert.ok(args.includes('/workspace/src/a.cjs'));
+  assert.ok(args.includes('/workspace/src/b.js'));
+  assert.ok(!args.includes('sh'));
+});
+
 test('rejects traversal, absolute paths, unsupported extensions, and shell-like profiles', () => {
   assert.throws(() => buildDockerArgs({ image: IMAGE, workspace: '/tmp/work', profile: 'node-check', paths: ['../evil.cjs'] }));
   assert.throws(() => buildDockerArgs({ image: IMAGE, workspace: '/tmp/work', profile: 'node-check', paths: ['/tmp/evil.cjs'] }));
