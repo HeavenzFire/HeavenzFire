@@ -148,11 +148,10 @@ function readHardwareTelemetry(options = {}) {
     energyPackages.every(item => Number.isSafeInteger(item.energyUj) && item.energyUj >= 0);
   const energy = energyMeasured ? {
     measured: true,
-    energyUj: energyPackages.reduce((sum, item) => sum + item.energyUj, 0),
-    maxEnergyRangeUj: energyPackages.every(item => Number.isSafeInteger(item.maxEnergyRangeUj))
-      ? energyPackages.reduce((sum, item) => sum + item.maxEnergyRangeUj, 0)
-      : null,
+    energyUj: energyPackages.length === 1 ? energyPackages[0].energyUj : null,
+    maxEnergyRangeUj: energyPackages.length === 1 ? energyPackages[0].maxEnergyRangeUj : null,
     packages: energyPackages.length,
+    packageCounters: energyPackages,
     reason: null
   } : {
     measured: false, energyUj: null, maxEnergyRangeUj: null,
@@ -242,22 +241,50 @@ function energyPerVerified({
   startUj,
   endUj,
   maxEnergyRangeUj = null,
+  startCounters,
+  endCounters,
   verifiedTasks,
   measured = true
 } = {}) {
-  if (measured !== true || !Number.isSafeInteger(startUj) || !Number.isSafeInteger(endUj)) {
+  if (measured !== true) {
     return { status: 'NOT_MEASURED', joules: null, joulesPerVerified: null };
   }
   if (!Number.isSafeInteger(verifiedTasks) || verifiedTasks <= 0) {
     return { status: 'INVALID_DENOMINATOR', joules: null, joulesPerVerified: null };
   }
-  let deltaUj;
-  if (endUj >= startUj) {
-    deltaUj = endUj - startUj;
-  } else if (Number.isSafeInteger(maxEnergyRangeUj) && maxEnergyRangeUj > startUj && endUj >= 0) {
-    deltaUj = (maxEnergyRangeUj - startUj) + endUj;
+  let deltaUj = 0;
+  if (Array.isArray(startCounters) || Array.isArray(endCounters)) {
+    if (!Array.isArray(startCounters) || !Array.isArray(endCounters) ||
+        startCounters.length === 0 || startCounters.length !== endCounters.length) {
+      return { status: 'NOT_MEASURED', joules: null, joulesPerVerified: null, reason: 'package_counter_set_mismatch' };
+    }
+    for (let i = 0; i < startCounters.length; i += 1) {
+      const start = startCounters[i] && startCounters[i].energyUj;
+      const end = endCounters[i] && endCounters[i].energyUj;
+      const range = (endCounters[i] && endCounters[i].maxEnergyRangeUj) ??
+        (startCounters[i] && startCounters[i].maxEnergyRangeUj);
+      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end)) {
+        return { status: 'NOT_MEASURED', joules: null, joulesPerVerified: null, reason: 'invalid_package_counter' };
+      }
+      if (end >= start) {
+        deltaUj += end - start;
+      } else if (Number.isSafeInteger(range) && range > start && end >= 0) {
+        deltaUj += (range - start) + end;
+      } else {
+        return { status: 'NOT_MEASURED', joules: null, joulesPerVerified: null, reason: 'counter_wrap_range_unavailable' };
+      }
+    }
   } else {
-    return { status: 'NOT_MEASURED', joules: null, joulesPerVerified: null, reason: 'counter_wrap_range_unavailable' };
+    if (!Number.isSafeInteger(startUj) || !Number.isSafeInteger(endUj)) {
+      return { status: 'NOT_MEASURED', joules: null, joulesPerVerified: null };
+    }
+    if (endUj >= startUj) {
+      deltaUj = endUj - startUj;
+    } else if (Number.isSafeInteger(maxEnergyRangeUj) && maxEnergyRangeUj > startUj && endUj >= 0) {
+      deltaUj = (maxEnergyRangeUj - startUj) + endUj;
+    } else {
+      return { status: 'NOT_MEASURED', joules: null, joulesPerVerified: null, reason: 'counter_wrap_range_unavailable' };
+    }
   }
   const joules = deltaUj / 1_000_000;
   return {
