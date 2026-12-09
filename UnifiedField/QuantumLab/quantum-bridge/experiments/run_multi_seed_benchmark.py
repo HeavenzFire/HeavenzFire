@@ -61,11 +61,14 @@ def run_seed(seed):
     search_seconds=time.perf_counter()-start
     entangled_best=sorted((c for c in candidates if c["depth"]>=1),
         key=lambda item:(-item["validation_accuracy"],item["gate_count"],item["depth"],item["topology"],item["entangler"]))[0]
+    gyroid_best=sorted((c for c in candidates if c["depth"]>=1 and c["topology"]=="gyroid"),
+        key=lambda item:(-item["validation_accuracy"],item["gate_count"],item["depth"],item["entangler"]))[0]
     product_best=sorted((c for c in candidates if c["depth"]==0),
         key=lambda item:(-item["validation_accuracy"],item["gate_count"],item["topology"],item["entangler"]))[0]
     start=time.perf_counter()
     adaptive_acc=accuracy(best["model"],[circuit_features(x,best["circuit"]) for x in sx],sy)
     entangled_acc=accuracy(entangled_best["model"],[circuit_features(x,entangled_best["circuit"]) for x in sx],sy)
+    gyroid_acc=accuracy(gyroid_best["model"],[circuit_features(x,gyroid_best["circuit"]) for x in sx],sy)
     product_acc=accuracy(product_best["model"],[circuit_features(x,product_best["circuit"]) for x in sx],sy)
     fixed=next(c for c in candidates if c["depth"]==1 and c["topology"]=="chain" and c["entangler"]=="CX")
     fixed_model=LogisticReadout(len(fixed["train_features"][0])).fit(fixed["train_features"],ty)
@@ -75,6 +78,11 @@ def run_seed(seed):
     mlp_seconds=time.perf_counter()-start; mlp_acc=mlp.score(sx,sy)
     return {"seed":seed,"adaptive_validation_accuracy":best["validation_accuracy"],
       "adaptive_test_accuracy":adaptive_acc,"best_entangled_test_accuracy":entangled_acc,
+      "best_gyroid_test_accuracy":gyroid_acc,
+      "best_gyroid_validation_accuracy":gyroid_best["validation_accuracy"],
+      "best_gyroid_circuit":{"depth":gyroid_best["depth"],"entangler":gyroid_best["entangler"],
+                             "gate_count":gyroid_best["gate_count"],
+                             "coupling_pairs":gyroid_best["coupling_pairs"]},
       "best_product_only_test_accuracy":product_acc,
       "best_entangled_validation_accuracy":entangled_best["validation_accuracy"],
       "fixed_validation_accuracy":fixed["validation_accuracy"],
@@ -91,13 +99,14 @@ def main():
       "experiment":"adaptive four-qubit statevector circuit search vs fixed circuit and classical MLP",
       "seeds":seeds,"split":{"per_seed":{"train":180,"validation":60,"test":60},
       "fresh_seeded_synthetic_dataset_per_run":True,"label":"x0*x1 > 0"},
-      "protocol":{"architecture_search_candidates":18,
+      "protocol":{"architecture_search_candidates":24,
       "selection_metric":"validation accuracy; gate count tie-break",
       "test_policy":"held out until architecture selected",
       "classical_baseline":"8-hidden-unit tanh MLP, raw two-dimensional inputs, full-batch backprop",
       "limitations":"Synthetic task; small sample; timing is machine-specific; no physical QPU; no quantum advantage claim."},
       "aggregate":{"adaptive_test_accuracy":summary(results,"adaptive_test_accuracy"),
       "best_entangled_test_accuracy":summary(results,"best_entangled_test_accuracy"),
+      "best_gyroid_test_accuracy":summary(results,"best_gyroid_test_accuracy"),
       "best_product_only_test_accuracy":summary(results,"best_product_only_test_accuracy"),
       "adaptive_zero_entanglement_selection_count":sum(r["selected"]["depth"]==0 for r in results),
       "fixed_test_accuracy":summary(results,"fixed_test_accuracy"),
