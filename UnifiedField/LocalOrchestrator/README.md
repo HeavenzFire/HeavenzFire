@@ -1,16 +1,16 @@
 # HeavenzFire Local 16-Role Orchestrator
 
-A loopback-only, local-model analysis coordinator for sixteen named specialist roles. It uses the existing Ollama runtime and does not depend on browser extensions.
+A loopback-only, model-backed analysis coordinator for sixteen named specialist roles. It can dispatch through the authenticated PeerLink hub to the unified inference fabric; it does not depend on browser extensions.
 
 ## What it is (and is not)
 
 - Sixteen distinct role prompts dispatched to the configured local model; this is **not** evidence of sixteen independent model processes or separate GPT instances.
-- At most four role calls run concurrently.
+- The current local manifest sets `maxParallel` to one because one PeerLink inference worker services the queue.
 - No shell, filesystem, browser, network-navigation, or arbitrary tool execution is exposed to workers.
 - Goals are proposals until a separate explicit approval request is received.
 - Task snapshots are appended to a local JSONL ledger (`UnifiedField/LocalOrchestrator/data/tasks.jsonl` by default); set `HF_TASK_LEDGER_PATH` to choose another path.
 - Ledger writes use an exclusive lock file, append-and-fsync, and torn-final-record recovery. A task found in `running` state at startup is marked failed with `process_interrupted_before_completion`; it is never silently rerun.
-- Running a task sends prompts only to the configured loopback runtime endpoint; the default source configuration is `http://127.0.0.1:11434`.
+- Running a task sends prompts only to the configured local runtime or authenticated PeerLink hub. For the unified local setup, PeerLink agents call `http://127.0.0.1:11820`; the hub remains loopback-bound.
 - The HTTP server refuses non-loopback bind addresses. Do not expose it directly to a LAN or Tailscale interface.
 
 ## Requirements
