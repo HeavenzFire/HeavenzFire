@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seal of Solomon · Geometry Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1018;--panel:#151c29;--line:#39475d;--ink:#edf2fa;--muted:#9ba9bd;--gold:#d8b56b;--cyan:#70c9d4}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#1b2940,var(--bg) 55%);color:var(--ink);font:15px/1.5 system-ui,Segoe UI,sans-serif}
+header{padding:28px clamp(18px,4vw,48px) 18px;border-bottom:1px solid var(--line)}h1{font-size:clamp(24px,4vw,38px);margin:0 0 6px;letter-spacing:.02em}p{margin:5px 0;color:var(--muted)}main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,.8fr);gap:18px;padding:20px clamp(12px,3vw,36px);max-width:1400px;margin:auto}
+.panel{background:linear-gradient(160deg,#182233,#111722);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 18px 55px #0005}.stage{display:grid;place-items:center;min-height:540px}
+svg{width:min(100%,680px);height:auto;overflow:visible}.motif{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}.circles{stroke:#d8b56b;stroke-width:1.7}.hex{stroke:#70c9d4;stroke-width:2}.hexagram{stroke:#e9d6a2;stroke-width:2.5}.pentagram{stroke:#b59be8;stroke-width:2}.triangles{stroke:#e18f82;stroke-width:1.8}
+.controls h2,.metrics h2{font-size:17px;margin:0 0 12px}.layer{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #ffffff12}.layer input{accent-color:var(--gold)}.layer label{flex:1}.layer small{color:var(--muted)}
+.control{margin:16px 0}.control label{display:flex;justify-content:space-between;color:var(--muted);margin-bottom:5px}.control input{width:100%;accent-color:var(--gold)}
+.metrics{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.metricgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.metric{background:#0b111b;border:1px solid #29364a;border-radius:10px;padding:10px}.metric span{display:block;color:var(--muted);font-size:12px}.metric strong{font-variant-numeric:tabular-nums;font-size:17px}
+.notice{font-size:13px;color:var(--muted);border-left:3px solid var(--gold);padding:8px 12px;margin-top:18px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}button{background:#24334a;color:var(--ink);border:1px solid #536781;border-radius:9px;padding:9px 12px;cursor:pointer}button:hover{background:#30445f}
+footer{padding:10px 24px 28px;text-align:center;color:var(--muted);font-size:12px}
+@media(max-width:850px){main{grid-template-columns:1fr}.stage{min-height:0}.panel{padding:14px}}
+</style>
+</head>
+<body>
+<header><h1>Seal of Solomon · Geometry Lab</h1><p>Unified comparative canvas · interactive, deterministic geometry</p></header>
+<main>
+<section class="panel stage" aria-label="Symbol geometry drawing">
+<svg id="canvas" viewBox="0 0 600 600" role="img" aria-label="Layered geometric comparison showing circles, hexagon, hexagram, pentagram and opposing triangles">
+<g id="layer-circles" class="motif circles"></g><g id="layer-hex" class="motif hex"></g><g id="layer-hexagram" class="motif hexagram"></g><g id="layer-pentagram" class="motif pentagram"></g><g id="layer-triangles" class="motif triangles"></g>
+</svg>
+</section>
+<aside class="panel">
+<section class="controls"><h2>Visible layers</h2>
+<div class="layer"><input type="checkbox" id="circles" checked><label for="circles">Three concentric circles</label><small>01</small></div>
+<div class="layer"><input type="checkbox" id="hex" checked><label for="hex">Outer hexagon</label><small>02</small></div>
+<div class="layer"><input type="checkbox" id="hexagram" checked><label for="hexagram">Hexagram / two triangles</label><small>03</small></div>
+<div class="layer"><input type="checkbox" id="pentagram" checked><label for="pentagram">Pentagram</label><small>04</small></div>
+<div class="layer"><input type="checkbox" id="triangles" checked><label for="triangles">Opposing triangles</label><small>05</small></div>
+<div class="control"><label for="scale">Scale <output id="scaleOut">1.00×</output></label><input id="scale" type="range" min=".55" max="1.25" step=".01" value="1"></div>
+<div class="control"><label for="rotation">Rotation <output id="rotationOut">0°</output></label><input id="rotation" type="range" min="0" max="360" step="1" value="0"></div>
+<div class="actions"><button id="reset">Reset view</button><button id="export">Export SVG</button></div>
+</section>
+<section class="metrics"><h2>Live measurements</h2><div class="metricgrid">
+<div class="metric"><span>Hexagon sides</span><strong>6</strong></div>
+<div class="metric"><span>Hexagon side length</span><strong id="side">—</strong></div>
+<div class="metric"><span>Hexagon perimeter</span><strong id="perimeter">—</strong></div>
+<div class="metric"><span>Hexagon area</span><strong id="area">—</strong></div>
+<div class="metric"><span>Hexagram triangle side</span><strong id="triSide">—</strong></div>
+<div class="metric"><span>Canvas scale</span><strong id="scaleMetric">1.00×</strong></div>
+</div><div class="notice">This is a modern composite for mathematical comparison, not a claim that all these elements coexisted in one historical seal. Historical variants and inscriptions require separate source records.</div></section>
+</aside>
+</main>
+<footer>No invocation execution, network calls, or external actions. Geometry is descriptive mathematics.</footer>
+<script>
+(() => {
+const NS='http://www.w3.org/2000/svg', center=300, base=205;
+const $=id=>document.getElementById(id);
+const point=(n,r,rot=-Math.PI/2)=>Array.from({length:n},(_,i)=>({x:center+r*Math.cos(rot+2*Math.PI*i/n),y:center+r*Math.sin(rot+2*Math.PI*i/n)}));
+function path(points,close=true){return points.map((p,i)=>(i?'L':'M')+p.x.toFixed(3)+','+p.y.toFixed(3)).join(' ')+(close?' Z':'')}
+function addPath(group,points,close=true){const el=document.createElementNS(NS,'path');el.setAttribute('d',path(points,close));group.appendChild(el)}
+function render(){
+const s=Number($('scale').value),rot=Number($('rotation').value)*Math.PI/180-Math.PI/2,r=base*s;
+for(const id of ['circles','hex','hexagram','pentagram','triangles']){$('layer-'+id).replaceChildren();$('layer-'+id).style.display=$(id).checked?'':'none'}
+[1,.78,.56].forEach(k=>{const c=document.createElementNS(NS,'circle');c.setAttribute('cx',center);c.setAttribute('cy',center);c.setAttribute('r',r*k);$('layer-circles').appendChild(c)});
+const h=point(6,r,rot);addPath($('layer-hex'),h);
+const inner=point(6,r*.78,rot);addPath($('layer-hexagram'),[inner[0],inner[2],inner[4]]);addPath($('layer-hexagram'),[inner[1],inner[3],inner[5]]);
+const pent=point(5,r*.48,rot);addPath($('layer-pentagram'),[pent[0],pent[2],pent[4],pent[1],pent[3]]);
+addPath($('layer-triangles'),point(3,r*.56,rot));addPath($('layer-triangles'),point(3,r*.56,rot+Math.PI));
+const side=2*r*Math.sin(Math.PI/6),per=6*side,area=3*Math.sqrt(3)*r*r/2,tri=2*r*.78*Math.sin(2*Math.PI/6);
+$('side').textContent=side.toFixed(2);$('perimeter').textContent=per.toFixed(2);$('area').textContent=area.toFixed(2);$('triSide').textContent=tri.toFixed(2);
+$('scaleOut').textContent=s.toFixed(2)+'×';$('rotationOut').textContent=$('rotation').value+'°';$('scaleMetric').textContent=s.toFixed(2)+'×';
+}
+['circles','hex','hexagram','pentagram','triangles','scale','rotation'].forEach(id=>$(id).addEventListener('input',render));
+$('reset').addEventListener('click',()=>{['circles','hex','hexagram','pentagram','triangles'].forEach(id=>$(id).checked=true);$('scale').value=1;$('rotation').value=0;render()});
+$('export').addEventListener('click',()=>{const svg=$('canvas').cloneNode(true);svg.setAttribute('xmlns',NS);const blob=new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='seal-of-solomon-composite.svg';a.click();URL.revokeObjectURL(url)});
+render();
+})();
+</script>
+</body>
+</html>
