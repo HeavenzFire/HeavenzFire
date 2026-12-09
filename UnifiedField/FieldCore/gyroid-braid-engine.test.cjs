@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   buildStaticManifold, BraidTensorRegistry, hasDependencyCycle,
-  createSharedTaskLanes, evaluateAdmission
+  createSharedTaskLanes, evaluateAdmission, evaluateAdmissionFromLanes
 } = require('./gyroid-braid-engine.cjs');
 
 const allowed = {
