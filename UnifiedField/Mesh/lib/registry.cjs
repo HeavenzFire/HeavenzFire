@@ -27,6 +27,9 @@ class NodeRegistry {
   enroll(nodeId, publicKey, metadata = {}) {
     if (typeof nodeId !== 'string' || !/^[a-zA-Z0-9._-]{1,96}$/.test(nodeId)) throw new TypeError('Invalid nodeId');
     if (typeof publicKey !== 'string' || !publicKey.includes('BEGIN PUBLIC KEY')) throw new TypeError('A PEM public key is required');
+    let parsedKey;
+    try { parsedKey = require('node:crypto').createPublicKey(publicKey); } catch { throw new TypeError('A valid Ed25519 public key is required'); }
+    if (parsedKey.asymmetricKeyType !== 'ed25519') throw new TypeError('A valid Ed25519 public key is required');
     const existing = this.nodes.get(nodeId);
     if (existing && existing.status === 'active') throw new Error('Node already enrolled');
     const record = { nodeId, publicKey, metadata: sanitizeMetadata(metadata), status: 'active', enrolledAt: new Date().toISOString(), lastSeenAt: null };
