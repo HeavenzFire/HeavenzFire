@@ -20,6 +20,8 @@ class GyroidTopologyTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(first, sorted(set(first)))
         self.assertTrue(all(0 <= a < b < 4 for a, b in first))
+        degrees = [sum(node in pair for pair in first) for node in range(4)]
+        self.assertTrue(all(degree <= 2 for degree in degrees))
 
     def test_gyroid_topology_builds_valid_circuit(self):
         circuit = build_candidate(4, 1, "gyroid", "CX", seed=11)
@@ -33,6 +35,10 @@ class GyroidTopologyTests(unittest.TestCase):
             gyroid_field((True, 0.2, 0.4))
         with self.assertRaises(ValueError):
             gyroid_couplings(4, coordinates=[(0.0, 0.0, 0.0)])
+        self.assertTrue(all(
+            sum(node in pair for pair in gyroid_couplings(4, max_neighbors=1)) <= 1
+            for node in range(4)
+        ))
 
 
 if __name__ == "__main__":
