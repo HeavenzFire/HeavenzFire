@@ -19,7 +19,7 @@ An `S^10` unit sphere requires eleven coordinates. Implementations MUST state th
 
 Normalization discards magnitude. Therefore implementations MUST preserve and evaluate the original radial magnitude separately from angular distance. Missing, malformed, non-finite, zero-magnitude, or out-of-range evidence MUST NOT be interpreted as a clean vector.
 
-No universal hard cutoff at dimension 19 is specified. High-dimensional implementations MUST empirically evaluate distance concentration, nearest-neighbor separation, calibration, and false-ALLOW behavior on their target workload.
+No universal hard cutoff at dimension 19 is specified. High-dimensional implementations MUST empirically evaluate distance concentration, nearest-neighbor separation, calibration, and false-ALLOW behavior on their target workload. The reference core's default angular threshold is an illustrative starting value only; deployments MUST calibrate thresholds on held-out, representative evidence and publish false-ALLOW/false-DENY results.
 
 **Admission invariant:** geometry is veto-only. It may reject or abstain, but it MUST NOT independently grant access. The existing ternary policy engine remains the sole admission authority. A geometry pass is not an ALLOW decision.
 
