@@ -1,0 +1,33 @@
+name: Zero-copy benchmark prototype
+
+on:
+  pull_request:
+    paths:
+      - "benchmarks/zero-copy-*"
+      - ".github/workflows/zero-copy-benchmark.yml"
+  push:
+    branches: [main]
+    paths:
+      - "benchmarks/zero-copy-*"
+      - ".github/workflows/zero-copy-benchmark.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  correctness-and-benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run correctness and safety tests
+        run: node --test benchmarks/zero-copy-engine.test.cjs
+      - name: Run 100,000-task benchmark
+        run: node benchmarks/benchmark-zero-copy.cjs --tasks 100000 --uniqueDags 50 --rounds 32 --trials 5 > zero-copy-benchmark-results.json
+      - name: Upload raw benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: zero-copy-benchmark-results
+          path: zero-copy-benchmark-results.json
