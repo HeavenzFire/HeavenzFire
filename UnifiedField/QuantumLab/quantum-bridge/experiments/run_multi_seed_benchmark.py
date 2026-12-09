@@ -124,7 +124,8 @@ def run_seed(seed):
                   "entangler":best["entangler"],"gate_count":best["gate_count"]},
       "timing_seconds":{"search_including_candidate_training":search_seconds,
                         "circuit_test_evaluation":circuit_seconds,
-                        "classical_mlp_training":mlp_seconds},"candidate_count":len(candidates)}
+                        "classical_mlp_training":mlp_seconds,
+                        "classical_polynomial_training":polynomial_seconds},"candidate_count":len(candidates)}
 
 def main():
     seeds=list(range(20261209,20261239)); results=[run_seed(s) for s in seeds]
@@ -159,7 +160,8 @@ def main():
         "gyroid_minus_best_non_gyroid_entangled":paired_bootstrap([r["best_gyroid_test_accuracy"] for r in results],[r["best_non_gyroid_entangled_test_accuracy"] for r in results],seed=20261212)
       },
       "architecture_search_seconds":{"mean":statistics.mean(r["timing_seconds"]["search_including_candidate_training"] for r in results)},
-      "classical_mlp_training_seconds":{"mean":statistics.mean(r["timing_seconds"]["classical_mlp_training"] for r in results)}},
+      "classical_mlp_training_seconds":{"mean":statistics.mean(r["timing_seconds"]["classical_mlp_training"] for r in results)},
+      "classical_polynomial_training_seconds":{"mean":statistics.mean(r["timing_seconds"]["classical_polynomial_training"] for r in results)}},
       "runs":results,"execution":{"kind":"EMULATION","engine":"dependency-free statevector","physical_hardware":False}}
     out=Path(__file__).resolve().parents[1]/"reports"/"multi-seed-benchmark.json"
     out.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n",encoding="utf-8")
