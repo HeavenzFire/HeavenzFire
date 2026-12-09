@@ -171,7 +171,7 @@ The adaptive grammar now includes a periodic gyroid coupling topology. Its impli
 
     sin(2πx)cos(2πy) + sin(2πy)cos(2πz) + sin(2πz)cos(2πx)
 
-The quantum bridge uses the normalized four-node design coordinates from `UnifiedField/QuantumLab/tensor-gyroidial-nodes.example.json`, computes wrapped 3-torus distances, combines spatial and gyroid-surface affinity (0.6/0.4), keeps at most two directed neighbor proposals per node, and folds those proposals into deterministic undirected entangling pairs. The same pairs are translated into CX or CZ circuit operations.
+The quantum bridge uses the normalized four-node design coordinates from `UnifiedField/QuantumLab/tensor-gyroidial-nodes.example.json`, computes wrapped 3-torus distances, combines spatial and gyroid-surface affinity (0.6/0.4), constructs a maximum-affinity spanning forest, then fills the remaining edge budget while enforcing a hard maximum degree of two. This avoids the hub-degree inflation that can occur when independently selected neighbor lists are unioned. The resulting deterministic undirected pairs are translated into CX or CZ circuit operations.
 
 Public helpers are available from `quantum_bridge.gyroid` and package exports: `gyroid_field`, `toroidal_distance`, and `gyroid_couplings`. The 30-seed benchmark reports a gyroid-only validation-selected circuit alongside the best non-gyroid entangled circuit, product-only, fixed-circuit, raw-input MLP, and task-informed polynomial-logistic baselines. Gyroid and non-gyroid candidates are selected using validation data and compared on the same held-out test partition per seed.
 
