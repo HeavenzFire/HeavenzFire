@@ -59,9 +59,12 @@ test('geodesic distance is zero for identical directions', () => {
   assert.ok(sphericalGeodesicS9(CLEAN, CLEAN) < 1e-12);
 });
 
-test('geodesic distance is pi for opposite directions', () => {
-  assert.ok(Math.abs(sphericalGeodesicS9(CLEAN, CLEAN.map(value => 1 - value)) - Math.PI) > 0);
-  assert.ok(Math.abs(sphericalGeodesicS9([1,0,0,0,0,0,0,0,0,0], [0,1,0,0,0,0,0,0,0,0]) - Math.PI / 2) < 1e-12);
+test('geodesic distance is pi for antipodal directions and pi/2 for orthogonal directions', () => {
+  const axis = [1,0,0,0,0,0,0,0,0,0];
+  const opposite = [-1,0,0,0,0,0,0,0,0,0];
+  const orthogonal = [0,1,0,0,0,0,0,0,0,0];
+  assert.ok(Math.abs(sphericalGeodesicS9(axis, opposite) - Math.PI) < 1e-12);
+  assert.ok(Math.abs(sphericalGeodesicS9(axis, orthogonal) - Math.PI / 2) < 1e-12);
 });
 
 test('novel-bad ten-dimensional evidence is vetoed', () => {
