@@ -184,6 +184,7 @@ function createMicroSandbox(options = {}) {
 
 module.exports = {
   MAX_WORKSPACE_BYTES,
+  MAX_OUTPUT_BYTES,
   validateImage,
   validateRelativePaths,
   inspectWorkspace,
