@@ -89,7 +89,7 @@ async function callTool(name, args) {
       try { const r = await fetch(url, { signal: AbortSignal.timeout(2000) }); checks[key] = r.ok ? await r.json() : { ok: false, status: r.status }; }
       catch { checks[key] = { ok: false, reachable: false }; }
     }
-    return { root: ROOT, mcp: 'online', services: checks };
+    return { mcp: 'online', services: checks };
   }
   if (name === 'list_files') {
     const target = args.path ? safePath(args.path) : ROOT;
