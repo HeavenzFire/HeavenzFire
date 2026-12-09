@@ -84,6 +84,8 @@ jobs:
           HF_CLOUD_GOAL: ${{ inputs.goal }}
           HF_CLOUD_APPROVED: ${{ inputs.approve_execution }}
           HF_CLOUD_APPROVAL_ID: ${{ github.run_id }}:${{ github.run_attempt }}
+          HF_CLOUD_APPROVAL_ACTOR: ${{ github.actor }}
+          HF_CLOUD_RUN_ID: ${{ github.run_id }}
           HF_CLOUD_MAX_PARALLEL: ${{ inputs.max_parallel }}
           HF_CLOUD_REPORT_PATH: ${{ runner.temp }}/heavenzfire-agent-hive-report.json
           HF_PEERLINK_URL: ${{ secrets.HF_PEERLINK_URL }}
