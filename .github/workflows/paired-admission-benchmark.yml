@@ -1,0 +1,41 @@
+name: Paired 100k Admission Baseline
+on:
+  pull_request:
+    paths:
+      - 'UnifiedField/QuantumLab/benchmarks/paired-admission-100k.cjs'
+      - 'UnifiedField/QuantumLab/benchmarks/paired-admission-100k.test.cjs'
+      - 'UnifiedField/FieldCore/ternary-policy-engine.cjs'
+      - 'UnifiedField/FieldCore/gyroid-braid-engine.cjs'
+      - '.github/workflows/paired-admission-benchmark.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'UnifiedField/QuantumLab/benchmarks/paired-admission-100k.cjs'
+      - 'UnifiedField/QuantumLab/benchmarks/paired-admission-100k.test.cjs'
+      - 'UnifiedField/FieldCore/ternary-policy-engine.cjs'
+      - 'UnifiedField/FieldCore/gyroid-braid-engine.cjs'
+      - '.github/workflows/paired-admission-benchmark.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  paired-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Syntax check
+        run: node --check UnifiedField/QuantumLab/benchmarks/paired-admission-100k.cjs
+      - name: Run deterministic 100k paired benchmark and assertions
+        run: node --test UnifiedField/QuantumLab/benchmarks/paired-admission-100k.test.cjs
+      - name: Publish raw benchmark output
+        run: node UnifiedField/QuantumLab/benchmarks/paired-admission-100k.cjs > paired-admission-benchmark.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paired-admission-benchmark-${{ github.sha }}
+          path: paired-admission-benchmark.json
+          if-no-files-found: error
+          retention-days: 90
