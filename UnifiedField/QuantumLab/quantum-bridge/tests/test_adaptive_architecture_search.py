@@ -16,9 +16,9 @@ class AdaptiveArchitectureTests(unittest.TestCase):
         train_y = [1,0,0,1,1,1]
         first, candidates = search_architectures(train_x, train_y, train_x, train_y, seed=9)
         second, _ = search_architectures(train_x, train_y, train_x, train_y, seed=9)
-        self.assertEqual(len(candidates), 18)
+        self.assertEqual(len(candidates), 24)
         self.assertEqual(first["circuit"].to_dict(), second["circuit"].to_dict())
-        self.assertIn(first["topology"], {"chain","ring","alternating"})
+        self.assertIn(first["topology"], {"chain","ring","alternating","gyroid"})
 
     def test_invalid_grammar_is_rejected(self):
         with self.assertRaises(ValueError):
