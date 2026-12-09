@@ -111,3 +111,19 @@ The workflow's `approve_execution` input is an execution-intent switch, not
 a substitute for environment reviewer approval or a cryptographically signed,
 task-scoped authorization artifact. Until the environment is configured and
 verified, do not treat this workflow as production protected.
+
+
+## Temporary production dispatch lock
+
+The cloud runner now classifies remote inference as an external effect and
+uses incomplete evidence plus pending approval until cryptographic approval
+provenance and independently verifiable worker-isolation evidence are
+implemented. Therefore the current cloud workflow is expected to abstain and
+fail closed rather than dispatch role tasks. GitHub workflow actor/run
+metadata and the PeerLink health boolean are retained only as traceability;
+they are not treated as proof.
+
+Do not remove this lock by changing evidence status to verified or setting an
+environment variable. Re-enable dispatch only after the signed approval
+verifier, isolation evidence verifier, security tests, and independent review
+are implemented and approved.
