@@ -5,7 +5,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { spawn } = require('node:child_process');
 
-const IMAGE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,240}@sha256:[a-f0-9]{64}$/;
+const IMAGE_PATTERN = /^(?:[A-Za-z0-9][A-Za-z0-9._/:@-]{0,240}@sha256:[a-f0-9]{64}|sha256:[a-f0-9]{64})$/;
 const MAX_WORKSPACE_BYTES = 128 * 1024 * 1024;
 const MAX_OUTPUT_BYTES = 256 * 1024;
 const DENIED_NAMES = new Set(['.git', '.env', '.env.local', '.env.production', 'secrets', 'credentials', 'node_modules']);
@@ -92,15 +92,13 @@ function buildDockerArgs({ image, workspace, profile, paths }) {
     ? validateRelativePaths(paths, ['.js', '.cjs', '.mjs'])
     : profile === 'node-test'
       ? validateRelativePaths(paths, ['.test.js', '.test.cjs', '.test.mjs'])
-      : profile === 'python-compile'
-        ? validateRelativePaths(paths, ['.py'])
-        : null;
+      : null;
   if (!selected) throw new TypeError('unsupported sandbox profile');
   const command = profile === 'node-check'
     ? ['node', '--check', ...selected.map(p => '/workspace/' + p)]
     : profile === 'node-test'
       ? ['node', '--test', '--test-concurrency=1', ...selected.map(p => '/workspace/' + p)]
-      : ['python3', '-I', '-m', 'py_compile', ...selected.map(p => '/workspace/' + p)];
+      : null;
   return [
     'run', '--rm', '--pull=never', '--network', 'none', '--read-only',
     '--memory', '512m', '--memory-swap', '512m', '--cpus', '1',
