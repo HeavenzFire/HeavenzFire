@@ -111,12 +111,12 @@ Run from this directory:
 
     python experiments/run_adaptive_architecture_search.py
 
-The seeded report is stored at `reports/adaptive-architecture-search.json`. The benchmark uses 144 training, 48 validation, and 48 test examples. It compares the selected circuit with a fixed chain/CX circuit and a classical-only polynomial-feature logistic model. This is a small synthetic benchmark, not evidence of broad generalization or quantum advantage. All circuit execution is classical emulation; no physical QPU is involved.
+The seeded report is stored at `reports/adaptive-architecture-search.json`. The single-seed architecture-search demonstration uses 144 training, 48 validation, and 48 test examples. It compares the selected circuit with a fixed chain/CX circuit and a classical-only polynomial-feature logistic model. This is a small synthetic benchmark, not evidence of broad generalization or quantum advantage. All circuit execution is classical emulation; no physical QPU is involved.
 
 
 ## Multi-seed benchmark and baseline discipline
 
-Run the ten-seed held-out comparison:
+Run the 30-seed held-out comparison:
 
     python experiments/run_multi_seed_benchmark.py
 
@@ -126,7 +126,7 @@ This compares validation-selected adaptive circuit search with a fixed chain/CX 
 
 Both scripts use identical seeded train/validation/test partitions (180/60/60 per seed) and write machine-readable reports under `reports/`. The MLP uses only raw two-dimensional inputs, while the polynomial baseline explicitly includes the interaction feature x*y; report both rather than treating either as a universal classical comparator.
 
-Preliminary local ten-seed results for adaptive search averaged 94.7% test accuracy (sample standard deviation 4.1 percentage points), versus 90.2% for the fixed circuit (7.2 points) and 48.7% for the initial raw-input MLP (15.8 points). The paired adaptive-minus-fixed mean difference was 4.5 percentage points, but its 95% t-interval included zero (approximately -0.7 to +9.7 points; n=10). Thus the current sample does not establish a statistically reliable improvement over the fixed circuit. The task-informed polynomial logistic baseline scored 92.2% mean test accuracy (sample standard deviation 4.3 points; range 86.7–100%). Adaptive search exceeded it by 2.5 percentage points on average, but the paired 95% t-interval was approximately -1.6 to +6.6 points (p≈0.20, n=10), so this experiment does not establish superiority over the stronger classical baseline. The weak raw-input MLP is not a sufficient classical benchmark; the polynomial baseline exposes the task's interaction structure and prevents inflated claims.
+Archived exploratory ten-seed results reported 94.7% adaptive mean accuracy, 90.2% fixed-circuit accuracy, 48.7% raw-input MLP accuracy, and 92.2% polynomial-logistic accuracy. Their paired intervals included zero; they are historical context, not the current benchmark result. The current 30-seed report calculates per-seed paired bootstrap differences and 95% percentile intervals for adaptive versus fixed, raw-input MLP, task-informed polynomial logistic, and gyroid versus best non-gyroid entangled topology. It also reports seed-level win counts and retains every per-seed outcome. Do not claim superiority unless the predeclared comparison's interval and practical effect support it; all runs remain synthetic classical emulation.
 
 All results are classical CPU statevector emulation on a small synthetic task. They do not establish physical quantum execution, generalization to real-world datasets, or quantum advantage. Timings are machine-dependent. CI regenerates the reports and validates their schema; the generated reports should be retained with the run artifacts for full result inspection.
 
@@ -163,7 +163,7 @@ refined = engine.optimize_parameters(
 )
 ```
 
-The optimizer reports objective-evaluation count, total allocated shots, per-iteration shot budgets, seed, and explicit `EMULATION` provenance. Evaluation counts are not wall-clock or physical-energy measurements. Run `python -m unittest discover -s tests -v` to execute the SPSA and morphogenesis budget tests.
+The optimizer reports completed/requested iterations, objective-evaluation count, total allocated shots, per-iteration shot budgets, aggregate-budget termination reason, seed, and explicit `EMULATION` provenance. A hard cumulative budget defaults to 10,000,000 shots and can be lowered by callers. Evaluation counts are not wall-clock or physical-energy measurements. Run `python -m unittest discover -s tests -v` to execute the SPSA and morphogenesis budget tests.
 
 ## Periodic tensor-gyroid circuit topology
 
@@ -173,6 +173,6 @@ The adaptive grammar now includes a periodic gyroid coupling topology. Its impli
 
 The quantum bridge uses the normalized four-node design coordinates from `UnifiedField/QuantumLab/tensor-gyroidial-nodes.example.json`, computes wrapped 3-torus distances, combines spatial and gyroid-surface affinity (0.6/0.4), keeps at most two directed neighbor proposals per node, and folds those proposals into deterministic undirected entangling pairs. The same pairs are translated into CX or CZ circuit operations.
 
-Public helpers are available from `quantum_bridge.gyroid` and package exports: `gyroid_field`, `toroidal_distance`, and `gyroid_couplings`. The ten-seed benchmark now reports a gyroid-only validation-selected circuit result alongside best entangled, product-only, fixed-circuit, and classical baselines.
+Public helpers are available from `quantum_bridge.gyroid` and package exports: `gyroid_field`, `toroidal_distance`, and `gyroid_couplings`. The 30-seed benchmark reports a gyroid-only validation-selected circuit alongside the best non-gyroid entangled circuit, product-only, fixed-circuit, raw-input MLP, and task-informed polynomial-logistic baselines. Gyroid and non-gyroid candidates are selected using validation data and compared on the same held-out test partition per seed.
 
 This is a discrete graph-to-circuit mapping inspired by the tensor-gyroidial mesh planner. It is not a continuous minimal-surface solver, physical torus, physical device network, or proof that gyroid couplings are superior. Geometry-derived connectivity is an architectural hypothesis to be tested through held-out accuracy, circuit cost, runtime, and ablation. The original tensor-gyroidial planner remains PLAN_ONLY and its sample worker metadata does not imply live peers.
