@@ -1,4 +1,5 @@
 name: Unified Field Ternary Policy Tests
+# Includes HTAS v1.3 evidence geometry and hardware-telemetry reference tests.
 
 on:
   push:
