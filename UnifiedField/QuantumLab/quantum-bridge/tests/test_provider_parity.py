@@ -21,7 +21,7 @@ class ProviderParityTests(unittest.TestCase):
         )
         shots = 20_000
         ideal = bridge.execute(
-            circuit, backend="statevector-simulator", shots=shots, seed=2026
+            circuit, backend="statevector-emulator", shots=shots, seed=2026
         )
         sampled = bridge.execute(
             circuit, backend="qiskit-aer", shots=shots, seed=2026
