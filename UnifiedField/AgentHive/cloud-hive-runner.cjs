@@ -64,7 +64,7 @@ async function main() {
           denyActions: [],
           riskByAction: { 'agent_hive.role_inference': 'compute' }
         },
-        evidence: { status: 'verified', refs: ['peerlink-health-check', 'explicit-cloud-approval'] },
+        evidence: { status: 'verified', refs: ['peerlink-health-check', 'github-workflow-run:' + cloudRunId, 'github-workflow-actor:' + approvalActor, 'explicit-cloud-approval:' + approvalId] },
         approval: { status: 'approved', action: 'agent_hive.role_inference', taskId: request.taskId },
         safety: {
           enabled: process.env.HF_AUTONOMY_ENABLED === 'true',
@@ -104,6 +104,8 @@ async function main() {
   });
 
   const approvalId = required('HF_CLOUD_APPROVAL_ID');
+  const approvalActor = required('HF_CLOUD_APPROVAL_ACTOR');
+  const cloudRunId = required('HF_CLOUD_RUN_ID');
   const report = await hive.run({
     goal,
     backends: [backend],
