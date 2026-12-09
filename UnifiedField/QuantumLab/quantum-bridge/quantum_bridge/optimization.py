@@ -6,6 +6,8 @@ import random
 from collections.abc import Callable, Sequence
 from typing import Any
 
+from .core import MAX_SHOTS
+
 Objective = Callable[[Sequence[float], int, int], float]
 
 
@@ -41,8 +43,8 @@ class SPSAOptimizer:
         for name, value in (("min_shots", min_shots), ("max_shots", max_shots), ("initial_shots", initial_shots)):
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
                 raise ValueError(f"{name} must be a positive integer")
-        if not min_shots <= initial_shots <= max_shots:
-            raise ValueError("shot settings must satisfy min_shots <= initial_shots <= max_shots")
+        if not min_shots <= initial_shots <= max_shots <= MAX_SHOTS:
+            raise ValueError(f"shot settings must satisfy min_shots <= initial_shots <= max_shots <= {MAX_SHOTS}")
         self.learning_rate = float(learning_rate)
         self.perturbation = float(perturbation)
         self.stability_offset = float(stability_offset)
@@ -63,8 +65,8 @@ class SPSAOptimizer:
     ) -> dict[str, Any]:
         if not callable(objective):
             raise TypeError("objective must be callable")
-        if isinstance(iterations, bool) or not isinstance(iterations, int) or iterations < 1:
-            raise ValueError("iterations must be a positive integer")
+        if isinstance(iterations, bool) or not isinstance(iterations, int) or not 1 <= iterations <= 10_000:
+            raise ValueError("iterations must be an integer from 1 to 10000")
         if isinstance(seed, bool) or not isinstance(seed, int):
             raise TypeError("seed must be an integer")
         parameters = [float(value) for value in initial_parameters]
