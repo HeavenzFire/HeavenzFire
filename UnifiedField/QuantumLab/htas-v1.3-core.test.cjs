@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const path = require('node:path');
 const {
   EVIDENCE_DIMENSIONS,
   GEOMETRY_SPACE,
@@ -112,14 +113,14 @@ test('Windows telemetry is NOT_MEASURED and never fabricates energy or temperatu
 test('Linux telemetry reads real-shaped RAPL and thermal sysfs counters', () => {
   const root = '/fixture';
   const files = {
-    [root + '/power/intel-rapl:0/energy_uj']: '1200000',
-    [root + '/power/intel-rapl:0/max_energy_range_uj']: '10000000',
-    [root + '/thermal/thermal_zone0/temp']: '61500',
-    [root + '/thermal/thermal_zone0/type']: 'x86_pkg_temp'
+    [path.join(root, 'power', 'intel-rapl:0', 'energy_uj')]: '1200000',
+    [path.join(root, 'power', 'intel-rapl:0', 'max_energy_range_uj')]: '10000000',
+    [path.join(root, 'thermal', 'thermal_zone0', 'temp')]: '61500',
+    [path.join(root, 'thermal', 'thermal_zone0', 'type')]: 'x86_pkg_temp'
   };
   const directories = {
-    [root + '/power']: ['intel-rapl:0'],
-    [root + '/thermal']: ['thermal_zone0']
+    [path.join(root, 'power')]: ['intel-rapl:0'],
+    [path.join(root, 'thermal')]: ['thermal_zone0']
   };
   const result = readHardwareTelemetry({
     platform: 'linux',
@@ -195,12 +196,12 @@ test('RAPL counter wrap is handled only with a measured maximum range', () => {
 test('multi-package RAPL energy keeps per-package counters for independent wrap accounting', () => {
   const root = '/fixture';
   const files = {
-    [root + '/power/intel-rapl:0/energy_uj']: '9000000',
-    [root + '/power/intel-rapl:0/max_energy_range_uj']: '10000000',
-    [root + '/power/intel-rapl:1/energy_uj']: '2000000',
-    [root + '/power/intel-rapl:1/max_energy_range_uj']: '10000000'
+    [path.join(root, 'power', 'intel-rapl:0', 'energy_uj')]: '9000000',
+    [path.join(root, 'power', 'intel-rapl:0', 'max_energy_range_uj')]: '10000000',
+    [path.join(root, 'power', 'intel-rapl:1', 'energy_uj')]: '2000000',
+    [path.join(root, 'power', 'intel-rapl:1', 'max_energy_range_uj')]: '10000000'
   };
-  const directories = { [root + '/power']: ['intel-rapl:0', 'intel-rapl:1'], [root + '/thermal']: [] };
+  const directories = { [path.join(root, 'power')]: ['intel-rapl:0', 'intel-rapl:1'], [path.join(root, 'thermal')]: [] };
   const telemetry = readHardwareTelemetry({
     platform: 'linux', powercapRoot: root + '/power',
     thermalRoot: root + '/thermal', fsImpl: mockFs(files, directories)
