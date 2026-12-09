@@ -54,6 +54,32 @@ result = bridge.execute(
 
 The local 16-role orchestrator exposes an authenticated quantum job API at `/api/quantum/health` and `/api/quantum/execute`. It invokes the fixed `UnifiedField/quantum/quantum_runner.py` entrypoint with a bounded JSON request; it does not execute model-generated code. The integration point is a classical orchestration layer for emulated circuit jobs, not a claim that the role DAG is a physical quantum system.
 
+## New circuit families and hybrid learning
+
+The circuit library includes two parameterized families:
+
+- `hardware_efficient_circuit`: layered RY/RZ rotations with linear or circular CX entanglement.
+- `qaoa_maxcut_circuit`: a QAOA MaxCut construction using an H-state preparation, ZZ cost interactions, and RX mixer rotations.
+
+The `HybridQuantumClassifier` connects a variational circuit feature map to a classical logistic neural head. Inputs are encoded as RY rotations, trainable RY layers and CX entanglers generate circuit features, and per-qubit Z expectations feed the classical head. The model trains circuit angles with the parameter-shift gradient rule and classical head weights with binary cross-entropy gradients. It uses the dependency-free statevector emulation engine and Python standard library.
+
+Example:
+
+```python
+from quantum_bridge import HybridQuantumClassifier
+
+model = HybridQuantumClassifier(num_features=2, depth=2, seed=2026)
+history = model.fit(
+    samples=[[0.1, 0.2], [0.8, 1.0], [1.2, 0.4], [0.2, 1.3]],
+    labels=[0, 1, 1, 0],
+    epochs=100,
+    learning_rate=0.08,
+)
+print(history[-1], model.to_dict())
+```
+
+This is a hybrid quantum-circuit emulation plus classical neural model. It does not claim physical qubits or quantum advantage. Training evidence and circuit behavior are covered by `tests/test_circuit_families.py`.
+
 ## Physical hardware boundary
 
 No physical quantum hardware provider is configured. The registry reports quantum hardware unavailable and fails closed when selected. A future adapter must preserve provider/job identifiers, device identity, calibration metadata, timestamps, measurement settings, raw counts and provider job status. It must never reuse an emulation backend identity.
