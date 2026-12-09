@@ -28,7 +28,7 @@ function runWorker(id) {
       if (result.status !== 0) failures.push({ file, check: 'node --check', detail: (result.stderr || result.stdout || '').slice(0, 3000) });
     } else if (ext === '.json') {
       checked.push(file);
-      try { JSON.parse(fs.readFileSync(file, 'utf8')); }
+      try { JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\\uFEFF/, '')); }
       catch (error) { failures.push({ file, check: 'JSON.parse', detail: error.message }); }
     }
   }
