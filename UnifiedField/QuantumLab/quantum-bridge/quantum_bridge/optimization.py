@@ -9,6 +9,7 @@ from typing import Any
 from .core import MAX_SHOTS
 
 Objective = Callable[[Sequence[float], int, int], float]
+MAX_TOTAL_SHOTS = 10_000_000
 
 
 class SPSAOptimizer:
@@ -32,6 +33,7 @@ class SPSAOptimizer:
         max_shots: int = 4096,
         initial_shots: int = 128,
         signal_threshold: float = 1e-3,
+        max_total_shots: int = MAX_TOTAL_SHOTS,
     ) -> None:
         numeric = (learning_rate, perturbation, stability_offset, alpha, gamma, signal_threshold)
         if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) for x in numeric):
@@ -53,7 +55,13 @@ class SPSAOptimizer:
         self.min_shots = min_shots
         self.max_shots = max_shots
         self.initial_shots = initial_shots
+        if (isinstance(max_total_shots, bool) or not isinstance(max_total_shots, int)
+                or not 1 <= max_total_shots <= MAX_TOTAL_SHOTS):
+            raise ValueError(f"max_total_shots must be an integer from 1 to {MAX_TOTAL_SHOTS}")
+        if max_total_shots < 2 * min_shots:
+            raise ValueError("max_total_shots must allow at least one paired evaluation at min_shots")
         self.signal_threshold = float(signal_threshold)
+        self.max_total_shots = max_total_shots
 
     def minimize(
         self,
@@ -88,7 +96,17 @@ class SPSAOptimizer:
             total_shots += budget
             return float(result)
 
+        completed_iterations = 0
+        termination_reason = "completed"
         for step in range(iterations):
+            remaining = self.max_total_shots - total_shots
+            if remaining < 2 * self.min_shots:
+                termination_reason = "aggregate_shot_budget_exhausted"
+                break
+            shots = min(shots, remaining // 2)
+            if shots < self.min_shots:
+                termination_reason = "aggregate_shot_budget_exhausted"
+                break
             ck = self.perturbation / ((step + 1) ** self.gamma)
             ak = self.learning_rate / ((step + 1 + self.stability_offset) ** self.alpha)
             delta = [1.0 if rng.getrandbits(1) else -1.0 for _ in parameters]
@@ -106,6 +124,7 @@ class SPSAOptimizer:
                 raise ArithmeticError("SPSA produced non-finite parameters")
             shot_history.append(shots)
             signal_history.append(signal)
+            completed_iterations += 1
             if signal < self.signal_threshold and shots < self.max_shots:
                 shots = min(self.max_shots, shots * 2)
             elif signal > 4.0 * self.signal_threshold and shots > self.min_shots:
@@ -115,8 +134,11 @@ class SPSAOptimizer:
             "optimizer": "SPSA",
             "seed": seed,
             "parameters": parameters,
-            "iterations": iterations,
-            "circuit_evaluations": 2 * iterations,
+            "iterations": completed_iterations,
+            "requested_iterations": iterations,
+            "termination_reason": termination_reason,
+            "max_total_shots": self.max_total_shots,
+            "circuit_evaluations": 2 * completed_iterations,
             "total_shots": total_shots,
             "shots_per_iteration": shot_history,
             "paired_signal": signal_history,
