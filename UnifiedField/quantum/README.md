@@ -3,11 +3,11 @@
 This directory contains two distinct computational tracks:
 
 - `soft_bowl.py`: a classical finite-difference simulation of a quantum harmonic oscillator.
-- `bridge/`: a bounded Qiskit Aer circuit execution bridge. The current provider is a local classical simulator, not physical quantum hardware.
+- `bridge/`: a bounded Qiskit Aer circuit emulation bridge. The current provider is a local classical emulator, not physical quantum hardware.
 
 ## Relationship to the existing quantum bridge
 
-The dependency-free reference simulator remains in `../QuantumLab/quantum-bridge`. It provides a bounded statevector implementation and canonical execution records without third-party packages. This directory adds a separate Qiskit/Aer-backed execution path and a stronger Bell acceptance suite with X/Z correlations and CHSH measurements. Neither path claims physical QPU access. The next integration increment should register these as distinct providers behind one shared execution contract rather than silently replacing one implementation with the other.
+The dependency-free reference emulator remains in `../QuantumLab/quantum-bridge`. It provides a bounded statevector execution engine and canonical execution records without third-party packages. This directory adds a separate Qiskit/Aer-backed circuit emulation path and a Bell acceptance suite with X/Z correlations and CHSH measurements. Both are emulation providers behind a shared execution contract; neither claims physical QPU access.
 
 ## Verified Windows environment
 
@@ -55,7 +55,7 @@ $python = ".\.venv-conda-probe\Scripts\python.exe"
 & $python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-The suite covers the existing harmonic-oscillator regression tests and the real Qiskit Aer Bell circuit: state-vector normalization, Z-basis and X-basis correlations, a two-correlator entanglement witness, CHSH violation and the Tsirelson bound, seeded simulator repeatability, shot conservation, probability normalization, JSON-safe compile metadata, circuit validation, and SHA-256 record attestation.
+The suite covers the existing harmonic-oscillator regression tests and the real Qiskit Aer Bell circuit: state-vector normalization, Z-basis and X-basis correlations, a two-correlator entanglement witness, CHSH violation and the Tsirelson bound, seeded emulation repeatability, shot conservation, probability normalization, JSON-safe compile metadata, circuit validation, and SHA-256 record attestation.
 
 ## Generate a reproducible Bell report
 
@@ -67,10 +67,10 @@ The report is written to `reports/bell-acceptance-report.json` with raw counts, 
 
 ## Evidence boundaries
 
-- Aer execution is simulation on classical hardware.
-- A Bell-state simulation validates the circuit implementation; it does not demonstrate access to a physical QPU.
+- Aer executes the declared circuit through a local classical emulation backend.
+- A Bell-state emulation validates the circuit implementation; it does not demonstrate access to a physical QPU.
 - Seeded simulator repeatability is a simulator reproducibility check, not a claim that quantum measurement outcomes are physically deterministic.
-- The CHSH result is a finite-shot simulation estimate; it is not a physical-device Bell test.
+- The CHSH result is a finite-shot emulation estimate; it is not a physical-device Bell test.
 - The 144 Hz field is not used as a quantum-coherence mechanism. No physical coherence measurement or quantum-network entanglement is claimed.
 - The SHA-256 digest proves integrity of the canonicalized record supplied to the attestation function; it does not independently prove that the record is truthful or hardware-originated.
 - The Orchestrator-33 allocation remains a logical role map until actual worker processes and their telemetry are independently demonstrated.
