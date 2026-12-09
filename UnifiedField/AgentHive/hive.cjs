@@ -69,6 +69,21 @@ function createAgentHive(options = {}) {
       for (const role of roles) {
         if (active.size >= limit) break;
         if (!pending.has(role.id)) continue;
+        const failedDependency = role.dependsOn.find(id => records[id] && records[id].state !== 'completed');
+        if (failedDependency) {
+          pending.delete(role.id);
+          records[role.id] = Object.freeze({
+            roleId: role.id,
+            taskId: crypto.createHash('sha256').update(runId + ':' + role.id).digest('hex'),
+            backendId: assignment.get(role.id).backendId,
+            model: assignment.get(role.id).model,
+            state: 'blocked',
+            error: 'dependency_not_completed:' + failedDependency,
+            modelOutputUnverified: true
+          });
+          launched = true;
+          continue;
+        }
         if (!role.dependsOn.every(id => records[id] && records[id].state === 'completed')) continue;
         pending.delete(role.id);
         const prerequisites = role.dependsOn.map(id => records[id]);
