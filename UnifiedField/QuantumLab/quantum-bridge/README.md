@@ -61,7 +61,7 @@ The circuit library includes two parameterized families:
 - `hardware_efficient_circuit`: layered RY/RZ rotations with linear or circular CX entanglement.
 - `qaoa_maxcut_circuit`: a QAOA MaxCut construction using an H-state preparation, ZZ cost interactions, and RX mixer rotations.
 
-The `HybridQuantumClassifier` connects a variational circuit feature map to a classical logistic neural head. Inputs are encoded as RY rotations, trainable RY layers and CX entanglers generate circuit features, and per-qubit Z expectations feed the classical head. The model trains circuit angles with the parameter-shift gradient rule and classical head weights with binary cross-entropy gradients. It uses the dependency-free statevector emulation engine and Python standard library.
+The `HybridQuantumClassifier` connects a variational circuit feature map to a classical logistic head. The `HybridQuantumNeuralNetwork` adds a trainable tanh hidden layer and output layer. Both encode inputs as RY rotations, apply trainable RY layers and CX entanglers, and feed per-qubit Z expectations into the classical network. Circuit angles are trained with the parameter-shift rule; classical weights are trained with binary cross-entropy backpropagation. Both use the dependency-free statevector emulation engine and Python standard library.
 
 Example:
 
@@ -79,6 +79,23 @@ print(history[-1], model.to_dict())
 ```
 
 This is a hybrid quantum-circuit emulation plus classical neural model. It does not claim physical qubits or quantum advantage. Training evidence and circuit behavior are covered by `tests/test_circuit_families.py`.
+
+```python
+from quantum_bridge import HybridQuantumNeuralNetwork
+
+model = HybridQuantumNeuralNetwork(
+    num_features=2, hidden_units=8, depth=2, seed=2026
+)
+history = model.fit(
+    samples=[[0.1, 0.2], [0.8, 1.0], [1.2, 0.4], [0.2, 1.3]],
+    labels=[0, 1, 1, 0],
+    epochs=100,
+    learning_rate=0.08,
+)
+print(history[-1], model.to_dict())
+```
+
+A reproducible six-sample training experiment compares the logistic-head classifier with the one-hidden-layer MLP. Its measured predictions, probabilities, losses, learned parameters, seed and execution provenance are recorded in `reports/hybrid-learning-experiment.json`; rerun it with `python experiments/run_hybrid_learning_experiment.py`.
 
 ## Physical hardware boundary
 
