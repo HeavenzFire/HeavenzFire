@@ -259,6 +259,8 @@ function verifyVerifierAttestations({
   coordinatorId,
   outputSha256,
   evidenceDigest,
+  coordinatorPublicKey,
+  workerPublicKey,
   now,
   challengeIssuedAt,
   expiresAt,
@@ -272,6 +274,10 @@ function verifyVerifierAttestations({
   const executions = new Set();
   const isolations = new Set();
   const publicKeyFingerprints = new Set();
+  const roleKeyFingerprints = new Set([
+    coordinatorPublicKey.export({ type: 'spki', format: 'der' }).toString('hex'),
+    workerPublicKey.export({ type: 'spki', format: 'der' }).toString('hex')
+  ]);
   for (const item of attestations) {
     const s = item && item.statement;
     if (!s || s.protocol !== PROTOCOL || s.taskId !== taskId || s.nonce !== nonce ||
@@ -292,6 +298,7 @@ function verifyVerifierAttestations({
     catch { return { ok: false, reason: 'verifier_signature_malformed' }; }
     if (!valid) return { ok: false, reason: 'verifier_signature_invalid' };
     const fingerprint = publicKey.export({ type: 'spki', format: 'der' }).toString('hex');
+    if (roleKeyFingerprints.has(fingerprint)) return { ok: false, reason: 'verifier_key_reused_across_roles' };
     identities.add(s.verifierId);
     keyIds.add(s.verifierId + ':' + s.keyId);
     executions.add(s.executionId);
@@ -409,6 +416,8 @@ async function verifyWorkerResult({
     coordinatorId: c.coordinatorId,
     outputSha256,
     evidenceDigest,
+    coordinatorPublicKey,
+    workerPublicKey: publicKey,
     now,
     challengeIssuedAt: c.issuedAt,
     expiresAt: c.expiresAt
