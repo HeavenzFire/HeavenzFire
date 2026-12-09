@@ -27,11 +27,10 @@ function createReplayGuard({ windowMs = 60_000, maxEntries = 20_000, now = Date.
 function verifyNodeRequest(registry, replayGuard, request) {
   const node = registry.get(request.nodeId);
   if (!node || node.status !== 'active') return { ok: false, reason: 'node-not-active' };
-  if (!replayGuard.accept(request.nodeId, request.nonce, request.timestamp)) return { ok: false, reason: 'stale-or-replayed-request' };
   const payload = requestPayload(request);
-  return verify(node.publicKey, payload, request.signature)
-    ? { ok: true, node }
-    : { ok: false, reason: 'invalid-signature' };
+  if (!verify(node.publicKey, payload, request.signature)) return { ok: false, reason: 'invalid-signature' };
+  if (!replayGuard.accept(request.nodeId, request.nonce, request.timestamp)) return { ok: false, reason: 'stale-or-replayed-request' };
+  return { ok: true, node };
 }
 
 module.exports = { requestPayload, createReplayGuard, verifyNodeRequest };
