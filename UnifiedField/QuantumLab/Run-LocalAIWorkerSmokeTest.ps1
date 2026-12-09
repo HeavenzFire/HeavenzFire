@@ -35,9 +35,12 @@ $Request = @{
     }
 }
 $Response = Invoke-RestMethod -Method Post -Uri $Endpoint -ContentType 'application/json' -Body ($Request | ConvertTo-Json -Depth 6) -TimeoutSec $TimeoutSeconds
-$Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$EvidenceDir = Join-Path $env:TEMP ('worker-smoke-' + $Stamp)
+if ([string]::IsNullOrWhiteSpace([string]$Response.response)) {
+    throw 'Local model returned an empty response; smoke test cannot be marked completed.'
+}
+$EvidenceDir = Join-Path $PSScriptRoot 'LocalAI'
 New-Item -ItemType Directory -Path $EvidenceDir -Force | Out-Null
+$RunId = [guid]::NewGuid().ToString('N')
 $Evidence = @{
     schema = 'heavenzfire.local-worker-smoke.v1'
     model = $Model
@@ -46,8 +49,11 @@ $Evidence = @{
     response = [string]$Response.response
     modelOutputUnverified = $true
 }
-$EvidencePath = Join-Path $EvidenceDir 'result.json'
-$Evidence | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $EvidencePath -Encoding UTF8
+$EvidencePath = Join-Path $EvidenceDir ('worker-smoke-' + $RunId + '.json')
+$TempEvidencePath = $EvidencePath + '.tmp'
+$EvidenceJson = $Evidence | ConvertTo-Json -Depth 6
+[System.IO.File]::WriteAllText($TempEvidencePath, $EvidenceJson, [System.Text.UTF8Encoding]::new($false))
+[System.IO.File]::Move($TempEvidencePath, $EvidencePath)
 [pscustomobject]@{
     status = 'completed'
     model = $Model
