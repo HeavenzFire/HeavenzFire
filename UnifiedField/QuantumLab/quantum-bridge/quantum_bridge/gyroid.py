@@ -60,7 +60,7 @@ def default_coordinates(num_qubits: int) -> tuple[tuple[float, float, float], ..
 
 def gyroid_couplings(
     num_qubits: int, *, coordinates: Sequence[Sequence[float]] | None = None,
-    max_neighbors: int = 2, max_distance: float = 0.55,
+    max_neighbors: int = 1, max_distance: float = 0.55,
     surface_tolerance: float = 0.9, spatial_weight: float = 0.6,
     surface_weight: float = 0.4,
 ) -> list[tuple[int, int]]:
