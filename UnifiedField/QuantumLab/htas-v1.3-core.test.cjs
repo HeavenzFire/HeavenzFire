@@ -124,8 +124,8 @@ test('Linux telemetry reads real-shaped RAPL and thermal sysfs counters', () => 
   };
   const result = readHardwareTelemetry({
     platform: 'linux',
-    powercapRoot: root + '/power',
-    thermalRoot: root + '/thermal',
+    powercapRoot: path.join(root, 'power'),
+    thermalRoot: path.join(root, 'thermal'),
     fsImpl: mockFs(files, directories)
   });
   assert.equal(result.status, 'MEASURED');
@@ -203,8 +203,8 @@ test('multi-package RAPL energy keeps per-package counters for independent wrap 
   };
   const directories = { [path.join(root, 'power')]: ['intel-rapl:0', 'intel-rapl:1'], [path.join(root, 'thermal')]: [] };
   const telemetry = readHardwareTelemetry({
-    platform: 'linux', powercapRoot: root + '/power',
-    thermalRoot: root + '/thermal', fsImpl: mockFs(files, directories)
+    platform: 'linux', powercapRoot: path.join(root, 'power'),
+    thermalRoot: path.join(root, 'thermal'), fsImpl: mockFs(files, directories)
   });
   assert.equal(telemetry.energy.measured, true);
   assert.equal(telemetry.energy.energyUj, null);
