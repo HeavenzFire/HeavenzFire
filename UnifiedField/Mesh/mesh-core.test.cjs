@@ -80,3 +80,21 @@ test('controller requires strong admin token and protects enrollment', async t =
   const afterRevoke = await fetch(base + '/v1/heartbeat', { method: 'POST', headers: afterRevokeHeaders, body });
   assert.equal(afterRevoke.status, 401);
 });
+
+
+test('invalid signatures cannot consume a valid node nonce', () => {
+  const identity = createIdentity('node-replay-hardening');
+  const registry = new NodeRegistry();
+  registry.enroll(identity.nodeId, identity.publicKey);
+  const guard = createReplayGuard();
+  const payload = requestPayload({
+    nodeId: identity.nodeId, method: 'POST', path: '/v1/heartbeat',
+    timestamp: Date.now(), nonce: 'nonce-value-1234567890', body: '{}'
+  });
+  const bad = { ...payload, signature: 'invalid-signature' };
+  const rejected = require('./lib/auth.cjs').verifyNodeRequest(registry, guard, bad);
+  assert.equal(rejected.reason, 'invalid-signature');
+  const valid = { ...payload, signature: sign(identity, payload) };
+  const accepted = require('./lib/auth.cjs').verifyNodeRequest(registry, guard, valid);
+  assert.equal(accepted.ok, true);
+});
