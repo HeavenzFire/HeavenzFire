@@ -19,7 +19,9 @@ function validateRoles(roles) {
     if (!role || typeof role.id !== 'string' || !ID_PATTERN.test(role.id)) {
       throw new TypeError('every role must have a valid id');
     }
-    if (role.title !== undefined && (typeof role.title !== 'string' || !role.title.trim() || role.title.length > 128)) {\n      throw new TypeError('role title must be non-empty text up to 128 characters');\n    }\n    if (byId.has(role.id)) throw new TypeError('duplicate role id: ' + role.id);
+    if (role.title !== undefined && (typeof role.title !== 'string' || !role.title.trim() || role.title.length > 128)) {
+      throw new TypeError('role title must be non-empty text up to 128 characters');
+    }\n    if (byId.has(role.id)) throw new TypeError('duplicate role id: ' + role.id);
     if (!Array.isArray(role.dependsOn) || role.dependsOn.some(id => typeof id !== 'string')) {
       throw new TypeError('role dependencies must be an array of role IDs');
     }
