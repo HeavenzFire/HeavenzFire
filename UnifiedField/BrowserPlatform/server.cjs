@@ -143,7 +143,7 @@ async function perform(session, action) {
     }
     case 'screenshot': {
       const image = await page.screenshot({ type: 'jpeg', quality: 65, fullPage: false, timeout: ACTION_TIMEOUT_MS });
-      return { mimeType: 'image/jpeg', base64: image.toString('base64') };
+      return { mimeType: 'image/jpeg', base64: image.toString('base64'), url: page.url(), title: await page.title() };
     }
     default:
       throw Object.assign(new Error('Unsupported action. Use navigate, click, fill, press, scroll, back, forward, reload, snapshot, or screenshot.'), { status: 400 });
