@@ -28,3 +28,17 @@ Do not enable production workloads until applicable Gap items are closed, indepe
 
 ## Evidence record template
 For every control, record control_id, owner, scope, status, risk, evidence_commit, workflow_run_url, artifact_hash, collected_at_utc, reviewer, reviewed_at_utc, exceptions, and remediation_issue.
+
+
+## Repository governance observations
+
+The GitHub repository metadata currently reports that this repository is public,
+has no license selected, and has the issue tracker disabled. These settings may
+be intentional for an open-source/profile repository, but they are not yet an
+approved enterprise product-governance decision. Before production use, decide
+whether the operational code belongs in a dedicated/private product
+repository, select and review the applicable license, enable an appropriate
+vulnerability-reporting channel, and establish a tracked remediation process.
+The branch-protection API could not be inspected with the connected GitHub
+integration, so branch protection is recorded as unverified—not assumed absent
+or present.
