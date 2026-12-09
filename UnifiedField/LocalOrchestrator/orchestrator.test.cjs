@@ -1019,7 +1019,21 @@ test('quantum bridge health and execution are exposed through the authenticated 
     assert.equal(executed.result.backend_name, 'qiskit-aer');
     assert.equal(executed.result.shots, 2048);
     assert.equal(executed.result.hardware_execution, false);
-    assert.equal(calls.length, 2);
+
+    const defaultResponse = await fetch(base + '/api/quantum/execute', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        shots: 128,
+        seed: 7,
+        circuit: { name: 'default-statevector', qubits: 1, operations: [{ gate: 'h', target: 0 }] }
+      })
+    });
+    assert.equal(defaultResponse.status, 200);
+    const defaultResult = await defaultResponse.json();
+    assert.equal(defaultResult.result.backend_name, 'statevector-emulator');
+    assert.equal(calls[2].backend, 'statevector-emulator');
+    assert.equal(calls.length, 3);
   });
 });
 
