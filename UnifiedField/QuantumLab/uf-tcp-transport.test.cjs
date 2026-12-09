@@ -102,7 +102,7 @@ test('mutual-TLS TCP transport tests', { skip: OPENSSL_AVAILABLE ? false : 'open
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'uf-tcp-mtls-'));
   const previousOpenSslConf = process.env.OPENSSL_CONF;
   const opensslConfig = path.join(directory, 'openssl.cnf');
-  fs.writeFileSync(opensslConfig, '[ req ]\\ndefault_bits = 2048\\ndefault_md = sha256\\ndistinguished_name = req_distinguished_name\\nprompt = no\\n[ req_distinguished_name ]\\n');
+  fs.writeFileSync(opensslConfig, '[ req ]\ndefault_bits = 2048\ndefault_md = sha256\ndistinguished_name = req_distinguished_name\nprompt = no\n[ req_distinguished_name ]\n');
   process.env.OPENSSL_CONF = opensslConfig;
   t.after(() => {
     if (previousOpenSslConf === undefined) delete process.env.OPENSSL_CONF;
