@@ -291,7 +291,7 @@ function verifyVerifierAttestations({
     if (!valid) return { ok: false, reason: 'verifier_signature_invalid' };
     const fingerprint = publicKey.export({ type: 'spki', format: 'der' }).toString('hex');
     identities.add(s.verifierId);
-    keyIds.add(s.keyId);
+    keyIds.add(s.verifierId + ':' + s.keyId);
     executions.add(s.executionId);
     isolations.add(s.isolationId);
     publicKeyFingerprints.add(fingerprint);
