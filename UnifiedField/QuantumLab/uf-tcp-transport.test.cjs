@@ -207,8 +207,11 @@ test('mutual-TLS TCP transport tests', { skip: OPENSSL_AVAILABLE ? false : 'open
     }
   });
 
-  await t.test('rejects a client that omits its certificate', async () => {
-    const running = await start(async () => ({ ok: true }));
+  await t.test('rejects and audits a client that omits its certificate', async () => {
+    const audit = [];
+    const running = await start(async () => ({ ok: true }), {
+      onTlsError: event => audit.push(event)
+    });
     try {
       const socket = tls.connect({
         host: '127.0.0.1', port: running.address.port,
@@ -216,30 +219,43 @@ test('mutual-TLS TCP transport tests', { skip: OPENSSL_AVAILABLE ? false : 'open
         minVersion: 'TLSv1.2', ALPNProtocols: [ALPN_PROTOCOL]
       });
       await expectRejectedSocket(socket);
+      await new Promise(resolve => setImmediate(resolve));
+      assert.ok(audit.length >= 1);
+      assert.ok(typeof audit[0].code === 'string');
+      assert.equal(Object.hasOwn(audit[0], 'message'), false);
     } finally {
       await running.close();
     }
   });
 
-  await t.test('rejects an oversized frame before parsing its body', async () => {
-    const running = await start(async () => ({ ok: true }), { maxFrameBytes: 32 });
+  await t.test('rejects and audits an oversized frame before parsing its body', async () => {
+    const audit = [];
+    const running = await start(async () => ({ ok: true }), {
+      maxFrameBytes: 32,
+      onProtocolError: event => audit.push(event)
+    });
     try {
       const socket = await rawTlsConnect(running.address, { ca, cert: clientIdentity.cert, key: clientIdentity.key });
       const header = Buffer.alloc(4);
       header.writeUInt32BE(33, 0);
       socket.write(header);
       await waitForClose(socket);
+      assert.equal(audit[0].code, 'ERR_FRAME_LENGTH');
     } finally {
       await running.close();
     }
   });
 
-  await t.test('rejects malformed JSON frames', async () => {
-    const running = await start(async () => ({ ok: true }));
+  await t.test('rejects and audits malformed JSON frames', async () => {
+    const audit = [];
+    const running = await start(async () => ({ ok: true }), {
+      onProtocolError: event => audit.push(event)
+    });
     try {
       const socket = await rawTlsConnect(running.address, { ca, cert: clientIdentity.cert, key: clientIdentity.key });
       socket.write(Buffer.concat([Buffer.from([0, 0, 0, 1]), Buffer.from('{')]));
       await waitForClose(socket);
+      assert.equal(audit[0].code, 'ERR_FRAME_JSON');
     } finally {
       await running.close();
     }
