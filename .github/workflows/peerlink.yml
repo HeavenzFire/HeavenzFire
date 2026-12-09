@@ -4,12 +4,14 @@ on:
   pull_request:
     paths:
       - 'UnifiedField/PeerLink/**'
+      - 'shared/runtime/**'
       - 'UnifiedField/LocalOrchestrator/**'
       - '.github/workflows/peerlink.yml'
   push:
     branches: [main]
     paths:
       - 'UnifiedField/PeerLink/**'
+      - 'shared/runtime/**'
       - '.github/workflows/peerlink.yml'
 
 permissions:
@@ -41,6 +43,7 @@ jobs:
           node --check UnifiedField/PeerLink/peerlink.cjs
           node --check UnifiedField/PeerLink/peerlink-client.cjs
           node --check UnifiedField/PeerLink/peerlink.test.cjs
+          node --check shared/runtime/capacity-governor.cjs
       - name: Run PeerLink and orchestrator integration tests
         run: |
           node --test UnifiedField/PeerLink/peerlink.test.cjs
