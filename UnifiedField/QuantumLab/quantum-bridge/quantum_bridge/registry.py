@@ -91,11 +91,12 @@ class QuantumBridge:
 
     def health(self) -> dict[str, Any]:
         backends = self.registry.available()
+        emulation_ready = any(item["available"] and not item["hardware"] for item in backends)
         return {
-            "status": "ok",
+            "status": "ok" if emulation_ready else "unavailable",
             "backends": backends,
             "hardware_ready": any(item["available"] and item["hardware"] for item in backends),
-            "emulation_ready": any(item["available"] and not item["hardware"] for item in backends),
+            "emulation_ready": emulation_ready,
         }
 
     def execute(
@@ -107,12 +108,18 @@ class QuantumBridge:
     ) -> dict[str, Any]:
         if not isinstance(circuit, Circuit):
             raise TypeError("circuit must be a quantum_bridge.Circuit")
+        snapshot_data = circuit.to_dict()
+        snapshot = Circuit(
+            num_qubits=snapshot_data["num_qubits"],
+            name=snapshot_data["name"],
+            operations=[dict(op) for op in snapshot_data["operations"]],
+        )
         provider = self.registry.get(backend)
-        run = provider.run(circuit, shots=shots, seed=seed)
+        run = provider.run(snapshot, shots=shots, seed=seed)
         payload = {
             "schema": SCHEMA,
             "backend_name": backend,
-            "circuit": circuit.to_dict(),
+            "circuit": snapshot_data,
             **run,
         }
         payload["circuit_sha256"] = sha256_json(payload["circuit"])
