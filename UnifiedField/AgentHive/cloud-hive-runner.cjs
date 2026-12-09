@@ -1,0 +1,121 @@
+'use strict';
+
+const crypto = require('node:crypto');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { createAgentHive } = require('./hive.cjs');
+const { invokePeerLinkRuntime, validatePeerLinkUrl } = require('../PeerLink/peerlink-client.cjs');
+
+function required(name) {
+  const value = process.env[name];
+  if (typeof value !== 'string' || !value.trim()) throw new Error('missing_required_environment:' + name);
+  return value.trim();
+}
+
+async function main() {
+  const goal = required('HF_CLOUD_GOAL');
+  if (goal.length > 4000) throw new Error('goal_exceeds_4000_characters');
+  if (process.env.HF_CLOUD_APPROVED !== 'true') throw new Error('explicit_cloud_execution_approval_required');
+
+  const peerLinkUrl = required('HF_PEERLINK_URL');
+  validatePeerLinkUrl(peerLinkUrl);
+  const peerLinkToken = required('HF_PEERLINK_TOKEN');
+  const model = process.env.HF_PEERLINK_MODEL || 'heavenzfire-fast';
+  const configuredParallel = Number(process.env.HF_CLOUD_MAX_PARALLEL || 16);
+  if (!Number.isInteger(configuredParallel) || configuredParallel < 1 || configuredParallel > 16) {
+    throw new Error('HF_CLOUD_MAX_PARALLEL_must_be_1_to_16');
+  }
+
+  const healthResponse = await fetch(new URL('/health', peerLinkUrl), { redirect: 'error', signal: AbortSignal.timeout(10000) });
+  if (!healthResponse.ok) throw new Error('peerlink_health_http_' + healthResponse.status);
+  const health = await healthResponse.json();
+  if (health.ok !== true || !Number.isInteger(health.peers_online) || health.peers_online < 1) {
+    throw new Error('peerlink_has_no_online_workers');
+  }
+  const capacity = Math.min(configuredParallel, health.peers_online);
+  const backend = {
+    id: 'peerlink-hub',
+    kind: 'remote',
+    model,
+    state: 'healthy',
+    capabilities: ['chat'],
+    maxParallel: capacity,
+    priority: 10
+  };
+
+  const hive = createAgentHive({
+    maxParallel: configuredParallel,
+    allowRemote: true,
+    roleTimeoutMs: 180000,
+    invokeRole: request => invokePeerLinkRuntime({
+      agent: { id: request.roleId, objective: request.prompt.slice(0, 300) },
+      goal,
+      model: request.model,
+      peerLinkUrl,
+      peerLinkToken,
+      prompt: request.prompt,
+      maxTokens: 512,
+      temperature: 0.2,
+      timeoutMs: request.timeoutMs,
+      pollIntervalMs: 500
+    })
+  });
+
+  const approvalId = required('HF_CLOUD_APPROVAL_ID');
+  const report = await hive.run({
+    goal,
+    backends: [backend],
+    requestedParallelism: configuredParallel,
+    approved: true,
+    approvalId
+  });
+
+  const safeReport = {
+    schema: report.schema,
+    runId: report.runId,
+    approvalId,
+    state: report.state,
+    verification: report.verification,
+    modelOutputUnverified: report.modelOutputUnverified,
+    peersOnline: health.peers_online,
+    configuredParallelism: configuredParallel,
+    effectiveParallelism: report.maxParallel,
+    completedRoles: report.completedRoles,
+    failedRoles: report.failedRoles,
+    roleCount: report.roleCount,
+    assignments: report.plan.assignments,
+    results: report.results.map(item => ({
+      roleId: item.roleId,
+      taskId: item.taskId,
+      backendId: item.backendId,
+      model: item.model,
+      state: item.state,
+      outputBytes: item.output ? Buffer.byteLength(item.output, 'utf8') : 0,
+      outputSha256: item.output ? crypto.createHash('sha256').update(item.output).digest('hex') : null,
+      error: item.error || null,
+      modelOutputUnverified: true
+    }))
+  };
+  const reportPath = process.env.HF_CLOUD_REPORT_PATH || path.join(os.tmpdir(), 'heavenzfire-agent-hive-report.json');
+  await fs.writeFile(reportPath, JSON.stringify(safeReport, null, 2) + '\n', { mode: 0o600 });
+  process.stdout.write(JSON.stringify({
+    runId: safeReport.runId,
+    state: safeReport.state,
+    verification: safeReport.verification,
+    peersOnline: safeReport.peersOnline,
+    effectiveParallelism: safeReport.effectiveParallelism,
+    completedRoles: safeReport.completedRoles,
+    failedRoles: safeReport.failedRoles,
+    roleCount: safeReport.roleCount,
+    reportPath
+  }, null, 2) + '\n');
+  if (report.state !== 'completed' || report.failedRoles !== 0 || report.completedRoles !== report.roleCount) {
+    throw new Error('cloud_hive_incomplete');
+  }
+}
+
+const os = require('node:os');
+main().catch(error => {
+  process.stderr.write('CLOUD_AGENT_HIVE_FAILED=' + String(error.message || error).slice(0, 240) + '\n');
+  process.exitCode = 1;
+});
