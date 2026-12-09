@@ -42,7 +42,7 @@ case "$action" in
     esac
     echo "Applied $profile impairment to isolated interface $iface."
     tc qdisc show dev "$iface"
-    echo "Restore with: HTAS_NETEM_LAB=1 $0 $iface $profile --restore"
+    echo "Restore with: HTAS_NETEM_LAB=1 bash $0 $iface $profile --restore"
     ;;
   --restore)
     current="$(tc qdisc show dev "$iface" | head -n 1)"
