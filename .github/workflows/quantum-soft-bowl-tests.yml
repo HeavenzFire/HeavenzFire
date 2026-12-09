@@ -50,20 +50,20 @@ jobs:
       - name: Run seeded Bell noise emulation and validate evidence report
         run: |
           python ../QuantumLab/quantum-bridge/experiments/run_bell_noise_emulation.py
-          python -c "import json; d=json.load(open('../QuantumLab/quantum-bridge/reports/bell-noise-emulation-report.json')); assert d['all_passed']; assert all(x['hardware_execution'] is False for x in d['results']); print('Bell noise emulation evidence validated')"
+          python -c "import json; d=json.load(open('UnifiedField/QuantumLab/quantum-bridge/reports/bell-noise-emulation-report.json')); assert d['all_passed']; assert all(x['hardware_execution'] is False for x in d['results']); print('Bell noise emulation evidence validated')"
       - name: Run hybrid neural learning experiment and validate evidence
         run: |
           PYTHONPATH=../QuantumLab/quantum-bridge python ../QuantumLab/quantum-bridge/experiments/run_hybrid_learning_experiment.py
-          python -c "import json; d=json.load(open('../QuantumLab/quantum-bridge/reports/hybrid-learning-experiment.json')); assert d['all_models_learned']; assert all(x['accuracy'] >= 5/6 and x['loss_decreased'] for x in d['results']); assert d['hardware_execution'] is False; print('Hybrid neural learning evidence validated')"
+          python -c "import json; d=json.load(open('UnifiedField/QuantumLab/quantum-bridge/reports/hybrid-learning-experiment.json')); assert d['all_models_learned']; assert all(x['accuracy'] >= 5/6 and x['loss_decreased'] for x in d['results']); assert d['hardware_execution'] is False; print('Hybrid neural learning evidence validated')"
       - name: Run adaptive circuit architecture search and validate held-out evidence
         run: |
           PYTHONPATH=../QuantumLab/quantum-bridge python ../QuantumLab/quantum-bridge/experiments/run_adaptive_architecture_search.py
-          python -c "import json; d=json.load(open('../QuantumLab/quantum-bridge/reports/adaptive-architecture-search.json')); assert d['search']['candidate_count'] == 18; assert d['execution']['kind'] == 'EMULATION'; assert d['execution']['physical_hardware'] is False; assert d['dataset']['train'] == 144 and d['dataset']['validation'] == 48 and d['dataset']['test'] == 48; print('Adaptive circuit architecture evidence validated')"
+          python -c "import json; d=json.load(open('UnifiedField/QuantumLab/quantum-bridge/reports/adaptive-architecture-search.json')); assert d['search']['candidate_count'] == 18; assert d['execution']['kind'] == 'EMULATION'; assert d['execution']['physical_hardware'] is False; assert d['dataset']['train'] == 144 and d['dataset']['validation'] == 48 and d['dataset']['test'] == 48; print('Adaptive circuit architecture evidence validated')"
       - name: Run multi-seed adaptive benchmark and stronger classical baseline
         run: |
           PYTHONPATH=../QuantumLab/quantum-bridge python ../QuantumLab/quantum-bridge/experiments/run_multi_seed_benchmark.py
           PYTHONPATH=../QuantumLab/quantum-bridge python ../QuantumLab/quantum-bridge/experiments/run_classical_polynomial_baseline.py
-          python -c "import json; p='../QuantumLab/quantum-bridge/reports/multi-seed-benchmark.json'; d=json.load(open(p)); assert len(d['runs']) == 10; assert d['execution']['kind'] == 'EMULATION'; assert 'best_entangled_test_accuracy' in d['aggregate'] and 'best_product_only_test_accuracy' in d['aggregate']; assert 0 <= d['aggregate']['adaptive_zero_entanglement_selection_count'] <= 10; q='../QuantumLab/quantum-bridge/reports/classical-polynomial-baseline.json'; b=json.load(open(q)); assert len(b['runs']) == 10; print('Multi-seed, entanglement ablation, and classical baseline evidence validated')"
+          python -c "import json; p='UnifiedField/QuantumLab/quantum-bridge/reports/multi-seed-benchmark.json'; d=json.load(open(p)); assert len(d['runs']) == 10; assert d['execution']['kind'] == 'EMULATION'; assert 'best_entangled_test_accuracy' in d['aggregate'] and 'best_product_only_test_accuracy' in d['aggregate']; assert 0 <= d['aggregate']['adaptive_zero_entanglement_selection_count'] <= 10; q='UnifiedField/QuantumLab/quantum-bridge/reports/classical-polynomial-baseline.json'; b=json.load(open(q)); assert len(b['runs']) == 10; print('Multi-seed, entanglement ablation, and classical baseline evidence validated')"
       - name: Run default model and validate JSON output
         run: |
           python soft_bowl.py > soft-bowl-output.txt
@@ -75,9 +75,9 @@ jobs:
           name: heavenzfire-quantum-emulation-evidence
           if-no-files-found: warn
           path: |
-            ../QuantumLab/quantum-bridge/reports/bell-noise-emulation-report.json
-            ../QuantumLab/quantum-bridge/reports/hybrid-learning-experiment.json
-            ../QuantumLab/quantum-bridge/reports/adaptive-architecture-search.json
-            ../QuantumLab/quantum-bridge/reports/multi-seed-benchmark.json
-            ../QuantumLab/quantum-bridge/reports/classical-polynomial-baseline.json
-            soft-bowl-output.txt
+            UnifiedField/QuantumLab/quantum-bridge/reports/bell-noise-emulation-report.json
+            UnifiedField/QuantumLab/quantum-bridge/reports/hybrid-learning-experiment.json
+            UnifiedField/QuantumLab/quantum-bridge/reports/adaptive-architecture-search.json
+            UnifiedField/QuantumLab/quantum-bridge/reports/multi-seed-benchmark.json
+            UnifiedField/QuantumLab/quantum-bridge/reports/classical-polynomial-baseline.json
+            UnifiedField/quantum/soft-bowl-output.txt
