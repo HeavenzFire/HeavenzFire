@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const tls = require('node:tls');
+const { X509Certificate } = require('node:crypto');
 const { execFileSync, spawnSync } = require('node:child_process');
 const {
   ALPN_PROTOCOL,
@@ -123,6 +124,9 @@ test('mutual-TLS TCP transport tests', { skip: OPENSSL_AVAILABLE ? false : 'open
   const clientIdentity = makeCertificate(directory, 'htas-test-client', caCert, caKey, 'clientAuth');
   const otherClientIdentity = makeCertificate(directory, 'untrusted-client', otherCaCert, otherCaKey, 'clientAuth');
   const otherServerIdentity = makeCertificate(directory, 'untrusted-server', otherCaCert, otherCaKey, 'serverAuth', 'DNS:localhost,IP:127.0.0.1');
+  const unlistedClientIdentity = makeCertificate(directory, 'unlisted-client', caCert, caKey, 'clientAuth');
+  const allowedFingerprint = new X509Certificate(clientIdentity.cert).fingerprint256;
+  const unlistedFingerprint = new X509Certificate(unlistedClientIdentity.cert).fingerprint256;
   const ca = fs.readFileSync(caCert);
   const otherCa = fs.readFileSync(otherCaCert);
 
@@ -132,6 +136,7 @@ test('mutual-TLS TCP transport tests', { skip: OPENSSL_AVAILABLE ? false : 'open
       cert: serverIdentity.cert,
       ca,
       handler,
+      authorizePeer: peer => peer.fingerprint256 === allowedFingerprint,
       ...options
     });
   }
@@ -190,11 +195,31 @@ test('mutual-TLS TCP transport tests', { skip: OPENSSL_AVAILABLE ? false : 'open
     }
   });
 
+  await t.test('rejects and audits a CA-trusted but unallowlisted client certificate', async () => {
+    const audit = [];
+    const running = await start(async () => ({ ok: true }), {
+      onPeerRejected: event => audit.push(event)
+    });
+    try {
+      await assert.rejects(requestMutualTls({
+        host: '127.0.0.1', port: running.address.port,
+        ca, cert: unlistedClientIdentity.cert, key: unlistedClientIdentity.key,
+        message: { action: 'must-reject' }, timeoutMs: 3000
+      }));
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(audit[0].code, 'PEER_NOT_ALLOWLISTED');
+      assert.equal(audit[0].fingerprint256, unlistedFingerprint);
+    } finally {
+      await running.close();
+    }
+  });
+
   await t.test('rejects a server certificate signed by an untrusted CA', async () => {
     const server = await startMutualTlsServer({
       host: '127.0.0.1', port: 0,
       key: otherServerIdentity.key, cert: otherServerIdentity.cert, ca: otherCa,
-      handler: async () => ({ ok: true })
+      handler: async () => ({ ok: true }),
+      authorizePeer: () => true
     });
     try {
       await assert.rejects(requestMutualTls({
