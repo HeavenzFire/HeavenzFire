@@ -4,11 +4,12 @@ import math
 import random
 from collections.abc import Sequence
 from .core import Circuit, simulate_statevector
+from .gyroid import gyroid_couplings
 
 def build_candidate(num_qubits: int, depth: int, topology: str, entangler: str, seed: int = 2026) -> Circuit:
     if num_qubits < 2 or depth < 0:
         raise ValueError("num_qubits must be >= 2 and depth must be >= 0")
-    if topology not in {"chain", "ring", "alternating"}:
+    if topology not in {"chain", "ring", "alternating", "gyroid"}:
         raise ValueError("unsupported topology")
     if entangler not in {"CX", "CZ"}:
         raise ValueError("entangler must be CX or CZ")
@@ -24,10 +25,12 @@ def build_candidate(num_qubits: int, depth: int, topology: str, entangler: str, 
             pairs = [(q, q + 1) for q in range(num_qubits - 1)]
         elif topology == "ring":
             pairs = [(q, (q + 1) % num_qubits) for q in range(num_qubits)]
-        else:
+        elif topology == "alternating":
             pairs = ([(q, q + 1) for q in range(0, num_qubits - 1, 2)]
                      if layer % 2 == 0 else
                      [(q, q + 1) for q in range(1, num_qubits - 1, 2)])
+        else:
+            pairs = gyroid_couplings(num_qubits)
         for control, target in pairs:
             getattr(circuit, "cx" if entangler == "CX" else "cz")(control, target)
     return circuit
@@ -89,7 +92,7 @@ def search_architectures(train_x, train_y, validation_x, validation_y, *, seed: 
     """Evaluate a bounded grammar; select by validation accuracy, then gate count."""
     candidates = []
     for depth in (0, 1, 2):
-        for topology in ("chain", "ring", "alternating"):
+        for topology in ("chain", "ring", "alternating", "gyroid"):
             for entangler in ("CX", "CZ"):
                 circuit = build_candidate(4, depth, topology, entangler, seed)
                 train_f = [circuit_features(x, circuit) for x in train_x]
@@ -100,6 +103,8 @@ def search_architectures(train_x, train_y, validation_x, validation_y, *, seed: 
                     "circuit": circuit, "model": model, "validation_accuracy": val_acc,
                     "gate_count": len(circuit.operations), "depth": depth,
                     "topology": topology, "entangler": entangler,
+                    "coupling_pairs": sorted({tuple(sorted((op["control"], op["target"])))
+                        for op in circuit.operations if op["gate"] in {"CX", "CZ"}}),
                     "train_features": train_f, "validation_features": val_f,
                 })
     candidates.sort(key=lambda item: (-item["validation_accuracy"], item["gate_count"],
