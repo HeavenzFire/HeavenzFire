@@ -14,8 +14,8 @@ function digestWork(seed, rounds) {
   for (let i=0;i<rounds;i++) v=crypto.createHash('sha256').update(v).digest();
   return v.toString('hex');
 }
-function stableKey(t, policyVersion, tenantId) {
-  return [tenantId,policyVersion,CODE_VERSION,t.op,hashHex(t.canonicalInput)].join(':');
+function makeCacheKey(tenantId, policyVersion, node, inputDigest) {
+  return [tenantId,policyVersion,CODE_VERSION,node,inputDigest].join(':');
 }
 class BloomFilter {
   constructor(n=1024, fp=0.001) {
@@ -63,9 +63,9 @@ function executeBaseline(tasks,o={}) {
       const finalState=state===1?-1:state;outputs[i]={state:finalState,result:null};
       if(finalState===-1)denied++;else abstained++;continue;
     }
-    const normalizeKey=[tenant,pv,CODE_VERSION,'normalize',hashHex(t.canonicalInput)].join(':');
+    const normalizeKey=makeCacheKey(tenant,pv,t.op+':normalize',hashHex(t.canonicalInput));
     const normalized=digestWork(normalizeKey,rounds);
-    const executeKey=[tenant,pv,CODE_VERSION,'execute',hashHex(normalized+':'+t.delta)].join(':');
+    const executeKey=makeCacheKey(tenant,pv,t.op+':execute',hashHex(normalized+':'+t.delta));
     const result=digestWork(executeKey,rounds);
     outputs[i]={state:1,result};executedTasks++;executedNodes+=2;
   }
@@ -126,4 +126,4 @@ function compareOutputs(a,b) {
   for(let i=0;i<a.length;i++)if(a[i].state!==b[i].state||a[i].result!==b[i].result)return false;
   return true;
 }
-module.exports={DEFAULT_POLICY,decide,BloomFilter,TaskSoA,makeWorkload,executeBaseline,executeOptimized,compareOutputs};
+module.exports={DEFAULT_POLICY,decide,BloomFilter,TaskSoA,makeWorkload,makeCacheKey,executeBaseline,executeOptimized,compareOutputs};
