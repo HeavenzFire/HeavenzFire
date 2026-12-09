@@ -39,7 +39,43 @@ function createPeerLinkHub(options = {}) {
   const tasks = new Map();
   const idempotency = new Map();
   const queue = [];
+  let queueHead = 0;
   let closed = false;
+
+  // validateTask currently allows only inference.chat. If task types expand,
+  // replace this single FIFO with per-type queues before enabling new types.
+  function compactQueue() {
+    if (queueHead >= 64 && queueHead * 2 >= queue.length) {
+      queue.splice(0, queueHead);
+      queueHead = 0;
+    }
+  }
+
+  function enqueueTask(taskId) {
+    queue.push(taskId);
+    compactQueue();
+  }
+
+  function peekNextQueuedTask(supported) {
+    if (!supported.has('inference.chat')) return null;
+    while (queueHead < queue.length) {
+      const task = tasks.get(queue[queueHead]);
+      if (!task || task.status !== 'QUEUED') {
+        queueHead += 1;
+        continue;
+      }
+      if (supported.has(task.type)) return task;
+      return null;
+    }
+    compactQueue();
+    return null;
+  }
+
+  function consumeQueuedTask(taskId) {
+    if (queue[queueHead] !== taskId) throw new Error('peerlink_queue_head_mismatch');
+    queueHead += 1;
+    compactQueue();
+  }
 
   fs.mkdirSync(path.dirname(journalPath), { recursive: true });
   function append(event) {
@@ -76,7 +112,7 @@ function createPeerLinkHub(options = {}) {
         task.lease_until = null;
       }
     }
-    for (const task of tasks.values()) if (task.status === 'QUEUED') queue.push(task.task_id);
+    for (const task of tasks.values()) if (task.status === 'QUEUED') enqueueTask(task.task_id);
   }
   restore();
 
@@ -100,7 +136,7 @@ function createPeerLinkHub(options = {}) {
         task.status = 'QUEUED';
         task.peer_id = null;
         task.lease_until = null;
-        queue.push(task.task_id);
+        enqueueTask(task.task_id);
       }
     }
   }
@@ -174,7 +210,7 @@ function createPeerLinkHub(options = {}) {
           peer.last_seen = now();
           expireLeases();
           const supported = new Set(peer.capabilities);
-          const task = queue.map(id => tasks.get(id)).find(item => item && item.status === 'QUEUED' && supported.has(item.type));
+          const task = peekNextQueuedTask(supported);
           if (!task) return send(res, 200, { ok: true, task: null, idle: true });
           const fenceToken = (task.fence_token || 0) + 1;
           append({ kind: 'task_claimed', task_id: task.task_id, peer_id: peer.peer_id, fence_token: fenceToken });
@@ -182,8 +218,7 @@ function createPeerLinkHub(options = {}) {
           task.peer_id = peer.peer_id;
           task.fence_token = fenceToken;
           task.lease_until = now() + leaseMs;
-          const index = queue.indexOf(task.task_id);
-          if (index >= 0) queue.splice(index, 1);
+          consumeQueuedTask(task.task_id);
           return send(res, 200, { ok: true, task: { task_id: task.task_id, type: task.type, payload: task.payload }, lease_ms: leaseMs, fence_token: fenceToken });
         }
         if (req.method === 'POST' && url.pathname === '/v1/peers/result') {
@@ -223,7 +258,7 @@ function createPeerLinkHub(options = {}) {
         append({ kind: 'task_queued', task: { task_id: task.task_id, idempotency_key: task.idempotency_key, type: task.type, payload: task.payload, created_at: task.created_at } });
         tasks.set(task.task_id, stored);
         idempotency.set(task.idempotency_key, task.task_id);
-        queue.push(task.task_id);
+        enqueueTask(task.task_id);
         return send(res, 202, { ok: true, duplicate: false, task: taskView(stored) });
       }
 
