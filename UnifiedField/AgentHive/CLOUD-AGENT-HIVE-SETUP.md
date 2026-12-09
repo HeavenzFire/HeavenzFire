@@ -88,3 +88,26 @@ measured resource telemetry, secret rotation, centralized tamper-evident
 audit storage, multi-instance persistence/locking, disaster-recovery exercises,
 and an external security review. The current JSONL journal is a single-host
 append-only log, not a distributed enterprise ledger.
+
+
+## Production environment protection is mandatory
+
+The cloud job targets the GitHub Actions environment named `production`.
+A repository administrator must create/configure that environment before
+using this workflow for any production-connected workload:
+
+1. Open repository Settings → Environments → `production`.
+2. Require at least one independent required reviewer (prefer two-person
+   approval for high-impact changes) and enable prevention of self-review.
+3. Restrict deployment branches to the protected release branch.
+4. Keep production credentials scoped to the environment, not general
+   repository secrets, wherever the integration supports it.
+5. Verify the approval gate with a controlled test and preserve its audit
+   evidence. A job-level environment declaration does not itself create
+   reviewer rules; without configured protection rules, GitHub may allow the
+   job to proceed immediately.
+
+The workflow's `approve_execution` input is an execution-intent switch, not
+a substitute for environment reviewer approval or a cryptographically signed,
+task-scoped authorization artifact. Until the environment is configured and
+verified, do not treat this workflow as production protected.
