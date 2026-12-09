@@ -28,7 +28,8 @@ function validateRelativePaths(paths, extensions) {
   }
   return paths.map(value => {
     if (typeof value !== 'string' || !value || path.isAbsolute(value) ||
-        value.includes('\\') || value.split('/').some(part => !part || part === '.' || part === '..')) {
+        value.includes('\\') || !/^(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+$/.test(value) ||
+        value.split('/').some(part => !part || part === '.' || part === '..')) {
       throw new TypeError('sandbox paths must be normalized relative paths');
     }
     if (!extensions.some(ext => value.endsWith(ext))) {
@@ -40,6 +41,8 @@ function validateRelativePaths(paths, extensions) {
 
 async function inspectWorkspace(root) {
   const absolute = path.resolve(root);
+  const linkStat = await fs.lstat(absolute);
+  if (linkStat.isSymbolicLink()) throw new Error('workspace_root_symlink_rejected');
   const stat = await fs.stat(absolute);
   if (!stat.isDirectory()) throw new TypeError('workspace must be a directory');
   let total = 0;
