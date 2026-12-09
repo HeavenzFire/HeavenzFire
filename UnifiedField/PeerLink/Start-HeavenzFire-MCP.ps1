@@ -9,18 +9,26 @@ $Logs = Join-Path $env:LOCALAPPDATA 'HeavenzFire\logs'
 New-Item -ItemType Directory -Path $State,$Logs -Force | Out-Null
 $TokenFile = Join-Path $State 'mcp-token.dpapi'
 
+Add-Type -AssemblyName System.Security
 if (Test-Path $TokenFile) {
-    $Secure = Get-Content -Raw $TokenFile | ConvertTo-SecureString
-    $Ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($Secure)
-    try { $Token = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($Ptr) }
-    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($Ptr) }
+    $Encrypted = [Convert]::FromBase64String((Get-Content -Raw $TokenFile).Trim())
+    $Bytes = [Security.Cryptography.ProtectedData]::Unprotect($Encrypted,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
+    try { $Token = [Text.Encoding]::UTF8.GetString($Bytes) }
+    finally { [Array]::Clear($Bytes,0,$Bytes.Length); [Array]::Clear($Encrypted,0,$Encrypted.Length) }
 } else {
     $Bytes = New-Object byte[] 48
     $Rng = [Security.Cryptography.RandomNumberGenerator]::Create()
     try { $Rng.GetBytes($Bytes) } finally { $Rng.Dispose() }
     $Token = [Convert]::ToBase64String($Bytes).TrimEnd('=').Replace('+','-').Replace('/','_')
-    [Array]::Clear($Bytes,0,$Bytes.Length)
-    ConvertTo-SecureString $Token -AsPlainText -Force | ConvertFrom-SecureString | Set-Content -NoNewline $TokenFile
+    $Plain = [Text.Encoding]::UTF8.GetBytes($Token)
+    try {
+        $Encrypted = [Security.Cryptography.ProtectedData]::Protect($Plain,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
+        [Convert]::ToBase64String($Encrypted) | Set-Content -NoNewline $TokenFile
+    } finally {
+        [Array]::Clear($Bytes,0,$Bytes.Length)
+        [Array]::Clear($Plain,0,$Plain.Length)
+        if ($Encrypted) { [Array]::Clear($Encrypted,0,$Encrypted.Length) }
+    }
 }
 
 $env:HF_MCP_TOKEN = $Token
