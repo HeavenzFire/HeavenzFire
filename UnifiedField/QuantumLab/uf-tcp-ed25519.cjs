@@ -36,7 +36,18 @@ function canonicalize(value, seen = new Set()) {
   if (Array.isArray(value)) {
     if (seen.has(value)) throw new TypeError('cyclic_value');
     seen.add(value);
-    const encoded = '[' + value.map(item => canonicalize(item, seen)).join(',') + ']';
+    if (Object.getOwnPropertySymbols(value).length) throw new TypeError('symbol_key_not_supported');
+    const ownKeys = Reflect.ownKeys(value).filter(key => key !== 'length');
+    if (ownKeys.some(key => typeof key !== 'string' || !/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= value.length)) {
+      throw new TypeError('non_index_array_property');
+    }
+    const items = [];
+    for (let index = 0; index < value.length; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (!descriptor || descriptor.get || descriptor.set) throw new TypeError('sparse_or_accessor_array');
+      items.push(canonicalize(descriptor.value, seen));
+    }
+    const encoded = '[' + items.join(',') + ']';
     seen.delete(value);
     return encoded;
   }
@@ -137,7 +148,10 @@ function verifyTaskChallenge({ signedChallenge, coordinatorKeys, now = Date.now(
   let signature;
   try { signature = Buffer.from(signedChallenge.signature, 'base64url'); }
   catch { return { ok: false, reason: 'challenge_signature_malformed' }; }
-  if (!verify(null, signingBytes(c), publicKey, signature)) return { ok: false, reason: 'challenge_signature_invalid' };
+  let challengeSignatureValid = false;
+  try { challengeSignatureValid = verify(null, signingBytes(c), publicKey, signature); }
+  catch { return { ok: false, reason: 'challenge_signature_malformed' }; }
+  if (!challengeSignatureValid) return { ok: false, reason: 'challenge_signature_invalid' };
   if (!Number.isSafeInteger(now) || !Number.isSafeInteger(clockSkewMs) || clockSkewMs < 0) {
     return { ok: false, reason: 'verification_clock_invalid' };
   }
@@ -241,7 +255,10 @@ async function verifyWorkerResult({
   let signature;
   try { signature = Buffer.from(signedResult.signature, 'base64url'); }
   catch { return { decision: -1, label: 'REJECT', reason: 'worker_signature_malformed' }; }
-  if (!verify(null, signingBytes(s), publicKey, signature)) {
+  let workerSignatureValid = false;
+  try { workerSignatureValid = verify(null, signingBytes(s), publicKey, signature); }
+  catch { return { decision: -1, label: 'REJECT', reason: 'worker_signature_malformed' }; }
+  if (!workerSignatureValid) {
     return { decision: -1, label: 'REJECT', reason: 'worker_signature_invalid' };
   }
   if (!nonceStore || typeof nonceStore.consume !== 'function') {
