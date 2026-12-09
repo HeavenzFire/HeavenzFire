@@ -10,6 +10,12 @@ HeavenzFire's 144-seat council is organized as two 72-seat councils:
 
 These names preserve the project's intended symbolic framework. Their computational roles are explicit software assignments, not claims that spiritual beings are instantiated, conscious, or independently communicating.
 
+## Historical and symbolic boundaries
+
+The *Ars Goetia*, the Shem HaMephorash, and the *Corpus Hermeticum* are distinct textual traditions with different histories, genres, and vocabularies. Their use as symbolic labels or comparative research topics does not establish a shared historical system.
+
+The *Corpus Hermeticum* research note is maintained separately at [hermetic-studies/CORPUS-HERMETICUM-RESEARCH-NOTES.md](hermetic-studies/CORPUS-HERMETICUM-RESEARCH-NOTES.md). It covers Treatises I, IV, and XIII and explicitly separates primary-text claims, historical interpretation, and modern engineering analogies. Do not treat *Nous* as synonymous with AI or software, and do not treat modern interpretations as canonical ancient doctrine.
+
 ## Council contract
 
 Every work item receives a stable task ID and immutable candidate commit or artifact hash. Each seat receives a bounded assignment, a defined evidence requirement, and a timeout. Every response must be structured as +1 (accept with evidence), 0 (abstain/insufficient evidence), or -1 (reject with a reproducible counterexample or failed invariant).
