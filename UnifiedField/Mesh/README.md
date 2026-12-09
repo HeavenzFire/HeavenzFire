@@ -28,15 +28,23 @@ A control-plane service alone is not a VPN. Until a supported tunnel driver is i
 
 ## Current status
 
-The current implementation is a read-only preflight. It does not create a tunnel, enroll a node, change firewall rules, alter routes, or expose a listener. No Tailscale package or control service is required by the design.
+The current implementation includes a loopback-bind-by-default Mesh Controller for administrative node enrollment, registry listing, revocation, signed heartbeats, and health checks. It does not create a tunnel, install a WireGuard driver, change firewall rules, or alter routes. The control-plane listener is not a VPN or encrypted data plane.
 
 ## Preflight
 
-Run:
+Run the read-only preflight:
 
 ```sh
 node UnifiedField/Mesh/mesh-preflight.cjs
 ```
+
+To start the controller, set `HF_MESH_ADMIN_TOKEN` to a unique secret of at least 32 characters, then run:
+
+```sh
+node UnifiedField/Mesh/mesh-controller.cjs
+```
+
+The default bind is `127.0.0.1:18991`. Override with `HF_MESH_HOST` and `HF_MESH_PORT` only when network exposure is understood and protected. Administrative enrollment/list/revocation routes require `Authorization: Bearer <HF_MESH_ADMIN_TOKEN>`. Node heartbeats require a valid Ed25519 signature, timestamp, and unique nonce. Store the admin token securely; do not commit it or expose the controller publicly without an authenticated transport and access policy.
 
 The JSON report distinguishes installed driver candidates from a usable, configured mesh. A detected executable is not proof that a tunnel is active.
 
