@@ -60,7 +60,7 @@ def default_coordinates(num_qubits: int) -> tuple[tuple[float, float, float], ..
 
 def gyroid_couplings(
     num_qubits: int, *, coordinates: Sequence[Sequence[float]] | None = None,
-    max_neighbors: int = 1, max_distance: float = 0.55,
+    max_neighbors: int = 2, max_distance: float = 0.55,
     surface_tolerance: float = 0.9, spatial_weight: float = 0.6,
     surface_weight: float = 0.4,
 ) -> list[tuple[int, int]]:
@@ -85,13 +85,10 @@ def gyroid_couplings(
     total = spatial_weight + surface_weight
     sw, fw = spatial_weight / total, surface_weight / total
     fields = [gyroid_field(point) for point in coords]
-    proposed: set[tuple[int, int]] = set()
-    for source, point in enumerate(coords):
-        candidates = []
-        for target, other in enumerate(coords):
-            if source == target:
-                continue
-            distance = toroidal_distance(point, other)
+    candidates = []
+    for source in range(num_qubits):
+        for target in range(source + 1, num_qubits):
+            distance = toroidal_distance(coords[source], coords[target])
             if distance > max_distance:
                 continue
             residual = (abs(fields[source]) + abs(fields[target])) / 2.0
@@ -99,8 +96,38 @@ def gyroid_couplings(
             surface = max(0.0, 1.0 - residual / surface_tolerance)
             affinity = sw * spatial + fw * surface
             if affinity > 0:
-                candidates.append((affinity, distance, target))
-        candidates.sort(key=lambda item: (-item[0], item[1], item[2]))
-        for _, _, target in candidates[:max_neighbors]:
-            proposed.add((min(source, target), max(source, target)))
+                candidates.append((affinity, distance, source, target))
+    candidates.sort(key=lambda item: (-item[0], item[1], item[2], item[3]))
+
+    # First build a maximum-affinity spanning forest, then fill remaining
+    # degree budget with the next strongest edges. This prevents the union of
+    # per-node nearest-neighbor proposals from silently creating hubs.
+    parent = list(range(num_qubits))
+    degree = [0] * num_qubits
+    proposed: set[tuple[int, int]] = set()
+
+    def root(node: int) -> int:
+        while parent[node] != node:
+            parent[node] = parent[parent[node]]
+            node = parent[node]
+        return node
+
+    for _, _, source, target in candidates:
+        if degree[source] >= max_neighbors or degree[target] >= max_neighbors:
+            continue
+        left, right = root(source), root(target)
+        if left != right:
+            parent[left] = right
+            proposed.add((source, target))
+            degree[source] += 1
+            degree[target] += 1
+
+    for _, _, source, target in candidates:
+        edge = (source, target)
+        if edge in proposed or degree[source] >= max_neighbors or degree[target] >= max_neighbors:
+            continue
+        proposed.add(edge)
+        degree[source] += 1
+        degree[target] += 1
+
     return sorted(proposed)
