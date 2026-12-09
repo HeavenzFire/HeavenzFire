@@ -89,6 +89,12 @@ jobs:
           HF_PEERLINK_URL: ${{ secrets.HF_PEERLINK_URL }}
           HF_PEERLINK_TOKEN: ${{ secrets.HF_PEERLINK_TOKEN }}
           HF_PEERLINK_MODEL: ${{ vars.HF_PEERLINK_MODEL }}
+          HF_AUTONOMY_ENABLED: ${{ vars.HF_AUTONOMY_ENABLED }}
+          HF_AUTONOMY_KILL_SWITCH: ${{ vars.HF_AUTONOMY_KILL_SWITCH }}
+          HF_CLOUD_REMAINING_ENERGY_WH: ${{ vars.HF_CLOUD_REMAINING_ENERGY_WH }}
+          HF_CLOUD_ROLE_ESTIMATED_ENERGY_WH: ${{ vars.HF_CLOUD_ROLE_ESTIMATED_ENERGY_WH }}
+          HF_CLOUD_REMAINING_RUNTIME_MS: ${{ vars.HF_CLOUD_REMAINING_RUNTIME_MS }}
+          HF_CLOUD_ROLE_ESTIMATED_RUNTIME_MS: ${{ vars.HF_CLOUD_ROLE_ESTIMATED_RUNTIME_MS }}
         run: node UnifiedField/AgentHive/cloud-hive-runner.cjs
       - name: Upload redacted run evidence
         if: always()
