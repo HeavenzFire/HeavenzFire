@@ -386,6 +386,16 @@ test('TCP transport cut drops the worker connection and permits fenced lease rec
   assert.equal(recovered.task.task_id, 'tcp-cut-recovery-task');
   assert.equal(recovered.fence_token, 2);
 
+  const staleCommit = await request(hubBase, '/v1/peers/result', sessionA, {
+    peer_id: 'tcp-cut-worker-a',
+    task_id: 'tcp-cut-recovery-task',
+    fence_token: claim.fence_token,
+    ok: true,
+    result: { response: 'stale worker must not commit after TCP disconnect' }
+  });
+  assert.equal(staleCommit.status, 409);
+  assert.equal((await staleCommit.json()).error, 'task_lease_not_owned');
+
   const committed = await request(hubBase, '/v1/peers/result', sessionB, {
     peer_id: 'tcp-cut-worker-b',
     task_id: 'tcp-cut-recovery-task',
@@ -395,6 +405,20 @@ test('TCP transport cut drops the worker connection and permits fenced lease rec
   });
   assert.equal(committed.status, 200);
 
-  const status = await request(hubBase, '/v1/tasks/tcp-cut-recovery-task', CONTROLLER_TOKEN, null, 'GET');
-  assert.equal((await status.json()).task.status, 'COMPLETED');
+  const duplicateCommit = await request(hubBase, '/v1/peers/result', sessionB, {
+    peer_id: 'tcp-cut-worker-b',
+    task_id: 'tcp-cut-recovery-task',
+    fence_token: recovered.fence_token,
+    ok: true,
+    result: { response: 'duplicate completion must be rejected' }
+  });
+  assert.equal(duplicateCommit.status, 409);
+
+  const statusResponse = await request(hubBase, '/v1/tasks/tcp-cut-recovery-task', CONTROLLER_TOKEN, null, 'GET');
+  assert.equal(statusResponse.status, 200);
+  const task = (await statusResponse.json()).task;
+  assert.equal(task.status, 'COMPLETED');
+  assert.equal(task.peer_id, 'tcp-cut-worker-b');
+  assert.equal(task.fence_token, 2);
+  assert.equal(task.result.response, 'recovered after loopback TCP disconnect');
 });
