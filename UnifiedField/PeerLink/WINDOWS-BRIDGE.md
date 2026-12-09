@@ -10,7 +10,7 @@ From the repository root in PowerShell:
 
 The launcher starts one Node.js process containing the PeerLink hub on 127.0.0.1:18990, a Windows worker registered with inference.chat capability, and Unified Field's 16-role orchestrator on 127.0.0.1:18797 configured to dispatch through PeerLink.
 
-Node.js 18+ and a local OpenAI-compatible inference runtime are required. The default runtime is Ollama at http://127.0.0.1:11434. Set HF_PEERLINK_INFERENCE_URL and HF_PEERLINK_MODEL before launch to select another loopback inference runtime and installed model.
+Node.js 18+ and a local OpenAI-compatible inference runtime are required. The default runtime is Ollama at http://127.0.0.1:11434. If no model is explicitly configured, the launcher selects the first installed Ollama model. Set HF_PEERLINK_INFERENCE_URL and HF_PEERLINK_MODEL before launch to select another loopback inference runtime and installed model.
 
 ## Verify
 
@@ -30,7 +30,7 @@ The default launcher runs the bridge as a hidden child process. Identify the nod
 - The worker accepts only inference.chat tasks and calls a local inference endpoint.
 - No remote shell, arbitrary filesystem access, browser control, or elevated operation is exposed.
 - Task approval remains in the Unified Field orchestrator (propose -> approve -> run).
-- Event journal and task ledger are local runtime data and must not be committed.
+- Event journal, task ledger, and logs are stored under the current user's LOCALAPPDATA HeavenzFire directory, outside the repository.
 
 ## Limits
 
