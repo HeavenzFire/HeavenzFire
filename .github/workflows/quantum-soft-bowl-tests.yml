@@ -53,7 +53,7 @@ jobs:
           python -c "import json; d=json.load(open('../QuantumLab/quantum-bridge/reports/bell-noise-emulation-report.json')); assert d['all_passed']; assert all(x['hardware_execution'] is False for x in d['results']); print('Bell noise emulation evidence validated')"
       - name: Run hybrid neural learning experiment and validate evidence
         run: |
-          python ../QuantumLab/quantum-bridge/experiments/run_hybrid_learning_experiment.py
+          PYTHONPATH=../QuantumLab/quantum-bridge python ../QuantumLab/quantum-bridge/experiments/run_hybrid_learning_experiment.py
           python -c "import json; d=json.load(open('../QuantumLab/quantum-bridge/reports/hybrid-learning-experiment.json')); assert d['all_models_learned']; assert all(x['accuracy'] >= 5/6 and x['loss_decreased'] for x in d['results']); assert d['hardware_execution'] is False; print('Hybrid neural learning evidence validated')"
       - name: Run default model and validate JSON output
         run: |
