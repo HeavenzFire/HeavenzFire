@@ -53,7 +53,9 @@ class BellNoiseModelTests(unittest.TestCase):
         gamma = 0.20
         error = amplitude_damping_error(gamma)
         observed = self._run_noisy_bell(error)
-        expected = (1.0 - gamma) ** 2
+        # For |Phi+>, independent damping on both qubits gives:
+        # P(even)-P(odd) = 1 - 2*gamma + 2*gamma**2.
+        expected = 1.0 - 2.0 * gamma + 2.0 * gamma**2
         self.assertAlmostEqual(observed, expected, delta=self.TOLERANCE)
 
 
