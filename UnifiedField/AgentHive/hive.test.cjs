@@ -164,3 +164,33 @@ test('dispatch admission must be bound to exact task and approval IDs', async ()
   assert.equal(calls, 0);
   assert.equal(report.completedRoles, 0);
 });
+
+
+test('dispatch admission exceptions fail closed', async () => {
+  let calls = 0;
+  const hive = createAgentHive({
+    authorizeDispatch: async () => { throw new Error('policy service unavailable'); },
+    invokeRole: async () => { calls++; return { output: 'must not run' }; }
+  });
+  const report = await hive.run({
+    goal: 'authorization outage must block', backends,
+    approved: true, approvalId: 'human-approval-error-01'
+  });
+  assert.equal(calls, 0);
+  assert.equal(report.completedRoles, 0);
+  assert.ok(report.results.some(item => item.error === 'dispatch_admission_missing_or_failed'));
+});
+
+test('dispatch admission approval ID must match the active run approval', async () => {
+  let calls = 0;
+  const hive = createAgentHive({
+    authorizeDispatch: async request => ({ decision: 1, taskId: request.taskId, approvalId: 'different-approval' }),
+    invokeRole: async () => { calls++; return { output: 'must not run' }; }
+  });
+  const report = await hive.run({
+    goal: 'approval mismatch must block', backends,
+    approved: true, approvalId: 'human-approval-correct-01'
+  });
+  assert.equal(calls, 0);
+  assert.equal(report.completedRoles, 0);
+});
