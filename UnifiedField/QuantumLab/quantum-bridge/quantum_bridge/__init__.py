@@ -10,6 +10,7 @@ from .core import (
 from .registry import BackendRegistry, QuantumBridge, QuantumProvider
 from .circuits import hardware_efficient_circuit, qaoa_maxcut_circuit, qft_circuit
 from .hybrid import HybridQuantumClassifier, HybridQuantumNeuralNetwork
+from .adaptive import build_candidate, circuit_features, search_architectures
 
 __all__ = [
     "BackendRegistry",
@@ -20,6 +21,9 @@ __all__ = [
     "QuantumProvider",
     "StatevectorEmulator",
     "bell_state_circuit",
+    "build_candidate",
+    "circuit_features",
+    "search_architectures",
     "ghz_state_circuit",
     "hardware_efficient_circuit",
     "qaoa_maxcut_circuit",
