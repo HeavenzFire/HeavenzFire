@@ -65,7 +65,7 @@ async function main() {
           enabled: process.env.HF_AUTONOMY_ENABLED === 'true',
           killSwitch: process.env.HF_AUTONOMY_KILL_SWITCH === 'false'
             ? false : process.env.HF_AUTONOMY_KILL_SWITCH === 'true' ? true : null,
-          isolationVerified: health.worker_isolation_verified === true
+          isolationVerified: health.worker_isolation_attested === true
         },
         budget: {
           remainingEnergyWh: Number(process.env.HF_CLOUD_REMAINING_ENERGY_WH),
