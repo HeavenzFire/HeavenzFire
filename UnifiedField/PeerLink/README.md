@@ -294,3 +294,13 @@ A min-heap indexes terminal completion times. Expired records and the oldest rec
 Pruning appends and fsyncs a `task_pruned` journal event before deleting the task and its idempotency mapping from memory. Replay applies the same deletion. Snapshot format version 2 persists the cumulative prune count and remains compatible with version 1 snapshots. A task's idempotency key remains protected while its task is retained. After pruning, that key may be reused, so callers must keep their retry horizon within the configured retention window. Pruned task results are no longer queryable from the hub.
 
 Retention bounds the in-memory task and idempotency indexes, not the append-only journal by itself. Continue taking durable snapshots to compact the journal, and back up the snapshot and journal as a pair. The policy does not automatically archive or export pruned task results.
+
+## Automatic snapshot and journal-compaction policy
+
+The hub enforces journal compaction before the next durable append after either configured threshold is reached. Defaults are 1,000 journal events or 16 MiB of journal data, whichever is reached first. Configure with `createPeerLinkHub({ snapshotPolicy: { everyEvents: 1000, maxJournalBytes: 16 * 1024 * 1024 } })`, or use `HF_PEERLINK_SNAPSHOT_EVERY_EVENTS` and `HF_PEERLINK_SNAPSHOT_MAX_JOURNAL_BYTES`.
+
+Each threshold accepts zero to disable that trigger; setting both to zero disables automatic compaction and leaves snapshots controller-triggered. The event threshold is limited to 1,000,000 and the byte threshold to 1 GiB.
+
+Before a write that would extend an over-threshold journal, the hub commits a checksummed snapshot of the current in-memory state and compacts all journal events it covers. Only then is the pending event appended. This ordering is deliberate: a snapshot failure returns HTTP 503 for the pending state transition, leaves the existing durable state unchanged, and prevents unbounded journal growth from continuing silently. Clients may retry after the storage fault is resolved. If a snapshot was committed but journal compaction failed, the next append retries compaction against that committed snapshot instead of rewriting it.
+
+Because the threshold is evaluated before the next append, the journal may exceed the configured byte threshold by at most one accepted event before the next write triggers compaction. The health response exposes both thresholds, automatic snapshot successes/failures, the last successful snapshot time, and the last error. Snapshots remain full retained-state images; terminal-task retention bounds the task index while queued/leased tasks remain protected.

@@ -34,6 +34,176 @@ function request(base, route, token, body, method = 'POST') {
 }
 
 
+test('automatic snapshot event threshold compacts before the next journal append and recovers correctly', async t => {
+  const state = await setup(t, {
+    snapshotPolicy: { everyEvents: 2, maxJournalBytes: 0 }
+  });
+  const registration = await request(state.base, '/v1/peers/register', TOKEN, {
+    protocol_version: 2, peer_id: 'auto-snapshot-worker',
+    client_nonce: 'S'.repeat(32), capabilities: ['inference.chat']
+  });
+  const worker = await registration.json();
+  const task = {
+    task_id: 'auto-snapshot-task', idempotency_key: 'auto-snapshot-idem',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'automatic snapshot' }] }
+  };
+  assert.equal((await request(state.base, '/v1/tasks', TOKEN, { task })).status, 202);
+  const claim = await (await request(state.base, '/v1/peers/poll', worker.session_token, {
+    peer_id: 'auto-snapshot-worker'
+  })).json();
+  assert.equal(claim.task.task_id, task.task_id);
+
+  const healthBeforeResult = await (await fetch(new URL('/health', state.base))).json();
+  assert.equal(healthBeforeResult.snapshot_sequence, 0);
+  assert.equal(healthBeforeResult.journal_events, 2);
+
+  assert.equal((await request(state.base, '/v1/peers/result', worker.session_token, {
+    peer_id: 'auto-snapshot-worker', task_id: task.task_id,
+    fence_token: claim.fence_token, ok: true, result: { response: 'persisted' }
+  })).status, 200);
+  const healthAfterResult = await (await fetch(new URL('/health', state.base))).json();
+  assert.equal(healthAfterResult.snapshot_sequence, 2);
+  assert.equal(healthAfterResult.journal_events, 1);
+  assert.equal(healthAfterResult.journal_bytes > 0, true);
+  assert.equal(healthAfterResult.automatic_snapshots_total, 1);
+  assert.equal(healthAfterResult.snapshot_policy_every_events, 2);
+
+  await state.hub.close();
+  const restarted = createPeerLinkHub({
+    token: TOKEN, host: '127.0.0.1', port: 0, journalPath: state.journalPath,
+    snapshotPolicy: { everyEvents: 2, maxJournalBytes: 0 }
+  });
+  t.after(async () => restarted.close());
+  const address = await restarted.listen();
+  const recovered = await request('http://127.0.0.1:' + address.port + '/', '/v1/tasks/' + task.task_id, TOKEN, null, 'GET');
+  assert.equal(recovered.status, 200);
+  const recoveredBody = await recovered.json();
+  assert.equal(recoveredBody.task.status, 'COMPLETED');
+  assert.deepEqual(recoveredBody.task.result, { response: 'persisted' });
+});
+
+test('startup compacts an already over-threshold journal before serving requests', async t => {
+  const state = await setup(t, {
+    snapshotPolicy: { everyEvents: 0, maxJournalBytes: 0 }
+  });
+  const registration = await request(state.base, '/v1/peers/register', TOKEN, {
+    protocol_version: 2, peer_id: 'startup-snapshot-worker',
+    client_nonce: 'U'.repeat(32), capabilities: ['inference.chat']
+  });
+  const worker = await registration.json();
+  const task = {
+    task_id: 'startup-snapshot-task', idempotency_key: 'startup-snapshot-idem',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'startup compaction' }] }
+  };
+  assert.equal((await request(state.base, '/v1/tasks', TOKEN, { task })).status, 202);
+  const claim = await (await request(state.base, '/v1/peers/poll', worker.session_token, {
+    peer_id: 'startup-snapshot-worker'
+  })).json();
+  assert.equal(claim.task.task_id, task.task_id);
+  const before = await (await fetch(new URL('/health', state.base))).json();
+  assert.equal(before.journal_events, 2);
+  await state.hub.close();
+
+  const restarted = createPeerLinkHub({
+    token: TOKEN, host: '127.0.0.1', port: 0, journalPath: state.journalPath,
+    snapshotPolicy: { everyEvents: 1, maxJournalBytes: 0 }
+  });
+  t.after(async () => restarted.close());
+  const address = await restarted.listen();
+  const base = 'http://127.0.0.1:' + address.port + '/';
+  const health = await (await fetch(new URL('/health', base))).json();
+  assert.equal(health.snapshot_sequence, 2);
+  assert.equal(health.journal_events, 0);
+  assert.equal(health.automatic_snapshots_total, 1);
+  const recovered = await request(base, '/v1/tasks/' + task.task_id, TOKEN, null, 'GET');
+  assert.equal(recovered.status, 200);
+  assert.equal((await recovered.json()).task.status, 'QUEUED');
+});
+
+test('automatic snapshot byte threshold compacts journal before appending', async t => {
+  const { base } = await setup(t, {
+    snapshotPolicy: { everyEvents: 0, maxJournalBytes: 1 }
+  });
+  const registration = await request(base, '/v1/peers/register', TOKEN, {
+    protocol_version: 2, peer_id: 'auto-snapshot-byte-worker',
+    client_nonce: 'B'.repeat(32), capabilities: ['inference.chat']
+  });
+  const worker = await registration.json();
+  const task = {
+    task_id: 'auto-snapshot-byte-task', idempotency_key: 'auto-snapshot-byte-idem',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'byte threshold' }] }
+  };
+  assert.equal((await request(base, '/v1/tasks', TOKEN, { task })).status, 202);
+  const claim = await (await request(base, '/v1/peers/poll', worker.session_token, {
+    peer_id: 'auto-snapshot-byte-worker'
+  })).json();
+  assert.equal(claim.task.task_id, task.task_id);
+  const health = await (await fetch(new URL('/health', base))).json();
+  assert.equal(health.snapshot_sequence, 1);
+  assert.equal(health.automatic_snapshots_total, 1);
+  assert.equal(health.snapshot_policy_max_journal_bytes, 1);
+});
+
+test('failed automatic snapshot blocks further append and safely retries', async t => {
+  const state = await setup(t, {
+    snapshotPolicy: { everyEvents: 1, maxJournalBytes: 0 }
+  });
+  const registration = await request(state.base, '/v1/peers/register', TOKEN, {
+    protocol_version: 2, peer_id: 'auto-snapshot-failure-worker',
+    client_nonce: 'F'.repeat(32), capabilities: ['inference.chat']
+  });
+  const worker = await registration.json();
+  const task = {
+    task_id: 'auto-snapshot-failure-task', idempotency_key: 'auto-snapshot-failure-idem',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'retry snapshot failure' }] }
+  };
+  assert.equal((await request(state.base, '/v1/tasks', TOKEN, { task })).status, 202);
+  const claim = await (await request(state.base, '/v1/peers/poll', worker.session_token, {
+    peer_id: 'auto-snapshot-failure-worker'
+  })).json();
+  assert.equal(claim.task.task_id, task.task_id);
+
+  const originalRenameSync = fs.renameSync;
+  let injected = false;
+  try {
+    fs.renameSync = function (source, destination) {
+      if (!injected && destination === state.journalPath + '.snapshot.json') {
+        injected = true;
+        const error = new Error('injected automatic snapshot failure');
+        error.code = 'EIO';
+        throw error;
+      }
+      return originalRenameSync.apply(this, arguments);
+    };
+    const failed = await request(state.base, '/v1/peers/result', worker.session_token, {
+      peer_id: 'auto-snapshot-failure-worker', task_id: task.task_id,
+      fence_token: claim.fence_token, ok: true, result: { completed: true }
+    });
+    assert.equal(failed.status, 503);
+  } finally {
+    fs.renameSync = originalRenameSync;
+  }
+  const afterFailure = await (await fetch(new URL('/health', state.base))).json();
+  assert.equal(afterFailure.automatic_snapshots_total, 1);
+  assert.equal(afterFailure.automatic_snapshot_failures_total, 1);
+  assert.equal(afterFailure.journal_events, 1);
+  assert.equal((await (await request(state.base, '/v1/tasks/' + task.task_id, TOKEN, null, 'GET')).json()).task.status, 'LEASED');
+
+  const retry = await request(state.base, '/v1/peers/result', worker.session_token, {
+    peer_id: 'auto-snapshot-failure-worker', task_id: task.task_id,
+    fence_token: claim.fence_token, ok: true, result: { completed: true }
+  });
+  assert.equal(retry.status, 200);
+  const afterRetry = await (await fetch(new URL('/health', state.base))).json();
+  assert.equal(afterRetry.automatic_snapshots_total, 2);
+  assert.equal(afterRetry.automatic_snapshot_failures_total, 1);
+  assert.equal(afterRetry.journal_events, 1);
+});
+
 test('terminal retention prunes oldest completed tasks durably and releases their idempotency keys', async t => {
   const state = await setup(t, {
     retention: { terminalTtlMs: 24 * 60 * 60 * 1000, maxTerminalTasks: 2 }
