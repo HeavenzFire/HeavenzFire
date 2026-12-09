@@ -45,3 +45,32 @@ test('verified registry entries require an evidence description', () => {
   assert.equal(report.ok, false);
   assert.ok(report.errors.includes('verified component invalid-verified-fixture has no evidence description'));
 });
+
+test('rejects malformed repository identities and case-insensitive duplicates', () => {
+  for (const identity of ['owner/', '/repo', 'owner/repo/extra', '/']) {
+    const invalid = structuredClone(snapshot);
+    invalid.repositories[0].repository = identity;
+    assert.equal(validateRepositoryInventory(invalid, registry).ok, false, identity);
+  }
+  const duplicate = structuredClone(snapshot);
+  duplicate.repositories[1].repository = duplicate.repositories[0].repository.toUpperCase();
+  assert.ok(validateRepositoryInventory(duplicate, registry).errors.includes('inventory contains duplicate repository names'));
+});
+
+test('rejects invalid page counts and missing inventory rows even when unique count is adjusted', () => {
+  const invalidCount = structuredClone(snapshot);
+  invalidCount.pagination.pageCounts[0] = 'invalid';
+  assert.ok(validateRepositoryInventory(invalidCount, registry).errors.includes('every pagination page count must be a nonnegative integer'));
+  const missing = structuredClone(snapshot);
+  missing.repositories.pop();
+  missing.pagination.uniqueRepositoryCount -= 1;
+  assert.ok(validateRepositoryInventory(missing, registry).errors.includes('rawResultCount does not equal uniqueRepositoryCount plus duplicateCount'));
+});
+
+test('reports null registry components as validation errors instead of throwing', () => {
+  const invalid = structuredClone(registry);
+  invalid.components.push(null);
+  const report = validateRepositoryInventory(snapshot, invalid);
+  assert.equal(report.ok, false);
+  assert.ok(report.errors.includes('registry component must be an object'));
+});
