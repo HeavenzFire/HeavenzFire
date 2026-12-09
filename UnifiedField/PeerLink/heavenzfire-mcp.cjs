@@ -111,7 +111,7 @@ async function ensureBrowserService() {
       windowsHide: true,
       detached: true,
       stdio: 'ignore',
-      env: { ...process.env, HF_BROWSER_MODE: 'local', HF_BROWSER_HOST: '127.0.0.1', HF_BROWSER_PORT: String(BROWSER_PORT) }
+      env: { ...process.env, HF_BROWSER_MODE: 'local', HF_BROWSER_HOST: '127.0.0.1', HF_BROWSER_PORT: String(BROWSER_PORT), HF_BROWSER_TOKEN: '' }
     });
     browserChild.unref();
   }
