@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createOrchestrator, readManifest, runBounded, invokeGatewayRuntime, invokeLlamaCppRuntime } = require('./orchestrator.cjs');
+const { createOrchestrator, readManifest, runBounded, invokeLocalRuntime, invokeGatewayRuntime, invokeLlamaCppRuntime } = require('./orchestrator.cjs');
 const { createTaskLedger } = require('./task-ledger.cjs');
 const { invokePeerLinkRuntime } = require('../PeerLink/peerlink-client.cjs');
 const crypto = require('node:crypto');
@@ -1394,4 +1394,37 @@ test('task remains non-verifiable until the shared registry accepts completion',
     releaseComplete();
     assert.equal((await running).status, 200);
   });
+});
+
+
+test('Ollama adapter enforces loopback and forwards role prompt and token budget', async () => {
+  let captured;
+  const result = await invokeLocalRuntime({
+    agent: { id: 'architect', objective: 'Define component boundaries.' },
+    goal: 'Review the bounded local adapter.',
+    model: 'qwen2.5:0.5b',
+    ollamaUrl: 'http://127.0.0.1:11434',
+    prompt: 'Use the supplied architecture context and return the architect contract.',
+    systemPrompt: 'You are a bounded architect. Do not invent facts.',
+    maxTokens: 96,
+    fetchImpl: async (url, options) => {
+      captured = { url: String(url), options, body: JSON.parse(options.body) };
+      return {
+        ok: true,
+        json: async () => ({ model: 'qwen2.5:0.5b', message: { content: 'Bounded Ollama response.' } })
+      };
+    }
+  });
+  assert.equal(result.state, 'completed');
+  assert.equal(result.output, 'Bounded Ollama response.');
+  assert.equal(captured.url, 'http://127.0.0.1:11434/api/chat');
+  assert.equal(captured.options.redirect, 'error');
+  assert.equal(captured.body.options.num_predict, 96);
+  assert.equal(captured.body.messages[0].content, 'You are a bounded architect. Do not invent facts.');
+  assert.equal(captured.body.messages[1].content, 'Use the supplied architecture context and return the architect contract.');
+  await assert.rejects(() => invokeLocalRuntime({
+    agent: { id: 'architect', objective: 'test' }, goal: 'test', model: 'm',
+    ollamaUrl: 'http://192.168.1.20:11434',
+    fetchImpl: async () => { throw new Error('must not fetch'); }
+  }), /ollama_must_use_http_loopback_without_credentials/);
 });
