@@ -9,11 +9,12 @@ from .core import (
 )
 from .registry import BackendRegistry, QuantumBridge, QuantumProvider
 from .circuits import hardware_efficient_circuit, qaoa_maxcut_circuit
-from .hybrid import HybridQuantumClassifier
+from .hybrid import HybridQuantumClassifier, HybridQuantumNeuralNetwork
 
 __all__ = [
     "BackendRegistry",
     "HybridQuantumClassifier",
+    "HybridQuantumNeuralNetwork",
     "Circuit",
     "QuantumBridge",
     "QuantumProvider",
