@@ -4,6 +4,7 @@ const http = require('node:http');
 const crypto = require('node:crypto');
 const { chromium } = require('playwright');
 const { parseOrigin, validateTarget, assertPublicDns } = require('./security.cjs');
+const { handleMcp } = require('./mcp-transport.cjs');
 
 const MODE = process.env.HF_BROWSER_MODE || 'local';
 const HOST = process.env.HF_BROWSER_HOST || (MODE === 'local' ? '127.0.0.1' : '0.0.0.0');
@@ -155,6 +156,14 @@ async function route(req, res) {
   const url = new URL(req.url, 'http://localhost');
   if (req.method === 'GET' && url.pathname === '/health') return send(res, 200, { ok: true, service: 'heavenzfire-browser-platform', mode: MODE, sessions: sessions.size });
   if (!authorized(req)) return send(res, 401, { error: 'Unauthorized.' });
+  if (req.method === 'POST' && url.pathname === '/mcp') return handleMcp(req, res, {
+    createSession,
+    getSession,
+    perform,
+    safeSession,
+    listSessions: () => [...sessions.values()].map(safeSession),
+    closeSession: async session => { await session.context.close(); sessions.delete(session.id); }
+  });
   if (req.method === 'GET' && url.pathname === '/v1/tools') return send(res, 200, { tools: ['browser_create_session', 'browser_list_sessions', 'browser_close_session', 'browser_navigate', 'browser_click', 'browser_fill', 'browser_press', 'browser_scroll', 'browser_back', 'browser_forward', 'browser_reload', 'browser_snapshot', 'browser_screenshot'] });
   if (req.method === 'GET' && url.pathname === '/v1/sessions') return send(res, 200, { sessions: [...sessions.values()].map(safeSession) });
   if (req.method === 'POST' && url.pathname === '/v1/sessions') {
