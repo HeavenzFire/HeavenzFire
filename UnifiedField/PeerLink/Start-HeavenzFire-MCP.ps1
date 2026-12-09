@@ -52,8 +52,7 @@ if ($Existing) {
 }
 
 Write-Host 'HeavenzFire MCP is running on 127.0.0.1:18888/mcp'
-Write-Host 'API key (store it as a ChatGPT connector secret; do not paste it into chat):'
-Write-Host $Token
+Write-Host 'Run .\Copy-HeavenzFire-MCPKey.ps1 to copy the DPAPI-protected bearer key to your clipboard.'
 
 if (-not $NoTunnel) {
     $Cloudflared = Get-Command cloudflared -ErrorAction SilentlyContinue
