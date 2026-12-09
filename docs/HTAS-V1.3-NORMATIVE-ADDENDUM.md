@@ -66,10 +66,13 @@ The repository now contains:
 
 - `UnifiedField/QuantumLab/uf-tcp-ed25519.cjs`: Ed25519 task/result/verifier attestation library.
 - `UnifiedField/QuantumLab/uf-tcp-ed25519.test.cjs`: replay, signature, binding, key-separation, and audit-chain tests.
+- `UnifiedField/QuantumLab/uf-tcp-transport.cjs` and `uf-tcp-transport.test.cjs`: actual mutual-TLS TCP framing and loopback socket tests, including peer rejection and bounded audit hooks.
+- The TCP server requires an explicit synchronous peer-identity authorization callback; a certificate signed by the configured CA is not sufficient unless its fingerprint is allowlisted.
+- `scripts/tc-netem-lab.sh` and `docs/UF-TCP-MTLS-TRANSPORT.md`: guarded Linux veth-only fault-injection instructions.
 - `UnifiedField/QuantumLab/htas-v1.3-core.cjs`: ten-dimensional `S^9` evidence geometry, veto-only admission composition, RAPL/thermal sysfs reader, thermal pacing, and measured energy accounting.
 - `UnifiedField/QuantumLab/htas-v1.3-core.test.cjs`: geometry, policy, measurement, thermal-pacing, and counter-wrap tests.
 
-The reference core is not yet wired into an `HTASUnifiedEngine` empirical runner, a real multi-host TCP/QUIC transport, a production durable replay store, hardware-rooted attestation, or a hardware DVFS controller. Those capabilities MUST remain unclaimed until implemented and measured.
+The reference core is not yet wired into an `HTASUnifiedEngine` empirical runner or tested across independent hosts. Mutual-TLS TCP framing is implemented and loopback-tested; multi-host routed tests, QUIC, a production durable replay store, hardware-rooted attestation, and a hardware DVFS controller remain outstanding. Those capabilities MUST remain unclaimed until implemented and measured.
 
 ## 6. Acceptance rules
 
