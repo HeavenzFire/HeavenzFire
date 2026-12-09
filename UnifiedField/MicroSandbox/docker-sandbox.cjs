@@ -8,7 +8,7 @@ const { spawn } = require('node:child_process');
 const IMAGE_PATTERN = /^(?:[A-Za-z0-9][A-Za-z0-9._/:@-]{0,240}@sha256:[a-f0-9]{64}|sha256:[a-f0-9]{64})$/;
 const MAX_WORKSPACE_BYTES = 128 * 1024 * 1024;
 const MAX_OUTPUT_BYTES = 256 * 1024;
-const DENIED_NAMES = new Set(['.git', '.env', '.env.local', '.env.production', 'secrets', 'credentials', 'node_modules']);
+const DENIED_NAMES = new Set(['.git', '.env', '.env.local', '.env.production', 'secrets', 'credentials', 'node_modules', '.ssh', '.aws', '.azure', '.docker', '.kube', '.gnupg', '.netrc', '.npmrc', '.pypirc', '.git-credentials']);
 
 function isDeniedName(name) {
   const lower = name.toLowerCase();
