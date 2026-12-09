@@ -18,3 +18,25 @@ test('manifest candidates exclude forks, archived repositories and oversized rep
  const c=buildCatalog({pages:[[fork,archived,oversized,repo]],totalCount:4,scanLimit:10});
  assert.deepEqual(c.manifestScanCandidates,['HeavenzFire/UnifiedField-Orchestrator']);
 });
+
+test('recognizes named Ruby gemspecs and conventional Go/Python test filenames',()=>{
+ const result=inspectTree({tree:[
+  {type:'blob',path:'agent.gemspec'},
+  {type:'blob',path:'worker_test.go'},
+  {type:'blob',path:'test_worker.py'}
+ ]});
+ assert.ok(result.detectedStacks.includes('Ruby'));
+ assert.equal(result.testPathCount,2);
+});
+
+test('deduplicates repository identities without regard to case',()=>{
+ const variant={...repo,name:'unifiedfield-orchestrator',full_name:'heavenzfire/unifiedfield-orchestrator',owner:{login:'heavenzfire'}};
+ const result=deduplicate([[repo],[variant]]);
+ assert.equal(result.repositories.length,1);
+ assert.deepEqual(result.duplicates,[variant.full_name]);
+});
+
+test('records the effective owner in catalog query metadata',()=>{
+ const result=buildCatalog({pages:[[repo]],totalCount:1,owner:'OtherOwner'});
+ assert.equal(result.source.query,'user:OtherOwner');
+});
