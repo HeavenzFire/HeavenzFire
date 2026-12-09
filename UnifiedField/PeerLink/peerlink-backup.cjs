@@ -7,6 +7,25 @@ const crypto = require('node:crypto');
 const SNAPSHOT_NAME = 'peerlink.snapshot.json';
 const JOURNAL_NAME = 'peerlink-events.jsonl';
 const MANIFEST_NAME = 'manifest.json';
+const SIGNATURE_NAME = 'manifest.signature.json';
+
+function signingMaterial(options = {}) {
+  const key = options.signingKey ?? options.verificationKey ?? process.env.HF_PEERLINK_BACKUP_SIGNING_KEY;
+  const keyId = options.signingKeyId ?? options.verificationKeyId ?? process.env.HF_PEERLINK_BACKUP_KEY_ID ?? 'default';
+  if (key === undefined || key === null || key === '') return { key: null, keyId };
+  const bytes = Buffer.isBuffer(key) ? key : Buffer.from(String(key), 'utf8');
+  if (bytes.length < 32) throw new Error('Backup signing key must contain at least 32 bytes');
+  if (typeof keyId !== 'string' || !/^[A-Za-z0-9._-]{1,64}$/.test(keyId)) throw new Error('Backup signing key ID is invalid');
+  return { key: bytes, keyId };
+}
+
+function signatureFor(manifest, key) {
+  return crypto.createHmac('sha256', key).update(JSON.stringify(manifest)).digest('hex');
+}
+
+function signatureRequired(options = {}) {
+  return options.requireSignature === true || process.env.HF_PEERLINK_BACKUP_REQUIRE_SIGNATURE === '1';
+}
 
 function sha256(data) {
   return crypto.createHash('sha256').update(data).digest('hex');
@@ -100,7 +119,7 @@ function validatePair(snapshotBytes, journalBytes) {
   };
 }
 
-function verifyBackup(backupPath) {
+function verifyBackup(backupPath, options = {}) {
   const directory = path.resolve(backupPath);
   const manifestBytes = readRegularFile(path.join(directory, MANIFEST_NAME), 'manifest');
   let manifest;
@@ -114,6 +133,26 @@ function verifyBackup(backupPath) {
       !Number.isSafeInteger(manifest.last_sequence) || !manifest.files ||
       !manifest.files[SNAPSHOT_NAME] || !manifest.files[JOURNAL_NAME]) {
     throw new Error('Backup manifest schema is invalid');
+  }
+  const signaturePath = path.join(directory, SIGNATURE_NAME);
+  const hasSignature = fs.existsSync(signaturePath);
+  const material = signingMaterial(options);
+  if (!hasSignature && signatureRequired(options)) throw new Error('Backup signature is required but missing');
+  if (hasSignature) {
+    if (!material.key) throw new Error('Backup signature verification key is required');
+    const signatureBytes = readRegularFile(signaturePath, 'signature');
+    let signature;
+    try { signature = JSON.parse(signatureBytes.toString('utf8')); }
+    catch { throw new Error('Backup signature JSON is corrupt'); }
+    if (!signature || signature.algorithm !== 'hmac-sha256' || signature.key_id !== material.keyId ||
+        typeof signature.signature !== 'string' || !/^[a-f0-9]{64}$/.test(signature.signature)) {
+      throw new Error('Backup signature metadata is invalid or key ID does not match');
+    }
+    const expectedSignature = Buffer.from(signatureFor(manifest, material.key), 'hex');
+    const suppliedSignature = Buffer.from(signature.signature, 'hex');
+    if (expectedSignature.length !== suppliedSignature.length || !crypto.timingSafeEqual(expectedSignature, suppliedSignature)) {
+      throw new Error('Backup manifest signature mismatch');
+    }
   }
   const snapshotBytes = readRegularFile(path.join(directory, SNAPSHOT_NAME), 'snapshot');
   const journalBytes = readRegularFile(path.join(directory, JOURNAL_NAME), 'journal');
@@ -138,7 +177,10 @@ function verifyBackup(backupPath) {
     journal_events: pair.journalEvents,
     snapshot_tasks: pair.snapshotTasks,
     snapshot_bytes: pair.snapshotBytes,
-    journal_bytes: pair.journalBytes
+    journal_bytes: pair.journalBytes,
+    authenticated: hasSignature,
+    signature_algorithm: hasSignature ? 'hmac-sha256' : null,
+    signature_key_id: hasSignature ? material.keyId : null
   };
 }
 
@@ -147,6 +189,8 @@ function createBackup(options = {}) {
   const snapshotPath = path.resolve(options.snapshotPath || (journalPath + '.snapshot.json'));
   const backupDirectory = path.resolve(options.backupDirectory || (journalPath + '.backups'));
   const maxBackups = Number(options.maxBackups ?? 5);
+  const material = signingMaterial(options);
+  if (signatureRequired(options) && !material.key) throw new Error('Backup signing key is required by policy');
   if (!options.journalPath || !Number.isSafeInteger(maxBackups) || maxBackups < 1 || maxBackups > 100) {
     throw new Error('createBackup requires journalPath and maxBackups from 1 to 100');
   }
@@ -184,10 +228,14 @@ function createBackup(options = {}) {
       }
     };
     writeDurableFile(path.join(temporaryDirectory, MANIFEST_NAME), JSON.stringify(manifest, null, 2) + '\n', true);
+    if (material.key) {
+      const signature = { algorithm: 'hmac-sha256', key_id: material.keyId, signature: signatureFor(manifest, material.key) };
+      writeDurableFile(path.join(temporaryDirectory, SIGNATURE_NAME), JSON.stringify(signature, null, 2) + '\n', true);
+    }
     fsyncDirectory(temporaryDirectory);
     fs.renameSync(temporaryDirectory, finalDirectory);
     fsyncDirectory(backupDirectory);
-    verifyBackup(finalDirectory);
+    verifyBackup(finalDirectory, { verificationKey: material.key, verificationKeyId: material.keyId, requireSignature: signatureRequired(options) });
   } catch (error) {
     try { fs.rmSync(temporaryDirectory, { recursive: true, force: true }); } catch {}
     try { fs.rmSync(finalDirectory, { recursive: true, force: true }); } catch {}
@@ -209,7 +257,7 @@ function createBackup(options = {}) {
     .sort((a, b) => b.created - a.created || b.modified - a.modified || b.fullPath.localeCompare(a.fullPath));
   for (const entry of entries.slice(maxBackups)) fs.rmSync(entry.fullPath, { recursive: true, force: true });
   fsyncDirectory(backupDirectory);
-  return { ...verifyBackup(finalDirectory), path: finalDirectory, retained_backups: Math.min(entries.length, maxBackups) };
+  return { ...verifyBackup(finalDirectory, { verificationKey: material.key, verificationKeyId: material.keyId, requireSignature: signatureRequired(options) }), path: finalDirectory, retained_backups: Math.min(entries.length, maxBackups) };
 }
 
 function restoreBackup(options = {}) {
@@ -218,7 +266,7 @@ function restoreBackup(options = {}) {
   if (!options.backupPath || !options.targetDirectory) {
     throw new Error('restoreBackup requires backupPath and a new targetDirectory');
   }
-  const verified = verifyBackup(backupPath);
+  const verified = verifyBackup(backupPath, options);
   if (fs.existsSync(targetDirectory)) {
     const entries = fs.readdirSync(targetDirectory);
     if (entries.length !== 0) throw new Error('Restore target must be a new or empty directory; live state is never overwritten');
@@ -259,9 +307,9 @@ if (require.main === module) {
   try {
     let result;
     if (command === 'verify' && source) {
-      result = verifyBackup(source);
+      result = verifyBackup(source, { verificationKey: process.env.HF_PEERLINK_BACKUP_SIGNING_KEY, verificationKeyId: process.env.HF_PEERLINK_BACKUP_KEY_ID, requireSignature: process.env.HF_PEERLINK_BACKUP_REQUIRE_SIGNATURE === '1' });
     } else if (command === 'restore' && source && destination) {
-      result = restoreBackup({ backupPath: source, targetDirectory: destination });
+      result = restoreBackup({ backupPath: source, targetDirectory: destination, verificationKey: process.env.HF_PEERLINK_BACKUP_SIGNING_KEY, verificationKeyId: process.env.HF_PEERLINK_BACKUP_KEY_ID, requireSignature: process.env.HF_PEERLINK_BACKUP_REQUIRE_SIGNATURE === '1' });
     } else {
       process.stderr.write('Usage:\n  node peerlink-backup.cjs verify <backup-directory>\n  node peerlink-backup.cjs restore <backup-directory> <new-state-directory>\n');
       process.exitCode = 2;

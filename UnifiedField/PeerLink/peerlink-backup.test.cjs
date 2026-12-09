@@ -11,6 +11,7 @@ const { createBackup, verifyBackup, restoreBackup } = require('./peerlink-backup
 const { createPeerLinkHub } = require('./peerlink-hub.cjs');
 
 const TOKEN = 'peerlink-backup-test-' + 'x'.repeat(40);
+const BACKUP_SIGNING_KEY = 'peerlink-backup-signing-key-' + 'k'.repeat(40);
 
 function snapshot(sequence, tasks = []) {
   const payload = {
@@ -103,7 +104,7 @@ test('authenticated backup endpoint creates and verifies a restorable coordinato
   const backupDirectory = path.join(root, 'backups');
   const hub = createPeerLinkHub({
     token: TOKEN, host: '127.0.0.1', port: 0, journalPath,
-    backup: { directory: backupDirectory, maxBackups: 3 }
+    backup: { directory: backupDirectory, maxBackups: 3, signingKey: BACKUP_SIGNING_KEY, signingKeyId: 'ci-test-key-v1', requireSignature: true }
   });
   const address = await hub.listen();
   const base = 'http://127.0.0.1:' + address.port + '/';
@@ -155,6 +156,9 @@ test('authenticated backup endpoint creates and verifies a restorable coordinato
   assert.equal(created.status, 201);
   const backup = await created.json();
   assert.equal(backup.ok, true);
+  assert.equal(backup.authenticated, true);
+  assert.equal(backup.signature_algorithm, 'hmac-sha256');
+  assert.equal(backup.signature_key_id, 'ci-test-key-v1');
   assert.equal(backup.snapshot_tasks, 2);
   assert.equal(backup.journal_events, 0);
 
@@ -167,7 +171,10 @@ test('authenticated backup endpoint creates and verifies a restorable coordinato
 
   const restored = restoreBackup({
     backupPath: path.join(backupDirectory, backup.backup_id),
-    targetDirectory: path.join(root, 'drill-restore')
+    targetDirectory: path.join(root, 'drill-restore'),
+    verificationKey: BACKUP_SIGNING_KEY,
+    verificationKeyId: 'ci-test-key-v1',
+    requireSignature: true
   });
   const childScript = String.raw`
     const [hubModulePath, token, journalPath, snapshotPath, ...taskIds] = process.argv.slice(1);
@@ -199,4 +206,27 @@ test('authenticated backup endpoint creates and verifies a restorable coordinato
   const leasedRecovered = recoveredTasks[1];
   assert.equal(leasedRecovered.status, 'QUEUED');
   assert.equal(leasedRecovered.fence_token, claimB.fence_token);
+});
+
+
+test('signed backups require the external key and reject manifest tampering', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'peerlink-backup-signature-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const journalPath = path.join(root, 'events.jsonl');
+  const snapshotPath = journalPath + '.snapshot.json';
+  fs.writeFileSync(snapshotPath, snapshot(7));
+  fs.writeFileSync(journalPath, journalEvent(8));
+  const backup = createBackup({
+    journalPath, snapshotPath, backupDirectory: path.join(root, 'backups'),
+    signingKey: BACKUP_SIGNING_KEY, signingKeyId: 'rotation-key-2026', requireSignature: true
+  });
+  assert.equal(backup.authenticated, true);
+  assert.throws(() => verifyBackup(backup.path), /verification key is required/);
+  assert.throws(() => verifyBackup(backup.path, { verificationKey: 'wrong-key-' + 'z'.repeat(40), verificationKeyId: 'rotation-key-2026' }), /signature mismatch/);
+  assert.equal(verifyBackup(backup.path, { verificationKey: BACKUP_SIGNING_KEY, verificationKeyId: 'rotation-key-2026', requireSignature: true }).ok, true);
+  const manifestPath = path.join(backup.path, 'manifest.json');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  manifest.last_sequence += 1;
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+  assert.throws(() => verifyBackup(backup.path, { verificationKey: BACKUP_SIGNING_KEY, verificationKeyId: 'rotation-key-2026' }), /signature mismatch/);
 });

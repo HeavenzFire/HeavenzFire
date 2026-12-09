@@ -42,6 +42,12 @@ function createPeerLinkHub(options = {}) {
   }
   const backupDirectory = path.resolve(backupOptions.directory || process.env.HF_PEERLINK_BACKUP_DIR || (journalPath + '.backups'));
   const maxBackups = Number(backupOptions.maxBackups ?? process.env.HF_PEERLINK_BACKUP_COUNT ?? 5);
+  const backupSigningKey = backupOptions.signingKey ?? process.env.HF_PEERLINK_BACKUP_SIGNING_KEY;
+  const backupSigningKeyId = backupOptions.signingKeyId ?? process.env.HF_PEERLINK_BACKUP_KEY_ID ?? 'default';
+  const backupRequireSignature = backupOptions.requireSignature === true || process.env.HF_PEERLINK_BACKUP_REQUIRE_SIGNATURE === '1';
+  if (backupRequireSignature && (typeof backupSigningKey !== 'string' || Buffer.byteLength(backupSigningKey, 'utf8') < 32)) {
+    throw new Error('backup signing key is required and must contain at least 32 bytes');
+  }
   if (!Number.isSafeInteger(maxBackups) || maxBackups < 1 || maxBackups > 100) {
     throw new Error('backup.maxBackups must be an integer from 1 to 100');
   }
@@ -651,7 +657,7 @@ function createPeerLinkHub(options = {}) {
         if (auth.role !== 'controller') return send(res, 403, { ok: false, error: 'controller_auth_required' });
         try {
           createSnapshot();
-          const backup = createBackup({ journalPath, snapshotPath, backupDirectory, maxBackups });
+          const backup = createBackup({ journalPath, snapshotPath, backupDirectory, maxBackups, signingKey: backupSigningKey, signingKeyId: backupSigningKeyId, requireSignature: backupRequireSignature });
           return send(res, 201, { ok: true, ...backup });
         } catch (error) {
           error.status = 500;
@@ -668,7 +674,7 @@ function createPeerLinkHub(options = {}) {
         try {
           const target = path.resolve(backupDirectory, body.backup_id);
           if (path.dirname(target) !== backupDirectory) return send(res, 400, { ok: false, error: 'invalid_backup_id' });
-          return send(res, 200, verifyBackup(target));
+          return send(res, 200, verifyBackup(target, { verificationKey: backupSigningKey, verificationKeyId: backupSigningKeyId, requireSignature: backupRequireSignature }));
         } catch (error) {
           return send(res, 422, { ok: false, error: 'backup_verification_failed', message: String(error.message || error).slice(0, 300) });
         }
