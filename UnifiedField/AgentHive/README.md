@@ -20,7 +20,6 @@ The MicroSandbox runs only fixed command profiles inside a Docker container pinn
 
 - `node-check`: Node syntax checks for selected JavaScript files.
 - `node-test`: Node's built-in test runner for selected test files.
-- `python-compile`: isolated Python bytecode compilation.
 
 The container has no network, a read-only workspace, bounded memory/CPU/PIDs, dropped Linux capabilities, no-new-privileges, and a bounded temporary filesystem. Paths are relative and extension-allowlisted. Symlinks and special files in the workspace are rejected. Credential files and Git metadata are excluded from workspace-size accounting.
 
@@ -28,14 +27,14 @@ The sandbox is not a general shell, does not install dependencies, does not exec
 
 ## Configure
 
-Set `HF_MICROSANDBOX_IMAGE` to an immutable image reference ending in `@sha256:<64 lowercase hex characters>`. The image must contain Node.js and Python 3 for the corresponding profiles. Docker must be available to the runner.
+Set `HF_MICROSANDBOX_IMAGE` to an immutable image reference ending in `@sha256:<64 lowercase hex characters>`. The CI image is built from a digest-resolved Node.js base and its local image ID is used for the actual container run. Docker must be available to the runner.
 
 ## Tests
 
-Run:
+Run the same unit suite locally:
 
 ```sh
 node --test UnifiedField/AgentHive/hive.test.cjs UnifiedField/MicroSandbox/docker-sandbox.test.cjs
 ```
 
-The tests exercise deterministic scheduling, approval gating, dependency failure behavior, Docker isolation flags, path validation, symlink rejection, and executor evidence. They do not replace a live Docker acceptance test.
+The GitHub Actions workflow additionally builds a digest-resolved Node.js image, captures its immutable local image ID, and executes the tests inside the container through the MicroSandbox. Local unit tests alone do not prove the Docker daemon path.
