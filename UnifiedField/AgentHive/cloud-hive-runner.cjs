@@ -57,7 +57,9 @@ async function main() {
       maxTokens: 512,
       temperature: 0.2,
       timeoutMs: request.timeoutMs,
-      pollIntervalMs: 500
+      pollIntervalMs: 500,
+      taskId: 'hf-hive:' + request.taskId,
+      idempotencyKey: 'hf-hive:' + request.taskId
     })
   });
 
