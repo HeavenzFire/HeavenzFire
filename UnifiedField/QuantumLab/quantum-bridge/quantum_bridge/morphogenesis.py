@@ -6,7 +6,7 @@ import random
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from .core import Circuit, MAX_OPERATIONS, MAX_QUBITS
+from .core import Circuit, MAX_OPERATIONS, MAX_SHOTS
 from .optimization import SPSAOptimizer
 
 CircuitObjective = Callable[[Circuit, int, int], float]
@@ -85,8 +85,8 @@ class DynamicCircuitMorphogenesis:
         for name, value in (("generations", generations), ("shots", shots), ("seed", seed)):
             if isinstance(value, bool) or not isinstance(value, int):
                 raise TypeError(f"{name} must be an integer")
-        if generations < 0 or shots < 1:
-            raise ValueError("generations must be nonnegative and shots positive")
+        if generations < 0 or shots < 1 or shots > MAX_SHOTS:
+            raise ValueError(f"generations must be nonnegative and shots must be from 1 to {MAX_SHOTS}")
 
         rng = random.Random(seed)
         current = _copy_circuit(initial_circuit)
@@ -152,8 +152,8 @@ class DynamicCircuitMorphogenesis:
         circuit.validate()
         if not callable(objective):
             raise TypeError("objective must be callable")
-        if isinstance(shots, bool) or not isinstance(shots, int) or shots < 1:
-            raise ValueError("shots must be a positive integer")
+        if isinstance(shots, bool) or not isinstance(shots, int) or not 1 <= shots <= MAX_SHOTS:
+            raise ValueError(f"shots must be an integer from 1 to {MAX_SHOTS}")
         base = _copy_circuit(circuit)
         locations = [
             (index, op["angle"])
