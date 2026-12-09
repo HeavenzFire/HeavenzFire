@@ -62,6 +62,8 @@ function createAgentHive(options = {}) {
     const roleById = new Map(roles.map(role => [role.id, role]));
     const pending = new Set(roles.map(role => role.id));
     const active = new Map();
+    const backendCapacity = new Map(plan.backends.map(item => [item.id, item.maxParallel]));
+    const backendActive = new Map(plan.backends.map(item => [item.id, 0]));
     const records = Object.create(null);
     const limit = Math.min(plan.effectiveParallelism, maxParallel);
     while (pending.size || active.size) {
@@ -88,6 +90,8 @@ function createAgentHive(options = {}) {
         pending.delete(role.id);
         const prerequisites = role.dependsOn.map(id => records[id]);
         const assigned = assignment.get(role.id);
+        const backendLimit = backendCapacity.get(assigned.backendId) || 0;
+        if ((backendActive.get(assigned.backendId) || 0) >= backendLimit) continue;
         const prompt = makeRolePrompt(role, goal, prerequisites);
         const taskId = crypto.createHash('sha256').update(runId + ':' + role.id).digest('hex');
         const work = Promise.resolve().then(() => invokeRole({
@@ -110,6 +114,8 @@ function createAgentHive(options = {}) {
           });
         }).finally(() => active.delete(role.id));
         active.set(role.id, work);
+        backendActive.set(assigned.backendId, (backendActive.get(assigned.backendId) || 0) + 1);
+        work.finally(() => backendActive.set(assigned.backendId, Math.max(0, (backendActive.get(assigned.backendId) || 1) - 1)));
         launched = true;
       }
       if (active.size) await Promise.race(active.values());
