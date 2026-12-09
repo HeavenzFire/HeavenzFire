@@ -26,7 +26,7 @@ function fixture() {
   const evidence = { independentCheck: 'recomputed', verifier: 'verifier-2' };
   const signedChallenge = issueTaskChallenge({
     taskId: 'task-001', payload, coordinatorId: 'coordinator-a', keyId: 'coord-k1',
-    privateKey: coordinator.privateKey, now, ttlMs: 30_000
+    privateKey: coordinator.privateKey, now, ttlMs: 3_000
   });
   const signedResult = signWorkerResult({
     signedChallenge, output, evidence, workerId: 'worker-a', keyId: 'worker-k1',
@@ -61,7 +61,22 @@ test('creates and verifies a coordinator-signed, task-bound, short-lived challen
   const f = fixture();
   assert.equal(verifyTaskChallenge({ signedChallenge: f.signedChallenge, coordinatorKeys: f.coordinatorKeys, now: f.now + 200 }).ok, true);
   assert.equal(f.signedChallenge.challenge.payloadSha256, digestJson(f.payload));
-  assert.equal(f.signedChallenge.challenge.nonce.length, 64);
+  assert.equal(f.signedChallenge.challenge.nonce.length, 24);
+});
+
+
+test('enforces the 5,000 ms maximum challenge lifetime and 96-bit nonce', () => {
+  const f = fixture();
+  const max = issueTaskChallenge({
+    taskId: 'task-max-ttl', payload: f.payload, coordinatorId: 'coordinator-a', keyId: 'coord-k1',
+    privateKey: generateEd25519KeyPair().privateKey, now: f.now, ttlMs: 5_000
+  });
+  assert.equal(max.challenge.expiresAt - max.challenge.issuedAt, 5_000);
+  assert.equal(max.challenge.nonce.length, 24);
+  assert.throws(() => issueTaskChallenge({
+    taskId: 'task-over-ttl', payload: f.payload, coordinatorId: 'coordinator-a', keyId: 'coord-k1',
+    privateKey: generateEd25519KeyPair().privateKey, now: f.now, ttlMs: 5_001
+  }), /challenge_time_window_invalid/);
 });
 
 test('rejects a challenge whose signed task fields are altered', () => {
@@ -229,7 +244,7 @@ test('rejects reuse of coordinator identity or signing key by a worker', async (
   const coordinatorPair = generateEd25519KeyPair();
   const signedChallenge = issueTaskChallenge({
     taskId: 'task-002', payload: f.payload, coordinatorId: 'same-principal', keyId: 'same-key',
-    privateKey: coordinatorPair.privateKey, now: f.now, ttlMs: 30_000
+    privateKey: coordinatorPair.privateKey, now: f.now, ttlMs: 3_000
   });
   const signedResult = signWorkerResult({
     signedChallenge, output: f.output, evidence: f.evidence, workerId: 'same-principal',
