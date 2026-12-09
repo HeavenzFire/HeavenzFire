@@ -12,6 +12,7 @@
 - Default frame limit is 1 MiB; hard maximum is 8 MiB.
 - The server defaults to `127.0.0.1`; binding to another interface must be an explicit caller choice.
 - The server enforces handshake and idle timeouts and caps concurrent connections.
+- Optional `onTlsError` and `onProtocolError` callbacks receive bounded error codes for audit logging; raw exception details are not sent to peers.
 - Malformed JSON, oversized frames, missing client certificates, untrusted certificates, and unsupported ALPN are rejected.
 - Handler exceptions return a bounded `handler_error`; exception details are not sent to the peer.
 
