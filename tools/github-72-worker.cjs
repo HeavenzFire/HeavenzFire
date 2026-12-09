@@ -48,7 +48,7 @@ function runWorker(id) {
   };
   fs.mkdirSync('worker-reports', { recursive: true });
   fs.writeFileSync(path.join('worker-reports', 'worker-' + String(id).padStart(2, '0') + '.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(JSON.stringify({ worker_id: id, assigned: assigned.length, checked: checked.length, failures: failures.length, status: report.status }));
+  console.log(JSON.stringify({ worker_id: id, assigned: assigned.length, checked: checked.length, failures: failures.length, status: report.status, failure_details: failures }, null, 2));
   if (failures.length) process.exitCode = 1;
 }
 
@@ -65,6 +65,7 @@ function aggregate(directory) {
     unique_workers: ids.size,
     missing_worker_ids: missing,
     failed_worker_ids: failed.map(report => report.worker_id),
+    failure_details: failed.flatMap(report => report.failures.map(failure => ({ worker_id: report.worker_id, ...failure }))),
     total_files_checked: reports.reduce((sum, report) => sum + report.checked_file_count, 0),
     total_failures: reports.reduce((sum, report) => sum + report.failures.length, 0),
     status: reports.length === TOTAL && ids.size === TOTAL && missing.length === 0 && failed.length === 0 ? 'passed' : 'failed'
