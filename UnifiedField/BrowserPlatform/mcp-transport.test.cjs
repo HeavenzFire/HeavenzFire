@@ -69,7 +69,7 @@ test('handles notifications without a JSON-RPC response', async () => {
   const res = response();
   await handleMcp(req, res, api());
   assert.equal(res.status, 202);
-  assert.equal(res.body, undefined);
+  assert.equal(res.body, '');
 });
 
 test('rejects non-POST transport requests', async () => {
