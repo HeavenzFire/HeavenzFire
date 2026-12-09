@@ -8,7 +8,7 @@ from .core import (
     verify_bell_state,
 )
 from .registry import BackendRegistry, QuantumBridge, QuantumProvider
-from .circuits import hardware_efficient_circuit, qaoa_maxcut_circuit
+from .circuits import hardware_efficient_circuit, qaoa_maxcut_circuit, qft_circuit
 from .hybrid import HybridQuantumClassifier, HybridQuantumNeuralNetwork
 
 __all__ = [
@@ -23,6 +23,7 @@ __all__ = [
     "ghz_state_circuit",
     "hardware_efficient_circuit",
     "qaoa_maxcut_circuit",
+    "qft_circuit",
     "simulate_statevector",
     "verify_bell_state",
 ]
