@@ -31,7 +31,12 @@ $Node = (Get-Command node -ErrorAction Stop).Source
 $OutLog = Join-Path $Logs 'mcp.stdout.log'
 $ErrLog = Join-Path $Logs 'mcp.stderr.log'
 $Existing = Get-NetTCPConnection -LocalPort 18888 -State Listen -ErrorAction SilentlyContinue
-if (-not $Existing) {
+if ($Existing) {
+    try {
+        $ExistingHealth = Invoke-RestMethod 'http://127.0.0.1:18888/health' -TimeoutSec 2
+        if ($ExistingHealth.service -ne 'heavenzfire-mcp') { throw 'Port 18888 is occupied by an unrelated service.' }
+    } catch { throw 'Port 18888 is occupied, but the HeavenzFire MCP health endpoint did not verify.' }
+} else {
     $Server = Start-Process -FilePath $Node -ArgumentList ('"' + $Entry + '"') -WorkingDirectory $Root -PassThru -WindowStyle Hidden -RedirectStandardOutput $OutLog -RedirectStandardError $ErrLog
     Start-Sleep -Seconds 2
     try { $Health = Invoke-RestMethod 'http://127.0.0.1:18888/health' -TimeoutSec 3 }
