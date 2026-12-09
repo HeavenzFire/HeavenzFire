@@ -8,6 +8,7 @@ on:
       - 'UnifiedField/FieldCore/deterministic-event-queue.cjs'
       - 'UnifiedField/FieldCore/deterministic-event-queue.test.cjs'
       - 'UnifiedField/FieldCore/ternary-policy-engine.cjs'
+      - 'benchmarks/zero-copy-*'
       - '.github/workflows/low-power-autonomy.yml'
   push:
     branches: [main]
@@ -67,5 +68,17 @@ jobs:
           node --check UnifiedField/FieldCore/autonomy-core.test.cjs
           node --check UnifiedField/FieldCore/deterministic-event-queue.cjs
           node --check UnifiedField/FieldCore/deterministic-event-queue.test.cjs
+          node --check benchmarks/zero-copy-engine.cjs
+          node --check benchmarks/zero-copy-engine.test.cjs
+          node --check benchmarks/benchmark-zero-copy.cjs
       - name: Deterministic policy, autonomy, and queue tests
         run: node --test UnifiedField/FieldCore/ternary-policy-engine.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/FieldCore/deterministic-event-queue.test.cjs
+      - name: Zero-copy prototype correctness tests
+        run: node --test benchmarks/zero-copy-engine.test.cjs
+      - name: Run 100,000-task benchmark
+        run: node benchmarks/benchmark-zero-copy.cjs --tasks 100000 --uniqueDags 50 --rounds 32 --trials 5 > zero-copy-benchmark-results.json
+      - name: Upload raw benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: zero-copy-benchmark-results
+          path: zero-copy-benchmark-results.json
