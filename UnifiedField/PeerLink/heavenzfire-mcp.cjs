@@ -150,7 +150,7 @@ const server = http.createServer(async (req, res) => {
   try { msg = await body(req); } catch (e) { return reply(res, 400, { error: e.message }); }
   if (!msg || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') return reply(res, 400, rpcError(msg?.id, -32600, 'Invalid JSON-RPC request'));
   if (msg.method === 'notifications/initialized' || msg.method === 'notifications/cancelled') return res.writeHead(202).end();
-  if (msg.method === 'initialize') return reply(res, 200, rpcResult(msg.id, { protocolVersion: PROTOCOL, capabilities: { tools: {} }, serverInfo: { name: 'heavenzfire-workstation', version: '0.1.0' }, instructions: 'Authenticated access to the user's Windows workstation. File operations are confined to the configured root. Commands run as the logged-in user.' }));
+  if (msg.method === 'initialize') return reply(res, 200, rpcResult(msg.id, { protocolVersion: PROTOCOL, capabilities: { tools: {} }, serverInfo: { name: 'heavenzfire-workstation', version: '0.1.0' }, instructions: "Authenticated access to the user's Windows workstation. File operations are confined to the configured root. Commands run as the logged-in user." }));
   if (msg.method === 'ping') return reply(res, 200, rpcResult(msg.id, {}));
   if (msg.method === 'tools/list') return reply(res, 200, rpcResult(msg.id, { tools: TOOLS }));
   if (msg.method === 'tools/call') {
