@@ -41,6 +41,15 @@ test('creates and verifies a coordinator-signed, task-bound, short-lived challen
   assert.equal(f.signedChallenge.challenge.nonce.length, 64);
 });
 
+test('rejects a challenge whose signed task fields are altered', () => {
+  const f = fixture();
+  const changed = {
+    ...f.signedChallenge,
+    challenge: { ...f.signedChallenge.challenge, taskId: 'other-task' }
+  };
+  assert.equal(verifyTaskChallenge({ signedChallenge: changed, coordinatorKeys: f.coordinatorKeys, now: f.now }).reason, 'challenge_signature_invalid');
+});
+
 test('rejects a forged challenge and a revoked coordinator key', () => {
   const f = fixture();
   const forged = { ...f.signedChallenge, signature: 'Zm9yZ2Vk' };
@@ -68,6 +77,17 @@ test('rejects output tampering even when the worker signature remains unchanged'
   });
   assert.equal(result.decision, -1);
   assert.equal(result.reason, 'output_or_evidence_digest_mismatch');
+});
+
+test('rejects a changed worker signature', async () => {
+  const f = fixture();
+  const changed = { ...f.signedResult, signature: f.signedResult.signature.slice(0, -2) + 'AA' };
+  const result = await verifyWorkerResult({
+    ...f, signedResult: changed, nonceStore: new InMemoryNonceStore(), now: f.now + 200,
+    verifyOutput: () => true
+  });
+  assert.equal(result.decision, -1);
+  assert.equal(result.reason, 'worker_signature_invalid');
 });
 
 test('rejects evidence tampering', async () => {
@@ -182,6 +202,12 @@ test('canonicalization rejects cyclic and non-JSON values', () => {
   assert.throws(() => digestJson(cycle), /cyclic_value/);
   assert.throws(() => digestJson({ value: undefined }), /unsupported_object_value/);
   assert.throws(() => digestJson({ value: Number.NaN }), /non_finite_number/);
+  const sparse = [];
+  sparse.length = 1;
+  assert.throws(() => digestJson(sparse), /sparse_or_accessor_array/);
+  const extended = [];
+  extended.note = 'not JSON array data';
+  assert.throws(() => digestJson(extended), /non_index_array_property/);
   const accessor = {};
   Object.defineProperty(accessor, 'value', { enumerable: true, get() { throw new Error('getter must not execute'); } });
   assert.throws(() => digestJson(accessor), /accessor_property_not_supported/);
