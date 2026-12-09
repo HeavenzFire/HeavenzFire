@@ -5,6 +5,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { createAgentHive } = require('./hive.cjs');
 const { invokePeerLinkRuntime, validatePeerLinkUrl } = require('../PeerLink/peerlink-client.cjs');
+const { runLiveSmoke } = require('../MicroSandbox/live-smoke.cjs');
 
 function required(name) {
   const value = process.env[name];
@@ -70,6 +71,10 @@ async function main() {
     requestedParallelism: configuredParallel,
     approved: true,
     approvalId
+  });
+  const sandboxResult = await runLiveSmoke({
+    image: required('HF_MICROSANDBOX_IMAGE'),
+    repo: path.resolve(__dirname, '..', '..')
   });
 
   const safeReport = {
