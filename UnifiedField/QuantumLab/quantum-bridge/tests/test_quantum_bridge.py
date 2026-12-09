@@ -23,7 +23,7 @@ class QuantumBridgeTests(unittest.TestCase):
         self.assertEqual(set(result["counts"]), {"00", "11"})
         self.assertTrue(verify_bell_state(result)["passed"])
         self.assertFalse(result["hardware_execution"])
-        self.assertEqual(result["execution_kind"], "SIMULATION")
+        self.assertEqual(result["execution_kind"], "EMULATION")
 
     def test_fixed_seed_reproducibility_and_hash(self):
         bridge = QuantumBridge()
@@ -72,8 +72,8 @@ class QuantumBridgeTests(unittest.TestCase):
 
     def test_registry_can_register_and_select_providers(self):
         registry = BackendRegistry(include_qiskit_aer=False)
-        statevector = registry.get("statevector-simulator")
-        self.assertEqual(statevector.backend_id, "heavenzfire.statevector-simulator")
+        statevector = registry.get("statevector-emulator")
+        self.assertEqual(statevector.backend_id, "heavenzfire.statevector-emulator")
         with self.assertRaises(ValueError):
             registry.get("unknown-provider")
 
@@ -93,7 +93,7 @@ class QuantumBridgeTests(unittest.TestCase):
             self.skipTest("Optional Qiskit Aer runtime is not available in this Python environment")
         result = bridge.execute(bell_state_circuit(), backend="qiskit-aer", shots=4096, seed=144)
         self.assertEqual(result["backend_id"], "qiskit-aer:aer_simulator")
-        self.assertEqual(result["execution_kind"], "SIMULATION")
+        self.assertEqual(result["execution_kind"], "EMULATION")
         self.assertFalse(result["hardware_execution"])
         self.assertEqual(sum(result["counts"].values()), 4096)
         self.assertEqual(set(result["counts"]), {"00", "11"})
