@@ -16,6 +16,8 @@ on:
       - 'UnifiedField/QuantumLab/htas-v1.3-core.cjs'
       - 'UnifiedField/QuantumLab/htas-v1.3-core.test.cjs'
       - 'docs/HTAS-V1.3-NORMATIVE-ADDENDUM.md'
+      - 'docs/UF-TCP-MTLS-TRANSPORT.md'
+      - 'scripts/tc-netem-lab.sh'
       - 'UnifiedField/QuantumLab/uf-tcp-policy.cjs'
       - 'UnifiedField/QuantumLab/uf-tcp-policy.test.cjs'
       - 'UnifiedField/QuantumLab/uf-144-council.cjs'
@@ -45,6 +47,8 @@ on:
       - 'UnifiedField/QuantumLab/htas-v1.3-core.cjs'
       - 'UnifiedField/QuantumLab/htas-v1.3-core.test.cjs'
       - 'docs/HTAS-V1.3-NORMATIVE-ADDENDUM.md'
+      - 'docs/UF-TCP-MTLS-TRANSPORT.md'
+      - 'scripts/tc-netem-lab.sh'
       - 'UnifiedField/QuantumLab/uf-tcp-policy.cjs'
       - 'UnifiedField/QuantumLab/uf-tcp-policy.test.cjs'
       - 'UnifiedField/QuantumLab/uf-144-council.cjs'
@@ -74,10 +78,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
+      - name: Syntax-check transport and isolated netem helper
+        run: |
+          node --check UnifiedField/QuantumLab/uf-tcp-transport.cjs
+          bash -n scripts/tc-netem-lab.sh
       - name: Run Ed25519 attestation and deterministic policy tests
-        run: node --test UnifiedField/QuantumLab/htas-v1.3-core.test.cjs UnifiedField/QuantumLab/uf-tcp-transport.test.cjs node --test UnifiedField/QuantumLab/uf-tcp-ed25519.test.cjs UnifiedField/QuantumLab/uf-tcp-policy.test.cjs UnifiedField/QuantumLab/uf-144-council.test.cjs UnifiedField/QuantumLab/uf-bridge-journal.test.cjs UnifiedField/QuantumLab/uf-topology.test.cjs UnifiedField/QuantumLab/uf-topology-cli.test.cjs UnifiedField/QuantumLab/uf-local-worker.test.cjs UnifiedField/QuantumLab/uf-local-worker-input-hardening.test.cjs UnifiedField/QuantumLab/uf-handshake-client.test.cjs UnifiedField/QuantumLab/uf-remote-task-client.test.cjs
+        run: node --test UnifiedField/QuantumLab/htas-v1.3-core.test.cjs UnifiedField/QuantumLab/uf-tcp-transport.test.cjs UnifiedField/QuantumLab/uf-tcp-ed25519.test.cjs UnifiedField/QuantumLab/uf-tcp-policy.test.cjs UnifiedField/QuantumLab/uf-144-council.test.cjs UnifiedField/QuantumLab/uf-bridge-journal.test.cjs UnifiedField/QuantumLab/uf-topology.test.cjs UnifiedField/QuantumLab/uf-topology-cli.test.cjs UnifiedField/QuantumLab/uf-local-worker.test.cjs UnifiedField/QuantumLab/uf-local-worker-input-hardening.test.cjs UnifiedField/QuantumLab/uf-handshake-client.test.cjs UnifiedField/QuantumLab/uf-remote-task-client.test.cjs
