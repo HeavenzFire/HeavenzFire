@@ -1,34 +1,35 @@
-# Connect HeavenzFire to ChatGPT
+# Connect HeavenzFire to an MCP-compatible client
 
-This adds a stateless MCP Streamable HTTP endpoint for the Windows workstation.
+The Windows workstation bridge exposes a stateless MCP Streamable HTTP endpoint. A compatible client must support HTTPS MCP and bearer authentication.
 
-## What it exposes
+## Start safely
 
-- `heavenzfire_status`: PeerLink and orchestrator health.
-- `list_files` and `read_file`: inspect the logged-in user's home directory.
-- `write_file`: write files within that directory.
-- `run_command`: run PowerShell as the logged-in Windows user.
+From the repository root:
 
-Treat `write_file` and `run_command` as privileged operations. The MCP bearer key is equivalent to access to these tools. Do not publish it, commit it, or paste it into a conversation.
+```powershell
+.\\UnifiedField\\PeerLink\\Start-HeavenzFire-MCP.ps1 -ExposeTunnel
+```
 
-## Windows setup
+The launcher stores a high-entropy bearer key encrypted with Windows DPAPI under `%LOCALAPPDATA%\\HeavenzFire\\state\\mcp-token.dpapi`. Run `.\\UnifiedField\\PeerLink\\Copy-HeavenzFire-MCPKey.ps1` locally to copy the key to the clipboard, then paste it only into the MCP client's secret field. Never paste it into chat or commit it.
 
-1. Install Node.js 18+ and Cloudflare Tunnel (`winget install --id Cloudflare.cloudflared -e`).
-2. In PowerShell, run:
+The default filesystem scope is the repository root. PowerShell execution is disabled by default. For broader access, explicitly opt in:
 
-   ```powershell
-   .\UnifiedField\PeerLink\Start-HeavenzFire-MCP.ps1
-   ```
+```powershell
+.\\UnifiedField\\PeerLink\\Start-HeavenzFire-MCP.ps1 -ExposeTunnel -FullProfile -EnableShell
+```
 
-3. Keep the launcher-created processes running. It prints the HTTPS `trycloudflare.com` MCP URL and a random API key. The key is also stored encrypted with Windows DPAPI under `%LOCALAPPDATA%\HeavenzFire\state\mcp-token.dpapi`.
-4. Run `.\Copy-HeavenzFire-MCPKey.ps1` in a local PowerShell window to copy the DPAPI-protected bearer key to your clipboard. Paste it into the connector's API-key/Bearer secret field. The key is not printed into the terminal or chat transcript.
-5. Verify that the connector exposes the five `heavenzfire_*` / workstation tools, then call `heavenzfire_status`.
+`-FullProfile` expands file access to the current user's profile. `-EnableShell` enables arbitrary PowerShell as the logged-in user; this is privileged remote command execution. Use it only with a trusted client and keep the bearer key private. Without that switch, the `run_command` tool returns a disabled error.
 
-The tunnel is outbound from Windows; no inbound router port-forwarding is needed. The local MCP server binds only to loopback. The bearer key is mandatory.
+## Exposed tools
 
-## Important limitations
+- `heavenzfire_status`: read-only health for PeerLink and the orchestrator.
+- `list_files` and `read_file`: read-only access within the configured root.
+- `write_file`: writes within the configured root.
+- `run_command`: disabled unless `-EnableShell` is explicitly supplied.
 
-- A Cloudflare quick tunnel URL is temporary and changes when the tunnel is recreated. Reconfigure the connector with the new URL after restarting the quick tunnel.
-- The MCP server is a separate process from the PeerLink inference bridge.
-- ChatGPT connector registration is an account/UI action and cannot be performed by this local launcher or by a GitHub commit.
-- This initial implementation uses a bearer API key and stateless JSON-RPC over Streamable HTTP. Keep the key private and stop the tunnel when not in use.
+The MCP server binds to loopback. `-ExposeTunnel` creates an outbound Cloudflare quick tunnel; the URL is temporary and changes after restart. The local service continues to bind only to `127.0.0.1`.
+
+If your ChatGPT workspace supports custom MCP connectors, configure the HTTPS URL ending in `/mcp` and the bearer key in its secret field. Otherwise use an MCP-compatible client that supports Streamable HTTP.
+
+
+If port 18888 is already serving an older MCP process without the DPAPI token file, stop that exact HeavenzFire process before running the updated launcher. The launcher refuses to create a new key while an older process is still running, preventing a copied key from silently mismatching the live server.

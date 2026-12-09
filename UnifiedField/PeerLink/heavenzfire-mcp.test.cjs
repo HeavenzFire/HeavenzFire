@@ -19,11 +19,11 @@ async function freePort() {
   return port;
 }
 
-async function startServer(t) {
+async function startServer(t, enableShell = false) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-root-'));
   const port = await freePort();
   const child = spawn(process.execPath, [ENTRY], {
-    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_ROOT: root },
+    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_ROOT: root, HF_MCP_ENABLE_SHELL: enableShell ? '1' : '0' },
     stdio: 'ignore'
   });
   const base = 'http://127.0.0.1:' + port;
@@ -82,15 +82,8 @@ test('MCP endpoint requires bearer authentication and lists bounded tools', asyn
   assert.equal(allowed.status, 200);
   const payload = await allowed.json();
   assert.deepEqual(payload.result.tools.map(tool => tool.name), [
-    'heavenzfire_status', 'list_files', 'read_file', 'write_file', 'run_command',
-    'browser_create_session', 'browser_list_sessions', 'browser_close_session',
-    'browser_navigate', 'browser_click', 'browser_fill', 'browser_press',
-    'browser_scroll', 'browser_back', 'browser_forward', 'browser_reload',
-    'browser_snapshot', 'browser_screenshot'
+    'heavenzfire_status', 'list_files', 'read_file', 'write_file', 'run_command'
   ]);
-  const create = payload.result.tools.find(tool => tool.name === 'browser_create_session');
-  assert.deepEqual(create.inputSchema.required, ['allowedOrigins']);
-  assert.equal(create.annotations.readOnlyHint, false);
 });
 
 test('MCP file operations stay inside the authorized root and preserve UTF-8', async t => {
@@ -123,4 +116,16 @@ test('MCP write refuses symlinked parents before creating anything outside the r
   });
   assert.equal((await response.json()).result.isError, true);
   await assert.rejects(fs.access(path.join(outside, 'created-by-attack')));
+});
+
+
+test('MCP PowerShell execution is disabled unless explicitly enabled by the local launcher', async t => {
+  const { base } = await startServer(t);
+  const response = await rpc(base, 'tools/call', {
+    name: 'run_command',
+    arguments: { command: 'Get-Location' }
+  });
+  const payload = await response.json();
+  assert.equal(payload.result.isError, true);
+  assert.match(payload.result.content[0].text, /shell_disabled_enable_with_local_launcher_switch/);
 });
