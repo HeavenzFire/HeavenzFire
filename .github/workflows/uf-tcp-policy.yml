@@ -28,6 +28,9 @@ on:
       - '.github/workflows/uf-tcp-policy.yml'
   pull_request:
     paths:
+      - 'UnifiedField/QuantumLab/uf-tcp-ed25519.cjs'
+      - 'UnifiedField/QuantumLab/uf-tcp-ed25519.test.cjs'
+      - 'UnifiedField/QuantumLab/UF-TCP-SPEC.md'
       - 'UnifiedField/QuantumLab/uf-tcp-policy.cjs'
       - 'UnifiedField/QuantumLab/uf-tcp-policy.test.cjs'
       - 'UnifiedField/QuantumLab/uf-144-council.cjs'
