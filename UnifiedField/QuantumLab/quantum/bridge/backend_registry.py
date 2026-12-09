@@ -1,8 +1,9 @@
-"""Explicit backend registry; simulator and hardware are never conflated."""
+"""Explicit registry for classical emulation, reference simulation, and hardware."""
 from __future__ import annotations
 
 from typing import Dict
 
+from ..backends.emulator import ClassicalQuantumEmulator
 from ..backends.hardware import HardwareBackend
 from ..backends.simulator import SimulatorBackend
 
@@ -15,6 +16,7 @@ class BackendRegistry:
     def __init__(self) -> None:
         self._backends: Dict[str, object] = {}
         self.register(SimulatorBackend())
+        self.register(ClassicalQuantumEmulator())
         self.register(HardwareBackend())
 
     def register(self, backend: object) -> None:

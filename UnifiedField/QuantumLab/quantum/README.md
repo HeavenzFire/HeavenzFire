@@ -15,7 +15,8 @@ public API rather than by importing simulator internals.
 - `bridge/backend_registry.py`: explicit backend registry.
 - `bridge/scheduler.py`: bounded, serial in-process execution queue.
 - `circuits/`: Bell, GHZ, and variational examples.
-- `backends/simulator.py`: pure-Python statevector simulator.
+- `backends/simulator.py`: pure-Python statevector reference simulator.
+- `backends/emulator.py`: classical instruction-level quantum-interface emulator, using a classical statevector engine.
 - `backends/hardware.py`: fail-closed placeholder; no provider configured.
 - `experiments/`: experiment records and SHA-256 provenance.
 - `geometry/`: classical gyroid field and plan-only graph utilities.
@@ -36,8 +37,7 @@ python -m quantum bell --shots 1024 --seed 369 --output quantum/results
 
 The circuit schema is `heavenzfire.quantum.circuit.v1`. Simulator bounds are
 1–12 qubits and 256 gates. Measurement shots are bounded to 1–1,000,000.
-The simulator reports `execution_mode='simulation'`; hardware is unavailable
-and fails closed until a real provider adapter is configured and tested.
+The simulator reports `execution_mode='simulation'`. The classical emulator is selected with `compile(circuit, backend='emulator')` and reports `execution_mode='emulation'`, its instruction count, and `physical_qubits=false`. It emulates the quantum circuit contract on classical hardware; it does not create physical qubits or establish quantum advantage. Hardware is unavailable and fails closed until a real provider adapter is configured and tested.
 
 ## Multi-session coordination
 
@@ -52,3 +52,25 @@ simulator and not evidence of quantum advantage. The gyroid module computes a
 classical implicit field and heuristic graph; it does not model a physical
 quantum field or prove network connectivity. Hardware runs are never inferred
 from simulator results.
+
+
+## Classical quantum emulation
+
+Example:
+
+```python
+from quantum.bridge.api import compile, execute, verify
+from quantum.circuits.bell_state import build as bell
+
+compiled = compile(bell(), backend="emulator")
+result = execute(compiled, shots=2048, seed=369)
+assert result["execution_mode"] == "emulation"
+assert result["emulation"]["physical_qubits"] is False
+assert verify(result)["valid"]
+```
+
+The emulator provides a separate backend identity and an instruction-level
+execution contract, while reusing the bounded classical statevector engine as
+its numerical core. This is a software emulation environment, not physical
+quantum hardware. The execution API revalidates compiled circuits and checks
+their SHA-256 digest and backend version before dispatch.
