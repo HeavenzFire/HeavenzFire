@@ -123,7 +123,9 @@ test('rejects output tampering even when the worker signature remains unchanged'
 
 test('rejects a changed worker signature', async () => {
   const f = fixture();
-  const changed = { ...f.signedResult, signature: f.signedResult.signature.slice(0, -2) + 'AA' };
+  const changedFirstChar = f.signedResult.signature[0] === 'A' ? 'B' : 'A';
+  const changed = { ...f.signedResult, signature: changedFirstChar + f.signedResult.signature.slice(1) };
+  assert.notEqual(changed.signature, f.signedResult.signature);
   const result = await verifyWorkerResult({
     ...f, signedResult: changed, nonceStore: new InMemoryNonceStore(), now: f.now + 200,
     verifyOutput: () => true
