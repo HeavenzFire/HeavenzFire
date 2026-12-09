@@ -90,12 +90,12 @@ function executeOptimized(tasks,o={}) {
       outputs[i]={state:finalState,result:null};
       if(finalState===-1)denied++;else abstained++;continue;
     }
-    const normalizeKey=[tenant,pv,CODE_VERSION,'normalize',hashHex(t.canonicalInput)].join(':');
+    const normalizeKey=makeCacheKey(tenant,pv,t.op+':normalize',hashHex(t.canonicalInput));
     let normalized=cache.get(normalizeKey);
     if(normalized===undefined) {
       normalized=digestWork(normalizeKey,rounds);cache.set(normalizeKey,normalized);normalizedNodesExecuted++;
     } else normalizedCacheHits++;
-    const executeKey=[tenant,pv,CODE_VERSION,'execute',hashHex(normalized+':'+t.delta)].join(':');
+    const executeKey=makeCacheKey(tenant,pv,t.op+':execute',hashHex(normalized+':'+t.delta));
     let result=cache.get(executeKey);
     if(result===undefined) {
       result=digestWork(executeKey,rounds);cache.set(executeKey,result);terminalNodesExecuted++;
