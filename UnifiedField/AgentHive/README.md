@@ -12,7 +12,7 @@ This increment adds a deterministic role scheduler and a container-backed valida
 - Marks every model output unverified; reports remain `REVIEW_REQUIRED`.
 - Remote backends remain disabled unless the deployment explicitly opts in.
 
-A role worker is an inference task, not a persistent autonomous process. Cloud execution is supplied by the separately approved GitHub Actions + Tailscale + PeerLink workflow.
+A role worker is a bounded inference task, not a persistent autonomous process. The manually dispatched cloud workflow uses GitHub-hosted ephemeral runners, joins the private tailnet, reads the PeerLink hub's online-worker count, and caps concurrent role tasks at the configured limit and available peer capacity. With one online peer it runs sequentially; multiple healthy inference peers permit bounded parallel dispatch. It requires the repository secrets `HF_PEERLINK_URL`, `HF_PEERLINK_TOKEN`, `TS_OAUTH_CLIENT_ID`, and `TS_OAUTH_SECRET`, plus a narrowly scoped Tailscale grant. The workflow stores only redacted role metadata and output hashes as its evidence artifact.
 
 ## MicroSandbox
 
@@ -23,7 +23,7 @@ The MicroSandbox runs only fixed command profiles inside a Docker container pinn
 
 The container has no network, a read-only workspace, bounded memory/CPU/PIDs, dropped Linux capabilities, no-new-privileges, and a bounded temporary filesystem. Paths are relative and extension-allowlisted. Symlinks and special files in the workspace are rejected. Credential files, common credential directories, dependency trees, and Git metadata are excluded from the staged workspace before the container mount.
 
-The sandbox is not a general shell, does not install dependencies, does not execute arbitrary model-generated commands, and does not write changes back to the host. Code changes require a separate reviewed patch workflow.
+The sandbox is not a general shell, does not install dependencies, does not execute arbitrary model-generated commands, and does not write changes back to the host. The GitHub Actions acceptance job builds the image from a digest-resolved Node base and exercises the real Docker boundary. Code changes still require a separate reviewed patch workflow.
 
 ## Configure
 
