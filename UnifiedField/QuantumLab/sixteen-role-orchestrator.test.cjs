@@ -1055,3 +1055,11 @@ test('LOKI model routing alias maps to the existing adversarial-verifier slot', 
 test('LOKI rejects duplicate alias and canonical model routing for the same slot', async () => {
  await assert.rejects(runSixteenRoleField({goal:'Reject ambiguous LOKI routing configuration.',roleModels:{loki:'model-a','adversarial-verifier':'model-b'},invoke:async()=>({response:'unused',finishReason:'stop'})}),/duplicate role alias/);
 });
+
+
+test('architect prompt distinguishes logical specialist roles from worker processes', () => {
+  const architect = ROLES.find(role => role.id === 'architect');
+  const prompt = makePrompt(architect, 'The runtime has 16 specialist roles and one connected PeerLink worker.', []);
+  assert.match(prompt, /distinguish specialist roles from worker processes/);
+  assert.match(prompt, /Never infer process count from role count/);
+});

@@ -8,6 +8,8 @@ const path = require('node:path');
 const { createOrchestrator, readManifest, runBounded, invokeLocalRuntime, invokeGatewayRuntime, invokeLlamaCppRuntime } = require('./orchestrator.cjs');
 const { createTaskLedger } = require('./task-ledger.cjs');
 const { invokePeerLinkRuntime } = require('../PeerLink/peerlink-client.cjs');
+const { createPeerLinkHub } = require('../PeerLink/peerlink-hub.cjs');
+const { createPeerLinkAgent } = require('../PeerLink/peerlink-agent.cjs');
 const crypto = require('node:crypto');
 const ROLE_SIGNAL_FIXTURE = 'boundary interface component prerequisite completion step supplied unknown evidence requirement pass fail producer consumer state propose change file contract test expected negative threat mitigation counterexample failure recovery detection metric baseline measurement precondition rollback procedure independent proof status required evidence gate blocked hold risk action';
 
@@ -1427,4 +1429,244 @@ test('Ollama adapter enforces loopback and forwards role prompt and token budget
     ollamaUrl: 'http://192.168.1.20:11434',
     fetchImpl: async () => { throw new Error('must not fetch'); }
   }), /ollama_must_use_http_loopback_without_credentials/);
+});
+
+
+test('PeerLink provider dispatches the approved 16-role DAG through the authenticated worker transport boundary', async () => {
+  let active = 0;
+  let peak = 0;
+  await withServer({
+    provider: 'peerlink',
+    peerLinkUrl: 'http://127.0.0.1:18990',
+    peerLinkToken: 'p'.repeat(32),
+    fetchImpl: async input => {
+      assert.equal(new URL(input).pathname, '/health');
+      return { ok: true, json: async () => ({ peers_online: 1, active_leases: 0 }) };
+    },
+    invoke: async ({ agent }) => {
+      active++;
+      peak = Math.max(peak, active);
+      await new Promise(resolve => setTimeout(resolve, 1));
+      active--;
+      return { state: 'completed', output: roleOutputFor(agent.id), model: 'worker-model' };
+    }
+  }, async base => {
+    const health = await (await fetch(base + '/health')).json();
+    assert.equal(health.provider, 'peerlink');
+    assert.equal(health.execution, 'authenticated-peerlink-worker-queue-dependency-dag');
+    assert.equal(health.maxParallel, 1);
+
+    const goal = 'Validate the LocalOrchestrator and PeerLink inference runtime worker execution path.';
+    const created = await fetch(base + '/api/tasks', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal })
+    });
+    assert.equal(created.status, 201);
+    const task = (await created.json()).task;
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(taskApprovalPayload(task.id, goal))
+    });
+    assert.equal(approved.status, 200);
+    const ran = await fetch(base + '/api/tasks/' + task.id + '/run', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
+    });
+    assert.equal(ran.status, 200, await ran.clone().text());
+    const result = await ran.json();
+    assert.equal(result.completedRoles, 16);
+    assert.equal(result.failedRoles, 0);
+    assert.equal(result.task.execution.executionModel, 'dependency-dag');
+    assert.equal(result.task.execution.provider, 'peerlink');
+    assert.equal(result.task.execution.maxParallel, 1);
+    assert.equal(result.task.results.length, 16);
+    assert.equal(result.task.consensus.label, 'ABSTAIN');
+    assert.equal(peak, 1);
+  });
+});
+
+
+test('PeerLink-backed orchestrator completes a real 16-role hub-agent round trip', async t => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-peerlink-e2e-'));
+  const token = 'e'.repeat(48);
+  const hub = createPeerLinkHub({
+    token, host: '127.0.0.1', port: 0,
+    journalPath: path.join(tempDir, 'peerlink-events.jsonl')
+  });
+  const address = await hub.listen();
+  const hubUrl = 'http://127.0.0.1:' + address.port + '/';
+  const workerFetch = async (input, init) => {
+    const url = new URL(input);
+    if (url.pathname === '/v1/chat/completions') {
+      const body = JSON.parse(init.body);
+      assert.equal(body.max_tokens, 384);
+      assert.equal(body.temperature, 0);
+      const userText = body.messages.find(message => message.role === 'user')?.content || '';
+      assert.match(userText, /ROLE-SPECIFIC OUTPUT CONTRACT:/);
+      const roleId = /Role: [^(]+\(([a-z0-9-]+)\)/.exec(userText)?.[1] || /Role: ([a-z0-9-]+)/.exec(userText)?.[1];
+      return {
+        ok: true, status: 200,
+        json: async () => ({
+          model: 'peerlink-test-model',
+          choices: [{ message: { content: roleOutputFor(roleId) } }]
+        })
+      };
+    }
+    return fetch(input, init);
+  };
+  const agent = createPeerLinkAgent({
+    hubUrl, token, peerId: 'integration-test-worker',
+    inferenceUrl: 'http://127.0.0.1:11800',
+    model: 'peerlink-test-model', fetchImpl: workerFetch
+  });
+  let stopping = false;
+  let pollerError = null;
+  try {
+    await agent.connect();
+    const poller = (async () => {
+      while (!stopping) {
+        try { await agent.runOnce(); }
+        catch (error) { pollerError = error; break; }
+        await new Promise(resolve => setTimeout(resolve, 2));
+      }
+    })();
+    await withServer({
+      provider: 'peerlink',
+      peerLinkUrl: hubUrl,
+      peerLinkToken: token,
+      peerLinkTimeoutMs: 20000,
+      invoke: null
+    }, async base => {
+      const goal = 'Run the complete 16-role integration check for the LocalOrchestrator and PeerLink inference runtime.';
+      const created = await fetch(base + '/api/tasks', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal })
+      });
+      assert.equal(created.status, 201);
+      const task = (await created.json()).task;
+      const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(taskApprovalPayload(task.id, goal))
+      });
+      assert.equal(approved.status, 200);
+      const ran = await fetch(base + '/api/tasks/' + task.id + '/run', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
+      });
+      assert.equal(ran.status, 200, await ran.clone().text());
+      const result = await ran.json();
+      assert.equal(result.completedRoles, 16);
+      assert.equal(result.failedRoles, 0);
+      assert.equal(result.task.execution.provider, 'peerlink');
+      assert.equal(result.task.execution.maxParallel, 1);
+      assert.equal(result.task.results.length, 16);
+      assert.equal(result.task.results.every(record => record.state === 'completed'), true);
+      assert.equal(result.task.consensus.label, 'ABSTAIN');
+      assert.equal(pollerError, null);
+    });
+    const hubHealth = await (await fetch(new URL('/health', hubUrl))).json();
+    assert.equal(hubHealth.peers_online, 1);
+    assert.equal(hubHealth.queued_tasks, 0);
+    assert.equal(hubHealth.active_leases, 0);
+    stopping = true;
+    await poller;
+  } finally {
+    stopping = true;
+    agent.stop();
+    await hub.close();
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+
+test('PeerLink provider fails closed without a valid token or secure hub URL', () => {
+  assert.throws(() => createOrchestrator({
+    provider: 'peerlink', peerLinkUrl: 'http://127.0.0.1:18990', peerLinkToken: ''
+  }), /peerlink_bearer_token_required/);
+  assert.throws(() => createOrchestrator({
+    provider: 'peerlink', peerLinkUrl: 'http://192.168.1.20:18990', peerLinkToken: 'p'.repeat(32)
+  }), /peerlink_url_must_be_https_or_loopback/);
+  assert.throws(() => createOrchestrator({
+    provider: 'peerlink', peerLinkUrl: 'http://127.0.0.1:18990',
+    peerLinkToken: 'p'.repeat(32), peerLinkTimeoutMs: 120001
+  }), /peerlink_timeout_must_be_1000_to_120000/);
+});
+
+
+test('PeerLink DAG scales concurrency to currently available worker peers', async () => {
+  let active = 0;
+  let peak = 0;
+  await withServer({
+    provider: 'peerlink',
+    peerLinkUrl: 'http://127.0.0.1:18990',
+    peerLinkToken: 'p'.repeat(32),
+    fetchImpl: async input => {
+      assert.equal(new URL(input).pathname, '/health');
+      return { ok: true, json: async () => ({ peers_online: 3, active_leases: 1 }) };
+    },
+    invoke: async ({ agent }) => {
+      active++;
+      peak = Math.max(peak, active);
+      await new Promise(resolve => setTimeout(resolve, 5));
+      active--;
+      return { state: 'completed', output: roleOutputFor(agent.id), model: 'worker-model' };
+    }
+  }, async base => {
+    const health = await (await fetch(base + '/health')).json();
+    assert.equal(health.peerLinkWorkersOnline, 3);
+    assert.equal(health.peerLinkActiveLeases, 1);
+    assert.equal(health.peerLinkAvailableWorkers, 2);
+    assert.equal(health.maxParallel, 2);
+    const goal = 'Validate LocalOrchestrator and PeerLink inference runtime worker-pool scaling.';
+    const created = await fetch(base + '/api/tasks', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal })
+    });
+    const task = (await created.json()).task;
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(taskApprovalPayload(task.id, goal))
+    });
+    assert.equal(approved.status, 200);
+    const ran = await fetch(base + '/api/tasks/' + task.id + '/run', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
+    });
+    assert.equal(ran.status, 200, await ran.clone().text());
+    const result = await ran.json();
+    assert.equal(result.completedRoles, 16);
+    assert.equal(result.failedRoles, 0);
+    assert.equal(result.task.execution.maxParallel, 2);
+  });
+  assert.equal(peak, 2);
+});
+
+test('PeerLink run remains approved and undispatched when no worker is available', async () => {
+  let invoked = 0;
+  await withServer({
+    provider: 'peerlink',
+    peerLinkUrl: 'http://127.0.0.1:18990',
+    peerLinkToken: 'p'.repeat(32),
+    fetchImpl: async input => {
+      assert.equal(new URL(input).pathname, '/health');
+      return { ok: true, json: async () => ({ peers_online: 0, active_leases: 0 }) };
+    },
+    invoke: async () => {
+      invoked++;
+      return { state: 'completed', output: 'unused', model: 'worker-model' };
+    }
+  }, async base => {
+    const goal = 'Validate LocalOrchestrator and PeerLink inference runtime admission.';
+    const created = await fetch(base + '/api/tasks', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal })
+    });
+    const task = (await created.json()).task;
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(taskApprovalPayload(task.id, goal))
+    });
+    assert.equal(approved.status, 200);
+    const ran = await fetch(base + '/api/tasks/' + task.id + '/run', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
+    });
+    assert.equal(ran.status, 503);
+    assert.equal((await ran.json()).error, 'peerlink_no_available_workers');
+    const snapshot = await (await fetch(base + '/api/tasks')).json();
+    assert.equal(snapshot.tasks.find(item => item.id === task.id).state, 'approved');
+  });
+  assert.equal(invoked, 0);
 });
