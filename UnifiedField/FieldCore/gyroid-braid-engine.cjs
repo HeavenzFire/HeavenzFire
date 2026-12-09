@@ -201,7 +201,18 @@ function evaluateAdmission(input, manifold, braidRegistry, task) {
   return { decision, route, braid };
 }
 
+// Reads coordinates directly from SharedArrayBuffer-backed typed lanes. The
+// caller owns slot publication/identity; this function does not copy lane data.
+function evaluateAdmissionFromLanes(input, manifold, braidRegistry, lanes, index, dagId, generator) {
+  const decision = evaluatePolicy(input);
+  if (decision.decision !== DECISIONS.ALLOW) return { decision, route: null, braid: null };
+  if (!lanes || !Number.isInteger(index) || index < 0 || index >= lanes.capacity) throw new RangeError('lane index out of range');
+  const route = manifold.route(lanes.x[index], lanes.y[index], lanes.z[index]);
+  const braid = braidRegistry.apply(dagId, generator);
+  return { decision, route, braid };
+}
+
 module.exports = {
   TAU, BRAID_MODULUS, gyroidField, routingCost, buildStaticManifold,
-  BraidTensorRegistry, hasDependencyCycle, createSharedTaskLanes, evaluateAdmission
+  BraidTensorRegistry, hasDependencyCycle, createSharedTaskLanes, evaluateAdmission, evaluateAdmissionFromLanes
 };
