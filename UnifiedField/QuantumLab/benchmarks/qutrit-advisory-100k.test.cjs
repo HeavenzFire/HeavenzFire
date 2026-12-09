@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { bornProbabilities, dephaseQutrit, vonNeumannEntropy, entropyScreen } = require('./qutrit-advisory-layer.cjs');
+const { bornProbabilities, dephaseQutrit, vonNeumannEntropy, entropyScreen } = require('../../FieldCore/qutrit-advisory-layer.cjs');
 
 function pureDensity(v) {
   return v.map(x => v.map(y => x * y));
