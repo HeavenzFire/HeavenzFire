@@ -24,7 +24,7 @@ This is an execution ledger, not a claim that the stages are complete. Productio
 5. Require trusted, exact action-and-run-scoped approval verification for remote inference.
    - Status: CI PASSED: remote inference requires exact run-scoped approval and a trusted verifier callback; production approval-provider integration pending.
 6. Connect the bounded deterministic event queue to Hive task admission and scheduling.
-   - Status: PENDING
+   - Status: IMPLEMENTED LOCALLY: ready role envelopes are queued deterministically, capacity is reserved before enqueue, and claimed tasks are acknowledged only after completion; exact-head CI pending.
 7. Replace in-memory-only queue state with a durable transactional queue.
    - Status: PENDING
 8. Add worker leases with bounded lease duration and ownership fencing.

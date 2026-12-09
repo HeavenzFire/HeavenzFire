@@ -9,6 +9,9 @@ This increment adds a deterministic role scheduler and a container-backed valida
 - The risk class is selected from the assigned backend class: local inference is bounded compute; any remote or unknown backend is an external effect. The mapping is checked against a fixed expected class so configuration cannot downgrade remote work.
 - Only verified, allowlisted local compute can bypass per-run human approval. Remote inference requires both the existing explicit approval ID and a trusted verifyApproval callback that verifies the exact action and run ID; a caller-provided approval object alone is not trusted.
 - Admission policy is snapshotted when the Hive is constructed. Run context must provide verified evidence, known kill-switch state, verified isolation, and aggregate energy/runtime budgets.
+- Uses the bounded deterministic event queue for dependency-ready role envelopes; claimed tasks retain dedupe capacity until completion acknowledgement, and backend queue slots are reserved before enqueue to prevent capacity stalls.
+- Reports enqueue/claim/acknowledgement counts and verifies the queue drains with no outstanding task envelopes.
+- The queue is still in-memory; durable recovery and worker leases remain future stages.
 - Derives stable run/task IDs from the goal and deterministic plan.
 - Bounds concurrency by requested parallelism, configured limit, and healthy backend capacity.
 - Blocks dependent roles after prerequisite failure.
