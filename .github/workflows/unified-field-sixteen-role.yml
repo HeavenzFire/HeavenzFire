@@ -46,6 +46,8 @@ jobs:
         run: node --test UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs
       - name: Run deterministic agent fleet planner tests
         run: node --test UnifiedField/QuantumLab/deterministic-agent-fleet.test.cjs
+      - name: Run autonomy and ternary policy tests
+        run: node --test UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/FieldCore/ternary-policy-engine.test.cjs
       - name: Run deterministic Hive and MicroSandbox policy tests
         run: node --test UnifiedField/AgentHive/hive.test.cjs UnifiedField/MicroSandbox/docker-sandbox.test.cjs
       - name: Check Hive and MicroSandbox syntax
