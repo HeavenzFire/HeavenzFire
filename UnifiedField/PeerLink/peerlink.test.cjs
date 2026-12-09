@@ -380,3 +380,18 @@ test('Windows bridge enforces loopback-only listeners', () => {
   assert.throws(() => loopbackHost('0.0.0.0', 'peerlink_host'), /peerlink_host_must_bind_loopback/);
   assert.throws(() => loopbackHost('192.168.1.20', 'orchestrator_host'), /orchestrator_host_must_bind_loopback/);
 });
+
+
+test('PeerLink health defaults worker isolation attestation to false', async t => {
+  const { base } = await setup(t);
+  const response = await fetch(new URL('/health', base));
+  const health = await response.json();
+  assert.equal(health.worker_isolation_attested, false);
+});
+
+test('PeerLink health exposes explicit operator worker isolation attestation', async t => {
+  const { base } = await setup(t, { workerIsolationAttested: true });
+  const response = await fetch(new URL('/health', base));
+  const health = await response.json();
+  assert.equal(health.worker_isolation_attested, true);
+});

@@ -17,3 +17,38 @@ test('incomplete evidence abstains', () => { assert.equal(evaluateAutonomyAdmiss
 test('explicit deny overrides allowlist', () => { assert.equal(evaluateAutonomyAdmission(valid({ policy: { allowActions: ['analyze_fixture'], denyActions: ['analyze_fixture'] } })).decision, -1); });
 test('backend planner minimizes energy, then latency, then stable ID', () => { const r = selectEnergyEfficientBackend({ requiredCapabilities: ['node-test'], backends: [{ id: 'z-fast', healthy: true, capacityAvailable: true, energyPerTaskWh: 2, latencyMs: 5, capabilities: ['node-test'] }, { id: 'b-low', healthy: true, capacityAvailable: true, energyPerTaskWh: 1, latencyMs: 30, capabilities: ['node-test'] }, { id: 'a-low', healthy: true, capacityAvailable: true, energyPerTaskWh: 1, latencyMs: 30, capabilities: ['node-test'] }, { id: 'offline', healthy: false, capacityAvailable: true, energyPerTaskWh: 0, latencyMs: 1, capabilities: ['node-test'] }] }); assert.equal(r.selected.id, 'a-low'); });
 test('backend planner returns no selection when constraints cannot be met', () => { const r = selectEnergyEfficientBackend({ maxEnergyWh: 0.5, backends: [{ id: 'worker', healthy: true, capacityAvailable: true, energyPerTaskWh: 1, latencyMs: 1, capabilities: [] }] }); assert.equal(r.selected, null); });
+
+
+test('external cloud dispatch remains blocked without signed approval provenance', () => {
+  const r = evaluateAutonomyAdmission(valid({
+    action: 'agent_hive.role_inference',
+    taskId: 'role-task-00000001',
+    riskClass: RISK.EXTERNAL_EFFECT,
+    policy: {
+      allowActions: ['agent_hive.role_inference'],
+      denyActions: [],
+      riskByAction: { 'agent_hive.role_inference': RISK.EXTERNAL_EFFECT }
+    },
+    evidence: { status: 'incomplete', refs: [] },
+    approval: { status: 'pending' }
+  }));
+  assert.equal(r.decision, 0);
+  assert.equal(r.autonomousDispatch, false);
+});
+
+test('external cloud dispatch does not treat workflow metadata as verified evidence', () => {
+  const r = evaluateAutonomyAdmission(valid({
+    action: 'agent_hive.role_inference',
+    taskId: 'role-task-00000002',
+    riskClass: RISK.EXTERNAL_EFFECT,
+    policy: {
+      allowActions: ['agent_hive.role_inference'],
+      denyActions: [],
+      riskByAction: { 'agent_hive.role_inference': RISK.EXTERNAL_EFFECT }
+    },
+    evidence: { status: 'incomplete', refs: ['github-run:12345', 'actor:operator'] },
+    approval: { status: 'approved', action: 'agent_hive.role_inference', taskId: 'role-task-00000002' }
+  }));
+  assert.equal(r.decision, 0);
+  assert.equal(r.autonomousDispatch, false);
+});

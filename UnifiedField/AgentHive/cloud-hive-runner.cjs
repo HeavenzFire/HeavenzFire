@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { createAgentHive } = require('./hive.cjs');
+const { evaluateAutonomyAdmission } = require('../FieldCore/autonomy-core.cjs');
 const { invokePeerLinkRuntime, validatePeerLinkUrl } = require('../PeerLink/peerlink-client.cjs');
 const { runLiveSmoke } = require('../MicroSandbox/live-smoke.cjs');
 
@@ -44,10 +45,51 @@ async function main() {
     priority: 10
   };
 
+  let energyRemainingWh = Number(process.env.HF_CLOUD_REMAINING_ENERGY_WH);
+  let runtimeRemainingMs = Number(process.env.HF_CLOUD_REMAINING_RUNTIME_MS);
+  const energyPerRoleWh = Number(process.env.HF_CLOUD_ROLE_ESTIMATED_ENERGY_WH);
+  const runtimePerRoleMs = Number(process.env.HF_CLOUD_ROLE_ESTIMATED_RUNTIME_MS);
+
   const hive = createAgentHive({
     maxParallel: configuredParallel,
     allowRemote: true,
     roleTimeoutMs: 180000,
+    authorizeDispatch: async request => {
+      const admission = evaluateAutonomyAdmission({
+        action: 'agent_hive.role_inference',
+        taskId: request.taskId,
+        riskClass: 'external_effect',
+        policy: {
+          allowActions: ['agent_hive.role_inference'],
+          denyActions: [],
+          riskByAction: { 'agent_hive.role_inference': 'external_effect' }
+        },
+        // Workflow metadata is traceability, not cryptographic proof. Keep
+        // admission closed until a signed approval/evidence verifier is deployed.
+        evidence: { status: 'incomplete', refs: [] },
+        approval: { status: 'pending' },
+        safety: {
+          enabled: process.env.HF_AUTONOMY_ENABLED === 'true',
+          killSwitch: process.env.HF_AUTONOMY_KILL_SWITCH === 'false'
+            ? false : process.env.HF_AUTONOMY_KILL_SWITCH === 'true' ? true : null,
+          // A self-reported health flag is not a verifiable isolation attestation.
+          isolationVerified: false
+        },
+        budget: {
+          remainingEnergyWh: energyRemainingWh,
+          remainingRuntimeMs: runtimeRemainingMs
+        },
+        estimated: {
+          energyWh: energyPerRoleWh,
+          runtimeMs: runtimePerRoleMs
+        }
+      });
+      if (admission.decision === 1) {
+        energyRemainingWh -= energyPerRoleWh;
+        runtimeRemainingMs -= runtimePerRoleMs;
+      }
+      return { ...admission, taskId: request.taskId, approvalId };
+    },
     invokeRole: request => invokePeerLinkRuntime({
       agent: { id: request.roleId, objective: request.prompt.slice(0, 300) },
       goal,
@@ -65,6 +107,8 @@ async function main() {
   });
 
   const approvalId = required('HF_CLOUD_APPROVAL_ID');
+  const approvalActor = required('HF_CLOUD_APPROVAL_ACTOR');
+  const cloudRunId = required('HF_CLOUD_RUN_ID');
   const report = await hive.run({
     goal,
     backends: [backend],
@@ -81,6 +125,9 @@ async function main() {
     schema: report.schema,
     runId: report.runId,
     approvalId,
+    approvalActor,
+    cloudRunId,
+    approvalProvenance: 'workflow_metadata_only_not_cryptographically_verified',
     state: report.state,
     verification: report.verification,
     modelOutputUnverified: report.modelOutputUnverified,
@@ -103,6 +150,7 @@ async function main() {
       backendId: item.backendId,
       model: item.model,
       state: item.state,
+      admission: item.admission || null,
       outputBytes: item.output ? Buffer.byteLength(item.output, 'utf8') : 0,
       outputSha256: item.output ? crypto.createHash('sha256').update(item.output).digest('hex') : null,
       error: item.error || null,

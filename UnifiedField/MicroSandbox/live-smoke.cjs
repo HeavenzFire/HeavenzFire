@@ -37,7 +37,7 @@ async function runLiveSmoke(options = {}) {
       ],
       timeoutMs: 120000
     });
-    if (!result.passed) throw new Error('microsandbox_live_acceptance_failed');
+    if (!result.passed) throw new Error('microsandbox_live_acceptance_failed:exit=' + result.exitCode + ':stderr=' + String(result.stderr || '').slice(0, 1200));
     return result;
   } finally {
     await fs.rm(workspace, { recursive: true, force: true });
