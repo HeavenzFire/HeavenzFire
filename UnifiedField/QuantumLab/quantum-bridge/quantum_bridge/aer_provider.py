@@ -28,7 +28,7 @@ class QiskitAerProvider:
     """Adapter that presents the existing Qiskit Aer engine as a shared provider."""
 
     backend_id = "qiskit-aer:aer_simulator"
-    execution_kind = "SIMULATION"
+    execution_kind = "EMULATION"
     hardware_execution = False
 
     def __init__(self):
