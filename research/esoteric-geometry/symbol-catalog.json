@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "title": "Seal of Solomon comparative motif catalogue",
+  "status": "starter taxonomy; source verification required",
+  "records": [
+    {
+      "id": "hexagram",
+      "label": "Six-pointed hexagram",
+      "geometryModel": "two overlapping equilateral triangles",
+      "historicalStatus": "attested motif in multiple traditions; specific meanings and uses vary",
+      "provenance": [],
+      "notes": "Do not assume every hexagram is a Seal of Solomon or that every historical seal uses this form."
+    },
+    {
+      "id": "pentagram",
+      "label": "Five-pointed pentagram",
+      "geometryModel": "regular five-vertex star polygon {5/2}",
+      "historicalStatus": "attested in multiple historical and esoteric contexts; attribution varies",
+      "provenance": [],
+      "notes": "Kept as a separate comparative motif, not silently treated as interchangeable with the hexagram."
+    },
+    {
+      "id": "concentric-circles",
+      "label": "Concentric circles",
+      "geometryModel": "nested circles with explicit radii",
+      "historicalStatus": "common geometric motif; exact seal-specific use requires a source",
+      "provenance": [],
+      "notes": "Record measured radii and source image for each individual variant."
+    },
+    {
+      "id": "triangular-forms",
+      "label": "Triangle and opposing-triangle forms",
+      "geometryModel": "regular triangles with explicit vertices and orientation",
+      "historicalStatus": "motif family; exact historical context requires a source",
+      "provenance": [],
+      "notes": "Pyramid-like visual projections should be recorded as projections unless a source establishes a three-dimensional object."
+    },
+    {
+      "id": "planetary-and-inscribed-forms",
+      "label": "Planetary signs, names, and inscriptions",
+      "geometryModel": "source-image transcription plus text metadata",
+      "historicalStatus": "variant-specific",
+      "provenance": [],
+      "notes": "Do not invent inscriptions. Preserve original script, transliteration, translation, uncertainty, and source location."
+    }
+  ],
+  "compositePolicy": "The combined canvas is a modern overlay for mathematical comparison. Every historical design remains an independent source-backed record."
+}
