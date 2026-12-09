@@ -21,7 +21,7 @@ Treat `write_file` and `run_command` as privileged operations. The MCP bearer ke
    ```
 
 3. Keep the launcher-created processes running. It prints the HTTPS `trycloudflare.com` MCP URL and a random API key. The key is also stored encrypted with Windows DPAPI under `%LOCALAPPDATA%\HeavenzFire\state\mcp-token.dpapi`.
-4. In a ChatGPT environment that supports custom MCP connectors, create a connector using the printed URL with `/mcp` appended. Select API-key/Bearer authentication and enter the printed key as the secret. Do not put the key in the URL.
+4. Run `.\Copy-HeavenzFire-MCPKey.ps1` in a local PowerShell window to copy the DPAPI-protected bearer key to your clipboard. Paste it into the connector's API-key/Bearer secret field. The key is not printed into the terminal or chat transcript.
 5. Verify that the connector exposes the five `heavenzfire_*` / workstation tools, then call `heavenzfire_status`.
 
 The tunnel is outbound from Windows; no inbound router port-forwarding is needed. The local MCP server binds only to loopback. The bearer key is mandatory.
