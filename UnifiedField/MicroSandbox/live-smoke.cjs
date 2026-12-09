@@ -24,7 +24,7 @@ async function runLiveSmoke(options = {}) {
     }
     const fieldCoreDir = path.join(workspace, 'UnifiedField', 'FieldCore');
     await fs.mkdir(fieldCoreDir, { recursive: true });
-    for (const name of ['autonomy-core.cjs', 'ternary-policy-engine.cjs']) {
+    for (const name of ['autonomy-core.cjs', 'ternary-policy-engine.cjs', 'deterministic-event-queue.cjs']) {
       await fs.copyFile(path.join(repo, 'UnifiedField', 'FieldCore', name), path.join(fieldCoreDir, name));
     }
     const quantumDir = path.join(workspace, 'UnifiedField', 'QuantumLab');
