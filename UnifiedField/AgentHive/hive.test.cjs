@@ -36,6 +36,32 @@ test('stable goal and backend inventory produce deterministic role task IDs and 
   for (const role of ROLES) for (const dep of role.dependsOn) assert.ok(rolePositions.get(dep) < rolePositions.get(role.id));
 });
 
+test('dispatch concurrency never exceeds healthy backend capacity', async () => {
+  let active = 0;
+  let observedMaximum = 0;
+  const hive = createAgentHive({
+    maxParallel: 8,
+    invokeRole: async request => {
+      active++;
+      observedMaximum = Math.max(observedMaximum, active);
+      await new Promise(resolve => setTimeout(resolve, 5));
+      active--;
+      return { output: 'completed ' + request.roleId };
+    }
+  });
+  const report = await hive.run({
+    goal: 'measure bounded dispatch',
+    backends: [{ ...backends[0], maxParallel: 2 }],
+    requestedParallelism: 8,
+    approved: true,
+    approvalId: 'human-approval-0005'
+  });
+  assert.equal(report.maxParallel, 2);
+  assert.ok(observedMaximum <= 2);
+  assert.equal(observedMaximum, 2);
+  assert.equal(report.completedRoles, 16);
+});
+
 test('backend input ordering does not change the deterministic plan', async () => {
   const plans = [];
   const hive = createAgentHive({ invokeRole: async req => { plans.push(req); return { output: 'ok' }; }, maxParallel: 2 });
