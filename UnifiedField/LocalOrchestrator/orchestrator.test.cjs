@@ -1582,6 +1582,10 @@ test('PeerLink provider fails closed without a valid token or secure hub URL', (
   assert.throws(() => createOrchestrator({
     provider: 'peerlink', peerLinkUrl: 'http://192.168.1.20:18990', peerLinkToken: 'p'.repeat(32)
   }), /peerlink_url_must_be_https_or_loopback/);
+  assert.throws(() => createOrchestrator({
+    provider: 'peerlink', peerLinkUrl: 'http://127.0.0.1:18990',
+    peerLinkToken: 'p'.repeat(32), peerLinkTimeoutMs: 120001
+  }), /peerlink_timeout_must_be_1000_to_120000/);
 });
 
 

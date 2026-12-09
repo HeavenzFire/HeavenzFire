@@ -244,7 +244,7 @@ function createOrchestrator(options = {}) {
   const llamaCppUrl = options.llamaCppUrl || process.env.HF_LLAMA_CPP_URL || DEFAULT_LLAMA_CPP;
   const peerLinkUrl = options.peerLinkUrl || DEFAULT_PEERLINK_URL;
   const peerLinkToken = Object.prototype.hasOwnProperty.call(options, 'peerLinkToken') ? String(options.peerLinkToken || '') : (process.env.HF_PEERLINK_TOKEN || '');
-  const peerLinkTimeoutMs = options.peerLinkTimeoutMs ?? Number(process.env.HF_PEERLINK_TIMEOUT_MS || 300000);
+  const peerLinkTimeoutMs = options.peerLinkTimeoutMs ?? Number(process.env.HF_PEERLINK_TIMEOUT_MS || 120000);
   const peerLinkFetch = options.fetchImpl || fetch;
   if (provider === 'llama-cpp') {
     let localRuntime;
@@ -257,7 +257,7 @@ function createOrchestrator(options = {}) {
   if (provider === 'peerlink') {
     validatePeerLinkUrl(peerLinkUrl);
     if (typeof peerLinkToken !== 'string' || peerLinkToken.length < 32) throw new Error('peerlink_bearer_token_required');
-    if (!Number.isInteger(peerLinkTimeoutMs) || peerLinkTimeoutMs < 1000 || peerLinkTimeoutMs > 300000) throw new Error('peerlink_timeout_must_be_1000_to_300000');
+    if (!Number.isInteger(peerLinkTimeoutMs) || peerLinkTimeoutMs < 1000 || peerLinkTimeoutMs > 120000) throw new Error('peerlink_timeout_must_be_1000_to_120000');
   }
   if (provider === 'heavenzfire-api') {
     let gateway;
