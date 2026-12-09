@@ -43,6 +43,14 @@ jobs:
           Invoke-WebRequest -UseBasicParsing -Uri $sharedUri -OutFile (Join-Path $shared 'bounded-runner.cjs')
           $sharedTestUri = 'https://raw.githubusercontent.com/' + $env:GITHUB_REPOSITORY + '/' + $env:GITHUB_SHA + '/shared/runtime/bounded-runner.test.cjs'
           Invoke-WebRequest -UseBasicParsing -Uri $sharedTestUri -OutFile (Join-Path $shared 'bounded-runner.test.cjs')
+          $capacityUri = 'https://raw.githubusercontent.com/' + $env:GITHUB_REPOSITORY + '/' + $env:GITHUB_SHA + '/shared/runtime/capacity-governor.cjs'
+          Invoke-WebRequest -UseBasicParsing -Uri $capacityUri -OutFile (Join-Path $shared 'capacity-governor.cjs')
+          $capacityTestUri = 'https://raw.githubusercontent.com/' + $env:GITHUB_REPOSITORY + '/' + $env:GITHUB_SHA + '/shared/runtime/capacity-governor.test.cjs'
+          Invoke-WebRequest -UseBasicParsing -Uri $capacityTestUri -OutFile (Join-Path $shared 'capacity-governor.test.cjs')
+          $bench = Join-Path $shared 'benchmarks'
+          New-Item -ItemType Directory -Path $bench -Force | Out-Null
+          $benchmarkUri = 'https://raw.githubusercontent.com/' + $env:GITHUB_REPOSITORY + '/' + $env:GITHUB_SHA + '/shared/runtime/benchmarks/capacity-scaling.cjs'
+          Invoke-WebRequest -UseBasicParsing -Uri $benchmarkUri -OutFile (Join-Path $bench 'capacity-scaling.cjs')
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -57,8 +65,9 @@ jobs:
       - name: Run shared runtime and API regression tests
         working-directory: '${{ runner.temp }}/hf-api-ci'
         run: |
-          node --test shared/runtime/bounded-runner.test.cjs
+          node --test shared/runtime/bounded-runner.test.cjs shared/runtime/capacity-governor.test.cjs
           npm --prefix services/heavenzfire-api test
+          node shared/runtime/benchmarks/capacity-scaling.cjs --tasks=64 --rounds=3 --delay-ms=8 --workers=1,2,4,8,16,32
         shell: powershell
 
       - name: Parse PowerShell launcher without executing it

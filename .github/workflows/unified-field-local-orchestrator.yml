@@ -24,3 +24,5 @@ jobs:
       - run: node --check UnifiedField/LocalOrchestrator/task-ledger.cjs
       - run: node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs
       - run: node --test shared/runtime/bounded-runner.test.cjs
+      - run: node --test shared/runtime/capacity-governor.test.cjs
+      - run: node shared/runtime/benchmarks/capacity-scaling.cjs --tasks=8 --rounds=1 --delay-ms=1 --workers=1,2,4

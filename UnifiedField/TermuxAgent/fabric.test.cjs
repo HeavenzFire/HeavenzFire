@@ -40,3 +40,27 @@ test('scheduler uses a free lower-priority backend while the preferred backend i
 });
 test('resource monitor returns device telemetry shape',async()=>{const s=await readResourceSnapshot();assert.ok(Number.isInteger(s.cpuCount)&&s.cpuCount>0);assert.ok(s.memory&&'availableBytes'in s.memory);assert.ok(s.storage&&'availableBytes'in s.storage)});
 test('ledger truncates an incomplete trailing append before accepting new events',async t=>{const l=await tempLedger(t);await l.open();await l.create('durable',{prompt:'ok'});await fs.appendFile(l.file,'{\\"taskId\\":\\"torn\\"');const reopened=new TaskLedger(l.file);await reopened.open();await reopened.create('after-recovery',{prompt:'safe'});const verified=new TaskLedger(l.file);await verified.open();assert.equal(verified.get('durable').state,'queued');assert.equal(verified.get('after-recovery').state,'queued');assert.equal(verified.get('torn'),null)});
+
+
+test('concurrent fabric runs share capacity reservations and reject overbooking',async t=>{
+ const ledger=await tempLedger(t),r=new RuntimeRegistry({fetchImpl:async()=>ok()});
+ r.register({id:'local',endpoint:'http://127.0.0.1:8080',maxParallel:4});
+ await r.probeAll();
+ let markStarted;
+ const started=new Promise(resolve=>{markStarted=resolve});
+ const scheduler=new FabricScheduler({
+  registry:r,
+  ledger,
+  reserveMemoryMB:512,
+  memoryPerTaskMB:256,
+  resourceProvider:async()=>({cpuCount:8,memory:{availableBytes:768*1024*1024}}),
+  invoke:async()=>{markStarted();await new Promise(resolve=>setTimeout(resolve,25));return'ok'}
+ });
+ const first=scheduler.run([{id:'capacity-first',prompt:'first'}],{parallelism:4});
+ await started;
+ const second=await scheduler.run([{id:'capacity-second',prompt:'second'}],{parallelism:4});
+ assert.equal(second.effectiveParallelism,0);
+ assert.equal(second.results[0].error,'capacity_reserved');
+ await first;
+ assert.equal(scheduler.activeWorkers,0);
+});

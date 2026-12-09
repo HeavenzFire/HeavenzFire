@@ -8,6 +8,7 @@ const { createTaskLedger } = require('./task-ledger.cjs');
 const { evaluate: evaluateUfTcp } = require('../QuantumLab/uf-tcp-policy.cjs');
 const { invokePeerLinkRuntime, validatePeerLinkUrl } = require('../PeerLink/peerlink-client.cjs');
 const { runBounded } = require('../../shared/runtime/bounded-runner.cjs');
+const { createCapacityGovernor } = require('../../shared/runtime/capacity-governor.cjs');
 
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = 18797;
@@ -158,6 +159,10 @@ function createOrchestrator(options = {}) {
     }
   }
   let active = 0;
+  const capacityGovernor = options.capacityGovernor || createCapacityGovernor({
+    maxWorkers: manifest.maxParallel,
+    ...(options.capacityOptions || {})
+  });
 
   function json(res, status, data) {
     const body = JSON.stringify(data);
@@ -181,7 +186,7 @@ function createOrchestrator(options = {}) {
     try {
       const url = new URL(req.url, 'http://127.0.0.1');
       if (req.method === 'GET' && url.pathname === '/health') {
-        return json(res, 200, { ok: true, service: 'heavenzfire-local-16-agent-orchestrator', bind: host, port, agentRoles: manifest.agents.length, maxParallel: manifest.maxParallel, activeRuns: active, provider: provider === 'heavenzfire-api' ? gatewayProvider : provider, model, execution: provider === 'heavenzfire-api' ? 'authenticated-loopback-heavenzfire-api' : provider === 'peerlink' ? 'authenticated-peerlink-remote-inference' : 'local-model-analysis-only', browserExtensionRequired: false });
+        return json(res, 200, { ok: true, service: 'heavenzfire-local-16-agent-orchestrator', bind: host, port, agentRoles: manifest.agents.length, maxParallel: manifest.maxParallel, capacity: capacityGovernor.inspect(manifest.maxParallel, { backendSlots: manifest.maxParallel }), activeRuns: active, provider: provider === 'heavenzfire-api' ? gatewayProvider : provider, model, execution: provider === 'heavenzfire-api' ? 'authenticated-loopback-heavenzfire-api' : provider === 'peerlink' ? 'authenticated-peerlink-remote-inference' : 'local-model-analysis-only', browserExtensionRequired: false });
       }
       if (req.method === 'GET' && url.pathname === '/api/agents') {
         return json(res, 200, { count: manifest.agents.length, agents: manifest.agents.map(a => ({ id: a.id, objective: a.objective, state: 'AVAILABLE_ROLE_NOT_PROCESS_HEALTH' })) });
@@ -217,21 +222,24 @@ function createOrchestrator(options = {}) {
         }
         if (task.state !== 'approved') return json(res, 409, { error: 'human_approval_required', state: task.state });
         if (active >= 1) return json(res, 429, { error: 'orchestrator_busy', retryable: true });
-        task.state = 'running'; task.updatedAt = now(); ledger.save(task); active++;
+        const reservation = capacityGovernor.reserve(manifest.maxParallel, { backendSlots: manifest.maxParallel, workloadClass: 'io' });
+        if (reservation.grantedWorkers < 1) return json(res, 503, { error: 'capacity_unavailable', retryable: true, capacity: reservation.plan });
+        task.state = 'running'; task.updatedAt = now(); active++;
         try {
-          task.results = await runBounded(manifest.agents, manifest.maxParallel, async agent => {
+          ledger.save(task);
+          task.results = await runBounded(manifest.agents, reservation.grantedWorkers, async agent => {
             const result = await invoke({ agent, goal: task.goal, model, ollamaUrl, provider, gatewayUrl, gatewayToken, gatewayProvider, peerLinkUrl, peerLinkToken, timeoutMs: options.timeoutMs || 90000, fetchImpl: options.fetchImpl });
             return { agentId: agent.id, state: result.state, output: result.output, error: result.error, model: result.model || model, provider: result.provider || (provider === 'heavenzfire-api' ? gatewayProvider : 'ollama'), providerRequestId: result.providerRequestId || null };
           });
           const failed = task.results.filter(result => result.state !== 'completed').length;
           task.state = failed === 0 ? 'completed' : 'failed';
-          task.execution = { provider: provider === 'heavenzfire-api' ? gatewayProvider : provider, model, maxParallel: manifest.maxParallel, completedRoles: manifest.agents.length - failed, failedRoles: failed, providerRequestIds: task.results.map(result => result.providerRequestId).filter(Boolean) };
+          task.execution = { provider: provider === 'heavenzfire-api' ? gatewayProvider : provider, model, maxParallel: manifest.maxParallel, effectiveParallelism: reservation.grantedWorkers, capacity: reservation.plan, completedRoles: manifest.agents.length - failed, failedRoles: failed, providerRequestIds: task.results.map(result => result.providerRequestId).filter(Boolean) };
           task.verificationStatus = failed === 0 ? (task.candidateCommit ? 'pending' : 'not_applicable') : 'blocked';
           task.consensus = { policy: 'UF-TCP/0.2', decision: 0, label: 'ABSTAIN', code: failed === 0 ? 'VERIFICATION_NOT_RUN' : 'EXECUTION_INCOMPLETE', reasons: [failed === 0 ? 'Role execution completed; independent evidence verification has not run.' : 'Execution was incomplete; no acceptance decision is available.'] };
           task.completedAt = now(); task.updatedAt = task.completedAt;
           ledger.save(task);
           return json(res, failed === 0 ? 200 : 502, { task: publicTask(task), completedRoles: 16 - failed, failedRoles: failed, executionStarted: true });
-        } finally { active--; }
+        } finally { active--; reservation.release(); }
       }
       const verifyMatch = url.pathname.match(/^\/api\/tasks\/([0-9a-f-]{36})\/verify$/);
       if (req.method === 'POST' && verifyMatch) {

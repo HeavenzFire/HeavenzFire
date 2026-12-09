@@ -443,3 +443,47 @@ test('PeerLink provider requires authenticated hub configuration and reports rem
     assert.equal(JSON.stringify(health).includes('peerlink-test-token'), false);
   });
 });
+
+
+test('health exposes capacity plan and admission preserves approval when memory is below reserve', async () => {
+  await withServer({
+    capacityOptions: {
+      reserveMemoryBytes: 512 * 1024 * 1024,
+      memoryPerWorkerBytes: 128 * 1024 * 1024,
+      resourceProvider: () => ({
+        cpuCount: 8,
+        availableMemoryBytes: 256 * 1024 * 1024,
+        totalMemoryBytes: 8 * 1024 * 1024 * 1024,
+        cpuLoad1m: null
+      })
+    }
+  }, async base => {
+    const health = await (await fetch(base + '/health')).json();
+    assert.equal(health.capacity.effectiveWorkers, 0);
+    assert.equal(health.capacity.memory.known, true);
+
+    const created = await fetch(base + '/api/tasks', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ goal: 'Do not exceed the configured memory reserve.' })
+    });
+    const task = (await created.json()).task;
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ approve: true })
+    });
+    assert.equal(approved.status, 200);
+
+    const run = await fetch(base + '/api/tasks/' + task.id + '/run', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}'
+    });
+    assert.equal(run.status, 503);
+    assert.equal((await run.json()).error, 'capacity_unavailable');
+
+    const stored = await (await fetch(base + '/api/tasks')).json();
+    assert.equal(stored.tasks.find(item => item.id === task.id).state, 'approved');
+  });
+});
