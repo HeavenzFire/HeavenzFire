@@ -75,7 +75,9 @@ function createMutualTlsServer({
   ca,
   handler,
   maxFrameBytes = DEFAULT_MAX_FRAME_BYTES,
-  handshakeTimeoutMs = 5000
+  handshakeTimeoutMs = 5000,
+  idleTimeoutMs = 15000,
+  maxConnections = 64
 } = {}) {
   if (!key || !cert || !ca) throw new TypeError('server_key_cert_and_ca_are_required');
   if (typeof handler !== 'function') throw new TypeError('handler_must_be_a_function');
@@ -83,8 +85,14 @@ function createMutualTlsServer({
   if (!Number.isSafeInteger(handshakeTimeoutMs) || handshakeTimeoutMs < 100 || handshakeTimeoutMs > 30000) {
     throw new RangeError('handshakeTimeoutMs_must_be_between_100_and_30000');
   }
+  if (!Number.isSafeInteger(idleTimeoutMs) || idleTimeoutMs < 100 || idleTimeoutMs > 60000) {
+    throw new RangeError('idleTimeoutMs_must_be_between_100_and_60000');
+  }
+  if (!Number.isSafeInteger(maxConnections) || maxConnections < 1 || maxConnections > 1024) {
+    throw new RangeError('maxConnections_must_be_between_1_and_1024');
+  }
 
-  return tls.createServer({
+  const server = tls.createServer({
     key,
     cert,
     ca,
@@ -98,6 +106,7 @@ function createMutualTlsServer({
       socket.destroy();
       return;
     }
+    socket.setTimeout(idleTimeoutMs, () => socket.destroy(new Error('idle_timeout')));
     const certificate = socket.getPeerCertificate(true);
     const peer = Object.freeze({
       authorized: socket.authorized,
@@ -117,6 +126,8 @@ function createMutualTlsServer({
       await writeFrame(socket, response, limit);
     }, () => {});
   });
+  server.maxConnections = maxConnections;
+  return server;
 }
 
 function startMutualTlsServer(options = {}) {
