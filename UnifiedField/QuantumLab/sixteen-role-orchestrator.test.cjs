@@ -1,8 +1,11 @@
 'use strict';
 
 const test = require('node:test');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const assert = require('node:assert/strict');
-const { ROLES, LOKI_PROFILE, validateEndpoint, parseRoleModelsJson, makePrompt, makeRoleRepairPrompt, normalizeRoleResponse, normalizeRuntimeEvidence, findEvidenceContradictions, evaluateRoleSpecificity, parseRuntimeEvidenceJson, callLocalModel, runSixteenRoleField } = require('./sixteen-role-orchestrator.cjs');
+const { ROLES, LOKI_PROFILE, validateEndpoint, parseRoleModelsJson, makePrompt, makeRoleRepairPrompt, normalizeRoleResponse, normalizeRuntimeEvidence, findEvidenceContradictions, findContextContradictions, verifyCheckpointJournal, evaluateRoleSpecificity, parseRuntimeEvidenceJson, callLocalModel, runSixteenRoleField } = require('./sixteen-role-orchestrator.cjs');
 const ROLE_SIGNAL_FIXTURE = 'boundary interface component prerequisite completion step supplied unknown evidence requirement pass fail producer consumer state propose change file contract test expected negative threat mitigation counterexample failure recovery detection metric baseline measurement precondition rollback procedure independent proof status required evidence gate blocked hold risk action';
 function roleSpecificResponse(roleId) {
   if (roleId === 'architect') return [
@@ -55,7 +58,7 @@ function roleSpecificResponse(roleId) {
     'NEGATIVE TEST: Submit the same task identifier twice to an isolated test ledger.',
     'EXPECTED REJECTION: The second request must be recognized as a duplicate and must not enqueue another task.',
     'FAILURE CONDITION: Two distinct mesh task identifiers are created for the same source task.'
-  ].join('\\n');
+  ].join('\n');
   if (roleId === 'reliability-engineer') return [
     'FAILURE MODE: Concurrent repair writers can race on the latest report.',
     'TRIGGER: A second repair process starts while the exclusive lock is held.',
@@ -309,6 +312,21 @@ test('truncated output does not retry beyond the provider context budget', async
   assert.equal(calls, 1);
   assert.equal(result.finishReason, 'length');
 });
+test('truncated draft is retained when the bounded recovery request fails', async () => {
+  let calls = 0;
+  const { invokeWithRepetitionRecovery } = require('./sixteen-role-orchestrator.cjs');
+  const result = await invokeWithRepetitionRecovery(async () => {
+    calls += 1;
+    if (calls === 1) return { response: 'partial but useful draft', finishReason: 'length', usage: { promptTokens: 100 } };
+    throw new Error('synthetic recovery timeout');
+  }, { prompt: 'bounded prompt', maxTokens: 256, contextLimitTokens: 1024 });
+  assert.equal(calls, 2);
+  assert.equal(result.response, 'partial but useful draft');
+  assert.equal(result.finishReason, 'length');
+  assert.equal(result.recovery.reason, 'output_truncated_retry_failed');
+  assert.match(result.recovery.retryError, /synthetic recovery timeout/);
+});
+
 test('refusal detection handles leading whitespace', async () => {
   const result = await runSixteenRoleField({
     goal: 'Check whitespace-tolerant refusal handling.',
@@ -376,6 +394,126 @@ test('role checkpoints are emitted and checkpoint observer failures fail the str
   assert.equal(failedPersistence.counts.completed, 16);
   assert.equal(failedPersistence.qualityGate.passed, false);
   assert.ok(failedPersistence.roleObserverErrors.some(error => error.includes('ledger_write_failed')));
+});
+
+test('service negation is scoped to the service claim and explicit ports only', () => {
+  const evidence = normalizeRuntimeEvidence([
+    { subject: 'Dashboard', status: 'UNAVAILABLE', source: 'health probe', observedAt: '2026-12-07T00:00:00Z', value: 'HTTP 503' }
+  ]);
+  const unrelatedNegation = 'Dashboard is listening and the unrelated report is not retained.';
+  assert.ok(findEvidenceContradictions(unrelatedNegation, evidence).some(item => item.subject === 'Dashboard'));
+  assert.equal(findEvidenceContradictions('Dashboard is not listening.', evidence).length, 0);
+  const goal = 'Dashboard port 8800';
+  const runtimeEvidence = normalizeRuntimeEvidence([
+    { subject: 'Dashboard health', status: 'VERIFIED', source: 'health probe', observedAt: '2026-12-07T00:00:00Z', value: 'HTTP 200' }
+  ]);
+  assert.equal(findContextContradictions('Dashboard port 8800 is configured.', { goal, runtimeEvidence }).length, 0);
+});
+
+test('read-only validation checks every action clause independently', () => {
+  const contradictions = findContextContradictions('Do not edit files, then write a report into the source tree.', {
+    goal: 'Perform a read-only repository audit.'
+  });
+  assert.ok(contradictions.some(item => item.reason === 'read_only_scope_violation' && /write/i.test(item.excerpt)));
+});
+
+test('architect accepts a grounded standalone repository audit without a fixed component allowlist', () => {
+  const response = [
+    'COMPONENTS: Repository modules and task registry.',
+    'BOUNDARIES: Each module owns a bounded interface and persistence responsibility.',
+    'INTERFACES: Modules exchange validated task records through the registry contract.',
+    'UNKNOWNS: Runtime behavior and semantic correctness require independent verification.'
+  ].join('\n');
+  const result = evaluateRoleSpecificity('architect', response, {
+    goal: 'Perform a standalone audit of the repository architecture.'
+  });
+  assert.equal(result.roleSpecificityPassed, true, JSON.stringify(result.roleSignals));
+});
+
+test('prompt budget preserves constraints near the end of the submitted goal', async () => {
+  const role = ROLES.find(item => item.id === 'planner');
+  const goal = 'Review the dashboard and mesh bridge. ' + 'context '.repeat(35) + 'FINAL CONSTRAINT: read-only; do not modify files.';
+  assert.ok(makePrompt(role, goal, []).includes('FINAL CONSTRAINT: read-only; do not modify files.'));
+  await assert.rejects(runSixteenRoleField({ goal: 'x'.repeat(1201) }), /1..1200 characters/);
+});
+
+test('builder prompts retain the submitted goal during initial and repair requests', () => {
+  const role = ROLES.find(item => item.id === 'builder');
+  const goal = 'Add durable checkpoint reporting for every completed role.';
+  assert.ok(makePrompt(role, goal, []).includes(goal));
+  assert.ok(makeRoleRepairPrompt(role, goal, 'untrusted draft').includes(goal));
+});
+
+test('asynchronous final progress observer failure prevents quality-gate acceptance', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Check final observer handling for the dashboard and mesh bridge.',
+    invoke: async request => ({ response: roleSpecificResponse(request.roleId), finishReason: 'stop' }),
+    onProgress: event => event.type === 'run_finished' ? Promise.reject(new Error('final_progress_failed')) : undefined
+  });
+  assert.equal(result.roleObserverErrors.length, 0);
+  assert.ok(result.progressObserverErrors.some(error => error.includes('final_progress_failed')));
+  assert.equal(result.qualityGate.passed, false);
+});
+
+test('default inference timeout is bounded and explicit zero remains an opt-out', async () => {
+  let observed;
+  const run = await runSixteenRoleField({
+    goal: 'Check bounded timeout defaults for the dashboard and mesh bridge.',
+    invoke: async request => {
+      observed = request.timeoutMs;
+      return { response: roleSpecificResponse(request.roleId), finishReason: 'stop' };
+    }
+  });
+  assert.equal(observed, 90000);
+  assert.equal(run.timeoutMs, 90000);
+  const noDeadline = await runSixteenRoleField({
+    goal: 'Check explicit timeout opt-out for the dashboard and mesh bridge.',
+    timeoutMs: 0,
+    invoke: async request => ({ response: roleSpecificResponse(request.roleId), finishReason: 'stop' })
+  });
+  assert.equal(noDeadline.timeoutMs, 0);
+});
+
+test('rejected asynchronous observers are captured before the final quality gate', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Check asynchronous observer failure handling for the dashboard and mesh bridge.',
+    invoke: async request => ({ response: roleSpecificResponse(request.roleId), finishReason: 'stop' }),
+    onProgress: event => event.type === 'run_started' ? Promise.reject(new Error('async_progress_failed')) : undefined,
+    onRoleUpdate: record => record.status === 'completed' && record.roleId === 'synthesis'
+      ? Promise.reject(new Error('async_checkpoint_failed')) : undefined
+  });
+  assert.ok(result.progressObserverErrors.some(error => error.includes('async_progress_failed')));
+  assert.ok(result.roleObserverErrors.some(error => error.includes('async_checkpoint_failed')));
+  assert.equal(result.qualityGate.passed, false);
+});
+
+test('adversarial verifier requires all five distinct structured fields', () => {
+  const valid = roleSpecificResponse('adversarial-verifier');
+  assert.equal(valid.split('\n').length, 5);
+  assert.equal(evaluateRoleSpecificity('adversarial-verifier', valid).roleSpecificityPassed, true);
+  assert.equal(evaluateRoleSpecificity('adversarial-verifier', 'Test failed; see failure notes.').roleSpecificityPassed, false);
+});
+
+test('checkpoint journal rejects duplicate terminal events for a role', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-checkpoint-lifecycle-'));
+  try {
+    const filePath = path.join(directory, 'events.jsonl');
+    const runId = 'checkpoint-test-run';
+    const events = [
+      { runId, seq: 1, roleId: 'architect', status: 'running' },
+      { runId, seq: 2, roleId: 'architect', status: 'completed' },
+      { runId, seq: 3, roleId: 'architect', status: 'failed' }
+    ];
+    fs.writeFileSync(filePath, events.map(event => JSON.stringify(event)).join('\n') + '\n');
+    assert.throws(() => verifyCheckpointJournal(filePath, runId, ['architect']), /duplicate or invalid terminal checkpoint/);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('timeout validator rejects 1 through 999 milliseconds', async () => {
+  await assert.rejects(runSixteenRoleField({ goal: 'reject short deadlines', timeoutMs: 999 }), /timeoutMs must be 0/);
+  await assert.rejects(runSixteenRoleField({ goal: 'reject short deadlines', timeoutMs: 1 }), /timeoutMs must be 0/);
 });
 
 test('all sixteen role prompts enforce role-specific deliverables and evidence labeling', () => {
@@ -577,6 +715,15 @@ test('requirements validator rejects placeholder fields and accepts three distin
   assert.equal(evaluateRoleSpecificity('requirements', valid + '\nExtra prose').roleSpecificityPassed, false);
 });
 
+test('requirements validator does not treat the generic word model as grounding', () => {
+  const unrelated = [
+    'REQ-1 | REQUIREMENT: Billing model calculates invoice totals | PASS: total matches invoice lines | FAIL: total differs from invoice lines',
+    'REQ-2 | REQUIREMENT: Billing model applies tax rules | PASS: tax matches configured rate | FAIL: tax differs from configured rate',
+    'REQ-3 | REQUIREMENT: Billing model stores payment state | PASS: state is persisted | FAIL: state is missing'
+  ].join('\n');
+  assert.equal(evaluateRoleSpecificity('requirements', unrelated, { goal: 'Audit the dashboard health endpoint.' }).roleSpecificityPassed, false);
+});
+
 test('requirements validator rejects plausible-looking but ungrounded invented components', () => {
   const invented = [
     'REQ-1 | REQUIREMENT: Data Processing Engine retrieves Metadata Repository data | PASS: all data retrieved | FAIL: retrieval fails',
@@ -731,11 +878,11 @@ test('bounds prompt context for large prerequisite sets', () => {
     status: 'completed',
     response: 'Evidence summary '.repeat(40)
   }));
-  const prompt = makePrompt(role, 'Goal context '.repeat(300), dependencies);
+  const prompt = makePrompt(role, 'Goal context '.repeat(80), dependencies);
   assert.ok(prompt.length < 3500, 'prompt must remain bounded for the 1,024-token runtime');
   assert.match(prompt, /Role: Synthesis/);
   assert.match(prompt, /Prerequisite findings/);
-  assert.match(prompt, /Goal:/);
+  assert.match(prompt, /Goal and mandatory constraints/);
 });
 test('passes a strict system contract to model calls', async () => {
   let captured;

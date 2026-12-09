@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 import hashlib
+import hmac
 import json
 import math
 from typing import Any, Iterable
@@ -83,8 +84,23 @@ def execute(compiled: dict, *, shots: int = 1024, seed: int = 369) -> dict:
         raise ValueError("seed must be an integer from 0 to 2^32-1")
     if not isinstance(compiled, dict) or compiled.get("schema") != COMPILED_SCHEMA:
         raise ValueError(f"compiled circuit schema must be {COMPILED_SCHEMA}")
+    # A caller can mutate a previously compiled payload, so revalidate its embedded
+    # circuit at the execution boundary before a backend allocates simulator memory.
+    circuit = validate_circuit(compiled.get("circuit"))
+    canonical = json.dumps(circuit, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                           allow_nan=False).encode("utf-8")
+    digest = hashlib.sha256(canonical).hexdigest()
+    if not isinstance(compiled.get("circuit_sha256"), str) or not hmac.compare_digest(
+        digest, compiled["circuit_sha256"]
+    ):
+        raise ValueError("compiled circuit digest mismatch")
     backend = registry.get(compiled.get("backend"))
-    return backend.execute(compiled, shots=shots, seed=seed)
+    safe_compiled = deepcopy(compiled)
+    safe_compiled["circuit"] = circuit
+    result = backend.execute(safe_compiled, shots=shots, seed=seed)
+    # Results own an immutable-in-practice snapshot, not the caller's compiled dict.
+    result["circuit"] = deepcopy(circuit)
+    return result
 
 
 def measure(result: dict) -> dict:
@@ -107,12 +123,24 @@ def _validate_result_shape(result: dict) -> None:
     if not isinstance(result, dict) or result.get("schema") != RESULT_SCHEMA:
         raise ValueError(f"result schema must be {RESULT_SCHEMA}")
     counts = result.get("counts")
+    shots = result.get("shots")
     if not isinstance(counts, dict) or not counts or any(
-        not isinstance(k, str) or not isinstance(v, int) or v < 0 for k, v in counts.items()
+        not isinstance(k, str) or not isinstance(v, int) or isinstance(v, bool) or v < 0
+        for k, v in counts.items()
     ):
         raise ValueError("result counts are invalid")
-    if not isinstance(result.get("shots"), int) or sum(counts.values()) != result["shots"]:
+    if not isinstance(shots, int) or isinstance(shots, bool) or shots <= 0:
+        raise ValueError("result shots must be a positive integer")
+    if sum(counts.values()) != shots:
         raise ValueError("measurement counts do not sum to shots")
+    circuit = validate_circuit(result.get("circuit"))
+    canonical = json.dumps(circuit, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                           allow_nan=False).encode("utf-8")
+    digest = hashlib.sha256(canonical).hexdigest()
+    if not isinstance(result.get("circuit_sha256"), str) or not hmac.compare_digest(
+        digest, result["circuit_sha256"]
+    ):
+        raise ValueError("result circuit digest mismatch")
 
 
 def verify(result: dict, *, tolerance: float = 1e-10) -> dict:

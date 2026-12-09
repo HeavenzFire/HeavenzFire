@@ -87,6 +87,28 @@ test('role DAG selects an available strand and blocks only when every strand is 
   assert.equal(blocked.blocked.length, 1);
 });
 
+test('lock metadata write failure closes the descriptor and removes only the owned lock', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-nodlink-lock-failure-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const statePath = path.join(dir, 'network.json');
+  const lockPath = statePath + '.lock';
+  const originalWriteFileSync = fs.writeFileSync;
+  fs.writeFileSync = function (target, ...args) {
+    if (typeof target === 'number') {
+      const error = new Error('synthetic disk full');
+      error.code = 'ENOSPC';
+      throw error;
+    }
+    return originalWriteFileSync.call(this, target, ...args);
+  };
+  try {
+    assert.throws(() => new NodlinkNetwork({ statePath }), /synthetic disk full/);
+  } finally {
+    fs.writeFileSync = originalWriteFileSync;
+  }
+  assert.equal(fs.existsSync(lockPath), false);
+  assert.doesNotThrow(() => new NodlinkNetwork({ statePath }));
+});
 test('network state survives reconstruction and retains valve positions', t => {
   const f = fixture(); t.after(f.cleanup);
   const link = f.network.snapshot().links[0];

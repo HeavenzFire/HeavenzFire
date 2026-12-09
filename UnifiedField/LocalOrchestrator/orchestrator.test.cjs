@@ -5,8 +5,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createOrchestrator, readManifest, runBounded, invokeGatewayRuntime, invokeLlamaCppRuntime } = require('./orchestrator.cjs');
+const { createOrchestrator, readManifest, runBounded, invokeLocalRuntime, invokeGatewayRuntime, invokeLlamaCppRuntime } = require('./orchestrator.cjs');
 const { createTaskLedger } = require('./task-ledger.cjs');
+const { invokePeerLinkRuntime } = require('../PeerLink/peerlink-client.cjs');
 const crypto = require('node:crypto');
 const ROLE_SIGNAL_FIXTURE = 'boundary interface component prerequisite completion step supplied unknown evidence requirement pass fail producer consumer state propose change file contract test expected negative threat mitigation counterexample failure recovery detection metric baseline measurement precondition rollback procedure independent proof status required evidence gate blocked hold risk action';
 
@@ -135,12 +136,25 @@ function taskApprovalPayload(taskId, goal) {
 
 async function withServer(options, fn) {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-orchestrator-test-'));
-  const app = createOrchestrator({ port: 0, ledgerPath: path.join(tempDir, 'tasks.jsonl'), invoke: async ({ agent }) => ({ agentId: agent.id, state: 'completed', output: roleOutputFor(agent.id) }), approvalVerifier: testApprovalVerifier, runtimeEvidence: TEST_RUNTIME_EVIDENCE, ...options });
-  await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
-  const address = app.server.address();
-  try { await fn('http://127.0.0.1:' + address.port); }
-  finally {
-    await new Promise(resolve => app.server.close(resolve));
+  const isolatedKeys = ['HF_ORCHESTRATOR_BEARER_TOKEN', 'HF_APPROVAL_HMAC_KEY', 'HF_ORCHESTRATOR_PROVIDER', 'HF_ORCHESTRATOR_EXECUTION_MODEL', 'HF_GATEWAY_URL', 'HF_GATEWAY_TOKEN', 'HF_GATEWAY_PROVIDER', 'HF_PEERLINK_URL', 'HF_PEERLINK_TOKEN', 'HF_OLLAMA_URL', 'HF_LLAMA_CPP_URL', 'HF_LOCAL_MODEL', 'HF_PYTHON_EXECUTABLE'];
+  const previousEnv = new Map(isolatedKeys.map(key => [key, process.env[key]]));
+  let app;
+  try {
+    for (const key of isolatedKeys) delete process.env[key];
+    app = createOrchestrator({
+      port: 0, ledgerPath: path.join(tempDir, 'tasks.jsonl'),
+      invoke: async ({ agent }) => ({ agentId: agent.id, state: 'completed', output: roleOutputFor(agent.id) }),
+      approvalVerifier: testApprovalVerifier, runtimeEvidence: TEST_RUNTIME_EVIDENCE, ...options
+    });
+    await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
+    const address = app.server.address();
+    await fn('http://127.0.0.1:' + address.port);
+  } finally {
+    if (app && app.server.listening) await new Promise(resolve => app.server.close(resolve));
+    for (const [key, value] of previousEnv) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
 }
@@ -228,7 +242,7 @@ test('proposal cannot run until explicit approval and then fans out to all 16 ro
     assert.equal(result.task.state, 'completed');
     assert.equal(result.task.execution.executionModel, 'dependency-dag');
     assert.equal(result.task.execution.maxParallel, 1);
-    assert.equal(result.task.execution.timeoutMs, 0);
+    assert.equal(result.task.execution.timeoutMs, 90000);
     assert.deepEqual(result.task.execution.modelsUsed, ['gemma3:1b', 'qwen2.5:0.5b']);
     assert.deepEqual(result.task.results.find(item => item.agentId === 'builder').dependencyIds, ['planner', 'designer']);
     assert.equal(result.task.results.find(item => item.agentId === 'synthesis').dependencyIds.length, 11);
@@ -772,7 +786,7 @@ test('llama.cpp can run the validated sixteen-role dependency DAG when explicitl
   try {
     const health = await (await fetch(base + '/health')).json();
     assert.equal(health.execution, 'loopback-openai-compatible-llama.cpp-dependency-dag');
-    assert.equal(health.timeoutPolicy, 'disabled');
+    assert.equal(health.timeoutPolicy, 'bounded-90000ms');
     assert.equal(health.maxParallel, 1);
     assert.equal(health.dispatchTelemetry.mode, 'single-slot-reject-when-busy');
     assert.equal(health.dispatchTelemetry.activeRuns, 0);
@@ -864,7 +878,9 @@ test('DPAPI HMAC verifier approves only a signed, task-bound proposal through au
   const { createDpapiApprovalVerifier, signApprovalEvidence } = require('./dpapi-approval-verifier.cjs');
   const key = crypto.randomBytes(32).toString('base64');
   const token = 'integration-api-token-abcdefghijklmnopqrstuvwxyz-123456';
-  const verifier = createDpapiApprovalVerifier(key);
+  const baseVerifier = createDpapiApprovalVerifier(key);
+  let verifierCalls = 0;
+  const verifier = async input => { verifierCalls += 1; return baseVerifier(input); };
   await withServer({ approvalVerifier: verifier, apiToken: token }, async base => {
     const headers = { 'content-type': 'application/json', authorization: 'Bearer ' + token };
     const goal = 'Run the signed approval integration test.';
@@ -887,13 +903,16 @@ test('DPAPI HMAC verifier approves only a signed, task-bound proposal through au
       body: JSON.stringify({ approve: true, approvalContext: { taskId: task.id, goalHash }, approvalEvidence })
     });
     assert.equal(approved.status, 200);
-    assert.equal((await approved.json()).task.state, 'approved');
+    const approvedBody = await approved.json();
+    assert.equal(approvedBody.task.state, 'approved');
+    assert.equal(Object.prototype.hasOwnProperty.call(approvedBody.task, 'approvalEvidence'), false);
     const run = await fetch(base + '/api/tasks/' + task.id + '/run', { method: 'POST', headers, body: '{}' });
     assert.equal(run.status, 200);
     const result = (await run.json()).task;
     assert.equal(result.state, 'completed');
     assert.equal(result.approval.method, 'dpapi-hmac-sha256-interactive');
     assert.equal(result.approval.approvedBy, 'ZDH\\rucke');
+    assert.equal(verifierCalls, 2, 'signed approval must be checked at approval and execution');
   });
 });
 
@@ -966,7 +985,11 @@ test('dispatch telemetry records role identity and rejects busy runs without que
     }
     const first = await approvedTask('First dispatch telemetry run.');
     const firstRun = fetch(base + '/api/tasks/' + first.id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
-    await firstRoleEntered;
+    const firstRunGate = await Promise.race([
+      firstRoleEntered.then(() => ({ entered: true })),
+      firstRun.then(async response => ({ entered: false, status: response.status, body: await response.clone().text() }))
+    ]);
+    assert.equal(firstRunGate.entered, true, 'first run exited before architect dispatch: ' + JSON.stringify(firstRunGate));
     const second = await approvedTask('Second run must be rejected while the slot is occupied.');
     const rejected = await fetch(base + '/api/tasks/' + second.id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
     assert.equal(rejected.status, 429);
@@ -1158,4 +1181,250 @@ test('end-to-end orchestrator uses the real nodlink network and Python shared re
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }
+});
+
+test('PeerLink provider requires a bearer token and is available when configured', async () => {
+  assert.throws(() => createOrchestrator({ provider: 'peerlink', peerLinkToken: '' }), /peerlink_bearer_token_required/);
+  await withServer({ provider: 'peerlink', peerLinkToken: 'p'.repeat(32) }, async base => {
+    const response = await fetch(base + '/health');
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).agentRoles, 16);
+  });
+});
+
+test('PeerLink DAG adapter forwards the full role prompt and rejects redirects', async () => {
+  const requests = [];
+  const result = await invokePeerLinkRuntime({
+    agent: { id: 'architect', objective: 'Define interfaces.' },
+    goal: 'Review the dashboard and mesh bridge.', model: 'remote-qwen',
+    prompt: 'FULL ROLE CONTRACT PROMPT', systemPrompt: 'bounded system policy',
+    maxTokens: 96, peerLinkUrl: 'http://127.0.0.1:18990', peerLinkToken: 'p'.repeat(32),
+    fetchImpl: async (url, options) => {
+      requests.push({ url: String(url), options });
+      if (String(url).endsWith('/v1/tasks')) return { ok: true, json: async () => ({ ok: true }) };
+      return { ok: true, json: async () => ({ ok: true, task: { status: 'COMPLETED', result: { response: 'peer output', model: 'remote-qwen' }, peer_id: 'worker-1' } }) };
+    }
+  });
+  const submitted = JSON.parse(requests[0].options.body);
+  assert.equal(submitted.task.payload.messages[0].content, 'bounded system policy');
+  assert.equal(submitted.task.payload.messages[1].content, 'FULL ROLE CONTRACT PROMPT');
+  assert.equal(submitted.task.payload.max_tokens, 96);
+  assert.equal(requests[0].options.redirect, 'error');
+  assert.equal(result.state, 'completed');
+  assert.equal(result.output, 'peer output');
+});
+
+test('gateway dependency DAG uses the authenticated gateway rather than the llama.cpp endpoint', async () => {
+  const requests = [];
+  await withServer({
+    provider: 'heavenzfire-api', executionModel: 'dependency-dag', invoke: undefined,
+    gatewayUrl: 'http://127.0.0.1:18796', gatewayToken: 'g'.repeat(40),
+    gatewayProvider: 'openai', llamaCppUrl: 'http://127.0.0.1:18080',
+    fetchImpl: async (url, options) => {
+      requests.push({ url: String(url), options, body: JSON.parse(options.body) });
+      const user = JSON.parse(options.body).messages[1].content;
+      const roleLine = user.split(String.fromCharCode(10)).find(line => line.startsWith('Role:')) || '';
+      const roleId = /\(([^)]+)\)/.exec(roleLine)?.[1] || 'architect';
+      return { ok: true, status: 200, json: async () => ({ id: 'gateway-' + roleId, model: 'gateway-model', choices: [{ message: { content: roleOutputFor(roleId) } }] }) };
+    }
+  }, async base => {
+    const created = await fetch(base + '/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal: 'Review the dashboard and mesh bridge integration.' }) });
+    const task = (await created.json()).task;
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(taskApprovalPayload(task.id, task.goal)) });
+    assert.equal(approved.status, 200);
+    const ran = await fetch(base + '/api/tasks/' + task.id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(ran.status, 200, await ran.clone().text());
+  });
+  assert.equal(requests.length, 16);
+  assert.ok(requests.every(request => request.url === 'http://127.0.0.1:18796/v1/chat/completions'));
+  assert.ok(requests.every(request => request.options.redirect === 'error'));
+  assert.ok(requests.every(request => request.body.provider === 'openai'));
+});
+
+test('concurrent approval requests cannot overwrite the first verified approval', async () => {
+  const pending = [];
+  const approvalVerifier = async ({ subject }) => new Promise(resolve => pending.push(() => resolve({
+    approved: true, approvalId: 'approval-' + subject.taskId, approvedBy: 'verified-test-operator',
+    reason: 'Exact task approved in test.', method: 'test-verifier', verifiedAt: '2026-12-01T00:00:00.000Z'
+  })));
+  await withServer({ approvalVerifier }, async base => {
+    const goal = 'Serialize approval for the dashboard and mesh bridge task.';
+    const created = await fetch(base + '/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal }) });
+    const task = (await created.json()).task;
+    const url = base + '/api/tasks/' + task.id + '/approve';
+    const options = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(taskApprovalPayload(task.id, goal)) };
+    const first = fetch(url, options);
+    const second = fetch(url, options);
+    while (pending.length < 2) await new Promise(resolve => setTimeout(resolve, 1));
+    pending[0]();
+    const firstResponse = await first;
+    pending[1]();
+    const secondResponse = await second;
+    assert.equal(firstResponse.status, 200);
+    assert.equal(secondResponse.status, 409);
+    assert.equal((await (await fetch(base + '/api/tasks')).json()).tasks.find(item => item.id === task.id).state, 'approved');
+  });
+});
+
+test('explicitly disabled approval verifier fails closed even when the process environment is isolated', async () => {
+  await withServer({ approvalVerifier: null }, async base => {
+    const goal = 'Approval must fail closed without a trusted verifier.';
+    const created = await fetch(base + '/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal }) });
+    const task = (await created.json()).task;
+    const response = await fetch(base + '/api/tasks/' + task.id + '/approve', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(taskApprovalPayload(task.id, goal))
+    });
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).error, 'trusted_approval_verifier_not_configured');
+  });
+});
+
+test('oversized DAG goal is rejected before registry claim or inference', async () => {
+  let claims = 0;
+  const topologyBridge = {
+    planRoleDag: () => ({ ok: true, routes: [] }),
+    claimTask: async ({ taskId }) => { claims += 1; return { registryTaskId: taskId }; },
+    startHeartbeat: () => ({ stop: async () => null }),
+    completeTask: async () => ({}), failTask: async () => ({}),
+    quantumHealth: async () => ({ ok: true }), runQuantumExperiment: async () => ({ ok: true })
+  };
+  await withServer({ executionModel: 'dependency-dag', topologyBridge }, async base => {
+    const goal = 'x'.repeat(1201);
+    const created = await fetch(base + '/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal }) });
+    const task = (await created.json()).task;
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(taskApprovalPayload(task.id, goal)) });
+    assert.equal(approved.status, 200);
+    const response = await fetch(base + '/api/tasks/' + task.id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(response.status, 413);
+    assert.equal((await response.json()).error, 'goal_exceeds_dependency_dag_prompt_budget');
+  });
+  assert.equal(claims, 0);
+});
+
+test('restored legacy approved tasks require fresh trusted approval', async () => {
+  const id = '11111111-2222-4333-8444-555555555555';
+  let stored = [{ id, goal: 'Legacy task requiring reapproval.', state: 'approved', createdAt: '2026-11-01T00:00:00.000Z', updatedAt: '2026-11-01T00:00:00.000Z' }];
+  const ledger = { load: () => stored.map(task => ({ ...task })), save: task => { stored = stored.filter(item => item.id !== task.id).concat([{ ...task }]); } };
+  await withServer({ ledger }, async base => {
+    const response = await fetch(base + '/api/tasks');
+    const task = (await response.json()).tasks.find(item => item.id === id);
+    assert.equal(task.state, 'proposed');
+    assert.equal(task.approval, null);
+  });
+});
+
+test('single execution slot is reserved while shared registry claim is pending', async () => {
+  const topologyBridge = {
+    planRoleDag: () => ({ ok: true, routes: [] }),
+    claimTask: async ({ taskId }) => { await new Promise(resolve => setTimeout(resolve, 100)); return { registryTaskId: taskId }; },
+    startHeartbeat: () => ({ stop: async () => null }),
+    completeTask: async () => ({}), failTask: async () => ({}),
+    quantumHealth: async () => ({ ok: true }), runQuantumExperiment: async () => ({ ok: true })
+  };
+  await withServer({ topologyBridge }, async base => {
+    const tasks = [];
+    for (let i = 0; i < 2; i++) {
+      const goal = 'Run the dashboard and mesh bridge review ' + i + '.';
+      const created = await fetch(base + '/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal }) });
+      const task = (await created.json()).task;
+      const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(taskApprovalPayload(task.id, goal)) });
+      assert.equal(approved.status, 200);
+      tasks.push(task);
+    }
+    const firstRun = fetch(base + '/api/tasks/' + tasks[0].id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    await new Promise(resolve => setTimeout(resolve, 10));
+    const secondRun = await fetch(base + '/api/tasks/' + tasks[1].id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(secondRun.status, 429);
+    assert.equal((await firstRun).status, 200);
+  });
+});
+
+test('topology closure during an asynchronous registry claim blocks inference', async () => {
+  let planCalls = 0;
+  let inferenceCalls = 0;
+  let failedClaims = 0;
+  const topologyBridge = {
+    planRoleDag: () => (++planCalls === 1 ? { ok: true, routes: [] } : { ok: false, blocked: [{ roleId: 'builder', dependencyId: 'planner' }] }),
+    claimTask: async ({ taskId }) => ({ registryTaskId: taskId }),
+    startHeartbeat: () => { throw new Error('heartbeat must not start after topology closes'); },
+    failTask: async () => { failedClaims += 1; return {}; },
+    completeTask: async () => ({}),
+    quantumHealth: async () => ({ ok: true }), runQuantumExperiment: async () => ({ ok: true })
+  };
+  await withServer({ topologyBridge, invoke: async ({ agent }) => {
+    inferenceCalls += 1;
+    return { agentId: agent.id, state: 'completed', output: roleOutputFor(agent.id) };
+  } }, async base => {
+    const goal = 'Run a dashboard and mesh bridge dependency review.';
+    const created = await fetch(base + '/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal }) });
+    const task = (await created.json()).task;
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(taskApprovalPayload(task.id, goal)) });
+    assert.equal(approved.status, 200);
+    const response = await fetch(base + '/api/tasks/' + task.id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(response.status, 409);
+    assert.equal((await response.json()).error, 'topology_changed_during_claim');
+  });
+  assert.equal(planCalls, 2);
+  assert.equal(inferenceCalls, 0);
+  assert.equal(failedClaims, 1);
+});
+
+test('task remains non-verifiable until the shared registry accepts completion', async () => {
+  let signalComplete, releaseComplete;
+  const completeStarted = new Promise(resolve => { signalComplete = resolve; });
+  const completeGate = new Promise(resolve => { releaseComplete = resolve; });
+  const topologyBridge = {
+    planRoleDag: () => ({ ok: true, routes: [] }),
+    claimTask: async ({ taskId }) => ({ registryTaskId: taskId }),
+    startHeartbeat: () => ({ stop: async () => null }),
+    completeTask: async () => { signalComplete(); await completeGate; return {}; },
+    failTask: async () => ({}), quantumHealth: async () => ({ ok: true }), runQuantumExperiment: async () => ({ ok: true })
+  };
+  await withServer({ topologyBridge }, async base => {
+    const goal = 'Verify terminal ordering for dashboard and mesh bridge.';
+    const created = await fetch(base + '/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal }) });
+    const task = (await created.json()).task;
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(taskApprovalPayload(task.id, goal)) });
+    assert.equal(approved.status, 200);
+    const running = fetch(base + '/api/tasks/' + task.id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    await completeStarted;
+    const snapshot = await (await fetch(base + '/api/tasks')).json();
+    assert.equal(snapshot.tasks.find(item => item.id === task.id).state, 'running');
+    releaseComplete();
+    assert.equal((await running).status, 200);
+  });
+});
+
+
+test('Ollama adapter enforces loopback and forwards role prompt and token budget', async () => {
+  let captured;
+  const result = await invokeLocalRuntime({
+    agent: { id: 'architect', objective: 'Define component boundaries.' },
+    goal: 'Review the bounded local adapter.',
+    model: 'qwen2.5:0.5b',
+    ollamaUrl: 'http://127.0.0.1:11434',
+    prompt: 'Use the supplied architecture context and return the architect contract.',
+    systemPrompt: 'You are a bounded architect. Do not invent facts.',
+    maxTokens: 96,
+    fetchImpl: async (url, options) => {
+      captured = { url: String(url), options, body: JSON.parse(options.body) };
+      return {
+        ok: true,
+        json: async () => ({ model: 'qwen2.5:0.5b', message: { content: 'Bounded Ollama response.' } })
+      };
+    }
+  });
+  assert.equal(result.state, 'completed');
+  assert.equal(result.output, 'Bounded Ollama response.');
+  assert.equal(captured.url, 'http://127.0.0.1:11434/api/chat');
+  assert.equal(captured.options.redirect, 'error');
+  assert.equal(captured.body.options.num_predict, 96);
+  assert.equal(captured.body.messages[0].content, 'You are a bounded architect. Do not invent facts.');
+  assert.equal(captured.body.messages[1].content, 'Use the supplied architecture context and return the architect contract.');
+  await assert.rejects(() => invokeLocalRuntime({
+    agent: { id: 'architect', objective: 'test' }, goal: 'test', model: 'm',
+    ollamaUrl: 'http://192.168.1.20:11434',
+    fetchImpl: async () => { throw new Error('must not fetch'); }
+  }), /ollama_must_use_http_loopback_without_credentials/);
 });

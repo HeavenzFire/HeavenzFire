@@ -56,6 +56,17 @@ test('registry claims the exact orchestrator task and completes it', async t => 
   assert.equal(tasks.find(item => item.task_id === claim.registryTaskId).status, 'completed');
 });
 
+test('registry task titles beginning with option syntax are passed as data', async t => {
+  const bridge = fixture(t);
+  const claim = await bridge.claimTask({
+    taskId: 'e7f6a4a0-4ca6-417b-b1b4-5f2a7c54d004',
+    goal: '--help', owner: 'coordinator-title-test'
+  });
+  assert.ok(claim);
+  assert.equal(claim.lease.title, '--help');
+  await bridge.failTask(claim.registryTaskId, 'coordinator-title-test', 'test cleanup');
+});
+
 test('a claimed task cannot be claimed by a second coordinator instance', async t => {
   const bridge = fixture(t);
   const taskId = 'd6f5f3f9-3ba5-406a-a0a2-4f1b6a43c003';

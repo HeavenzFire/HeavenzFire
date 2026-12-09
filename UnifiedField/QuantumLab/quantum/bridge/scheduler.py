@@ -6,6 +6,7 @@ This scheduler deliberately executes one quantum job at a time per process.
 from __future__ import annotations
 
 from collections import deque
+from copy import deepcopy
 import uuid
 
 from .api import compile, execute, verify
@@ -42,7 +43,7 @@ class ExecutionScheduler:
             raise QueueFullError("quantum execution queue is full")
         job = {"job_id": uuid.uuid4().hex, "idempotency_key": key,
                "status": "queued", "backend": self.backend,
-               "shots": shots, "seed": seed, "circuit": circuit, "error": None}
+               "shots": shots, "seed": seed, "circuit": deepcopy(circuit), "error": None}
         self._queue.append(job["job_id"])
         self._jobs[job["job_id"]] = job
         self._keys.add(key)
