@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "description": "Sixteen role-specialized local model workers. These are worker roles, not sixteen independent model processes.",
-  "maxParallel": 4,
+  "maxParallel": 1,
   "maxGoalChars": 4000,
   "agents": [
     {
@@ -70,7 +70,7 @@
     }
   ],
   "safety": {
-    "network": "Ollama loopback only",
+    "network": "PeerLink loopback; inference fabric loopback only",
     "tools": "No shell, filesystem, browser, or arbitrary tool execution",
     "taskLifecycle": [
       "proposed",
