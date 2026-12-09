@@ -54,7 +54,6 @@ async function realSafePath(relative, allowMissing = false) {
   let parent = target;
   if (allowMissing) parent = path.dirname(target);
   const real = await fs.realpath(parent);
-  const rel = path.relative(ROOT, real);
   const rootReal = await fs.realpath(ROOT);
   const relFromRoot = path.relative(rootReal, real);
   if (relFromRoot === '..' || relFromRoot.startsWith('..' + path.sep) || path.isAbsolute(relFromRoot)) throw new Error('symlink_outside_authorized_root');
@@ -86,6 +85,12 @@ async function callTool(name, args) {
     const target = safePath(args.path);
     await fs.mkdir(path.dirname(target), { recursive: true });
     await realSafePath(path.relative(ROOT, target), true);
+    try {
+      const targetReal = await fs.realpath(target);
+      const rootReal = await fs.realpath(ROOT);
+      const targetRel = path.relative(rootReal, targetReal);
+      if (targetRel === '..' || targetRel.startsWith('..' + path.sep) || path.isAbsolute(targetRel)) throw new Error('symlink_outside_authorized_root');
+    } catch (error) { if (error.code !== 'ENOENT') throw error; }
     await fs.writeFile(target, args.content, { encoding: 'utf8', flag: 'w' });
     return { written: true, path: args.path, bytes: Buffer.byteLength(args.content) };
   }
