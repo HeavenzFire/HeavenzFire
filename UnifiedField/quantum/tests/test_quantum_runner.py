@@ -17,19 +17,19 @@ class QuantumRunnerTests(unittest.TestCase):
     def test_health_reports_simulator_and_no_hardware(self):
         result = quantum_runner.execute({"action": "health"})
         self.assertEqual(result["service"], "unifiedfield-quantum-bridge")
-        self.assertTrue(result["simulation_ready"])
+        self.assertTrue(result["emulation_ready"])
         self.assertFalse(result["hardware_ready"])
-        self.assertTrue(any(item["name"] == "statevector-simulator" and item["available"]
+        self.assertTrue(any(item["name"] == "statevector-emulator" and item["available"]
                             for item in result["backends"]))
 
     def test_statevector_backend_returns_attested_job_record(self):
         result = quantum_runner.execute({
-            "action": "execute", "backend": "statevector-simulator",
+            "action": "execute", "backend": "statevector-emulator",
             "shots": 2048, "seed": 144, "circuit": BELL,
         })
         record = result["result"]
         self.assertEqual(result["schema_version"], "heavenzfire.quantum-job-result.v1")
-        self.assertEqual(record["backend_name"], "statevector-simulator")
+        self.assertEqual(record["backend_name"], "statevector-emulator")
         self.assertFalse(record["hardware_execution"])
         self.assertEqual(sum(record["counts"].values()), 2048)
         self.assertEqual(len(record["artifact_sha256"]), 64)
