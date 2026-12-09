@@ -566,3 +566,176 @@ test('heartbeat cannot revive an expired lease or extend it after expiry', async
   const next = await (await request(state.base, '/v1/peers/poll', session, { peer_id: PEER })).json();
   assert.equal(next.fence_token, 2);
 });
+
+
+test('heartbeat extension invalidates stale expiry snapshots and preserves the next fence', async t => {
+  let clock = 1800000004000;
+  const { base } = await setup(t, { now: () => clock, leaseMs: 10000 });
+  async function register(peerId, nonce) {
+    const response = await request(base, '/v1/peers/register', TOKEN, {
+      protocol_version: 2, peer_id: peerId, client_nonce: nonce.repeat(32),
+      capabilities: ['inference.chat']
+    });
+    assert.equal(response.status, 200);
+    return (await response.json()).session_token;
+  }
+  const sessionA = await register('lease-extend-a', 'A');
+  const sessionB = await register('lease-extend-b', 'B');
+  const queued = await request(base, '/v1/tasks', TOKEN, {
+    task: { task_id: 'lease-extend-task', idempotency_key: 'lease-extend-idem-01',
+      type: 'inference.chat', payload: { model: 'model-x', messages: [{ role: 'user', content: 'extend lease' }] } }
+  });
+  assert.equal(queued.status, 202);
+  const claimed = await (await request(base, '/v1/peers/poll', sessionA, { peer_id: 'lease-extend-a' })).json();
+  assert.equal(claimed.fence_token, 1);
+
+  clock += 5000;
+  const heartbeat = await request(base, '/v1/peers/heartbeat', sessionA, { peer_id: 'lease-extend-a' });
+  assert.equal(heartbeat.status, 200);
+  assert.equal((await heartbeat.json()).lease_extended, true);
+
+  clock += 5001; // Pass the original deadline, but not the extended deadline.
+  const sweep = await request(base, '/v1/peers/heartbeat', sessionB, { peer_id: 'lease-extend-b' });
+  assert.equal(sweep.status, 200);
+  assert.equal((await sweep.json()).lease_extended, false);
+  const stillLeased = await (await request(base, '/v1/tasks/lease-extend-task', TOKEN, null, 'GET')).json();
+  assert.equal(stillLeased.task.status, 'LEASED');
+
+  clock += 5000;
+  const expired = await request(base, '/v1/peers/poll', sessionB, { peer_id: 'lease-extend-b' });
+  assert.equal(expired.status, 200);
+  const reclaimed = await expired.json();
+  assert.equal(reclaimed.task.task_id, 'lease-extend-task');
+  assert.equal(reclaimed.fence_token, 2);
+});
+
+test('failed durable lease requeue append leaves the due lease retryable', async t => {
+  let clock = 1800000005000;
+  const { base } = await setup(t, { now: () => clock, leaseMs: 10000 });
+  const registration = await request(base, '/v1/peers/register', TOKEN, {
+    protocol_version: 2, peer_id: 'lease-append-worker', client_nonce: 'L'.repeat(32),
+    capabilities: ['inference.chat']
+  });
+  const session = (await registration.json()).session_token;
+  await request(base, '/v1/tasks', TOKEN, {
+    task: { task_id: 'lease-append-task', idempotency_key: 'lease-append-idem-01',
+      type: 'inference.chat', payload: { model: 'model-x', messages: [{ role: 'user', content: 'retry lease append' }] } }
+  });
+  const first = await (await request(base, '/v1/peers/poll', session, { peer_id: 'lease-append-worker' })).json();
+  assert.equal(first.fence_token, 1);
+  clock += 10001;
+
+  const originalWriteSync = fs.writeSync;
+  let injected = false;
+  fs.writeSync = function (...args) {
+    const data = Buffer.isBuffer(args[1]) ? args[1].toString('utf8') : String(args[1]);
+    if (!injected && data.includes('"kind":"task_requeued"')) {
+      injected = true;
+      throw new Error('injected_lease_requeue_write_failure');
+    }
+    return originalWriteSync.apply(this, args);
+  };
+  try {
+    const failed = await request(base, '/v1/peers/poll', session, { peer_id: 'lease-append-worker' });
+    assert.equal(failed.status, 400);
+  } finally {
+    fs.writeSync = originalWriteSync;
+  }
+  assert.equal(injected, true);
+  const unchanged = await (await request(base, '/v1/tasks/lease-append-task', TOKEN, null, 'GET')).json();
+  assert.equal(unchanged.task.status, 'LEASED');
+  assert.equal(unchanged.task.peer_id, 'lease-append-worker');
+
+  const retry = await (await request(base, '/v1/peers/poll', session, { peer_id: 'lease-append-worker' })).json();
+  assert.equal(retry.task.task_id, 'lease-append-task');
+  assert.equal(retry.fence_token, 2);
+});
+
+test('peer heartbeat extends only that peer active leases', async t => {
+  let clock = 1800000006000;
+  const { base } = await setup(t, { now: () => clock, leaseMs: 10000 });
+  async function register(peerId, nonce) {
+    const response = await request(base, '/v1/peers/register', TOKEN, {
+      protocol_version: 2, peer_id: peerId, client_nonce: nonce.repeat(32),
+      capabilities: ['inference.chat']
+    });
+    assert.equal(response.status, 200);
+    return (await response.json()).session_token;
+  }
+  const sessionA = await register('lease-scope-a', 'C');
+  const sessionB = await register('lease-scope-b', 'D');
+  for (const [taskId, key] of [['lease-scope-task-a', 'scope-idem-a'], ['lease-scope-task-b', 'scope-idem-b']]) {
+    const queued = await request(base, '/v1/tasks', TOKEN, {
+      task: { task_id: taskId, idempotency_key: key, type: 'inference.chat',
+        payload: { model: 'model-x', messages: [{ role: 'user', content: taskId }] } }
+    });
+    assert.equal(queued.status, 202);
+  }
+  const claimA = await (await request(base, '/v1/peers/poll', sessionA, { peer_id: 'lease-scope-a' })).json();
+  const claimB = await (await request(base, '/v1/peers/poll', sessionB, { peer_id: 'lease-scope-b' })).json();
+  assert.equal(claimA.task.task_id, 'lease-scope-task-a');
+  assert.equal(claimB.task.task_id, 'lease-scope-task-b');
+
+  clock += 5000;
+  const heartbeat = await request(base, '/v1/peers/heartbeat', sessionA, { peer_id: 'lease-scope-a' });
+  assert.equal((await heartbeat.json()).lease_extended, true);
+  clock += 5001;
+  const peerBHeartbeat = await request(base, '/v1/peers/heartbeat', sessionB, { peer_id: 'lease-scope-b' });
+  assert.equal(peerBHeartbeat.status, 200);
+  assert.equal((await peerBHeartbeat.json()).lease_extended, false);
+
+  const statusA = await (await request(base, '/v1/tasks/lease-scope-task-a', TOKEN, null, 'GET')).json();
+  const statusB = await (await request(base, '/v1/tasks/lease-scope-task-b', TOKEN, null, 'GET')).json();
+  assert.equal(statusA.task.status, 'LEASED');
+  assert.equal(statusB.task.status, 'QUEUED');
+});
+
+
+test('heap compaction preserves leases when one peer refreshes behind an earlier live deadline', async t => {
+  let clock = 1800000007000;
+  const { base } = await setup(t, { now: () => clock, leaseMs: 10000 });
+  async function register(peerId, nonce) {
+    const response = await request(base, '/v1/peers/register', TOKEN, {
+      protocol_version: 2, peer_id: peerId, client_nonce: nonce.repeat(32),
+      capabilities: ['inference.chat']
+    });
+    assert.equal(response.status, 200);
+    return (await response.json()).session_token;
+  }
+  const sessionA = await register('heap-blocker-peer', 'E');
+  const sessionB = await register('heap-refresh-peer', 'F');
+  for (const [taskId, key] of [['a-heap-blocker-task', 'heap-blocker-idem'], ['z-heap-refresh-task', 'heap-refresh-idem']]) {
+    const queued = await request(base, '/v1/tasks', TOKEN, {
+      task: { task_id: taskId, idempotency_key: key, type: 'inference.chat',
+        payload: { model: 'model-x', messages: [{ role: 'user', content: taskId }] } }
+    });
+    assert.equal(queued.status, 202);
+  }
+  const claimA = await (await request(base, '/v1/peers/poll', sessionA, { peer_id: 'heap-blocker-peer' })).json();
+  const claimB = await (await request(base, '/v1/peers/poll', sessionB, { peer_id: 'heap-refresh-peer' })).json();
+  assert.equal(claimA.task.task_id, 'a-heap-blocker-task');
+  assert.equal(claimB.task.task_id, 'z-heap-refresh-task');
+
+  // The first peer's valid earlier deadline stays at the heap root while
+  // the second peer accumulates stale snapshots behind it, forcing compaction.
+  for (let i = 0; i < 70; i += 1) {
+    clock += 1;
+    const heartbeat = await request(base, '/v1/peers/heartbeat', sessionB, { peer_id: 'heap-refresh-peer' });
+    assert.equal(heartbeat.status, 200);
+    assert.equal((await heartbeat.json()).lease_extended, true);
+  }
+
+  clock = 1800000017001; // First lease expired; refreshed second lease still has time remaining.
+  const sweep = await request(base, '/v1/peers/heartbeat', sessionA, { peer_id: 'heap-blocker-peer' });
+  assert.equal(sweep.status, 200);
+  const blocker = await (await request(base, '/v1/tasks/a-heap-blocker-task', TOKEN, null, 'GET')).json();
+  const refreshed = await (await request(base, '/v1/tasks/z-heap-refresh-task', TOKEN, null, 'GET')).json();
+  assert.equal(blocker.task.status, 'QUEUED');
+  assert.equal(refreshed.task.status, 'LEASED');
+
+  clock += 70;
+  const finalSweep = await request(base, '/v1/peers/heartbeat', sessionB, { peer_id: 'heap-refresh-peer' });
+  assert.equal(finalSweep.status, 200);
+  const expiredRefresh = await (await request(base, '/v1/tasks/z-heap-refresh-task', TOKEN, null, 'GET')).json();
+  assert.equal(expiredRefresh.task.status, 'QUEUED');
+});

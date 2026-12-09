@@ -37,6 +37,9 @@ function createPeerLinkHub(options = {}) {
   const now = typeof options.now === 'function' ? options.now : Date.now;
   const peers = new Map();
   const peerSessions = new Map();
+  const leasedTasksByPeer = new Map();
+  let activeLeaseCount = 0;
+  const expiryHeap = [];
   const tasks = new Map();
   const idempotency = new Map();
   const queue = [];
@@ -128,16 +131,109 @@ function createPeerLinkHub(options = {}) {
     return null;
   }
 
-  function expireLeases(nowMs = now()) {
-    for (const task of tasks.values()) {
-      if (task.status === 'LEASED' && task.lease_until <= nowMs) {
-        append({ kind: 'task_requeued', task_id: task.task_id, reason: 'lease_expired', fence_token: task.fence_token || 0 });
-        task.status = 'QUEUED';
-        task.peer_id = null;
-        task.lease_until = null;
-        enqueueTask(task.task_id);
+  function compareExpiry(a, b) {
+    return a.lease_until - b.lease_until || a.task_id.localeCompare(b.task_id);
+  }
+
+  function heapPush(entry) {
+    expiryHeap.push(entry);
+    let index = expiryHeap.length - 1;
+    while (index > 0) {
+      const parent = Math.floor((index - 1) / 2);
+      if (compareExpiry(expiryHeap[parent], entry) <= 0) break;
+      expiryHeap[index] = expiryHeap[parent];
+      index = parent;
+    }
+    expiryHeap[index] = entry;
+  }
+
+  function heapPop() {
+    if (expiryHeap.length === 0) return null;
+    const root = expiryHeap[0];
+    const last = expiryHeap.pop();
+    if (expiryHeap.length > 0) {
+      let index = 0;
+      while (true) {
+        const left = index * 2 + 1;
+        const right = left + 1;
+        if (left >= expiryHeap.length) break;
+        let child = left;
+        if (right < expiryHeap.length && compareExpiry(expiryHeap[right], expiryHeap[left]) < 0) child = right;
+        if (compareExpiry(expiryHeap[child], last) >= 0) break;
+        expiryHeap[index] = expiryHeap[child];
+        index = child;
+      }
+      expiryHeap[index] = last;
+    }
+    return root;
+  }
+
+  function addPeerLease(peerId, taskId) {
+    let taskIds = leasedTasksByPeer.get(peerId);
+    if (!taskIds) {
+      taskIds = new Set();
+      leasedTasksByPeer.set(peerId, taskIds);
+    }
+    if (!taskIds.has(taskId)) {
+      taskIds.add(taskId);
+      activeLeaseCount += 1;
+    }
+  }
+
+  function removePeerLease(peerId, taskId) {
+    const taskIds = leasedTasksByPeer.get(peerId);
+    if (!taskIds) return;
+    if (taskIds.delete(taskId)) activeLeaseCount -= 1;
+    if (taskIds.size === 0) leasedTasksByPeer.delete(peerId);
+  }
+
+  function pushExpiry(task) {
+    heapPush({
+      task_id: task.task_id,
+      peer_id: task.peer_id,
+      lease_until: task.lease_until,
+      fence_token: task.fence_token || 0
+    });
+  }
+
+  function compactExpiryHeapIfNeeded() {
+    if (expiryHeap.length <= Math.max(64, activeLeaseCount * 4)) return;
+    expiryHeap.length = 0;
+    for (const [peerId, taskIds] of leasedTasksByPeer) {
+      for (const taskId of taskIds) {
+        const task = tasks.get(taskId);
+        if (task && task.status === 'LEASED' && task.peer_id === peerId) pushExpiry(task);
       }
     }
+  }
+
+  function isCurrentLease(entry, task) {
+    return Boolean(task && task.status === 'LEASED' &&
+      task.peer_id === entry.peer_id &&
+      task.lease_until === entry.lease_until &&
+      (task.fence_token || 0) === entry.fence_token);
+  }
+
+  function expireLeases(nowMs = now()) {
+    while (expiryHeap.length > 0) {
+      const entry = expiryHeap[0];
+      const task = tasks.get(entry.task_id);
+      if (!isCurrentLease(entry, task)) {
+        heapPop();
+        continue;
+      }
+      if (entry.lease_until > nowMs) break;
+
+      // Keep the root and task state intact if the durable append fails.
+      append({ kind: 'task_requeued', task_id: task.task_id, reason: 'lease_expired', fence_token: task.fence_token || 0 });
+      heapPop();
+      removePeerLease(task.peer_id, task.task_id);
+      task.status = 'QUEUED';
+      task.peer_id = null;
+      task.lease_until = null;
+      enqueueTask(task.task_id);
+    }
+    compactExpiryHeapIfNeeded();
   }
 
   const handler = async (req, res) => {
@@ -197,12 +293,20 @@ function createPeerLinkHub(options = {}) {
           peer.last_seen = heartbeatAt;
           if (body.resources !== undefined) peer.resources = validateResources(body.resources);
           let leaseExtended = false;
-          for (const task of tasks.values()) {
-            if (task.status === 'LEASED' && task.peer_id === peer.peer_id) {
+          const peerTaskIds = leasedTasksByPeer.get(peer.peer_id);
+          if (peerTaskIds) {
+            for (const taskId of [...peerTaskIds]) {
+              const task = tasks.get(taskId);
+              if (!task || task.status !== 'LEASED' || task.peer_id !== peer.peer_id) {
+                removePeerLease(peer.peer_id, taskId);
+                continue;
+              }
               task.lease_until = heartbeatAt + leaseMs;
+              pushExpiry(task);
               leaseExtended = true;
             }
           }
+          compactExpiryHeapIfNeeded();
           return send(res, 200, { ok: true, peer_id: peer.peer_id, lease_extended: leaseExtended, at: new Date().toISOString() });
         }
         if (req.method === 'POST' && url.pathname === '/v1/peers/poll') {
@@ -219,6 +323,8 @@ function createPeerLinkHub(options = {}) {
           task.peer_id = peer.peer_id;
           task.fence_token = fenceToken;
           task.lease_until = now() + leaseMs;
+          addPeerLease(peer.peer_id, task.task_id);
+          pushExpiry(task);
           consumeQueuedTask(task.task_id);
           return send(res, 200, { ok: true, task: { task_id: task.task_id, type: task.type, payload: task.payload }, lease_ms: leaseMs, fence_token: fenceToken });
         }
@@ -242,7 +348,9 @@ function createPeerLinkHub(options = {}) {
           task.status = ok ? 'COMPLETED' : 'FAILED';
           task.result = result;
           task.error = error;
+          removePeerLease(task.peer_id, task.task_id);
           task.lease_until = null;
+          compactExpiryHeapIfNeeded();
           return send(res, 200, { ok: true, task_id: task.task_id, status: task.status });
         }
         return send(res, 404, { ok: false, error: 'not_found' });

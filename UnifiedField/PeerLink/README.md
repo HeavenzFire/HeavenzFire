@@ -220,3 +220,10 @@ The current protocol allowlist accepts only `inference.chat`. If additional task
 ## Peer session authentication index
 
 Peer sessions are indexed by their random session token in an in-memory map, so authenticated worker requests resolve the owning peer directly instead of scanning every registered peer. The token is still checked with a timing-safe byte comparison after lookup. The index is intentionally process-local and is rebuilt by fresh peer registrations after hub restart; it does not persist credentials.
+
+
+## Indexed lease management
+
+The hub maintains process-local derived indexes for active leases: a per-peer task set for heartbeat extension and a min-heap for expiry scheduling. Lease claim, expiry, and result transitions still append and fsync their journal event before mutating in-memory ownership. Stale heap snapshots are ignored by checking the current task owner, deadline, and fencing token; periodic heap compaction bounds stale entries. An incrementally maintained active-lease counter keeps the compaction threshold check O(1); the full peer-set traversal occurs only when rebuilding the heap. The indexes are rebuilt naturally from live claims and are not persisted. They do not contain credentials or change the protocol.
+
+This reduces heartbeat iteration to the authenticated peer's active leases and schedules expiration from the earliest deadline rather than scanning the complete task map. This is an algorithmic complexity change, not a measured throughput or latency claim; representative benchmarks are still required before quantifying performance.
