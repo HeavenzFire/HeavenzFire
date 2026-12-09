@@ -64,6 +64,19 @@ jobs:
           PYTHONPATH=../QuantumLab/quantum-bridge python ../QuantumLab/quantum-bridge/experiments/run_multi_seed_benchmark.py
           PYTHONPATH=../QuantumLab/quantum-bridge python ../QuantumLab/quantum-bridge/experiments/run_classical_polynomial_baseline.py
           python -c "import json; p='../QuantumLab/quantum-bridge/reports/multi-seed-benchmark.json'; d=json.load(open(p)); assert len(d['runs']) == 10; assert d['execution']['kind'] == 'EMULATION'; q='../QuantumLab/quantum-bridge/reports/classical-polynomial-baseline.json'; b=json.load(open(q)); assert len(b['runs']) == 10; print('Multi-seed and classical baseline evidence validated')"
+      - name: Upload reproducible benchmark evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: heavenzfire-quantum-emulation-evidence
+          if-no-files-found: warn
+          path: |
+            ../QuantumLab/quantum-bridge/reports/bell-noise-emulation-report.json
+            ../QuantumLab/quantum-bridge/reports/hybrid-learning-experiment.json
+            ../QuantumLab/quantum-bridge/reports/adaptive-architecture-search.json
+            ../QuantumLab/quantum-bridge/reports/multi-seed-benchmark.json
+            ../QuantumLab/quantum-bridge/reports/classical-polynomial-baseline.json
+            soft-bowl-output.txt
       - name: Run default model and validate JSON output
         run: |
           python soft_bowl.py > soft-bowl-output.txt
