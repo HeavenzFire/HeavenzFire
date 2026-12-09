@@ -177,3 +177,16 @@ node --test UnifiedField/PeerLink/peerlink.transport-interruption.test.cjs
 The harness places a raw TCP proxy between a worker and the local HTTP coordinator. It forwards a poll request to the real hub, then drops the TCP connection when the hub sends its response. Because the hub persists the claim before responding, the server has leased the task even though the worker never receives the response or fencing token. A second worker is verified to receive no task before lease expiry, then reclaim it after expiry with fencing token 2. The first worker's stale completion is rejected and the second worker completes the task.
 
 This is a controlled loopback TCP response-loss test with an injected clock. It tests the ambiguous-outcome boundary between durable server-side commit and client-side acknowledgement; it is not a WAN partition, packet-loss distribution study, cross-host test, or production RTO measurement.
+
+
+## Multi-worker repeated coordinator restart harness
+
+Run:
+
+\`\`\`sh
+node --test UnifiedField/PeerLink/peerlink.multiworker-restart-cycles.test.cjs
+\`\`\`
+
+This harness starts the real PeerLink coordinator in a separate OS process, assigns two independent tasks to two distinct workers, and force-terminates the coordinator twice while both tasks are leased. After each restart it verifies both tasks replay as queued, old in-memory sessions are rejected, fresh worker sessions can reclaim the original tasks, and each task's fencing token advances monotonically from 1 to 2 to 3. It then proves a current session cannot submit a prior-cycle fencing token and accepts completion only with the current token.
+
+The test emits elapsed observations from initial process startup through each recovery claim. These are CI-run observations for this local test harness, not an availability SLO, production recovery-time objective, or cross-machine benchmark. The test does not establish multi-coordinator consensus, storage-device power-loss guarantees, or WAN partition behavior.
