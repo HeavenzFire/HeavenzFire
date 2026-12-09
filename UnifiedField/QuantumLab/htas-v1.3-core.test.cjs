@@ -192,6 +192,35 @@ test('RAPL counter wrap is handled only with a measured maximum range', () => {
   assert.equal(missingRange.status, 'NOT_MEASURED');
 });
 
+test('multi-package RAPL energy keeps per-package counters for independent wrap accounting', () => {
+  const root = '/fixture';
+  const files = {
+    [root + '/power/intel-rapl:0/energy_uj']: '9000000',
+    [root + '/power/intel-rapl:0/max_energy_range_uj']: '10000000',
+    [root + '/power/intel-rapl:1/energy_uj']: '2000000',
+    [root + '/power/intel-rapl:1/max_energy_range_uj']: '10000000'
+  };
+  const directories = { [root + '/power']: ['intel-rapl:0', 'intel-rapl:1'], [root + '/thermal']: [] };
+  const telemetry = readHardwareTelemetry({
+    platform: 'linux', powercapRoot: root + '/power',
+    thermalRoot: root + '/thermal', fsImpl: mockFs(files, directories)
+  });
+  assert.equal(telemetry.energy.measured, true);
+  assert.equal(telemetry.energy.energyUj, null);
+  assert.equal(telemetry.energy.packageCounters.length, 2);
+  const result = energyPerVerified({
+    startCounters: telemetry.energy.packageCounters,
+    endCounters: [
+      { energyUj: 1000000, maxEnergyRangeUj: 10000000 },
+      { energyUj: 3000000, maxEnergyRangeUj: 10000000 }
+    ],
+    verifiedTasks: 3,
+    measured: true
+  });
+  assert.equal(result.joules, 3);
+  assert.equal(result.joulesPerVerified, 1);
+});
+
 test('zero verified tasks cannot produce a joules-per-task metric', () => {
   const result = energyPerVerified({
     startUj: 1, endUj: 2, verifiedTasks: 0, measured: true
