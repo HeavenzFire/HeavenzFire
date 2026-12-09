@@ -7,14 +7,22 @@ const EVIDENCE_DIMENSIONS = 10;
 const GEOMETRY_SPACE = 'S9 in R10';
 const MAX_THERMAL_HEADROOM_FRACTION = 0.10;
 
-function assertVector10(vector, name = 'evidence') {
+function assertFiniteVector10(vector, name = 'vector') {
   if (!Array.isArray(vector) || vector.length !== EVIDENCE_DIMENSIONS) {
     throw new TypeError(name + '_must_have_exactly_10_dimensions');
   }
   for (const value of vector) {
-    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1) {
-      throw new TypeError(name + '_coordinates_must_be_finite_values_in_[0,1]');
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      throw new TypeError(name + '_coordinates_must_be_finite_numbers');
     }
+  }
+  return vector;
+}
+
+function assertVector10(vector, name = 'evidence') {
+  assertFiniteVector10(vector, name);
+  if (vector.some(value => value < 0 || value > 1)) {
+    throw new TypeError(name + '_coordinates_must_be_in_[0,1]');
   }
   return vector;
 }
@@ -32,8 +40,8 @@ function normalizeEvidence10D(vector) {
 }
 
 function sphericalGeodesicS9(left, right) {
-  assertVector10(left, 'left_vector');
-  assertVector10(right, 'right_vector');
+  assertFiniteVector10(left, 'left_vector');
+  assertFiniteVector10(right, 'right_vector');
   const leftMagnitude = Math.hypot(...left);
   const rightMagnitude = Math.hypot(...right);
   if (leftMagnitude === 0 || rightMagnitude === 0) {
