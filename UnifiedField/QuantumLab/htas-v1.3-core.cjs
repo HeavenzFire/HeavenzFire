@@ -51,7 +51,10 @@ function sphericalGeodesicS9(left, right) {
   for (let i = 0; i < EVIDENCE_DIMENSIONS; i += 1) {
     dot += (left[i] / leftMagnitude) * (right[i] / rightMagnitude);
   }
-  return Math.acos(Math.max(-1, Math.min(1, dot)));
+  const clampedDot = Math.max(-1, Math.min(1, dot));
+  if (clampedDot >= 1 - 1e-14) return 0;
+  if (clampedDot <= -1 + 1e-14) return Math.PI;
+  return Math.acos(clampedDot);
 }
 
 function evaluate10DVeto(vector, options = {}) {
