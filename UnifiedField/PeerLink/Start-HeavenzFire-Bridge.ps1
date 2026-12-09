@@ -16,6 +16,7 @@ if (-not (Test-Path -LiteralPath $Entry)) { throw "Bridge entrypoint not found: 
 $PeerPort = if ($env:HF_PEERLINK_PORT) { [int]$env:HF_PEERLINK_PORT } else { 18990 }
 $OrchestratorPort = if ($env:HF_ORCHESTRATOR_PORT) { [int]$env:HF_ORCHESTRATOR_PORT } else { 18797 }
 $RuntimeUrl = if ($env:HF_PEERLINK_INFERENCE_URL) { $env:HF_PEERLINK_INFERENCE_URL } else { 'http://127.0.0.1:11434' }
+$ModelWasSpecified = [bool]($env:HF_PEERLINK_MODEL -or $env:HF_LOCAL_MODEL)
 $Model = if ($env:HF_PEERLINK_MODEL) { $env:HF_PEERLINK_MODEL } elseif ($env:HF_LOCAL_MODEL) { $env:HF_LOCAL_MODEL } else { 'heavenzfire-runtime:latest' }
 
 $PeerAlreadyUp = $false
@@ -47,9 +48,16 @@ $Runtime = [Uri]$RuntimeUrl
 if ($Runtime.Host -in @('127.0.0.1', 'localhost', '::1') -and $Runtime.Port -eq 11434) {
     try { $Tags = Invoke-RestMethod -Uri ($RuntimeUrl.TrimEnd('/') + '/api/tags') -TimeoutSec 4 }
     catch { throw "Local Ollama is not responding at $RuntimeUrl. Start Ollama or set HF_PEERLINK_INFERENCE_URL to your local OpenAI-compatible inference endpoint." }
-    $Installed = @($Tags.models | ForEach-Object { $_.name; $_.model })
+    $Installed = @($Tags.models | ForEach-Object { if ($_.name) { $_.name } elseif ($_.model) { $_.model } } | Where-Object { $_ })
     if ($Installed -notcontains $Model) {
-        Write-Warning "Model '$Model' was not found in Ollama's model list. Inference tasks may fail until HF_PEERLINK_MODEL names an installed model."
+        if (-not $ModelWasSpecified -and $Installed.Count -gt 0) {
+            $Model = $Installed[0]
+            Write-Host "Auto-selected installed Ollama model: $Model" -ForegroundColor Green
+        } elseif ($Installed.Count -eq 0) {
+            throw 'Ollama is running but has no installed models. Install a model, then launch the bridge again.'
+        } else {
+            throw "Configured model '$Model' is not installed. Set HF_PEERLINK_MODEL to one of: $($Installed -join ', ')"
+        }
     }
 }
 
@@ -64,12 +72,14 @@ $env:HF_PEERLINK_PORT = [string]$PeerPort
 $env:HF_PEERLINK_INFERENCE_URL = $RuntimeUrl
 $env:HF_PEERLINK_MODEL = $Model
 $env:HF_PEERLINK_PEER_ID = 'windows-' + ($env:COMPUTERNAME -replace '[^A-Za-z0-9._-]', '-')
-$env:HF_PEERLINK_JOURNAL = Join-Path $PSScriptRoot 'state\peerlink-events.jsonl'
+$StateDir = Join-Path $env:LOCALAPPDATA 'HeavenzFire\state'
+New-Item -ItemType Directory -Path $StateDir -Force | Out-Null
+$env:HF_PEERLINK_JOURNAL = Join-Path $StateDir 'peerlink-events.jsonl'
 $env:HF_ORCHESTRATOR_HOST = '127.0.0.1'
 $env:HF_ORCHESTRATOR_PORT = [string]$OrchestratorPort
 $env:HF_ORCHESTRATOR_PROVIDER = 'peerlink'
 $env:HF_LOCAL_MODEL = $Model
-$env:HF_TASK_LEDGER_PATH = Join-Path $RepoRoot 'UnifiedField\LocalOrchestrator\data\tasks.jsonl'
+$env:HF_TASK_LEDGER_PATH = Join-Path $StateDir 'tasks.jsonl'
 
 $LogDir = Join-Path $env:LOCALAPPDATA 'HeavenzFire\logs'
 New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
