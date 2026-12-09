@@ -38,9 +38,9 @@ Create an isolated veth pair in a disposable Linux test namespace or VM. Do not 
 Example after creating and bringing up a dedicated `veth-htas0` interface:
 
 ```bash
-HTAS_NETEM_LAB=1 ./scripts/tc-netem-lab.sh veth-htas0 mild --apply
+HTAS_NETEM_LAB=1 bash scripts/tc-netem-lab.sh veth-htas0 mild --apply
 # Run the TCP client/server workload against the isolated lab.
-HTAS_NETEM_LAB=1 ./scripts/tc-netem-lab.sh veth-htas0 mild --restore
+HTAS_NETEM_LAB=1 bash scripts/tc-netem-lab.sh veth-htas0 mild --restore
 ```
 
 Profiles:
