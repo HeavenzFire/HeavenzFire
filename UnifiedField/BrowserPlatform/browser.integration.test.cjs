@@ -89,3 +89,84 @@ test('local browser session navigates, interacts, snapshots, screenshots, and cl
   const closed = await fetch(base + '/v1/sessions/' + session.id, { method: 'DELETE' });
   assert.equal(closed.status, 200);
 });
+
+
+test('Streamable HTTP MCP transport runs real browser tools end to end', { timeout: 60000 }, async t => {
+  const fixture = http.createServer((_req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end('<!doctype html><html><head><title>HeavenzFire MCP Fixture</title></head><body><label>Query <input id="query"></label><button id="go" onclick="document.querySelector(\'#result\').textContent = document.querySelector(\'#query\').value">Run</button><p id="result">Ready</p></body></html>');
+  });
+  await new Promise(resolve => fixture.listen(0, '127.0.0.1', resolve));
+  const fixturePort = fixture.address().port;
+  const servicePort = await freePort();
+  const origin = 'http://127.0.0.1:' + fixturePort;
+  const child = spawn(process.execPath, [ENTRY], {
+    env: { ...process.env, HF_BROWSER_MODE: 'local', HF_BROWSER_HOST: '127.0.0.1', HF_BROWSER_PORT: String(servicePort), HF_BROWSER_TOKEN: '' },
+    stdio: 'ignore'
+  });
+  const base = 'http://127.0.0.1:' + servicePort;
+  let ready = false;
+  for (let i = 0; i < 100; i++) {
+    if (child.exitCode !== null) break;
+    try {
+      const response = await fetch(base + '/health');
+      if (response.ok) { ready = true; break; }
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 150));
+  }
+  if (!ready) {
+    child.kill();
+    await new Promise(resolve => fixture.close(resolve));
+    throw new Error('Browser Platform did not start for MCP integration test.');
+  }
+  t.after(async () => {
+    child.kill();
+    await new Promise(resolve => fixture.close(resolve));
+  });
+
+  let requestId = 0;
+  const rpc = async (method, params = {}) => {
+    const response = await fetch(base + '/mcp', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': '2025-03-26' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: ++requestId, method, params })
+    });
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+
+  const initialized = await rpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'integration-test', version: '1.0.0' } });
+  assert.equal(initialized.result.protocolVersion, '2025-03-26');
+  const discovered = await rpc('tools/list');
+  assert.equal(discovered.result.tools.length, 13);
+
+  const invoke = async (name, args = {}) => {
+    const response = await rpc('tools/call', { name, arguments: args });
+    assert.equal(response.error, undefined);
+    assert.notEqual(response.result.isError, true, response.result.content?.[0]?.text);
+    return response.result;
+  };
+  const created = await invoke('browser_create_session', { allowedOrigins: [origin], startUrl: origin });
+  const session = JSON.parse(created.content[0].text).session;
+  assert.ok(session.id);
+
+  const snapshot = await invoke('browser_snapshot', { sessionId: session.id });
+  assert.equal(JSON.parse(snapshot.content[0].text).title, 'HeavenzFire MCP Fixture');
+
+  await invoke('browser_fill', { sessionId: session.id, selector: '#query', value: 'MCP works' });
+  await invoke('browser_click', { sessionId: session.id, selector: '#go' });
+  const updated = await invoke('browser_snapshot', { sessionId: session.id });
+  assert.match(JSON.parse(updated.content[0].text).text, /MCP works/);
+
+  const screenshot = await invoke('browser_screenshot', { sessionId: session.id });
+  assert.equal(screenshot.content[0].type, 'image');
+  assert.equal(screenshot.content[0].mimeType, 'image/jpeg');
+  assert.ok(Buffer.from(screenshot.content[0].data, 'base64').length > 100);
+
+  const blocked = await rpc('tools/call', { name: 'browser_navigate', arguments: { sessionId: session.id, url: 'https://example.org/' } });
+  assert.equal(blocked.result.isError, true);
+  assert.match(blocked.result.content[0].text, /allowlist/);
+
+  const closed = await invoke('browser_close_session', { sessionId: session.id });
+  assert.equal(JSON.parse(closed.content[0].text).closed, true);
+});
