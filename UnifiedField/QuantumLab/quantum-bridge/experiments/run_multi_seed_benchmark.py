@@ -105,6 +105,7 @@ def run_seed(seed):
     polynomial_acc=accuracy(polynomial,[classical_polynomial_features(x) for x in sx],sy)
     return {"seed":seed,"adaptive_validation_accuracy":best["validation_accuracy"],
       "adaptive_test_accuracy":adaptive_acc,"best_entangled_test_accuracy":entangled_acc,
+      "best_non_gyroid_entangled_test_accuracy":entangled_acc,
       "best_gyroid_test_accuracy":gyroid_acc,
       "best_gyroid_validation_accuracy":gyroid_best["validation_accuracy"],
       "best_gyroid_circuit":{"depth":gyroid_best["depth"],"entangler":gyroid_best["entangler"],
