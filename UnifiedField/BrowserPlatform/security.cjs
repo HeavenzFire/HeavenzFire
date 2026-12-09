@@ -23,16 +23,28 @@ function isPrivateAddress(address) {
       (p[0] === 169 && p[1] === 254) ||
       (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
       (p[0] === 192 && p[1] === 168) ||
-      (p[0] === 192 && p[1] === 0 && p[2] === 0) ||
-      (p[0] === 198 && (p[1] === 18 || p[1] === 19)) ||
+      (p[0] === 192 && p[1] === 0) ||
+      (p[0] === 192 && p[1] === 88 && p[2] === 99) ||
+      (p[0] === 192 && p[1] === 0 && p[2] === 2) ||
+      (p[0] === 198 && (p[1] === 18 || p[1] === 19 || p[1] === 51 && p[2] === 100)) ||
+      (p[0] === 203 && p[1] === 0 && p[2] === 113) ||
       p[0] >= 224;
   }
   if (family === 6) {
     const v = address.toLowerCase();
-    return v === '::' || v === '::1' || v.startsWith('fc') || v.startsWith('fd') ||
-      v.startsWith('fe8') || v.startsWith('fe9') || v.startsWith('fea') || v.startsWith('feb') ||
-      v.startsWith('ff') || v.startsWith('::ffff:127.') || v.startsWith('::ffff:10.') ||
-      v.startsWith('::ffff:192.168.') || v.startsWith('::ffff:169.254.');
+    if (v.startsWith('::ffff:')) {
+      const mapped = v.slice(7);
+      if (net.isIP(mapped) === 4) return isPrivateAddress(mapped);
+      const words = mapped.split(':');
+      if (words.length === 2 && words.every(word => /^[0-9a-f]{1,4}$/.test(word))) {
+        const high = parseInt(words[0], 16), low = parseInt(words[1], 16);
+        return isPrivateAddress([high >> 8, high & 255, low >> 8, low & 255].join('.'));
+      }
+      return true;
+    }
+    // Only global-unicast IPv6 (2000::/3) is eligible for online navigation.
+    const first = parseInt(v.split(':')[0] || '0', 16);
+    return !(first >= 0x2000 && first <= 0x3fff) || v.startsWith('2001:db8:');
   }
   return true;
 }
