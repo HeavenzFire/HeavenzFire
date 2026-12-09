@@ -164,3 +164,16 @@ node --test UnifiedField/PeerLink/peerlink.process-crash-recovery.test.cjs
 The harness starts the actual PeerLink coordinator in a separate Node.js child process, registers a worker, queues a task, and records its first lease. It then forcibly terminates the coordinator process without calling the hub's close method and starts a replacement process against the same journal file. It verifies that the interrupted task is recovered as queued, the old peer session is rejected, idempotency survives restart, the re-registered worker receives the next fencing token, and only the replacement session can commit the result once.
 
 This is a hard local coordinator-process termination/restart test with a persistent local journal. It is not a machine power-loss test, storage-device failure test, cross-host network partition, multi-coordinator failover, or proof of filesystem durability under every operating system and storage stack. It uses loopback HTTP and a test-only credential.
+
+
+## TCP response-loss / ambiguous-claim failure injection
+
+Run the real TCP interruption harness with:
+
+\`\`\`sh
+node --test UnifiedField/PeerLink/peerlink.transport-interruption.test.cjs
+\`\`\`
+
+The harness places a raw TCP proxy between a worker and the local HTTP coordinator. It forwards a poll request to the real hub, then drops the TCP connection when the hub sends its response. Because the hub persists the claim before responding, the server has leased the task even though the worker never receives the response or fencing token. A second worker is verified to receive no task before lease expiry, then reclaim it after expiry with fencing token 2. The first worker's stale completion is rejected and the second worker completes the task.
+
+This is a controlled loopback TCP response-loss test with an injected clock. It tests the ambiguous-outcome boundary between durable server-side commit and client-side acknowledgement; it is not a WAN partition, packet-loss distribution study, cross-host test, or production RTO measurement.
