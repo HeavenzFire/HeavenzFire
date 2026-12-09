@@ -20,12 +20,12 @@ async function main() {
     for (const [directory, name] of files) {
       const targetDir = path.join(workspace, 'UnifiedField', directory);
       await fs.mkdir(targetDir, { recursive: true });
-      await fs.copyFile(path.join(repo, directory, name), path.join(targetDir, name));
+      await fs.copyFile(path.join(repo, 'UnifiedField', directory, name), path.join(targetDir, name));
     }
     const quantumDir = path.join(workspace, 'UnifiedField', 'QuantumLab');
     await fs.mkdir(quantumDir, { recursive: true });
     for (const name of ['sixteen-role-orchestrator.cjs', 'deterministic-agent-fleet.cjs']) {
-      await fs.copyFile(path.join(repo, 'QuantumLab', name), path.join(quantumDir, name));
+      await fs.copyFile(path.join(repo, 'UnifiedField', 'QuantumLab', name), path.join(quantumDir, name));
     }
     const sandbox = createMicroSandbox({ image });
     const result = await sandbox.run({
