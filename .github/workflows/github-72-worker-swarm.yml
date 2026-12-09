@@ -5,6 +5,7 @@ on:
     branches: [main, feat/github-72-worker-launch]
     paths:
       - 'tools/github-72-worker.cjs'
+      - 'marrow-fortress/app.js'
       - '.github/workflows/github-72-worker-swarm.yml'
   pull_request:
     branches: [main]
