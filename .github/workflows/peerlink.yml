@@ -41,7 +41,10 @@ jobs:
           node --check UnifiedField/PeerLink/peerlink.cjs
           node --check UnifiedField/PeerLink/peerlink-client.cjs
           node --check UnifiedField/PeerLink/peerlink.test.cjs
+          node --check UnifiedField/PeerLink/heavenzfire-mcp.cjs
+          node --check UnifiedField/PeerLink/heavenzfire-mcp.test.cjs
       - name: Run PeerLink and orchestrator integration tests
         run: |
           node --test UnifiedField/PeerLink/peerlink.test.cjs
+          node --test UnifiedField/PeerLink/heavenzfire-mcp.test.cjs
           node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs

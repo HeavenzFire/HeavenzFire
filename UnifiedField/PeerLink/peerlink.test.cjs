@@ -337,3 +337,13 @@ test('request JSON decoder preserves multibyte UTF-8 split across TCP chunks', a
   requestStream.emit('end');
   assert.deepEqual(await parsedPromise, { content: 'before-€-after-🧪' });
 });
+
+
+test('Windows bridge enforces loopback-only listeners', () => {
+  const { loopbackHost } = require('./peerlink-windows.cjs');
+  assert.equal(loopbackHost(undefined, 'test'), '127.0.0.1');
+  assert.equal(loopbackHost('127.0.0.1', 'test'), '127.0.0.1');
+  assert.equal(loopbackHost('::1', 'test'), '::1');
+  assert.throws(() => loopbackHost('0.0.0.0', 'peerlink_host'), /peerlink_host_must_bind_loopback/);
+  assert.throws(() => loopbackHost('192.168.1.20', 'orchestrator_host'), /orchestrator_host_must_bind_loopback/);
+});

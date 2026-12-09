@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "description": "Starter analysis plan for the HeavenzFire engineering worker fleet.",
+  "parallelism": 4,
+  "tasks": [
+    {
+      "id": "architecture-review",
+      "prompt": "Review the supplied repository architecture. Identify duplicated subsystems, important interfaces, and the smallest coherent integration plan. Separate observed facts from assumptions."
+    },
+    {
+      "id": "security-review",
+      "prompt": "Threat-model a local-first Windows desktop bridge and GitHub integration. Focus on credential isolation, loopback binding, authorization, path traversal, auditability, and supply-chain risk. Propose concrete negative tests."
+    },
+    {
+      "id": "test-strategy",
+      "prompt": "Design a focused regression and end-to-end test strategy for the existing local orchestrator and a future Windows bridge. Identify tests that can run offline and tests requiring a real Windows host."
+    },
+    {
+      "id": "integration-roadmap",
+      "prompt": "Propose a phased implementation plan connecting a user's Windows workstation to GitHub and a bounded local worker fleet. Preserve existing repository components; do not assume workers can execute tools or modify files."
+    }
+  ]
+}
