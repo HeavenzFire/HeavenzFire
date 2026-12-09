@@ -47,3 +47,11 @@ The test suite checks exactly 72 records, sequence continuity, unique IDs/number
 Names, ranks, seals, and offices are documented as claims within historical texts and later editions. They are not evidence of autonomous entities, capabilities, or command channels. This repository module does not summon, contact, command, bind, or dispatch beings. It contains no ritual procedure, coercive instruction, harmful operational content, or autonomous agent integration.
 
 The catalogue is a starting point for scholarly comparison. Before adding detailed descriptions or images, record the exact manuscript/edition, folio or page, variant readings, rights status, and editorial interpretation.
+
+
+## Literary profile atlas
+
+`profiles.json` adds one concise, source-indexed literary profile for each of the 72 numbered entries. Each profile records the displayed name, rank labels, the relevant line range in the cited Project Gutenberg transcription, a paraphrased description of appearance and textual role, and broad literary motifs. The profiles deliberately omit invocation, binding, dispatch, ritual, sigil, and harmful operational instructions. They summarize what this edition says; they do not assert that the described beings or powers exist.
+
+The 1916 edition itself notes that its introductory description was collated from several manuscript codices and that variations exist. The profile atlas therefore identifies one edition rather than claiming a universal or manuscript-invariant canon. Compare source lines 327–328 and the 72 numbered entries at lines 393–505: <https://www.gutenberg.org/cache/epub/72679/pg72679-images.html>.
+
