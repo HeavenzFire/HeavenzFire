@@ -8,6 +8,8 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 
+from .core import MAX_QUBITS
+
 TAU = 2.0 * math.pi
 DEFAULT_GYROID_COORDINATES = (
     (0.02, 0.20, 0.40),
@@ -19,6 +21,8 @@ DEFAULT_GYROID_COORDINATES = (
 def _coordinate(value: Sequence[float]) -> tuple[float, float, float]:
     if not isinstance(value, (tuple, list)) or len(value) != 3:
         raise ValueError("each gyroid coordinate must be a 3-tuple")
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in value):
+        raise ValueError("gyroid coordinates must contain numeric values, not booleans")
     result = tuple(float(v) for v in value)
     if not all(math.isfinite(v) and 0.0 <= v <= 1.0 for v in result):
         raise ValueError("gyroid coordinates must be finite and normalized to [0, 1]")
@@ -61,13 +65,17 @@ def gyroid_couplings(
     surface_weight: float = 0.4,
 ) -> list[tuple[int, int]]:
     """Build deterministic undirected qubit pairs from tensor-gyroid affinity."""
+    if isinstance(num_qubits, bool) or not isinstance(num_qubits, int) or not 2 <= num_qubits <= MAX_QUBITS:
+        raise ValueError(f"num_qubits must be an integer from 2 to {MAX_QUBITS}")
     if isinstance(max_neighbors, bool) or not isinstance(max_neighbors, int) or not 1 <= max_neighbors <= 16:
         raise ValueError("max_neighbors must be an integer from 1 to 16")
-    if not math.isfinite(max_distance) or not 0 < max_distance <= math.sqrt(3) / 2:
+    if isinstance(max_distance, bool) or not isinstance(max_distance, (int, float)) or not math.isfinite(max_distance) or not 0 < max_distance <= math.sqrt(3) / 2:
         raise ValueError("max_distance must be in (0, sqrt(3)/2]")
-    if not math.isfinite(surface_tolerance) or not 0 < surface_tolerance <= 1.5:
+    if isinstance(surface_tolerance, bool) or not isinstance(surface_tolerance, (int, float)) or not math.isfinite(surface_tolerance) or not 0 < surface_tolerance <= 1.5:
         raise ValueError("surface_tolerance must be in (0, 1.5]")
-    if (not math.isfinite(spatial_weight) or spatial_weight < 0
+    if (isinstance(spatial_weight, bool) or not isinstance(spatial_weight, (int, float))
+            or isinstance(surface_weight, bool) or not isinstance(surface_weight, (int, float))
+            or not math.isfinite(spatial_weight) or spatial_weight < 0
             or not math.isfinite(surface_weight) or surface_weight < 0
             or spatial_weight + surface_weight == 0):
         raise ValueError("affinity weights must be non-negative and not both zero")
