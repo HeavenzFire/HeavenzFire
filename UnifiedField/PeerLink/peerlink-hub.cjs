@@ -36,6 +36,7 @@ function createPeerLinkHub(options = {}) {
   const leaseMs = Math.max(10000, Math.min(Number(options.leaseMs || 60000), 300000));
   const now = typeof options.now === 'function' ? options.now : Date.now;
   const peers = new Map();
+  const peerSessions = new Map();
   const tasks = new Map();
   const idempotency = new Map();
   const queue = [];
@@ -119,11 +120,9 @@ function createPeerLinkHub(options = {}) {
   function authenticate(req, res) {
     const supplied = String(req.headers.authorization || '').match(/^Bearer ([^\s]+)$/)?.[1] || '';
     if (bearerMatches(req, token)) return { role: 'controller' };
-    for (const peer of peers.values()) {
-      if (peer.session_token && supplied.length === peer.session_token.length &&
-          crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(peer.session_token))) {
-        return { role: 'peer', peer };
-      }
+    const peer = peerSessions.get(supplied);
+    if (peer && crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(peer.session_token))) {
+      return { role: 'peer', peer };
     }
     send(res, 401, { ok: false, error: 'unauthorized' });
     return null;
@@ -173,11 +172,13 @@ function createPeerLinkHub(options = {}) {
         }
         const capabilities = validateCapabilities(body.capabilities || []);
         const resources = validateResources(body.resources || {});
+        const sessionToken = crypto.randomBytes(32).toString('hex');
         const peer = {
           peer_id: body.peer_id, capabilities, resources, registered_at: new Date().toISOString(),
-          last_seen: now(), session_token: crypto.randomBytes(32).toString('hex')
+          last_seen: now(), session_token: sessionToken
         };
         peers.set(peer.peer_id, peer);
+        peerSessions.set(sessionToken, peer);
         return send(res, 200, {
           ok: true, protocol_version: PROTOCOL_VERSION, peer_id: peer.peer_id,
           client_nonce: body.client_nonce, server_nonce: crypto.randomBytes(24).toString('base64url'),

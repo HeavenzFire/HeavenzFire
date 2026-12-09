@@ -215,3 +215,8 @@ The unauthenticated `/health` route reports aggregate service health and queue/l
 The coordinator uses a moving head index over the FIFO task array. A successful claim advances the head only after its `task_claimed` event has been appended and fsynced; a failed journal append therefore leaves the task eligible for retry. Consumed prefixes are compacted occasionally, making queue removal amortized O(1) rather than mapping, searching, and splicing the full queue on every claim. Lease-expired tasks are appended at the tail, preserving the existing retry order.
 
 The current protocol allowlist accepts only `inference.chat`. If additional task types are introduced, replace this single FIFO with per-type queues before enabling mixed-capability dispatch.
+
+
+## Peer session authentication index
+
+Peer sessions are indexed by their random session token in an in-memory map, so authenticated worker requests resolve the owning peer directly instead of scanning every registered peer. The token is still checked with a timing-safe byte comparison after lookup. The index is intentionally process-local and is rebuilt by fresh peer registrations after hub restart; it does not persist credentials.
