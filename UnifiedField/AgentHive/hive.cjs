@@ -87,11 +87,11 @@ function createAgentHive(options = {}) {
           continue;
         }
         if (!role.dependsOn.every(id => records[id] && records[id].state === 'completed')) continue;
-        pending.delete(role.id);
         const prerequisites = role.dependsOn.map(id => records[id]);
         const assigned = assignment.get(role.id);
         const backendLimit = backendCapacity.get(assigned.backendId) || 0;
         if ((backendActive.get(assigned.backendId) || 0) >= backendLimit) continue;
+        pending.delete(role.id);
         const prompt = makeRolePrompt(role, goal, prerequisites);
         const taskId = crypto.createHash('sha256').update(runId + ':' + role.id).digest('hex');
         const work = Promise.resolve().then(() => invokeRole({
