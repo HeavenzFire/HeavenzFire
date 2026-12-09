@@ -185,6 +185,7 @@ module.exports = {
   validateImage,
   validateRelativePaths,
   inspectWorkspace,
+  stageWorkspace,
   buildDockerArgs,
   createMicroSandbox
 };
