@@ -46,6 +46,62 @@ class QuantumBridgeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             Circuit(2).cx(1, 1)
 
+    def test_mutated_qubit_count_and_raw_operations_are_revalidated(self):
+        circuit = Circuit(2)
+        circuit.num_qubits = 13
+        with self.assertRaises(ValueError):
+            simulate_statevector(circuit)
+        invalid = Circuit(2)
+        invalid.operations.append({"gate": "CX", "control": 0, "target": 2})
+        with self.assertRaises(ValueError):
+            simulate_statevector(invalid)
+        invalid = Circuit(2)
+        invalid.operations.append({"gate": "H", "target": 0, "extra": True})
+        with self.assertRaises(ValueError):
+            simulate_statevector(invalid)
+
+    def test_boolean_and_nonfinite_rotation_angles_are_rejected(self):
+        for angle in (True, float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                Circuit(1).rx(0, angle)
+
+    def test_operation_budget_is_enforced(self):
+        circuit = Circuit(1)
+        circuit.operations = [{"gate": "X", "target": 0}] * 257
+        with self.assertRaises(ValueError):
+            simulate_statevector(circuit)
+
+    def test_probabilities_preserve_small_nonzero_values(self):
+        circuit = Circuit(1).ry(0, 1e-4)
+        result = QuantumBridge().execute(circuit, shots=10, seed=1)
+        self.assertGreater(result["probabilities"]["1"], 0.0)
+        self.assertLess(result["probabilities"]["1"], 1e-8)
+
+    def test_bell_verifier_rejects_unnormalized_state_and_loose_tolerance(self):
+        result = QuantumBridge().execute(bell_state_circuit(), shots=100, seed=4)
+        invalid = copy.deepcopy(result)
+        invalid["statevector"][1]["real"] = 0.5
+        with self.assertRaises(ValueError):
+            verify_bell_state(invalid)
+        with self.assertRaises(ValueError):
+            verify_bell_state(result, tolerance=0.5)
+
+    def test_execution_uses_a_validated_circuit_snapshot(self):
+        class MutatingProvider:
+            backend_id = "test-provider"
+            backend_version = "1"
+            execution_kind = "EMULATION"
+            hardware_execution = False
+            def run(self, circuit, shots, seed):
+                circuit.operations.clear()
+                return {"shots": shots, "seed": seed, "counts": {"00": shots}}
+        registry = BackendRegistry(include_qiskit_aer=False)
+        registry.register("mutator", MutatingProvider())
+        circuit = bell_state_circuit()
+        result = QuantumBridge(registry).execute(circuit, backend="mutator", shots=5, seed=1)
+        self.assertEqual(result["circuit"], bell_state_circuit().to_dict())
+        self.assertEqual(len(circuit.operations), 2)
+
     def test_shot_limits_fail_closed(self):
         with self.assertRaises(ValueError):
             QuantumBridge().execute(bell_state_circuit(), shots=0)
@@ -110,6 +166,19 @@ class QuantumBridgeTests(unittest.TestCase):
         self.assertEqual(sum(result["counts"].values()), 2048)
         self.assertTrue(set(result["counts"]).issubset({"000", "111"}))
 
+
+    def test_cli_bell_artifact_hash_covers_verification(self):
+        import json
+        import subprocess
+        import sys
+        output = subprocess.check_output(
+            [sys.executable, "-m", "quantum_bridge", "bell", "--shots", "100", "--seed", "4"],
+            text=True,
+        )
+        record = json.loads(output)
+        unsigned = {key: value for key, value in record.items() if key != "artifact_sha256"}
+        self.assertEqual(record["artifact_sha256"], sha256_json(unsigned))
+        self.assertIn("verification", record)
 
 if __name__ == "__main__":
     unittest.main()
