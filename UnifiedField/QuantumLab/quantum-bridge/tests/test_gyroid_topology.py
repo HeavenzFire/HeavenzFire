@@ -38,7 +38,7 @@ class GyroidTopologyTests(unittest.TestCase):
         self.assertEqual(pairs, gyroid_couplings(4))
         self.assertEqual(pairs, sorted(set(pairs)))
         self.assertTrue(all(0 <= a < b < 4 for a, b in pairs))
-        self.assertEqual(len(pairs), 3, "four-node default layout should use a sparse spanning tree")
+        self.assertEqual(len(pairs), 4, "four-node default layout should use a sparse degree-two graph")
         degrees = [sum(q in edge for edge in pairs) for q in range(4)]
         self.assertLessEqual(max(degrees), 2)
         reached = {0}
