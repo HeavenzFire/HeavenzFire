@@ -59,8 +59,14 @@ def run_seed(seed):
     sx,sy=[x for x,y in test],[y for x,y in test]
     start=time.perf_counter(); best,candidates=search_architectures(tx,ty,vx,vy,seed=seed)
     search_seconds=time.perf_counter()-start
+    entangled_best=sorted((c for c in candidates if c["depth"]>=1),
+        key=lambda item:(-item["validation_accuracy"],item["gate_count"],item["depth"],item["topology"],item["entangler"]))[0]
+    product_best=sorted((c for c in candidates if c["depth"]==0),
+        key=lambda item:(-item["validation_accuracy"],item["gate_count"],item["topology"],item["entangler"]))[0]
     start=time.perf_counter()
     adaptive_acc=accuracy(best["model"],[circuit_features(x,best["circuit"]) for x in sx],sy)
+    entangled_acc=accuracy(entangled_best["model"],[circuit_features(x,entangled_best["circuit"]) for x in sx],sy)
+    product_acc=accuracy(product_best["model"],[circuit_features(x,product_best["circuit"]) for x in sx],sy)
     fixed=next(c for c in candidates if c["depth"]==1 and c["topology"]=="chain" and c["entangler"]=="CX")
     fixed_model=LogisticReadout(len(fixed["train_features"][0])).fit(fixed["train_features"],ty)
     fixed_acc=accuracy(fixed_model,[circuit_features(x,fixed["circuit"]) for x in sx],sy)
@@ -68,7 +74,10 @@ def run_seed(seed):
     start=time.perf_counter(); mlp=ClassicalMLP(seed=seed+17).fit([x[:2] for x in tx],ty)
     mlp_seconds=time.perf_counter()-start; mlp_acc=mlp.score(sx,sy)
     return {"seed":seed,"adaptive_validation_accuracy":best["validation_accuracy"],
-      "adaptive_test_accuracy":adaptive_acc,"fixed_validation_accuracy":fixed["validation_accuracy"],
+      "adaptive_test_accuracy":adaptive_acc,"best_entangled_test_accuracy":entangled_acc,
+      "best_product_only_test_accuracy":product_acc,
+      "best_entangled_validation_accuracy":entangled_best["validation_accuracy"],
+      "fixed_validation_accuracy":fixed["validation_accuracy"],
       "fixed_test_accuracy":fixed_acc,"classical_mlp_test_accuracy":mlp_acc,
       "selected":{"depth":best["depth"],"topology":best["topology"],
                   "entangler":best["entangler"],"gate_count":best["gate_count"]},
@@ -88,6 +97,9 @@ def main():
       "classical_baseline":"8-hidden-unit tanh MLP, raw two-dimensional inputs, full-batch backprop",
       "limitations":"Synthetic task; small sample; timing is machine-specific; no physical QPU; no quantum advantage claim."},
       "aggregate":{"adaptive_test_accuracy":summary(results,"adaptive_test_accuracy"),
+      "best_entangled_test_accuracy":summary(results,"best_entangled_test_accuracy"),
+      "best_product_only_test_accuracy":summary(results,"best_product_only_test_accuracy"),
+      "adaptive_zero_entanglement_selection_count":sum(r["selected"]["depth"]==0 for r in results),
       "fixed_test_accuracy":summary(results,"fixed_test_accuracy"),
       "classical_mlp_test_accuracy":summary(results,"classical_mlp_test_accuracy"),
       "architecture_search_seconds":{"mean":statistics.mean(r["timing_seconds"]["search_including_candidate_training"] for r in results)},
