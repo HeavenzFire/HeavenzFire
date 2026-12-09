@@ -6,6 +6,10 @@ on:
       - 'UnifiedField/QuantumLab/htas-v1.3-core.test.cjs'
       - 'UnifiedField/QuantumLab/uf-tcp-transport.cjs'
       - 'UnifiedField/QuantumLab/uf-tcp-transport.test.cjs'
+      - 'docs/UF-TCP-MTLS-TRANSPORT.md'
+      - 'scripts/tc-netem-lab.sh'
+      - 'UnifiedField/QuantumLab/uf-tcp-transport.cjs'
+      - 'UnifiedField/QuantumLab/uf-tcp-transport.test.cjs'
       - 'docs/HTAS-V1.3-NORMATIVE-ADDENDUM.md'
       - '.github/workflows/htas-v1.3-conformance.yml'
   push:
@@ -13,6 +17,10 @@ on:
     paths:
       - 'UnifiedField/QuantumLab/htas-v1.3-core.cjs'
       - 'UnifiedField/QuantumLab/htas-v1.3-core.test.cjs'
+      - 'UnifiedField/QuantumLab/uf-tcp-transport.cjs'
+      - 'UnifiedField/QuantumLab/uf-tcp-transport.test.cjs'
+      - 'docs/UF-TCP-MTLS-TRANSPORT.md'
+      - 'scripts/tc-netem-lab.sh'
       - 'docs/HTAS-V1.3-NORMATIVE-ADDENDUM.md'
       - '.github/workflows/htas-v1.3-conformance.yml'
 permissions:
@@ -27,6 +35,9 @@ jobs:
         with:
           node-version: '22'
       - name: Syntax check
-        run: node --check UnifiedField/QuantumLab/htas-v1.3-core.cjs
+        run: |
+          node --check UnifiedField/QuantumLab/htas-v1.3-core.cjs
+          node --check UnifiedField/QuantumLab/uf-tcp-transport.cjs
+          bash -n scripts/tc-netem-lab.sh
       - name: Run HTAS geometry and telemetry conformance
         run: node --test UnifiedField/QuantumLab/htas-v1.3-core.test.cjs UnifiedField/QuantumLab/uf-tcp-transport.test.cjs
