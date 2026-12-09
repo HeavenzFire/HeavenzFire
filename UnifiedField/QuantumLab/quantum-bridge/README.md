@@ -101,3 +101,14 @@ A reproducible six-sample training experiment compares the logistic-head classif
 ## Physical hardware boundary
 
 No physical quantum hardware provider is configured. The registry reports quantum hardware unavailable and fails closed when selected. A future adapter must preserve provider/job identifiers, device identity, calibration metadata, timestamps, measurement settings, raw counts and provider job status. It must never reuse an emulation backend identity.
+
+
+## Adaptive circuit architecture search
+
+The `quantum_bridge.adaptive` module introduces a bounded architecture-search experiment. It evaluates 18 candidate circuit structures across three depths, three entanglement topologies (chain, ring, alternating), and two entangler families (CX, CZ). Each candidate is evaluated by the same classical logistic readout over single- and pairwise-Z observables from the statevector emulation engine. Selection uses validation accuracy with gate count as a tie-breaker; the test partition is held out until after selection.
+
+Run from this directory:
+
+    python experiments/run_adaptive_architecture_search.py
+
+The seeded report is stored at `reports/adaptive-architecture-search.json`. The benchmark uses 144 training, 48 validation, and 48 test examples. It compares the selected circuit with a fixed chain/CX circuit and a classical-only polynomial-feature logistic model. This is a small synthetic benchmark, not evidence of broad generalization or quantum advantage. All circuit execution is classical emulation; no physical QPU is involved.
