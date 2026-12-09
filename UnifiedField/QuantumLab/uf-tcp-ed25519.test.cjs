@@ -7,6 +7,7 @@ const {
   issueTaskChallenge,
   verifyTaskChallenge,
   signWorkerResult,
+  signVerifierAttestation,
   InMemoryNonceStore,
   verifyWorkerResult,
   createAuditRecord,
@@ -31,7 +32,29 @@ function fixture() {
     signedChallenge, output, evidence, workerId: 'worker-a', keyId: 'worker-k1',
     privateKey: worker.privateKey, issuedAt: now + 100
   });
-  return { coordinatorKeys, workerKeys, now, payload, output, evidence, signedChallenge, signedResult };
+  const verifierA = generateEd25519KeyPair();
+  const verifierB = generateEd25519KeyPair();
+  const verifierKeys = {
+    'verifier-a:verifier-k1': { publicKey: verifierA.publicKey },
+    'verifier-b:verifier-k1': { publicKey: verifierB.publicKey }
+  };
+  const outputSha256 = digestJson(output);
+  const evidenceDigest = digestJson({ outputSha256, evidence });
+  const verifierAttestations = [
+    signVerifierAttestation({
+      taskId: 'task-001', nonce: signedChallenge.challenge.nonce, workerId: 'worker-a',
+      verifierId: 'verifier-a', keyId: 'verifier-k1', executionId: 'exec-a', isolationId: 'isolation-a',
+      outputSha256, evidenceDigest, decision: 1, rationale: 'Independently recomputed the result.',
+      privateKey: verifierA.privateKey, issuedAt: now + 150
+    }),
+    signVerifierAttestation({
+      taskId: 'task-001', nonce: signedChallenge.challenge.nonce, workerId: 'worker-a',
+      verifierId: 'verifier-b', keyId: 'verifier-k1', executionId: 'exec-b', isolationId: 'isolation-b',
+      outputSha256, evidenceDigest, decision: 1, rationale: 'Falsification checks passed independently.',
+      privateKey: verifierB.privateKey, issuedAt: now + 160
+    })
+  ];
+  return { coordinatorKeys, workerKeys, verifierKeys, verifierAttestations, now, payload, output, evidence, signedChallenge, signedResult };
 }
 
 test('creates and verifies a coordinator-signed, task-bound, short-lived challenge', () => {
@@ -169,6 +192,57 @@ test('does not burn a valid nonce when the independent verifier is temporarily u
     verifyOutput: () => true
   });
   assert.equal(retry.decision, 1);
+});
+
+test('requires two separately signed verifier attestations before ACCEPT', async () => {
+  const f = fixture();
+  const result = await verifyWorkerResult({
+    ...f, verifierAttestations: [], nonceStore: new InMemoryNonceStore(), now: f.now + 200,
+    verifyOutput: () => true
+  });
+  assert.equal(result.decision, 0);
+  assert.equal(result.reason, 'two_independent_verifier_attestations_required');
+});
+
+test('rejects verifier attestation tampering and duplicate verifier identities', async () => {
+  const f = fixture();
+  const tampered = [
+    f.verifierAttestations[0],
+    { ...f.verifierAttestations[1], signature: f.verifierAttestations[0].signature }
+  ];
+  const badSignature = await verifyWorkerResult({
+    ...f, verifierAttestations: tampered, nonceStore: new InMemoryNonceStore(), now: f.now + 200,
+    verifyOutput: () => true
+  });
+  assert.equal(badSignature.decision, 0);
+  const duplicates = [f.verifierAttestations[0], f.verifierAttestations[0]];
+  const duplicateResult = await verifyWorkerResult({
+    ...f, verifierAttestations: duplicates, nonceStore: new InMemoryNonceStore(), now: f.now + 200,
+    verifyOutput: () => true
+  });
+  assert.equal(duplicateResult.decision, 0);
+  assert.equal(duplicateResult.reason, 'verifier_independence_insufficient');
+});
+
+test('rejects reuse of coordinator identity or signing key by a worker', async () => {
+  const f = fixture();
+  const coordinatorPair = generateEd25519KeyPair();
+  const signedChallenge = issueTaskChallenge({
+    taskId: 'task-002', payload: f.payload, coordinatorId: 'same-principal', keyId: 'same-key',
+    privateKey: coordinatorPair.privateKey, now: f.now, ttlMs: 30_000
+  });
+  const signedResult = signWorkerResult({
+    signedChallenge, output: f.output, evidence: f.evidence, workerId: 'same-principal',
+    keyId: 'same-key', privateKey: coordinatorPair.privateKey, issuedAt: f.now + 100
+  });
+  const keys = { 'same-principal:same-key': { publicKey: coordinatorPair.publicKey } };
+  const result = await verifyWorkerResult({
+    ...f, signedChallenge, signedResult, coordinatorKeys: keys, workerKeys: keys,
+    nonceStore: new InMemoryNonceStore(), now: f.now + 200, verifyOutput: () => true,
+    verifierAttestations: []
+  });
+  assert.equal(result.decision, -1);
+  assert.equal(result.reason, 'coordinator_worker_identity_or_key_reuse');
 });
 
 test('rejects untrusted or revoked worker signing keys', async () => {
