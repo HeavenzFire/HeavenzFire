@@ -12,7 +12,7 @@ const DENIED_NAMES = new Set(['.git', '.env', '.env.local', '.env.production', '
 
 function isDeniedName(name) {
   const lower = name.toLowerCase();
-  return DENIED_NAMES.has(name) || lower.startsWith('.env.') || /(?:secret|credential|token|private[-_.]?key)/i.test(name) || /\\.(?:pem|key|p12|pfx)$/i.test(name);
+  return DENIED_NAMES.has(lower) || lower.startsWith('.env.') || /(?:secret|credential|token|private[-_.]?key)/i.test(name) || /\.(?:pem|key|p12|pfx)$/i.test(name);
 }
 
 function validateImage(image) {
@@ -116,23 +116,24 @@ function buildDockerArgs({ image, workspace, profile, paths }) {
 function runProcess(command, args, options = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], ...options });
-    let stdout = '';
-    let stderr = '';
+    let stdout = Buffer.alloc(0);
+    let stderr = Buffer.alloc(0);
     let overflow = false;
-    child.stdout.on('data', chunk => {
-      stdout += chunk.toString('utf8');
-      if (Buffer.byteLength(stdout) > MAX_OUTPUT_BYTES) overflow = true;
-    });
-    child.stderr.on('data', chunk => {
-      stderr += chunk.toString('utf8');
-      if (Buffer.byteLength(stderr) > MAX_OUTPUT_BYTES) overflow = true;
-    });
+    const retainBounded = (current, chunk) => {
+      const remaining = MAX_OUTPUT_BYTES - current.length;
+      if (chunk.length > remaining) overflow = true;
+      if (remaining <= 0) return current;
+      return Buffer.concat([current, chunk.subarray(0, remaining)]);
+    };
+    // Continue draining child pipes, but never retain more than the configured cap.
+    child.stdout.on('data', chunk => { stdout = retainBounded(stdout, chunk); });
+    child.stderr.on('data', chunk => { stderr = retainBounded(stderr, chunk); });
     child.once('error', reject);
     child.once('close', (code, signal) => resolve({
       code: overflow ? 125 : (Number.isInteger(code) ? code : 1),
       signal: signal || null,
-      stdout: stdout.slice(0, MAX_OUTPUT_BYTES),
-      stderr: overflow ? 'sandbox_output_limit_exceeded' : stderr.slice(0, MAX_OUTPUT_BYTES)
+      stdout: stdout.toString('utf8'),
+      stderr: overflow ? 'sandbox_output_limit_exceeded' : stderr.toString('utf8')
     }));
   });
 }
