@@ -30,3 +30,6 @@ The default filesystem scope is the repository root. PowerShell execution is dis
 The MCP server binds to loopback. `-ExposeTunnel` creates an outbound Cloudflare quick tunnel; the URL is temporary and changes after restart. The local service continues to bind only to `127.0.0.1`.
 
 If your ChatGPT workspace supports custom MCP connectors, configure the HTTPS URL ending in `/mcp` and the bearer key in its secret field. Otherwise use an MCP-compatible client that supports Streamable HTTP.
+
+
+If port 18888 is already serving an older MCP process without the DPAPI token file, stop that exact HeavenzFire process before running the updated launcher. The launcher refuses to create a new key while an older process is still running, preventing a copied key from silently mismatching the live server.
