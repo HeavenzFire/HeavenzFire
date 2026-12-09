@@ -1,6 +1,6 @@
 'use strict';
 const os=require('node:os'); const {performance}=require('node:perf_hooks');
-const {buildStaticManifold,BraidTensorRegistry,createSharedTaskLanes,evaluateAdmission,evaluateAdmissionFromLanes,evaluatePolicy}=require('../../FieldCore/gyroid-braid-engine.cjs');
+const {buildStaticManifold,BraidTensorRegistry,createSharedTaskLanes,evaluateAdmission,evaluateAdmissionFromLanes}=require('../../FieldCore/gyroid-braid-engine.cjs');
 const {evaluatePolicy}=require('../../FieldCore/ternary-policy-engine.cjs');
 const COUNT=100000, SEED=369963, POLICY=Object.freeze({allowActions:['compute'],denyActions:['blocked'],requireApproval:false}), MANIFOLD=buildStaticManifold({bins:8});
 function workload(regime){const a=new Array(COUNT), unique=regime==='A'?80000:COUNT; for(let i=0;i<COUNT;i++){const id=i%unique; const outcome=regime==='B'?(i%1000===0?'allow':(i%2===0?'deny':'abstain')):(id%20===0?'allow':(id%3===0?'deny':'abstain')); const action=outcome==='deny'?'blocked':'compute'; const evidence=outcome==='allow'?{status:'verified',refs:['fixture-'+id]}:outcome==='deny'?{status:'verified',refs:['fixture-'+id]}:{status:'incomplete',refs:[]}; a[i]=Object.freeze({id:'task-'+id,input:Object.freeze({action,policy:POLICY,evidence,taskId:'task-'+id}),x:((id*17+SEED)%6283)/1000,y:((id*31+SEED)%6283)/1000,z:((id*47+SEED)%6283)/1000,dagId:id%4096,generator:[1,2,-1,-2][id%4]});} return a;}
