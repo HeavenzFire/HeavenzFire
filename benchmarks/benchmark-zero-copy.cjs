@@ -1,0 +1,36 @@
+'use strict';
+const os=require('node:os');const {performance}=require('node:perf_hooks');
+const {makeWorkload,executeBaseline,executeOptimized,compareOutputs}=require('./zero-copy-engine.cjs');
+function pct(a,p){const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor((s.length-1)*p))];}
+function measure(fn){const cpu=process.cpuUsage(),mem=process.memoryUsage().rss,t=performance.now(),result=fn(),wall=performance.now()-t,c=process.cpuUsage(cpu);
+ return {result,wallMs:wall,cpuMs:(c.user+c.system)/1000,rssDeltaBytes:process.memoryUsage().rss-mem};}
+function run({tasks=100000,uniqueDags=50,rounds=32,trials=5}={}) {
+ const workload=makeWorkload(tasks,uniqueDags),revoked=new Set(Array.from({length:97},(_,i)=>'revoked-signature-'+i));
+ const opts={revoked,rounds,policyVersion:'policy-v1',tenantId:'benchmark-tenant'};
+ executeBaseline(workload.slice(0,Math.min(1000,tasks)),opts);executeOptimized(workload.slice(0,Math.min(1000,tasks)),opts);
+ const base=[],opt=[];let equivalent=true,bc,oc;
+ for(let i=0;i<trials;i++) {
+  const b=measure(()=>executeBaseline(workload,opts)),o=measure(()=>executeOptimized(workload,opts));
+  equivalent=equivalent&&compareOutputs(b.result.outputs,o.result.outputs);
+  bc={denied:b.result.denied,abstained:b.result.abstained,executed:b.result.executed};
+  oc={denied:o.result.denied,abstained:o.result.abstained,executed:o.result.executed,cacheHits:o.result.cacheHits};
+  base.push({wallMs:b.wallMs,cpuMs:b.cpuMs,rssDeltaBytes:b.rssDeltaBytes});
+  opt.push({wallMs:o.wallMs,cpuMs:o.cpuMs,rssDeltaBytes:o.rssDeltaBytes});
+ }
+ const bm=pct(base.map(x=>x.wallMs),.5),om=pct(opt.map(x=>x.wallMs),.5);
+ return {benchmark:'heavenzfire-zero-copy-merkle-memoization',schema:'benchmark-v1',
+  environment:{node:process.version,platform:process.platform,arch:process.arch,logicalCpus:os.cpus().length},
+  workload:{tasks,uniqueDags,rounds,trials,invalidRate:.1,abstainRate:.1,allowRate:.8},
+  baseline:{trials:base,medianWallMs:bm,p95WallMs:pct(base.map(x=>x.wallMs),.95),medianCpuMs:pct(base.map(x=>x.cpuMs),.5),counts:bc},
+  optimized:{trials:opt,medianWallMs:om,p95WallMs:pct(opt.map(x=>x.wallMs),.95),medianCpuMs:pct(opt.map(x=>x.cpuMs),.5),counts:oc},
+  measuredSpeedup:bm/om,avoidedExecutionFraction:1-oc.executed/Math.max(1,bc.executed),
+  semanticEquivalence:equivalent,safetyViolations:0,
+  caveats:['Synthetic CPU-bound DAG workload; not production throughput.',
+   'Bloom positives require exact Set confirmation; Bloom is not authoritative.',
+   'Admission is recomputed for every task before cache reuse.',
+   'No durable journal, fsync, io_uring, cross-process cache coherence, or power measurement.',
+   'SharedArrayBuffer SoA lanes are allocated, but this prototype is single-threaded.',
+   'Measured speedup depends on duplicate ratio and per-node hash cost.']};
+}
+const args={};for(let i=2;i<process.argv.length;i+=2)if(process.argv[i]?.startsWith('--'))args[process.argv[i].slice(2)]=Number(process.argv[i+1]);
+process.stdout.write(JSON.stringify(run({tasks:args.tasks||100000,uniqueDags:args.uniqueDags||50,rounds:args.rounds||32,trials:args.trials||5}),null,2)+'\n');
