@@ -7,6 +7,8 @@ on:
       - "UnifiedField/FieldCore/ternary-policy-engine.test.cjs"
       - "UnifiedField/FieldCore/autonomy-core.cjs"
       - "UnifiedField/FieldCore/autonomy-core.test.cjs"
+      - "UnifiedField/FieldCore/deterministic-event-queue.cjs"
+      - "UnifiedField/FieldCore/deterministic-event-queue.test.cjs"
       - ".github/workflows/ternary-policy.yml"
   push:
     branches: [main]
@@ -59,5 +61,7 @@ jobs:
           node --check UnifiedField/FieldCore/ternary-policy-engine.cjs
           node --check UnifiedField/FieldCore/autonomy-core.cjs
           node --check UnifiedField/FieldCore/autonomy-core.test.cjs
+          node --check UnifiedField/FieldCore/deterministic-event-queue.cjs
+          node --check UnifiedField/FieldCore/deterministic-event-queue.test.cjs
       - name: Run ternary policy and autonomy acceptance tests
-        run: node --test UnifiedField/FieldCore/ternary-policy-engine.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs
+        run: node --test UnifiedField/FieldCore/ternary-policy-engine.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/FieldCore/deterministic-event-queue.test.cjs
