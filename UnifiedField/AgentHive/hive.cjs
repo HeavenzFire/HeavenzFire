@@ -3,6 +3,7 @@
 const crypto = require('node:crypto');
 const { ROLES } = require('../QuantumLab/sixteen-role-orchestrator.cjs');
 const { planDeterministicAgentFleet } = require('../QuantumLab/deterministic-agent-fleet.cjs');
+const { RISK, evaluateAutonomyAdmission } = require('../FieldCore/autonomy-core.cjs');
 
 const MAX_GOAL_CHARS = 4000;
 const MAX_PARALLEL = 16;
@@ -43,12 +44,21 @@ function createAgentHive(options = {}) {
   }
   const invokeRole = options.invokeRole;
   if (typeof invokeRole !== 'function') throw new TypeError('invokeRole function is required');
+  const suppliedPolicy = options.autonomyPolicy;
+  if (!suppliedPolicy || !Array.isArray(suppliedPolicy.allowActions) || !Array.isArray(suppliedPolicy.denyActions) ||
+      !suppliedPolicy.riskByAction || typeof suppliedPolicy.riskByAction !== 'object' || Array.isArray(suppliedPolicy.riskByAction)) {
+    throw new TypeError('trusted_autonomy_policy_required');
+  }
+  // Snapshot policy at construction so a caller cannot mutate risk classifications mid-run.
+  const autonomyPolicy = Object.freeze({
+    allowActions: Object.freeze([...suppliedPolicy.allowActions]),
+    denyActions: Object.freeze([...suppliedPolicy.denyActions]),
+    riskByAction: Object.freeze({ ...suppliedPolicy.riskByAction })
+  });
+  if (typeof options.resolveAdmissionContext !== 'function') throw new TypeError('trusted_admission_context_provider_required');
 
   async function run({ goal: rawGoal, backends, requestedParallelism = maxParallel, approved = false, approvalId }) {
     const goal = canonicalGoal(rawGoal);
-    if (approved !== true || typeof approvalId !== 'string' || !/^[A-Za-z0-9._:-]{8,128}$/.test(approvalId)) {
-      throw new Error('explicit_human_approval_required');
-    }
     const plan = planDeterministicAgentFleet({
       roles,
       backends,
@@ -58,6 +68,47 @@ function createAgentHive(options = {}) {
     });
     if (plan.unassignedRoleSlots) throw new Error('hive_capacity_insufficient:' + plan.unassignedRoleSlots);
     const runId = stableRunId(goal, plan);
+    const backendById = new Map(plan.backends.map(item => [item.id, item]));
+    // A run touching any non-local/unknown backend is conservatively an external effect.
+    const usesOnlyLocalBackends = plan.assignments.every(item => backendById.get(item.backendId)?.kind === 'local');
+    const action = usesOnlyLocalBackends ? 'agent_hive_local_compute' : 'agent_hive_remote_inference';
+    const riskClass = autonomyPolicy.riskByAction[action];
+    const requiredRiskClass = usesOnlyLocalBackends ? RISK.COMPUTE : RISK.EXTERNAL_EFFECT;
+    if (riskClass !== requiredRiskClass) throw new Error('trusted_policy_risk_class_mismatch');
+    const admissionContext = await options.resolveAdmissionContext({
+      action,
+      taskId: runId,
+      goalDigest: crypto.createHash('sha256').update(goal).digest('hex'),
+      planDigest: crypto.createHash('sha256').update(JSON.stringify(plan)).digest('hex')
+    });
+    if (!admissionContext || typeof admissionContext !== 'object' || Array.isArray(admissionContext)) {
+      throw new Error('trusted_admission_context_unavailable');
+    }
+    const autonomousRisk = riskClass === RISK.READ_ONLY || riskClass === RISK.COMPUTE;
+    let verifiedApproval = admissionContext.approval || { status: 'not_required' };
+    if (!autonomousRisk) {
+      if (approved !== true || typeof approvalId !== 'string' || !/^[A-Za-z0-9._:-]{8,128}$/.test(approvalId)) {
+        throw new Error('explicit_human_approval_required');
+      }
+      if (admissionContext.approval && admissionContext.approval.status === 'approved') {
+        if (typeof options.verifyApproval !== 'function') throw new Error('trusted_approval_verifier_required');
+        verifiedApproval = await options.verifyApproval({ action, taskId: runId, approvalId, proposedApproval: admissionContext.approval });
+        if (!verifiedApproval || verifiedApproval.status !== 'approved' || verifiedApproval.action !== action || verifiedApproval.taskId !== runId) {
+          throw new Error('trusted_approval_verification_failed');
+        }
+      }
+    }
+    const admission = evaluateAutonomyAdmission({
+      ...admissionContext,
+      approval: verifiedApproval,
+      action,
+      taskId: runId,
+      riskClass,
+      policy: autonomyPolicy
+    });
+    if (admission.decision !== 1) {
+      throw new Error('autonomy_admission_' + admission.label + ':' + admission.reasons.join(','));
+    }
     const assignment = new Map(plan.assignments.map(item => [item.roleId, item]));
     const roleById = new Map(roles.map(role => [role.id, role]));
     const pending = new Set(roles.map(role => role.id));
@@ -124,7 +175,7 @@ function createAgentHive(options = {}) {
     const results = roles.map(role => records[role.id]);
     return Object.freeze({
       schema: 'heavenzfire.agent-hive-report.v1',
-      runId, approvalId, state: results.every(item => item.state === 'completed') ? 'completed' : 'failed',
+      runId, approvalId: approvalId || null, action, admission, state: results.every(item => item.state === 'completed') ? 'completed' : 'failed',
       verification: 'REVIEW_REQUIRED', modelOutputUnverified: true,
       roleCount: roles.length, completedRoles: results.filter(item => item.state === 'completed').length,
       failedRoles: results.filter(item => item.state !== 'completed').length,

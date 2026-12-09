@@ -3,23 +3,90 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { ROLES } = require('../QuantumLab/sixteen-role-orchestrator.cjs');
-const { createAgentHive } = require('./hive.cjs');
+const { createAgentHive, stableRunId } = require('./hive.cjs');
+const { planDeterministicAgentFleet } = require('../QuantumLab/deterministic-agent-fleet.cjs');
+const { RISK } = require('../FieldCore/autonomy-core.cjs');
+
+const AUTONOMY_POLICY = Object.freeze({
+  allowActions: Object.freeze(['agent_hive_local_compute', 'agent_hive_remote_inference']),
+  denyActions: Object.freeze([]),
+  riskByAction: Object.freeze({
+    agent_hive_local_compute: RISK.COMPUTE,
+    agent_hive_remote_inference: RISK.EXTERNAL_EFFECT
+  })
+});
+const ADMISSION_CONTEXT = Object.freeze({
+  evidence: { status: 'verified', refs: ['sha256:validated-test-plan'] },
+  safety: { enabled: true, killSwitch: false, isolationVerified: true },
+  budget: { remainingEnergyWh: 100, remainingRuntimeMs: 120000 },
+  estimated: { energyWh: 1, runtimeMs: 1000 },
+  approval: { status: 'not_required' }
+});
+function createTestHive(options = {}) {
+  const hive = createAgentHive({ autonomyPolicy: AUTONOMY_POLICY, resolveAdmissionContext: async () => ADMISSION_CONTEXT, ...options });
+  return { run: args => hive.run(args) };
+}
 
 const backends = [
   { id: 'local-a', kind: 'local', model: 'model-a', state: 'healthy', capabilities: ['chat'], maxParallel: 2, priority: 1 },
   { id: 'local-b', kind: 'local', model: 'model-b', state: 'healthy', capabilities: ['chat'], maxParallel: 2, priority: 2 }
 ];
 
-test('requires explicit approval before any worker is invoked', async () => {
+test('requires a trusted admission-context provider before creating the Hive', () => {
+  assert.throws(() => createAgentHive({ autonomyPolicy: AUTONOMY_POLICY, invokeRole: async () => ({ output: 'must not run' }) }), /trusted_admission_context_provider_required/);
+});
+
+test('trusted safety provider denial prevents every worker invocation', async () => {
   let calls = 0;
-  const hive = createAgentHive({ invokeRole: async () => { calls++; return { output: 'ok' }; } });
-  await assert.rejects(hive.run({ goal: 'test', backends, approvalId: 'approval-12345678' }), /approval_required/);
+  const hive = createTestHive({ resolveAdmissionContext: async () => ({ ...ADMISSION_CONTEXT, safety: { enabled: true, killSwitch: true, isolationVerified: true } }), invokeRole: async () => { calls++; return { output: 'must not run' }; } });
+  await assert.rejects(hive.run({ goal: 'kill switch test', backends }), /autonomy_admission_deny/);
   assert.equal(calls, 0);
 });
 
+test('verified local compute may run autonomously without a human approval token', async () => {
+  let calls = 0;
+  const hive = createTestHive({ invokeRole: async () => { calls++; return { output: 'local result' }; } });
+  const report = await hive.run({ goal: 'pre-authorized local compute', backends });
+  assert.equal(report.action, 'agent_hive_local_compute');
+  assert.equal(report.admission.decision, 1);
+  assert.equal(report.admission.approvalRequired, false);
+  assert.equal(report.approvalId, null);
+  assert.equal(report.completedRoles, ROLES.length);
+  assert.ok(calls > 0);
+});
+
+test('remote inference requires exact task-scoped approval and cannot be configured as compute', async () => {
+  let calls = 0;
+  const remoteBackend = [{ id: 'remote-a', kind: 'remote', model: 'model-r', state: 'healthy', capabilities: ['chat'], maxParallel: 16, priority: 1 }];
+  let grant = false;
+  const hive = createTestHive({ allowRemote: true, verifyApproval: async request => request.proposedApproval, resolveAdmissionContext: async ({ action, taskId }) => ({ ...ADMISSION_CONTEXT, approval: grant ? { status: 'approved', action, taskId } : { status: 'not_required' } }), invokeRole: async () => { calls++; return { output: 'ok' }; } });
+  const plan = planDeterministicAgentFleet({ roles: ROLES, backends: remoteBackend, requestedParallelism: 4, maxParallel: 4, allowRemote: true });
+  const runId = stableRunId('remote approval scope', plan);
+  await assert.rejects(hive.run({ goal: 'remote approval scope', backends: remoteBackend, approved: true, approvalId: 'human-approval-remote' }), /approval_pending/);
+  assert.equal(calls, 0);
+  grant = true;
+  const report = await hive.run({ goal: 'remote approval scope', backends: remoteBackend, approved: true, approvalId: 'human-approval-remote' });
+  assert.equal(report.action, 'agent_hive_remote_inference');
+  assert.equal(report.admission.approvalRequired, true);
+  assert.equal(report.completedRoles, ROLES.length);
+  assert.ok(calls > 0);
+});
+
+test('external effects fail closed without a trusted approval verifier', async () => {
+  const remoteBackend = [{ id: 'remote-a', kind: 'remote', model: 'model-r', state: 'healthy', capabilities: ['chat'], maxParallel: 16, priority: 1 }];
+  const hive = createTestHive({ allowRemote: true, resolveAdmissionContext: async ({ action, taskId }) => ({ ...ADMISSION_CONTEXT, approval: { status: 'approved', action, taskId } }), invokeRole: async () => ({ output: 'must not run' }) });
+  await assert.rejects(hive.run({ goal: 'remote verifier absent', backends: remoteBackend, approved: true, approvalId: 'human-approval-remote' }), /trusted_approval_verifier_required/);
+});
+
+test('remote action risk cannot be downgraded by trusted configuration', async () => {
+  const remoteBackend = [{ id: 'remote-a', kind: 'remote', model: 'model-r', state: 'healthy', capabilities: ['chat'], maxParallel: 16, priority: 1 }];
+  const policy = { allowActions: ['agent_hive_local_compute', 'agent_hive_remote_inference'], denyActions: [], riskByAction: { agent_hive_local_compute: RISK.COMPUTE, agent_hive_remote_inference: RISK.COMPUTE } };
+  const hive = createAgentHive({ autonomyPolicy: policy, allowRemote: true, resolveAdmissionContext: async () => ADMISSION_CONTEXT, verifyApproval: async request => request.proposedApproval, invokeRole: async () => ({ output: 'should not run' }) });
+  await assert.rejects(hive.run({ goal: 'remote downgrade', backends: remoteBackend }), /trusted_policy_risk_class_mismatch/);
+});
 test('stable goal and backend inventory produce deterministic role task IDs and assignments', async () => {
   const seen = [];
-  const hive = createAgentHive({ invokeRole: async request => {
+  const hive = createTestHive({ invokeRole: async request => {
     seen.push(request);
     return { output: 'Evidence: ' + request.roleId };
   }, maxParallel: 3 });
@@ -39,7 +106,7 @@ test('stable goal and backend inventory produce deterministic role task IDs and 
 test('dispatch concurrency never exceeds healthy backend capacity', async () => {
   let active = 0;
   let observedMaximum = 0;
-  const hive = createAgentHive({
+  const hive = createTestHive({
     maxParallel: 8,
     invokeRole: async request => {
       active++;
@@ -64,7 +131,7 @@ test('dispatch concurrency never exceeds healthy backend capacity', async () => 
 
 test('backend input ordering does not change the deterministic plan', async () => {
   const plans = [];
-  const hive = createAgentHive({ invokeRole: async req => { plans.push(req); return { output: 'ok' }; }, maxParallel: 2 });
+  const hive = createTestHive({ invokeRole: async req => { plans.push(req); return { output: 'ok' }; }, maxParallel: 2 });
   const a = await hive.run({ goal: 'same goal', backends, approved: true, approvalId: 'human-approval-0002' });
   const b = await hive.run({ goal: 'same goal', backends: [...backends].reverse(), approved: true, approvalId: 'human-approval-0002' });
   assert.equal(a.runId, b.runId);
@@ -74,13 +141,13 @@ test('backend input ordering does not change the deterministic plan', async () =
 
 test('capacity exhaustion fails before dispatch', async () => {
   let calls = 0;
-  const hive = createAgentHive({ invokeRole: async () => { calls++; return { output: 'ok' }; } });
+  const hive = createTestHive({ invokeRole: async () => { calls++; return { output: 'ok' }; } });
   await assert.rejects(hive.run({ goal: 'test', backends: [], approved: true, approvalId: 'human-approval-0003' }), /capacity_insufficient/);
   assert.equal(calls, 0);
 });
 
 test('failed prerequisite blocks dependent roles and keeps verification untrusted', async () => {
-  const hive = createAgentHive({ invokeRole: async req => {
+  const hive = createTestHive({ invokeRole: async req => {
     if (req.roleId === 'architect') throw new Error('deliberate test failure');
     return { output: 'ok' };
   }, maxParallel: 4 });
@@ -93,7 +160,7 @@ test('failed prerequisite blocks dependent roles and keeps verification untruste
 test('heterogeneous backend capacities are enforced independently', async () => {
   const activeByBackend = new Map();
   const maximumByBackend = new Map();
-  const hive = createAgentHive({
+  const hive = createTestHive({
     maxParallel: 8,
     invokeRole: async request => {
       const next = (activeByBackend.get(request.backendId) || 0) + 1;
