@@ -11,6 +11,9 @@ on:
       - "UnifiedField/FieldCore/deterministic-event-queue.test.cjs"
       - "UnifiedField/FieldCore/gyroid-braid-engine.cjs"
       - "UnifiedField/FieldCore/gyroid-braid-engine.test.cjs"
+      - "UnifiedField/FieldCore/qutrit-advisory-layer.cjs"
+      - "UnifiedField/QuantumLab/benchmarks/qutrit-advisory-100k.cjs"
+      - "UnifiedField/QuantumLab/benchmarks/qutrit-advisory-100k.test.cjs"
       - ".github/workflows/ternary-policy.yml"
   push:
     branches: [main]
@@ -71,5 +74,16 @@ jobs:
           node --check UnifiedField/FieldCore/deterministic-event-queue.test.cjs
           node --check UnifiedField/FieldCore/gyroid-braid-engine.cjs
           node --check UnifiedField/FieldCore/gyroid-braid-engine.test.cjs
-      - name: Run ternary policy, autonomy, and topology acceptance tests
-        run: node --test UnifiedField/FieldCore/ternary-policy-engine.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/FieldCore/deterministic-event-queue.test.cjs UnifiedField/FieldCore/gyroid-braid-engine.test.cjs
+          node --check UnifiedField/FieldCore/qutrit-advisory-layer.cjs
+          node --check UnifiedField/QuantumLab/benchmarks/qutrit-advisory-100k.cjs
+          node --check UnifiedField/QuantumLab/benchmarks/qutrit-advisory-100k.test.cjs
+      - name: Run ternary policy, autonomy, topology, and qutrit advisory acceptance tests
+        run: node --test UnifiedField/FieldCore/ternary-policy-engine.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/FieldCore/deterministic-event-queue.test.cjs UnifiedField/FieldCore/gyroid-braid-engine.test.cjs UnifiedField/QuantumLab/benchmarks/qutrit-advisory-100k.test.cjs
+      - name: Run qutrit advisory benchmark
+        run: node UnifiedField/QuantumLab/benchmarks/qutrit-advisory-100k.cjs > qutrit-advisory-benchmark.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qutrit-advisory-benchmark-${{ github.sha }}
+          path: qutrit-advisory-benchmark.json
+          if-no-files-found: error
+          retention-days: 90
