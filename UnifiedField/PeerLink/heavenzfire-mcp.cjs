@@ -20,7 +20,20 @@ const TOOLS = [
   { name: 'list_files', description: 'List files and folders inside the authorized workstation root. Supply a relative path; empty means the root.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: 'read_file', description: 'Read a UTF-8 text file inside the authorized workstation root (maximum 1 MiB).', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: 'write_file', description: 'Write UTF-8 text to a file inside the authorized workstation root. Creates parent folders. This changes workstation files.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' } }, required: ['path','content'], additionalProperties: false }, annotations: { destructiveHint: true } },
-  { name: 'run_command', description: 'Run a command on the Windows workstation using PowerShell. Commands run as the logged-in user, with a 60-second timeout and 1 MiB output cap. This can change files and system state.', inputSchema: { type: 'object', properties: { command: { type: 'string' }, cwd: { type: 'string' } }, required: ['command'], additionalProperties: false }, annotations: { destructiveHint: true } }
+  { name: 'run_command', description: 'Run a command on the Windows workstation using PowerShell. Commands run as the logged-in user, with a 60-second timeout and 1 MiB output cap. This can change files and system state.', inputSchema: { type: 'object', properties: { command: { type: 'string' }, cwd: { type: 'string' } }, required: ['command'], additionalProperties: false }, annotations: { destructiveHint: true } },
+  { name: 'browser_create_session', description: 'Launch an isolated local HeavenzFire browser session. You must supply exact HTTP(S) origins the agent is allowed to visit.', inputSchema: { type: 'object', properties: { allowedOrigins: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 20 }, startUrl: { type: 'string' } }, required: ['allowedOrigins'], additionalProperties: false }, annotations: { readOnlyHint: false } },
+  { name: 'browser_list_sessions', description: 'List active isolated HeavenzFire browser sessions.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'browser_close_session', description: 'Close an isolated browser session and discard its temporary context.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'], additionalProperties: false }, annotations: { destructiveHint: true } },
+  { name: 'browser_navigate', description: 'Navigate an existing session to an origin already in its allowlist.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' }, url: { type: 'string' } }, required: ['sessionId','url'], additionalProperties: false } },
+  { name: 'browser_click', description: 'Click the first element matching a CSS selector in an existing browser session.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' }, selector: { type: 'string' } }, required: ['sessionId','selector'], additionalProperties: false } },
+  { name: 'browser_fill', description: 'Fill a form control matching a CSS selector in an existing browser session.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' }, selector: { type: 'string' }, value: { type: 'string' } }, required: ['sessionId','selector','value'], additionalProperties: false } },
+  { name: 'browser_press', description: 'Press a keyboard key on the element matching a CSS selector.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' }, selector: { type: 'string' }, key: { type: 'string' } }, required: ['sessionId','selector','key'], additionalProperties: false } },
+  { name: 'browser_scroll', description: 'Scroll the current browser page by the supplied pixel delta.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' }, deltaY: { type: 'number' }, deltaX: { type: 'number' } }, required: ['sessionId'], additionalProperties: false } },
+  { name: 'browser_back', description: 'Navigate the browser session back one history entry.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'], additionalProperties: false } },
+  { name: 'browser_forward', description: 'Navigate the browser session forward one history entry.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'], additionalProperties: false } },
+  { name: 'browser_reload', description: 'Reload the current browser page.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'], additionalProperties: false } },
+  { name: 'browser_snapshot', description: 'Return the current page URL, title, and bounded visible page text.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'], additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'browser_screenshot', description: 'Capture the current browser viewport as JPEG base64.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'], additionalProperties: false }, annotations: { readOnlyHint: true } }
 ];
 
 function reply(res, status, body, headers = {}) {
@@ -82,6 +95,50 @@ async function realSafePath(relative, allowMissing = false) {
   assertInsideRoot(await fs.realpath(ROOT), real);
   return target;
 }
+const BROWSER_PORT = Number(process.env.HF_BROWSER_PORT || 18889);
+const BROWSER_URL = 'http://127.0.0.1:' + BROWSER_PORT;
+const BROWSER_ENTRY = path.resolve(__dirname, '..', 'BrowserPlatform', 'server.cjs');
+let browserChild;
+
+async function ensureBrowserService() {
+  try {
+    const health = await fetch(BROWSER_URL + '/health', { signal: AbortSignal.timeout(800) });
+    if (health.ok) return;
+  } catch {}
+  if (!browserChild || browserChild.exitCode !== null) {
+    browserChild = spawn(process.execPath, [BROWSER_ENTRY], {
+      cwd: path.dirname(BROWSER_ENTRY),
+      windowsHide: true,
+      detached: true,
+      stdio: 'ignore',
+      env: { ...process.env, HF_BROWSER_MODE: 'local', HF_BROWSER_HOST: '127.0.0.1', HF_BROWSER_PORT: String(BROWSER_PORT) }
+    });
+    browserChild.unref();
+  }
+  const deadline = Date.now() + 20000;
+  while (Date.now() < deadline) {
+    try {
+      const health = await fetch(BROWSER_URL + '/health', { signal: AbortSignal.timeout(1000) });
+      if (health.ok) return;
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 300));
+  }
+  throw new Error('HeavenzFire Browser Platform did not start. Confirm Node.js 20.18+ and run npm install plus npx playwright install chromium in UnifiedField/BrowserPlatform.');
+}
+
+async function browserRequest(method, route, payload) {
+  await ensureBrowserService();
+  const response = await fetch(BROWSER_URL + route, {
+    method,
+    headers: payload ? { 'content-type': 'application/json' } : {},
+    body: payload ? JSON.stringify(payload) : undefined,
+    signal: AbortSignal.timeout(25000)
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Browser request failed with HTTP ' + response.status);
+  return data;
+}
+
 async function callTool(name, args) {
   if (name === 'heavenzfire_status') {
     const checks = {};
@@ -139,6 +196,22 @@ async function callTool(name, args) {
     });
     return result;
   }
+  if (name === 'browser_create_session') return (await browserRequest('POST', '/v1/sessions', args)).session;
+  if (name === 'browser_list_sessions') return await browserRequest('GET', '/v1/sessions');
+  if (name === 'browser_close_session') return await browserRequest('DELETE', '/v1/sessions/' + encodeURIComponent(args.sessionId));
+  const browserActions = {
+    browser_navigate: { type: 'navigate', url: args.url },
+    browser_click: { type: 'click', selector: args.selector },
+    browser_fill: { type: 'fill', selector: args.selector, value: args.value },
+    browser_press: { type: 'press', selector: args.selector, key: args.key },
+    browser_scroll: { type: 'scroll', deltaX: args.deltaX, deltaY: args.deltaY },
+    browser_back: { type: 'back' },
+    browser_forward: { type: 'forward' },
+    browser_reload: { type: 'reload' },
+    browser_snapshot: { type: 'snapshot' },
+    browser_screenshot: { type: 'screenshot' }
+  };
+  if (browserActions[name]) return (await browserRequest('POST', '/v1/sessions/' + encodeURIComponent(args.sessionId) + '/actions', browserActions[name])).result;
   throw new Error('unknown_tool');
 }
 const server = http.createServer(async (req, res) => {
