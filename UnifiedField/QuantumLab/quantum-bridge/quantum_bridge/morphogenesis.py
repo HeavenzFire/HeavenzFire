@@ -78,6 +78,8 @@ class DynamicCircuitMorphogenesis:
         if not isinstance(initial_circuit, Circuit):
             raise TypeError("initial_circuit must be a Circuit")
         initial_circuit.validate()
+        if len(initial_circuit.operations) > self.max_operations:
+            raise ValueError("initial circuit exceeds the configured operation budget")
         if not callable(objective):
             raise TypeError("objective must be callable")
         for name, value in (("generations", generations), ("shots", shots), ("seed", seed)):
@@ -168,7 +170,11 @@ class DynamicCircuitMorphogenesis:
                 "hardware_execution": False,
             }
 
-        engine = optimizer or SPSAOptimizer()
+        engine = optimizer or SPSAOptimizer(
+            initial_shots=shots,
+            min_shots=min(32, shots),
+            max_shots=max(4096, shots),
+        )
         initial = [angle for _, angle in locations]
 
         def parameter_objective(parameters: Sequence[float], budget: int, evaluation_seed: int) -> float:
