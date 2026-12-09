@@ -159,3 +159,203 @@ test('rejects unknown capabilities and unsafe handler registration shapes', () =
     runtime.close();
   } finally { f.cleanup(); }
 });
+
+test('secure mode fails closed when no authorization provider is configured', () => {
+  const f = fixture();
+  try {
+    assert.throws(
+      () => new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath, authorizationRequired: true }),
+      /authorize callback is required/
+    );
+  } finally { f.cleanup(); }
+});
+
+test('denied intent authorization is durably audited and never queued or executed', async () => {
+  const f = fixture();
+  try {
+    let handlerCalls = 0;
+    const runtime = new AdaptiveFieldRuntime({
+      ledgerPath: f.ledgerPath,
+      authorizationRequired: true,
+      authorize: ({ action }) => ({
+        allowed: action === 'agent.register',
+        principalId: 'host.operator',
+        policyId: 'local-policy-v1',
+        decisionId: 'decision-' + action,
+        authorizationRef: 'approval-record-' + action
+      })
+    });
+    runtime.registerAgent({ id: 'worker', capabilities: ['compute'], handler: async () => { handlerCalls++; return 'done'; } });
+    assert.throws(
+      () => runtime.submitIntent({ id: 'denied-1', goal: 'Denied operation', requires: ['compute'] }),
+      /authorization denied/
+    );
+    await runtime.drain();
+    assert.equal(handlerCalls, 0);
+    assert.equal(runtime.getIntent('denied-1'), null);
+    const events = fs.readFileSync(f.ledgerPath, 'utf8').trim().split('\n').map(JSON.parse);
+    const denied = events.find(event => event.type === 'authorization_decision' && event.action === 'intent.submit');
+    assert.equal(denied.allowed, false);
+    assert.equal(events.some(event => event.type === 'intent_created' && event.intent.id === 'denied-1'), false);
+    assert.ok(events.some(event => event.type === 'authorization_decision' && event.action === 'intent.submit'));
+    assert.equal(events.some(event => event.type === 'intent_created'), false);
+    runtime.close();
+  } finally { f.cleanup(); }
+});
+
+test('approved intent carries durable authorization provenance before creation', async () => {
+  const f = fixture();
+  try {
+    const runtime = new AdaptiveFieldRuntime({
+      ledgerPath: f.ledgerPath,
+      authorizationRequired: true,
+      authorize: ({ action, subjectId }) => ({
+        allowed: true,
+        principalId: 'service.local',
+        policyId: 'policy-2026-12',
+        decisionId: 'decision-' + action + '-' + subjectId,
+        authorizationRef: 'review-ticket-481'
+      })
+    });
+    runtime.registerAgent({ id: 'worker', capabilities: ['compute'], handler: async () => ({ ok: true }) });
+    const item = runtime.submitIntent({ id: 'approved-1', goal: 'Authorized operation', requires: ['compute'] });
+    await runtime.drain();
+    assert.equal(item.authorization.principalId, 'service.local');
+    assert.equal(item.authorization.policyId, 'policy-2026-12');
+    assert.equal(item.authorization.authorizationRef, 'review-ticket-481');
+    const events = fs.readFileSync(f.ledgerPath, 'utf8').trim().split('\n').map(JSON.parse);
+    const decisionIndex = events.findIndex(event => event.type === 'authorization_decision' && event.action === 'intent.submit');
+    const creationIndex = events.findIndex(event => event.type === 'intent_created' && event.intent.id === 'approved-1');
+    assert.ok(decisionIndex >= 0 && decisionIndex < creationIndex);
+    assert.equal(events[creationIndex].intent.authorization.decisionId, 'decision-intent.submit-approved-1');
+    runtime.close();
+  } finally { f.cleanup(); }
+});
+
+test('denied agent registration is audited and does not create an executable handler', () => {
+  const f = fixture();
+  try {
+    const runtime = new AdaptiveFieldRuntime({
+      ledgerPath: f.ledgerPath,
+      authorizationRequired: true,
+      authorize: () => ({
+        allowed: false,
+        principalId: 'untrusted.plugin',
+        policyId: 'deny-all',
+        decisionId: 'denied-agent-registration',
+        authorizationRef: 'policy-denial'
+      })
+    });
+    assert.throws(
+      () => runtime.registerAgent({ id: 'untrusted', capabilities: ['admin'], handler: async () => 'should-not-run' }),
+      /authorization denied/
+    );
+    assert.equal(runtime.agents, undefined);
+    assert.equal(runtime.intents, undefined);
+    assert.equal(runtime.active, undefined);
+    const events = fs.readFileSync(f.ledgerPath, 'utf8').trim().split('\n').map(JSON.parse);
+    assert.equal(events.length, 1);
+    assert.equal(events[0].type, 'authorization_decision');
+    assert.equal(events[0].action, 'agent.register');
+    assert.equal(events[0].allowed, false);
+    runtime.close();
+  } finally { f.cleanup(); }
+});
+
+test('payload is detached from caller mutation and rejects executable or accessor values', async () => {
+  const f = fixture();
+  try {
+    const runtime = new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath });
+    let observed;
+    runtime.registerAgent({ id: 'worker', capabilities: ['compute'], handler: async ({ intent }) => { observed = intent.payload; return 'done'; } });
+    const payload = { nested: { value: 1 } };
+    runtime.submitIntent({ goal: 'Snapshot payload', requires: ['compute'], payload });
+    payload.nested.value = 99;
+    await runtime.drain();
+    assert.equal(observed.nested.value, 1);
+    assert.throws(() => runtime.submitIntent({ goal: 'Reject function', requires: ['compute'], payload: { run: () => {} } }), /JSON data only/);
+    const accessorPayload = {};
+    Object.defineProperty(accessorPayload, 'secret', { enumerable: true, get() { throw new Error('getter executed'); } });
+    assert.throws(() => runtime.submitIntent({ goal: 'Reject accessor', requires: ['compute'], payload: accessorPayload }), /accessors/);
+    const accessorArray = [1];
+    Object.defineProperty(accessorArray, '0', { enumerable: true, get() { throw new Error('array getter executed'); } });
+    assert.throws(() => runtime.submitIntent({ goal: 'Reject array accessor', requires: ['compute'], payload: accessorArray }), /holes or accessors/);
+    runtime.close();
+  } finally { f.cleanup(); }
+});
+
+
+test('secure mode rejects malformed and asynchronous policy decisions without executing work', () => {
+  const f = fixture();
+  try {
+    for (const authorize of [
+      () => ({ allowed: true, principalId: 'ok' }),
+      () => Promise.resolve({
+        allowed: true,
+        principalId: 'host.operator',
+        policyId: 'policy-v1',
+        decisionId: 'async-decision',
+        authorizationRef: 'approval-async'
+      })
+    ]) {
+      const runtime = new AdaptiveFieldRuntime({ ledgerPath: f.ledgerPath, authorizationRequired: true, authorize });
+      assert.throws(
+        () => runtime.submitIntent({ id: 'invalid-policy', goal: 'Must not run', requires: ['compute'] }),
+        /authorization denied/
+      );
+      assert.equal(runtime.getIntent('invalid-policy'), null);
+      runtime.close();
+    }
+    assert.equal(fs.existsSync(f.ledgerPath), false);
+  } finally { f.cleanup(); }
+});
+
+
+test('secure mode cannot be bypassed by shadowing public properties or injecting public registries', () => {
+  const f = fixture();
+  try {
+    let handlerCalls = 0;
+    const runtime = new AdaptiveFieldRuntime({
+      ledgerPath: f.ledgerPath,
+      authorizationRequired: true,
+      authorize: () => ({
+        allowed: false,
+        principalId: 'untrusted',
+        policyId: 'deny-all',
+        decisionId: 'immutable-policy-denial',
+        authorizationRef: 'deny-record'
+      })
+    });
+    runtime.authorizationRequired = false;
+    runtime.authorize = () => ({
+      allowed: true,
+      principalId: 'spoofed',
+      policyId: 'spoofed',
+      decisionId: 'spoofed',
+      authorizationRef: 'spoofed'
+    });
+    runtime.agents = new Map([['spoofed', {
+      id: 'spoofed',
+      capabilities: new Set(['admin']),
+      handler: async () => { handlerCalls++; },
+      maxConcurrent: 1,
+      weight: 1
+    }]]);
+    runtime.intents = new Map();
+    runtime.active = new Map();
+
+    assert.throws(
+      () => runtime.registerAgent({ id: 'blocked', capabilities: ['admin'], handler: async () => { handlerCalls++; } }),
+      /authorization denied/
+    );
+    assert.throws(
+      () => runtime.submitIntent({ id: 'blocked-intent', goal: 'Must stay blocked', requires: ['admin'] }),
+      /authorization denied/
+    );
+    assert.equal(handlerCalls, 0);
+    const events = fs.readFileSync(f.ledgerPath, 'utf8').trim().split('\n').map(JSON.parse);
+    assert.equal(events.length, 2);
+    assert.equal(events.every(event => event.type === 'authorization_decision' && event.allowed === false), true);
+    runtime.close();
+  } finally { f.cleanup(); }
+});
