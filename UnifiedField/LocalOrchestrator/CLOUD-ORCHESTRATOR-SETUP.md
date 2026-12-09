@@ -4,7 +4,7 @@ This is an on-demand GitHub-hosted coordinator, not a permanently running cloud 
 
 ## GitHub configuration
 
-In repository Settings → Secrets and variables → Actions, create these **repository secrets**:
+In repository Settings → Environments, create an environment named `heavenzfire-cloud-orchestrator` and configure **required reviewers** (at least one trusted maintainer). Store the four credentials below as **environment secrets**, not repository secrets. Do not allow untrusted contributors to approve this environment.
 
 - `HF_PEERLINK_URL`: HTTPS Tailscale Serve URL for the PeerLink hub, including trailing slash, for example `https://zdh.<your-tailnet>.ts.net/`. Use your actual MagicDNS hostname.
 - `HF_PEERLINK_TOKEN`: the existing PeerLink hub bearer token (at least 32 characters).
@@ -14,6 +14,8 @@ In repository Settings → Secrets and variables → Actions, create these **rep
 Optional repository variable:
 
 - `HF_PEERLINK_MODEL`: model alias registered in the local inference fabric; default is `heavenzfire-fast`.
+
+The workflow is restricted to dispatches against the protected `main` ref and checks out `main` explicitly. A run selected against any other ref will not dispatch. The protected GitHub environment approval is an additional human gate before any environment secret is made available. Configure the required reviewers before enabling these credentials.
 
 Create a Tailscale OAuth client that can tag the GitHub runner as `tag:github-actions`. In the tailnet ACL/grants, permit `tag:github-actions` to reach only the PeerLink hub's Tailscale Serve HTTPS endpoint (TCP 443) on the tagged ZDH device. Do not grant broad tailnet access.
 
@@ -34,10 +36,10 @@ Create a Tailscale OAuth client that can tag the GitHub runner as `tag:github-ac
 
 ## Launch
 
-1. Open GitHub → Actions → **HeavenzFire Cloud Agent Orchestrator**.
+1. Ensure the `heavenzfire-cloud-orchestrator` environment has required reviewers and all four environment secrets.
 2. Select **Run workflow**.
 3. Enter a bounded goal (maximum 4000 characters).
-4. Review the goal and set `approve_execution=true` only when you explicitly authorize dispatch.
+4. Select the `main` ref. Review the goal and set `approve_execution=true` only when you explicitly authorize dispatch. The protected environment reviewer must also approve the run.
 5. The cloud runner joins the tailnet, creates a task proposal, records explicit approval, and dispatches the 16 role prompts sequentially through PeerLink.
 6. The run fails unless all 16 role results complete successfully.
 
