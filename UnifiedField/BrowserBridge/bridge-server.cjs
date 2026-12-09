@@ -123,6 +123,9 @@ async function route(req, res) {
   if (req.method === 'OPTIONS') { res.writeHead(204, headers); return res.end(); }
   const u = new URL(req.url, 'http://' + HOST + ':' + PORT);
   if (req.method === 'GET' && u.pathname === '/api/guardian') {
+    if (!fieldCoreModules.guardian.available) {
+      return send(res, 503, { ok:false, error:'Guardian capability is unavailable in this checkout.', state:guardianWatch.getState() });
+    }
     try {
       let snapshot = await guardianWatch.checkNow();
       for (let attempt = 0; !snapshot.checkedAt && attempt < 70; attempt++) {
