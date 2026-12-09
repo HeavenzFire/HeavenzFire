@@ -4,7 +4,7 @@ A local-first quantum circuit **emulation runtime** for Unified Field. It provid
 
 ## Emulation architecture
 
-- `statevector-simulator`: dependency-free pure-state emulation of H, X, Y, Z, RX, RY, RZ, CX and CZ gates.
+- `statevector-emulator`: dependency-free pure-state emulation of H, X, Y, Z, RX, RY, RZ, CX and CZ gates.
 - `qiskit-aer`: optional Qiskit Aer circuit emulation provider.
 - Bell-state and GHZ-state circuit builders, seeded measurement sampling, canonical JSON SHA-256 fingerprints, and execution records.
 - Provider selection is explicit. An unavailable provider fails closed; it is never silently replaced by another backend.
@@ -33,7 +33,7 @@ The artifact hash is SHA-256 over canonical JSON before the artifact hash field 
 
 The public `quantum_bridge.QuantumBridge` facade uses a common provider contract:
 
-- `statevector-simulator`: dependency-free statevector emulation.
+- `statevector-emulator`: dependency-free statevector emulation.
 - `qiskit-aer`: optional adapter to `UnifiedField/quantum/bridge/api.py`.
 - `quantum-hardware`: reported unavailable until a real hardware provider is explicitly configured.
 
