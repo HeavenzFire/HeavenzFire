@@ -58,7 +58,7 @@ function executeBaseline(tasks,o={}) {
   const rounds=o.rounds??32, revoked=o.revoked||new Set(), outputs=new Array(tasks.length);
   let denied=0,abstained=0,executed=0;
   for(let i=0;i<tasks.length;i++) {
-    const t=JSON.parse(JSON.stringify(tasks[i])), state=decide(t,p);
+    const t=tasks[i], state=decide(t,p);
     if(state!==1||revoked.has(t.signature)) {
       const s=state===1?-1:state; outputs[i]={state:s,result:null};
       if(s===-1)denied++;else abstained++; continue;
@@ -99,10 +99,10 @@ function makeWorkload(count=100000,uniqueDagCount=50) {
   const tasks=new Array(count);
   for(let i=0;i<count;i++) {
     const burst=Math.floor(i/2500)%4,key=(i+burst*7)%uniqueDagCount;
-    const invalid=i%10===0,abstain=!invalid&&i%10===1;
+    const riskDenied=i%20===0,revokedTask=i%20===10,abstain=!riskDenied&&!revokedTask&&i%10===1;
     tasks[i]={id:'task-'+i,op:'transform',canonicalInput:'shared-subdag-'+key,
-      risk:invalid?0.95:0.2,trust:0.95,evidence:abstain?0.2:0.98,
-      signature:invalid?'revoked-signature-'+(i%97):'valid-signature',
+      risk:riskDenied?0.95:0.2,trust:0.95,evidence:abstain?0.2:0.98,
+      signature:(riskDenied||revokedTask)?'revoked-signature-'+(i%97):'valid-signature',
       leaseExpiry:2000000000+i,x:burst*10+(key%10),y:key%7};
   }
   return tasks;
