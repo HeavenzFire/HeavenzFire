@@ -22,7 +22,7 @@ test('optimized results equal baseline and repeated DAGs are reused',()=>{
  const tasks=makeWorkload(2000,10),revoked=new Set(Array.from({length:97},(_,i)=>'revoked-signature-'+i)),opts={revoked,rounds:2};
  const a=executeBaseline(tasks,opts),b=executeOptimized(tasks,opts);
  assert.equal(compareOutputs(a.outputs,b.outputs),true);assert.equal(a.denied,b.denied);assert.equal(a.abstained,b.abstained);
- assert.ok(b.cacheHits>0);assert.ok(b.executed<a.executed);assert.equal(b.soa.stateLane.length,tasks.length);
+ assert.ok(b.cacheHits>0);assert.ok(b.executedNodes<a.executedNodes);assert.ok(b.normalizedCacheHits>b.terminalCacheHits);assert.equal(b.soa.stateLane.length,tasks.length);
  const revokedValid=tasks.find(x=>x.signature.startsWith('revoked-')&&x.risk<0.85);
  assert.ok(revokedValid);assert.equal(b.outputs[Number(revokedValid.id.slice(5))].state,-1);
 });
