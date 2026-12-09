@@ -391,7 +391,9 @@ test('controller node inventory exposes bounded resource claims but never sessio
   assert.equal(data.nodes[0].resources.available_memory_bytes, 2048);
   assert.equal(JSON.stringify(data).includes('session_token'), false);
   const health = await (await fetch(new URL('/health', base))).json();
-  assert.equal(health.peer_registry[0].peer_id, PEER);
+  assert.equal(health.peers_online, 1);
+  assert.equal(Object.hasOwn(health, 'peer_registry'), false);
+  assert.equal(JSON.stringify(health).includes(PEER), false);
 });
 
 test('peer registration rejects impossible resource telemetry', async t => {
