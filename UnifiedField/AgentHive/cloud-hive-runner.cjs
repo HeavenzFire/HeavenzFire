@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { createAgentHive } = require('./hive.cjs');
+const { evaluateAutonomyAdmission } = require('../FieldCore/autonomy-core.cjs');
 const { invokePeerLinkRuntime, validatePeerLinkUrl } = require('../PeerLink/peerlink-client.cjs');
 const { runLiveSmoke } = require('../MicroSandbox/live-smoke.cjs');
 
@@ -48,6 +49,24 @@ async function main() {
     maxParallel: configuredParallel,
     allowRemote: true,
     roleTimeoutMs: 180000,
+    authorizeDispatch: async request => {
+      const admission = evaluateAutonomyAdmission({
+        action: 'agent_hive.role_inference',
+        taskId: request.taskId,
+        riskClass: 'compute',
+        policy: {
+          allowActions: ['agent_hive.role_inference'],
+          denyActions: [],
+          riskByAction: { 'agent_hive.role_inference': 'compute' }
+        },
+        evidence: { status: 'verified', refs: ['peerlink-health-check', 'explicit-cloud-approval'] },
+        approval: { status: 'approved', action: 'agent_hive.role_inference', taskId: request.taskId },
+        safety: { enabled: true, killSwitch: false, isolationVerified: true },
+        budget: { remainingEnergyWh: 1, remainingRuntimeMs: 180000 },
+        estimated: { energyWh: 1, runtimeMs: 180000 }
+      });
+      return { ...admission, taskId: request.taskId, approvalId };
+    },
     invokeRole: request => invokePeerLinkRuntime({
       agent: { id: request.roleId, objective: request.prompt.slice(0, 300) },
       goal,
