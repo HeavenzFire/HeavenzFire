@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$NoTunnel)
+param([switch]$ExposeTunnel,[switch]$EnableShell,[switch]$FullProfile)
 
 $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -32,7 +32,8 @@ if (Test-Path $TokenFile) {
 }
 
 $env:HF_MCP_TOKEN = $Token
-$env:HF_MCP_ROOT = $env:USERPROFILE
+$env:HF_MCP_ROOT = if ($FullProfile) { $env:USERPROFILE } else { $Root }
+$env:HF_MCP_ENABLE_SHELL = if ($EnableShell) { '1' } else { '0' }
 $env:HF_MCP_HOST = '127.0.0.1'
 $env:HF_MCP_PORT = '18888'
 $Node = (Get-Command node -ErrorAction Stop).Source
@@ -46,6 +47,8 @@ if ($Existing) {
     } catch { throw 'Port 18888 is occupied, but the HeavenzFire MCP health endpoint did not verify.' }
 } else {
     $Server = Start-Process -FilePath $Node -ArgumentList ('"' + $Entry + '"') -WorkingDirectory $Root -PassThru -WindowStyle Hidden -RedirectStandardOutput $OutLog -RedirectStandardError $ErrLog
+    $env:HF_MCP_TOKEN = $null
+    $Token = $null
     Start-Sleep -Seconds 2
     try { $Health = Invoke-RestMethod 'http://127.0.0.1:18888/health' -TimeoutSec 3 }
     catch { throw "HeavenzFire MCP did not start. See $ErrLog" }
@@ -54,7 +57,7 @@ if ($Existing) {
 Write-Host 'HeavenzFire MCP is running on 127.0.0.1:18888/mcp'
 Write-Host 'Run .\Copy-HeavenzFire-MCPKey.ps1 to copy the DPAPI-protected bearer key to your clipboard.'
 
-if (-not $NoTunnel) {
+if ($ExposeTunnel) {
     $Cloudflared = Get-Command cloudflared -ErrorAction SilentlyContinue
     if (-not $Cloudflared) {
         Write-Warning 'cloudflared is not installed. Install it with: winget install --id Cloudflare.cloudflared -e'
