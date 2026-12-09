@@ -134,7 +134,7 @@ function createOrchestrator(options = {}) {
   const port = options.port ?? DEFAULT_PORT;
   const provider = options.provider || DEFAULT_PROVIDER;
   if (!['ollama', 'heavenzfire-api', 'peerlink'].includes(provider)) throw new Error('orchestrator_provider_unsupported');
-  const model = options.model || (provider === 'heavenzfire-api' ? process.env.HF_GATEWAY_MODEL || process.env.OPENAI_MODEL || 'gpt-4.1-mini' : provider === 'peerlink' ? process.env.HF_PEERLINK_MODEL || 'heavenzfire-runtime:latest' : DEFAULT_MODEL);
+  const model = options.model || (provider === 'heavenzfire-api' ? process.env.HF_GATEWAY_MODEL || process.env.OPENAI_MODEL || 'gpt-4.1-mini' : provider === 'peerlink' ? process.env.HF_PEERLINK_MODEL || 'heavenzfire-fast' : DEFAULT_MODEL);
   const ollamaUrl = options.ollamaUrl || DEFAULT_OLLAMA;
   const gatewayUrl = options.gatewayUrl || DEFAULT_GATEWAY;
   const gatewayToken = options.gatewayToken || process.env.HF_GATEWAY_API_KEY || '';
@@ -287,7 +287,7 @@ if (require.main === module) {
   const provider = process.env.HF_ORCHESTRATOR_PROVIDER || DEFAULT_PROVIDER;
   const model = provider === 'heavenzfire-api'
     ? process.env.HF_GATEWAY_MODEL || process.env.OPENAI_MODEL || 'gpt-4.1-mini'
-    : provider === 'peerlink' ? process.env.HF_PEERLINK_MODEL || 'heavenzfire-runtime:latest'
+    : provider === 'peerlink' ? process.env.HF_PEERLINK_MODEL || 'heavenzfire-fast'
       : process.env.HF_LOCAL_MODEL || DEFAULT_MODEL;
   const ollamaUrl = process.env.HF_OLLAMA_URL || DEFAULT_OLLAMA;
   const app = createOrchestrator({ host, port, model, ollamaUrl, provider });
