@@ -60,15 +60,16 @@ The circuit library includes two parameterized families:
 
 - `hardware_efficient_circuit`: layered RY/RZ rotations with linear or circular CX entanglement.
 - `qaoa_maxcut_circuit`: a QAOA MaxCut construction using an H-state preparation, ZZ cost interactions, and RX mixer rotations.
+- `qft_circuit`: a quantum Fourier transform and inverse transform decomposed into H, RZ and CX gates.
 
 The `HybridQuantumClassifier` connects a variational circuit feature map to a classical logistic head. The `HybridQuantumNeuralNetwork` adds a trainable tanh hidden layer and output layer. Both encode inputs as RY rotations, apply trainable RY layers and CX entanglers, and feed per-qubit Z expectations into the classical network. Circuit angles are trained with the parameter-shift rule; classical weights are trained with binary cross-entropy backpropagation. Both use the dependency-free statevector emulation engine and Python standard library.
 
 Example:
 
 ```python
-from quantum_bridge import HybridQuantumClassifier
+from quantum_bridge import HybridQuantumNeuralNetwork
 
-model = HybridQuantumClassifier(num_features=2, depth=2, seed=2026)
+model = HybridQuantumNeuralNetwork(num_features=2, hidden_units=8, depth=2, seed=2026)
 history = model.fit(
     samples=[[0.1, 0.2], [0.8, 1.0], [1.2, 0.4], [0.2, 1.3]],
     labels=[0, 1, 1, 0],
@@ -78,7 +79,7 @@ history = model.fit(
 print(history[-1], model.to_dict())
 ```
 
-This is a hybrid quantum-circuit emulation plus classical neural model. It does not claim physical qubits or quantum advantage. Training evidence and circuit behavior are covered by `tests/test_circuit_families.py`.
+This is a hybrid quantum-circuit emulation plus classical neural model. It does not claim physical qubits or quantum advantage. Training evidence and circuit behavior are covered by `tests/test_circuit_families.py` and `tests/test_hybrid_neural_network.py`.
 
 ```python
 from quantum_bridge import HybridQuantumNeuralNetwork
