@@ -16,8 +16,10 @@ const EDGE_CANDIDATES = [
 function isValidHostname(hostname) {
   const value = hostname.startsWith('[') && hostname.endsWith(']') ? hostname.slice(1, -1) : hostname;
   if (net.isIP(value)) return true;
-  if (value.length > 253 || value.length === 0) return false;
-  return value.split('.').every(function (label) {
+  // A single terminal dot is the valid absolute-DNS-name root label.
+  const dnsName = value.endsWith('.') ? value.slice(0, -1) : value;
+  if (dnsName.length > 253 || dnsName.length === 0) return false;
+  return dnsName.split('.').every(function (label) {
     return label.length >= 1 && label.length <= 63 && /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(label);
   });
 }
@@ -50,7 +52,7 @@ function validateTask(task) {
     if (a.type === 'navigate') {
       if (typeof a.url !== 'string' || a.url.length > 2048) throw new Error('navigate requires a URL <= 2048 characters.');
       const target = new URL(a.url);
-      if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password || target.search || target.hash || !origins.includes(target.origin)) throw new Error('navigate URL must use an exact allowlisted origin without credentials, query, or fragment.');
+      if (!isValidHostname(target.hostname) || !['http:', 'https:'].includes(target.protocol) || target.username || target.password || target.search || target.hash || !origins.includes(target.origin)) throw new Error('navigate URL must use an exact allowlisted origin without credentials, query, or fragment.');
     } else {
       if (typeof a.selector !== 'string' || !a.selector.trim() || a.selector.length > 300) throw new Error('Browser action selector must be 1-300 characters.');
       if (a.type === 'fill' && (typeof a.value !== 'string' || a.value.length > 2000)) throw new Error('fill value must be a string <= 2000 characters.');
