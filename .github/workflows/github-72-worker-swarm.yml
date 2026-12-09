@@ -6,6 +6,7 @@ on:
     paths:
       - 'tools/github-72-worker.cjs'
       - 'marrow-fortress/app.js'
+      - 'planetary-mesh-operational/heartbeat-harmonizer.js'
       - '.github/workflows/github-72-worker-swarm.yml'
   pull_request:
     branches: [main]
