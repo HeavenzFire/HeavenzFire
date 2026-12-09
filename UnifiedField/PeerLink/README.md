@@ -138,3 +138,16 @@ PeerLink remains the node registry and task-lease authority; this layer extends 
 - Protocol v2 is intentionally incompatible with v1 result submissions because v1 has no fencing token. Upgrade the hub and agents together.
 
 This remains a single-coordinator design. Peer sessions and resource advertisements are in-memory and must register again after coordinator restart; durable task state is recovered from the task journal. No multi-coordinator consensus, cross-process reservation, production network-partition test, or Android-device validation is claimed.
+
+
+## Two-node failure-injection harness
+
+Run the deterministic two-node recovery test with:
+
+```powershell
+node --test UnifiedField/PeerLink/peerlink.failure-injection.test.cjs
+```
+
+The harness starts a real local PeerLink HTTP coordinator and registers two distinct worker identities. It queues one task, lets node A claim it, simulates node A disconnecting by withholding heartbeats while advancing an injected clock beyond the lease and online windows, then lets node B reclaim the task. It verifies that node A's stale completion is rejected, node B's current fencing token commits exactly once, duplicate completion is rejected, and the node inventory reports A offline and B online.
+
+This is deterministic process-level failure injection against the real hub implementation. It does not simulate packet loss at the TCP layer, machine power loss, cross-host clock skew, Android hardware, or multi-coordinator consensus.
