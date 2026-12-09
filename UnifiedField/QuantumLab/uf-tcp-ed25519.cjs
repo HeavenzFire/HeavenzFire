@@ -45,10 +45,14 @@ function canonicalize(value, seen = new Set()) {
   }
   if (seen.has(value)) throw new TypeError('cyclic_value');
   seen.add(value);
+  if (Object.getOwnPropertySymbols(value).length) throw new TypeError('symbol_key_not_supported');
+  const descriptors = Object.getOwnPropertyDescriptors(value);
   const keys = Object.keys(value).sort();
   for (const key of keys) {
     if (key === '__proto__' || key === 'prototype') throw new TypeError('unsafe_object_key');
-    if (value[key] === undefined || typeof value[key] === 'function' || typeof value[key] === 'symbol' || typeof value[key] === 'bigint') {
+    const descriptor = descriptors[key];
+    if (!descriptor || descriptor.get || descriptor.set) throw new TypeError('accessor_property_not_supported');
+    if (descriptor.value === undefined || typeof descriptor.value === 'function' || typeof descriptor.value === 'symbol' || typeof descriptor.value === 'bigint') {
       throw new TypeError('unsupported_object_value');
     }
   }
@@ -77,7 +81,8 @@ function keyId(ownerId, id) {
 function trustedPublicKey(keyring, ownerId, id) {
   const entry = keyring && keyring[keyId(ownerId, id)];
   if (!entry || entry.revoked === true || !entry.publicKey) return null;
-  return createPublicKey(entry.publicKey);
+  try { return createPublicKey(entry.publicKey); }
+  catch { return null; }
 }
 
 function generateEd25519KeyPair() {
@@ -208,7 +213,10 @@ async function verifyWorkerResult({
   if (!s || !nonBlank(s.workerId) || !nonBlank(s.keyId) || !nonBlank(signedResult.signature)) {
     return { decision: 0, label: 'ABSTAIN', reason: 'worker_attestation_missing_or_malformed' };
   }
-  if (digestJson(payload) !== c.payloadSha256 || s.taskId !== c.taskId || s.payloadSha256 !== c.payloadSha256 ||
+  let payloadDigest;
+  try { payloadDigest = digestJson(payload); }
+  catch { return { decision: 0, label: 'ABSTAIN', reason: 'task_payload_not_canonical_json' }; }
+  if (payloadDigest !== c.payloadSha256 || s.taskId !== c.taskId || s.payloadSha256 !== c.payloadSha256 ||
       s.nonce !== c.nonce || s.challengeIssuedAt !== c.issuedAt || s.expiresAt !== c.expiresAt ||
       s.protocol !== PROTOCOL) {
     return { decision: -1, label: 'REJECT', reason: 'task_binding_mismatch' };
@@ -219,8 +227,14 @@ async function verifyWorkerResult({
       now > c.expiresAt || now < c.issuedAt - clockSkewMs) {
     return { decision: -1, label: 'REJECT', reason: 'worker_result_expired_or_outside_challenge_window' };
   }
-  const outputSha256 = digestJson(output);
-  const evidenceDigest = digestJson({ outputSha256, evidence });
+  let outputSha256;
+  let evidenceDigest;
+  try {
+    outputSha256 = digestJson(output);
+    evidenceDigest = digestJson({ outputSha256, evidence });
+  } catch {
+    return { decision: 0, label: 'ABSTAIN', reason: 'output_or_evidence_not_canonical_json' };
+  }
   if (s.outputSha256 !== outputSha256 || s.evidenceDigest !== evidenceDigest) {
     return { decision: -1, label: 'REJECT', reason: 'output_or_evidence_digest_mismatch' };
   }
@@ -233,10 +247,6 @@ async function verifyWorkerResult({
   if (!nonceStore || typeof nonceStore.consume !== 'function') {
     return { decision: 0, label: 'ABSTAIN', reason: 'durable_replay_store_required' };
   }
-  let consumed;
-  try { consumed = await nonceStore.consume(c.nonce, c.expiresAt, now); }
-  catch { return { decision: 0, label: 'ABSTAIN', reason: 'replay_store_unavailable' }; }
-  if (!consumed) return { decision: -1, label: 'REJECT', reason: 'nonce_replay_detected' };
   if (typeof verifyOutput !== 'function') {
     return { decision: 0, label: 'ABSTAIN', reason: 'independent_output_verifier_required', outputSha256, evidenceDigest };
   }
@@ -246,6 +256,11 @@ async function verifyWorkerResult({
   } catch {
     return { decision: 0, label: 'ABSTAIN', reason: 'independent_verifier_error', outputSha256, evidenceDigest };
   }
+  // The store's consume operation must be atomic across verifier instances.
+  let consumed;
+  try { consumed = await nonceStore.consume(c.nonce, c.expiresAt, now); }
+  catch { return { decision: 0, label: 'ABSTAIN', reason: 'replay_store_unavailable', outputSha256, evidenceDigest }; }
+  if (!consumed) return { decision: -1, label: 'REJECT', reason: 'nonce_replay_detected' };
   if (independentlyVerified === true) {
     return { decision: 1, label: 'ACCEPT', reason: 'signature_binding_and_independent_verification_passed', workerId: s.workerId, outputSha256, evidenceDigest };
   }
@@ -269,7 +284,11 @@ function verifyAuditChain(records) {
     const record = records[i];
     if (!record || record.previousHash !== previousHash) return { ok: false, index: i, reason: 'audit_link_mismatch' };
     const { hash, ...body } = record;
-    if (typeof hash !== 'string' || digestJson(body) !== hash) return { ok: false, index: i, reason: 'audit_record_digest_mismatch' };
+    try {
+      if (typeof hash !== 'string' || digestJson(body) !== hash) return { ok: false, index: i, reason: 'audit_record_digest_mismatch' };
+    } catch {
+      return { ok: false, index: i, reason: 'audit_record_not_canonical_json' };
+    }
     previousHash = hash;
   }
   return { ok: true, count: records.length, head: previousHash };
