@@ -1,0 +1,30 @@
+name: HeavenzFire Mesh validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'UnifiedField/Mesh/**'
+      - '.github/workflows/heavenzfire-mesh.yml'
+  push:
+    branches: [main, feat/unifiedfield-heavenzfire-mesh]
+    paths:
+      - 'UnifiedField/Mesh/**'
+      - '.github/workflows/heavenzfire-mesh.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  mesh-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax check
+        run: node --check UnifiedField/Mesh/mesh-preflight.cjs
+      - name: Unit tests
+        run: node --test UnifiedField/Mesh/mesh-preflight.test.cjs
