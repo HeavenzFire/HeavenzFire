@@ -6,12 +6,16 @@ on:
     paths:
       - 'capability_independence/**'
       - 'tests/test_capability_independence.py'
+      - 'tests/test_capability_runtime.py'
+      - 'docs/capability-independence-layer.md'
       - '.github/workflows/capability-independence.yml'
   pull_request:
     branches: [main]
     paths:
       - 'capability_independence/**'
       - 'tests/test_capability_independence.py'
+      - 'tests/test_capability_runtime.py'
+      - 'docs/capability-independence-layer.md'
       - '.github/workflows/capability-independence.yml'
   workflow_dispatch:
 
@@ -28,4 +32,4 @@ jobs:
         with:
           python-version: '3.12'
       - name: Run CIL tests
-        run: python -m unittest tests.test_capability_independence -v
+        run: python -m unittest tests.test_capability_independence tests.test_capability_runtime -v
