@@ -21,7 +21,7 @@ test('worker registers and reports idle heartbeat without inventing active work'
         : { ok: true, task: null, reason: 'no_matching_task' };
     return { ok: true, status: 200, json: async () => payload };
   };
-  const worker = createWorkerAgent({ apiToken: 'x'.repeat(48), workerId: 'worker-01', fetchImpl, outputDir: os.tmpdir() });
+  const worker = createWorkerAgent({ apiToken: 'x'.repeat(48), workerId: 'worker-01', fetchImpl, outputDir: os.tmpdir(), freeMemoryBytes: () => 8 * 1024 * 1024 * 1024 });
   const result = await worker.runOnce();
   assert.equal(result.state, 'idle');
   assert.equal(calls.filter(c => c.url.endsWith('/register')).length, 1);
@@ -52,7 +52,7 @@ test('worker completes approved work, stores review-required evidence and never 
     return { ok: true, status: 200, json: async () => payload };
   };
   try {
-    const worker = createWorkerAgent({ apiToken: 'x'.repeat(48), workerId: 'worker-02', fetchImpl, outputDir: dir });
+    const worker = createWorkerAgent({ apiToken: 'x'.repeat(48), workerId: 'worker-02', fetchImpl, outputDir: dir, freeMemoryBytes: () => 8 * 1024 * 1024 * 1024 });
     const result = await worker.runOnce();
     assert.equal(result.state, 'completed');
     assert.equal(result.outputSha256, sha(output));
