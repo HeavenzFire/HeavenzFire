@@ -87,10 +87,27 @@ events, deduplicate by `eventId`, and mark stale workers when their
 lease expires. Store event history separately from the current-state
 projection.
 
-## Current honest baseline
+## Current honest baseline (2026-12-10)
 
-The repository already contains a 16-role agent DAG, a cloud Hive runner
-capped at 16, and a separate 72-job CI validation matrix. These do not
-constitute 1,000 autonomous workers. The next implementation milestone
-is the shared lease/heartbeat registry and a dashboard view that
-distinguishes logical capacity from live execution.
+The repository contains a 16-role dependency DAG, a cloud Hive runner
+capped at 16 concurrent role calls, a candidate blueprint registry,
+a local task journal, and a separate 72-shard GitHub Actions static
+validation workflow.
+
+The latest recorded 72-worker validation run completed with all 72
+worker jobs and the aggregate job successful. This proves that the
+static repository-validation shards completed for that commit; it does
+not prove 72 autonomous model agents or 1,000 active workers.
+
+The local Unified Field dashboard now has a GitHub Actions execution
+panel that reads public workflow-run and job status data. It separates
+cloud model-orchestration jobs from repository-validation jobs and
+reports active, queued, and recent validation status. The panel is
+observability only; it does not dispatch jobs or provide a durable
+cross-runner lease service.
+
+The next engineering milestone is a durable, authenticated shared
+lease/heartbeat service that remote GitHub workers can reach without
+exposing the local dashboard or its credentials. Until that exists,
+GitHub Actions job state is the source of truth for GitHub execution,
+and local registry state is the source of truth for local workers.
