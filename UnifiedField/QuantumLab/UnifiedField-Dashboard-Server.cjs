@@ -9,6 +9,7 @@ const {latestWorkerResults}=require('./worker-result-store.cjs');
 const {draftWorkerBlueprint}=require('./worker-forge-drafter.cjs');
 const {runAdversarialSmokeSuite}=require('./worker-forge-adversarial.cjs');
 const {createWorkerRegistry}=require('./worker-registry.cjs');
+const {createWorkerLeaseRegistry}=require('../LocalOrchestrator/worker-lease-registry.cjs');
 const {remediateBlueprint}=require('./worker-forge-remediation.cjs');
 const {classifyWorkerHealth}=require('./uf-dashboard-health.cjs');
 const FORGE_AXES={
@@ -31,6 +32,7 @@ const BUILD_TARGETS=Object.freeze(['UnifiedField-Dashboard-Server.cjs','UnifiedF
 const GUARDIAN=path.join(ROOT,'144A','guardian-state.json');
 const LOCALAI=path.join(ROOT,'UnifiedField','QuantumLab','LocalAI');
 const workerRegistry=createWorkerRegistry(path.join(LOCALAI,'worker-registry.json'));
+const workerLeaseRegistry=createWorkerLeaseRegistry({eventLogPath:path.join(ROOT,'UnifiedField','LocalOrchestrator','data','worker-leases.jsonl')});
 const WORKER_SCRIPT=path.join(ROOT,'UnifiedField','QuantumLab','Invoke-LocalModelWorkerBatch.ps1');
 let workerRun={running:false,pid:null,startedAt:null,finishedAt:null,exitCode:null,error:null};
 let forgeEvaluationRun={running:false,startedAt:null,finishedAt:null,error:null,result:null,artifact_file:null};
@@ -484,6 +486,10 @@ const server=http.createServer(async(req,res)=>{
   const compression=compressionStatus();
   res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});
   return res.end(JSON.stringify({ok:true,model:readJson(BUILD_MODEL),inference:{model:'heavenzfire-qwen-0.5b',weights:weightPath,weightBytes,api:'http://127.0.0.1:11800/v1',provider:'llama.cpp',usesOllamaApi:false},services,files,compression,compressionResearch:compressionResearchStatus(),workers:{count:reg.count||workers.length,qualified,unqualified:Math.max(0,workers.length-qualified),registry_error:reg.error||null,registry:workers.map(w=>({worker_id:w.worker_id,role:w.role,state:w.state,qualification:w.qualification&&w.qualification.state||'not_qualified',last_smoke:w.last_smoke&&w.last_smoke.state||null}))},forge:{plan_cases:buildEvaluationMatrix(FORGE_AXES,{maxCases:2048}).cell_count,qualification_requires_independent_approval:true},at:new Date().toISOString()}));
+ }
+ if(req.method==='GET'&&req.url==='/api/worker-fleet'){
+  try{res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});return res.end(JSON.stringify({ok:true,...workerLeaseRegistry.snapshot()}));}
+  catch(err){res.writeHead(503,{'Content-Type':'application/json; charset=utf-8'});return res.end(JSON.stringify({ok:false,error:String(err.message||err).slice(0,240)}));}
  }
  if(req.url==='/api/overview'){
   const [sv]=await Promise.all([Promise.all(endpoints.map(probe))]);
