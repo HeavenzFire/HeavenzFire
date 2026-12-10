@@ -37,10 +37,13 @@ jobs:
           python-version: '3.12'
       - run: node --check UnifiedField/LocalOrchestrator/orchestrator.cjs
       - run: node --check UnifiedField/LocalOrchestrator/task-ledger.cjs
+      - run: node --check UnifiedField/LocalOrchestrator/worker-lease-registry.cjs
       - run: node --check UnifiedField/PeerLink/peerlink-client.cjs
       - run: node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
       - run: node --check UnifiedField/QuantumLab/nodlink-network.cjs
       - run: node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs
+      - run: node --test UnifiedField/LocalOrchestrator/worker-lease-registry.test.cjs
+      - run: node --test UnifiedField/LocalOrchestrator/worker-lease-api.test.cjs
       - run: node --test UnifiedField/LocalOrchestrator/dpapi-approval-verifier.test.cjs
       - run: node --test UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs
       - run: node --test UnifiedField/QuantumLab/nodlink-network.test.cjs
