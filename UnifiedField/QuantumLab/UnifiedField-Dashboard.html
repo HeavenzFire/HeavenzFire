@@ -74,7 +74,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;color:var(--muted
 <div class="role"><h3>04 · Integrator</h3><p>Reconcile reviews, run tests, inspect health, and report exact outcomes.</p><div class="state">WORKFLOW ROLE · NOT A SEPARATE MODEL</div></div>
 </div><div class="bar"><i id="roleBar"></i></div><div class="detail" id="agentNote">144-agent target: existing registries and task records are being surfaced separately; this is not a claim that 144 agents are currently live.</div></section>
 <section class="card span8"><h2>Gyroid state activity</h2><canvas id="graph" width="900" height="340"></canvas><div class="detail" id="graphNote" style="margin-top:9px">Graph loads from the live Digital Brain API; points show node activation, not biological neurons.</div></section>
-<section class="card span4"><h2>GitHub · canonical repository</h2><div class="metric" id="repoStars">—</div><div class="detail">Stars · HeavenzFire/HeavenzFire</div><div style="margin:12px 0" class="service-list" id="githubInfo"><div class="detail">Fetching public repository metadata…</div></div><div class="linklist"><a href="https://github.com/HeavenzFire/HeavenzFire/issues" target="_blank" rel="noreferrer">Issues</a><a href="https://github.com/HeavenzFire/HeavenzFire/pulls" target="_blank" rel="noreferrer">Pull requests</a><a href="https://github.com/HeavenzFire" target="_blank" rel="noreferrer">All repositories</a><a href="https://github.com/HeavenzFire/HeavenzFire/actions" target="_blank" rel="noreferrer">CI / Actions</a></div><div class="detail" style="margin-top:10px">Public GitHub API data only; no access token is stored in this dashboard.</div></section>
+<section class="card span12"><h2>GitHub distributed execution fleet</h2><div class="detail">Live workflow jobs fetched from the public GitHub Actions API. Repository-validation jobs are counted separately from actual cloud model-orchestration jobs.</div><div class="grid" style="margin-top:12px"><div class="card span3"><div class="eyebrow">Active GitHub jobs</div><div class="metric" id="githubActiveJobs">—</div><div class="detail">Freshly running jobs</div></div><div class="card span3"><div class="eyebrow">Queued jobs</div><div class="metric" id="githubQueuedJobs">—</div><div class="detail">Waiting for runners</div></div><div class="card span3"><div class="eyebrow">Active model jobs</div><div class="metric" id="githubModelJobs">—</div><div class="detail">Cloud agent orchestration only</div></div><div class="card span3"><div class="eyebrow">Last 72-worker validation</div><div class="metric" id="githubValidationState">—</div><div class="detail" id="githubValidationDetail">Awaiting workflow history</div></div></div><div class="service-list" id="githubAgentWork" style="margin-top:12px"><div class="detail">Loading GitHub workflow jobs…</div></div><div class="foot"><span id="githubFleetUpdated">Not yet refreshed</span><a href="https://github.com/HeavenzFire/HeavenzFire/actions" target="_blank" rel="noreferrer">Open GitHub Actions ↗</a></div></section><section class="card span4"><h2>GitHub · canonical repository</h2><div class="metric" id="repoStars">—</div><div class="detail">Stars · HeavenzFire/HeavenzFire</div><div style="margin:12px 0" class="service-list" id="githubInfo"><div class="detail">Fetching public repository metadata…</div></div><div class="linklist"><a href="https://github.com/HeavenzFire/HeavenzFire/issues" target="_blank" rel="noreferrer">Issues</a><a href="https://github.com/HeavenzFire/HeavenzFire/pulls" target="_blank" rel="noreferrer">Pull requests</a><a href="https://github.com/HeavenzFire" target="_blank" rel="noreferrer">All repositories</a><a href="https://github.com/HeavenzFire/HeavenzFire/actions" target="_blank" rel="noreferrer">CI / Actions</a></div><div class="detail" style="margin-top:10px">Public GitHub API data only; no access token is stored in this dashboard.</div></section>
 <section class="card span7"><h2>144A task ledger · latest local tasks</h2><div class="task-list" id="tasks"><div class="detail">Reading local task ledger…</div></div></section>
 <section class="card span5"><h2>Control links</h2><div class="linklist"><a href="http://127.0.0.1:18795/health" target="_blank" rel="noreferrer">BrowserBridge health</a><a href="http://127.0.0.1:8794/health" target="_blank" rel="noreferrer">Senses Console</a><a href="http://127.0.0.1:8795/api/discover" target="_blank" rel="noreferrer">Model discovery</a><a href="https://chatgpt.com/" target="_blank" rel="noreferrer">ChatGPT ↗</a></div><div style="margin-top:14px" class="pill warn">ChatGPT link is not a private API connection</div><p class="detail">Use this conversation as the engineering control plane. Direct dashboard-to-assistant messaging is not configured; it requires an explicit, secured integration. This page never stores ChatGPT credentials or executes commands.</p><h2 style="margin-top:18px">Latest guardian findings</h2><div id="findings" class="feed"><div class="detail">Reading existing guardian snapshot…</div></div></section>
 <section class="card span12"><h2>Evidence and limits</h2><div class="detail">This dashboard polls loopback services, reads local task/guardian state, and can launch one fixed local model batch. Generated code is not executed automatically. Model availability or text generation does not prove code correctness; outputs require independent tests. Workflow lanes are not separate model instances. The hub binds only to 127.0.0.1.</div><div class="foot"><span>HeavenzFire · A Light In The Dark</span><span id="version">Dashboard build: local model-worker panel v2</span><span>Refresh interval: 8 seconds</span></div></section>
@@ -265,6 +265,49 @@ async function refresh(){
  }catch(e){$('overallDot').className='dot bad';$('overallText').textContent='Dashboard hub unavailable';$('updated').textContent=String(e.message||e);}}
 async function github(){
  try{const r=await fetch('https://api.github.com/repos/HeavenzFire/HeavenzFire',{headers:{'Accept':'application/vnd.github+json'}});if(!r.ok)throw Error('GitHub HTTP '+r.status);const x=await r.json();$('repoStars').textContent=x.stargazers_count??'—';$('githubInfo').innerHTML=[['Default branch',x.default_branch],['Open issues',x.open_issues_count],['Forks',x.forks_count],['Updated',x.updated_at?new Date(x.updated_at).toLocaleDateString():'—'],['Visibility',x.private?'private':'public']].map(([k,v])=>'<div class="service"><strong>'+esc(k)+'</strong><span class="detail">'+esc(v)+'</span></div>').join('');}catch(e){$('githubInfo').innerHTML='<div class="detail">Public GitHub metadata unavailable: '+esc(e.message)+'</div>'}}
+async function refreshGitHubFleet(){
+ try{
+  const response=await fetch('https://api.github.com/repos/HeavenzFire/HeavenzFire/actions/runs?per_page=30',{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
+  if(!response.ok)throw Error('GitHub Actions HTTP '+response.status);
+  const payload=await response.json(),runs=(payload.workflow_runs||[]);
+  const relevant=runs.filter(run=>/cloud agent orchestrator|72-worker repository validation swarm|unified field local orchestrator|unified field dashboard/i.test(run.name||''));
+  const activeRuns=relevant.filter(run=>['in_progress','queued','waiting','requested'].includes(run.status)).slice(0,4);
+  const validationRun=relevant.find(run=>(run.name||'').toLowerCase().includes('72-worker'));
+  const selected=[...activeRuns];
+  if(validationRun&&!selected.some(run=>run.id===validationRun.id))selected.push(validationRun);
+  const jobSets=await Promise.all(selected.slice(0,5).map(async run=>{
+   const u=new URL(run.jobs_url);if(u.hostname!=='api.github.com'||!u.pathname.startsWith('/repos/HeavenzFire/HeavenzFire/actions/runs/'))throw Error('Unexpected GitHub jobs URL');
+   const jr=await fetch(u.toString()+'?per_page=100',{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
+   if(!jr.ok)throw Error('GitHub jobs HTTP '+jr.status);
+   const jj=await jr.json();return {run,jobs:jj.jobs||[]};
+  }));
+  const all=jobSets.flatMap(set=>set.jobs.map(job=>({...job,workflowName:set.run.name,workflowStatus:set.run.status,workflowUrl:set.run.html_url,workflowBranch:set.run.head_branch,workflowPath:set.run.path})));
+  const active=all.filter(job=>job.status==='in_progress').length;
+  const queued=all.filter(job=>['queued','waiting','requested'].includes(job.status)).length;
+  const modelActive=all.filter(job=>/cloud agent orchestrator/i.test(job.workflowName)&&job.status==='in_progress').length;
+  $('githubActiveJobs').textContent=String(active);
+  $('githubQueuedJobs').textContent=String(queued);
+  $('githubModelJobs').textContent=String(modelActive);
+  if(validationRun){
+   $('githubValidationState').textContent=validationRun.conclusion==='success'?'PASS':validationRun.conclusion==='failure'?'FAIL':String(validationRun.status||'UNKNOWN').toUpperCase();
+   $('githubValidationDetail').textContent=new Date(validationRun.updated_at||validationRun.created_at).toLocaleString();
+  }else{
+   $('githubValidationState').textContent='—';$('githubValidationDetail').textContent='No 72-worker run found in recent history';
+  }
+  const rows=all.slice(0,24).map(job=>{
+   const isModel=/cloud agent orchestrator/i.test(job.workflowName);
+   const kind=isModel?'MODEL ORCHESTRATION':/72-worker/i.test(job.workflowName)?'REPOSITORY VALIDATION':'LOCAL ORCHESTRATOR CI';
+   const state=job.conclusion||job.status||'unknown';
+   const statusPill=state==='success'?'ok':state==='failure'?'bad':['in_progress','queued','waiting'].includes(state)?'warn':'';
+   return '<div class="service"><div><strong>'+esc(job.name)+'</strong><small>'+esc(kind)+' · '+esc(job.workflowName)+' · '+esc(job.workflowBranch)+'</small></div><span class="pill '+statusPill+'">'+esc(state)+'</span></div>';
+  }).join('');
+  $('githubAgentWork').innerHTML=rows||'<div class="detail">No active GitHub jobs. Recent runs are available in GitHub Actions; a completed CI validation job is not an active model agent.</div>';
+  $('githubFleetUpdated').textContent='Workflow API refreshed '+new Date().toLocaleTimeString()+' · '+relevant.length+' relevant recent runs';
+ }catch(e){
+  $('githubAgentWork').textContent='GitHub fleet status unavailable: '+String(e.message||e);
+  $('githubFleetUpdated').textContent='Refresh failed';
+ }
+}
 async function refreshCompression(){
  try{const r=await fetch('/api/compression/status',{cache:'no-store'});const x=await r.json();if(!r.ok)throw Error('HTTP '+r.status);
  $('compressionSource').textContent=x.source_bytes==null?'—':Number(x.source_bytes).toLocaleString()+' B';
@@ -355,5 +398,5 @@ async function dispatchHashCanary(){
 }
 if($('meshHashButton'))$('meshHashButton').addEventListener('click',dispatchHashCanary);
 $('dispatchMeshTask').addEventListener('click',dispatchMeshTask);$('refreshMeshQueue').addEventListener('click',refreshMeshQueue);refreshMeshQueue();refreshInboxTasks();refreshAvatarHealth();refreshCompression();refreshCompressionResearch();setInterval(refreshMeshQueue,3000);setInterval(refreshInboxTasks,5000);setInterval(refreshAvatarHealth,10000);setInterval(refreshCompression,15000);setInterval(refreshCompressionResearch,30000);
-$('refresh').addEventListener('click',()=>{refresh();github()});refresh();github();setInterval(refresh,8000);setInterval(github,60000);loadWorkerRegistry();
+$('refresh').addEventListener('click',()=>{refresh();github()});refresh();github();refreshGitHubFleet();setInterval(refresh,8000);setInterval(github,60000);setInterval(refreshGitHubFleet,180000);loadWorkerRegistry();
 </script></body></html>
