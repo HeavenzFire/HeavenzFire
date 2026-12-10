@@ -81,7 +81,7 @@ class LedgerTests(unittest.TestCase):
                     "event": records[1]["event"]}
             canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
             records[1]["record_hash"] = sha256(canonical.encode("utf-8")).hexdigest()
-            path.write_text("\\n".join(json.dumps(item) for item in records) + "\\n", encoding="utf-8")
+            path.write_text("\n".join(json.dumps(item) for item in records) + "\n", encoding="utf-8")
             self.assertFalse(ledger.verify())
 
     def test_hash_chain_and_tamper_detection(self):
