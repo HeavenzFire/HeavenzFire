@@ -12,7 +12,7 @@ function localHttpUrl(value, field) {
   let url;
   try { url = new URL(value); } catch { throw new Error(field + '_invalid'); }
   if (url.protocol !== 'http:' || !LOOPBACK.has(url.hostname.toLowerCase()) ||
-      url.username || url.password || url.search || url.hash) {
+      url.username || url.password || url.search || url.hash || url.pathname !== '/') {
     throw new Error(field + '_must_be_http_loopback_without_credentials');
   }
   url.pathname = '/';
@@ -37,7 +37,8 @@ async function writeEvidence(outputDir, record) {
   const safeId = String(record.taskId);
   if (!ID_RE.test(safeId)) throw new Error('task_id_invalid_for_artifact_path');
   await fs.mkdir(outputDir, { recursive: true });
-  const filename = 'task-' + safeId + '.json';
+  const attempt = Number.isSafeInteger(record.attempt) && record.attempt > 0 ? record.attempt : 1;
+  const filename = 'task-' + safeId + '-attempt-' + attempt + '.json';
   const target = path.join(outputDir, filename);
   const temporary = target + '.' + crypto.randomBytes(8).toString('hex') + '.tmp';
   const bytes = JSON.stringify(record, null, 2) + '\n';
@@ -165,7 +166,7 @@ function createWorkerAgent(options = {}) {
       const completedAt = new Date().toISOString();
       const record = {
         schema: 'heavenzfire.worker-output.v1', taskId: task.taskId,
-        workerId, role, backend, model: inference.model,
+        workerId, role, backend, model: inference.model, attempt: task.attempts || 1,
         startedAt, completedAt, status: 'review_required',
         output: inference.output, outputSha256: sha256(inference.output),
         note: 'Model output is untrusted analysis; no tools were available and no actions were executed.'
