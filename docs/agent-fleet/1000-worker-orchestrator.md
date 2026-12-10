@@ -106,13 +106,14 @@ retries, capability matching, and task-bound approval re-verification.
 The API exposes fleet snapshots without exposing lease tokens. Its
 filesystem lock is single-host coordination, not a multi-host database.
 
-PR #287 adds a read-only dashboard view of the same lease event log,
-including registered, active, idle, offline, queued, leased, completed,
-and failed counts plus worker-to-task assignments. PR #288 adds a
-bounded local Ollama worker process that consumes approved tasks,
-writes SHA-256-addressed evidence, and leaves all model output in
-review_required state. These follow-up PRs remain separate from the
-merged registry implementation until their checks and review finish.
+PR #287 is merged and adds a read-only dashboard view of the lease event
+log, including registered, active, idle, offline, queued, leased,
+completed, and failed counts plus worker-to-task assignments. PR #289
+corrects the dashboard's event-log path so it matches the orchestrator's
+actual local data directory. PR #288 proposes a bounded local Ollama
+worker process that consumes approved tasks, writes per-attempt
+SHA-256-addressed evidence, and leaves all model output in
+review_required state; its CI suite has passed, but the PR remains open.
 
 The current local orchestrator still defines 16 roles, has a one-run
 concurrency limit, and reports zero active runs in the latest observed
