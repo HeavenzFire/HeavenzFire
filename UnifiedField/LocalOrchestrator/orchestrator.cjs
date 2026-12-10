@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { createTaskLedger } = require('./task-ledger.cjs');
+const { createWorkerLeaseRegistry } = require('./worker-lease-registry.cjs');
 const { evaluate: evaluateUfTcp } = require('../QuantumLab/uf-tcp-policy.cjs');
 const { resolveTrustedApproval } = require('../FieldCore/trusted-approval.cjs');
 const { createDpapiApprovalVerifier } = require('./dpapi-approval-verifier.cjs');
@@ -331,6 +332,7 @@ function createOrchestrator(options = {}) {
 
   const now = options.now || (() => new Date().toISOString());
   const ledger = options.ledger || createTaskLedger({ filePath: options.ledgerPath || process.env.HF_TASK_LEDGER_PATH || path.join(__dirname, 'data', 'tasks.jsonl') });
+  const workerLeaseRegistry = options.workerLeaseRegistry || createWorkerLeaseRegistry({ eventLogPath: options.workerLeaseLogPath || process.env.HF_WORKER_LEASE_LOG_PATH || path.join(__dirname, 'data', 'worker-leases.jsonl'), leaseMs: options.workerLeaseMs || 30000, workerStaleMs: options.workerStaleMs || 90000 });
   const tasks = new Map(ledger.load().map(task => [task.id, task]));
   // Legacy snapshots marked approved before task-bound approval evidence existed
   // must be proposed again; state alone is never sufficient authorization.
@@ -453,6 +455,50 @@ function createOrchestrator(options = {}) {
       }
       if (req.method === 'GET' && url.pathname === '/api/agents') {
         return json(res, 200, { count: manifest.agents.length, executionModel: useDependencyDag ? 'dependency-dag' : 'flat-fallback', agents: manifest.agents.map(a => ({ id: a.id, objective: a.objective, dependsOn: a.dependsOn, model: roleModels[a.id] || model, state: 'AVAILABLE_ROLE_NOT_PROCESS_HEALTH' })) });
+      }
+      if (url.pathname.startsWith('/api/worker-fleet/')) {
+        if (req.method !== 'GET' && !apiToken) return json(res, 503, { error: 'worker_fleet_bearer_token_not_configured' });
+        if (req.method === 'GET' && url.pathname === '/api/worker-fleet/snapshot') {
+          return json(res, 200, workerLeaseRegistry.snapshot());
+        }
+        if (req.method === 'POST' && url.pathname === '/api/worker-fleet/register') {
+          const input = await readBody(req);
+          return json(res, 201, workerLeaseRegistry.registerWorker(input));
+        }
+        if (req.method === 'POST' && url.pathname === '/api/worker-fleet/enqueue') {
+          const input = await readBody(req);
+          const task = tasks.get(input.taskId);
+          if (!task) return json(res, 404, { error: 'task_not_found' });
+          if (task.state !== 'approved' || !task.approvalEvidence || typeof approvalVerifier !== 'function') {
+            return json(res, 409, { error: 'trusted_human_approval_required', state: task.state });
+          }
+          try {
+            const goalHash = crypto.createHash('sha256').update(task.goal).digest('hex');
+            task.approval = await resolveTrustedApproval({ verifier: approvalVerifier, action: 'execute_task', subject: { taskId: task.id, goalHash }, evidence: task.approvalEvidence });
+          } catch (error) {
+            return json(res, 403, { error: 'approval_reverification_failed', detail: String(error.message || error).slice(0, 200) });
+          }
+          if (task.state !== 'approved') return json(res, 409, { error: 'task_not_approved', state: task.state });
+          ledger.save(task);
+          const queued = workerLeaseRegistry.enqueueTask({
+            taskId: task.id, goal: task.goal, inputSha256: goalHash,
+            requiredCapabilities: input.requiredCapabilities || [], priority: input.priority === undefined ? 0 : input.priority,
+            maxAttempts: input.maxAttempts === undefined ? 3 : input.maxAttempts
+          });
+          return json(res, queued.duplicate ? 200 : 202, { ...queued, approvalId: task.approval.approvalId });
+        }
+        if (req.method === 'POST' && url.pathname === '/api/worker-fleet/claim') {
+          return json(res, 200, workerLeaseRegistry.claimTask(await readBody(req)));
+        }
+        if (req.method === 'POST' && url.pathname === '/api/worker-fleet/heartbeat') {
+          return json(res, 200, workerLeaseRegistry.heartbeat(await readBody(req)));
+        }
+        if (req.method === 'POST' && url.pathname === '/api/worker-fleet/complete') {
+          return json(res, 200, workerLeaseRegistry.completeTask(await readBody(req)));
+        }
+        if (req.method === 'POST' && url.pathname === '/api/worker-fleet/fail') {
+          return json(res, 200, workerLeaseRegistry.failTask(await readBody(req)));
+        }
       }
       if (req.method === 'GET' && url.pathname === '/api/tasks') {
         return json(res, 200, { tasks: Array.from(tasks.values()).map(publicTask).slice(-100) });
@@ -822,7 +868,7 @@ function createOrchestrator(options = {}) {
       else res.destroy();
     }
   });
-  return { server, manifest, tasks, maxParallel: effectiveMaxParallel, roleModels, topologyBridge };
+  return { server, manifest, tasks, maxParallel: effectiveMaxParallel, roleModels, topologyBridge, workerLeaseRegistry };
 }
 
 if (require.main === module) {
