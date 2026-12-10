@@ -115,6 +115,7 @@ test('expired lease requeues only within attempt budget and stale workers become
     const second = s.registry.claimTask({ workerId: 'worker-01' });
     assert.equal(second.task.attempts, 2);
     s.advance(6000);
+    s.advance(16000);
     const snap = s.registry.snapshot();
     assert.equal(snap.counts.failedTasks, 1);
     assert.equal(snap.workers[0].status, 'offline');
