@@ -89,6 +89,7 @@ test('worker API registers, leases, heartbeats and completes with secret lease t
     assert.equal(approved.status, 200);
     assert.equal((await request('/api/worker-fleet/enqueue', { taskId, requiredCapabilities: ['review'] })).status, 202);
     assert.equal((await request('/api/worker-fleet/register', { workerId: 'test-worker', role: 'reviewer', backend: 'test', capabilities: ['review'] })).status, 201);
+    assert.equal((await request('/api/worker-fleet/heartbeat-worker', { workerId: 'test-worker' })).status, 200);
 
     const claim = await request('/api/worker-fleet/claim', { workerId: 'test-worker' });
     assert.equal(claim.status, 200);
