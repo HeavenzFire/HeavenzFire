@@ -4,9 +4,11 @@ from .models import ModelBackend, ModelRouter
 from .ingest import DocumentRecord, ingest_text
 from .ledger import EvidenceLedger
 from .runtime import RuntimeEndpoint, discover_local_backends, probe_loopback, runtime_snapshot
+from .worker_gate import evaluate_dispatch
 
 __all__ = [
     "Capability", "ToolRegistry", "ToolSpec", "ModelBackend", "ModelRouter",
     "DocumentRecord", "ingest_text", "EvidenceLedger", "RuntimeEndpoint",
     "discover_local_backends", "probe_loopback", "runtime_snapshot",
+    "evaluate_dispatch",
 ]
