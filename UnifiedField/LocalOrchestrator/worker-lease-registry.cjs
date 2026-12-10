@@ -210,7 +210,7 @@ function createWorkerLeaseRegistry({
     return withLock(() => {
       const events = readEvents(), state = expireAndProject(events), existing = state.workers.get(workerId);
       if (existing) {
-        if (existing.role !== role || existing.backend !== backend) throw new Error('worker_identity_conflict');
+        if (existing.role !== role || existing.backend !== backend || canonical(existing.capabilities) !== canonical(capabilities)) throw new Error('worker_identity_conflict');
         append(events, 'worker_heartbeat', { payload: { workerId } });
         return { ok: true, duplicate: true, worker: safeWorker(project(events).workers.get(workerId)) };
       }
@@ -230,7 +230,7 @@ function createWorkerLeaseRegistry({
     return withLock(() => {
       const events = readEvents(), state = expireAndProject(events), existing = state.tasks.get(taskId);
       if (existing) {
-        if (existing.goal !== goal || existing.inputSha256 !== inputSha256) throw new Error('task_idempotency_conflict');
+        if (existing.goal !== goal || existing.inputSha256 !== inputSha256 || existing.priority !== priority || existing.maxAttempts !== maxAttempts || canonical(existing.requiredCapabilities) !== canonical(requiredCapabilities)) throw new Error('task_idempotency_conflict');
         return { ok: true, duplicate: true, task: publicTask(existing) };
       }
       append(events, 'task_enqueued', { payload: { taskId, goal, inputSha256, requiredCapabilities, priority, maxAttempts } });
