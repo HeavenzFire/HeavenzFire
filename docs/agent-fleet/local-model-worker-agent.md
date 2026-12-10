@@ -17,7 +17,7 @@ Required:
 
 Optional:
 - \`HF_ORCHESTRATOR_URL\`: defaults to \`http://127.0.0.1:18797\`.
-- \`HF_WORKER_ID\`: stable identity; if omitted, a host/PID identity is generated.
+- \`HF_WORKER_ID\`: stable identity; if omitted, a host-based identity is generated.
 - \`HF_WORKER_ROLE\`: defaults to \`generalist\`.
 - \`HF_WORKER_MODEL\`: defaults to \`qwen2.5:0.5b\`.
 - \`HF_WORKER_OUTPUT_DIR\`: defaults to the user's HeavenzFire worker-results folder.
