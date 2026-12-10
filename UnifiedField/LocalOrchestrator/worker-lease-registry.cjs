@@ -162,7 +162,7 @@ function createWorkerLeaseRegistry({
       } else if (event.type === 'lease_expired') {
         const task = tasks.get(p.taskId), worker = workers.get(p.workerId);
         if (task) { task.status = p.retry ? 'queued' : 'failed'; task.updatedAt = event.at; task.lease = null; task.error = 'lease_expired'; }
-        if (worker) { worker.lastSeenAt = event.at; delete worker.currentTaskId; }
+        if (worker) delete worker.currentTaskId;
       } else {
         throw new Error('worker_event_type_unknown:' + event.type);
       }
