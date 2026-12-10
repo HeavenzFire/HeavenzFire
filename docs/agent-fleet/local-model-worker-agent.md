@@ -49,9 +49,10 @@ task and approve it through the orchestrator's trusted task-approval path
 before queueing it for the worker.
 
 Start one local worker only. The current host's orchestrator reports a
-one-loaded-model-at-a-time policy. Do not launch a larger local worker pool
-until a measured memory/throughput test demonstrates safe capacity and the
-operator explicitly raises the limit.
+one-loaded-model-at-a-time policy. The worker defaults to a 1.5 GiB free-RAM
+admission threshold and stays idle below it; tune this only after a measured
+memory/throughput test. Do not launch a larger local worker pool until that
+test demonstrates safe capacity and the operator explicitly raises the limit.
 
 This process is manually started and stopped. It does not install itself as
 a service, create a scheduled task, or persist across reboot.
