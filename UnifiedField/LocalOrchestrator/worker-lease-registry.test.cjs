@@ -61,6 +61,32 @@ test('claims are exclusive, capability-scoped, and tokens are never exposed in s
   } finally { cleanup(s); }
 });
 
+test('separate processes cannot claim the same queued task', async () => {
+  const s = setup();
+  try {
+    s.registry.registerWorker({ workerId: 'worker-a', role: 'worker' });
+    s.registry.registerWorker({ workerId: 'worker-b', role: 'worker' });
+    s.registry.enqueueTask({ taskId: 'one-task', goal: 'single exclusive claim' });
+    const script = [
+      "const {createWorkerLeaseRegistry}=require(process.argv[1]);",
+      "const r=createWorkerLeaseRegistry({eventLogPath:process.argv[2],leaseMs:5000,workerStaleMs:15000});",
+      "const c=r.claimTask({workerId:process.argv[3]});",
+      "process.stdout.write(JSON.stringify({task:c.task&&c.task.taskId,reason:c.reason||null}));"
+    ].join('');
+    const claim = workerId => new Promise((resolve, reject) => {
+      const child = require('node:child_process').spawn(process.execPath, ['-e', script, path.join(__dirname, 'worker-lease-registry.cjs'), path.join(s.dir, 'events.jsonl'), workerId], { stdio: ['ignore', 'pipe', 'pipe'] });
+      let stdout = '', stderr = '';
+      child.stdout.on('data', chunk => { stdout += chunk; });
+      child.stderr.on('data', chunk => { stderr += chunk; });
+      child.on('error', reject);
+      child.on('close', code => code === 0 ? resolve(JSON.parse(stdout)) : reject(new Error(stderr || 'claim child exited ' + code)));
+    });
+    const results = await Promise.all([claim('worker-a'), claim('worker-b')]);
+    assert.equal(results.filter(result => result.task === 'one-task').length, 1);
+    assert.equal(s.registry.snapshot().counts.leasedTasks, 1);
+  } finally { cleanup(s); }
+});
+
 test('heartbeat extends lease; stale token and wrong worker cannot complete', () => {
   const s = setup();
   try {
