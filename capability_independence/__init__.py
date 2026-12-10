@@ -1,0 +1,10 @@
+"""Capability Independence Layer: local-first, policy-gated capability primitives."""
+from .registry import Capability, ToolRegistry, ToolSpec
+from .models import ModelBackend, ModelRouter
+from .ingest import DocumentRecord, ingest_text
+from .ledger import EvidenceLedger
+
+__all__ = [
+    "Capability", "ToolRegistry", "ToolSpec", "ModelBackend", "ModelRouter",
+    "DocumentRecord", "ingest_text", "EvidenceLedger",
+]
