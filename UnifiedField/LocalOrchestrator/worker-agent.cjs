@@ -58,7 +58,7 @@ function createWorkerAgent(options = {}) {
   const apiToken = required(options.apiToken || process.env.HF_ORCHESTRATOR_BEARER_TOKEN, 'orchestrator_bearer_token', 512);
   if (apiToken.length < 32 || !/^[A-Za-z0-9._~-]+$/.test(apiToken)) throw new Error('orchestrator_bearer_token_invalid');
   const workerId = required(options.workerId || process.env.HF_WORKER_ID ||
-    ('local-' + os.hostname().toLowerCase().replace(/[^a-z0-9.-]/g, '-') + '-' + process.pid), 'worker_id', 128);
+    ('local-' + os.hostname().toLowerCase().replace(/[^a-z0-9.-]/g, '-').slice(0, 110)), 'worker_id', 128);
   if (!ID_RE.test(workerId)) throw new Error('worker_id_invalid');
   const role = required(options.role || process.env.HF_WORKER_ROLE || 'generalist', 'worker_role', 100);
   const backend = required(options.backend || 'ollama-local', 'worker_backend', 100);
