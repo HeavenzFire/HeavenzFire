@@ -6,7 +6,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { createWorkerAgent } = require('./worker-agent.cjs');
+const { createWorkerAgent, writeEvidence } = require('./worker-agent.cjs');
 
 function sha(value) { return crypto.createHash('sha256').update(value).digest('hex'); }
 
@@ -103,8 +103,20 @@ test('worker does not claim inference work below its free-memory admission thres
   assert.equal(routes.some(route => route.endsWith('/claim')), false);
 });
 
+test('worker preserves separate evidence artifacts for each retry attempt', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-worker-retries-'));
+  try {
+    const base = { taskId: 'task-retry', workerId: 'worker-04', output: 'same output' };
+    const first = await writeEvidence(dir, { ...base, attempt: 1 });
+    const second = await writeEvidence(dir, { ...base, attempt: 2 });
+    assert.notEqual(first.evidenceRef, second.evidenceRef);
+    assert.equal((await fs.readdir(dir)).length, 2);
+  } finally { await fs.rm(dir, { recursive: true, force: true }); }
+});
+
 test('worker refuses non-loopback API and inference URLs', () => {
   assert.throws(() => createWorkerAgent({ apiToken: 'x'.repeat(48), apiUrl: 'https://example.com' }), /orchestrator_url_must_be_http_loopback/);
   assert.throws(() => createWorkerAgent({ apiToken: 'x'.repeat(48), ollamaUrl: 'http://192.0.2.1:11434' }), /ollama_url_must_be_http_loopback/);
+  assert.throws(() => createWorkerAgent({ apiToken: 'x'.repeat(48), apiUrl: 'http://127.0.0.1:18797/unsafe' }), /orchestrator_url_must_be_http_loopback/);
   assert.throws(() => createWorkerAgent({ apiToken: 'short' }), /orchestrator_bearer_token_invalid/);
 });
