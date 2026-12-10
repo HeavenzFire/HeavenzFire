@@ -219,6 +219,16 @@ function createWorkerLeaseRegistry({
     });
   }
 
+  function heartbeatWorker(input) {
+    const workerId = id(input && input.workerId, 'worker_id');
+    return withLock(() => {
+      const events = readEvents(), state = expireAndProject(events), worker = state.workers.get(workerId);
+      if (!worker) throw new Error('worker_not_registered');
+      append(events, 'worker_heartbeat', { payload: { workerId } });
+      return { ok: true, worker: safeWorker(project(events).workers.get(workerId)) };
+    });
+  }
+
   function enqueueTask(input) {
     const taskId = id(input && input.taskId, 'task_id');
     const goal = text(input.goal, 'goal', 12000);
@@ -308,7 +318,7 @@ function createWorkerLeaseRegistry({
     });
   }
 
-  return Object.freeze({ registerWorker, enqueueTask, claimTask, heartbeat, completeTask, failTask, snapshot, verify, eventLogPath: target });
+  return Object.freeze({ registerWorker, heartbeatWorker, enqueueTask, claimTask, heartbeat, completeTask, failTask, snapshot, verify, eventLogPath: target });
 }
 
 module.exports = { SCHEMA, createWorkerLeaseRegistry };
