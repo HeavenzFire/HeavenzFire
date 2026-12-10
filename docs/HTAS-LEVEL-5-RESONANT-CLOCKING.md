@@ -51,7 +51,9 @@ not measured hardware performance.
 The default scenario sets 1,000 worker slots × 1,000 tasks per slot × 1,000
 assumed clock transitions per task = 1,000,000,000 modeled transitions.
 At 1 fF and 1 V, the toy load gives a baseline of 0.001 J. The Q=10 scenario
-applies its assumed loss fraction to that baseline. This is deliberately not
+applies its assumed loss fraction to that baseline, giving a modeled saving of
+about 0.0000008429 J and residual modeled loss of about 0.0000001571 J.
+This is deliberately not
 described as the energy used by 1,000 real agents: the transition count and
 capacitance are hypothetical inputs, not observed CPU activity or a measured
 clock-tree load.
