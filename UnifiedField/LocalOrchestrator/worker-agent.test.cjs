@@ -81,7 +81,7 @@ test('worker fails a task when local inference fails and requests bounded retry 
   const worker = createWorkerAgent({ apiToken: 'x'.repeat(48), workerId: 'worker-03', fetchImpl, outputDir: os.tmpdir() });
   const result = await worker.runOnce();
   assert.equal(result.state, 'failed');
-  assert.equal(result.retryable, false);
+  assert.equal(result.retryable, true);
   assert.ok(routes.some(route => route.endsWith('/fail')));
 });
 
