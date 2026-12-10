@@ -5,7 +5,7 @@ Build a user-controlled capability layer that reduces dependence on subscription
 
 ## Delivered primitives
 - **Permissioned tool registry:** unknown tools and missing grants fail closed.
-- **Deterministic model router:** selects the least-cost available backend that satisfies requested capabilities. Local backends are preferred; unavailable endpoints are never treated as live; there is no implicit paid fallback.
+- **Deterministic model router:** selects the least-cost available backend that satisfies requested capabilities. Routing is local-only by default (`prefer_local=True`). Setting `prefer_local=False` explicitly includes remote candidates; selection then uses cost followed by backend name, without a local preference. Unavailable endpoints are never treated as live, and there is no implicit paid fallback.
 - **Bounded text ingestion:** normalizes bounded UTF-8 text and creates a SHA-256 content identity. PDF/OCR/browser adapters remain separate follow-on integrations.
 - **Tamper-evident evidence ledger:** append-only JSONL records with a deterministic SHA-256 hash chain and verification.
 - **Measured loopback runtime discovery:** probes only explicitly supplied HTTP loopback endpoints, caps time and response size, rejects redirects, and discovers model IDs only from live Ollama or llama.cpp inventories. It does not read credentials, follow external redirects, or contact cloud providers.

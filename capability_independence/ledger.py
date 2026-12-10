@@ -15,8 +15,11 @@ class EvidenceLedger:
         self.path = Path(path)
 
     def append(self, event: dict[str, Any]) -> dict[str, Any]:
+        # Normalize through JSON before hashing so the returned, persisted, and
+        # reloaded event have exactly the same representation (including keys).
+        normalized_event = json.loads(json.dumps(event, ensure_ascii=False, allow_nan=False))
         previous = self.last_hash()
-        body = {"sequence": self.count(), "previous_hash": previous, "event": event}
+        body = {"sequence": self.count(), "previous_hash": previous, "event": normalized_event}
         canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         record = {**body, "record_hash": sha256(canonical.encode("utf-8")).hexdigest()}
         self.path.parent.mkdir(parents=True, exist_ok=True)

@@ -1,6 +1,8 @@
 import json
 import tempfile
 import unittest
+from hashlib import sha256
+import math
 from pathlib import Path
 
 from capability_independence import (
@@ -33,6 +35,11 @@ class RouterTests(unittest.TestCase):
         ])
         self.assertEqual(router.route(frozenset({"chat"})).name, "a")
 
+    def test_rejects_non_finite_backend_cost(self):
+        with self.assertRaises(ValueError):
+            ModelBackend("nan", "http://127.0.0.1:8000", frozenset({"chat"}),
+                         math.nan, True, True)
+
     def test_no_implicit_paid_fallback(self):
         router = ModelRouter([ModelBackend("cloud", "https://example.invalid", frozenset({"chat"}),
                                            1.0, True, False)])
@@ -53,6 +60,30 @@ class IngestionTests(unittest.TestCase):
 
 
 class LedgerTests(unittest.TestCase):
+    def test_json_normalizes_nested_integer_keys_before_hashing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            ledger = EvidenceLedger(Path(folder) / "evidence.jsonl")
+            record = ledger.append({"nested": {1: "value"}})
+            self.assertEqual(record["event"]["nested"], {"1": "value"})
+            self.assertTrue(ledger.verify())
+
+    def test_relinked_previous_hash_is_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "evidence.jsonl"
+            ledger = EvidenceLedger(path)
+            ledger.append({"kind": "first"})
+            ledger.append({"kind": "second"})
+            records = ledger.records()
+            self.assertEqual(records[1]["previous_hash"], records[0]["record_hash"])
+            records[1]["previous_hash"] = "f" * 64
+            body = {"sequence": records[1]["sequence"],
+                    "previous_hash": records[1]["previous_hash"],
+                    "event": records[1]["event"]}
+            canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+            records[1]["record_hash"] = sha256(canonical.encode("utf-8")).hexdigest()
+            path.write_text("\\n".join(json.dumps(item) for item in records) + "\\n", encoding="utf-8")
+            self.assertFalse(ledger.verify())
+
     def test_hash_chain_and_tamper_detection(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "evidence.jsonl"

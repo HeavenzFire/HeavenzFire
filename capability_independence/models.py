@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 from typing import Iterable
 
 
@@ -17,8 +18,8 @@ class ModelBackend:
     def __post_init__(self) -> None:
         if not self.name or not self.endpoint:
             raise ValueError("backend name and endpoint are required")
-        if self.cost_per_1k_tokens < 0:
-            raise ValueError("backend cost cannot be negative")
+        if not math.isfinite(self.cost_per_1k_tokens) or self.cost_per_1k_tokens < 0:
+            raise ValueError("backend cost must be finite and non-negative")
 
 
 class ModelRouter:

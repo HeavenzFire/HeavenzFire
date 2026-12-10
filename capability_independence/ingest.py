@@ -24,6 +24,8 @@ def ingest_text(source_name: str, content: str, max_bytes: int = 2_000_000) -> D
         raise ValueError("source_name is required")
     if not isinstance(content, str):
         raise TypeError("content must be text")
+    if max_bytes < 0 or len(content) > max_bytes:
+        raise ValueError("document_exceeds_configured_size_limit")
     raw = content.encode("utf-8")
     if len(raw) > max_bytes:
         raise ValueError("document_exceeds_configured_size_limit")
