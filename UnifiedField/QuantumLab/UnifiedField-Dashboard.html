@@ -398,5 +398,5 @@ async function dispatchHashCanary(){
 }
 if($('meshHashButton'))$('meshHashButton').addEventListener('click',dispatchHashCanary);
 $('dispatchMeshTask').addEventListener('click',dispatchMeshTask);$('refreshMeshQueue').addEventListener('click',refreshMeshQueue);refreshMeshQueue();refreshInboxTasks();refreshAvatarHealth();refreshCompression();refreshCompressionResearch();setInterval(refreshMeshQueue,3000);setInterval(refreshInboxTasks,5000);setInterval(refreshAvatarHealth,10000);setInterval(refreshCompression,15000);setInterval(refreshCompressionResearch,30000);
-$('refresh').addEventListener('click',()=>{refresh();github()});refresh();github();refreshGitHubFleet();setInterval(refresh,8000);setInterval(github,60000);setInterval(refreshGitHubFleet,180000);loadWorkerRegistry();
+$('refresh').addEventListener('click',()=>{refresh();github()});refresh();github();refreshGitHubFleet();setInterval(refresh,8000);setInterval(github,600000);setInterval(refreshGitHubFleet,600000);loadWorkerRegistry();
 </script></body></html>
