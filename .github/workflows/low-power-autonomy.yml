@@ -15,6 +15,11 @@ on:
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
       - 'UnifiedField/MicroSandbox/docker-sandbox.cjs'
       - 'UnifiedField/MicroSandbox/docker-sandbox.test.cjs'
+      - 'benchmarks/zero-copy-*'
+      - 'benchmarks/benchmark-fair-*'
+      - 'benchmarks/fair-ablation-*'
+      - 'benchmarks/benchmark-worker-*'
+      - 'benchmarks/worker-baseline-*'
       - '.github/workflows/low-power-autonomy.yml'
   push:
     branches: [main]
@@ -31,6 +36,9 @@ on:
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
       - 'UnifiedField/MicroSandbox/docker-sandbox.cjs'
       - 'UnifiedField/MicroSandbox/docker-sandbox.test.cjs'
+      - 'benchmarks/zero-copy-*'
+      - 'benchmarks/benchmark-fair-*'
+      - 'benchmarks/fair-ablation-*'
       - '.github/workflows/low-power-autonomy.yml'
 
 permissions:
@@ -43,10 +51,8 @@ concurrency:
 jobs:
   autonomy-core:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      # Avoid actions/checkout submodule cleanup against the repository's
-      # existing gitlink without a matching .gitmodules entry.
       - name: Fetch source without submodule cleanup hooks
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,8 +66,8 @@ jobs:
           cat > "$ASKPASS" <<'ASKPASS_SCRIPT'
           #!/bin/sh
           case "$1" in
-            *Username*) printf '%s\n' 'x-access-token' ;;
-            *Password*) printf '%s\n' "$GH_TOKEN" ;;
+            *Username*) printf '%s\\n' 'x-access-token' ;;
+            *Password*) printf '%s\\n' "$GH_TOKEN" ;;
             *) exit 1 ;;
           esac
           ASKPASS_SCRIPT
@@ -88,5 +94,26 @@ jobs:
           node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
           node --check UnifiedField/MicroSandbox/docker-sandbox.cjs
           node --check UnifiedField/MicroSandbox/docker-sandbox.test.cjs
+          node --check benchmarks/zero-copy-engine.cjs
+          node --check benchmarks/zero-copy-engine.test.cjs
+          node --check benchmarks/benchmark-zero-copy.cjs
+          node --check benchmarks/benchmark-fair-ablation.cjs
+          node --check benchmarks/benchmark-worker-baselines.cjs
       - name: Deterministic policy, autonomy, and queue tests
         run: node --test UnifiedField/FieldCore/ternary-policy-engine.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/FieldCore/deterministic-event-queue.test.cjs UnifiedField/AgentHive/hive.test.cjs UnifiedField/MicroSandbox/docker-sandbox.test.cjs
+      - name: Zero-copy prototype correctness tests
+        run: node --test benchmarks/zero-copy-engine.test.cjs
+      - name: Run original 100,000-task benchmark
+        run: node benchmarks/benchmark-zero-copy.cjs --tasks 100000 --uniqueDags 50 --rounds 32 --trials 5 > zero-copy-benchmark-results.json
+      - name: Run fair ablation matrix
+        run: node benchmarks/benchmark-fair-ablation.cjs --tasks 20000 --rounds 8 --trials 3 --unique-dags 20,200,2000,20000 > fair-ablation-results.json
+      - name: Run worker-thread competitive baselines
+        run: node benchmarks/benchmark-worker-baselines.cjs --tasks 20000 --rounds 8 --trials 3 --unique-dags 20,2000,20000 --workers 1,2,4 > worker-baseline-results.json
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: fair-competitive-benchmark-results
+          path: |
+            zero-copy-benchmark-results.json
+            fair-ablation-results.json
+            worker-baseline-results.json
