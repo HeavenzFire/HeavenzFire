@@ -317,6 +317,8 @@ jobs:
 
   repository-intelligence-catalog:
     name: Live repository intelligence catalog
+    # PR-controlled code must never receive the repository discovery token.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
