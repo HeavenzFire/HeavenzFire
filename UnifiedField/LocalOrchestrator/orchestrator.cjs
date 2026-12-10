@@ -465,6 +465,9 @@ function createOrchestrator(options = {}) {
           const input = await readBody(req);
           return json(res, 201, workerLeaseRegistry.registerWorker(input));
         }
+        if (req.method === 'POST' && url.pathname === '/api/worker-fleet/heartbeat-worker') {
+          return json(res, 200, workerLeaseRegistry.heartbeatWorker(await readBody(req)));
+        }
         if (req.method === 'POST' && url.pathname === '/api/worker-fleet/enqueue') {
           const input = await readBody(req);
           const task = tasks.get(input.taskId);
