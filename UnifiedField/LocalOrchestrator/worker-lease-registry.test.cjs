@@ -89,6 +89,18 @@ test('separate processes cannot claim the same queued task', async () => {
   } finally { cleanup(s); }
 });
 
+test('idle worker heartbeat keeps an available worker from being marked offline', () => {
+  const s = setup();
+  try {
+    s.registry.registerWorker({ workerId: 'idle-worker', role: 'researcher' });
+    s.advance(16000);
+    assert.equal(s.registry.snapshot().workers[0].status, 'offline');
+    const heartbeat = s.registry.heartbeatWorker({ workerId: 'idle-worker' });
+    assert.equal(heartbeat.worker.status, 'idle');
+    assert.equal(s.registry.snapshot().counts.idleWorkers, 1);
+  } finally { cleanup(s); }
+});
+
 test('heartbeat extends lease; stale token and wrong worker cannot complete', () => {
   const s = setup();
   try {
