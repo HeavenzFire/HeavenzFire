@@ -99,15 +99,32 @@ worker jobs and the aggregate job successful. This proves that the
 static repository-validation shards completed for that commit; it does
 not prove 72 autonomous model agents or 1,000 active workers.
 
-The local Unified Field dashboard now has a GitHub Actions execution
-panel that reads public workflow-run and job status data. It separates
-cloud model-orchestration jobs from repository-validation jobs and
-reports active, queued, and recent validation status. The panel is
-observability only; it does not dispatch jobs or provide a durable
-cross-runner lease service.
+Merged PR #285 adds a durable single-host worker lease registry to the
+local orchestrator: append-only event journal, exclusive file locking,
+cross-process claim exclusivity, expiring leases, heartbeats, bounded
+retries, capability matching, and task-bound approval re-verification.
+The API exposes fleet snapshots without exposing lease tokens. Its
+filesystem lock is single-host coordination, not a multi-host database.
 
-The next engineering milestone is a durable, authenticated shared
-lease/heartbeat service that remote GitHub workers can reach without
-exposing the local dashboard or its credentials. Until that exists,
-GitHub Actions job state is the source of truth for GitHub execution,
-and local registry state is the source of truth for local workers.
+PR #287 is merged and adds a read-only dashboard view of the lease event
+log, including registered, active, idle, offline, queued, leased,
+completed, and failed counts plus worker-to-task assignments. PR #289
+corrects the dashboard's event-log path so it matches the orchestrator's
+actual local data directory. PR #288 proposes a bounded local Ollama
+worker process that consumes approved tasks, writes per-attempt
+SHA-256-addressed evidence, and leaves all model output in
+review_required state; its CI suite has passed, but the PR remains open.
+
+The current local orchestrator still defines 16 roles, has a one-run
+concurrency limit, and reports zero active runs in the latest observed
+health snapshot. A local worker executable is not the same as a
+deployed or running worker. No remote GitHub runner is attached to the
+loopback lease API yet.
+
+The next engineering milestone is a separately authenticated remote
+transport or managed shared database with per-worker identity, atomic
+multi-host lease claims, fencing generations, replay/recovery tests,
+and bounded provider budgets. Do not expose the loopback API to the
+public internet. Until the remote control plane exists, local registry
+state is the source of truth for local workers and GitHub Actions job
+state is the source of truth for GitHub-hosted jobs.
