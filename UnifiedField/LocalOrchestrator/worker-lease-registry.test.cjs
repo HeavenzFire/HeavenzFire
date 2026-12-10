@@ -32,6 +32,7 @@ test('worker registration is idempotent and identity changes fail closed', () =>
     assert.equal(b.duplicate, true);
     assert.equal(s.registry.snapshot().counts.registeredWorkers, 1);
     assert.throws(() => s.registry.registerWorker({ workerId: 'worker-01', role: 'builder', backend: 'local' }), /worker_identity_conflict/);
+    assert.throws(() => s.registry.registerWorker({ workerId: 'worker-01', role: 'researcher', backend: 'local', capabilities: ['read', 'write'] }), /worker_identity_conflict/);
   } finally { cleanup(s); }
 });
 
@@ -43,6 +44,7 @@ test('task enqueue is idempotent and rejects task ID collisions', () => {
     assert.equal(first.duplicate, false);
     assert.equal(again.duplicate, true);
     assert.throws(() => s.registry.enqueueTask({ taskId: 'task-01', goal: 'different goal' }), /task_idempotency_conflict/);
+    assert.throws(() => s.registry.enqueueTask({ taskId: 'task-01', goal: 'review source', requiredCapabilities: ['write'] }), /task_idempotency_conflict/);
   } finally { cleanup(s); }
 });
 
