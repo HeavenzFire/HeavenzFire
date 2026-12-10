@@ -57,6 +57,9 @@ function createAgentHive(options = {}) {
     riskByAction: Object.freeze({ ...suppliedPolicy.riskByAction })
   });
   if (typeof options.resolveAdmissionContext !== 'function') throw new TypeError('trusted_admission_context_provider_required');
+  // Per-role dispatch authorization (main): an optional second gate, checked
+  // for every role claimed from the queue. Absent => no per-role gate.
+  const authorizeDispatch = options.authorizeDispatch;
 
   async function run({ goal: rawGoal, backends, requestedParallelism = maxParallel, approved = false, approvalId }) {
     const goal = canonicalGoal(rawGoal);
@@ -178,9 +181,47 @@ function createAgentHive(options = {}) {
         backendQueued.set(assigned.backendId, Math.max(0, (backendQueued.get(assigned.backendId) || 1) - 1));
         backendActive.set(assigned.backendId, (backendActive.get(assigned.backendId) || 0) + 1);
         const prerequisites = role.dependsOn.map(id => records[id]);
-        const prompt = makeRolePrompt(role, goal, prerequisites);
         const taskId = envelope.taskId;
         queueStats.claimed++;
+        // Per-role dispatch authorization (main), adapted to the queue loop:
+        // run-level ternary admission already passed above; this is a second,
+        // per-role gate. Only applied when authorizeDispatch is supplied.
+        // Named dispatchAdmission so it cannot shadow the run-level admission.
+        let dispatchAdmission = null;
+        if (typeof authorizeDispatch === 'function') {
+          try {
+            dispatchAdmission = await authorizeDispatch(Object.freeze({
+              runId, taskId, roleId: role.id, backendId: assigned.backendId,
+              model: assigned.model, approvalId, goalDigest
+            }));
+          } catch {
+            dispatchAdmission = null;
+          }
+        }
+        if (typeof authorizeDispatch === 'function' && (!dispatchAdmission || dispatchAdmission.decision !== 1 ||
+            dispatchAdmission.taskId !== taskId || dispatchAdmission.approvalId !== approvalId)) {
+          // Fail closed: undo the claim bookkeeping, record the role blocked,
+          // acknowledge the envelope so the queue drains, and let dependents
+          // be marked blocked by enqueueReadyRoles().
+          backendActive.set(assigned.backendId, Math.max(0, (backendActive.get(assigned.backendId) || 1) - 1));
+          records[role.id] = Object.freeze({
+            roleId: role.id, taskId, backendId: assigned.backendId, model: assigned.model,
+            state: 'blocked',
+            error: !dispatchAdmission ? 'dispatch_admission_missing_or_failed' : 'dispatch_admission_not_approved_or_scope_mismatch',
+            admissionDecision: dispatchAdmission && Number.isInteger(dispatchAdmission.decision) ? dispatchAdmission.decision : 0,
+            admission: Object.freeze({
+              decision: dispatchAdmission && Number.isInteger(dispatchAdmission.decision) ? dispatchAdmission.decision : 0,
+              label: dispatchAdmission && dispatchAdmission.label ? dispatchAdmission.label : 'abstain',
+              reasons: Object.freeze(Array.isArray(dispatchAdmission && dispatchAdmission.reasons) ? [...dispatchAdmission.reasons] : ['dispatch_admission_missing_or_failed'])
+            }),
+            modelOutputUnverified: true
+          });
+          eventQueue.acknowledge(envelope.eventKey);
+          queueStats.acknowledged++;
+          enqueueReadyRoles();
+          continue;
+        }
+        const prompt = makeRolePrompt(role, goal, prerequisites);
         const work = Promise.resolve().then(() => invokeRole({
           runId, taskId, roleId: role.id, backendId: assigned.backendId,
           model: assigned.model, prompt, timeoutMs: options.roleTimeoutMs || 120000
@@ -188,12 +229,16 @@ function createAgentHive(options = {}) {
           if (!result || typeof result.output !== 'string' || !result.output.trim()) throw new Error('role_output_invalid');
           records[role.id] = Object.freeze({
             roleId: role.id, taskId, backendId: assigned.backendId, model: assigned.model,
-            state: 'completed', output: result.output.slice(0, 12000), modelOutputUnverified: true
+            state: 'completed', output: result.output.slice(0, 12000),
+            ...(dispatchAdmission ? { admission: Object.freeze({ decision: dispatchAdmission.decision, label: dispatchAdmission.label || 'allow', reasons: Object.freeze(Array.isArray(dispatchAdmission.reasons) ? [...dispatchAdmission.reasons] : []) }) } : {}),
+            modelOutputUnverified: true
           });
         }).catch(error => {
           records[role.id] = Object.freeze({
             roleId: role.id, taskId, backendId: assigned.backendId, model: assigned.model,
-            state: 'failed', error: String(error && error.message || error).slice(0, 240), modelOutputUnverified: true
+            state: 'failed', error: String(error && error.message || error).slice(0, 240),
+            ...(dispatchAdmission ? { admission: Object.freeze({ decision: dispatchAdmission.decision, label: dispatchAdmission.label || 'allow', reasons: Object.freeze(Array.isArray(dispatchAdmission.reasons) ? [...dispatchAdmission.reasons] : []) }) } : {}),
+            modelOutputUnverified: true
           });
         }).finally(() => {
           active.delete(role.id);
