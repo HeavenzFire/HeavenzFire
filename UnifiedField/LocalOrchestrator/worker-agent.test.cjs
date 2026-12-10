@@ -85,6 +85,24 @@ test('worker fails a task when local inference fails and requests bounded retry 
   assert.ok(routes.some(route => route.endsWith('/fail')));
 });
 
+test('worker does not claim inference work below its free-memory admission threshold', async () => {
+  const routes = [];
+  const fetchImpl = async (url) => {
+    const route = new URL(url).pathname; routes.push(route);
+    const payload = route.endsWith('/register') ? { ok: true, worker: { workerId: 'low-memory' } } :
+      route.endsWith('/heartbeat-worker') ? { ok: true } : { ok: true };
+    return { ok: true, status: 200, json: async () => payload };
+  };
+  const worker = createWorkerAgent({
+    apiToken: 'x'.repeat(48), workerId: 'low-memory', fetchImpl,
+    freeMemoryBytes: () => 1024 * 1024 * 1024,
+    minFreeMemoryBytes: 1536 * 1024 * 1024
+  });
+  const result = await worker.runOnce();
+  assert.equal(result.state, 'paused_low_memory');
+  assert.equal(routes.some(route => route.endsWith('/claim')), false);
+});
+
 test('worker refuses non-loopback API and inference URLs', () => {
   assert.throws(() => createWorkerAgent({ apiToken: 'x'.repeat(48), apiUrl: 'https://example.com' }), /orchestrator_url_must_be_http_loopback/);
   assert.throws(() => createWorkerAgent({ apiToken: 'x'.repeat(48), ollamaUrl: 'http://192.0.2.1:11434' }), /ollama_url_must_be_http_loopback/);
