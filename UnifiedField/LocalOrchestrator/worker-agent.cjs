@@ -68,9 +68,12 @@ function createWorkerAgent(options = {}) {
   const leaseMs = options.leaseMs === undefined ? 30000 : options.leaseMs;
   const pollMs = options.pollMs === undefined ? 5000 : options.pollMs;
   const timeoutMs = options.timeoutMs === undefined ? 90000 : options.timeoutMs;
+  const minFreeMemoryBytes = options.minFreeMemoryBytes === undefined ? Number(process.env.HF_WORKER_MIN_FREE_MEMORY_MB || 1536) * 1024 * 1024 : options.minFreeMemoryBytes;
+  const freeMemoryBytes = options.freeMemoryBytes || (() => os.freemem());
   if (!Number.isInteger(leaseMs) || leaseMs < 1000 || leaseMs > 15 * 60 * 1000) throw new RangeError('worker_lease_ms_invalid');
   if (!Number.isInteger(pollMs) || pollMs < 250 || pollMs > 60000) throw new RangeError('worker_poll_ms_invalid');
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 10 * 60 * 1000) throw new RangeError('worker_timeout_ms_invalid');
+  if (!Number.isSafeInteger(minFreeMemoryBytes) || minFreeMemoryBytes < 0 || minFreeMemoryBytes > 64 * 1024 * 1024 * 1024 || typeof freeMemoryBytes !== 'function') throw new RangeError('worker_min_free_memory_invalid');
   const fetchImpl = options.fetchImpl || fetch;
   const writeArtifact = options.writeArtifact || writeEvidence;
   let registered = false, stopping = false, currentController = null, heartbeatTimer = null;
@@ -136,6 +139,8 @@ function createWorkerAgent(options = {}) {
     if (stopping) return { state: 'stopping' };
     if (!registered) await register();
     await heartbeatWorker();
+    const availableMemory = freeMemoryBytes();
+    if (!Number.isSafeInteger(availableMemory) || availableMemory < minFreeMemoryBytes) return { state: 'paused_low_memory', freeMemoryBytes: availableMemory, requiredFreeMemoryBytes: minFreeMemoryBytes };
     const claimed = await request(apiUrl, '/api/worker-fleet/claim', 'POST', { workerId, leaseMs });
     if (!claimed.task) return { state: 'idle', reason: claimed.reason || 'no_task' };
     const task = claimed.task, leaseToken = claimed.leaseToken;
@@ -194,7 +199,7 @@ function createWorkerAgent(options = {}) {
         const result = await runOnce();
         if (result.state === 'completed' || result.state === 'failed') {
           if (typeof options.onResult === 'function') options.onResult(result);
-        } else if (result.state === 'idle') {
+        } else if (result.state === 'idle' || result.state === 'paused_low_memory') {
           await sleep(pollMs);
         }
       } catch (error) {
