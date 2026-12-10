@@ -472,8 +472,8 @@ function createOrchestrator(options = {}) {
           if (task.state !== 'approved' || !task.approvalEvidence || typeof approvalVerifier !== 'function') {
             return json(res, 409, { error: 'trusted_human_approval_required', state: task.state });
           }
+          const goalHash = crypto.createHash('sha256').update(task.goal).digest('hex');
           try {
-            const goalHash = crypto.createHash('sha256').update(task.goal).digest('hex');
             task.approval = await resolveTrustedApproval({ verifier: approvalVerifier, action: 'execute_task', subject: { taskId: task.id, goalHash }, evidence: task.approvalEvidence });
           } catch (error) {
             return json(res, 403, { error: 'approval_reverification_failed', detail: String(error.message || error).slice(0, 200) });
