@@ -100,3 +100,7 @@ node --test .\UnifiedField\InferenceFabric\hybrid-bridge-policy.test.cjs
 ```
 
 This policy module is not yet wired into the live inference gateway. It is not a firewall or sandbox; adapter review, secure consent storage, OS-level egress controls, and live traffic tests remain required before production use.
+
+The adapter contract and tests are in hybrid-provider-adapters.cjs and hybrid-provider-adapters.test.cjs. Run both policy and adapter suites with:
+
+    node --test .\UnifiedField\InferenceFabric\hybrid-bridge-policy.test.cjs .\UnifiedField\InferenceFabric\hybrid-provider-adapters.test.cjs
