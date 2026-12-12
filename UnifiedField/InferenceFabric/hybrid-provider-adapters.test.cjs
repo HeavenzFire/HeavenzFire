@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createOllamaAdapter, createOpenAICompatibleAdapter } = require('./hybrid-provider-adapters.cjs');
+const { createOllamaAdapter, createLocalOpenAICompatibleAdapter, createOpenAICompatibleAdapter } = require('./hybrid-provider-adapters.cjs');
 
 function response(status, body, headers = {}) {
   return {
@@ -159,4 +159,31 @@ test('streaming response limit cancels oversized bodies before buffering the ful
     model: 'qwen2.5:0.5b',
     payload: { input: 'hello' }
   }), /provider_response_too_large/);
+});
+test('local OpenAI-compatible adapter supports the loopback Digital Brain inference gateway without credentials', async () => {
+  let captured;
+  const adapter = createLocalOpenAICompatibleAdapter({
+    fetchImpl: async (url, options) => {
+      captured = { url: String(url), options };
+      return response(200, { choices: [{ message: { content: 'local-gateway-ok' } }] });
+    }
+  });
+  const result = await adapter({
+    endpoint: 'http://127.0.0.1:11800/v1',
+    model: 'local-model',
+    payload: { messages: [{ role: 'user', content: 'hello' }] }
+  });
+  assert.equal(captured.url, 'http://127.0.0.1:11800/v1/chat/completions');
+  assert.equal(captured.options.headers.authorization, undefined);
+  assert.equal(captured.options.redirect, 'manual');
+  assert.equal(result.choices[0].message.content, 'local-gateway-ok');
+});
+
+test('local OpenAI-compatible adapter refuses non-loopback hosts', async () => {
+  const adapter = createLocalOpenAICompatibleAdapter({ fetchImpl: async () => response(200, {}) });
+  await assert.rejects(adapter({
+    endpoint: 'http://192.168.1.30:11800/v1',
+    model: 'local-model',
+    payload: { input: 'hello' }
+  }), /local_openai_endpoint_must_be_loopback/);
 });
