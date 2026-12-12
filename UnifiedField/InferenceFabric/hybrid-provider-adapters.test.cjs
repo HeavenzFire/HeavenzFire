@@ -137,3 +137,26 @@ test('HTTP errors expose status only, not response body', async () => {
     payload: { input: 'hello' }
   }), error => error.message === 'provider_http_error_401' && !error.message.includes('PRIVATE_SERVER_DETAIL'));
 });
+
+test('streaming response limit cancels oversized bodies before buffering the full response', async () => {
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('x'.repeat(1100)));
+      controller.close();
+    }
+  });
+  const adapter = createOllamaAdapter({
+    maxResponseBytes: 1024,
+    fetchImpl: async () => ({
+      status: 200, ok: true, redirected: false,
+      headers: { get: () => null },
+      body,
+      text: async () => ''
+    })
+  });
+  await assert.rejects(adapter({
+    endpoint: 'http://127.0.0.1:11434',
+    model: 'qwen2.5:0.5b',
+    payload: { input: 'hello' }
+  }), /provider_response_too_large/);
+});
