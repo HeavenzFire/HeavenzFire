@@ -65,15 +65,366 @@ jobs:
 
           # List open PRs by HeavenzFire only, in this repo only.
           gh pr list --repo "$REPO" --author "$AUTHOR" --state open --limit 100 \
-            --json number,title,author,headRefName,baseRefName,isDraft,mergeStateStatus,url \
-            --jq '.[] | [.number, .title, .author.login, .headRefName, .baseRefName, .isDraft, .mergeStateStatus, .url] | @tsv' \
+            --json number,title,author,headRefName,baseRefName,isDraft,mergeStateStatus,url,labels \
+            --jq '.[] | [.number, .title, .author.login, .headRefName, .baseRefName, .isDraft, .mergeStateStatus, .url, ([.labels[].name] | join(","))] | @tsv' \
             > /tmp/open_prs.tsv || { echo "FAILED: could not list open PRs" | tee -a "$FAILED_FILE"; exit 1; }
 
           # Never merge a PR that touches this workflow file itself.
           # (That includes the PR that introduces this worker.)
           WORKFLOW_PATH=".github/workflows/heavenzfire-autonomous-worker.yml"
           cp /tmp/open_prs.tsv /tmp/check.tsv
-          while IFS=$'\t' read -r num _title _author _head _base _draft _state _url; do
+          while IFS=
+            if gh pr diff "$num" --repo "$REPO" --name-only 2>/dev/null | grep -qx "$WORKFLOW_PATH"; then
+              echo "SKIP #$num: touches $WORKFLOW_PATH" | tee -a "$SKIPPED_FILE"
+              sed -i "/^$num\t/d" /tmp/open_prs.tsv
+            fi
+          done < /tmp/check.tsv
+
+          # Stack order: repeatedly merge PRs whose base branch is NOT the
+          # head branch of any other still-open PR. That is the bottom of
+          # each stack. After each merge, re-scan: the next PR in the chain
+          # becomes mergeable. Stop if a full pass makes no progress.
+          while [ -s /tmp/open_prs.tsv ]; do
+            PROGRESS=0
+            # Snapshot this pass so merges during the pass do not confuse it.
+            cp /tmp/open_prs.tsv /tmp/pass.tsv
+            while IFS=
+              # Only HeavenzFire, only this repo (list was already filtered;
+              # this is a second guard in case the list changes mid-run).
+              if [ "$author" != "$AUTHOR" ]; then
+                echo "SKIP #$num: author is $author, not $AUTHOR" | tee -a "$SKIPPED_FILE"
+                sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                continue
+              fi
+
+              # Security-labeled PRs are held for human review, even when GitHub says CLEAN.
+              case ",$labels," in
+                *,security,*)
+                  echo "SKIP #$num: security label requires human review" | tee -a "$SKIPPED_FILE"
+                  sed -i "/^$num\\t/d" /tmp/open_prs.tsv
+                  continue
+                  ;;
+              esac
+
+              # Is this PR stacked on another still-open PR? If its base
+              # branch is the head branch (column 4) of a different open
+              # PR, wait for that PR to merge first.
+              if awk -F'\t' -v base="$base" -v num="$num" '$4 == base && $1 != num {found=1} END {exit !found}' /tmp/open_prs.tsv; then
+                continue
+              fi
+
+              # Re-check live, immediately before merging.
+              LIVE="$(gh pr view "$num" --repo "$REPO" \
+                --json number,isDraft,mergeStateStatus,mergedAt,state,labels \
+                --jq '[.number, .isDraft, .mergeStateStatus, .mergedAt, .state, ([.labels[].name] | join(","))] | @tsv')"
+              LIVE_STATE="$(echo "$LIVE" | cut -f3)"
+              LIVE_DRAFT="$(echo "$LIVE" | cut -f2)"
+              LIVE_MERGED="$(echo "$LIVE" | cut -f4)"
+              LIVE_PR_STATE="$(echo "$LIVE" | cut -f5)"
+              LIVE_LABELS="$(echo "$LIVE" | cut -f6)"
+
+              case ",$LIVE_LABELS," in
+                *,security,*)
+                  echo "SKIP #$num: security label requires human review (live re-check)" | tee -a "$SKIPPED_FILE"
+                  sed -i "/^$num\\t/d" /tmp/open_prs.tsv
+                  continue
+                  ;;
+              esac
+
+              if [ "$LIVE_PR_STATE" != "OPEN" ]; then
+                echo "SKIP #$num: no longer open ($LIVE_PR_STATE)" | tee -a "$SKIPPED_FILE"
+                sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                continue
+              fi
+              if [ -n "$LIVE_MERGED" ] && [ "$LIVE_MERGED" != "null" ]; then
+                echo "MERGED #$num (already merged at $LIVE_MERGED)" | tee -a "$MERGED_FILE"
+                sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                PROGRESS=1
+                continue
+              fi
+
+              # Drafts must be marked ready first, then re-checked.
+              if [ "$LIVE_DRAFT" = "true" ]; then
+                echo "Marking #$num ready (was draft)..."
+                if ! gh pr ready "$num" --repo "$REPO"; then
+                  echo "SKIP #$num: could not mark ready" | tee -a "$SKIPPED_FILE"
+                  sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                  continue
+                fi
+                sleep 10
+                LIVE_STATE="$(gh pr view "$num" --repo "$REPO" --json mergeStateStatus --jq '.mergeStateStatus')"
+              fi
+
+              if [ "$LIVE_STATE" != "CLEAN" ]; then
+                echo "SKIP #$num ($title): mergeStateStatus=$LIVE_STATE, not CLEAN" | tee -a "$SKIPPED_FILE"
+                sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                continue
+              fi
+
+              echo "Merging #$num: $title"
+              if gh pr merge "$num" --repo "$REPO" --merge; then
+                echo "MERGED #$num" | tee -a "$MERGED_FILE"
+                sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                PROGRESS=1
+              else
+                # A timed-out / failed merge may still have landed.
+                # Verify live before calling it a failure.
+                sleep 10
+                CHECK="$(gh pr view "$num" --repo "$REPO" --json state,mergedAt --jq '[.state, .mergedAt] | @tsv')"
+                if echo "$CHECK" | grep -q "MERGED"; then
+                  echo "MERGED #$num (merge command failed, but GitHub shows it merged)" | tee -a "$MERGED_FILE"
+                  sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                  PROGRESS=1
+                else
+                  echo "FAILED #$num: merge failed and PR is still open — stopping run" | tee -a "$FAILED_FILE"
+                  break 2
+                fi
+              fi
+            done < /tmp/pass.tsv
+
+            if [ "$PROGRESS" -eq 0 ]; then
+              echo "No progress this pass — remaining PRs are blocked on stacks that cannot merge. Stopping."
+              break
+            fi
+          done
+
+          {
+            echo "### Merged"
+            if [ -s "$MERGED_FILE" ]; then cat "$MERGED_FILE"; else echo "(none)"; fi
+            echo ""
+            echo "### Skipped (left open, never closed)"
+            if [ -s "$SKIPPED_FILE" ]; then cat "$SKIPPED_FILE"; else echo "(none)"; fi
+            echo ""
+            echo "### Failed"
+            if [ -s "$FAILED_FILE" ]; then cat "$FAILED_FILE"; else echo "(none)"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "--- merged ---"; cat "$MERGED_FILE"
+          echo "--- skipped ---"; cat "$SKIPPED_FILE"
+          echo "--- failed ---"; cat "$FAILED_FILE"
+
+          if [ -s "$FAILED_FILE" ]; then
+            exit 1
+          fi
+          exit 0
+\t' read -r num _title _author _head _base _draft _state _url _labels; do
+            if gh pr diff "$num" --repo "$REPO" --name-only 2>/dev/null | grep -qx "$WORKFLOW_PATH"; then
+              echo "SKIP #$num: touches $WORKFLOW_PATH" | tee -a "$SKIPPED_FILE"
+              sed -i "/^$num\t/d" /tmp/open_prs.tsv
+            fi
+          done < /tmp/check.tsv
+
+          # Stack order: repeatedly merge PRs whose base branch is NOT the
+          # head branch of any other still-open PR. That is the bottom of
+          # each stack. After each merge, re-scan: the next PR in the chain
+          # becomes mergeable. Stop if a full pass makes no progress.
+          while [ -s /tmp/open_prs.tsv ]; do
+            PROGRESS=0
+            # Snapshot this pass so merges during the pass do not confuse it.
+            cp /tmp/open_prs.tsv /tmp/pass.tsv
+            while IFS=$'\t' read -r num title author head base draft state url; do
+              # Only HeavenzFire, only this repo (list was already filtered;
+              # this is a second guard in case the list changes mid-run).
+              if [ "$author" != "$AUTHOR" ]; then
+                echo "SKIP #$num: author is $author, not $AUTHOR" | tee -a "$SKIPPED_FILE"
+                sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                continue
+              fi
+
+              # Is this PR stacked on another still-open PR? If its base
+              # branch is the head branch (column 4) of a different open
+              # PR, wait for that PR to merge first.
+              if awk -F'\t' -v base="$base" -v num="$num" '$4 == base && $1 != num {found=1} END {exit !found}' /tmp/open_prs.tsv; then
+                continue
+              fi
+
+              # Re-check live, immediately before merging.
+              LIVE="$(gh pr view "$num" --repo "$REPO" \
+                --json number,isDraft,mergeStateStatus,mergedAt,state \
+                --jq '[.number, .isDraft, .mergeStateStatus, .mergedAt, .state] | @tsv')"
+              LIVE_STATE="$(echo "$LIVE" | cut -f3)"
+              LIVE_DRAFT="$(echo "$LIVE" | cut -f2)"
+              LIVE_MERGED="$(echo "$LIVE" | cut -f4)"
+              LIVE_PR_STATE="$(echo "$LIVE" | cut -f5)"
+
+              if [ "$LIVE_PR_STATE" != "OPEN" ]; then
+                echo "SKIP #$num: no longer open ($LIVE_PR_STATE)" | tee -a "$SKIPPED_FILE"
+                sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                continue
+              fi
+              if [ -n "$LIVE_MERGED" ] && [ "$LIVE_MERGED" != "null" ]; then
+                echo "MERGED #$num (already merged at $LIVE_MERGED)" | tee -a "$MERGED_FILE"
+                sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                PROGRESS=1
+                continue
+              fi
+
+              # Drafts must be marked ready first, then re-checked.
+              if [ "$LIVE_DRAFT" = "true" ]; then
+                echo "Marking #$num ready (was draft)..."
+                if ! gh pr ready "$num" --repo "$REPO"; then
+                  echo "SKIP #$num: could not mark ready" | tee -a "$SKIPPED_FILE"
+                  sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                  continue
+                fi
+                sleep 10
+                LIVE_STATE="$(gh pr view "$num" --repo "$REPO" --json mergeStateStatus --jq '.mergeStateStatus')"
+              fi
+
+              if [ "$LIVE_STATE" != "CLEAN" ]; then
+                echo "SKIP #$num ($title): mergeStateStatus=$LIVE_STATE, not CLEAN" | tee -a "$SKIPPED_FILE"
+                sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                continue
+              fi
+
+              echo "Merging #$num: $title"
+              if gh pr merge "$num" --repo "$REPO" --merge; then
+                echo "MERGED #$num" | tee -a "$MERGED_FILE"
+                sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                PROGRESS=1
+              else
+                # A timed-out / failed merge may still have landed.
+                # Verify live before calling it a failure.
+                sleep 10
+                CHECK="$(gh pr view "$num" --repo "$REPO" --json state,mergedAt --jq '[.state, .mergedAt] | @tsv')"
+                if echo "$CHECK" | grep -q "MERGED"; then
+                  echo "MERGED #$num (merge command failed, but GitHub shows it merged)" | tee -a "$MERGED_FILE"
+                  sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                  PROGRESS=1
+                else
+                  echo "FAILED #$num: merge failed and PR is still open — stopping run" | tee -a "$FAILED_FILE"
+                  break 2
+                fi
+              fi
+            done < /tmp/pass.tsv
+
+            if [ "$PROGRESS" -eq 0 ]; then
+              echo "No progress this pass — remaining PRs are blocked on stacks that cannot merge. Stopping."
+              break
+            fi
+          done
+
+          {
+            echo "### Merged"
+            if [ -s "$MERGED_FILE" ]; then cat "$MERGED_FILE"; else echo "(none)"; fi
+            echo ""
+            echo "### Skipped (left open, never closed)"
+            if [ -s "$SKIPPED_FILE" ]; then cat "$SKIPPED_FILE"; else echo "(none)"; fi
+            echo ""
+            echo "### Failed"
+            if [ -s "$FAILED_FILE" ]; then cat "$FAILED_FILE"; else echo "(none)"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "--- merged ---"; cat "$MERGED_FILE"
+          echo "--- skipped ---"; cat "$SKIPPED_FILE"
+          echo "--- failed ---"; cat "$FAILED_FILE"
+
+          if [ -s "$FAILED_FILE" ]; then
+            exit 1
+          fi
+          exit 0
+\t' read -r num title author head base draft state url labels; do
+              # Only HeavenzFire, only this repo (list was already filtered;
+              # this is a second guard in case the list changes mid-run).
+              if [ "$author" != "$AUTHOR" ]; then
+                echo "SKIP #$num: author is $author, not $AUTHOR" | tee -a "$SKIPPED_FILE"
+                sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                continue
+              fi
+
+              # Is this PR stacked on another still-open PR? If its base
+              # branch is the head branch (column 4) of a different open
+              # PR, wait for that PR to merge first.
+              if awk -F'\t' -v base="$base" -v num="$num" '$4 == base && $1 != num {found=1} END {exit !found}' /tmp/open_prs.tsv; then
+                continue
+              fi
+
+              # Re-check live, immediately before merging.
+              LIVE="$(gh pr view "$num" --repo "$REPO" \
+                --json number,isDraft,mergeStateStatus,mergedAt,state \
+                --jq '[.number, .isDraft, .mergeStateStatus, .mergedAt, .state] | @tsv')"
+              LIVE_STATE="$(echo "$LIVE" | cut -f3)"
+              LIVE_DRAFT="$(echo "$LIVE" | cut -f2)"
+              LIVE_MERGED="$(echo "$LIVE" | cut -f4)"
+              LIVE_PR_STATE="$(echo "$LIVE" | cut -f5)"
+
+              if [ "$LIVE_PR_STATE" != "OPEN" ]; then
+                echo "SKIP #$num: no longer open ($LIVE_PR_STATE)" | tee -a "$SKIPPED_FILE"
+                sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                continue
+              fi
+              if [ -n "$LIVE_MERGED" ] && [ "$LIVE_MERGED" != "null" ]; then
+                echo "MERGED #$num (already merged at $LIVE_MERGED)" | tee -a "$MERGED_FILE"
+                sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                PROGRESS=1
+                continue
+              fi
+
+              # Drafts must be marked ready first, then re-checked.
+              if [ "$LIVE_DRAFT" = "true" ]; then
+                echo "Marking #$num ready (was draft)..."
+                if ! gh pr ready "$num" --repo "$REPO"; then
+                  echo "SKIP #$num: could not mark ready" | tee -a "$SKIPPED_FILE"
+                  sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                  continue
+                fi
+                sleep 10
+                LIVE_STATE="$(gh pr view "$num" --repo "$REPO" --json mergeStateStatus --jq '.mergeStateStatus')"
+              fi
+
+              if [ "$LIVE_STATE" != "CLEAN" ]; then
+                echo "SKIP #$num ($title): mergeStateStatus=$LIVE_STATE, not CLEAN" | tee -a "$SKIPPED_FILE"
+                sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                continue
+              fi
+
+              echo "Merging #$num: $title"
+              if gh pr merge "$num" --repo "$REPO" --merge; then
+                echo "MERGED #$num" | tee -a "$MERGED_FILE"
+                sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                PROGRESS=1
+              else
+                # A timed-out / failed merge may still have landed.
+                # Verify live before calling it a failure.
+                sleep 10
+                CHECK="$(gh pr view "$num" --repo "$REPO" --json state,mergedAt --jq '[.state, .mergedAt] | @tsv')"
+                if echo "$CHECK" | grep -q "MERGED"; then
+                  echo "MERGED #$num (merge command failed, but GitHub shows it merged)" | tee -a "$MERGED_FILE"
+                  sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                  PROGRESS=1
+                else
+                  echo "FAILED #$num: merge failed and PR is still open — stopping run" | tee -a "$FAILED_FILE"
+                  break 2
+                fi
+              fi
+            done < /tmp/pass.tsv
+
+            if [ "$PROGRESS" -eq 0 ]; then
+              echo "No progress this pass — remaining PRs are blocked on stacks that cannot merge. Stopping."
+              break
+            fi
+          done
+
+          {
+            echo "### Merged"
+            if [ -s "$MERGED_FILE" ]; then cat "$MERGED_FILE"; else echo "(none)"; fi
+            echo ""
+            echo "### Skipped (left open, never closed)"
+            if [ -s "$SKIPPED_FILE" ]; then cat "$SKIPPED_FILE"; else echo "(none)"; fi
+            echo ""
+            echo "### Failed"
+            if [ -s "$FAILED_FILE" ]; then cat "$FAILED_FILE"; else echo "(none)"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "--- merged ---"; cat "$MERGED_FILE"
+          echo "--- skipped ---"; cat "$SKIPPED_FILE"
+          echo "--- failed ---"; cat "$FAILED_FILE"
+
+          if [ -s "$FAILED_FILE" ]; then
+            exit 1
+          fi
+          exit 0
+\t' read -r num _title _author _head _base _draft _state _url _labels; do
             if gh pr diff "$num" --repo "$REPO" --name-only 2>/dev/null | grep -qx "$WORKFLOW_PATH"; then
               echo "SKIP #$num: touches $WORKFLOW_PATH" | tee -a "$SKIPPED_FILE"
               sed -i "/^$num\t/d" /tmp/open_prs.tsv
