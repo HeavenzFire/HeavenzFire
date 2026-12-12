@@ -49,3 +49,7 @@ From the repository root:
 - These adapters must be invoked through HybridBridgePolicy. They are not a substitute for host firewall rules or independent adapter review.
 
 The adapter tests use injected fetch implementations and synthetic responses; they do not contact an online provider or prove a real account connection.
+
+## Local Digital Brain gateway adapter
+
+createLocalOpenAICompatibleAdapter supports the existing loopback OpenAI-compatible inference route (for example, a base endpoint at http://127.0.0.1:11800/v1). It sends no Authorization header and rejects non-loopback destinations. It is a transport adapter only; the local inference service must be healthy and its model must be available before this route can be considered operational.
