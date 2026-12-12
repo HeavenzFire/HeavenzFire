@@ -73,7 +73,7 @@ jobs:
           # (That includes the PR that introduces this worker.)
           WORKFLOW_PATH=".github/workflows/heavenzfire-autonomous-worker.yml"
           cp /tmp/open_prs.tsv /tmp/check.tsv
-          while IFS=
+          while IFS=$'\t' read -r num _title _author _head _base _draft _state _url _labels; do
             if gh pr diff "$num" --repo "$REPO" --name-only 2>/dev/null | grep -qx "$WORKFLOW_PATH"; then
               echo "SKIP #$num: touches $WORKFLOW_PATH" | tee -a "$SKIPPED_FILE"
               sed -i "/^$num\t/d" /tmp/open_prs.tsv
@@ -88,7 +88,7 @@ jobs:
             PROGRESS=0
             # Snapshot this pass so merges during the pass do not confuse it.
             cp /tmp/open_prs.tsv /tmp/pass.tsv
-            while IFS=
+            while IFS=$'\t' read -r num title author head base draft state url labels; do
               # Only HeavenzFire, only this repo (list was already filtered;
               # this is a second guard in case the list changes mid-run).
               if [ "$author" != "$AUTHOR" ]; then
