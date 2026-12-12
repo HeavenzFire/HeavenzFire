@@ -89,3 +89,19 @@ The full Unified Field acceptance check passed. The dashboard's build-model API 
 - Eight legacy/optional services remain offline in the dashboard inventory; the core inference, PeerLink, TeamBridge, Studio, and dashboard paths are healthy.
 - The research interface on port 8765 is protected by an external/system listener (PID 4 returns HTTP 401). Startup leaves that listener untouched and treats research as optional.
 - No cloud inference provider was configured and verified in this integration. The verified backends are local Ollama and llama.cpp.
+
+## Hybrid local–online bridge policy prototype
+
+The additive policy prototype is documented in [HYBRID-BRIDGE-POLICY.md](./HYBRID-BRIDGE-POLICY.md). It keeps local providers loopback-only and requires an exact, unexpired consent grant plus an HTTPS hostname allowlist before an online adapter can be invoked.
+
+Run its policy tests with:
+
+```powershell
+node --test .\UnifiedField\InferenceFabric\hybrid-bridge-policy.test.cjs
+```
+
+This policy module is not yet wired into the live inference gateway. It is not a firewall or sandbox; adapter review, secure consent storage, OS-level egress controls, and live traffic tests remain required before production use.
+
+The adapter contract and tests are in hybrid-provider-adapters.cjs and hybrid-provider-adapters.test.cjs. Run both policy and adapter suites with:
+
+    node --test .\UnifiedField\InferenceFabric\hybrid-bridge-policy.test.cjs .\UnifiedField\InferenceFabric\hybrid-provider-adapters.test.cjs
