@@ -105,3 +105,5 @@ This policy module is not yet wired into the live inference gateway. It is not a
 The adapter contract and tests are in hybrid-provider-adapters.cjs and hybrid-provider-adapters.test.cjs. Run both policy and adapter suites with:
 
     node --test .\UnifiedField\InferenceFabric\hybrid-bridge-policy.test.cjs .\UnifiedField\InferenceFabric\hybrid-provider-adapters.test.cjs
+
+A loopback-only OpenAI-compatible adapter is also available for the local Digital Brain gateway at a configured local base endpoint (for example, http://127.0.0.1:11800/v1). It sends no credential header and refuses non-loopback destinations. Its tests use a mock transport and do not imply that the live local model server is currently running.
