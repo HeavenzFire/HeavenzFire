@@ -25,8 +25,27 @@ function makeUrl(endpoint, path, allowedProtocols) {
 async function readResponse(response, maxBytes) {
   const declared = Number(response.headers && response.headers.get && response.headers.get('content-length'));
   if (Number.isFinite(declared) && declared > maxBytes) throw new Error('provider_response_too_large');
-  const text = await response.text();
-  if (Buffer.byteLength(text, 'utf8') > maxBytes) throw new Error('provider_response_too_large');
+  let text;
+  if (response.body && typeof response.body.getReader === 'function') {
+    const reader = response.body.getReader();
+    const chunks = [];
+    let total = 0;
+    try {
+      while (true) {
+        const item = await reader.read();
+        if (item.done) break;
+        total += item.value.byteLength;
+        if (total > maxBytes) { await reader.cancel(); throw new Error('provider_response_too_large'); }
+        chunks.push(Buffer.from(item.value));
+      }
+    } finally { if (typeof reader.releaseLock === 'function') reader.releaseLock(); }
+    text = Buffer.concat(chunks, total).toString('utf8');
+  } else {
+    text = await response.text();
+    if (Buffer.byteLength(text, 'utf8') > maxBytes) throw new Error('provider_response_too_large');
+
+  }
+
   let data;
   try { data = text ? JSON.parse(text) : {}; }
   catch { throw new Error('provider_invalid_json'); }
