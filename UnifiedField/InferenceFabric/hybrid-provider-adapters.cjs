@@ -151,4 +151,39 @@ function createOpenAICompatibleAdapter({
   };
 }
 
-module.exports = { createOllamaAdapter, createOpenAICompatibleAdapter };
+function createLocalOpenAICompatibleAdapter({
+  fetchImpl = globalThis.fetch,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  maxResponseBytes = DEFAULT_MAX_RESPONSE_BYTES
+} = {}) {
+  if (typeof fetchImpl !== 'function') throw new TypeError('fetch implementation is required');
+  const timeout = boundedInteger(timeoutMs, DEFAULT_TIMEOUT_MS, 1000, MAX_TIMEOUT_MS);
+  const responseLimit = boundedInteger(maxResponseBytes, DEFAULT_MAX_RESPONSE_BYTES, 1024, 16 * 1024 * 1024);
+
+  return async ({ endpoint, model, payload }) => {
+    const url = makeUrl(endpoint, '/chat/completions', ['http:', 'https:']);
+    if (!['localhost', '127.0.0.1', '::1', '[::1]'].includes(url.hostname.toLowerCase())) {
+      throw new Error('local_openai_endpoint_must_be_loopback');
+    }
+    const selectedModel = model || payload.model;
+    if (typeof selectedModel !== 'string' || !selectedModel.trim()) throw new Error('provider_model_required');
+    const body = {
+      model: selectedModel,
+      messages: normalizeMessages(payload),
+      stream: false,
+      max_tokens: boundedInteger(payload.max_tokens, 512, 1, 4096),
+      temperature: Number.isFinite(payload.temperature) ? Math.max(0, Math.min(2, payload.temperature)) : 0.2
+    };
+    const response = await fetchImpl(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeout)
+    });
+    assertResponse(response);
+    return readResponse(response, responseLimit);
+  };
+}
+
+module.exports = { createOllamaAdapter, createLocalOpenAICompatibleAdapter, createOpenAICompatibleAdapter };
