@@ -41,3 +41,11 @@ From the repository root:
 6. Verify outbound traffic at the Windows firewall and packet/log level.
 7. Integrate Sophia's local identity/memory only through documented, read-only adapters first.
 8. Publish a reviewed feature branch or pull request; never publish private Atlas indexes, Muse exports, credentials, or runtime data.
+## Provider adapters
+
+- hybrid-provider-adapters.cjs includes an Ollama adapter restricted to loopback and an OpenAI-compatible adapter restricted to HTTPS.
+- Online credentials are loaded at call time from a named environment variable; secret values are never written to provider configuration or audit events.
+- Both adapters disable redirects, enforce request timeouts, cap response sizes, and avoid returning raw provider error bodies.
+- These adapters must be invoked through HybridBridgePolicy. They are not a substitute for host firewall rules or independent adapter review.
+
+The adapter tests use injected fetch implementations and synthetic responses; they do not contact an online provider or prove a real account connection.
