@@ -103,6 +103,7 @@ class HybridBridgePolicy {
   async dispatch({ mode, subject = 'local-user', action = 'inference', purpose, dataClasses, provider, consent = null, payload }) {
     let normalizedProvider;
     let normalizedClasses;
+    let adapterStarted = false;
     const at = new Date(this.now()).toISOString();
 
     try {
@@ -139,6 +140,7 @@ class HybridBridgePolicy {
 
       // The adapter receives the selected endpoint and payload, never the consent record.
       // This module does not read, persist, or log credential values.
+      adapterStarted = true;
       return await adapter(Object.freeze({
         endpoint: normalizedProvider.endpoint,
         model: normalizedProvider.model,
@@ -151,7 +153,7 @@ class HybridBridgePolicy {
         : new BridgePolicyError('dispatch-failed', 'provider dispatch failed');
       try {
         await this.audit(Object.freeze({
-          at, decision: 'deny', reason: policyError.code,
+          at, decision: adapterStarted ? 'error' : 'deny', reason: policyError.code,
           subject: typeof subject === 'string' ? subject : 'invalid',
           providerId: normalizedProvider?.id || (provider && typeof provider.id === 'string' ? provider.id : 'unknown'),
           providerKind: normalizedProvider?.kind || (provider && typeof provider.kind === 'string' ? provider.kind : 'unknown'),
