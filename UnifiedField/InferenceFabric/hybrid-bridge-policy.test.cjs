@@ -172,3 +172,15 @@ test('payload shape and registered adapter are required', async () => {
     dataClasses: ['user-prompt'], provider: { ...local, id: 'missing-adapter' }, payload
   }), error => error.code === 'adapter-unavailable');
 });
+
+
+test('adapter execution failures are recorded as errors, not policy denials', async () => {
+  const { policy, events } = setup({
+    'approved-cloud': async () => { throw new Error('provider down'); }
+  });
+  await assert.rejects(policy.dispatch({
+    mode: 'hybrid', purpose: 'user-requested-answer',
+    dataClasses: ['user-prompt'], provider: online, consent, payload
+  }), error => error.code === 'dispatch-failed');
+  assert.equal(events.at(-1).decision, 'error');
+});
