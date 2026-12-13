@@ -31,4 +31,4 @@ Set `HEAVENZFIRE_AGENT_EMBODIMENTS` to a private local data path outside the Git
 node --test .\\UnifiedField\\AvatarBody\\agent-embodiment-registry.test.cjs
 ```
 
-This is the registry contract milestone. It does not yet change the Avatar Body server's singleton runtime, connect each role to a live model process, generate media, or enable physical actuation. Those are separate integration gates.
+The registry is now loaded by the Avatar Body server and the runtime maintains isolated simulated body state per canonical role. The server exposes read-only agent/embodiment discovery endpoints and accepts an optional agentId on existing state, event, observation, perception, and movement routes. It still does not connect role dispatch to live model processes, generate media, or enable physical actuation. Those are separate integration gates.
