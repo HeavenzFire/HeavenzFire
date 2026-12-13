@@ -122,7 +122,7 @@ function validatePacket(input) {
 function createCoordinationPacket(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) fail('packet input must be an object');
   const payload = packetPayload(input);
-  payload.schema = PACKET_SCHEMA;
+  if (payload.schema === undefined) payload.schema = PACKET_SCHEMA;
   validatePacket(payload);
   const packet = { ...payload, packet_hash: sha256(payload) };
   return deepFreeze(packet);
