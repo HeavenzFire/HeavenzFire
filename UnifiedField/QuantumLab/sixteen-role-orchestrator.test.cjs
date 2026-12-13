@@ -6,6 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { ROLES, LOKI_PROFILE, validateEndpoint, parseRoleModelsJson, makePrompt, makeRoleRepairPrompt, normalizeRoleResponse, normalizeRuntimeEvidence, findEvidenceContradictions, findContextContradictions, verifyCheckpointJournal, evaluateRoleSpecificity, parseRuntimeEvidenceJson, callLocalModel, runSixteenRoleField } = require('./sixteen-role-orchestrator.cjs');
+const { verifyJournalFile } = require('./coordination-packet-protocol.cjs');
 const ROLE_SIGNAL_FIXTURE = 'boundary interface component prerequisite completion step supplied unknown evidence requirement pass fail producer consumer state propose change file contract test expected negative threat mitigation counterexample failure recovery detection metric baseline measurement precondition rollback procedure independent proof status required evidence gate blocked hold risk action';
 function roleSpecificResponse(roleId) {
   if (roleId === 'architect') return [
@@ -1072,6 +1073,7 @@ test('deterministic mode fixes sequential DAG order, clock, run identity, and ca
   try {
     const result = await runSixteenRoleField({
       goal: 'Test a deterministic sequential local orchestration run using the dashboard and mesh bridge.',
+      runtimeEvidence: [{ subject: 'fixture marker ZD-41', status: 'UNVERIFIED', source: 'deterministic test fixture', observedAt: fixedTime, value: null }],
       executionMode: 'deterministic',
       runId: 'deterministic-fixture-0001',
       persistCheckpoints: true,
@@ -1092,6 +1094,59 @@ test('deterministic mode fixes sequential DAG order, clock, run identity, and ca
     assert.equal(result.counts.completed, 16);
     assert.equal(result.qualityGate.passed, true);
     assert.equal(result.checkpointIntegrity.valid, true);
+    assert.equal(result.coordinationMetrics.schema, 'heavenzfire.coordination-metrics.v1');
+    assert.equal(result.coordinationLedger.schema, 'heavenzfire.coordination-ledger-report.v1');
+    assert.equal(result.coordinationLedger.packetCount, 16);
+    assert.equal(result.coordinationLedger.eventCount, 16);
+    assert.equal(result.coordinationLedger.logicalTick, 16);
+    assert.equal(result.coordinationLedger.durable, true);
+    assert.equal(result.coordinationLedger.valid, true);
+    assert.match(result.coordinationLedger.sha256, /^[a-f0-9]{64}$/);
+    assert.equal(result.roleRecords.every(record => record.packetId && /^sha256:[a-f0-9]{64}$/.test(record.packetHash)), true);
+
+    const coordinationJournalPath = path.join(root, 'sixteen-role-deterministic-fixture-0001.coordination.jsonl');
+    const originalCoordinationJournal = fs.readFileSync(coordinationJournalPath, 'utf8');
+    const coordinationLines = originalCoordinationJournal.trimEnd().split(/\r?\n/);
+    const tamperedEvent = JSON.parse(coordinationLines[1]);
+    tamperedEvent.details.packet.intent = 'tampered after durable append';
+    coordinationLines[1] = JSON.stringify(tamperedEvent);
+    fs.writeFileSync(coordinationJournalPath, coordinationLines.join('\n') + '\n');
+    assert.equal(verifyJournalFile(coordinationJournalPath, result.runId).valid, false);
+    fs.writeFileSync(coordinationJournalPath, originalCoordinationJournal);
+    assert.equal(result.coordinationMetrics.completedRoleRate, 1);
+    assert.equal(result.coordinationMetrics.blockedRoleRate, 0);
+    assert.equal(result.coordinationMetrics.repairAttemptRate, 0);
+    assert.equal(result.coordinationMetrics.duplicateResponseCount, 0);
+    assert.equal(result.coordinationMetrics.contradictionCount, 0);
+    assert.equal(result.coordinationMetrics.runtimeEvidenceCount, 1);
+    assert.equal(result.coordinationMetrics.verifiedRuntimeEvidenceCount, 0);
+    assert.equal(result.coordinationMetrics.verifiedEvidenceCoverage, 0);
+    assert.equal(result.coordinationMetrics.totalInferenceDurationMs, 48);
+    assert.ok(result.resourceMetrics.memoryAtEnd.rssBytes > 0);
+    assert.ok(result.resourceMetrics.cpuDeltaMicros.user >= 0);
+
+    const replayRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'heavenzfire-deterministic-replay-'));
+    try {
+      const replayStarted = [];
+      const replay = await runSixteenRoleField({
+        goal: 'Test a deterministic sequential local orchestration run using the dashboard and mesh bridge.',
+        runtimeEvidence: [{ subject: 'fixture marker ZD-41', status: 'UNVERIFIED', source: 'deterministic test fixture', observedAt: fixedTime, value: null }],
+        executionMode: 'deterministic',
+        runId: 'deterministic-fixture-0001',
+        persistCheckpoints: true,
+        checkpointDir: replayRoot,
+        now: () => fixedTime,
+        onProgress: event => { if (event.type === 'role_started') replayStarted.push(event.roleId); },
+        invoke: async ({ roleId }) => ({ response: roleSpecificResponse(roleId), finishReason: 'stop', durationMs: 3 })
+      });
+      assert.equal(replay.determinism.canonicalInputSha256, result.determinism.canonicalInputSha256);
+      assert.equal(replay.checkpointIntegrity.sha256, result.checkpointIntegrity.sha256);
+      assert.equal(replay.coordinationLedger.sha256, result.coordinationLedger.sha256);
+      assert.equal(replay.coordinationLedger.valid, true);
+      assert.deepEqual(replayStarted, started);
+    } finally {
+      fs.rmSync(replayRoot, { recursive: true, force: true });
+    }
 
     let duplicateInvocationCount = 0;
     await assert.rejects(runSixteenRoleField({

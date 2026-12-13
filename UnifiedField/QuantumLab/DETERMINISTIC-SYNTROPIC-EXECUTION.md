@@ -32,6 +32,9 @@ The current QuantumLab orchestrator already has:
 - dependency blocking when prerequisites are not accepted;
 - runtime-evidence contradiction checks;
 - append-only JSONL checkpoints with SHA-256 integrity verification;
+- versioned `heavenzfire.packet.v1` proposal packets for non-empty role outputs, binding canonical run inputs, role prompts, prerequisite outputs, and response hashes;
+- a monotonic logical packet/event clock and `heavenzfire.ledger-event.v1` journal with exclusive writer locking, fsync, restart replay, and hash-chain verification when checkpoint persistence is enabled;
+- a `coordinationLedger` report section whose integrity is included in the structural quality gate; proposal packets remain uncommitted until independent attestations and explicit coordinator authorization exist;
 - LOKI as an adversarial-verifier role with no execution or release authority;
 - a release gate that remains HOLD pending independent semantic and integration evidence.
 
@@ -58,7 +61,21 @@ The 16 roles are logical specialists, not 16 continuously running model processe
 - Release Manager keeps HOLD if any required evidence, security gate, or semantic review is missing.
 - Concurrency is increased only when measured throughput improves without unacceptable memory pressure, error rate, or review degradation.
 
-## 5. Acceptance tests
+## 5. Reported coordination metrics
+
+The run report emits `coordinationMetrics` under schema `heavenzfire.coordination-metrics.v1`:
+- completion, blocked, review-required, and failed role rates;
+- repair-attempt rate;
+- duplicate response count/rate based on identical non-empty response SHA-256 values;
+- contradiction count/rate from validator findings;
+- verified runtime evidence coverage (null when no evidence records were supplied);
+- total and mean inference duration where the provider returned a duration.
+
+It also emits `resourceMetrics` under schema `heavenzfire.resource-metrics.v1`, with process RSS/heap snapshots and CPU deltas. These are local process measurements, not cloud-fleet utilization.
+
+These metrics are diagnostics, not a single syntropy score and not proof of correctness. A high completion rate can still contain semantically wrong output; a duplicate response may be appropriate in some workflows; and evidence coverage measures supplied evidence records, not the truth of every claim. Interpret them alongside retained artifacts and independent review.
+
+## 6. Acceptance tests
 
 A deterministic profile is not accepted until tests demonstrate:
 
@@ -73,7 +90,7 @@ A deterministic profile is not accepted until tests demonstrate:
 9. A failed prerequisite blocks dependents; retry does not duplicate completed side effects.
 10. Release remains HOLD without independent end-to-end and semantic evidence.
 
-## 6. Required run-report fields
+## 7. Required run-report fields
 
 Every run should record:
 - schema version, run ID, idempotency key, canonical input SHA-256;
@@ -83,10 +100,11 @@ Every run should record:
 - start/end timestamps plus monotonic sequence numbers;
 - prompt and output hashes, role status, retry count, and evidence references;
 - checkpoint-journal hash and validation result;
+- coordination packet IDs and hashes, logical tick, ledger head hash, durable journal path/hash, and integrity result;
 - syntropy metrics listed in section 1;
 - explicit release decision and unresolved evidence gaps.
 
-## 7. Non-goals and safety boundaries
+## 8. Non-goals and safety boundaries
 
 - Do not claim to modify the underlying ChatGPT/GPT model weights or internal architecture.
 - Do not claim bit-for-bit model determinism unless the provider/runtime explicitly guarantees it and a replay test proves it.
@@ -95,7 +113,7 @@ Every run should record:
 - Do not execute model-generated shell commands, code changes, or physical actions without a separate policy-controlled executor and explicit authorization.
 - Do not equate more agents, more tokens, or more parallelism with more intelligence or progress.
 
-## 8. Implementation sequence
+## 9. Implementation sequence
 
 1. Add deterministic execution mode, stable run identity, injected clock, and canonical input hashing to the QuantumLab orchestrator.
 2. Add regression tests for replay identity, scheduling, duplicate-run rejection, and clock control.
