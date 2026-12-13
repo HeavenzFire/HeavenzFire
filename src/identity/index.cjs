@@ -35,7 +35,9 @@ function verifyAttestation(manifest,a,options={}) {
   if(!Number.isSafeInteger(now))return {ok:false,reason:'verification_clock_invalid'};
   if(now<s.issuedAt||now>s.expiresAt)return {ok:false,reason:'attestation_expired_or_not_yet_valid'};
   const e=manifest.keys.find(k=>k.keyId===s.keyId);
-  if(!e||e.status==='revoked')return {ok:false,reason:'signing_key_untrusted_or_revoked'};
+  if(!e||!['active','retired','revoked'].includes(e.status))return {ok:false,reason:'signing_key_untrusted_or_revoked'};
+  if(fingerprint(e.publicKey)!==e.keyId)return {ok:false,reason:'manifest_key_fingerprint_mismatch'};
+  if(e.status==='revoked')return {ok:false,reason:'signing_key_untrusted_or_revoked'};
   if(s.issuedAt<e.createdAt)return {ok:false,reason:'attestation_predates_key_creation'};
   if(e.status==='retired')return {ok:false,reason:'signing_key_retired_requires_external_timestamp_proof'};
   if(!equalHex(s.payloadSha256,sha(Buffer.from(canonicalize(s.payload)))))return {ok:false,reason:'attestation_payload_digest_mismatch'};
