@@ -116,7 +116,7 @@ test('tampered ledger fails closed', t => {
   const { kernel, ledgerPath, send } = fixture(t);
   kernel.propose(send('task-t', 'a1', 'PROPOSAL', 'generator', { value: 'original' }));
   const original = fs.readFileSync(ledgerPath, 'utf8');
-  fs.writeFileSync(ledgerPath, original.replace('original', 'tampered'));
+  fs.writeFileSync(ledgerPath, original.replace('PROPOSED', 'TAMPERED'));
   assert.throws(() => verifyLedgerText(fs.readFileSync(ledgerPath, 'utf8')), /hash mismatch/);
   assert.throws(() => new CoordinationKernel({ ledgerPath, authorizePacket: packet => ({ principalId: 'fixture:' + packet.actor }) }), /hash mismatch/);
 });
