@@ -13,7 +13,7 @@ function fixture(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-coordination-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const ledgerPath = path.join(dir, 'coordination.jsonl');
-  const kernel = new CoordinationKernel({ ledgerPath });
+  const kernel = new CoordinationKernel({ ledgerPath, authorizePacket: packet => ({ principalId: 'fixture:' + packet.actor }) });
   let tick = 0;
   let packetNo = 0;
   const send = (taskId, attemptId, kind, actor, payload, dependencies) => createPacket({
@@ -101,7 +101,7 @@ test('reopening restores state, logical clock, packet deduplication, and hash-ch
   const proposal = send('task-p', 'a1', 'PROPOSAL', 'generator', { value: 'durable' });
   kernel.propose(proposal);
   const before = kernel.snapshot();
-  const reopened = new CoordinationKernel({ ledgerPath });
+  const reopened = new CoordinationKernel({ ledgerPath, authorizePacket: packet => ({ principalId: 'fixture:' + packet.actor }) });
   assert.deepEqual(reopened.snapshot(), before);
   assert.throws(() => reopened.propose(proposal), /duplicate packetId/);
   assert.throws(() => reopened.propose(createPacket({
