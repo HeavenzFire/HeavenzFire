@@ -5,6 +5,31 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { createCoordinationPacket, createCoordinationLedger, sha256: coordinationSha256 } = require('./coordination-packet-protocol.cjs');
+
+function verifyCoordinationJournal(filePath, runId, expectedEvents) {
+  const raw = fs.readFileSync(filePath, 'utf8');
+  const lines = raw.split(/\r?\n/).filter(Boolean);
+  const events = [];
+  let previousHash = null;
+  let previousSequence = null;
+  for (let index = 0; index < lines.length; index += 1) {
+    let event;
+    try { event = JSON.parse(lines[index]); } catch { return { valid: false, eventCount: events.length, reason: 'invalid_json', index }; }
+    if (!event || event.schema !== 'heavenzfire.ledger-event.v1' || event.run_id !== runId) return { valid: false, eventCount: events.length, reason: 'schema_or_run_mismatch', index };
+    if (!Number.isSafeInteger(event.sequence) || (previousSequence !== null && event.sequence !== previousSequence + 1)) return { valid: false, eventCount: events.length, reason: 'sequence_gap', index };
+    if (event.previous_event_hash !== previousHash) return { valid: false, eventCount: events.length, reason: 'previous_hash_mismatch', index };
+    const payload = { ...event };
+    delete payload.event_hash;
+    if (event.event_hash !== coordinationSha256(payload)) return { valid: false, eventCount: events.length, reason: 'event_hash_mismatch', index };
+    if (expectedEvents && JSON.stringify(event) !== JSON.stringify(expectedEvents[index])) return { valid: false, eventCount: events.length, reason: 'memory_disk_mismatch', index };
+    events.push(event);
+    previousHash = event.event_hash;
+    previousSequence = event.sequence;
+  }
+  if (expectedEvents && events.length !== expectedEvents.length) return { valid: false, eventCount: events.length, reason: 'event_count_mismatch' };
+  return { valid: true, eventCount: events.length, headHash: previousHash, sha256: crypto.createHash('sha256').update(raw, 'utf8').digest('hex') };
+}
 
 const ROLES = Object.freeze([
   { id: 'architect', title: 'Architect', dependsOn: [], task: 'Define boundaries, interfaces, and the smallest viable design.' },
@@ -956,12 +981,33 @@ async function runSixteenRoleField(options = {}) {
   const checkpointPath = checkpointEnabled
     ? path.join(options.checkpointDir || path.join(__dirname, 'reports', 'runs'), 'sixteen-role-' + runId + '.checkpoints.jsonl')
     : null;
+  const coordinationLedger = createCoordinationLedger({ runId, now: nowIso });
+  const coordinationPath = checkpointEnabled
+    ? path.join(options.checkpointDir || path.join(__dirname, 'reports', 'runs'), 'sixteen-role-' + runId + '.coordination.jsonl')
+    : null;
   const canonicalInput = {
     goal, endpoint, model, roleModels, runtimeEvidence,
     runtimeEvidenceSource: options.runtimeEvidenceSource || null,
     systemPrompt, executionMode, maxParallel, maxTokens, timeoutMs
   };
   const canonicalInputSha256 = crypto.createHash('sha256').update(canonicalJson(canonicalInput)).digest('hex');
+  const coordinationErrors = [];
+  let persistedCoordinationEvents = 0;
+  if (coordinationPath) {
+    const coordinationFd = fs.openSync(coordinationPath, 'wx', 0o600);
+    fs.closeSync(coordinationFd);
+  }
+  const persistCoordinationEvents = () => {
+    if (!coordinationPath) return;
+    const events = coordinationLedger.getEvents();
+    while (persistedCoordinationEvents < events.length) {
+      const event = events[persistedCoordinationEvents];
+      const fd = fs.openSync(coordinationPath, 'a');
+      try { fs.writeSync(fd, JSON.stringify(event) + '\n', null, 'utf8'); fs.fsyncSync(fd); }
+      finally { fs.closeSync(fd); }
+      persistedCoordinationEvents += 1;
+    }
+  };
   const checkpointErrors = [];
   let checkpointSequence = 0;
   if (checkpointEnabled) {
@@ -1161,6 +1207,28 @@ async function runSixteenRoleField(options = {}) {
           roleRepair,
           responseSha256: crypto.createHash('sha256').update(response).digest('hex')
         };
+        if (response) {
+          const packet = createCoordinationPacket({
+            task_id: 'role-' + role.id,
+            packet_id: 'packet-' + coordinationSha256(runId + ':' + role.id).slice(7, 31),
+            agent_id: role.id,
+            run_id: runId,
+            logical_tick: coordinationLedger.logicalTick + 1,
+            phase: 'PROPOSE',
+            intent: (role.title + ': ' + role.task + ' Goal: ' + goal).slice(0, 2000),
+            input_hashes: ['sha256:' + canonicalInputSha256, coordinationSha256(prompt), ...dependencyResults.filter(item => item.response).map(item => coordinationSha256(item.response))].slice(0, 64),
+            output_hash: 'sha256:' + records[role.id].responseSha256,
+            dependencies: [],
+            budget: { tokens: maxTokens, time_ms: timeoutMs, retries: roleRepair && roleRepair.attempted ? 1 : 0 },
+            status: 'PROPOSED',
+            attempt: 1,
+            provenance: { model: records[role.id].providerModel || roleModel, prompt_version: coordinationSha256(prompt), previous_packet: null }
+          });
+          coordinationLedger.recordPacket(packet, { role: 'generator', id: role.id });
+          records[role.id].packetId = packet.packet_id;
+          records[role.id].packetHash = packet.packet_hash;
+          try { persistCoordinationEvents(); } catch (error) { coordinationErrors.push(String(error && error.message || error).slice(0, 240)); throw error; }
+        }
         persistRoleCheckpoint(records[role.id], usable ? 'role_completed' : 'role_review_required');
         notifyRoleUpdate(records[role.id]);
         emitProgress({
@@ -1255,6 +1323,33 @@ async function runSixteenRoleField(options = {}) {
     }
     if (checkpointErrors.length) checkpointIntegrity.valid = false;
   }
+  const coordinationEvents = coordinationLedger.getEvents();
+  const inMemoryLedgerCheck = coordinationLedger.verifyLedger();
+  let coordinationJournalIntegrity = {
+    enabled: true, durable: false, valid: inMemoryLedgerCheck.valid,
+    eventCount: coordinationEvents.length,
+    packetCount: roleRecords.filter(record => record.packetId).length,
+    logicalTick: coordinationLedger.logicalTick,
+    headHash: inMemoryLedgerCheck.headHash,
+    path: null, sha256: null, errors: coordinationErrors
+  };
+  if (coordinationPath) {
+    try {
+      const diskCheck = verifyCoordinationJournal(coordinationPath, runId, coordinationEvents);
+      coordinationJournalIntegrity = {
+        ...coordinationJournalIntegrity, durable: true, ...diskCheck,
+        path: path.relative(__dirname, coordinationPath).split(path.sep).join('/'),
+        errors: coordinationErrors
+      };
+    } catch (error) {
+      coordinationJournalIntegrity = {
+        ...coordinationJournalIntegrity, durable: true, valid: false,
+        path: path.relative(__dirname, coordinationPath).split(path.sep).join('/'),
+        errors: coordinationErrors.concat(String(error && error.message || error).slice(0, 240))
+      };
+    }
+  }
+  coordinationJournalIntegrity.valid = coordinationJournalIntegrity.valid && inMemoryLedgerCheck.valid && coordinationErrors.length === 0 && (!coordinationPath || coordinationJournalIntegrity.durable);
   emitProgress({ type: 'run_finalizing', status: 'pending', counts });
   await Promise.all(observerPromises);
   const report = {
@@ -1273,13 +1368,14 @@ async function runSixteenRoleField(options = {}) {
     runtimeEvidence,
     runtimeEvidenceSource: options.runtimeEvidenceSource || null,
     checkpointIntegrity,
+    coordinationLedger: { schema: 'heavenzfire.coordination-ledger-report.v1', ...coordinationJournalIntegrity },
     coordinationMetrics,
     resourceMetrics,
     executionModel: executionMode === 'deterministic' ? 'deterministic-sequential-dag' : 'classical-concurrent-dag',
     roleCount: ROLES.length, roleRecords, counts,
     modelsUsed: [...new Set(roleRecords.filter(record => ['completed', 'failed', 'review_required'].includes(record.status)).map(record => record.model).filter(Boolean))].sort(),
     qualityGate: {
-      passed: structuralPassed && progressObserverErrors.length === 0 && roleObserverErrors.length === 0 && (!checkpointEnabled || checkpointIntegrity.valid),
+      passed: structuralPassed && progressObserverErrors.length === 0 && roleObserverErrors.length === 0 && (!checkpointEnabled || checkpointIntegrity.valid) && coordinationJournalIntegrity.valid,
       structuralChecksOnly: true,
       semanticReviewRequired: true,
       policy: 'all-16-roles-must-return-nonempty-nonrefusal-untruncated-role-specific-output-and-role-checkpoints-must-persist',
@@ -1359,6 +1455,7 @@ async function main(argv) {
     durationMs: Date.parse(result.finishedAt) - Date.parse(result.startedAt),
     model: result.model, modelsUsed: result.modelsUsed, endpoint: result.endpoint, maxParallel: result.maxParallel, maxTokens: result.maxTokens,
     qualityGate: result.qualityGate,
+    coordinationLedger: result.coordinationLedger,
     coordinationMetrics: result.coordinationMetrics,
     resourceMetrics: result.resourceMetrics,
     report: reportPath,
@@ -1375,4 +1472,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { ROLES, LOKI_PROFILE, ROLE_OUTPUT_CONTRACTS, validateEndpoint, isRefusal, invokeWithRepetitionRecovery, normalizeRoleResponse, normalizeRuntimeEvidence, findEvidenceContradictions, findContextContradictions, evaluateRoleSpecificity, makePrompt, makeRoleRepairPrompt, callLocalModel, parseRoleModelsJson, parseRuntimeEvidenceJson, readRuntimeEvidenceFile, verifyCheckpointJournal, runSixteenRoleField };
+module.exports = { ROLES, LOKI_PROFILE, ROLE_OUTPUT_CONTRACTS, verifyCoordinationJournal, validateEndpoint, isRefusal, invokeWithRepetitionRecovery, normalizeRoleResponse, normalizeRuntimeEvidence, findEvidenceContradictions, findContextContradictions, evaluateRoleSpecificity, makePrompt, makeRoleRepairPrompt, callLocalModel, parseRoleModelsJson, parseRuntimeEvidenceJson, readRuntimeEvidenceFile, verifyCheckpointJournal, runSixteenRoleField };
