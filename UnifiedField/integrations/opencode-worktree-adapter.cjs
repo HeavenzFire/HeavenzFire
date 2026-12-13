@@ -111,7 +111,7 @@ function createOpenCodeWorktreeAdapter(options = {}) {
       cwd: repoRoot, timeout: 10000, windowsHide: true, maxBuffer: 4096
     });
     const versionText = String(versionResult.stdout || '') + ' ' + String(versionResult.stderr || '');
-    const versionMatch = /(?:opencode\\s+)?v?(\\d+)\\.(\\d+)\\.(\\d+)/i.exec(versionText);
+    const versionMatch = /(?:opencode[ ]+)?v?([0-9]+)[.]([0-9]+)[.]([0-9]+)/i.exec(versionText);
     if (!versionMatch || Number(versionMatch[1]) < 2) throw new Error('OpenCode_v2_or_newer_required_for_fail_closed_permission_profile');
 
     const rootResult = await runFile(gitBinary, ['rev-parse', '--show-toplevel'], {
