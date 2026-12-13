@@ -102,6 +102,17 @@ function createOpenCodeWorktreeAdapter(options = {}) {
     const repoStat = fs.lstatSync(repoRoot);
     if (repoStat.isSymbolicLink() || !repoStat.isDirectory()) throw new Error('repository_root_not_safe');
     const worktreeParent = ensureCanonicalDirectory(options.worktreeParent || path.join(os.tmpdir(), 'heavenzfire-opencode-worktrees'), 'worktree_parent');
+    const parentRelative = path.relative(repoRoot, worktreeParent);
+    if (parentRelative === '' || (!path.isAbsolute(parentRelative) && parentRelative !== '..' && !parentRelative.startsWith('..' + path.sep))) {
+      throw new Error('worktree_parent_must_be_outside_repository');
+    }
+
+    const versionResult = await runFile(openCodeBinary, ['--version'], {
+      cwd: repoRoot, timeout: 10000, windowsHide: true, maxBuffer: 4096
+    });
+    const versionText = String(versionResult.stdout || '') + ' ' + String(versionResult.stderr || '');
+    const versionMatch = /(?:opencode\\s+)?v?(\\d+)\\.(\\d+)\\.(\\d+)/i.exec(versionText);
+    if (!versionMatch || Number(versionMatch[1]) < 2) throw new Error('OpenCode_v2_or_newer_required_for_fail_closed_permission_profile');
 
     const rootResult = await runFile(gitBinary, ['rev-parse', '--show-toplevel'], {
       cwd: repoRoot, timeout: 10000, windowsHide: true, maxBuffer: 16384
