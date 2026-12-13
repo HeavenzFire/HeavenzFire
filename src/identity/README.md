@@ -6,7 +6,7 @@
 - Node.js built-in Ed25519 and SHA-256; no custom cryptographic primitives or runtime dependencies.
 - Private keys are encrypted at rest with AES-256-GCM. A user-supplied passphrase is stretched with scrypt (N=32768, r=8, p=1); it is never persisted.
 - HMAC-SHA-256 protects keyring state integrity; AEAD additional authenticated data binds each private-key envelope to its keyring and key ID.
-- Attestations bind canonical payload digests, identity, key ID, purpose, a unique 192-bit nonce, issue time and expiry. A separate public-only verifier accepts an exported public manifest; it does not need private-key access.
+- Attestations bind canonical payload digests, identity, key ID, purpose, a unique 192-bit nonce, issue time and expiry. A separate public-only verifier accepts an exported public manifest; it does not need private-key access. The caller must pin or otherwise authenticate that manifest through an independent trust channel.
 - Rotation records old-key and new-key signatures over one transition statement. Retired keys are rejected for attestations: self-reported timestamps can be backdated, so historical acceptance requires an independently trusted timestamp/inclusion proof (not implemented here).
 - Revocation is terminal through this API and invalidates attestations immediately. A dual-signature transition verifier validates the old/new key continuity proof.
 - Recovery requires a configurable guardian quorum (up to 16 configured public keys); successful recovery revokes all previous keys and installs a new identity generation.
