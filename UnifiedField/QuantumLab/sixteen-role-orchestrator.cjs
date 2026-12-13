@@ -5,31 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { createCoordinationPacket, createCoordinationLedger, sha256: coordinationSha256 } = require('./coordination-packet-protocol.cjs');
-
-function verifyCoordinationJournal(filePath, runId, expectedEvents) {
-  const raw = fs.readFileSync(filePath, 'utf8');
-  const lines = raw.split(/\r?\n/).filter(Boolean);
-  const events = [];
-  let previousHash = null;
-  let previousSequence = null;
-  for (let index = 0; index < lines.length; index += 1) {
-    let event;
-    try { event = JSON.parse(lines[index]); } catch { return { valid: false, eventCount: events.length, reason: 'invalid_json', index }; }
-    if (!event || event.schema !== 'heavenzfire.ledger-event.v1' || event.run_id !== runId) return { valid: false, eventCount: events.length, reason: 'schema_or_run_mismatch', index };
-    if (!Number.isSafeInteger(event.sequence) || (previousSequence !== null && event.sequence !== previousSequence + 1)) return { valid: false, eventCount: events.length, reason: 'sequence_gap', index };
-    if (event.previous_event_hash !== previousHash) return { valid: false, eventCount: events.length, reason: 'previous_hash_mismatch', index };
-    const payload = { ...event };
-    delete payload.event_hash;
-    if (event.event_hash !== coordinationSha256(payload)) return { valid: false, eventCount: events.length, reason: 'event_hash_mismatch', index };
-    if (expectedEvents && JSON.stringify(event) !== JSON.stringify(expectedEvents[index])) return { valid: false, eventCount: events.length, reason: 'memory_disk_mismatch', index };
-    events.push(event);
-    previousHash = event.event_hash;
-    previousSequence = event.sequence;
-  }
-  if (expectedEvents && events.length !== expectedEvents.length) return { valid: false, eventCount: events.length, reason: 'event_count_mismatch' };
-  return { valid: true, eventCount: events.length, headHash: previousHash, sha256: crypto.createHash('sha256').update(raw, 'utf8').digest('hex') };
-}
+const { createCoordinationPacket, createCoordinationLedger, verifyJournalFile, sha256: coordinationSha256 } = require('./coordination-packet-protocol.cjs');
 
 const ROLES = Object.freeze([
   { id: 'architect', title: 'Architect', dependsOn: [], task: 'Define boundaries, interfaces, and the smallest viable design.' },
@@ -981,10 +957,10 @@ async function runSixteenRoleField(options = {}) {
   const checkpointPath = checkpointEnabled
     ? path.join(options.checkpointDir || path.join(__dirname, 'reports', 'runs'), 'sixteen-role-' + runId + '.checkpoints.jsonl')
     : null;
-  const coordinationLedger = createCoordinationLedger({ runId, now: nowIso });
   const coordinationPath = checkpointEnabled
     ? path.join(options.checkpointDir || path.join(__dirname, 'reports', 'runs'), 'sixteen-role-' + runId + '.coordination.jsonl')
     : null;
+  const coordinationLedger = createCoordinationLedger({ runId, now: nowIso, ...(coordinationPath ? { journalPath: coordinationPath } : {}) });
   const canonicalInput = {
     goal, endpoint, model, roleModels, runtimeEvidence,
     runtimeEvidenceSource: options.runtimeEvidenceSource || null,
@@ -992,22 +968,6 @@ async function runSixteenRoleField(options = {}) {
   };
   const canonicalInputSha256 = crypto.createHash('sha256').update(canonicalJson(canonicalInput)).digest('hex');
   const coordinationErrors = [];
-  let persistedCoordinationEvents = 0;
-  if (coordinationPath) {
-    const coordinationFd = fs.openSync(coordinationPath, 'wx', 0o600);
-    fs.closeSync(coordinationFd);
-  }
-  const persistCoordinationEvents = () => {
-    if (!coordinationPath) return;
-    const events = coordinationLedger.getEvents();
-    while (persistedCoordinationEvents < events.length) {
-      const event = events[persistedCoordinationEvents];
-      const fd = fs.openSync(coordinationPath, 'a');
-      try { fs.writeSync(fd, JSON.stringify(event) + '\n', null, 'utf8'); fs.fsyncSync(fd); }
-      finally { fs.closeSync(fd); }
-      persistedCoordinationEvents += 1;
-    }
-  };
   const checkpointErrors = [];
   let checkpointSequence = 0;
   if (checkpointEnabled) {
@@ -1227,7 +1187,6 @@ async function runSixteenRoleField(options = {}) {
           coordinationLedger.recordPacket(packet, { role: 'generator', id: role.id });
           records[role.id].packetId = packet.packet_id;
           records[role.id].packetHash = packet.packet_hash;
-          try { persistCoordinationEvents(); } catch (error) { coordinationErrors.push(String(error && error.message || error).slice(0, 240)); throw error; }
         }
         persistRoleCheckpoint(records[role.id], usable ? 'role_completed' : 'role_review_required');
         notifyRoleUpdate(records[role.id]);
@@ -1324,32 +1283,32 @@ async function runSixteenRoleField(options = {}) {
     if (checkpointErrors.length) checkpointIntegrity.valid = false;
   }
   const coordinationEvents = coordinationLedger.getEvents();
-  const inMemoryLedgerCheck = coordinationLedger.verifyLedger();
-  let coordinationJournalIntegrity = {
-    enabled: true, durable: false, valid: inMemoryLedgerCheck.valid,
+  let ledgerCheck = { valid: false, reason: 'not_verified', eventCount: coordinationEvents.length };
+  try { ledgerCheck = coordinationLedger.verifyLedger(); }
+  catch (error) { coordinationErrors.push(String(error && error.message || error).slice(0, 240)); }
+  try { coordinationLedger.close(); }
+  catch (error) { coordinationErrors.push(String(error && error.message || error).slice(0, 240)); }
+  let diskCheck = null;
+  let coordinationJournalSha256 = null;
+  if (coordinationPath) {
+    try {
+      diskCheck = verifyJournalFile(coordinationPath, runId);
+      coordinationJournalSha256 = crypto.createHash('sha256').update(fs.readFileSync(coordinationPath)).digest('hex');
+    } catch (error) { coordinationErrors.push(String(error && error.message || error).slice(0, 240)); }
+  }
+  const coordinationJournalIntegrity = {
+    enabled: true,
+    durable: Boolean(coordinationPath),
+    valid: Boolean(ledgerCheck.valid && (!coordinationPath || (diskCheck && diskCheck.valid)) && coordinationErrors.length === 0),
     eventCount: coordinationEvents.length,
     packetCount: roleRecords.filter(record => record.packetId).length,
     logicalTick: coordinationLedger.logicalTick,
-    headHash: inMemoryLedgerCheck.headHash,
-    path: null, sha256: null, errors: coordinationErrors
+    headHash: ledgerCheck.headHash || (diskCheck && diskCheck.headHash) || null,
+    path: coordinationPath ? path.relative(__dirname, coordinationPath).split(path.sep).join('/') : null,
+    sha256: coordinationJournalSha256,
+    errors: coordinationErrors,
+    reason: diskCheck && !diskCheck.valid ? diskCheck.reason : ledgerCheck.reason || null
   };
-  if (coordinationPath) {
-    try {
-      const diskCheck = verifyCoordinationJournal(coordinationPath, runId, coordinationEvents);
-      coordinationJournalIntegrity = {
-        ...coordinationJournalIntegrity, durable: true, ...diskCheck,
-        path: path.relative(__dirname, coordinationPath).split(path.sep).join('/'),
-        errors: coordinationErrors
-      };
-    } catch (error) {
-      coordinationJournalIntegrity = {
-        ...coordinationJournalIntegrity, durable: true, valid: false,
-        path: path.relative(__dirname, coordinationPath).split(path.sep).join('/'),
-        errors: coordinationErrors.concat(String(error && error.message || error).slice(0, 240))
-      };
-    }
-  }
-  coordinationJournalIntegrity.valid = coordinationJournalIntegrity.valid && inMemoryLedgerCheck.valid && coordinationErrors.length === 0 && (!coordinationPath || coordinationJournalIntegrity.durable);
   emitProgress({ type: 'run_finalizing', status: 'pending', counts });
   await Promise.all(observerPromises);
   const report = {
