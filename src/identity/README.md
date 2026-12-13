@@ -6,7 +6,7 @@
 - Node.js built-in Ed25519 and SHA-256; no custom cryptographic primitives or runtime dependencies.
 - Private keys are encrypted at rest with AES-256-GCM. A user-supplied passphrase is stretched with scrypt (N=32768, r=8, p=1); it is never persisted.
 - HMAC-SHA-256 protects keyring state integrity; AEAD additional authenticated data binds each private-key envelope to its keyring and key ID.
-- Attestations bind canonical payload digests, identity, key ID, purpose, issue time and expiry.
+- Attestations bind canonical payload digests, identity, key ID, purpose, a unique 192-bit nonce, issue time and expiry. A separate public-only verifier accepts an exported public manifest; it does not need private-key access.
 - Rotation records old-key and new-key signatures over one transition statement. Retired keys are rejected for attestations: self-reported timestamps can be backdated, so historical acceptance requires an independently trusted timestamp/inclusion proof (not implemented here).
 - Revocation is terminal through this API and invalidates attestations immediately. A dual-signature transition verifier validates the old/new key continuity proof.
 - Recovery requires a configurable guardian quorum (up to 16 configured public keys); successful recovery revokes all previous keys and installs a new identity generation.
@@ -33,7 +33,7 @@ Do not put passphrases in source control, shell history, logs, CI, or environmen
 Guardian keys and an offline copy of the public trust configuration must survive host loss. This does not implement Shamir sharing, cloud escrow, or an automatic recovery backdoor.
 
 ## Limitations
-- Single-writer only. Do not share one keyring file across concurrent processes, network filesystems, or hosts; no cross-process lock or distributed consensus is implemented.
+- Single-writer only. Do not share one keyring file across concurrent processes, network filesystems, or hosts; no cross-process lock or distributed consensus is implemented. Nonces provide unique identifiers, not replay prevention: consumers must use a durable atomic replay store for one-time semantics.
 - OS permissions differ. On Windows, ACLs—not POSIX mode bits—are the effective access control. Use an OS-protected directory.
 - HMAC detects modification by an attacker without the passphrase; it cannot prevent whole-file rollback to an older valid copy. Anchor generation and revocation checkpoints outside the host.
 - JavaScript cannot guarantee zeroization of immutable strings/runtime copies. close() clears the derived key buffer on a best-effort basis.
@@ -42,6 +42,6 @@ Guardian keys and an offline copy of the public trust configuration must survive
 - Before production use: independent security review, platform permission tests, fault injection, backup/restore drills, and multi-process coordination.
 
 ## Tests
-Run node --test src/identity/index.test.cjs from repository root. Coverage includes canonicalization abuse, encrypted-at-rest checks, passphrase/tamper failure, purpose binding, expiry, rotation, revocation, guardian quorum, recovery replay, audit tampering, and close/reopen.
+Run node --test src/identity/index.test.cjs from repository root. Coverage includes canonicalization abuse, encrypted-at-rest checks, passphrase/tamper failure, purpose binding, expiry, rotation, revocation, guardian quorum, recovery replay, audit tampering, close/reopen, and public-only verification.
 
 Rotation certificates can be checked independently with verifyTransitionCertificate(certificate, oldPublicKey, newPublicKey); it verifies both Ed25519 signatures and the key-ID bindings. Retired-key attestations are intentionally not accepted without an independent timestamp proof.
