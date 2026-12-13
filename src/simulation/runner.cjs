@@ -78,6 +78,7 @@ async function detectFlakes(options) {
   const hashes = new Set(runs.filter(x => x.status === 'passed').map(x => x.finalHash));
   const traces = new Set(runs.filter(x => x.status === 'passed').map(x => x.checkpoints.map(c => c.hash).join(':')));
   const statuses = new Set(runs.map(x => x.status));
+  const failureSignatures = new Set(runs.filter(x => x.failure).map(x => `${x.failure.name}:${x.failure.message}`));
   let firstDivergence = null;
   const baseline = runs[0];
   for (let runIndex = 1; runIndex < runs.length && !firstDivergence; runIndex++) {
@@ -91,7 +92,8 @@ async function detectFlakes(options) {
     }
     if (!firstDivergence && baseline.checkpoints.length !== candidate.checkpoints.length) firstDivergence = { run: runIndex + 1, tick: limit, reason: 'checkpoint_count_mismatch' };
   }
-  return { repetitions, flaky: traces.size > 1 || statuses.size > 1 || runs.some(x => x.status !== 'passed'), uniqueFinalStates: hashes.size, uniqueTraces: traces.size, firstDivergence, failures: runs.filter(x => x.status !== 'passed').length, runs };
+  const failures = runs.filter(x => x.status !== 'passed').length;
+  return { repetitions, flaky: traces.size > 1 || statuses.size > 1 || failureSignatures.size > 1, consistentFailure: failures === repetitions && failureSignatures.size === 1, uniqueFinalStates: hashes.size, uniqueTraces: traces.size, firstDivergence, failures, runs };
 }
 
 async function compareVisual(adapter, reference, options = {}) {

@@ -69,3 +69,15 @@ test('flake detector catches transient divergence even when final state converge
   assert.equal(result.flaky, true);
   assert.equal(result.firstDivergence.tick, 0);
 });
+
+test('flake detector distinguishes a stable failure from an intermittent failure', async () => {
+  const adapter = {
+    async create() { return {}; },
+    async step() { throw new Error('stable invariant violation'); },
+    async snapshot() { return {}; }
+  };
+  const result = await detectFlakes({ adapter, seed: 5, ticks: 3, repetitions: 3 });
+  assert.equal(result.failures, 3);
+  assert.equal(result.consistentFailure, true);
+  assert.equal(result.flaky, false);
+});
