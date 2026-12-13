@@ -14,7 +14,8 @@ import shutil
 import sqlite3
 import tempfile
 import threading
-from contextlib import closing
+import stat as stat_module
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -243,6 +244,14 @@ class OASISBridge:
         cache_path = self._cache_object(source, digest)
         relative = source.relative_to(root).as_posix()
         imported_at = self._now()
+        source_location = {
+            "root_id": root_id,
+            "relative_path": relative,
+            "filename": source.name,
+            "size_bytes": size,
+            "modified_ns": stat.st_mtime_ns,
+            "observed_at": imported_at,
+        }
         provenance = {
             "schema_version": 1,
             "method": "local-file-ingest",
@@ -254,20 +263,20 @@ class OASISBridge:
             "content_sha256": digest,
             "media_type_detected_from_signature": media_type,
             "imported_at": imported_at,
+            "sources": [source_location],
             "transformations": [],
         }
         image_id = f"img-{digest[:24]}"
         cache_relative = cache_path.relative_to(self.state_dir).as_posix()
         with self._lock, closing(self._connect()) as db:
+            existing = db.execute("SELECT provenance_json FROM images WHERE sha256=?", (digest,)).fetchone()
+            if existing:
+                provenance = json.loads(existing[0])
+                sources = provenance.setdefault("sources", [])
+                if source_location not in sources:
+                    sources.append(source_location)
             db.execute("""INSERT INTO images VALUES(?,?,?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(sha256) DO UPDATE SET
-                filename=excluded.filename,
-                relative_path=excluded.relative_path,
-                root_id=excluded.root_id,
-                media_type=excluded.media_type,
-                size_bytes=excluded.size_bytes,
-                modified_ns=excluded.modified_ns,
-                cache_relpath=excluded.cache_relpath,
                 provenance_json=excluded.provenance_json""",
                 (image_id, digest, source.name, relative, root_id, media_type, size,
                  stat.st_mtime_ns, imported_at, cache_relative,
@@ -390,16 +399,39 @@ class OASISBridge:
                 errors.append(f"{row['image_id']}: {type(exc).__name__}: {exc}")
         return IntegrityReport(checked, valid, missing, corrupt, repaired, tuple(errors))
 
-    def verified_cache_path(self, image_id: str) -> Path:
-        """Return a cache object only after rechecking type, size, and digest."""
+    @contextmanager
+    def open_verified(self, image_id: str):
+        """Yield a verified open file handle, avoiding path-check/open races.
+
+        The caller must consume this handle rather than reopening the path.
+        O_NOFOLLOW is used where the platform provides it.
+        """
         record = self.get(image_id)
         path = Path(record.cache_path)
-        if path.is_symlink() or not path.is_file():
-            raise OASISError(f"cache object is missing or is a symlink: {image_id}")
-        digest, size = self._digest(path)
-        if digest != record.sha256 or size != record.size_bytes:
-            raise OASISError(f"cache integrity check failed: {image_id}")
-        return path
+        if path.is_symlink():
+            raise OASISError(f"cache object is a symlink: {image_id}")
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        try:
+            opened = os.fstat(fd)
+            current = os.stat(path, follow_symlinks=False)
+            if not stat_module.S_ISREG(opened.st_mode) or stat_module.S_ISLNK(current.st_mode):
+                raise OASISError(f"cache object is not a regular file: {image_id}")
+            if (opened.st_dev, opened.st_ino) != (current.st_dev, current.st_ino):
+                raise OASISError(f"cache object changed while opening: {image_id}")
+            with os.fdopen(fd, "rb") as stream:
+                fd = -1
+                digest = hashlib.sha256()
+                size = 0
+                while chunk := stream.read(CHUNK_SIZE):
+                    digest.update(chunk)
+                    size += len(chunk)
+                if digest.hexdigest() != record.sha256 or size != record.size_bytes:
+                    raise OASISError(f"cache integrity check failed: {image_id}")
+                stream.seek(0)
+                yield stream
+        finally:
+            if fd >= 0:
+                os.close(fd)
 
     def _repair_row(self, row: sqlite3.Row) -> None:
         relative = Path(row["relative_path"])
