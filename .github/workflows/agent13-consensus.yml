@@ -6,7 +6,7 @@ on:
       - 'tests/consensus.test.cjs'
       - '.github/workflows/agent13-consensus.yml'
   push:
-    branches: [main]
+    branches: [main, 'agent13/consensus-protocol-20261213']
     paths:
       - 'src/consensus/**'
       - 'tests/consensus.test.cjs'
