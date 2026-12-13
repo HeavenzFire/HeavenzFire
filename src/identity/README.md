@@ -43,3 +43,5 @@ Guardian keys and an offline copy of the public trust configuration must survive
 
 ## Tests
 Run node --test src/identity/index.test.cjs from repository root. Coverage includes canonicalization abuse, encrypted-at-rest checks, passphrase/tamper failure, purpose binding, expiry, rotation, revocation, guardian quorum, recovery replay, audit tampering, and close/reopen.
+
+Rotation certificates can be checked independently with verifyTransitionCertificate(certificate, oldPublicKey, newPublicKey); it verifies both Ed25519 signatures and the key-ID bindings. Retired-key attestations are intentionally not accepted without an independent timestamp proof.
