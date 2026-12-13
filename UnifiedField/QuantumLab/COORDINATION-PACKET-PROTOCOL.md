@@ -1,6 +1,6 @@
 # Coordination Packet Protocol v0.1
 
-Status: implementation proposal. The protocol module now supports an optional durable JSONL event journal with restart replay. It is not yet wired into the 16-role runner or PeerLink.
+Status: v0.2 integrated proposal ledger. The 16-role runner now creates a versioned PROPOSE packet for each non-empty role output. When checkpoint persistence is enabled, the runner writes packet and event records through the protocol's exclusive, fsync-backed JSONL journal and verifies the ledger before accepting the quality gate. These packets remain proposals: the runner does not self-certify, independently verify, adversarially clear, or commit them. PeerLink dispatch and authenticated process identities remain deferred.
 
 ## Contract
 
@@ -40,5 +40,5 @@ The module intentionally does not permit an agent to self-certify or commit its 
 1. Bind actor IDs to authenticated process identities and capability-scoped credentials.
 2. Add atomic/idempotent side-effect dispatch and an outbox/inbox protocol.
 3. Integrate the verifier and LOKI interfaces without granting them mutation or release authority.
-4. Wire packet events into the existing orchestrator report and CI acceptance suite.
+4. Connect independent verifier and LOKI attestations to packet transitions without granting either role commit authority.
 5. Add remote journal replication or immutable retention only after local durability and recovery tests pass.
