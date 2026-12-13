@@ -20,6 +20,7 @@ async function main() {
     token,
     idempotencyStore,
     initialLogicalTick: journal.inspect().eventCount,
+    port: Number(process.env.HEAVENZFIRE_N8N_WEBHOOK_PORT || 11821),
     onTask: packet => dispatcher.enqueue(packet)
   });
 
