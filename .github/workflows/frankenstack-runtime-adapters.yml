@@ -21,6 +21,8 @@ on:
     paths:
       - 'UnifiedField/integrations/n8n-webhook-adapter.cjs'
       - 'UnifiedField/integrations/n8n-webhook-adapter.test.cjs'
+      - 'UnifiedField/integrations/n8n-journal-dispatcher.cjs'
+      - 'UnifiedField/integrations/n8n-journal-dispatcher.test.cjs'
       - 'UnifiedField/integrations/start-n8n-webhook.cjs'
       - 'UnifiedField/integrations/N8N-ADAPTER.md'
       - 'UnifiedField/integrations/opencode-worktree-adapter.cjs'
