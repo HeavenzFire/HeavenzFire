@@ -226,6 +226,7 @@ function createCoordinationLedger(options = {}) {
       if (typeof evidence.reference !== 'string' || !evidence.reference.trim()) fail(nextState + ' requires an evidence reference');
       if (evidence.reference.length > 500) fail('evidence reference is too long');
     }
+    if (nextState === 'RECOVERY' && (typeof evidence.reason !== 'string' || !evidence.reason.trim() || evidence.reason.length > 500)) fail('RECOVERY requires a bounded reason');
     if (nextState === 'COMMITTED') {
       if (!task.verified || !task.challengePassed) fail('commit requires independent verification and adversarial challenge pass');
       if (evidence.authorized !== true) fail('commit requires explicit coordinator authorization');
