@@ -32,3 +32,11 @@ node --test .\\UnifiedField\\AvatarBody\\agent-embodiment-registry.test.cjs
 ```
 
 The registry is now loaded by the Avatar Body server and the runtime maintains isolated simulated body state per canonical role. The server exposes read-only agent/embodiment discovery endpoints and accepts an optional agentId on existing state, event, observation, perception, and movement routes. It still does not connect role dispatch to live model processes, generate media, or enable physical actuation. Those are separate integration gates.
+
+## Persistence and release boundaries
+
+- The identity registry is persistent; each role's avatar, voice, and body references survive service restarts.
+- Each agent's current virtual pose, event history, and observations are currently held in memory and reset when the Avatar Body process restarts.
+- The 16 canonical roles are represented by identity records, but they are not 16 continuously running model processes. The orchestrator still controls inference dispatch and worker capacity.
+- Voice/avatar IDs are references only. Asset creation, consent validation, voice playback, and synchronized rendered animation require their own provider adapters and verification.
+- The existing local PeerLink worker transport remains the route for real model workers. A workstation/peer must be online before local worker execution can be verified.
