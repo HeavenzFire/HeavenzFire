@@ -1359,6 +1359,8 @@ async function main(argv) {
     durationMs: Date.parse(result.finishedAt) - Date.parse(result.startedAt),
     model: result.model, modelsUsed: result.modelsUsed, endpoint: result.endpoint, maxParallel: result.maxParallel, maxTokens: result.maxTokens,
     qualityGate: result.qualityGate,
+    coordinationMetrics: result.coordinationMetrics,
+    resourceMetrics: result.resourceMetrics,
     report: reportPath,
     latestReport: path.join(reportDir, 'latest-sixteen-role-run.json')
   };
