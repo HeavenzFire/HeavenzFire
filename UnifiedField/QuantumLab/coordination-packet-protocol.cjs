@@ -191,6 +191,7 @@ function createCoordinationLedger(options = {}) {
   const journalPath = options.journalPath ? path.resolve(options.journalPath) : null;
   let journalFd = null;
   let journalLockFd = null;
+  let journalLockAcquired = false;
   const journalLockPath = journalPath ? journalPath + '.lock' : null;
   let journalClosed = false;
   let journalFailed = false;
@@ -257,6 +258,7 @@ function createCoordinationLedger(options = {}) {
     fs.mkdirSync(path.dirname(journalPath), { recursive: true });
     try {
       journalLockFd = fs.openSync(journalLockPath, 'wx', 0o600);
+      journalLockAcquired = true;
       fs.writeSync(journalLockFd, JSON.stringify({ run_id: runId, pid: process.pid, acquired_at: String(now()) }) + '\n', null, 'utf8');
       fs.fsyncSync(journalLockFd);
       if (options.resume === true) {
@@ -280,7 +282,10 @@ function createCoordinationLedger(options = {}) {
         try { fs.closeSync(journalLockFd); } catch (_) {}
         journalLockFd = null;
       }
-      try { fs.unlinkSync(journalLockPath); } catch (_) {}
+      if (journalLockAcquired) {
+        try { fs.unlinkSync(journalLockPath); } catch (_) {}
+        journalLockAcquired = false;
+      }
       throw error;
     }
   }
@@ -458,7 +463,10 @@ function createCoordinationLedger(options = {}) {
       try { fs.closeSync(journalLockFd); } catch (error) { closeError = closeError || error; }
       journalLockFd = null;
     }
-    try { if (journalLockPath && fs.existsSync(journalLockPath)) fs.unlinkSync(journalLockPath); } catch (error) { closeError = closeError || error; }
+    if (journalLockAcquired) {
+      try { if (journalLockPath && fs.existsSync(journalLockPath)) fs.unlinkSync(journalLockPath); } catch (error) { closeError = closeError || error; }
+      journalLockAcquired = false;
+    }
     journalClosed = true;
     if (closeError) fail('ledger close failed: ' + String(closeError.message || closeError));
   }
