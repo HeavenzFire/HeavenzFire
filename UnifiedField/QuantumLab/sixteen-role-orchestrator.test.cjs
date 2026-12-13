@@ -1072,6 +1072,7 @@ test('deterministic mode fixes sequential DAG order, clock, run identity, and ca
   try {
     const result = await runSixteenRoleField({
       goal: 'Test a deterministic sequential local orchestration run using the dashboard and mesh bridge.',
+      runtimeEvidence: [{ subject: 'fixture marker ZD-41', status: 'UNVERIFIED', source: 'deterministic test fixture', observedAt: fixedTime, value: null }],
       executionMode: 'deterministic',
       runId: 'deterministic-fixture-0001',
       persistCheckpoints: true,
@@ -1092,6 +1093,18 @@ test('deterministic mode fixes sequential DAG order, clock, run identity, and ca
     assert.equal(result.counts.completed, 16);
     assert.equal(result.qualityGate.passed, true);
     assert.equal(result.checkpointIntegrity.valid, true);
+    assert.equal(result.coordinationMetrics.schema, 'heavenzfire.coordination-metrics.v1');
+    assert.equal(result.coordinationMetrics.completedRoleRate, 1);
+    assert.equal(result.coordinationMetrics.blockedRoleRate, 0);
+    assert.equal(result.coordinationMetrics.repairAttemptRate, 0);
+    assert.equal(result.coordinationMetrics.duplicateResponseCount, 0);
+    assert.equal(result.coordinationMetrics.contradictionCount, 0);
+    assert.equal(result.coordinationMetrics.runtimeEvidenceCount, 1);
+    assert.equal(result.coordinationMetrics.verifiedRuntimeEvidenceCount, 0);
+    assert.equal(result.coordinationMetrics.verifiedEvidenceCoverage, 0);
+    assert.equal(result.coordinationMetrics.totalInferenceDurationMs, 48);
+    assert.ok(result.resourceMetrics.memoryAtEnd.rssBytes > 0);
+    assert.ok(result.resourceMetrics.cpuDeltaMicros.user >= 0);
 
     let duplicateInvocationCount = 0;
     await assert.rejects(runSixteenRoleField({
