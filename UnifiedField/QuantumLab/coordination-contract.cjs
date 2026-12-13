@@ -120,6 +120,9 @@ class CoordinationKernel {
     if (typeof options.ledgerPath !== 'string' || !options.ledgerPath.trim()) throw new TypeError('ledgerPath is required');
     this.ledgerPath = path.resolve(options.ledgerPath);
     fs.mkdirSync(path.dirname(this.ledgerPath), { recursive: true });
+    if (typeof options.authorizePacket !== 'function') throw new TypeError('authorizePacket callback is required; actor labels are not authentication');
+    this.authorizePacket = options.authorizePacket;
+    this.authorizedPrincipalId = null;
     this.clock = new LogicalClock(options.initialTick || 0);
     this.sequence = 0;
     this.headHash = '0'.repeat(64);
@@ -142,6 +145,11 @@ class CoordinationKernel {
     if (packet.kind !== kind || packet.actor !== actor) throw new Error('packet kind/actor mismatch');
     if (this.packetIds.has(packet.packetId)) throw new Error('duplicate packetId');
     if (packet.logicalTick <= this.clock.tick) throw new Error('stale logical tick');
+    const authorization = this.authorizePacket(packet);
+    if (!authorization || typeof authorization.principalId !== 'string' || !authorization.principalId.trim() || authorization.principalId.length > 256) {
+      throw new Error('packet authentication failed closed');
+    }
+    this.authorizedPrincipalId = authorization.principalId;
     return packet;
   }
 
@@ -165,6 +173,7 @@ class CoordinationKernel {
         taskId: packet.taskId,
         attemptId: packet.attemptId,
         actor: packet.actor,
+        principalId: this.authorizedPrincipalId,
         detail: canonicalize(detail),
         previousHash: this.headHash,
         state: clone(nextState)
