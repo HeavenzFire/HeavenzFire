@@ -6,6 +6,7 @@ const path = require('node:path');
 
 const PACKET_SCHEMA = 'heavenzfire.packet.v1';
 const EVENT_SCHEMA = 'heavenzfire.ledger-event.v1';
+const JOURNAL_HEADER_SCHEMA = 'heavenzfire.ledger-header.v1';
 const HASH_RE = /^sha256:[a-f0-9]{64}$/;
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const STATES = Object.freeze([
@@ -143,9 +144,21 @@ function verifyJournalFile(filePath, expectedRunId) {
   } catch (error) {
     return { valid: false, eventCount: 0, events: [], reason: 'read_failed', message: String(error.message || error) };
   }
-  if (!raw) return { valid: true, eventCount: 0, events: [], headHash: null };
+  if (!raw) return { valid: false, eventCount: 0, events: [], reason: 'missing_header' };
   if (!raw.endsWith('\n')) return { valid: false, eventCount: 0, events: [], reason: 'truncated_final_record' };
   const lines = raw.slice(0, -1).split('\n');
+  let header;
+  try {
+    header = JSON.parse(lines.shift());
+  } catch (error) {
+    return { valid: false, eventCount: 0, events: [], reason: 'invalid_header_json' };
+  }
+  if (!header || header.schema !== JOURNAL_HEADER_SCHEMA || typeof header.run_id !== 'string' || typeof header.created_at !== 'string') {
+    return { valid: false, eventCount: 0, events: [], reason: 'invalid_header' };
+  }
+  const headerPayload = { schema: header.schema, run_id: header.run_id, created_at: header.created_at };
+  if (header.header_hash !== sha256(headerPayload)) return { valid: false, eventCount: 0, events: [], reason: 'header_hash_mismatch' };
+  if (expectedRunId && header.run_id !== expectedRunId) return { valid: false, eventCount: 0, events: [], reason: 'run_id_mismatch' };
   const events = [];
   let previous = null;
   let priorSequence = null;
@@ -159,9 +172,7 @@ function verifyJournalFile(filePath, expectedRunId) {
     if (!event || event.schema !== EVENT_SCHEMA || !Number.isSafeInteger(event.sequence) || event.sequence < 1) {
       return { valid: false, index, eventCount: events.length, events, reason: 'invalid_event_envelope' };
     }
-    if (expectedRunId && event.run_id !== expectedRunId) {
-      return { valid: false, index, eventCount: events.length, events, reason: 'run_id_mismatch' };
-    }
+    if (event.run_id !== header.run_id) return { valid: false, index, eventCount: events.length, events, reason: 'run_id_mismatch' };
     if (priorSequence !== null && event.sequence !== priorSequence + 1) {
       return { valid: false, index, eventCount: events.length, events, reason: 'sequence_gap' };
     }
@@ -177,7 +188,7 @@ function verifyJournalFile(filePath, expectedRunId) {
     previous = event.event_hash;
     priorSequence = event.sequence;
   }
-  return { valid: true, eventCount: events.length, events, headHash: previous };
+  return { valid: true, eventCount: events.length, events, headHash: previous, header, runId: header.run_id };
 }
 
 function createCoordinationLedger(options = {}) {
@@ -273,6 +284,12 @@ function createCoordinationLedger(options = {}) {
       }
       journalFd = fs.openSync(journalPath, options.resume === true ? 'a' : 'wx', 0o600);
       if (journalFd === null || journalFd === undefined) fail('could not open journal');
+      if (options.resume !== true) {
+        const headerPayload = { schema: JOURNAL_HEADER_SCHEMA, run_id: runId, created_at: String(now()) };
+        const header = { ...headerPayload, header_hash: sha256(headerPayload) };
+        fs.writeSync(journalFd, JSON.stringify(header) + '\n', null, 'utf8');
+        fs.fsyncSync(journalFd);
+      }
     } catch (error) {
       if (journalFd !== null) {
         try { fs.closeSync(journalFd); } catch (_) {}
@@ -501,6 +518,7 @@ function verifyEvents(events) {
 module.exports = {
   PACKET_SCHEMA,
   EVENT_SCHEMA,
+  JOURNAL_HEADER_SCHEMA,
   STATES,
   TRANSITIONS,
   canonicalize,
