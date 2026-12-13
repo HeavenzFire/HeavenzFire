@@ -101,6 +101,39 @@ test('generator cannot self-certify and only verifier can attest verification', 
   assert.throws(() => ledger.transition('task-0001', 'VERIFYING', { role: 'adversary', id: 'loki-01' }), /cannot perform/);
 });
 
+test('one actor identity cannot occupy generator and verifier trust roles', () => {
+  const ledger = createCoordinationLedger({ runId: 'run-test-001' });
+  ledger.recordPacket(createCoordinationPacket(fixture()), { role: 'generator', id: 'architect-01' });
+  assert.throws(
+    () => ledger.transition('task-0001', 'VERIFYING', { role: 'verifier', id: 'architect-01' }),
+    /cannot cross trust roles/
+  );
+});
+
+test('a second attempt cannot be registered before recovery is entered', () => {
+  const ledger = createCoordinationLedger({ runId: 'run-test-001' });
+  ledger.recordPacket(createCoordinationPacket(fixture()), { role: 'generator', id: 'architect-01' });
+  const retry = createCoordinationPacket(fixture({
+    packet_id: 'packet-0002',
+    logical_tick: ledger.logicalTick + 1,
+    attempt: 2,
+    provenance: { model: 'fixture-model-v1', prompt_version: 'v1-repair', previous_packet: 'packet-0001' }
+  }));
+  assert.throws(
+    () => ledger.recordPacket(retry, { role: 'generator', id: 'architect-01' }),
+    /active or terminal attempt/
+  );
+});
+
+test('recovery requires an auditable reason', () => {
+  const ledger = createCoordinationLedger({ runId: 'run-test-001' });
+  ledger.recordPacket(createCoordinationPacket(fixture()), { role: 'generator', id: 'architect-01' });
+  assert.throws(
+    () => ledger.transition('task-0001', 'RECOVERY', { role: 'recovery', id: 'recovery-01' }),
+    /bounded reason/
+  );
+});
+
 test('illegal transitions and missing evidence are rejected', () => {
   const ledger = createCoordinationLedger({ runId: 'run-test-001' });
   ledger.recordPacket(createCoordinationPacket(fixture()), { role: 'generator', id: 'architect-01' });
