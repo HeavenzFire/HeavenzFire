@@ -42,6 +42,7 @@ class OASISBridgeTests(unittest.TestCase):
         b = self.bridge.ingest(self.write_png("b.png"))
         self.assertEqual(a.image_id, b.image_id)
         self.assertEqual(self.bridge.stats()["images"], 1)
+        self.assertEqual(len(self.bridge.get(a.image_id).provenance["sources"]), 2)
 
     def test_search_tag_wall_and_pagination(self):
         a = self.bridge.ingest(self.write_png("a.png"))
@@ -100,17 +101,22 @@ class OASISBridgeTests(unittest.TestCase):
             cache.symlink_to(outside)
         except (OSError, NotImplementedError):
             self.skipTest("symlink creation unavailable")
+        with self.assertRaises(Exception):
+            with self.bridge.open_verified(record.image_id):
+                pass
         self.bridge.ingest(self.library / "one.png")
         self.assertFalse(cache.is_symlink())
         self.assertEqual(cache.read_bytes(), PNG)
         self.assertEqual(outside.read_bytes(), b"must remain untouched")
 
-    def test_verified_cache_path_refuses_tampered_object(self):
+    def test_verified_open_returns_same_verified_handle(self):
         record = self.bridge.ingest(self.write_png())
-        self.assertEqual(self.bridge.verified_cache_path(record.image_id).read_bytes(), PNG)
+        with self.bridge.open_verified(record.image_id) as stream:
+            self.assertEqual(stream.read(), PNG)
         Path(record.cache_path).write_bytes(b"tampered")
         with self.assertRaises(Exception):
-            self.bridge.verified_cache_path(record.image_id)
+            with self.bridge.open_verified(record.image_id):
+                pass
 
     def test_scan_ignores_non_images_and_indexes_nested_images(self):
         self.write_png()
