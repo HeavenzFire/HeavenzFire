@@ -192,21 +192,20 @@ class CoordinationKernel {
 
   propose(packet) {
     this._packet(packet, 'PROPOSAL', 'generator');
-    if (this.state.tasks[packet.taskId]) throw new Error('task already exists; use RECOVER for a new attempt');
-    const dependencies = [...new Set(packet.dependencies || [])].sort();
+    const existing = this.state.tasks[packet.taskId];
+    const dependencies = [...new Set(packet.dependencies || (existing ? existing.dependencies : []))].sort();
+    if (existing && (existing.currentAttemptId !== packet.attemptId || !existing.attempts[packet.attemptId] || existing.attempts[packet.attemptId].status !== 'CREATED')) {
+      throw new Error('task already exists; recovery must create the current CREATED attempt first');
+    }
     const next = clone(this.state);
-    next.tasks[packet.taskId] = {
-      dependencies,
-      attempts: {
-        [packet.attemptId]: {
-          status: 'PROPOSED',
-          proposalHash: sha256(packet.payload),
-          evidenceHash: null,
-          challenge: null,
-          commitId: null
-        }
-      },
-      currentAttemptId: packet.attemptId
+    if (!existing) next.tasks[packet.taskId] = { dependencies, attempts: {}, currentAttemptId: packet.attemptId };
+    next.tasks[packet.taskId].attempts[packet.attemptId] = {
+      status: 'PROPOSED',
+      proposalHash: sha256(packet.payload),
+      evidenceHash: null,
+      challenge: null,
+      commitId: null,
+      ...(existing && existing.attempts[packet.attemptId].recoveredFrom ? { recoveredFrom: existing.attempts[packet.attemptId].recoveredFrom } : {})
     };
     return this._append('PROPOSED', packet, { proposalHash: next.tasks[packet.taskId].attempts[packet.attemptId].proposalHash, dependencies }, next);
   }
