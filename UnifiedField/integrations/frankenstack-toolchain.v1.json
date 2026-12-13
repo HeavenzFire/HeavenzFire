@@ -40,11 +40,12 @@
       "permissions": [
         "authenticated-task-ingress",
         "bounded-packet-normalization",
-        "durable-single-host-idempotency"
+        "durable-single-host-idempotency",
+        "append-only-task-journal-enqueue"
       ],
-      "execution_authority": "no-command-execution; dispatcher-not-yet-wired",
-      "notes": "Adapter and tests implemented. Starter entrypoint is intentionally fail-closed until the canonical task dispatcher is wired; live n8n connection is not established.",
-      "component": "UnifiedField/integrations/n8n-webhook-adapter.cjs"
+      "execution_authority": "task-intake-only; no-worker-execution",
+      "notes": "Authenticated loopback ingress and dispatcher enqueue metadata into the existing OfflineTaskJournal. Does not start workers or grant execution authority. Live n8n connection remains unverified.",
+      "component": "UnifiedField/integrations/n8n-webhook-adapter.cjs + n8n-journal-dispatcher.cjs + QuantumLab/uf-bridge-journal.cjs"
     },
     {
       "id": "opencode",
