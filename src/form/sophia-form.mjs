@@ -160,6 +160,7 @@ export function createSophiaForm({ THREE, parent = null, profile = SOPHIA_PROFIL
   if (links.pelvis) {
     links.pelvis.add(gown.mesh, lining.mesh); root.remove(gown.mesh); root.remove(lining.mesh); attached.push("pelvis");
   }
+  const ownedNodes = [hair, jewelry, tattoo, gown.mesh, lining.mesh];
   const physics = { time: 0, velocity: 0, offset: 0 };
   let disposed = false;
   function update(deltaSeconds, motion = {}) {
@@ -189,10 +190,15 @@ export function createSophiaForm({ THREE, parent = null, profile = SOPHIA_PROFIL
   function dispose() {
     if (disposed) return;
     disposed = true;
+    const visited = new Set();
+    for (const owned of ownedNodes) {
+      owned.traverse?.(node => {
+        if (node.geometry && !visited.has(node.geometry)) { visited.add(node.geometry); node.geometry.dispose?.(); }
+      });
+      owned.parent?.remove(owned);
+    }
     root.traverse?.(node => {
-      node.geometry?.dispose?.();
-      if (Array.isArray(node.material)) node.material.forEach(m => m.dispose?.());
-      else node.material?.dispose?.();
+      if (node.geometry && !visited.has(node.geometry)) { visited.add(node.geometry); node.geometry.dispose?.(); }
     });
     Object.values(materials).forEach(m => m.dispose?.());
     root.parent?.remove(root);
