@@ -1,0 +1,48 @@
+services:
+  avatar-body:
+    build:
+      context: ../..
+      dockerfile: UnifiedField/AvatarBody/Dockerfile
+    image: heavenzfire/avatar-body:local
+    container_name: heavenzfire-avatar-body
+    init: true
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      HEAVENZFIRE_AVATAR_BODY_BIND_HOST: "0.0.0.0"
+      HEAVENZFIRE_AVATAR_BODY_TRUSTED_PROXY_ONLY: "true"
+      HEAVENZFIRE_AVATAR_BODY_PORT: "8799"
+      HEAVENZFIRE_STATE_ROOT: /var/lib/heavenzfire
+    ports:
+      # Host loopback only. Use a tailnet-only reverse proxy for remote access.
+      - "127.0.0.1:8799:8799"
+    volumes:
+      - heavenzfire_state:/var/lib/heavenzfire
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 384m
+    pids_limit: 128
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('http').get('http://127.0.0.1:8799/health',r=>{r.resume();process.exit(r.statusCode===200?0:1)}).on('error',()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  heavenzfire_state:
+    name: heavenzfire_state
