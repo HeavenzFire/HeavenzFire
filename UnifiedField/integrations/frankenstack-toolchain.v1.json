@@ -1,0 +1,127 @@
+{
+  "schema": "heavenzfire.frankenstack-toolchain.v1",
+  "name": "HeavenzFire Frankenstack",
+  "version": "0.1.0",
+  "purpose": "A governed adapter layer that combines specialist tools without surrendering orchestration, provenance, or release authority.",
+  "control_plane": {
+    "owner": "HeavenzFire QuantumLab orchestrator",
+    "task_contract": "heavenzfire.packet.v1",
+    "decision_contract": "UF-TCP v0.3",
+    "default_network_access": "deny",
+    "default_execution_mode": "deterministic",
+    "release_authority": "human-approved release gate",
+    "untrusted_external_content": true,
+    "secrets_policy": "environment-or-secret-manager-only"
+  },
+  "tools": [
+    {
+      "id": "ollama",
+      "name": "Ollama",
+      "capability": "local-model-inference",
+      "integration": "existing-ai-gateway",
+      "endpoint_env": "OLLAMA_HOST",
+      "default_endpoint": "http://127.0.0.1:11434",
+      "gateway": "UnifiedField/QuantumLab/heavenzfire-ai-gateway.cjs",
+      "status": "implemented-existing",
+      "permissions": ["inference"],
+      "execution_authority": "none",
+      "notes": "The existing gateway supports Ollama and OpenAI-compatible backends. Model availability and live health remain host-dependent."
+    },
+    {
+      "id": "n8n",
+      "name": "n8n",
+      "capability": "workflow-automation-and-event-routing",
+      "integration": "webhook-adapter-planned",
+      "endpoint_env": "N8N_BASE_URL",
+      "default_endpoint": "http://127.0.0.1:5678",
+      "status": "planned",
+      "permissions": ["submit-approved-task", "receive-task-status"],
+      "execution_authority": "no-direct-repository-or-host-execution",
+      "notes": "n8n may trigger and route approved task packets. HeavenzFire remains the policy and release authority."
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "capability": "repository-coding-agent",
+      "integration": "scoped-cli-adapter-planned",
+      "command": "opencode",
+      "status": "planned",
+      "permissions": ["read-scoped-repository", "propose-branch-diff", "run-allowlisted-tests"],
+      "execution_authority": "sandboxed-branch-only",
+      "notes": "Must run in a scoped worktree/sandbox. No unrestricted shell, credential access, merge, deployment, or direct main-branch writes."
+    },
+    {
+      "id": "notebooklm",
+      "name": "NotebookLM",
+      "capability": "source-grounded-research",
+      "integration": "human-mediated-source-ingest",
+      "status": "discovered",
+      "permissions": ["read-approved-research-material"],
+      "execution_authority": "none",
+      "notes": "Use approved exports or source documents as inputs. Do not assume an unsupported public automation API."
+    },
+    {
+      "id": "napkin-ai",
+      "name": "Napkin AI",
+      "capability": "text-to-diagram",
+      "integration": "human-mediated-visual-export",
+      "status": "discovered",
+      "permissions": ["read-approved-architecture-notes"],
+      "execution_authority": "none",
+      "notes": "Visual exports are presentation artifacts, not executable architecture or verification evidence."
+    },
+    {
+      "id": "ideogram",
+      "name": "Ideogram",
+      "capability": "image-and-graphic-generation",
+      "integration": "approved-asset-ingest",
+      "status": "discovered",
+      "permissions": ["generate-or-import-approved-assets"],
+      "execution_authority": "none",
+      "notes": "Generated assets are treated as untrusted inputs and scanned/approved before repository use."
+    },
+    {
+      "id": "granola",
+      "name": "Granola",
+      "capability": "meeting-notes-and-action-extraction",
+      "integration": "human-mediated-action-ingest",
+      "status": "discovered",
+      "permissions": ["read-user-approved-meeting-notes"],
+      "execution_authority": "none",
+      "notes": "Only user-approved notes may become task proposals; attendee consent and data-retention requirements remain applicable."
+    }
+  ],
+  "task_lifecycle": [
+    "INGEST",
+    "NORMALIZE",
+    "AUTHORIZE",
+    "DISPATCH",
+    "PROPOSE",
+    "VERIFY",
+    "CHALLENGE",
+    "COMMIT",
+    "RECOVER"
+  ],
+  "required_packet_fields": [
+    "schema",
+    "task_id",
+    "packet_id",
+    "agent_id",
+    "run_id",
+    "logical_tick",
+    "phase",
+    "input_hashes",
+    "budget",
+    "status",
+    "provenance"
+  ],
+  "deny_by_default_actions": [
+    "merge",
+    "deploy",
+    "delete",
+    "modify-secrets",
+    "change-network-exposure",
+    "run-unapproved-shell-command",
+    "write-outside-scoped-worktree"
+  ]
+}
