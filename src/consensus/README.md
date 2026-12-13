@@ -9,7 +9,7 @@ Protocol: `HF-AGENT13/1.0`. Dependency-free Node.js module.
 3. `createReview()` binds a reviewer to the exact proposal manifest and candidate. It records reviewer, execution and isolation identities, independence attestation, per-claim verdicts, evidence, mandatory gates and counterexamples.
 4. `crossReference()` preserves claim-level/overall disagreement and unresolved or reproduced counterexamples.
 5. `evaluateConsensus()` applies ternary policy: `+1 ACCEPT`, `0 ABSTAIN`, `-1 REJECT`. Reproduced counterexamples and failed mandatory gates reject. Unknown gates, revision mismatch, unresolved disagreement or insufficient distinct reviewers abstain.
-6. `createCoordinator().authorizeCommit()` issues a coordinator-scoped capability only for an intact ACCEPT. `commit()` appends a hash-linked record containing the proposal, reviews and disagreement ledger. It does not merge Git or deploy.
+6. `createCoordinator().recordRound()` persists ACCEPT, ABSTAIN and REJECT outcomes with their full evidence and disagreement ledger. `authorizeCommit()` issues a coordinator-scoped capability only for an intact ACCEPT; `commit()` records the accepted consensus event. Neither action merges Git or deploys.
 
 ## Test
 
