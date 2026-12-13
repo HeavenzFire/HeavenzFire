@@ -254,6 +254,7 @@ test('durable journal refuses a different run ID and a second exclusive creator'
   try {
     const ledger = createCoordinationLedger({ runId: 'run-test-001', journalPath });
     assert.throws(() => createCoordinationLedger({ runId: 'run-test-001', journalPath }), /EEXIST/);
+    assert.throws(() => createCoordinationLedger({ runId: 'run-test-001', journalPath }), /EEXIST/);
     ledger.close();
     assert.throws(() => createCoordinationLedger({ runId: 'run-other', journalPath, resume: true }), /run_id_mismatch/);
   } finally {
