@@ -1106,6 +1106,27 @@ test('deterministic mode fixes sequential DAG order, clock, run identity, and ca
     assert.ok(result.resourceMetrics.memoryAtEnd.rssBytes > 0);
     assert.ok(result.resourceMetrics.cpuDeltaMicros.user >= 0);
 
+    const replayRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'heavenzfire-deterministic-replay-'));
+    try {
+      const replayStarted = [];
+      const replay = await runSixteenRoleField({
+        goal: 'Test a deterministic sequential local orchestration run using the dashboard and mesh bridge.',
+        runtimeEvidence: [{ subject: 'fixture marker ZD-41', status: 'UNVERIFIED', source: 'deterministic test fixture', observedAt: fixedTime, value: null }],
+        executionMode: 'deterministic',
+        runId: 'deterministic-fixture-0001',
+        persistCheckpoints: true,
+        checkpointDir: replayRoot,
+        now: () => fixedTime,
+        onProgress: event => { if (event.type === 'role_started') replayStarted.push(event.roleId); },
+        invoke: async ({ roleId }) => ({ response: roleSpecificResponse(roleId), finishReason: 'stop', durationMs: 3 })
+      });
+      assert.equal(replay.determinism.canonicalInputSha256, result.determinism.canonicalInputSha256);
+      assert.equal(replay.checkpointIntegrity.sha256, result.checkpointIntegrity.sha256);
+      assert.deepEqual(replayStarted, started);
+    } finally {
+      fs.rmSync(replayRoot, { recursive: true, force: true });
+    }
+
     let duplicateInvocationCount = 0;
     await assert.rejects(runSixteenRoleField({
       goal: 'Test a deterministic sequential local orchestration run using the dashboard and mesh bridge.',
