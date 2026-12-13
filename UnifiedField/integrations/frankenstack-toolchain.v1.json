@@ -62,7 +62,7 @@
         "no-external-directory"
       ],
       "execution_authority": "disposable-worktree-proposal-only",
-      "notes": "Runner uses a temporary primary agent that denies all tools except read, glob, grep, and edit. It preserves the worktree for review and does not run tests, commit, push, merge, or deploy. OpenCode installation and provider authentication remain host-dependent.",
+      "notes": "Runner requires OpenCode v2+, resolves an immutable base commit, and uses a temporary primary agent that denies all tools except read, glob, grep, and in-worktree edit. It preserves the worktree for review and does not run tests, commit, push, merge, or deploy. OpenCode installation and provider authentication remain host-dependent.",
       "component": "UnifiedField/integrations/opencode-worktree-adapter.cjs"
     },
     {
