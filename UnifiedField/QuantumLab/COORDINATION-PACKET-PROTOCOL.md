@@ -1,6 +1,6 @@
 # Coordination Packet Protocol v0.1
 
-Status: implementation proposal. This module is a local in-memory protocol and test reference; it is not yet wired into the 16-role runner, PeerLink, or a durable storage backend.
+Status: implementation proposal. The protocol module now supports an optional durable JSONL event journal with restart replay. It is not yet wired into the 16-role runner or PeerLink.
 
 ## Contract
 
@@ -13,7 +13,10 @@ Status: implementation proposal. This module is a local in-memory protocol and t
 - Generator, verifier, adversary, coordinator, and recovery roles have separate transition authority.
 - Commit requires a verifier attestation, adversarial challenge pass, explicit coordinator authorization, available budget, zero unresolved critical findings, and an evidence reference.
 - Recovery preserves prior packet records and requires a new packet ID and incremented attempt number.
-- Ledger events are hash chained. This detects accidental or partial tampering; it does not provide durable storage, authenticated actor identity, or protection against an attacker who can rewrite the entire ledger.
+- Ledger events are hash chained. With `journalPath`, each event is appended to a JSONL journal and `fsync`ed before the operation returns.
+- A sibling `.lock` file is acquired exclusively for one writer. A second writer fails closed; a stale lock after a crash requires operator inspection before removal.
+- Restart uses `resume: true`, verifies the entire journal, replays packet and transition events, and reconstructs task state. A truncated final record or hash/sequence mismatch blocks resume.
+- File permissions are created as owner-only where supported. Hash chaining detects accidental or partial tampering; it does not provide authenticated actor identity, signatures, remote immutable storage, or protection against an attacker who can rewrite the entire ledger.
 
 ## State transitions
 
@@ -34,8 +37,8 @@ The module intentionally does not permit an agent to self-certify or commit its 
 
 ## Deferred integration
 
-1. Persist the event journal using exclusive append/checkpoint semantics and verify it on restart.
-2. Bind actor IDs to authenticated process identities and capability-scoped credentials.
-3. Add atomic/idempotent side-effect dispatch and an outbox/inbox protocol.
-4. Integrate the verifier and LOKI interfaces without granting them mutation or release authority.
-5. Wire packet events into the existing orchestrator report and CI acceptance suite.
+1. Bind actor IDs to authenticated process identities and capability-scoped credentials.
+2. Add atomic/idempotent side-effect dispatch and an outbox/inbox protocol.
+3. Integrate the verifier and LOKI interfaces without granting them mutation or release authority.
+4. Wire packet events into the existing orchestrator report and CI acceptance suite.
+5. Add remote journal replication or immutable retention only after local durability and recovery tests pass.
