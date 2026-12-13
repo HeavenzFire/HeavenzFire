@@ -18,5 +18,7 @@ jobs:
           node-version: 20
       - run: node --check UnifiedField/AvatarBody/avatar-body.cjs
       - run: node --check UnifiedField/AvatarBody/avatar-body-server.cjs
+      - run: node --check UnifiedField/AvatarBody/agent-embodiment-registry.cjs
+      - run: node --test UnifiedField/AvatarBody/agent-embodiment-registry.test.cjs
       - run: node --test UnifiedField/AvatarBody/avatar-body.test.cjs
       - run: node --test UnifiedField/QuantumLab/unified-field-dashboard.test.cjs
