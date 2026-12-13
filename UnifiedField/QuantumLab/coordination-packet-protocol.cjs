@@ -220,7 +220,7 @@ function createCoordinationLedger(options = {}) {
       validatePacket(packet);
       if (!verifyPacketHash(packet) || packet.run_id !== runId || packet.task_id !== event.task_id) fail('journal packet is invalid');
       if (actor.role !== 'generator' || actor.id !== packet.agent_id) fail('journal packet actor mismatch');
-      if (event.sequence !== packet.logical_tick + 1) fail('journal packet logical tick does not precede its acceptance event');
+      if (event.sequence !== packet.logical_tick) fail('journal packet logical tick must equal its acceptance event sequence');
       if (packets.has(packet.packet_id)) fail('journal contains duplicate packet ID');
       for (const dependency of packet.dependencies) {
         const dependencyTask = tasks.get(dependency);
@@ -365,7 +365,7 @@ function createCoordinationLedger(options = {}) {
     if (!actor || actor.role !== 'generator' || actor.id !== packet.agent_id) fail('only the packet-owning generator may submit a proposal');
     registerActor(actor, 'generator');
     if (packets.has(packet.packet_id)) fail('duplicate packet_id: ' + packet.packet_id);
-    if (packet.logical_tick <= logicalTick) fail('stale logical_tick');
+    if (packet.logical_tick !== logicalTick + 1) fail('stale logical_tick or skipped logical tick; expected ' + (logicalTick + 1));
     for (const dependency of packet.dependencies) {
       const state = tasks.get(dependency);
       if (!state || state.status !== 'COMMITTED') fail('dependency is not committed: ' + dependency);
@@ -389,7 +389,6 @@ function createCoordinationLedger(options = {}) {
       challengePassed: false,
       committed: false
     });
-    if (packet.logical_tick > logicalTick) logicalTick = packet.logical_tick;
     appendEvent('packet.accepted', packet.task_id, actor, {
       packet_id: packet.packet_id,
       packet_hash: packet.packet_hash,
