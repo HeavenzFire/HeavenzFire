@@ -49,7 +49,7 @@ function validateEvent(event) {
   if (event.task.risk_class !== undefined && !['LOW', 'MEDIUM', 'HIGH'].includes(event.task.risk_class)) return 'invalid_risk_class';
   if (event.task.scope !== undefined && (!Array.isArray(event.task.scope) || event.task.scope.length > 20 ||
       event.task.scope.some(item => typeof item !== 'string' || !item.trim() || item.length > 200 ||
-        path.isAbsolute(item) || item.split(/[\\/]/).includes('..')))) return 'invalid_task_scope';
+        path.isAbsolute(item) || /^[A-Za-z]:/.test(item) || item.startsWith('\\\\') || item.split(/[\\/]/).includes('..')))) return 'invalid_task_scope';
   const budget = event.task.budget;
   if (budget !== undefined) {
     if (!budget || typeof budget !== 'object' || Array.isArray(budget)) return 'invalid_task_budget';
