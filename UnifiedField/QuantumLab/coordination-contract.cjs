@@ -94,11 +94,13 @@ function verifyLedgerText(text) {
   const lines = text.split('\n').filter(Boolean);
   let previousHash = '0'.repeat(64);
   let lastSequence = 0;
+  let lastLogicalTick = 0;
+  const packetIds = [];
   let lastState = emptyState();
   for (let index = 0; index < lines.length; index += 1) {
     let event;
     try { event = JSON.parse(lines[index]); } catch { throw new Error('ledger contains malformed JSON at line ' + (index + 1)); }
-    if (event.schema !== EVENT_SCHEMA || event.previousHash !== previousHash || event.sequence !== lastSequence + 1) {
+    if (event.schema !== EVENT_SCHEMA || event.previousHash !== previousHash || event.sequence !== lastSequence + 1 || !Number.isSafeInteger(event.logicalTick) || event.logicalTick <= lastLogicalTick) {
       throw new Error('ledger chain or sequence invalid at line ' + (index + 1));
     }
     const { hash, ...body } = event;
@@ -106,9 +108,11 @@ function verifyLedgerText(text) {
     if (!event.state || typeof event.state !== 'object') throw new Error('ledger state snapshot missing at line ' + (index + 1));
     previousHash = hash;
     lastSequence = event.sequence;
+    lastLogicalTick = event.logicalTick;
+    packetIds.push(event.packetId);
     lastState = event.state;
   }
-  return { valid: true, eventCount: lastSequence, headHash: previousHash, state: clone(lastState) };
+  return { valid: true, eventCount: lastSequence, lastLogicalTick, packetIds, headHash: previousHash, state: clone(lastState) };
 }
 
 class CoordinationKernel {
@@ -125,9 +129,11 @@ class CoordinationKernel {
       this.sequence = verified.eventCount;
       this.headHash = verified.headHash;
       this.state = verified.state;
-      this.clock.observe(this.sequence);
+      this.clock.observe(verified.lastLogicalTick);
+      this.packetIds = new Set(verified.packetIds);
+    } else {
+      this.packetIds = new Set();
     }
-    this.packetIds = new Set();
     this.writerBusy = false;
   }
 
@@ -136,8 +142,6 @@ class CoordinationKernel {
     if (packet.kind !== kind || packet.actor !== actor) throw new Error('packet kind/actor mismatch');
     if (this.packetIds.has(packet.packetId)) throw new Error('duplicate packetId');
     if (packet.logicalTick <= this.clock.tick) throw new Error('stale logical tick');
-    this.clock.observe(packet.logicalTick);
-    this.packetIds.add(packet.packetId);
     return packet;
   }
 
@@ -154,7 +158,7 @@ class CoordinationKernel {
       const body = {
         schema: EVENT_SCHEMA,
         sequence: this.sequence + 1,
-        logicalTick: this.clock.next(),
+        logicalTick: packet.logicalTick,
         eventId: crypto.randomUUID(),
         type,
         packetId: packet.packetId,
@@ -176,6 +180,8 @@ class CoordinationKernel {
         fs.closeSync(fd);
       }
       this.sequence = event.sequence;
+      this.clock.observe(packet.logicalTick);
+      this.packetIds.add(packet.packetId);
       this.headHash = event.hash;
       this.state = clone(nextState);
       return event;
