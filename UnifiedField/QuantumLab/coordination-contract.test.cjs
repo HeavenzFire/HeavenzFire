@@ -32,7 +32,8 @@ test('logical clock is monotonic and rejects invalid observations', () => {
   assert.throws(() => clock.observe(-1), /non-negative/);
 });
 
-test('packet schema rejects malformed identity, role, tick, and non-JSON payload', () => {\n  assert.throws(() => new CoordinationKernel({ ledgerPath: path.join(os.tmpdir(), 'unused-ledger.jsonl') }), /authorizePacket callback is required/);
+test('packet schema rejects malformed identity, role, tick, and non-JSON payload', () => {
+  assert.throws(() => new CoordinationKernel({ ledgerPath: path.join(os.tmpdir(), 'unused-ledger.jsonl') }), /authorizePacket callback is required/);
   assert.throws(() => createPacket({ packetId: '', taskId: 't', attemptId: 'a', kind: 'PROPOSAL', actor: 'generator', logicalTick: 1, payload: {} }), /packetId/);
   assert.throws(() => createPacket({ packetId: 'p', taskId: 't', attemptId: 'a', kind: 'PROPOSAL', actor: 'executor', logicalTick: 1, payload: {} }), /not authorized/);
   assert.throws(() => createPacket({ packetId: 'p', taskId: 't', attemptId: 'a', kind: 'PROPOSAL', actor: 'generator', logicalTick: 0, payload: {} }), /logicalTick/);
