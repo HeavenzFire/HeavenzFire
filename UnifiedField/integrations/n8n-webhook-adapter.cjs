@@ -42,10 +42,14 @@ function validateEvent(event) {
   if (typeof event.event_id !== 'string' || !/^[A-Za-z0-9._:-]{1,128}$/.test(event.event_id)) return 'invalid_event_id';
   if (typeof event.idempotency_key !== 'string' || !/^[A-Za-z0-9._:-]{1,128}$/.test(event.idempotency_key)) return 'invalid_idempotency_key';
   if (!event.task || typeof event.task !== 'object' || Array.isArray(event.task)) return 'task_must_be_object';
-  const taskKeys = new Set(['intent', 'source', 'budget']);
+  const taskKeys = new Set(['intent', 'source', 'budget', 'risk_class', 'scope']);
   if (Object.keys(event.task).some(key => !taskKeys.has(key))) return 'task_contains_unknown_fields';
   if (typeof event.task.intent !== 'string' || !event.task.intent.trim() || event.task.intent.length > MAX_INTENT_CHARS) return 'invalid_task_intent';
   if (event.task.source !== undefined && (typeof event.task.source !== 'string' || event.task.source.length > 128)) return 'invalid_task_source';
+  if (event.task.risk_class !== undefined && !['LOW', 'MEDIUM', 'HIGH'].includes(event.task.risk_class)) return 'invalid_risk_class';
+  if (event.task.scope !== undefined && (!Array.isArray(event.task.scope) || event.task.scope.length > 20 ||
+      event.task.scope.some(item => typeof item !== 'string' || !item.trim() || item.length > 200 ||
+        path.isAbsolute(item) || item.split(/[\\/]/).includes('..')))) return 'invalid_task_scope';
   const budget = event.task.budget;
   if (budget !== undefined) {
     if (!budget || typeof budget !== 'object' || Array.isArray(budget)) return 'invalid_task_budget';
@@ -162,6 +166,7 @@ function createN8nWebhookAdapter(options = {}) {
   if (typeof options.onTask !== 'function') throw new TypeError('onTask_callback_required');
 
   const now = typeof options.now === 'function' ? options.now : () => new Date().toISOString();
+  let logicalTick = Number.isSafeInteger(options.initialLogicalTick) && options.initialLogicalTick >= 0 ? options.initialLogicalTick : 0;
 
   async function handle(req, res) {
     if (req.method !== 'POST' || req.url !== ROUTE) return json(res, 404, { ok: false, error: 'not_found' });
@@ -196,9 +201,13 @@ function createN8nWebhookAdapter(options = {}) {
       packet_id: 'packet-' + sha256(event.event_id + ':' + payloadHash).slice(0, 24),
       agent_id: 'adapter-n8n',
       run_id: 'n8n-' + sha256(event.event_id).slice(0, 20),
-      logical_tick: Number.isSafeInteger(options.logicalTick) ? options.logicalTick : 0,
+      logical_tick: typeof options.nextLogicalTick === 'function'
+        ? options.nextLogicalTick()
+        : ++logicalTick,
       phase: 'INGEST',
       intent: event.task.intent.trim(),
+      risk_class: event.task.risk_class || 'MEDIUM',
+      scope: event.task.scope || [],
       input_hashes: ['sha256:' + payloadHash],
       dependencies: [],
       budget: Object.assign({ tokens: 2000, time_ms: 30000, retries: 0 }, event.task.budget || {}),
@@ -206,6 +215,7 @@ function createN8nWebhookAdapter(options = {}) {
       provenance: {
         source: 'n8n',
         event_id: event.event_id,
+        idempotency_key: event.idempotency_key,
         source_label: event.task.source || 'n8n-workflow',
         received_at: now(),
         adapter_version: '0.1.0'
