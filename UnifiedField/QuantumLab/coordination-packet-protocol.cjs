@@ -1,6 +1,8 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const PACKET_SCHEMA = 'heavenzfire.packet.v1';
 const EVENT_SCHEMA = 'heavenzfire.ledger-event.v1';
@@ -133,6 +135,51 @@ function verifyPacketHash(packet) {
   return packet.packet_hash === sha256(packetPayload(packet));
 }
 
+
+function verifyJournalFile(filePath, expectedRunId) {
+  let raw;
+  try {
+    raw = fs.readFileSync(filePath, 'utf8');
+  } catch (error) {
+    return { valid: false, eventCount: 0, events: [], reason: 'read_failed', message: String(error.message || error) };
+  }
+  if (!raw) return { valid: true, eventCount: 0, events: [], headHash: null };
+  if (!raw.endsWith('\n')) return { valid: false, eventCount: 0, events: [], reason: 'truncated_final_record' };
+  const lines = raw.slice(0, -1).split('\n');
+  const events = [];
+  let previous = null;
+  let priorSequence = null;
+  for (let index = 0; index < lines.length; index += 1) {
+    let event;
+    try {
+      event = JSON.parse(lines[index]);
+    } catch (error) {
+      return { valid: false, index, eventCount: events.length, events, reason: 'invalid_json' };
+    }
+    if (!event || event.schema !== EVENT_SCHEMA || !Number.isSafeInteger(event.sequence) || event.sequence < 1) {
+      return { valid: false, index, eventCount: events.length, events, reason: 'invalid_event_envelope' };
+    }
+    if (expectedRunId && event.run_id !== expectedRunId) {
+      return { valid: false, index, eventCount: events.length, events, reason: 'run_id_mismatch' };
+    }
+    if (priorSequence !== null && event.sequence !== priorSequence + 1) {
+      return { valid: false, index, eventCount: events.length, events, reason: 'sequence_gap' };
+    }
+    if (event.previous_event_hash !== previous) {
+      return { valid: false, index, eventCount: events.length, events, reason: 'previous_hash_mismatch' };
+    }
+    const payload = { ...event };
+    delete payload.event_hash;
+    if (event.event_hash !== sha256(payload)) {
+      return { valid: false, index, eventCount: events.length, events, reason: 'event_hash_mismatch' };
+    }
+    events.push(deepFreeze(event));
+    previous = event.event_hash;
+    priorSequence = event.sequence;
+  }
+  return { valid: true, eventCount: events.length, events, headHash: previous };
+}
+
 function createCoordinationLedger(options = {}) {
   const runId = options.runId;
   assertId(runId, 'runId');
@@ -141,8 +188,89 @@ function createCoordinationLedger(options = {}) {
   const tasks = new Map();
   const events = [];
   const actorRoles = new Map();
+  const journalPath = options.journalPath ? path.resolve(options.journalPath) : null;
+  let journalFd = null;
+  let journalClosed = false;
+  let journalFailed = false;
   let logicalTick = Number.isSafeInteger(options.initialTick) && options.initialTick >= 0 ? options.initialTick : 0;
   let previousEventHash = null;
+
+  function replayEvent(event) {
+    const actor = { role: event.actor, id: event.actor_id };
+    if (!actor.id || !actor.role) fail('journal event has no actor identity');
+    const priorRole = actorRoles.get(actor.id);
+    if (priorRole && priorRole !== actor.role) fail('journal actor identity crosses trust roles');
+    actorRoles.set(actor.id, actor.role);
+    if (event.type === 'packet.accepted') {
+      const packet = event.details && event.details.packet;
+      validatePacket(packet);
+      if (!verifyPacketHash(packet) || packet.run_id !== runId || packet.task_id !== event.task_id) fail('journal packet is invalid');
+      if (actor.role !== 'generator' || actor.id !== packet.agent_id) fail('journal packet actor mismatch');
+      if (packets.has(packet.packet_id)) fail('journal contains duplicate packet ID');
+      for (const dependency of packet.dependencies) {
+        const dependencyTask = tasks.get(dependency);
+        if (!dependencyTask || dependencyTask.status !== 'COMMITTED') fail('journal packet dependency was not committed');
+      }
+      const existingTask = tasks.get(packet.task_id);
+      if (existingTask) {
+        if (existingTask.status !== 'RECOVERY' || packet.attempt !== existingTask.attempt + 1 || packet.provenance.previous_packet !== existingTask.packetId) fail('journal retry packet is out of sequence');
+      } else if (packet.attempt !== 1) {
+        fail('journal first attempt is not 1');
+      }
+      packets.set(packet.packet_id, deepFreeze(packet));
+      if (!existingTask) tasks.set(packet.task_id, {
+        taskId: packet.task_id, packetId: packet.packet_id, attempt: packet.attempt,
+        status: 'PROPOSED', verified: false, challengePassed: false, committed: false
+      });
+      return;
+    }
+    if (event.type !== 'task.transition') fail('journal contains an unknown event type');
+    const task = tasks.get(event.task_id);
+    const details = event.details || {};
+    if (!task || details.from !== task.status || !(TRANSITIONS[task.status] || []).includes(details.to)) fail('journal state transition is invalid');
+    if (ACTOR_FOR_STATE[details.to] !== actor.role) fail('journal transition actor is unauthorized');
+    if (details.to === 'PROPOSED' && task.status === 'RECOVERY') {
+      const packet = packets.get(details.packet_id);
+      if (!packet || packet.task_id !== event.task_id || packet.attempt !== task.attempt + 1 || packet.agent_id !== actor.id) fail('journal retry transition is invalid');
+      task.packetId = packet.packet_id;
+      task.attempt = packet.attempt;
+      task.verified = false;
+      task.challengePassed = false;
+    }
+    task.status = details.to;
+    if (details.to === 'VERIFIED') task.verified = true;
+    if (details.to === 'CHALLENGE_PASSED') task.challengePassed = true;
+    if (details.to === 'COMMITTED') {
+      if (!task.verified || !task.challengePassed || details.evidence?.authorized !== true ||
+          details.evidence?.budgetAvailable !== true || details.evidence?.unresolvedCriticalFindings !== 0) {
+        fail('journal contains an invalid commit');
+      }
+      task.committed = true;
+    }
+    if (details.to === 'RECOVERY') task.committed = false;
+  }
+
+  if (journalPath) {
+    fs.mkdirSync(path.dirname(journalPath), { recursive: true });
+    if (options.resume === true) {
+      const verified = verifyJournalFile(journalPath, runId);
+      if (!verified.valid) fail('cannot resume invalid journal: ' + verified.reason);
+      for (const event of verified.events) {
+        replayEvent(event);
+        events.push(event);
+        logicalTick = event.sequence;
+        previousEventHash = event.event_hash;
+      }
+    }
+    journalFd = fs.openSync(journalPath, options.resume === true ? 'a' : 'wx', 0o600);
+    if (journalFd === null || journalFd === undefined) fail('could not open journal');
+  }
+
+  function ensureWritable() {
+    if (journalClosed) fail('ledger is closed');
+    if (journalFailed) fail('ledger journal previously failed; reopen and verify before continuing');
+  }
+
 
   function registerActor(actor, expectedRole) {
     if (!actor || actor.role !== expectedRole || typeof actor.id !== 'string' || !actor.id.trim()) fail('actor must have role ' + expectedRole + ' and a non-empty id');
@@ -152,10 +280,11 @@ function createCoordinationLedger(options = {}) {
   }
 
   function appendEvent(type, taskId, actor, details = {}) {
-    logicalTick += 1;
+    ensureWritable();
+    const nextSequence = logicalTick + 1;
     const payload = {
       schema: EVENT_SCHEMA,
-      sequence: logicalTick,
+      sequence: nextSequence,
       run_id: runId,
       task_id: taskId,
       type,
@@ -166,12 +295,23 @@ function createCoordinationLedger(options = {}) {
       previous_event_hash: previousEventHash
     };
     const event = deepFreeze({ ...payload, event_hash: sha256(payload) });
+    if (journalFd !== null) {
+      try {
+        fs.writeSync(journalFd, JSON.stringify(event) + '\n', null, 'utf8');
+        fs.fsyncSync(journalFd);
+      } catch (error) {
+        journalFailed = true;
+        fail('durable journal append failed: ' + String(error.message || error));
+      }
+    }
+    logicalTick = nextSequence;
     events.push(event);
     previousEventHash = event.event_hash;
     return event;
   }
 
   function recordPacket(packet, actor) {
+    ensureWritable();
     validatePacket(packet);
     if (!verifyPacketHash(packet)) fail('packet hash mismatch');
     if (packet.run_id !== runId) fail('packet run_id does not match ledger run');
@@ -206,6 +346,7 @@ function createCoordinationLedger(options = {}) {
     appendEvent('packet.accepted', packet.task_id, actor, {
       packet_id: packet.packet_id,
       packet_hash: packet.packet_hash,
+      packet,
       attempt: packet.attempt,
       dependencies: packet.dependencies.slice()
     });
@@ -213,6 +354,7 @@ function createCoordinationLedger(options = {}) {
   }
 
   function transition(taskId, nextState, actor, evidence = {}) {
+    ensureWritable();
     assertId(taskId, 'taskId');
     const task = tasks.get(taskId);
     if (!task) fail('unknown task: ' + taskId);
@@ -267,17 +409,26 @@ function createCoordinationLedger(options = {}) {
   }
 
   function verifyLedger() {
-    let previous = null;
-    for (let index = 0; index < events.length; index += 1) {
-      const event = events[index];
-      const payload = { ...event };
-      delete payload.event_hash;
-      if (event.sequence !== index + (events.length ? events[0].sequence : 1)) return { valid: false, index, reason: 'sequence_gap' };
-      if (event.previous_event_hash !== previous) return { valid: false, index, reason: 'previous_hash_mismatch' };
-      if (event.event_hash !== sha256(payload)) return { valid: false, index, reason: 'event_hash_mismatch' };
-      previous = event.event_hash;
+    const memory = verifyEvents(events);
+    if (!memory.valid) return memory;
+    if (journalPath) {
+      const disk = verifyJournalFile(journalPath, runId);
+      if (!disk.valid) return disk;
+      if (disk.eventCount !== events.length || disk.headHash !== memory.headHash) {
+        return { valid: false, reason: 'journal_memory_mismatch', eventCount: disk.eventCount };
+      }
     }
-    return { valid: true, eventCount: events.length, headHash: previous };
+    return { valid: true, eventCount: events.length, headHash: previousEventHash, durable: Boolean(journalPath) };
+  }
+
+  function close() {
+    if (journalClosed) return;
+    if (journalFd !== null) {
+      fs.fsyncSync(journalFd);
+      fs.closeSync(journalFd);
+      journalFd = null;
+    }
+    journalClosed = true;
   }
 
   return Object.freeze({
@@ -287,8 +438,24 @@ function createCoordinationLedger(options = {}) {
     getTask,
     getEvents,
     verifyLedger,
+    close,
     get logicalTick() { return logicalTick; }
   });
+}
+
+
+function verifyEvents(events) {
+  let previous = null;
+  for (let index = 0; index < events.length; index += 1) {
+    const event = events[index];
+    const payload = { ...event };
+    delete payload.event_hash;
+    if (index > 0 && event.sequence !== events[index - 1].sequence + 1) return { valid: false, index, reason: 'sequence_gap' };
+    if (event.previous_event_hash !== previous) return { valid: false, index, reason: 'previous_hash_mismatch' };
+    if (event.event_hash !== sha256(payload)) return { valid: false, index, reason: 'event_hash_mismatch' };
+    previous = event.event_hash;
+  }
+  return { valid: true, eventCount: events.length, headHash: previous };
 }
 
 module.exports = {
@@ -301,5 +468,6 @@ module.exports = {
   validatePacket,
   createCoordinationPacket,
   verifyPacketHash,
+  verifyJournalFile,
   createCoordinationLedger
 };
