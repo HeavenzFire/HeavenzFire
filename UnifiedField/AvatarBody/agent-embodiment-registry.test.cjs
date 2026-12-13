@@ -22,7 +22,8 @@ test('seeds stable embodiment identities for canonical roles and persists them',
 }));
 
 test('updates voice and avatar references without replacing agent identity', () => fixture(filePath => {
-  const registry = createAgentEmbodimentRegistry({ filePath, initialAgents: roles });
+  let tick = 0;
+  const registry = createAgentEmbodimentRegistry({ filePath, initialAgents: roles, now: () => new Date(Date.UTC(2026, 11, 13, 0, 0, tick++)).toISOString() });
   const before = registry.get('architect');
   const after = registry.upsert({
     agentId: 'architect',
@@ -47,7 +48,7 @@ test('rejects invalid identifiers, provider values, and unknown fields', () => f
   }), /avatar_provider_unsupported/);
   assert.throws(() => registry.upsert({
     agentId: 'architect', apiKey: 'must-not-be-stored'
-  }), /displayName_invalid/);
+  }), /agent_input_unknown_field/);
 }));
 
 test('rejects corrupt registry files and duplicate agent IDs', () => fixture(filePath => {
