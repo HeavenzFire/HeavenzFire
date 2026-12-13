@@ -94,7 +94,7 @@ test('stale logical ticks, wrong run IDs and uncommitted dependencies fail close
   assert.throws(() => ledger.recordPacket(stale, { role: 'generator', id: 'architect-01' }), /stale logical_tick/);
   const wrongRun = createCoordinationPacket(fixture({ task_id: 'task-3', packet_id: 'packet-3', run_id: 'run-other', logical_tick: 10 }));
   assert.throws(() => ledger.recordPacket(wrongRun, { role: 'generator', id: 'architect-01' }), /run_id/);
-  const dependent = createCoordinationPacket(fixture({ task_id: 'task-4', packet_id: 'packet-4', logical_tick: 10, dependencies: ['task-0001'] }));
+  const dependent = createCoordinationPacket(fixture({ task_id: 'task-4', packet_id: 'packet-4', logical_tick: 2, dependencies: ['task-0001'] }));
   assert.throws(() => ledger.recordPacket(dependent, { role: 'generator', id: 'architect-01' }), /not committed/);
 });
 
