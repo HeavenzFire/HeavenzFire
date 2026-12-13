@@ -32,7 +32,7 @@ test('runner creates a detached worktree and invokes OpenCode with fixed non-she
   fs.mkdirSync(repo);
   const calls = [];
   const commit = 'a'.repeat(40);
-  const fakeExecFile = (command, args, opts, callback) => {
+  const fakeRunFile = async (command, args, opts) => {
     calls.push({ command, args, cwd: opts.cwd });
     if (command === 'git' && args[0] === 'rev-parse' && args[1] === '--show-toplevel') {
       callback(null, { stdout: opts.cwd === repo ? repo + '\n' : opts.cwd + '\n', stderr: '' });
@@ -49,8 +49,7 @@ test('runner creates a detached worktree and invokes OpenCode with fixed non-she
       return;
     }
     if (command === 'git' && args[0] === 'status') {
-      callback(null, { stdout: '', stderr: '' });
-      return;
+      return { stdout: '', stderr: '' };
     }
     if (command === 'opencode') {
       const agentPath = path.join(opts.cwd, '.opencode', 'agents', args[args.indexOf('--agent') + 1] + '.md');
@@ -62,14 +61,14 @@ test('runner creates a detached worktree and invokes OpenCode with fixed non-she
       callback(null, { stdout: '', stderr: '' });
       return;
     }
-    callback(new Error('unexpected_command: ' + command + ' ' + args.join(' ')));
+    throw new Error('unexpected_command: ' + command + ' ' + args.join(' '));
   };
 
   try {
     const adapter = createOpenCodeWorktreeAdapter({
       repoRoot: repo,
       worktreeParent: parent,
-      execFile: fakeExecFile,
+      runFile: fakeRunFile,
       env: { TEST_FLAG: '1' }
     });
     const result = await adapter.run({ taskId: 'task-123', intent: 'Add a bounded adapter test', baseRef: 'main' });
