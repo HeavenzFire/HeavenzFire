@@ -81,3 +81,28 @@ test('runner creates a detached worktree, captures untracked proposals, and uses
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+
+test('runner refuses OpenCode v1 before creating a worktree', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-opencode-v1-'));
+  const repo = path.join(root, 'repo');
+  const parent = path.join(root, 'worktrees');
+  fs.mkdirSync(repo);
+  const adapter = createOpenCodeWorktreeAdapter({
+    repoRoot: repo,
+    worktreeParent: parent,
+    runFile: async (command, args) => {
+      if (command === 'opencode' && args[0] === '--version') return { stdout: '1.9.9\n', stderr: '' };
+      throw new Error('version_check_should_fail_before_git');
+    }
+  });
+  try {
+    await assert.rejects(
+      () => adapter.run({ taskId: 'task-v1', intent: 'Review safely', baseRef: 'main' }),
+      /OpenCode_v2_or_newer_required/
+    );
+    assert.equal(fs.existsSync(parent) && fs.readdirSync(parent).length > 0, false);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
