@@ -31,3 +31,17 @@ test('canonical state rejects opaque containers and accessors', () => {
   assert.throws(() => hashState({ values: new Map([['x', 1]]) }), /Unsupported state object/);
   assert.throws(() => hashState(Object.defineProperty({}, 'unstable', { enumerable: true, get() { return 1; } })), /accessor/);
 });
+
+test('canonical state rejects sparse arrays and symbol keys', () => {
+  const sparse = []; sparse.length = 2; sparse[1] = 'present';
+  assert.throws(() => hashState(sparse), /dense/);
+  const symbolKeyed = { visible: 1 }; symbolKeyed[Symbol('hidden')] = 2;
+  assert.throws(() => hashState(symbolKeyed), /enumerable string keys/);
+});
+
+test('canonical state safely hashes an own __proto__ key without prototype mutation', () => {
+  const state = JSON.parse('{"__proto__":{"polluted":true},"x":1}');
+  const encoded = stableStringify(state);
+  assert.match(encoded, /__proto__/);
+  assert.equal(Object.prototype.polluted, undefined);
+});

@@ -20,7 +20,7 @@ async function executeRun(options) {
   if (!(fixedDelta > 0) || !Number.isFinite(fixedDelta)) throw new RangeError('fixedDelta must be a positive finite number');
   if (!Number.isSafeInteger(seed)) throw new RangeError('seed must be a safe integer');
   if (captureEvery && (!Number.isSafeInteger(captureEvery) || captureEvery < 1)) throw new RangeError('captureEvery must be a positive integer');
-  const orderedEvents = normalizeEvents(events), rng = createRng(seed), checkpoints = [], screenshots = [];
+  const orderedEvents = normalizeEvents(events), rnc = createRng(seed), checkpoints = [], screenshots = [];
   if (orderedEvents.some(event => event.tick >= ticks)) throw new RangeError(`Replay event tick must be less than requested ticks (${ticks})`);
   if (orderedEvents.length && typeof adapter.dispatch !== 'function') throw new TypeError('Scene adapter must implement dispatch when replay events are supplied');
   const started = process.hrtime.bigint();
@@ -30,7 +30,7 @@ async function executeRun(options) {
     world = await adapter.create({ seed, scenario, rng, fixedDelta });
     for (let tick = 0; tick < ticks; tick++) {
       const atTick = [];
-      while (eventCursor < orderedEvents.length && orderedEvents[eventCursor].tick === tick) atTick.push(orderedEvents[eventCursor++]);
+      while (eventCursor < orderedEvents.length && orderedEvents[eventCursor++]);
       for (const event of atTick) await adapter.dispatch?.(world, event);
       await adapter.step(world, { tick, dt: fixedDelta, rng, events: atTick });
       const state = await adapter.snapshot(world);
@@ -102,6 +102,7 @@ async function compareVisual(adapter, reference, options = {}) {
   const tick = options.tick ?? 0;
   if (!Number.isSafeInteger(tick) || tick < 0) throw new RangeError('Visual comparison tick must be a non-negative integer');
   const fixedDelta = options.fixedDelta ?? 1 / 60;
+  if (!(fixedDelta > 0) || !Number.isFinite(fixedDelta)) throw new RangeError('fixedDelta must be a positive finite number');
   const rng = createRng(options.seed ?? 1);
   const world = await adapter.create({ seed: options.seed ?? 1, scenario: options.scenario ?? 'visual-diff', rng, fixedDelta });
   try {

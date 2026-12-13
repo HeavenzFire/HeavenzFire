@@ -4,7 +4,7 @@ const { createHash } = require('node:crypto');
 
 function validateFrame(frame, name) {
   if (!frame || !Number.isInteger(frame.width) || frame.width < 1 || !Number.isInteger(frame.height) || frame.height < 1) throw new TypeError(`${name} requires positive integer width and height`);
-  if (!frame.data || frame.data.length !== frame.width * frame.height * 4) throw new TypeError(`${name}.data must contain width * height * 4 RGBA bytes`);
+  if (!(frame.data instanceof Uint8Array) || frame.data.length !== frame.width * frame.height * 4) throw new TypeError(`${name}.data must be a Uint8Array containing width * height * 4 RGBA bytes`);
   return frame;
 }
 

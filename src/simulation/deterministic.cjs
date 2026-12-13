@@ -14,17 +14,28 @@ function canonicalize(value, seen = new WeakSet()) {
   if (seen.has(value)) throw new TypeError('State contains a circular reference');
   seen.add(value);
   let result;
-  if (Array.isArray(value)) result = value.map(item => canonicalize(item, seen));
+  if (Array.isArray(value)) {
+    const keys = Reflect.ownKeys(value);
+    if (keys.some(key => typeof key === 'symbol') || Object.keys(value).length !== value.length) throw new TypeError('State arrays must be dense and contain no custom properties');
+    result = Array.from({ length: value.length }, (_, index) => {
+      if (!Object.prototype.hasOwnProperty.call(value, index)) throw new TypeError(`State array contains a hole at index ${index}`);
+      return canonicalize(value[index], seen);
+    });
+  }
+  else if (value instanceof DataView) result = { $dataView: Buffer.from(value.buffer, value.byteOffset, value.byteLength).toString('base64') };
   else if (ArrayBuffer.isView(value)) result = { $typed: value.constructor.name, values: Array.from(value, item => canonicalize(item, seen)) };
   else if (value instanceof ArrayBuffer) result = { $buffer: Buffer.from(value).toString('base64') };
   else if (value instanceof Date) result = { $date: value.toISOString() };
   else {
     const prototype = Object.getPrototypeOf(value);
     if (prototype !== Object.prototype && prototype !== null) throw new TypeError(`Unsupported state object: ${value.constructor?.name || 'unknown'}`);
-    result = {};
-    for (const key of Object.keys(value).sort()) {
+    const ownKeys = Reflect.ownKeys(value);
+    const enumerableKeys = Object.keys(value);
+    if (ownKeys.some(key => typeof key === 'symbol') || ownKeys.length !== enumerableKeys.length) throw new TypeError('State objects must contain only enumerable string keys');
+    result = Object.create(null);
+    for (const key of enumerableKeys.sort()) {
       const descriptor = Object.getOwnPropertyDescriptor(value, key);
-      if (!descriptor || descriptor.get || descriptor.set) throw new TypeError(`State accessor is not supported: ${key}`);
+      if (!descriptor || descriptor.get || descriptor.set) throw new TypeError( State accessor is not supported: ${key}`);
       result[key] = canonicalize(descriptor.value, seen);
     }
   }

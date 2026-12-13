@@ -33,3 +33,11 @@ test('fuzz failure returns a reproducible scenario seed and invariant', async ()
   assert.equal(result.failures[0].invariant, 'must-remain-zero');
   assert.equal(result.failures[0].tick, 0);
 });
+
+test('fuzz harness records adapter initialization failures with their seed', async () => {
+  const broken = { async create() { throw new Error('scene boot failed'); }, async step() {}, async snapshot() {} };
+  const result = await runFuzz({ adapter: broken, seed: 77, scenarios: 2, stepsPerScenario: 4, generateInput: () => null, stopOnFailure: true });
+  assert.equal(result.failed, 1);
+  assert.equal(result.failures[0].tick, -1);
+  assert.equal(result.failures[0].message, 'scene boot failed');
+});
