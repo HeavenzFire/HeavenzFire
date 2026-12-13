@@ -21,13 +21,17 @@ on:
       - 'UnifiedField/integrations/n8n-webhook-adapter.test.cjs'
       - 'UnifiedField/integrations/start-n8n-webhook.cjs'
       - 'UnifiedField/integrations/N8N-ADAPTER.md'
+      - 'UnifiedField/integrations/opencode-worktree-adapter.cjs'
+      - 'UnifiedField/integrations/opencode-worktree-adapter.test.cjs'
+      - 'UnifiedField/integrations/OPENCODE-ADAPTER.md'
+      - '.opencode/agents/heavenzfire-reviewer.md'
       - '.github/workflows/frankenstack-runtime-adapters.yml'
 
 permissions:
   contents: read
 
 jobs:
-  n8n-adapter-tests:
+  adapter-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,10 +39,6 @@ jobs:
         with:
           node-version: 20
       - name: Syntax checks
-        run: |
-          node --check UnifiedField/integrations/n8n-webhook-adapter.cjs
-          node --check UnifiedField/integrations/start-n8n-webhook.cjs
-      - name: Adapter syntax checks
         run: |
           node --check UnifiedField/integrations/n8n-webhook-adapter.cjs
           node --check UnifiedField/integrations/start-n8n-webhook.cjs
