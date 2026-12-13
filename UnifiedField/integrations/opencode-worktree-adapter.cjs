@@ -30,6 +30,30 @@ permissions:
   - action: edit
     resource: "**"
     effect: allow
+  - action: read
+    resource: "*.env"
+    effect: deny
+  - action: read
+    resource: "*.env.*"
+    effect: deny
+  - action: read
+    resource: ".git/**"
+    effect: deny
+  - action: read
+    resource: ".opencode/**"
+    effect: deny
+  - action: edit
+    resource: "*.env"
+    effect: deny
+  - action: edit
+    resource: "*.env.*"
+    effect: deny
+  - action: edit
+    resource: ".git/**"
+    effect: deny
+  - action: edit
+    resource: ".opencode/**"
+    effect: deny
 ---
 
 You are a scoped code-change proposer operating inside a disposable Git worktree.
@@ -180,6 +204,27 @@ function createOpenCodeWorktreeAdapter(options = {}) {
     const finalStatus = await runFile(gitBinary, ['status', '--short'], {
       cwd: worktreePath, timeout: 10000, windowsHide: true, maxBuffer: 32768
     });
+    const untrackedResult = await runFile(gitBinary, ['ls-files', '--others', '--exclude-standard', '-z'], {
+      cwd: worktreePath, timeout: 10000, windowsHide: true, maxBuffer: 32768
+    });
+    const untrackedPaths = String(untrackedResult.stdout || '').split('\\0').filter(Boolean);
+    if (untrackedPaths.length > 100) throw new Error('too_many_untracked_files_for_review');
+    let untrackedBytes = 0;
+    const untrackedFiles = untrackedPaths.map(relative => {
+      if (path.isAbsolute(relative) || relative.split(/[\\\\/]/).includes('..')) throw new Error('unsafe_untracked_path');
+      let cursor = worktreePath;
+      for (const part of relative.split(/[\\\\/]/)) {
+        cursor = path.join(cursor, part);
+        const stat = fs.lstatSync(cursor);
+        if (stat.isSymbolicLink()) throw new Error('symlink_in_untracked_output');
+      }
+      const stat = fs.lstatSync(cursor);
+      if (!stat.isFile() || stat.size > 256 * 1024) throw new Error('untracked_file_not_regular_or_too_large');
+      const content = fs.readFileSync(cursor, 'utf8');
+      untrackedBytes += Buffer.byteLength(content, 'utf8');
+      return { path: relative, content };
+    });
+    if (Buffer.byteLength(diffText, 'utf8') + untrackedBytes > MAX_DIFF_BYTES) throw new Error('combined_proposal_exceeds_1_mib_review_limit');
     const diffCheck = await runFile(gitBinary, ['diff', '--check'], {
       cwd: worktreePath, timeout: 10000, windowsHide: true, maxBuffer: 32768
     });
@@ -192,6 +237,7 @@ function createOpenCodeWorktreeAdapter(options = {}) {
       agent_id: agentId,
       output,
       diff: diffText,
+      untracked_files: untrackedFiles,
       status: String(finalStatus.stdout || '').slice(0, 16000),
       diff_check: String(diffCheck.stdout || ''),
       verification: 'NOT_RUN',
