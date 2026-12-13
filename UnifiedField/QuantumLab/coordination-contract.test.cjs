@@ -32,7 +32,7 @@ test('logical clock is monotonic and rejects invalid observations', () => {
   assert.throws(() => clock.observe(-1), /non-negative/);
 });
 
-test('packet schema rejects malformed identity, role, tick, and non-JSON payload', () => {
+test('packet schema rejects malformed identity, role, tick, and non-JSON payload', () => {\n  assert.throws(() => new CoordinationKernel({ ledgerPath: path.join(os.tmpdir(), 'unused-ledger.jsonl') }), /authorizePacket callback is required/);
   assert.throws(() => createPacket({ packetId: '', taskId: 't', attemptId: 'a', kind: 'PROPOSAL', actor: 'generator', logicalTick: 1, payload: {} }), /packetId/);
   assert.throws(() => createPacket({ packetId: 'p', taskId: 't', attemptId: 'a', kind: 'PROPOSAL', actor: 'executor', logicalTick: 1, payload: {} }), /not authorized/);
   assert.throws(() => createPacket({ packetId: 'p', taskId: 't', attemptId: 'a', kind: 'PROPOSAL', actor: 'generator', logicalTick: 0, payload: {} }), /logicalTick/);
@@ -117,7 +117,7 @@ test('tampered ledger fails closed', t => {
   const original = fs.readFileSync(ledgerPath, 'utf8');
   fs.writeFileSync(ledgerPath, original.replace('original', 'tampered'));
   assert.throws(() => verifyLedgerText(fs.readFileSync(ledgerPath, 'utf8')), /hash mismatch/);
-  assert.throws(() => new CoordinationKernel({ ledgerPath }), /hash mismatch/);
+  assert.throws(() => new CoordinationKernel({ ledgerPath, authorizePacket: packet => ({ principalId: 'fixture:' + packet.actor }) }), /hash mismatch/);
 });
 
 test('failed verification cannot be committed and can only recover into a fresh attempt', t => {
