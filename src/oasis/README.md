@@ -25,7 +25,7 @@ Only explicitly configured existing directories are indexed. Symlinks are skippe
 - `search()` provides deterministic text/type/tag filtering and bounded paging.
 - `wall()` provides paginated records for an in-room image-wall component.
 - `get()` resolves a stable content identity.
-- `verified_cache_path()` checks type, size, and SHA-256 immediately before a host opens an object; never serve the raw path from `get()`.
+- `open_verified()` yields the same already-open file handle after type, size, and SHA-256 verification, avoiding a check-then-open race. Prefer it over returning a path.
 - `tag()` assigns a local tag.
 - `verify_cache()` detects missing/corrupt cache objects; `repair=True` rebuilds only from an unchanged, hash-matching source file.
 - `export_manifest()` emits portable provenance without absolute machine paths.
