@@ -140,8 +140,16 @@ function createCoordinationLedger(options = {}) {
   const packets = new Map();
   const tasks = new Map();
   const events = [];
+  const actorRoles = new Map();
   let logicalTick = Number.isSafeInteger(options.initialTick) && options.initialTick >= 0 ? options.initialTick : 0;
   let previousEventHash = null;
+
+  function registerActor(actor, expectedRole) {
+    if (!actor || actor.role !== expectedRole || typeof actor.id !== 'string' || !actor.id.trim()) fail('actor must have role ' + expectedRole + ' and a non-empty id');
+    const priorRole = actorRoles.get(actor.id);
+    if (priorRole && priorRole !== actor.role) fail('actor identity cannot cross trust roles');
+    actorRoles.set(actor.id, actor.role);
+  }
 
   function appendEvent(type, taskId, actor, details = {}) {
     logicalTick += 1;
@@ -168,6 +176,7 @@ function createCoordinationLedger(options = {}) {
     if (!verifyPacketHash(packet)) fail('packet hash mismatch');
     if (packet.run_id !== runId) fail('packet run_id does not match ledger run');
     if (!actor || actor.role !== 'generator' || actor.id !== packet.agent_id) fail('only the packet-owning generator may submit a proposal');
+    registerActor(actor, 'generator');
     if (packets.has(packet.packet_id)) fail('duplicate packet_id: ' + packet.packet_id);
     if (packet.logical_tick <= logicalTick) fail('stale logical_tick');
     for (const dependency of packet.dependencies) {
@@ -175,8 +184,16 @@ function createCoordinationLedger(options = {}) {
       if (!state || state.status !== 'COMMITTED') fail('dependency is not committed: ' + dependency);
     }
     if (packet.provenance.previous_packet && !packets.has(packet.provenance.previous_packet)) fail('previous_packet is unknown');
+    const existingTask = tasks.get(packet.task_id);
+    if (existingTask) {
+      if (existingTask.status !== 'RECOVERY') fail('task already has an active or terminal attempt');
+      if (packet.attempt !== existingTask.attempt + 1) fail('retry attempt must increment by exactly one');
+      if (packet.provenance.previous_packet !== existingTask.packetId) fail('retry must reference the immediately previous packet');
+    } else if (packet.attempt !== 1) {
+      fail('first task attempt must be 1');
+    }
     packets.set(packet.packet_id, packet);
-    tasks.set(packet.task_id, {
+    if (!existingTask) tasks.set(packet.task_id, {
       taskId: packet.task_id,
       packetId: packet.packet_id,
       attempt: packet.attempt,
@@ -202,9 +219,10 @@ function createCoordinationLedger(options = {}) {
     if (!STATES.includes(nextState)) fail('unknown state: ' + nextState);
     if (!actor || typeof actor.role !== 'string' || typeof actor.id !== 'string') fail('actor role and id are required');
     if (ACTOR_FOR_STATE[nextState] !== actor.role) fail('actor role cannot perform transition to ' + nextState);
+    registerActor(actor, ACTOR_FOR_STATE[nextState]);
     if (!(TRANSITIONS[task.status] || []).includes(nextState)) fail('illegal state transition: ' + task.status + ' -> ' + nextState);
     if (!evidence || typeof evidence !== 'object' || Array.isArray(evidence)) fail('transition evidence must be an object');
-    if (nextState === 'VERIFIED' || nextState === 'CHALLENGE_PASSED' || nextState === 'COMMITTED') {
+    if (nextState === 'VERIFIED' || nextState === 'CHALLENGE_PASSED' || nextState === 'COMMITTED' || nextState === 'REJECTED') {
       if (typeof evidence.reference !== 'string' || !evidence.reference.trim()) fail(nextState + ' requires an evidence reference');
       if (evidence.reference.length > 500) fail('evidence reference is too long');
     }
@@ -214,10 +232,10 @@ function createCoordinationLedger(options = {}) {
       if (evidence.unresolvedCriticalFindings !== 0) fail('commit blocked by unresolved critical findings');
       if (evidence.budgetAvailable !== true) fail('commit requires available budget');
     }
-    if (nextState === 'PROPOSED' && task.status === 'RECOVERY') {
-      if (evidence.packet_id === task.packetId) fail('recovery requires a new packet for the next attempt');
+    const previousState = task.status;
+    if (nextState === 'PROPOSED' && previousState === 'RECOVERY') {
       const packet = packets.get(evidence.packet_id);
-      if (!packet || packet.task_id !== taskId || packet.attempt !== task.attempt + 1) fail('recovery requires the next valid packet attempt');
+      if (!packet || packet.packet_id === task.packetId || packet.task_id !== taskId || packet.attempt !== task.attempt + 1 || packet.agent_id !== actor.id) fail('recovery requires the next valid packet attempt from its owning generator');
       task.packetId = packet.packet_id;
       task.attempt = packet.attempt;
       task.verified = false;
@@ -229,7 +247,7 @@ function createCoordinationLedger(options = {}) {
     if (nextState === 'COMMITTED') task.committed = true;
     if (nextState === 'RECOVERY') task.committed = false;
     const event = appendEvent('task.transition', taskId, actor, {
-      from: TRANSITIONS ? Object.keys(TRANSITIONS).find(key => (TRANSITIONS[key] || []).includes(nextState) && key === (evidence.from || task.previousStatus)) || null : null,
+      from: previousState,
       to: nextState,
       packet_id: task.packetId,
       attempt: task.attempt,
