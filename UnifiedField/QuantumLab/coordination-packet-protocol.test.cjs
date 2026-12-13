@@ -266,6 +266,8 @@ test('logical tick advances monotonically for every accepted event', () => {
   const ledger = createCoordinationLedger({ runId: 'run-test-001', initialTick: 10 });
   ledger.recordPacket(createCoordinationPacket(fixture({ logical_tick: 11 })), { role: 'generator', id: 'architect-01' });
   ledger.transition('task-0001', 'VERIFYING', { role: 'verifier', id: 'verify-01' });
-  assert.equal(ledger.logicalTick, 13);
-  assert.deepEqual(ledger.getEvents().map(event => event.sequence), [12, 13]);
+  assert.equal(ledger.logicalTick, 12);
+  assert.deepEqual(ledger.getEvents().map(event => event.sequence), [11, 12]);
+  const skipped = createCoordinationPacket(fixture({ task_id: 'task-0002', packet_id: 'packet-0002', logical_tick: 14 }));
+  assert.throws(() => ledger.recordPacket(skipped, { role: 'generator', id: 'architect-01' }), /skipped logical tick/);
 });
