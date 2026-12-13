@@ -64,7 +64,7 @@ function ensureCanonicalDirectory(directory, label) {
 }
 
 function createOpenCodeWorktreeAdapter(options = {}) {
-  const runFile = promisify(options.execFile || execFile);
+  const runFile = typeof options.runFile === 'function' ? options.runFile : promisify(options.execFile || execFile);
   const gitBinary = options.gitBinary || 'git';
   const openCodeBinary = options.openCodeBinary || 'opencode';
   const timeoutMs = Number.isSafeInteger(options.timeoutMs) ? options.timeoutMs : 180000;
