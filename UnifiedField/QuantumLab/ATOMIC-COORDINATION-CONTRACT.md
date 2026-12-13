@@ -20,7 +20,7 @@ Every packet uses schema `heavenzfire.coordination-packet.v1` and includes:
 - `kind`, authorized `actor`, and strictly increasing `logicalTick`;
 - object payload and optional dependency task IDs.
 
-Packet IDs are persisted in the event journal and rejected after restart if replayed. Logical ticks are ordering authority; wall-clock timestamps are intentionally not used for ordering.
+Packet IDs are persisted in the event journal and rejected after restart if replayed. Logical ticks are ordering authority; wall-clock timestamps are intentionally not used for ordering. The kernel requires an `authorizePacket` callback and records its authenticated `principalId`; an actor label in the packet is not identity proof. Production wiring must bind that callback to authenticated transport credentials and role policy. The test fixture uses an explicit fake principal and is not an authentication test.
 
 ## State transitions
 
