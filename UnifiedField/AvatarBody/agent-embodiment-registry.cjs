@@ -130,6 +130,7 @@ function createAgentEmbodimentRegistry(options = {}) {
   }
   function upsert(input) {
     if (!input || typeof input !== 'object' || Array.isArray(input)) throw new TypeError('agent_input_invalid');
+    if (Object.keys(input).some(key => !['agentId', 'displayName', 'role', 'embodiment'].includes(key))) throw new Error('agent_input_unknown_field');
     const id = bounded(input.agentId, 'agentId', 48);
     if (!ID_RE.test(id)) throw new Error('agent_id_invalid');
     const previous = document.agents.find(item => item.agentId === id);
