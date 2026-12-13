@@ -190,6 +190,8 @@ function createCoordinationLedger(options = {}) {
   const actorRoles = new Map();
   const journalPath = options.journalPath ? path.resolve(options.journalPath) : null;
   let journalFd = null;
+  let journalLockFd = null;
+  const journalLockPath = journalPath ? journalPath + '.lock' : null;
   let journalClosed = false;
   let journalFailed = false;
   let logicalTick = Number.isSafeInteger(options.initialTick) && options.initialTick >= 0 ? options.initialTick : 0;
@@ -206,6 +208,7 @@ function createCoordinationLedger(options = {}) {
       validatePacket(packet);
       if (!verifyPacketHash(packet) || packet.run_id !== runId || packet.task_id !== event.task_id) fail('journal packet is invalid');
       if (actor.role !== 'generator' || actor.id !== packet.agent_id) fail('journal packet actor mismatch');
+      if (event.sequence !== packet.logical_tick + 1) fail('journal packet logical tick does not precede its acceptance event');
       if (packets.has(packet.packet_id)) fail('journal contains duplicate packet ID');
       for (const dependency of packet.dependencies) {
         const dependencyTask = tasks.get(dependency);
@@ -214,8 +217,8 @@ function createCoordinationLedger(options = {}) {
       const existingTask = tasks.get(packet.task_id);
       if (existingTask) {
         if (existingTask.status !== 'RECOVERY' || packet.attempt !== existingTask.attempt + 1 || packet.provenance.previous_packet !== existingTask.packetId) fail('journal retry packet is out of sequence');
-      } else if (packet.attempt !== 1) {
-        fail('journal first attempt is not 1');
+      } else if (packet.attempt !== 1 || packet.provenance.previous_packet) {
+        fail('journal first attempt must be 1 and cannot reference a previous packet');
       }
       packets.set(packet.packet_id, deepFreeze(packet));
       if (!existingTask) tasks.set(packet.task_id, {
@@ -252,18 +255,34 @@ function createCoordinationLedger(options = {}) {
 
   if (journalPath) {
     fs.mkdirSync(path.dirname(journalPath), { recursive: true });
-    if (options.resume === true) {
-      const verified = verifyJournalFile(journalPath, runId);
-      if (!verified.valid) fail('cannot resume invalid journal: ' + verified.reason);
-      for (const event of verified.events) {
-        replayEvent(event);
-        events.push(event);
-        logicalTick = event.sequence;
-        previousEventHash = event.event_hash;
+    try {
+      journalLockFd = fs.openSync(journalLockPath, 'wx', 0o600);
+      fs.writeSync(journalLockFd, JSON.stringify({ run_id: runId, pid: process.pid, acquired_at: String(now()) }) + '\n', null, 'utf8');
+      fs.fsyncSync(journalLockFd);
+      if (options.resume === true) {
+        const verified = verifyJournalFile(journalPath, runId);
+        if (!verified.valid) fail('cannot resume invalid journal: ' + verified.reason);
+        for (const event of verified.events) {
+          replayEvent(event);
+          events.push(event);
+          logicalTick = event.sequence;
+          previousEventHash = event.event_hash;
+        }
       }
+      journalFd = fs.openSync(journalPath, options.resume === true ? 'a' : 'wx', 0o600);
+      if (journalFd === null || journalFd === undefined) fail('could not open journal');
+    } catch (error) {
+      if (journalFd !== null) {
+        try { fs.closeSync(journalFd); } catch (_) {}
+        journalFd = null;
+      }
+      if (journalLockFd !== null) {
+        try { fs.closeSync(journalLockFd); } catch (_) {}
+        journalLockFd = null;
+      }
+      try { fs.unlinkSync(journalLockPath); } catch (_) {}
+      throw error;
     }
-    journalFd = fs.openSync(journalPath, options.resume === true ? 'a' : 'wx', 0o600);
-    if (journalFd === null || journalFd === undefined) fail('could not open journal');
   }
 
   function ensureWritable() {
@@ -297,7 +316,13 @@ function createCoordinationLedger(options = {}) {
     const event = deepFreeze({ ...payload, event_hash: sha256(payload) });
     if (journalFd !== null) {
       try {
-        fs.writeSync(journalFd, JSON.stringify(event) + '\n', null, 'utf8');
+        const bytes = Buffer.from(JSON.stringify(event) + '\n', 'utf8');
+        let offset = 0;
+        while (offset < bytes.length) {
+          const written = fs.writeSync(journalFd, bytes, offset, bytes.length - offset);
+          if (written <= 0) throw new Error('journal write made no forward progress');
+          offset += written;
+        }
         fs.fsyncSync(journalFd);
       } catch (error) {
         journalFailed = true;
@@ -423,12 +448,19 @@ function createCoordinationLedger(options = {}) {
 
   function close() {
     if (journalClosed) return;
+    let closeError = null;
     if (journalFd !== null) {
-      fs.fsyncSync(journalFd);
-      fs.closeSync(journalFd);
+      try { fs.fsyncSync(journalFd); } catch (error) { closeError = error; }
+      try { fs.closeSync(journalFd); } catch (error) { closeError = closeError || error; }
       journalFd = null;
     }
+    if (journalLockFd !== null) {
+      try { fs.closeSync(journalLockFd); } catch (error) { closeError = closeError || error; }
+      journalLockFd = null;
+    }
+    try { if (journalLockPath && fs.existsSync(journalLockPath)) fs.unlinkSync(journalLockPath); } catch (error) { closeError = closeError || error; }
     journalClosed = true;
+    if (closeError) fail('ledger close failed: ' + String(closeError.message || closeError));
   }
 
   return Object.freeze({
