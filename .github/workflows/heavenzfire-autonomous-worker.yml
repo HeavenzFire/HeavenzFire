@@ -75,7 +75,21 @@ jobs:
           # (That includes the PR that introduces this worker.)
           WORKFLOW_PATH=".github/workflows/heavenzfire-autonomous-worker.yml"
           cp /tmp/open_prs.tsv /tmp/check.tsv
-          while IFS=
+          while IFS=$'\t' read -r num _title _author _head _base _draft _state _url; do
+            # Frankenstack work requires explicit human review. Draft state is
+            # not a safety boundary in this worker because the worker promotes drafts.
+            case "$_head" in
+              feat/frankenstack-*)
+                echo "SKIP #$num: Frankenstack branch is review-gated ($_head)" | tee -a "$SKIPPED_FILE"
+                sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                continue
+                ;;
+            esac
+            if gh pr diff "$num" --repo "$REPO" --name-only 2>/dev/null | grep -qx "$WORKFLOW_PATH"; then
+              echo "SKIP #$num: touches $WORKFLOW_PATH" | tee -a "$SKIPPED_FILE"
+              sed -i "/^$num\t/d" /tmp/open_prs.tsv
+            fi
+          done < /tmp/check.tsv
 
           # Stack order: repeatedly merge PRs whose base branch is NOT the
           # head branch of any other still-open PR. That is the bottom of
