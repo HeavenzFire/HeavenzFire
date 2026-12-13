@@ -103,6 +103,7 @@ const server = http.createServer(async (req, res) => {
   }
   try {
     const input = await readJson(req);
+    if (input.agentId !== undefined && typeof input.agentId !== 'string') return send(res, 400, { ok: false, error: 'agent_id_invalid' });
     const agentId = typeof input.agentId === 'string' ? input.agentId : DEFAULT_AGENT_ID;
     let result;
     if (route === '/api/perception') result = runtime.observe(agentId, input);
