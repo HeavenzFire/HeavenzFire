@@ -17,7 +17,8 @@ Official agent and permission references: https://opencode.ai/docs/agents/ and h
 - OpenCode runs with `--standalone --format json --agent <temporary-agent-id>`.
 - The temporary agent config is removed after the run.
 - The worktree is preserved for human inspection.
-- The adapter captures model output, Git diff, status, and `git diff --check`.
+- The adapter captures model output, tracked Git diff, bounded untracked file contents, status, and `git diff --check`.
+- Sensitive environment files, Git metadata, and the temporary agent configuration are denied to the agent.
 - It does not stage, commit, push, merge, deploy, or run tests.
 - The report explicitly sets verification to `NOT_RUN` and release state to `HOLD`.
 
