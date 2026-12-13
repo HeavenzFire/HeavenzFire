@@ -7,7 +7,7 @@ const http = require('node:http');
 
 const ROUTE = '/webhook/heavenzfire/tasks';
 const MAX_BODY_BYTES = 64 * 1024;
-const MAX_INTENT_CHARS = 4000;
+const MAX_INTENT_CHARS = 2000;
 
 function json(res, status, body) {
   res.writeHead(status, {
