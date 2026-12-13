@@ -46,6 +46,7 @@ test('runner creates a detached worktree, captures untracked proposals, and uses
       return { stdout: 'prepared worktree\n', stderr: '' };
     }
     if (command === 'git' && args[0] === 'status') return { stdout: args[1] === '--porcelain' ? '' : '?? new-file.txt\n', stderr: '' };
+    if (command === 'opencode' && args[0] === '--version') return { stdout: '2.0.0\\n', stderr: '' };
     if (command === 'opencode') {
       const agentPath = path.join(opts.cwd, '.opencode', 'agents', args[args.indexOf('--agent') + 1] + '.md');
       assert.equal(fs.existsSync(agentPath), true);
