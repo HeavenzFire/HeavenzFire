@@ -207,11 +207,11 @@ function createOpenCodeWorktreeAdapter(options = {}) {
     const untrackedResult = await runFile(gitBinary, ['ls-files', '--others', '--exclude-standard', '-z'], {
       cwd: worktreePath, timeout: 10000, windowsHide: true, maxBuffer: 32768
     });
-    const untrackedPaths = String(untrackedResult.stdout || '').split('\\0').filter(Boolean);
+    const untrackedPaths = String(untrackedResult.stdout || '').split('\0').filter(Boolean);
     if (untrackedPaths.length > 100) throw new Error('too_many_untracked_files_for_review');
     let untrackedBytes = 0;
     const untrackedFiles = untrackedPaths.map(relative => {
-      if (path.isAbsolute(relative) || relative.split(/[\\\\/]/).includes('..')) throw new Error('unsafe_untracked_path');
+      if (path.isAbsolute(relative) || relative.split(/[\\/]/).includes('..')) throw new Error('unsafe_untracked_path');
       let cursor = worktreePath;
       for (const part of relative.split(/[\\\\/]/)) {
         cursor = path.join(cursor, part);
