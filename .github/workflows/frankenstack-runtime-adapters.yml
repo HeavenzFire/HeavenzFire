@@ -1,0 +1,38 @@
+name: Frankenstack Runtime Adapters
+
+on:
+  pull_request:
+    paths:
+      - 'UnifiedField/integrations/n8n-webhook-adapter.cjs'
+      - 'UnifiedField/integrations/n8n-webhook-adapter.test.cjs'
+      - 'UnifiedField/integrations/start-n8n-webhook.cjs'
+      - 'UnifiedField/integrations/N8N-ADAPTER.md'
+      - '.github/workflows/frankenstack-runtime-adapters.yml'
+  push:
+    branches:
+      - main
+      - 'feat/**'
+    paths:
+      - 'UnifiedField/integrations/n8n-webhook-adapter.cjs'
+      - 'UnifiedField/integrations/n8n-webhook-adapter.test.cjs'
+      - 'UnifiedField/integrations/start-n8n-webhook.cjs'
+      - 'UnifiedField/integrations/N8N-ADAPTER.md'
+      - '.github/workflows/frankenstack-runtime-adapters.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  n8n-adapter-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax checks
+        run: |
+          node --check UnifiedField/integrations/n8n-webhook-adapter.cjs
+          node --check UnifiedField/integrations/start-n8n-webhook.cjs
+      - name: Adapter tests
+        run: node --test UnifiedField/integrations/n8n-webhook-adapter.test.cjs
