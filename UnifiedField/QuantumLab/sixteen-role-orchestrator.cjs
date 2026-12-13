@@ -951,6 +951,8 @@ async function runSixteenRoleField(options = {}) {
     return parsed.toISOString();
   };
   const startedAt = nowIso();
+  const memoryAtStart = process.memoryUsage();
+  const cpuAtStart = process.cpuUsage();
   const checkpointPath = checkpointEnabled
     ? path.join(options.checkpointDir || path.join(__dirname, 'reports', 'runs'), 'sixteen-role-' + runId + '.checkpoints.jsonl')
     : null;
@@ -1205,6 +1207,44 @@ async function runSixteenRoleField(options = {}) {
     else counts.notRun += 1;
   }
   const structuralPassed = counts.completed === ROLES.length;
+  const attemptedRoles = roleRecords.filter(record => !['not_run'].includes(record.status));
+  const repairedRoles = attemptedRoles.filter(record => record.roleRepair && record.roleRepair.attempted);
+  const responseHashCounts = new Map();
+  for (const record of roleRecords) {
+    if (!record.responseSha256 || !record.response) continue;
+    responseHashCounts.set(record.responseSha256, (responseHashCounts.get(record.responseSha256) || 0) + 1);
+  }
+  const duplicateResponseCount = [...responseHashCounts.values()].reduce((sum, count) => sum + Math.max(0, count - 1), 0);
+  const contradictionCount = roleRecords.reduce((sum, record) => sum + (Array.isArray(record.evidenceContradictions) ? record.evidenceContradictions.length : 0), 0);
+  const verifiedRuntimeEvidenceCount = runtimeEvidence.filter(item => item.status === 'VERIFIED').length;
+  const inferenceDurations = roleRecords.map(record => record.durationMs).filter(value => Number.isFinite(value) && value >= 0);
+  const totalInferenceDurationMs = inferenceDurations.reduce((sum, value) => sum + value, 0);
+  const memoryAtEnd = process.memoryUsage();
+  const cpuDelta = process.cpuUsage(cpuAtStart);
+  const coordinationMetrics = {
+    schema: 'heavenzfire.coordination-metrics.v1',
+    completedRoleRate: counts.completed / counts.total,
+    blockedRoleRate: counts.blocked / counts.total,
+    reviewRequiredRate: counts.reviewRequired / counts.total,
+    failedRoleRate: counts.failed / counts.total,
+    repairAttemptRate: attemptedRoles.length ? repairedRoles.length / attemptedRoles.length : 0,
+    duplicateResponseCount,
+    duplicateResponseRate: counts.completed ? duplicateResponseCount / counts.completed : 0,
+    contradictionCount,
+    contradictionRate: attemptedRoles.length ? contradictionCount / attemptedRoles.length : 0,
+    runtimeEvidenceCount: runtimeEvidence.length,
+    verifiedRuntimeEvidenceCount,
+    verifiedEvidenceCoverage: runtimeEvidence.length ? verifiedRuntimeEvidenceCount / runtimeEvidence.length : null,
+    inferenceDurationCount: inferenceDurations.length,
+    totalInferenceDurationMs,
+    meanInferenceDurationMs: inferenceDurations.length ? totalInferenceDurationMs / inferenceDurations.length : null
+  };
+  const resourceMetrics = {
+    schema: 'heavenzfire.resource-metrics.v1',
+    memoryAtStart: { rssBytes: memoryAtStart.rss, heapUsedBytes: memoryAtStart.heapUsed },
+    memoryAtEnd: { rssBytes: memoryAtEnd.rss, heapUsedBytes: memoryAtEnd.heapUsed },
+    cpuDeltaMicros: { user: cpuDelta.user, system: cpuDelta.system }
+  };
   let checkpointIntegrity = { enabled: false, valid: false, path: null, eventCount: 0, terminalRoleCount: 0, sha256: null, errors: [] };
   if (checkpointEnabled) {
     try {
@@ -1233,6 +1273,8 @@ async function runSixteenRoleField(options = {}) {
     runtimeEvidence,
     runtimeEvidenceSource: options.runtimeEvidenceSource || null,
     checkpointIntegrity,
+    coordinationMetrics,
+    resourceMetrics,
     executionModel: executionMode === 'deterministic' ? 'deterministic-sequential-dag' : 'classical-concurrent-dag',
     roleCount: ROLES.length, roleRecords, counts,
     modelsUsed: [...new Set(roleRecords.filter(record => ['completed', 'failed', 'review_required'].includes(record.status)).map(record => record.model).filter(Boolean))].sort(),
