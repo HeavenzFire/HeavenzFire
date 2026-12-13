@@ -60,17 +60,22 @@ function validateEvent(event) {
 function readJson(req, limit = MAX_BODY_BYTES) {
   return new Promise((resolve, reject) => {
     let size = 0;
+    let tooLarge = false;
     const chunks = [];
     req.on('data', chunk => {
       size += chunk.length;
       if (size > limit) {
-        reject(Object.assign(new Error('request_body_too_large'), { statusCode: 413 }));
-        req.destroy();
+        tooLarge = true;
+        chunks.length = 0;
         return;
       }
-      chunks.push(chunk);
+      if (!tooLarge) chunks.push(chunk);
     });
     req.on('end', () => {
+      if (tooLarge) {
+        reject(Object.assign(new Error('request_body_too_large'), { statusCode: 413 }));
+        return;
+      }
       try {
         const text = Buffer.concat(chunks).toString('utf8');
         resolve(text ? JSON.parse(text) : null);
