@@ -30,6 +30,30 @@ permissions:
   - action: edit
     resource: "**"
     effect: allow
+  - action: read
+    resource: "*.env"
+    effect: deny
+  - action: read
+    resource: "*.env.*"
+    effect: deny
+  - action: read
+    resource: ".git/**"
+    effect: deny
+  - action: read
+    resource: ".opencode/**"
+    effect: deny
+  - action: edit
+    resource: "*.env"
+    effect: deny
+  - action: edit
+    resource: "*.env.*"
+    effect: deny
+  - action: edit
+    resource: ".git/**"
+    effect: deny
+  - action: edit
+    resource: ".opencode/**"
+    effect: deny
 ---
 
 You are a scoped code-change proposer operating inside a disposable Git worktree.
@@ -64,7 +88,7 @@ function ensureCanonicalDirectory(directory, label) {
 }
 
 function createOpenCodeWorktreeAdapter(options = {}) {
-  const runFile = promisify(options.execFile || execFile);
+  const runFile = typeof options.runFile === 'function' ? options.runFile : promisify(options.execFile || execFile);
   const gitBinary = options.gitBinary || 'git';
   const openCodeBinary = options.openCodeBinary || 'opencode';
   const timeoutMs = Number.isSafeInteger(options.timeoutMs) ? options.timeoutMs : 180000;
@@ -78,6 +102,17 @@ function createOpenCodeWorktreeAdapter(options = {}) {
     const repoStat = fs.lstatSync(repoRoot);
     if (repoStat.isSymbolicLink() || !repoStat.isDirectory()) throw new Error('repository_root_not_safe');
     const worktreeParent = ensureCanonicalDirectory(options.worktreeParent || path.join(os.tmpdir(), 'heavenzfire-opencode-worktrees'), 'worktree_parent');
+    const parentRelative = path.relative(repoRoot, worktreeParent);
+    if (parentRelative === '' || (!path.isAbsolute(parentRelative) && parentRelative !== '..' && !parentRelative.startsWith('..' + path.sep))) {
+      throw new Error('worktree_parent_must_be_outside_repository');
+    }
+
+    const versionResult = await runFile(openCodeBinary, ['--version'], {
+      cwd: repoRoot, timeout: 10000, windowsHide: true, maxBuffer: 4096
+    });
+    const versionText = String(versionResult.stdout || '') + ' ' + String(versionResult.stderr || '');
+    const versionMatch = /(?:opencode[ ]+)?v?([0-9]+)[.]([0-9]+)[.]([0-9]+)/i.exec(versionText);
+    if (!versionMatch || Number(versionMatch[1]) < 2) throw new Error('OpenCode_v2_or_newer_required_for_fail_closed_permission_profile');
 
     const rootResult = await runFile(gitBinary, ['rev-parse', '--show-toplevel'], {
       cwd: repoRoot, timeout: 10000, windowsHide: true, maxBuffer: 16384
@@ -180,6 +215,27 @@ function createOpenCodeWorktreeAdapter(options = {}) {
     const finalStatus = await runFile(gitBinary, ['status', '--short'], {
       cwd: worktreePath, timeout: 10000, windowsHide: true, maxBuffer: 32768
     });
+    const untrackedResult = await runFile(gitBinary, ['ls-files', '--others', '--exclude-standard', '-z'], {
+      cwd: worktreePath, timeout: 10000, windowsHide: true, maxBuffer: 32768
+    });
+    const untrackedPaths = String(untrackedResult.stdout || '').split('\0').filter(Boolean);
+    if (untrackedPaths.length > 100) throw new Error('too_many_untracked_files_for_review');
+    let untrackedBytes = 0;
+    const untrackedFiles = untrackedPaths.map(relative => {
+      if (path.isAbsolute(relative) || relative.split(/[\\/]/).includes('..')) throw new Error('unsafe_untracked_path');
+      let cursor = worktreePath;
+      for (const part of relative.split(/[\\\\/]/)) {
+        cursor = path.join(cursor, part);
+        const stat = fs.lstatSync(cursor);
+        if (stat.isSymbolicLink()) throw new Error('symlink_in_untracked_output');
+      }
+      const stat = fs.lstatSync(cursor);
+      if (!stat.isFile() || stat.size > 256 * 1024) throw new Error('untracked_file_not_regular_or_too_large');
+      const content = fs.readFileSync(cursor, 'utf8');
+      untrackedBytes += Buffer.byteLength(content, 'utf8');
+      return { path: relative, content };
+    });
+    if (Buffer.byteLength(diffText, 'utf8') + untrackedBytes > MAX_DIFF_BYTES) throw new Error('combined_proposal_exceeds_1_mib_review_limit');
     const diffCheck = await runFile(gitBinary, ['diff', '--check'], {
       cwd: worktreePath, timeout: 10000, windowsHide: true, maxBuffer: 32768
     });
@@ -192,6 +248,7 @@ function createOpenCodeWorktreeAdapter(options = {}) {
       agent_id: agentId,
       output,
       diff: diffText,
+      untracked_files: untrackedFiles,
       status: String(finalStatus.stdout || '').slice(0, 16000),
       diff_check: String(diffCheck.stdout || ''),
       verification: 'NOT_RUN',

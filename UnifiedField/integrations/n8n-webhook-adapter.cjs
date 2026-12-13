@@ -7,7 +7,7 @@ const http = require('node:http');
 
 const ROUTE = '/webhook/heavenzfire/tasks';
 const MAX_BODY_BYTES = 64 * 1024;
-const MAX_INTENT_CHARS = 4000;
+const MAX_INTENT_CHARS = 2000;
 
 function json(res, status, body) {
   res.writeHead(status, {
@@ -42,10 +42,14 @@ function validateEvent(event) {
   if (typeof event.event_id !== 'string' || !/^[A-Za-z0-9._:-]{1,128}$/.test(event.event_id)) return 'invalid_event_id';
   if (typeof event.idempotency_key !== 'string' || !/^[A-Za-z0-9._:-]{1,128}$/.test(event.idempotency_key)) return 'invalid_idempotency_key';
   if (!event.task || typeof event.task !== 'object' || Array.isArray(event.task)) return 'task_must_be_object';
-  const taskKeys = new Set(['intent', 'source', 'budget']);
+  const taskKeys = new Set(['intent', 'source', 'budget', 'risk_class', 'scope']);
   if (Object.keys(event.task).some(key => !taskKeys.has(key))) return 'task_contains_unknown_fields';
   if (typeof event.task.intent !== 'string' || !event.task.intent.trim() || event.task.intent.length > MAX_INTENT_CHARS) return 'invalid_task_intent';
   if (event.task.source !== undefined && (typeof event.task.source !== 'string' || event.task.source.length > 128)) return 'invalid_task_source';
+  if (event.task.risk_class !== undefined && !['LOW', 'MEDIUM', 'HIGH'].includes(event.task.risk_class)) return 'invalid_risk_class';
+  if (event.task.scope !== undefined && (!Array.isArray(event.task.scope) || event.task.scope.length > 20 ||
+      event.task.scope.some(item => typeof item !== 'string' || !item.trim() || item.length > 200 ||
+        path.isAbsolute(item) || /^[A-Za-z]:/.test(item) || item.charCodeAt(0) === 92 || item.split(/[\\/]/).includes('..')))) return 'invalid_task_scope';
   const budget = event.task.budget;
   if (budget !== undefined) {
     if (!budget || typeof budget !== 'object' || Array.isArray(budget)) return 'invalid_task_budget';
@@ -60,17 +64,22 @@ function validateEvent(event) {
 function readJson(req, limit = MAX_BODY_BYTES) {
   return new Promise((resolve, reject) => {
     let size = 0;
+    let tooLarge = false;
     const chunks = [];
     req.on('data', chunk => {
       size += chunk.length;
       if (size > limit) {
-        reject(Object.assign(new Error('request_body_too_large'), { statusCode: 413 }));
-        req.destroy();
+        tooLarge = true;
+        chunks.length = 0;
         return;
       }
-      chunks.push(chunk);
+      if (!tooLarge) chunks.push(chunk);
     });
     req.on('end', () => {
+      if (tooLarge) {
+        reject(Object.assign(new Error('request_body_too_large'), { statusCode: 413 }));
+        return;
+      }
       try {
         const text = Buffer.concat(chunks).toString('utf8');
         resolve(text ? JSON.parse(text) : null);
@@ -130,14 +139,14 @@ function createFileIdempotencyStore(directory) {
         return { outcome: 'duplicate', record: existing };
       }
     },
-    setStatus(key, payloadHash, status) {
+    setStatus(key, payloadHash, status, metadata = {}) {
       if (!['accepted', 'failed'].includes(status)) throw new Error('invalid_idempotency_status');
       const file = fileFor(key);
       const existing = readRecord(file);
       if (existing.payload_hash !== payloadHash) throw new Error('idempotency_payload_mismatch');
       if (existing.status === 'accepted' && status !== 'accepted') throw new Error('accepted_event_is_immutable');
       const temp = file + '.tmp-' + process.pid + '-' + crypto.randomBytes(6).toString('hex');
-      const next = Object.assign({}, existing, { status });
+      const next = Object.assign({}, existing, metadata && typeof metadata === 'object' ? metadata : {}, { status });
       try {
         writeRecord(temp, next, true);
         fs.renameSync(temp, file);
@@ -157,6 +166,7 @@ function createN8nWebhookAdapter(options = {}) {
   if (typeof options.onTask !== 'function') throw new TypeError('onTask_callback_required');
 
   const now = typeof options.now === 'function' ? options.now : () => new Date().toISOString();
+  let logicalTick = Number.isSafeInteger(options.initialLogicalTick) && options.initialLogicalTick >= 0 ? options.initialLogicalTick : 0;
 
   async function handle(req, res) {
     if (req.method !== 'POST' || req.url !== ROUTE) return json(res, 404, { ok: false, error: 'not_found' });
@@ -181,7 +191,7 @@ function createN8nWebhookAdapter(options = {}) {
 
     if (reservation.outcome === 'conflict') return json(res, 409, { ok: false, error: 'idempotency_key_payload_conflict' });
     if (reservation.outcome === 'duplicate') {
-      if (reservation.record.status === 'accepted') return json(res, 200, { ok: true, duplicate: true, task_id: 'task-' + sha256(event.idempotency_key).slice(0, 24) });
+      if (reservation.record.status === 'accepted') return json(res, 200, { ok: true, duplicate: true, task_id: reservation.record.journal_task_id || ('task-' + sha256(event.idempotency_key).slice(0, 24)), packet_task_id: 'task-' + sha256(event.idempotency_key).slice(0, 24) });
       return json(res, 409, { ok: false, duplicate: true, error: 'event_requires_reconciliation', previous_status: reservation.record.status });
     }
 
@@ -191,9 +201,13 @@ function createN8nWebhookAdapter(options = {}) {
       packet_id: 'packet-' + sha256(event.event_id + ':' + payloadHash).slice(0, 24),
       agent_id: 'adapter-n8n',
       run_id: 'n8n-' + sha256(event.event_id).slice(0, 20),
-      logical_tick: Number.isSafeInteger(options.logicalTick) ? options.logicalTick : 0,
+      logical_tick: typeof options.nextLogicalTick === 'function'
+        ? options.nextLogicalTick()
+        : ++logicalTick,
       phase: 'INGEST',
       intent: event.task.intent.trim(),
+      risk_class: event.task.risk_class || 'MEDIUM',
+      scope: event.task.scope || [],
       input_hashes: ['sha256:' + payloadHash],
       dependencies: [],
       budget: Object.assign({ tokens: 2000, time_ms: 30000, retries: 0 }, event.task.budget || {}),
@@ -201,6 +215,7 @@ function createN8nWebhookAdapter(options = {}) {
       provenance: {
         source: 'n8n',
         event_id: event.event_id,
+        idempotency_key: event.idempotency_key,
         source_label: event.task.source || 'n8n-workflow',
         received_at: now(),
         adapter_version: '0.1.0'
@@ -208,9 +223,10 @@ function createN8nWebhookAdapter(options = {}) {
     });
 
     try {
-      await options.onTask(packet);
-      options.idempotencyStore.setStatus(event.idempotency_key, payloadHash, 'accepted');
-      return json(res, 202, { ok: true, accepted: true, task_id: packet.task_id, packet_id: packet.packet_id, payload_hash: payloadHash });
+      const handoff = await options.onTask(packet);
+      const journalTaskId = handoff && handoff.task && typeof handoff.task.task_id === 'string' ? handoff.task.task_id : packet.task_id;
+      options.idempotencyStore.setStatus(event.idempotency_key, payloadHash, 'accepted', { journal_task_id: journalTaskId });
+      return json(res, 202, { ok: true, accepted: true, task_id: journalTaskId, packet_task_id: packet.task_id, packet_id: packet.packet_id, payload_hash: payloadHash });
     } catch {
       try { options.idempotencyStore.setStatus(event.idempotency_key, payloadHash, 'failed'); } catch {}
       return json(res, 503, { ok: false, error: 'task_handoff_failed', retry: 'operator_reconciliation_required' });

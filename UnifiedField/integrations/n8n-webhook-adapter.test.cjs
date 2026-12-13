@@ -19,7 +19,7 @@ function event(overrides = {}) {
     schema: 'heavenzfire.n8n-event.v1',
     event_id: 'evt-001',
     idempotency_key: 'idem-001',
-    task: { intent: 'Run the repository unit tests', source: 'n8n-ci', budget: { tokens: 1000, time_ms: 15000, retries: 1 } }
+    task: { intent: 'Run the repository unit tests', source: 'n8n-ci', risk_class: 'LOW', scope: ['UnifiedField/integrations'], budget: { tokens: 1000, time_ms: 15000, retries: 1 } }
   }, overrides);
 }
 
@@ -55,7 +55,7 @@ async function fixture(t, onTask = async () => {}) {
     idempotencyStore: createFileIdempotencyStore(path.join(dir, 'idempotency')),
     onTask,
     now: () => '2026-12-13T00:00:00.000Z',
-    logicalTick: 7
+    initialLogicalTick: 6
   });
   t.after(async () => {
     await started.close();
@@ -76,6 +76,8 @@ test('authenticated event becomes a normalized HeavenzFire packet', async t => {
   assert.equal(packet.provenance.source, 'n8n');
   assert.match(packet.input_hashes[0], /^sha256:[a-f0-9]{64}$/);
   assert.equal(packet.budget.tokens, 1000);
+  assert.equal(packet.risk_class, 'LOW');
+  assert.deepEqual(packet.scope, ['UnifiedField/integrations']);
 });
 
 test('missing or incorrect bearer token is rejected', async t => {
@@ -119,6 +121,32 @@ test('invalid budget and malformed JSON are rejected', async t => {
   const headers = { authorization: 'Bearer ' + TOKEN };
   assert.equal((await post(address, event({ task: { intent: 'test', budget: { retries: 99 } } }), headers)).status, 400);
   assert.equal((await post(address, '{not-json', headers)).status, 400);
+});
+
+
+test('canonical journal task ID is returned and preserved for duplicate delivery', async t => {
+  const address = await fixture(t, async () => ({ task: { task_id: 'canonical-task-uuid' } }));
+  const headers = { authorization: 'Bearer ' + TOKEN };
+  const first = await post(address, event(), headers);
+  assert.equal(first.status, 202);
+  assert.equal(first.body.task_id, 'canonical-task-uuid');
+  const duplicate = await post(address, event(), headers);
+  assert.equal(duplicate.status, 200);
+  assert.equal(duplicate.body.task_id, 'canonical-task-uuid');
+});
+
+test('oversized request receives a 413 response without aborting the connection', async t => {
+  const address = await fixture(t);
+  const result = await post(address, 'x'.repeat(70 * 1024), { authorization: 'Bearer ' + TOKEN });
+  assert.equal(result.status, 413);
+  assert.equal(result.body.error, 'request_body_too_large');
+});
+
+test('Windows absolute and parent-traversal scopes are rejected', async t => {
+  const address = await fixture(t);
+  const headers = { authorization: 'Bearer ' + TOKEN };
+  assert.equal((await post(address, event({ task: { intent: 'inspect', scope: ['C:\\\\Windows'] } }), headers)).status, 400);
+  assert.equal((await post(address, event({ task: { intent: 'inspect', scope: ['../outside'] } }), headers)).status, 400);
 });
 
 test('handoff failure is recorded and duplicate delivery requires reconciliation', async t => {
