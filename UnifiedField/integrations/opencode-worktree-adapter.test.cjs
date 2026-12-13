@@ -58,8 +58,7 @@ test('runner creates a detached worktree and invokes OpenCode with fixed non-she
       return;
     }
     if (command === 'git' && args[0] === 'diff') {
-      callback(null, { stdout: '', stderr: '' });
-      return;
+      return { stdout: '', stderr: '' };
     }
     throw new Error('unexpected_command: ' + command + ' ' + args.join(' '));
   };
