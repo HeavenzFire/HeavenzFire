@@ -55,7 +55,7 @@ async function fixture(t, onTask = async () => {}) {
     idempotencyStore: createFileIdempotencyStore(path.join(dir, 'idempotency')),
     onTask,
     now: () => '2026-12-13T00:00:00.000Z',
-    logicalTick: 7
+    initialLogicalTick: 6
   });
   t.after(async () => {
     await started.close();
