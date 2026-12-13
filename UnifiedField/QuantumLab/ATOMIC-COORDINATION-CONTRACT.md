@@ -49,7 +49,7 @@ The event is appended as one JSONL record and fsynced before in-memory state adv
 - Hash chaining is tamper-evident, not tamper-proof. An attacker who can rewrite the whole file can recompute the chain. Protected storage, access controls, and externally anchored checkpoints remain necessary.
 - A COMMIT event records coordinator authorization and reserves an idempotency key. It does not itself execute an external side effect or guarantee exactly-once behavior across arbitrary services. The eventual executor must use a transactional outbox or a downstream API with durable idempotency support.
 - This module is not yet wired into the 16-role orchestrator, n8n dispatcher, cloud worker, or local ZDH runtime.
-- CI has not yet run for this branch. Do not report the test suite as passing until the repository workflow executes against this commit.
+- GitHub Actions workflow run 1181 completed successfully on code commit `55c7724ffbbb2c352462206413956ec32d561487`: the Unified Field integration job passed **70/70 Node tests** (including all 9 coordination-contract tests), syntax checks passed, and the Windows PowerShell parse job passed. This validates the isolated module and existing integration suite; it does not establish orchestrator integration or hybrid runtime behavior.
 
 ## Local verification
 
