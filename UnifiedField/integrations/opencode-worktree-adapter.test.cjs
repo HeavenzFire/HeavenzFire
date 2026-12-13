@@ -19,13 +19,13 @@ test('task contract rejects missing and option-like inputs', () => {
 });
 
 test('agent policy denies all tools by default, then permits only scoped read and edit tools', () => {
-  assert.match(AGENT_TEMPLATE, /action: "\*"[\\s\\S]*effect: deny/);
+  assert.match(AGENT_TEMPLATE, /action: "\*"[\s\S]*effect: deny/);
   for (const action of ['read', 'glob', 'grep', 'edit']) assert.match(AGENT_TEMPLATE, new RegExp('action: ' + action));
   assert.match(AGENT_TEMPLATE, /Do not use shell/);
   assert.match(AGENT_TEMPLATE, /Do not merge, commit, push, deploy/);
 });
 
-test('runner creates a detached worktree and invokes OpenCode with fixed non-shell arguments', async () => {
+test('runner creates a detached worktree, captures untracked proposals, and uses fixed non-shell arguments', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-opencode-test-'));
   const repo = path.join(root, 'repo');
   const parent = path.join(root, 'worktrees');
@@ -45,13 +45,15 @@ test('runner creates a detached worktree and invokes OpenCode with fixed non-she
       fs.writeFileSync(path.join(args[3], '.git'), 'gitdir: fake\n');
       return { stdout: 'prepared worktree\n', stderr: '' };
     }
-    if (command === 'git' && args[0] === 'status') return { stdout: '', stderr: '' };
+    if (command === 'git' && args[0] === 'status') return { stdout: '?? new-file.txt\n', stderr: '' };
     if (command === 'opencode') {
       const agentPath = path.join(opts.cwd, '.opencode', 'agents', args[args.indexOf('--agent') + 1] + '.md');
       assert.equal(fs.existsSync(agentPath), true);
+      fs.writeFileSync(path.join(opts.cwd, 'new-file.txt'), 'proposal content');
       return { stdout: '{"type":"text","text":"change proposal"}\n', stderr: '' };
     }
     if (command === 'git' && args[0] === 'diff') return { stdout: '', stderr: '' };
+    if (command === 'git' && args[0] === 'ls-files') return { stdout: 'new-file.txt\0', stderr: '' };
     throw new Error('unexpected_command: ' + command + ' ' + args.join(' '));
   };
 
@@ -69,6 +71,7 @@ test('runner creates a detached worktree and invokes OpenCode with fixed non-she
     assert.equal(result.merge_performed, false);
     assert.equal(result.push_performed, false);
     assert.match(result.output.stdout, /change proposal/);
+    assert.deepEqual(result.untracked_files, [{ path: 'new-file.txt', content: 'proposal content' }]);
     assert.ok(calls.some(call => call.command === 'opencode' && call.args[0] === 'run' &&
       call.args.includes('--standalone') && call.args.includes('--format') && call.args.includes('json')));
     assert.ok(calls.every(call => !call.args.some(arg => typeof arg === 'string' && arg.includes('&&'))));
