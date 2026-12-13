@@ -2,6 +2,10 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { OfflineTaskJournal } = require('../QuantumLab/uf-bridge-journal.cjs');
 const { deterministicUuid, createN8nJournalDispatcher } = require('./n8n-journal-dispatcher.cjs');
 
 test('idempotency key maps to a stable RFC 4122 version 5 UUID-shaped task ID', () => {
@@ -51,4 +55,43 @@ test('dispatcher rejects malformed packets and journal idempotency mismatches', 
   await assert.rejects(() => dispatcher.enqueue({
     schema: 'heavenzfire.packet.v1', phase: 'INGEST', intent: 'x', provenance: { idempotency_key: 'key' }
   }), /task_journal_idempotency_mismatch/);
+});
+
+
+test('dispatcher persists QUEUED task metadata in the existing append-only journal', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-n8n-journal-'));
+  try {
+    const journal = new OfflineTaskJournal(path.join(root, 'tasks.jsonl'));
+    const dispatcher = createN8nJournalDispatcher({ journal });
+    const packet = {
+      schema: 'heavenzfire.packet.v1',
+      task_id: 'task-packet-123',
+      packet_id: 'packet-123',
+      intent: 'Run approved tests',
+      risk_class: 'MEDIUM',
+      scope: ['UnifiedField/integrations'],
+      dependencies: [],
+      budget: { tokens: 1000, time_ms: 30000, retries: 0 },
+      logical_tick: 1,
+      phase: 'INGEST',
+      provenance: {
+        idempotency_key: 'n8n-execution-real-journal',
+        event_id: 'event-real-journal',
+        source: 'n8n',
+        received_at: '2026-12-13T00:00:00.000Z'
+      }
+    };
+    const first = await dispatcher.enqueue(packet);
+    assert.equal(first.accepted, true);
+    assert.equal(first.task.status, 'QUEUED');
+    const duplicate = await dispatcher.enqueue(packet);
+    assert.equal(duplicate.duplicate, true);
+    const snapshot = journal.inspect();
+    assert.equal(snapshot.corruptLines.length, 0);
+    assert.equal(snapshot.tasks.length, 1);
+    assert.equal(snapshot.tasks[0].objective, 'Run approved tests');
+    assert.equal(snapshot.tasks[0].logical_tick, 1);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
