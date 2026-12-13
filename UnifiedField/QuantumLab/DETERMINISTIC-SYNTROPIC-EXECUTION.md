@@ -32,6 +32,9 @@ The current QuantumLab orchestrator already has:
 - dependency blocking when prerequisites are not accepted;
 - runtime-evidence contradiction checks;
 - append-only JSONL checkpoints with SHA-256 integrity verification;
+- versioned `heavenzfire.packet.v1` proposal packets for non-empty role outputs, binding canonical run inputs, role prompts, prerequisite outputs, and response hashes;
+- a monotonic logical packet/event clock and `heavenzfire.ledger-event.v1` journal with exclusive writer locking, fsync, restart replay, and hash-chain verification when checkpoint persistence is enabled;
+- a `coordinationLedger` report section whose integrity is included in the structural quality gate; proposal packets remain uncommitted until independent attestations and explicit coordinator authorization exist;
 - LOKI as an adversarial-verifier role with no execution or release authority;
 - a release gate that remains HOLD pending independent semantic and integration evidence.
 
@@ -97,6 +100,7 @@ Every run should record:
 - start/end timestamps plus monotonic sequence numbers;
 - prompt and output hashes, role status, retry count, and evidence references;
 - checkpoint-journal hash and validation result;
+- coordination packet IDs and hashes, logical tick, ledger head hash, durable journal path/hash, and integrity result;
 - syntropy metrics listed in section 1;
 - explicit release decision and unresolved evidence gaps.
 
