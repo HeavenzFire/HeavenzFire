@@ -1,7 +1,7 @@
 services:
   avatar-body:
     build:
-      context: .
+      context: ../..
       dockerfile: UnifiedField/AvatarBody/Dockerfile
     image: heavenzfire/avatar-body:local
     container_name: heavenzfire-avatar-body
