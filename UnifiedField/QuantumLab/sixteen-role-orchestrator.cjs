@@ -955,8 +955,9 @@ async function runSixteenRoleField(options = {}) {
     ? path.join(options.checkpointDir || path.join(__dirname, 'reports', 'runs'), 'sixteen-role-' + runId + '.checkpoints.jsonl')
     : null;
   const canonicalInput = {
-    goal, endpoint, model, roleModels, runtimeEvidence, systemPrompt,
-    executionMode, maxParallel, maxTokens, timeoutMs
+    goal, endpoint, model, roleModels, runtimeEvidence,
+    runtimeEvidenceSource: options.runtimeEvidenceSource || null,
+    systemPrompt, executionMode, maxParallel, maxTokens, timeoutMs
   };
   const canonicalInputSha256 = crypto.createHash('sha256').update(canonicalJson(canonicalInput)).digest('hex');
   const checkpointErrors = [];
@@ -1270,7 +1271,7 @@ async function main(argv) {
     else goalParts.push(arg);
   }
   const goal = goalParts.join(' ').trim();
-  if (!goal) throw new Error('Usage: node sixteen-role-orchestrator.cjs "goal" [--endpoint=http://127.0.0.1:11800] [--model=NAME] [--role-models-json=JSON] [--runtime-evidence-json=JSON_ARRAY] [--max-parallel=2] [--max-tokens=256] [--timeout-ms=90000 (default; 0 disables)]');
+  if (!goal) throw new Error('Usage: node sixteen-role-orchestrator.cjs "goal" [--endpoint=http://127.0.0.1:11800] [--model=NAME] [--role-models-json=JSON] [--runtime-evidence-json=JSON_ARRAY] [--max-parallel=2] [--max-tokens=256] [--timeout-ms=90000 (default; 0 disables)] [--execution-mode=concurrent|deterministic] [--run-id=ID]');
   const endpoint = flags.endpoint || process.env.HF_UNIFIED_FIELD_INFERENCE_URL || 'http://127.0.0.1:11800';
   const model = flags.model || process.env.HF_UNIFIED_FIELD_MODEL || 'heavenzfire-qwen-0.5b';
   const roleModels = parseRoleModelsJson(flags, process.env.HF_UNIFIED_FIELD_ROLE_MODELS);
@@ -1306,6 +1307,9 @@ async function main(argv) {
   fs.writeFileSync(path.join(reportDir, 'latest-sixteen-role-run.json'), json, 'utf8');
   const summary = {
     ok: false,
+    runId: result.runId,
+    executionMode: result.executionMode,
+    canonicalInputSha256: result.determinism.canonicalInputSha256,
     status: result.status,
     executionStarted: result.executionStarted,
     roleCount: result.roleCount,
