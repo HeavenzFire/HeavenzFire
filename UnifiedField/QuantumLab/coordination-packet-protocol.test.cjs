@@ -166,7 +166,7 @@ test('recovery requires a new packet attempt and preserves the prior packet reco
   ledger.transition('task-0001', 'VERIFYING', { role: 'verifier', id: 'verify-01' });
   ledger.transition('task-0001', 'REJECTED', { role: 'verifier', id: 'verify-01' }, { reference: 'test://rejection/1' });
   ledger.transition('task-0001', 'RECOVERY', { role: 'recovery', id: 'recovery-01' }, { reason: 'repair required' });
-  assert.throws(() => ledger.transition('task-0001', 'PROPOSED', { role: 'generator', id: 'architect-01' }, { packet_id: 'packet-0001' }), /new packet/);
+  assert.throws(() => ledger.transition('task-0001', 'PROPOSED', { role: 'generator', id: 'architect-01' }, { packet_id: 'packet-0001' }), /next valid packet attempt/);
   const retry = createCoordinationPacket(fixture({
     packet_id: 'packet-0002',
     logical_tick: ledger.logicalTick + 1,
