@@ -2,11 +2,15 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const {
   canonicalize,
   sha256,
   createCoordinationPacket,
   verifyPacketHash,
+  verifyJournalFile,
   createCoordinationLedger
 } = require('./coordination-packet-protocol.cjs');
 
@@ -187,6 +191,74 @@ test('ledger events are sequence ordered, hash chained and tamper evident', () =
   assert.match(events[0].event_hash, /^sha256:/);
   assert.throws(() => { events[0].details.packet_id = 'tampered'; }, TypeError);
   assert.equal(ledger.verifyLedger().valid, true);
+});
+
+test('durable journal survives restart and reconstructs task state', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'heavenzfire-ledger-'));
+  const journalPath = path.join(directory, 'run.jsonl');
+  try {
+    const ledger = createCoordinationLedger({
+      runId: 'run-test-001',
+      journalPath,
+      now: () => '2026-12-13T00:00:00.000Z'
+    });
+    ledger.recordPacket(createCoordinationPacket(fixture()), { role: 'generator', id: 'architect-01' });
+    ledger.transition('task-0001', 'VERIFYING', { role: 'verifier', id: 'verify-01' });
+    const beforeClose = ledger.verifyLedger();
+    assert.equal(beforeClose.valid, true);
+    assert.equal(beforeClose.durable, true);
+    const lastTick = ledger.logicalTick;
+    ledger.close();
+    assert.throws(() => ledger.transition('task-0001', 'VERIFIED', { role: 'verifier', id: 'verify-01' }, { reference: 'test://verify' }), /closed/);
+
+    const disk = verifyJournalFile(journalPath, 'run-test-001');
+    assert.equal(disk.valid, true);
+    assert.equal(disk.eventCount, 2);
+
+    const resumed = createCoordinationLedger({ runId: 'run-test-001', journalPath, resume: true });
+    assert.equal(resumed.logicalTick, lastTick);
+    assert.equal(resumed.getTask('task-0001').status, 'VERIFYING');
+    resumed.transition('task-0001', 'VERIFIED', { role: 'verifier', id: 'verify-01' }, { reference: 'test://verify/1' });
+    assert.equal(resumed.verifyLedger().valid, true);
+    resumed.close();
+
+    const resumedAgain = createCoordinationLedger({ runId: 'run-test-001', journalPath, resume: true });
+    assert.equal(resumedAgain.getTask('task-0001').status, 'VERIFIED');
+    resumedAgain.close();
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('durable journal fails closed on a truncated final record', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'heavenzfire-ledger-truncated-'));
+  const journalPath = path.join(directory, 'run.jsonl');
+  try {
+    const ledger = createCoordinationLedger({ runId: 'run-test-001', journalPath });
+    ledger.recordPacket(createCoordinationPacket(fixture()), { role: 'generator', id: 'architect-01' });
+    ledger.close();
+    fs.appendFileSync(journalPath, '{"partial":');
+    assert.equal(verifyJournalFile(journalPath, 'run-test-001').reason, 'truncated_final_record');
+    assert.throws(
+      () => createCoordinationLedger({ runId: 'run-test-001', journalPath, resume: true }),
+      /invalid journal/
+    );
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('durable journal refuses a different run ID and a second exclusive creator', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'heavenzfire-ledger-exclusive-'));
+  const journalPath = path.join(directory, 'run.jsonl');
+  try {
+    const ledger = createCoordinationLedger({ runId: 'run-test-001', journalPath });
+    assert.throws(() => createCoordinationLedger({ runId: 'run-test-001', journalPath }), /EEXIST/);
+    ledger.close();
+    assert.throws(() => createCoordinationLedger({ runId: 'run-other', journalPath, resume: true }), /run_id_mismatch/);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 test('logical tick advances monotonically for every accepted event', () => {
