@@ -7,7 +7,11 @@ const { ROLES } = require('../QuantumLab/sixteen-role-orchestrator.cjs');
 const { createAgentEmbodimentRegistry } = require('./agent-embodiment-registry.cjs');
 const { createAgentBodyRuntime } = require('./agent-body-runtime.cjs');
 
-const HOST = '127.0.0.1';
+// Loopback is the default. Container deployments may bind internally only when
+// the operator explicitly requires a trusted proxy; Compose publishes host loopback only.
+const requestedHost = process.env.HEAVENZFIRE_AVATAR_BODY_BIND_HOST || '127.0.0.1';
+const trustedProxyOnly = process.env.HEAVENZFIRE_AVATAR_BODY_TRUSTED_PROXY_ONLY === 'true';
+const HOST = requestedHost === '0.0.0.0' && trustedProxyOnly ? '0.0.0.0' : '127.0.0.1';
 const PORT = Number(process.env.HEAVENZFIRE_AVATAR_BODY_PORT || 8799);
 const stateRoot = process.env.HEAVENZFIRE_STATE_ROOT ||
   process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'HeavenzFire', 'state') ||
