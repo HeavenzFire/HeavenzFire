@@ -139,14 +139,14 @@ function createFileIdempotencyStore(directory) {
         return { outcome: 'duplicate', record: existing };
       }
     },
-    setStatus(key, payloadHash, status) {
+    setStatus(key, payloadHash, status, metadata = {}) {
       if (!['accepted', 'failed'].includes(status)) throw new Error('invalid_idempotency_status');
       const file = fileFor(key);
       const existing = readRecord(file);
       if (existing.payload_hash !== payloadHash) throw new Error('idempotency_payload_mismatch');
       if (existing.status === 'accepted' && status !== 'accepted') throw new Error('accepted_event_is_immutable');
       const temp = file + '.tmp-' + process.pid + '-' + crypto.randomBytes(6).toString('hex');
-      const next = Object.assign({}, existing, { status });
+      const next = Object.assign({}, existing, metadata && typeof metadata === 'object' ? metadata : {}, { status });
       try {
         writeRecord(temp, next, true);
         fs.renameSync(temp, file);
@@ -191,7 +191,7 @@ function createN8nWebhookAdapter(options = {}) {
 
     if (reservation.outcome === 'conflict') return json(res, 409, { ok: false, error: 'idempotency_key_payload_conflict' });
     if (reservation.outcome === 'duplicate') {
-      if (reservation.record.status === 'accepted') return json(res, 200, { ok: true, duplicate: true, task_id: 'task-' + sha256(event.idempotency_key).slice(0, 24) });
+      if (reservation.record.status === 'accepted') return json(res, 200, { ok: true, duplicate: true, task_id: reservation.record.journal_task_id || ('task-' + sha256(event.idempotency_key).slice(0, 24)), packet_task_id: 'task-' + sha256(event.idempotency_key).slice(0, 24) });
       return json(res, 409, { ok: false, duplicate: true, error: 'event_requires_reconciliation', previous_status: reservation.record.status });
     }
 
@@ -223,9 +223,10 @@ function createN8nWebhookAdapter(options = {}) {
     });
 
     try {
-      await options.onTask(packet);
-      options.idempotencyStore.setStatus(event.idempotency_key, payloadHash, 'accepted');
-      return json(res, 202, { ok: true, accepted: true, task_id: packet.task_id, packet_id: packet.packet_id, payload_hash: payloadHash });
+      const handoff = await options.onTask(packet);
+      const journalTaskId = handoff && handoff.task && typeof handoff.task.task_id === 'string' ? handoff.task.task_id : packet.task_id;
+      options.idempotencyStore.setStatus(event.idempotency_key, payloadHash, 'accepted', { journal_task_id: journalTaskId });
+      return json(res, 202, { ok: true, accepted: true, task_id: journalTaskId, packet_task_id: packet.task_id, packet_id: packet.packet_id, payload_hash: payloadHash });
     } catch {
       try { options.idempotencyStore.setStatus(event.idempotency_key, payloadHash, 'failed'); } catch {}
       return json(res, 503, { ok: false, error: 'task_handoff_failed', retry: 'operator_reconciliation_required' });
