@@ -1,3 +1,4 @@
+# PR #297 is intentionally draft/review-gated; do not mark ready or merge automatically.
 # This draft PR intentionally touches the worker workflow so it remains review-gated and is skipped by the auto-merge worker.
 # HeavenzFire Autonomous Worker
 #
