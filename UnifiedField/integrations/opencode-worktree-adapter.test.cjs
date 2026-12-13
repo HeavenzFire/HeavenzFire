@@ -11,7 +11,7 @@ const {
   createOpenCodeWorktreeAdapter
 } = require('./opencode-worktree-adapter.cjs');
 
-test('task contract rejects missing, oversized, and option-like inputs', () => {
+test('task contract rejects missing and option-like inputs', () => {
   assert.throws(() => validateTask({}), /invalid_task_id/);
   assert.throws(() => validateTask({ taskId: 'x', intent: ' ', baseRef: 'main' }), /invalid_task_intent/);
   assert.throws(() => validateTask({ taskId: 'x', intent: 'do work', baseRef: '--upload-pack=bad' }), /invalid_base_ref/);
@@ -19,7 +19,7 @@ test('task contract rejects missing, oversized, and option-like inputs', () => {
 });
 
 test('agent policy denies all tools by default, then permits only scoped read and edit tools', () => {
-  assert.match(AGENT_TEMPLATE, /action: "\*"[\s\S]*effect: deny/);
+  assert.match(AGENT_TEMPLATE, /action: "\*"[\\s\\S]*effect: deny/);
   for (const action of ['read', 'glob', 'grep', 'edit']) assert.match(AGENT_TEMPLATE, new RegExp('action: ' + action));
   assert.match(AGENT_TEMPLATE, /Do not use shell/);
   assert.match(AGENT_TEMPLATE, /Do not merge, commit, push, deploy/);
@@ -35,31 +35,23 @@ test('runner creates a detached worktree and invokes OpenCode with fixed non-she
   const fakeRunFile = async (command, args, opts) => {
     calls.push({ command, args, cwd: opts.cwd });
     if (command === 'git' && args[0] === 'rev-parse' && args[1] === '--show-toplevel') {
-      callback(null, { stdout: opts.cwd === repo ? repo + '\n' : opts.cwd + '\n', stderr: '' });
-      return;
+      return { stdout: (opts.cwd === repo ? repo : opts.cwd) + '\n', stderr: '' };
     }
     if (command === 'git' && args[0] === 'rev-parse' && args[1] === '--verify') {
-      callback(null, { stdout: commit + '\n', stderr: '' });
-      return;
+      return { stdout: commit + '\n', stderr: '' };
     }
     if (command === 'git' && args[0] === 'worktree' && args[1] === 'add') {
       fs.mkdirSync(args[3], { recursive: true });
       fs.writeFileSync(path.join(args[3], '.git'), 'gitdir: fake\n');
-      callback(null, { stdout: 'prepared worktree\n', stderr: '' });
-      return;
+      return { stdout: 'prepared worktree\n', stderr: '' };
     }
-    if (command === 'git' && args[0] === 'status') {
-      return { stdout: '', stderr: '' };
-    }
+    if (command === 'git' && args[0] === 'status') return { stdout: '', stderr: '' };
     if (command === 'opencode') {
       const agentPath = path.join(opts.cwd, '.opencode', 'agents', args[args.indexOf('--agent') + 1] + '.md');
       assert.equal(fs.existsSync(agentPath), true);
-      callback(null, { stdout: '{"type":"text","text":"change proposal"}\n', stderr: '' });
-      return;
+      return { stdout: '{"type":"text","text":"change proposal"}\n', stderr: '' };
     }
-    if (command === 'git' && args[0] === 'diff') {
-      return { stdout: '', stderr: '' };
-    }
+    if (command === 'git' && args[0] === 'diff') return { stdout: '', stderr: '' };
     throw new Error('unexpected_command: ' + command + ' ' + args.join(' '));
   };
 
