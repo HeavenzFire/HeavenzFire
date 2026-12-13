@@ -275,7 +275,7 @@ class CoordinationKernel {
     if (!task) throw new Error('cannot recover an unknown task');
     if (task.attempts[packet.attemptId]) throw new Error('recovery requires a new attemptId');
     const previous = task.attempts[task.currentAttemptId];
-    if (!['FAILED', 'PROPOSED', 'CHALLENGED'].includes(previous.status)) throw new Error('only failed or interrupted attempts are recoverable');
+    if (!['FAILED', 'INTERRUPTED'].includes(previous.status)) throw new Error('only failed or interrupted attempts are recoverable');
     if (typeof packet.payload.fromAttemptId !== 'string' || packet.payload.fromAttemptId !== task.currentAttemptId) throw new Error('recovery must name the current prior attempt');
     const next = clone(this.state);
     next.tasks[packet.taskId].attempts[packet.attemptId] = {
