@@ -82,3 +82,31 @@ The branch subsequently added artifact-to-ledger digest checks, exact
 measurement-event checks, and reduced idle heartbeat writes. Those changes
 are not covered by the historical run above; require a fresh workflow run
 before treating them as verified.
+
+
+## Contention diagnosis and G6 mitigation
+
+Inspection of the shared \`worker-lease-registry.cjs\` explains the observed
+single-host contention: every registry operation acquires one filesystem
+lock, reads the complete JSONL event log, replays/projects the complete
+history, appends an event, and fsyncs while holding that lock. Claiming is
+therefore serialized and becomes increasingly expensive as the journal grows.
+The original pilot worker loop also called \`snapshot()\` before every claim,
+causing every idle poll to replay the entire journal again.
+
+G6 has now removed the unconditional per-iteration snapshot. A worker checks
+global completion only after an empty claim and at most once per 500 ms; idle
+polling uses exponential backoff from 5 ms to 250 ms and resets after a claim.
+This reduces avoidable idle snapshot traffic. It does **not** remove the
+registry's global claim lock, event-log replay, or fsync serialization.
+
+The next architectural optimization should be a bounded batch-claim API or
+sharded durable queues with per-shard journals and locks, plus a coordinator
+that can prove global completion. Do not claim that the backoff change fixes
+the core serialization bottleneck until a fresh 10/100 process run measures
+it. The previous baseline remains the only verified performance dataset.
+
+The current PR workflow uses 10 processes / 40 tasks / 2,048 iterations and
+100 processes / 200 tasks / 2,048 iterations. Those changed workloads require
+new CI measurements; do not compare them directly with the historical
+40/400-task, 64-iteration run without normalizing workload.
