@@ -937,17 +937,35 @@ if (require.main === module) {
       if (keyRegistry) keyRegistry.close();
       throw error;
     }
-    const app = createOrchestrator({
-      host, port, model, ollamaUrl, llamaCppUrl, provider, executionModel, topologyBridge,
-      peerLinkSignTaskPacket, peerLinkAcknowledgeTaskPacket, peerLinkRequireSignedPackets: requireSignedPackets
-    });
-    app.server.listen(port, host, () => {
-      process.stdout.write(JSON.stringify({
-        event: 'listening', host, port, roles: app.manifest.agents.length,
-        maxParallel: app.maxParallel, modelAssignments: Object.keys(app.roleModels).length,
-        provider, model, signed_peerlink_packets: provider === 'peerlink' && requireSignedPackets
-      }) + '\n');
-    });
+    let app;
+    try {
+      app = createOrchestrator({
+        host, port, model, ollamaUrl, llamaCppUrl, provider, executionModel, topologyBridge,
+        peerLinkSignTaskPacket, peerLinkAcknowledgeTaskPacket, peerLinkRequireSignedPackets: requireSignedPackets
+      });
+      await new Promise((resolve, reject) => {
+        const onError = error => { app.server.off('listening', onListening); reject(error); };
+        const onListening = () => {
+          app.server.off('error', onError);
+          process.stdout.write(JSON.stringify({
+            event: 'listening', host, port, roles: app.manifest.agents.length,
+            maxParallel: app.maxParallel, modelAssignments: Object.keys(app.roleModels).length,
+            provider, model, signed_peerlink_packets: provider === 'peerlink' && requireSignedPackets
+          }) + '\\n');
+          resolve();
+        };
+        app.server.once('error', onError);
+        app.server.once('listening', onListening);
+        app.server.listen(port, host);
+      });
+    } catch (error) {
+      if (app && app.server && app.server.listening) {
+        await new Promise(resolve => app.server.close(() => resolve()));
+      }
+      if (taskSigner) taskSigner.close();
+      if (keyRegistry) keyRegistry.close();
+      throw error;
+    }
     const shutdown = () => app.server.close(() => {
       if (taskSigner) taskSigner.close();
       if (keyRegistry) keyRegistry.close();
