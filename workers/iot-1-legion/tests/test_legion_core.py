@@ -1,5 +1,9 @@
 import json
+import sys
 import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from legion_core import (
     Decision, DeviceIdentity, Policy, SeraphimWatcher,
     artifact_digest, ternary_gate, verify_ota_manifest,
