@@ -98,24 +98,31 @@ function createAttestation(packet, input, { keys }) {
 function verifyAttestation(packet, attestation, keys, role) {
   if (!isObj(attestation) || attestation.protocol !== PROTOCOL || attestation.packetHash !== packet.packetHash ||
       attestation.taskId !== packet.taskId || attestation.role !== role || !Array.isArray(attestation.evidenceRefs) ||
-      !attestation.evidenceRefs.length) return false;
+      !attestation.evidenceRefs.length || attestation.evidenceRefs.some(x => !nonblank(x))) return false;
+  if (role === ROLES.VERIFIER && ![VERDICTS.ACCEPT, VERDICTS.REJECT, VERDICTS.ABSTAIN].includes(attestation.verdict)) return false;
+  if (role === ROLES.ADVERSARY && (![VERDICTS.CLEAR, VERDICTS.CHALLENGE].includes(attestation.verdict) || (attestation.verdict === VERDICTS.CHALLENGE && !nonblank(attestation.challengeRef)))) return false;
   const { attestationHash, signature, ...body } = attestation;
   if (attestationHash !== hash(body)) return false;
   try { return verifyMac(body, signature, keyFor(keys, attestation.actorId, role)); } catch { return false; }
 }
-function verifyLedger(records) {
+function verifyLedger(records, keys) {
   if (!Array.isArray(records)) return { valid: false, index: -1, reason: 'NOT_AN_ARRAY' };
   let previousHash = ZERO;
   for (let i = 0; i < records.length; i++) {
     const { recordHash, ...body } = records[i] || {};
     if (body.sequence !== i + 1 || body.previousHash !== previousHash || recordHash !== hash(body))
       return { valid: false, index: i, reason: 'CHAIN_OR_RECORD_HASH_MISMATCH' };
+    if (keys) {
+      const { coordinatorSignature, ...unsigned } = body;
+      try { if (!verifyMac(unsigned, coordinatorSignature, keyFor(keys, body.coordinatorId, ROLES.COORDINATOR))) return { valid: false, index: i, reason: 'COORDINATOR_SIGNATURE_INVALID' }; }
+      catch { return { valid: false, index: i, reason: 'COORDINATOR_KEY_INVALID' }; }
+    }
     previousHash = recordHash;
   }
   return { valid: true, count: records.length, headHash: previousHash };
 }
 function createCoordinator({ keys, coordinatorId }) {
-  keyFor(keys, coordinatorId, ROLES.COORDINATOR);
+  const coordinatorSecret = keyFor(keys, coordinatorId, ROLES.COORDINATOR);
   const records = [], committed = new Map(), taskHeads = new Map();
   return Object.freeze({
     coordinatorId,
@@ -142,14 +149,15 @@ function createCoordinator({ keys, coordinatorId }) {
         logicalTime: packet.logicalTime, packetSequence: packet.sequence, previousPacketHash: packet.previousPacketHash, transition: packet.payload, verifierHash: verifier.attestationHash,
         adversaryHash: adversary.attestationHash, evidenceRefs: [...new Set(refs)].sort()
       };
-      const record = Object.freeze({ ...body, recordHash: hash(body) });
+      const signedBody = { ...body, coordinatorSignature: mac(body, coordinatorSecret) };
+      const record = Object.freeze({ ...signedBody, recordHash: hash(signedBody) });
       // Synchronous single-process append: validation completes before this one mutation.
       records.push(record);
       taskHeads.set(packet.taskId, { sequence: packet.sequence, packetHash: packet.packetHash, stateVersion: packet.payload.stateVersion, toState: packet.payload.toState });
       committed.set(key, record);
       return structuredClone(record);
     },
-    verify: () => verifyLedger(records)
+    verify: () => verifyLedger(records, keys)
   });
 }
 module.exports = { PROTOCOL, ROLES, VERDICTS, STATES, ZERO, canonical, hash, createLogicalClock, createPacket, verifyPacket, createAttestation, verifyAttestation, createCoordinator, verifyLedger };
