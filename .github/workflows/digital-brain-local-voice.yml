@@ -1,0 +1,36 @@
+name: Digital Brain Local Voice Integration
+on:
+  push:
+    paths:
+      - 'UnifiedField/Voice/**'
+      - 'UnifiedField/QuantumLab/HeavenzFire-DigitalBrain.html'
+      - 'UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.cjs'
+      - 'tests/digital-brain-html-syntax.test.cjs'
+      - '.github/workflows/digital-brain-local-voice.yml'
+  pull_request:
+    paths:
+      - 'UnifiedField/Voice/**'
+      - 'UnifiedField/QuantumLab/HeavenzFire-DigitalBrain.html'
+      - 'UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.cjs'
+      - 'tests/digital-brain-html-syntax.test.cjs'
+      - '.github/workflows/digital-brain-local-voice.yml'
+permissions:
+  contents: read
+jobs:
+  local-voice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax checks
+        run: |
+          node --check UnifiedField/Voice/voice-service.cjs
+          node --check UnifiedField/Voice/voice-pipeline.cjs
+          node --check UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.cjs
+          node --test tests/digital-brain-html-syntax.test.cjs
+      - name: Local voice service and pipeline tests
+        run: |
+          node --test UnifiedField/Voice/voice-pipeline.test.cjs
+          node --test UnifiedField/Voice/voice-service.test.cjs
