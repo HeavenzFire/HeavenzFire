@@ -134,16 +134,31 @@ async function runPilot({ workers, tasks, iterations = 64, timeoutMs = 120000, r
       if (start !== undefined) durations.push(event.at - start);
     }
   }
-  const evidenceFiles = fs.existsSync(outputDir) ? fs.readdirSync(outputDir).filter(name => name.endsWith('.json')).length : 0;
+  const evidenceNames = fs.existsSync(outputDir) ? fs.readdirSync(outputDir).filter(name => name.endsWith('.json')) : [];
+  const evidenceRecords = evidenceNames.map(name => JSON.parse(fs.readFileSync(path.join(outputDir, name), 'utf8')));
+  const taskById = new Map(snapshot.tasks.map(task => [task.taskId, task]));
+  const evidenceIntegrity = evidenceRecords.length === tasks && evidenceRecords.every(record => {
+    const task = taskById.get(record.taskId);
+    return task && task.status === 'completed' && record.status === 'local_handler_completed' &&
+      record.outputSha256 === sha(record.output) && task.result && task.result.outputSha256 === record.outputSha256;
+  });
+  const startIds = measured.filter(event => event.type === 'handler_start').map(event => event.taskId);
+  const finishIds = measured.filter(event => event.type === 'handler_finish').map(event => event.taskId);
+  const measurementIntegrity = startIds.length === tasks && finishIds.length === tasks &&
+    new Set(startIds).size === tasks && new Set(finishIds).size === tasks &&
+    startIds.every(taskId => finishIds.includes(taskId));
   const result = {
     schema: 'heavenzfire.g6-pilot-result.v1', workers, tasks, handler: HANDLER, iterationsPerTask: iterations,
     elapsedMs: Number(elapsedMs.toFixed(3)), throughputTasksPerSecond: Number((snapshot.counts.completedTasks / (elapsedMs / 1000)).toFixed(3)),
     peakConcurrentHandlers: peakConcurrency, queueWaitMs: { p50: percentile(queueWaits, 0.50), p95: percentile(queueWaits, 0.95) },
     handlerDurationMs: { p50: percentile(durations, 0.50), p95: percentile(durations, 0.95) },
-    counts: snapshot.counts, eventCount: snapshot.eventCount, evidenceFiles,
+    counts: snapshot.counts, eventCount: snapshot.eventCount, evidenceFiles: evidenceNames.length,
+    registeredWorkers: snapshot.counts.registeredWorkers, evidenceIntegrity, measurementIntegrity,
     integrity: registry.verify().ok, processCount: children.length
   };
-  if (result.counts.completedTasks !== tasks || result.counts.failedTasks !== 0 || evidenceFiles !== tasks || !result.integrity) {
+  if (result.counts.completedTasks !== tasks || result.counts.failedTasks !== 0 ||
+      result.evidenceFiles !== tasks || !result.evidenceIntegrity || !result.measurementIntegrity ||
+      result.registeredWorkers !== workers || !result.integrity) {
     throw Object.assign(new Error('pilot_acceptance_failed'), { result });
   }
   if (ownedDir) fs.rmSync(dir, { recursive: true, force: true });
