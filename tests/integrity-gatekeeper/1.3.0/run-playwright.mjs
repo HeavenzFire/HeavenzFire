@@ -43,7 +43,7 @@ try {
   await page.waitForFunction(() => {
     const text = document.querySelector("#report")?.textContent || "";
     return text.includes('"passed"') && text.includes('"total"');
-  }, { timeout: 15000 });
+  }, null, { timeout: 15000 });
   const harness = JSON.parse(await page.locator("#report").textContent());
   const routeHitsBeforeToggle = externalRouteHits;
   const killSwitch = await page.evaluate(async () => {
