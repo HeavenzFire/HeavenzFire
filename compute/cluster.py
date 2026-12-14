@@ -93,7 +93,8 @@ class LocalComputeScheduler:
         self.workers: Dict[str, Worker] = {}
         self.pending: list[tuple[int, str, Task]] = []
         self.tasks: Dict[str, dict] = {}
-        self._events: Dict[str, str] = {}\n        self._claimed: Dict[str, Task] = {}
+        self._events: Dict[str, str] = {}
+        self._claimed: Dict[str, Task] = {}
 
     def register_worker(self, worker: Worker) -> None:
         if worker.worker_id in self.workers:
