@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.invalid/schemas/azazel-sensory-event-v1.json",
+  "title": "Azazel Sensory Event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["event_id", "timestamp_monotonic_ns", "channel", "modality", "source_kind", "units", "value", "uncertainty", "calibration_id", "quality_flags", "consent_scope", "model_version", "trace_id"],
+  "properties": {
+    "event_id": {"type": "string", "minLength": 1},
+    "timestamp_monotonic_ns": {"type": "integer", "minimum": 0},
+    "channel": {"enum": ["vision", "hearing", "smell", "taste", "touch", "itch", "temperature", "proprioception", "interoception", "vestibular", "affect", "pain_signal"]},
+    "modality": {"type": "string", "minLength": 1},
+    "source_kind": {"enum": ["measured", "synthetic", "replay", "reference"]},
+    "units": {"type": "string"},
+    "value": {},
+    "uncertainty": {"type": ["number", "object", "null"]},
+    "calibration_id": {"type": ["string", "null"]},
+    "quality_flags": {"type": "array", "items": {"enum": ["missing", "stale", "saturated", "out_of_range", "out_of_distribution", "uncalibrated", "timestamp_skew", "synthetic"]}, "uniqueItems": true},
+    "consent_scope": {"type": "string", "minLength": 1},
+    "model_version": {"type": "string", "minLength": 1},
+    "trace_id": {"type": "string", "minLength": 1}
+  }
+}
