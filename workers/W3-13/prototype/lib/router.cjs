@@ -7,7 +7,7 @@ function cosine(a,b){if(!Array.isArray(a)||!Array.isArray(b)||!a.length||a.lengt
 function createRouter(o={}){
  const host=o.host||'127.0.0.1';if(!['127.0.0.1','::1','localhost'].includes(host))throw Error('router_must_bind_to_loopback');
  const adapter=o.adapter||new OllamaAdapter({baseUrl:o.ollamaUrl||process.env.OLLAMA_BASE_URL||'http://127.0.0.1:11434',timeoutMs:o.timeoutMs||30000});
- const ledger=o.ledger||new SignedLedger(o.ledgerPath||process.env.HF_EVENT_LEDGER||'./.data/heavenzfire-events.jsonl',{privateKeyPath:process.env.HF_LEDGER_PRIVATE_KEY,publicKeyPath:process.env.HF_LEDGER_PUBLIC_KEY});
+ const ledger=o.ledger||new SignedLedger(o.ledgerPath||process.env.HF_EVENT_LEDGER||'./.data/heavenzfire-events.ed25519.jsonl',{privateKeyPath:process.env.HF_LEDGER_PRIVATE_KEY,publicKeyPath:process.env.HF_LEDGER_PUBLIC_KEY});
  const chatModel=o.chatModel||process.env.HF_CHAT_MODEL||'qwen2.5:3b';
  const reasoningModel=o.reasoningModel||process.env.HF_REASONING_MODEL||chatModel;
  const codeModel=o.codeModel||process.env.HF_CODE_MODEL||chatModel;
