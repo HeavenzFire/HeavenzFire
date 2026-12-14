@@ -17,10 +17,13 @@ function registrationPayload({ protocol_version, peer_id, client_nonce, capabili
   return Buffer.from(JSON.stringify(canonical), 'utf8');
 }
 
-function verifyRegistrationProof({ peer_id, protocol_version, client_nonce, capabilities, key_id, signature }, trustedRecord) {
+function verifyRegistrationProof(registration, trustedRecord) {
   try {
+    const { peer_id, protocol_version, client_nonce, capabilities } = registration || {};
+    const keyId = registration?.pq_key_id || registration?.key_id;
+    const signature = registration?.pq_signature || registration?.signature;
     if (!trustedRecord || typeof trustedRecord !== 'object' ||
-        trustedRecord.key_id !== key_id ||
+        trustedRecord.key_id !== keyId ||
         typeof trustedRecord.public_key_pem !== 'string' ||
         typeof signature !== 'string' || !/^[A-Za-z0-9_-]+$/.test(signature)) return false;
     const publicKey = crypto.createPublicKey(trustedRecord.public_key_pem);
