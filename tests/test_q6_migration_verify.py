@@ -1,11 +1,13 @@
 import importlib.util
 import unittest
+import sys
 from argparse import Namespace
 from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location(
     "q6_harness", "scripts/q6_migration_verify.py")
 q6 = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = q6
 spec.loader.exec_module(q6)
 
 
