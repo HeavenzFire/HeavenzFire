@@ -59,6 +59,16 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def _read_bounded(archive, name, limit):
+    # Do not trust ZIP central-directory uncompressed sizes: a malicious archive
+    # can lie about them. Read at most limit+1 bytes before rejecting.
+    with archive.open(name, "r") as member:
+        data = member.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("Archive member exceeds bounded read limit: " + name)
+    return data
+
+
 def safe_path(name):
     if not isinstance(name, str) or not name or "\x00" in name or "\\" in name:
         raise ValueError("Invalid archive path")
@@ -193,7 +203,10 @@ def inspect_archive(raw):
         manifest_info = by_name["manifest.json"]
         if manifest_info.file_size > MAX_MANIFEST_BYTES:
             raise ValueError("Manifest size limit exceeded")
-        manifest = _strict_json(archive.read("manifest.json"))
+        manifest_bytes = _read_bounded(archive, "manifest.json", MAX_MANIFEST_BYTES)
+        if len(manifest_bytes) != manifest_info.file_size:
+            raise ValueError("Manifest size metadata mismatch")
+        manifest = _strict_json(manifest_bytes)
         if not isinstance(manifest, dict) or manifest.get("format") != "heavenzfire.identity-portability" or manifest.get("version") not in (1, 2) or manifest.get("categories") != list(CATEGORIES):
             raise ValueError("Unsupported manifest")
         entries = manifest.get("entries")
@@ -236,7 +249,7 @@ def inspect_archive(raw):
                 raise ValueError("Invalid compression metadata")
             if info.compress_size and info.file_size / info.compress_size > MAX_COMPRESSION_RATIO:
                 raise ValueError("Suspicious compression ratio")
-            data = archive.read(name)
+            data = _read_bounded(archive, name, entry["size"])
             if len(data) != entry["size"] or digest(data) != entry["sha256"]:
                 raise ValueError("Integrity failure: " + name)
         return expected
@@ -265,7 +278,7 @@ def import_pack(pack, destination, password):
                 target = stage.joinpath(*safe_path(name).parts)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with target.open("xb") as handle:
-                    handle.write(archive.read(name))
+                    handle.write(_read_bounded(archive, name, entries[name]["size"]))
         for category in CATEGORIES:
             (stage / category).mkdir(exist_ok=True)
         # Exclusive mkdir is the portable no-clobber reservation. Never use
