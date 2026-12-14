@@ -3,7 +3,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createSignedPacket, canonicalize } = require('../QuantumLab/signed-packet-auth.cjs');
+const { createSignedPacket, canonicalize, parseStrictJson } = require('../QuantumLab/signed-packet-auth.cjs');
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 function fail(code) { const error = new Error(code); error.code = code; throw error; }
@@ -42,7 +42,7 @@ class PeerLinkKeyRegistry {
     const raw = fs.readFileSync(this.filePath, 'utf8');
     if (!raw.endsWith('\n')) fail('key_registry_incomplete_file');
     let parsed;
-    try { parsed = JSON.parse(raw); } catch { fail('key_registry_invalid_json'); }
+    try { parsed = parseStrictJson(raw); } catch { fail('key_registry_invalid_json'); }
     if (!parsed || parsed.schema_version !== 1 || !Array.isArray(parsed.records) ||
         parsed.checksum !== digest({ schema_version: parsed.schema_version, records: parsed.records })) {
       fail('key_registry_integrity_failure');
@@ -126,7 +126,7 @@ class PeerLinkKeyRegistry {
     return Object.freeze({ senderId, chainId, epoch, keyId, publicKey: record.publicKey });
   }
 
-  revoke({ senderId, keyId }) {
+  async revoke({ senderId, keyId }) {
     if (this.closed) fail('key_registry_closed');
     validateId(senderId, 'sender_id');
     validateId(keyId, 'key_id');
