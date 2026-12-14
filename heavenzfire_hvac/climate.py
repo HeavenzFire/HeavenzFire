@@ -31,7 +31,7 @@ class ClimatePolicy:
     occupied_cool_c: float = 25.0
     vacant_heat_c: float = 17.0
     vacant_cool_c: float = 28.0
-    equipment_min_c: float = 10.0
+    equipment_min_c: float = 5.0
     equipment_max_c: float = 32.0
     freeze_protect_c: float = 7.0
     max_sensor_age_seconds: float = 300.0
