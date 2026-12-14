@@ -52,7 +52,7 @@ def verify_chain(records: Iterable[Mapping[str, Any]]) -> Verification:
             if set(item) != {"sequence", "previous_hash", "record", "hash"}:
                 return Verification(False, "record_fields_invalid", i, i)
             body = {k: item[k] for k in ("sequence", "previous_hash", "record")}
-            if item["sequence"] != i + 1:
+            if (not isinstance(item["sequence"], int) or isinstance(item["sequence"], bool) or item["sequence"] != i + 1):
                 return Verification(False, "sequence_gap_or_reorder", i, i)
             if item["previous_hash"] != previous:
                 return Verification(False, "chain_link_mismatch", i, i)
@@ -74,7 +74,7 @@ def detect_omissions(records: Iterable[Mapping[str, Any]],
         if any(not isinstance(n, int) or isinstance(n, bool) or n < 1 for n in expected):
             return Verification(False, "expected_sequence_invalid")
         observed = [r.get("sequence") if isinstance(r, Mapping) else None for r in items]
-        if observed != expected:
+        if any(not isinstance(n, int) or isinstance(n, bool) for n in observed) or observed != expected:
             return Verification(False, "omission_or_order_mismatch")
         required = tuple(required_fields)
         for i, item in enumerate(items):
