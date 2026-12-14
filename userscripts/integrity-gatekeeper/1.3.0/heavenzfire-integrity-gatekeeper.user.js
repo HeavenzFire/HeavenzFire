@@ -228,6 +228,17 @@
     defineGlobal("SharedWorker", SW, "SharedWorker");
   }
 
+  function classifyImageValue(value) {
+    const raw = String(value);
+    // srcset is a comma-separated candidate list; inspect each URL token, not the whole string.
+    const candidates = raw.split(",").map(part => part.trim().split(/\\s+/)[0]).filter(Boolean);
+    for (const candidate of candidates) {
+      if (/^data:/i.test(candidate)) continue;
+      const d = classify(candidate, "image");
+      if (d.block) return d;
+    }
+    return { block: false, reason: "allow" };
+  }
   function patchURLSetter(proto, prop, label) {
     if (!proto) return;
     const desc = Object.getOwnPropertyDescriptor(proto, prop);
@@ -235,7 +246,7 @@
     try {
       Object.defineProperty(proto, prop, { ...desc, set(value) {
         if (active()) {
-          const d = classify(value, "image");
+          const d = prop === "srcset" ? classifyImageValue(value) : classify(value, "image");
           if (d.block) { record(label, value, "blocked", d.reason); return; }
         }
         return Reflect.apply(desc.set, this, [value]);
@@ -250,7 +261,7 @@
     const n = String(name).toLowerCase();
     if (active() && (n === "src" || n === "srcset") &&
         (this instanceof HTMLImageElement || this instanceof HTMLSourceElement)) {
-      const d = classify(value, "image-attribute");
+      const d = n === "srcset" ? classifyImageValue(value) : classify(value, "image");
       if (d.block) { record("image.setAttribute", value, "blocked", d.reason); return; }
     }
     return Reflect.apply(Native.imageSetAttribute, this, arguments);
