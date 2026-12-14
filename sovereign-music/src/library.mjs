@@ -1,13 +1,15 @@
 import { readdir, stat, readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
 import { extname, resolve, relative, join, sep } from 'node:path';
 import { createRightsRecord } from './rights.mjs';
 
 const AUDIO = new Set(['.mp3','.wav','.flac','.ogg','.oga','.m4a','.aac','.opus','.aiff','.aif','.wma']);
 const inside = (root, path) => { const rel=relative(root,path); return rel === '' || (!rel.startsWith('..'+sep) && rel !== '..' && !rel.startsWith(sep)); };
 async function digest(path) {
-  const data=await readFile(path);
-  return createHash('sha256').update(data).digest('hex');
+  const hash=createHash('sha256');
+  for await (const chunk of createReadStream(path)) hash.update(chunk);
+  return hash.digest('hex');
 }
 export async function scanLibrary(directory, { recursive=true, manifestPath } = {}) {
   const root=resolve(directory); const rootStat=await stat(root);
