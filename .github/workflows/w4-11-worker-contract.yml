@@ -1,0 +1,40 @@
+name: W4-11 Worker Contract
+
+on:
+  pull_request:
+    paths:
+      - "workers/permanent/**"
+      - ".github/workflows/w4-11-worker-contract.yml"
+  push:
+    branches: ["feat/w4-11-permanent-service-workers"]
+    paths:
+      - "workers/permanent/**"
+      - ".github/workflows/w4-11-worker-contract.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: w4-11-worker-contract-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run policy tests
+        run: node --test workers/permanent/test/*.test.mjs
+      - name: Run policy smoke validation
+        run: node workers/permanent/validate.mjs
