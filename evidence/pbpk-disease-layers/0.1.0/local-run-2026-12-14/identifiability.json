@@ -1,0 +1,9 @@
+{
+  "status": "NOT RUN",
+  "reason": "No calibration dataset; parameter identifiability cannot be inferred from software fixtures",
+  "required_next_steps": [
+    "Assemble traceable experimental dataset",
+    "Pre-register fit/holdout split",
+    "Run profile likelihood or posterior correlation diagnostics"
+  ]
+}
