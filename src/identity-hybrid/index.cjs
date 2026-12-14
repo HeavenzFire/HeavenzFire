@@ -74,7 +74,7 @@ function verifyWebAuthnAssertion(input, state) {
 // algorithm when ML-DSA is unavailable. Provider contract: sign(bytes)->Buffer,
 // verify(bytes,signature)->boolean, algorithm exactly ML-DSA-65.
 function createHybridSigner({classical,postQuantum}) {
-  if (!classical || typeof classical.sign!=='function' || typeof classical.verify!=='function' ||
+  if (!classical || classical.algorithm!=='Ed25519' || typeof classical.sign!=='function' || typeof classical.verify!=='function' ||
       !postQuantum || postQuantum.algorithm!=='ML-DSA-65' ||
       typeof postQuantum.sign!=='function' || typeof postQuantum.verify!=='function') throw new TypeError('hybrid_signer_provider_contract_invalid');
   return {
