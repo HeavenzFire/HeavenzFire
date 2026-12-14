@@ -35,6 +35,14 @@ test('metrics use explicit denominators and circular phase definition', () => {
   assert.ok(Math.abs(m.resonance - 1) < 1e-12);
   assert.equal(calculateMetrics([], []).resonance, null);
 });
+test('initial graph rejects duplicate node identities and unsafe policy flags', () => {
+  const duplicate = state();
+  duplicate.nodes.push({ ...duplicate.nodes[0] });
+  assert.throws(() => createFieldReducer(duplicate), { code: 'NODE_ID_DUPLICATE' });
+  const unsafe = state();
+  unsafe.policy.physicalActuationAllowed = true;
+  assert.throws(() => createFieldReducer(unsafe), { code: 'SAFETY_POLICY_INVALID' });
+});
 test('state reducer applies one causally ordered event and increments revision', () => {
   const r = createFieldReducer(state());
   const result = r.apply(event(1, 0, { nodeId: 'pbpk:micro', status: 'ACTIVE' }));
