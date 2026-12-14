@@ -1,0 +1,101 @@
+{
+  "schema_version": "1.0.0",
+  "suite_id": "W2-7-MASTER",
+  "branch": "feat/w2-7-master-verification-harness",
+  "drafts": [
+    {
+      "id": "D01",
+      "name": "Gatekeeper audit / v1.3.0",
+      "source_ref": null,
+      "status": "BLOCKED",
+      "tests": [
+        "D01-Q01",
+        "D01-N01",
+        "D01-M01",
+        "D01-M02"
+      ]
+    },
+    {
+      "id": "D02",
+      "name": "Owned-origin Service Worker template",
+      "source_ref": null,
+      "status": "BLOCKED",
+      "tests": [
+        "D02-Q01",
+        "D02-N01",
+        "D02-M01",
+        "D02-M02"
+      ]
+    },
+    {
+      "id": "D03",
+      "name": "Console snippet pack",
+      "source_ref": null,
+      "status": "BLOCKED",
+      "tests": [
+        "D03-Q01",
+        "D03-N01",
+        "D03-M01"
+      ]
+    },
+    {
+      "id": "D04",
+      "name": "Verification harness",
+      "source_ref": "tools/w2_7/verify.py",
+      "status": "IMPLEMENTED_NOT_EXECUTED",
+      "tests": [
+        "D04-Q01",
+        "D04-N01",
+        "D04-M01"
+      ]
+    },
+    {
+      "id": "D05",
+      "name": "uBlock / hosts rules",
+      "source_ref": null,
+      "status": "BLOCKED",
+      "tests": [
+        "D05-Q01",
+        "D05-N01",
+        "D05-M01"
+      ]
+    },
+    {
+      "id": "D06",
+      "name": "Build-freedom checklist",
+      "source_ref": null,
+      "status": "BLOCKED",
+      "tests": [
+        "D06-Q01",
+        "D06-N01"
+      ]
+    },
+    {
+      "id": "D07",
+      "name": "Sophia extension ability-parity shell",
+      "source_ref": "feat/sophia-lilith-lovelace-ability-parity-shell",
+      "status": "BLOCKED",
+      "tests": [
+        "D07-Q01",
+        "D07-N01",
+        "D07-M01",
+        "D07-M02"
+      ]
+    }
+  ],
+  "integration_tests": [
+    "I01",
+    "I02",
+    "I03",
+    "I04",
+    "I05",
+    "I06",
+    "I07"
+  ],
+  "policy": {
+    "pass_requires_evidence": true,
+    "blocked_is_pass": false,
+    "main_merge_prohibited": true,
+    "approval_authority": "Zach"
+  }
+}
