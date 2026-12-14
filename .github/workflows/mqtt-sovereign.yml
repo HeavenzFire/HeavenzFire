@@ -1,0 +1,23 @@
+name: MQTT sovereign runtime tests
+on:
+  push:
+    branches:
+      - worker/iot-mqtt-sovereign-runtime-20261214
+  pull_request:
+    paths:
+      - "runtime/iot/mqtt_sovereign/**"
+      - ".github/workflows/mqtt-sovereign.yml"
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile
+        run: python -m compileall -q runtime/iot/mqtt_sovereign
+      - name: Unit tests
+        run: python -m unittest discover -s runtime/iot/mqtt_sovereign/tests -v
