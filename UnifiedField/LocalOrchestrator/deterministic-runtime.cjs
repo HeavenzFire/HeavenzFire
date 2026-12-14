@@ -104,6 +104,7 @@ function createDeterministicScheduler({ runId, seed, clock = createLogicalClock(
   const workers = new Map();
   const tasks = new Map();
   const events = [];
+  let orderedQueue = [], queueDirty = true, queueIndex = 0;
   function record(type, data) {
     events.push(Object.freeze({ seq: events.length + 1, tick: clock.now(), type, ...data }));
   }
@@ -119,6 +120,7 @@ function createDeterministicScheduler({ runId, seed, clock = createLogicalClock(
     if (!Number.isSafeInteger(priority) || priority < -1000000 || priority > 1000000) throw new RangeError('task_priority_invalid');
     if (typeof payloadSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(payloadSha256)) throw new TypeError('payload_sha256_invalid');
     tasks.set(taskId, { taskId, priority, payloadSha256, enqueuedAt: clock.now(), tieBreak: rng.nextUint32(), status: 'queued', attempt: 0, workerId: null, expiresAt: null });
+    queueDirty = true;
     record('task_enqueued', { taskId, priority, payloadSha256 });
   }
   function claim(workerId, duration = leaseTicks) {
@@ -126,9 +128,15 @@ function createDeterministicScheduler({ runId, seed, clock = createLogicalClock(
     if (!worker) throw new Error('worker_not_registered');
     if (worker.taskId) return null;
     if (!Number.isSafeInteger(duration) || duration < 1 || duration > 0x7fffffff) throw new RangeError('lease_ticks_invalid');
-    const available = [...tasks.values()].filter(t => t.status === 'queued')
-      .sort((a, b) => b.priority - a.priority || a.enqueuedAt - b.enqueuedAt || a.tieBreak - b.tieBreak || (a.taskId < b.taskId ? -1 : a.taskId > b.taskId ? 1 : 0));
-    const task = available[0];
+    if (queueDirty) {
+      orderedQueue = [...tasks.values()].sort((a, b) =>
+        b.priority - a.priority || a.enqueuedAt - b.enqueuedAt ||
+        a.tieBreak - b.tieBreak || (a.taskId < b.taskId ? -1 : a.taskId > b.taskId ? 1 : 0));
+      queueIndex = 0;
+      queueDirty = false;
+    }
+    while (queueIndex < orderedQueue.length && orderedQueue[queueIndex].status !== 'queued') queueIndex++;
+    const task = orderedQueue[queueIndex++];
     if (!task) return null;
     task.status = 'leased'; task.workerId = workerId; task.attempt += 1;
     task.expiresAt = clock.now() + duration; worker.taskId = task.taskId;
@@ -160,6 +168,7 @@ function createDeterministicScheduler({ runId, seed, clock = createLogicalClock(
       task.status = 'queued'; task.workerId = null; task.expiresAt = null;
       record('lease_expired', { taskId: task.taskId, workerId, nextStatus: 'queued' });
     }
+    if (expired.length) queueIndex = 0; // Revisit newly queued tasks in the stable order.
     return expired.length;
   }
   function trace() {
