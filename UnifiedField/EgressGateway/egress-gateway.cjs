@@ -10,7 +10,7 @@ const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 const SAFE_METHODS = new Set(['GET', 'HEAD']);
 const SAFE_HEADERS = new Set(['accept']);
 const TRACKING_HOST_LABEL = /^(analytics?|telemetry|metrics?|tracking|track|beacon|pixel|collect|segment|amplitude|mixpanel|matomo|plausible|posthog|datadog|sentry)$/i;
-const TRACKING_PATH = /(?:^|\/)(?:analytics?|telemetry|metrics?|tracking|track|beacon|pixel|collect)(?:\/|$)/i;
+const TRACKING_PATH = /(?:^|\/)(?:analytics?|telemetry|metrics?|tracking|track|beacon|pixel|collect)(?:\.[a-z0-9]{1,8})?(?:\/|$)/i;
 function sha256(v) { return crypto.createHash('sha256').update(v).digest('hex'); }
 function canonical(v) {
   if (v === null || typeof v !== 'object') return JSON.stringify(v);
