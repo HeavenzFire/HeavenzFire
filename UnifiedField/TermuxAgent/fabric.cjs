@@ -1,12 +1,14 @@
 'use strict';
 const fs=require('node:fs/promises'), os=require('node:os'), path=require('node:path'), crypto=require('node:crypto');
 const LOOPBACK=new Set(['127.0.0.1','localhost','::1','[::1]']);
+const { assertLoopbackUrl, strictLocalOnly } = require('../EgressGateway/strict-local-policy.cjs');
 const TRANSITIONS={queued:new Set(['running','failed']),running:new Set(['succeeded','failed']),succeeded:new Set(),failed:new Set(['queued'])};
 const RESERVED_EVENT_FIELDS=new Set(['eventId','taskId','state','at']);
 function validateBackendEndpoint(value,remoteHosts=[]){
  let u; try{u=new URL(value)}catch{throw Error('Backend endpoint must be a valid URL')}
  if(u.username||u.password||u.search||u.hash)throw Error('Backend endpoint cannot contain credentials, query, or fragment');
- const local=u.protocol==='http:'&&LOOPBACK.has(u.hostname), remote=u.protocol==='https:'&&remoteHosts.includes(u.hostname.toLowerCase());
+ if(strictLocalOnly())assertLoopbackUrl(value,'termux_backend');
+ const local=u.protocol==='http:'&&LOOPBACK.has(u.hostname), remote=!strictLocalOnly()&&u.protocol==='https:'&&remoteHosts.includes(u.hostname.toLowerCase());
  if(!local&&!remote)throw Error('Backend must use loopback HTTP or an explicitly allowlisted HTTPS host');
  return u;
 }
