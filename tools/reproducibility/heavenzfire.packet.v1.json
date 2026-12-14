@@ -1,0 +1,64 @@
+{
+  "schema": "heavenzfire.packet.v1",
+  "packet_id": "HF-LEGION8-REPRO-20261214-001",
+  "instance": 8,
+  "component": "reproducibility/resilience",
+  "repository": "HeavenzFire/HeavenzFire",
+  "branch": "feat/legion8-reproducibility-20261214",
+  "base_commit": "e14b7a4cc42938133d2fc24cf89f53ea89290454",
+  "commit": "PENDING_COMMIT_SHA",
+  "status": "implemented_locally_and_committed_branch_only",
+  "artifacts": [
+    "tools/reproducibility_snapshot.py",
+    "tests/test_reproducibility_snapshot.py",
+    "tools/reproducibility/README.md"
+  ],
+  "implementation": {
+    "schema": "heavenzfire.reproducibility.manifest.v1",
+    "algorithm": "SHA-256",
+    "properties": [
+      "deterministic path ordering",
+      "canonical JSON",
+      "exact file-set verification",
+      "atomic manifest replacement",
+      "symlink rejection",
+      "path traversal rejection",
+      "mutation-during-read detection",
+      "offline standard-library-only operation"
+    ],
+    "limitations": [
+      "unsigned manifest; no identity/authenticity guarantee",
+      "not a backup/restore system",
+      "does not add multi-writer locking to CANOPY/ROOTKEEPER"
+    ]
+  },
+  "independent_review": {
+    "sibling_component": "CANOPY + ROOTKEEPER + GUARDIAN",
+    "reviewed_commit": "e14b7a4cc42938133d2fc24cf89f53ea89290454",
+    "findings": [
+      "reviewed implementation and test coverage independently",
+      "existing Rootkeeper documentation states restore/reboot drills remain required",
+      "hash-chain integrity is not equivalent to a signed authenticity proof",
+      "multi-process ledger writer exclusion is not demonstrated by inspected code"
+    ],
+    "verdict": "useful bounded local-first foundation; retain explicit restore and single-writer limitations"
+  },
+  "role_verdicts": {
+    "builder": "implemented deterministic manifest creation and verification",
+    "tester": "9 unit tests passed locally using Python unittest; CLI smoke test pending",
+    "adversary": "path traversal, duplicate entries, symlinks, malformed schema, invalid digests, missing/extra/modified files are rejected by tests; unsigned-manifest limitation documented",
+    "documenter": "usage, threat boundaries, and non-goals documented"
+  },
+  "evidence": {
+    "local_test_command": "python -m unittest discover -s tests -v",
+    "local_test_result": "9 tests passed",
+    "runtime": "local Python test execution in isolated temporary directories",
+    "hosted_ci": "not yet observed for this commit"
+  },
+  "governance": {
+    "main_branch_modified": false,
+    "merge_performed": false,
+    "approval_required_from": "Zach",
+    "handoff_rule": "next instance independently verifies commit and CI before relying on the artifact"
+  }
+}
