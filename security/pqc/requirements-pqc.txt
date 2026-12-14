@@ -1,0 +1,3 @@
+# Concrete FIPS 203/204 API dependency. Pin intentionally; update only with
+# reviewed release notes, SBOM refresh, KAT rerun and dependency review.
+cryptography==48.0.1
