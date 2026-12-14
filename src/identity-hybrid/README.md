@@ -13,7 +13,7 @@
 - The challenge store is process-local. Production deployment must inject a durable atomic consume-once store shared by all verifier instances; otherwise multi-process replay protection is not provided.
 - The DID method here is did:key for Ed25519 only. It is not a DID resolver network, DID:web implementation, VC issuer, status-list service or universal identity interoperability claim.
 - ML-DSA-65 is an injected cryptographic provider contract, not implemented by this package. Production must use a validated implementation conforming to FIPS 204 and publish provider/version/key-format test vectors. This branch does not claim PQ security until such a provider is installed and independently tested.
-- Portable memory currently encrypts and integrity-checks the bundle but does not attach a portable signature. The returned `signaturePending` flag is intentionally explicit. Bind the envelope digest to the existing IdentityKeyring attestation before cross-device acceptance; never trust an unsigned bundle's claimed origin.
+- Portable memory export now requires a signer and attaches a signature over the envelope metadata and ciphertext. Import requires a verifier and rejects unsigned or modified bundles before decryption. The caller must bind the signer/verifier to the existing IdentityKeyring or another pinned identity trust anchor; never trust a self-asserted signer identity.
 - Passkeys authenticate a relying-party credential; they do not automatically become DID keys or authorize memory decryption.
 - No telemetry, network calls, cloud escrow, phone-home, or third-party identity service is used.
 
