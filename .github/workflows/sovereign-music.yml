@@ -1,0 +1,24 @@
+name: Sovereign Music
+on:
+  push:
+    branches: [worker/W5-5-sovereign-music]
+    paths: ['sovereign-music/**']
+  pull_request:
+    paths: ['sovereign-music/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --check sovereign-music/src/library.mjs
+      - run: node --check sovereign-music/src/analysis.mjs
+      - run: node --check sovereign-music/src/generation.mjs
+      - run: node --check sovereign-music/src/rights.mjs
+      - run: node --check sovereign-music/web/audio-analysis.mjs
+      - run: node --test sovereign-music/test/*.test.mjs
