@@ -188,7 +188,7 @@ test('strict local-only mode denies every remote egress adapter request', async 
     const result = await gateway.request('https://example.com/resource');
     assert.equal(result.ok, false);
     assert.equal(result.reason, 'strict_local_only_remote_egress_denied');
-    assert.equal(gateway.stats().allowed, 0);
+    assert.equal(gateway.snapshot().allowed, 0);
   } finally {
     if (previous === undefined) delete process.env.HF_EGRESS_STRICT_LOCAL_ONLY;
     else process.env.HF_EGRESS_STRICT_LOCAL_ONLY = previous;
