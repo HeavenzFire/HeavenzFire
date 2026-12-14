@@ -112,7 +112,8 @@ async function createLocksAccess(options) {
     const record = devices.get(deviceId);
     if (!record) { await audit('request_denied', { deviceId, principal, action, reason: 'device_not_allowlisted', requestId }); throw new Error('device_not_allowlisted'); }
     if (usedRequests.has(requestId)) { await audit('request_denied', { deviceId, principal, action, reason: 'request_replay', requestId }); throw new Error('request_replay'); }
-    usedRequests.add(requestId); // reserve synchronously before the first await to prevent concurrent replay\n    const observed = await record.adapter.read();
+    usedRequests.add(requestId); // reserve synchronously before the first await to prevent concurrent replay
+    const observed = await record.adapter.read();
     if (!observed || !STATES.has(observed.state) || observed.state === 'unknown') {
       await audit('request_denied', { deviceId, principal, action, reason: 'state_unknown_or_offline', requestId });
       throw new Error('state_unknown_or_offline');
