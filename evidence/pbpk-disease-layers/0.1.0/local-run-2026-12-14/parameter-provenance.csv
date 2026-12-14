@@ -1,0 +1,9 @@
+parameter,value,unit,provenance,evidence_status
+PBPK.central_volume,3.0,L,synthetic test fixture,NOT_EMPIRICAL
+PBPK.renal_clearance,0.2,L/day,synthetic test fixture,NOT_EMPIRICAL
+Tumor.growth_rate,0.025,1/day,illustrative model default,NOT_EMPIRICAL
+Tumor.ec50,2.0,umol/L,illustrative model default,NOT_EMPIRICAL
+HCV.infection_beta,2e-8,mL/(copy day),illustrative model default,NOT_EMPIRICAL
+HCV.viral_clearance,6.0,1/day,illustrative model default,NOT_EMPIRICAL
+Telomere.shortening_per_division,0.05,kb/division,illustrative model default,NOT_EMPIRICAL
+Telomere.critical_length,4.0,kb,illustrative model default,NOT_EMPIRICAL
