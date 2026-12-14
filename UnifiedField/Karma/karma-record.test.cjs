@@ -56,7 +56,7 @@ test('credits repair only when completed and verified, capped by observed harm',
     balancing: { status: 'completed', repairMagnitude: 3, verified: true }
   }));
   const score = scoreRecord(record);
-  assert.equal(score.verifiedRepairUnits, 3);
+  assert.equal(score.verifiedRepairUnits, 2);
   assert.equal(score.unresolvedHarmUnits, 0);
   assert.equal(score.repairCoverage, 1);
 });
