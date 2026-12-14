@@ -51,4 +51,9 @@ class LongevityTests(unittest.TestCase):
   register_migration("x1","x2",fn)
   with self.assertRaisesRegex(ValueError,"already registered"): register_migration("x1","x2",fn)
 
+ def test_v1_duplicate_record_id_rejected(self):
+  p=b"old"; row={"record_id":"r","media_type":"text/plain","payload_b64":base64.b64encode(p).decode(),"sha256":hashlib.sha256(p).hexdigest()}
+  old={"format_id":FORMAT_ID,"format_version":"1","schema_version":"1.0.0","serialization":SERIALIZATION,"payload_encoding":PAYLOAD_ENCODING,"created_at":"t","records":[row,row]}
+  with self.assertRaisesRegex(ValueError,"duplicate v1.0 record_id"): migrate_document(old)
+
 if __name__=="__main__": unittest.main()
