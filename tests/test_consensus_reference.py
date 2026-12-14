@@ -20,9 +20,9 @@ class TestConsensus(unittest.TestCase):
                                 "a"*64, 1, 7, 0)
 
     def test_quorum_profiles(self):
-        self.assertEqual([quorum_size(n) for n in (4, 7, 10, 13)], [3, 5, 9])
+        self.assertEqual([quorum_size(n) for n in (4, 7, 10, 13)], [3, 5, 7, 9])
         with self.assertRaises(ValueError):
-            quorum_size(10)
+            quorum_size(11)
 
     def test_quorum_intersection_exceeds_fault_bound(self):
         for n in (4, 7, 13, 16):
