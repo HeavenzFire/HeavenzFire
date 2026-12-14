@@ -2,9 +2,12 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const {
   PROTOCOL, canonicalize, parseStrictJson, generateEd25519KeyPair,
-  createSignedPacket, packetHash, verifySignedPacket, InMemoryChainStore
+  createSignedPacket, packetHash, verifySignedPacket, InMemoryChainStore, FileChainStore
 } = require('./signed-packet-auth.cjs');
 
 function fixture(options = {}) {
@@ -271,4 +274,46 @@ test('bounds in-memory sender checkpoint cardinality instead of retaining every 
   const second = fixture({ senderId: 'sender-two' });
   assert.equal((await verifier(second, store)).reason, 'replay_rollback_or_fork_detected');
   assert.equal(store.snapshot().length, 1);
+});
+
+
+test('file chain store durably persists replay heads without packet payloads or private keys', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-file-chain-'));
+  const filePath = path.join(dir, 'replay-chain.jsonl');
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const f = fixture();
+  const first = new FileChainStore({ filePath });
+  assert.equal((await verifier(f, first)).ok, true);
+  first.close();
+  const persisted = fs.readFileSync(filePath, 'utf8');
+  assert.equal(persisted.includes('café'), false);
+  assert.equal(persisted.includes(f.pair.privateKey), false);
+  assert.equal(persisted.includes('answer'), false);
+  const restored = new FileChainStore({ filePath });
+  assert.equal(restored.snapshot().length, 1);
+  assert.equal((await verifier(f, restored)).reason, 'replay_rollback_or_fork_detected');
+  restored.close();
+});
+
+test('file chain store enforces a single writer and releases its lock on close', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-file-chain-lock-'));
+  const filePath = path.join(dir, 'replay-chain.jsonl');
+  try {
+    const first = new FileChainStore({ filePath });
+    assert.throws(() => new FileChainStore({ filePath }), /EEXIST/);
+    first.close();
+    const second = new FileChainStore({ filePath });
+    second.close();
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('file chain store fails closed on a corrupt or truncated journal', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-file-chain-corrupt-'));
+  const filePath = path.join(dir, 'replay-chain.jsonl');
+  try {
+    fs.writeFileSync(filePath, '{"version":1}\\ncorrupt\\n', { mode: 0o600 });
+    assert.throws(() => new FileChainStore({ filePath }), /file_chain_corrupt_line_2/);
+    fs.writeFileSync(filePath, '{"version":1}', { mode: 0o600 });
+    assert.throws(() => new FileChainStore({ filePath }), /file_chain_incomplete_tail/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
