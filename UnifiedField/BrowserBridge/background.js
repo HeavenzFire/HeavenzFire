@@ -50,25 +50,6 @@ async function getLocalBridgeHealth() {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (sender.id !== chrome.runtime.id || !message || typeof message.type !== 'string') return;
 
-  if (message.type === 'HF_DOWNLOAD' && typeof message.url === 'string') {
-    let url;
-    try { url = new URL(message.url); } catch {
-      sendResponse({ ok: false, error: 'Invalid URL.' });
-      return;
-    }
-    if (!['http:', 'https:'].includes(url.protocol)) {
-      sendResponse({ ok: false, error: 'Only HTTP(S) downloads are allowed.' });
-      return;
-    }
-    const filename = String(message.filename || 'heavenzfire-asset')
-      .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').slice(0, 120);
-    chrome.downloads.download({ url: url.href, filename, saveAs: true }, downloadId => {
-      const error = chrome.runtime.lastError;
-      sendResponse(error ? { ok: false, error: error.message } : { ok: true, downloadId });
-    });
-    return true;
-  }
-
   if (message.type === 'HF_DEVTOOLS_SERVICE_WORKERS') {
     inspectPageServiceWorkers(message.tabId)
       .then(data => sendResponse({ ok: true, data }))
