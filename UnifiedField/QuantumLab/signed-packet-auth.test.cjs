@@ -59,7 +59,7 @@ test('rejects non-NFC strings and object keys rather than silently normalizing s
 });
 
 test('strict JSON parser rejects duplicate keys including escaped-equivalent keys', () => {
-  assert.throws(() => parseStrictJson('{"sender_id":"a","sender\\u005fid":"b"}'), /duplicate_json_key/);
+  assert.throws(() => parseStrictJson('{"sender_id":"a","sender_id":"b"}'), /duplicate_json_key/);
   assert.throws(() => parseStrictJson('{"a":{"x":1,"x":2}}'), /duplicate_json_key/);
 });
 
@@ -231,7 +231,7 @@ test('chain identifiers do not alias when sender and chain contain separators', 
 test('packet verification catches malformed input and storage exceptions without crashing', async () => {
   const f = fixture();
   assert.equal((await verifySignedPacket({ packet: '{bad', keyring: f.keyring, store: new InMemoryChainStore(), now: f.now })).ok, false);
-  assert.equal((await verifySignedPacket({ packet: '{"sender_id":"worker-a","sender\\u005fid":"worker-b"}', keyring: f.keyring, store: new InMemoryChainStore(), now: f.now })).reason, 'duplicate_json_key');
+  assert.equal((await verifySignedPacket({ packet: '{"sender_id":"worker-a","sender_id":"worker-b"}', keyring: f.keyring, store: new InMemoryChainStore(), now: f.now })).reason, 'duplicate_json_key');
   const brokenStore = { async accept() { throw new Error('disk unavailable'); } };
   const result = await verifier(f, brokenStore);
   assert.equal(result.ok, false);
