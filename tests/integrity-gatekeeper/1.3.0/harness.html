@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Integrity Gatekeeper v1.3.0 — browser harness</title>
+<style>
+body{font:15px system-ui;max-width:900px;margin:2rem auto;padding:0 1rem}
+li{margin:.45rem 0}.pass{color:#087b38}.fail{color:#b42318}
+pre{white-space:pre-wrap;background:#f4f4f4;padding:1rem}
+</style>
+<h1>Integrity Gatekeeper v1.3.0 — smoke harness</h1>
+<p>Run on an allowed test origin with the userscript enabled. Use DevTools Network to verify actual request behavior.</p>
+<button id="run">Run tests</button>
+<ol id="results"></ol>
+<pre id="report"></pre>
+<script>
+const results = document.querySelector("#results"), report = document.querySelector("#report");
+const tests = [];
+function test(name, fn) { tests.push({name, fn}); }
+function assert(ok, message) { if (!ok) throw new Error(message || "assertion failed"); }
+
+test("diagnostic registry and version", () => {
+  assert(window.__HF_IGK__?.version === "1.3.0", "registry/version missing");
+  assert(typeof window.__HF_IGK__.diagnostics === "function", "diagnostics missing");
+});
+test("known Facebook pixel route classified blocked", () => {
+  const d = window.__HF_IGK__.classify("https://www.facebook.com/tr/?id=123");
+  assert(d.block, JSON.stringify(d));
+});
+test("functional configuration route exempted", () => {
+  const d = window.__HF_IGK__.classify("https://chatgpt.com/api/feature-flags/configuration");
+  assert(!d.block, JSON.stringify(d));
+});
+test("unrelated application API allowed", () => {
+  assert(!window.__HF_IGK__.classify("https://chatgpt.com/backend-api/conversation").block);
+});
+test("kill switch disables and re-enables enforcement", () => {
+  const api = window.__HF_IGK__;
+  api.disable("harness"); assert(api.active === false, "disable failed");
+  api.enable(); assert(api.active === true, "enable failed");
+});
+test("diagnostics omit query and fragment data", () => {
+  const d = window.__HF_IGK__.diagnostics();
+  assert(d.events.every(x => !String(x.path).includes("?") && !String(x.path).includes("#")));
+});
+test("same-origin iframe counter is monotonic", async () => {
+  const before = window.__HF_IGK__.diagnostics().framesVisited;
+  const f = document.createElement("iframe"); f.srcdoc = "<!doctype html><title>same origin</title>";
+  document.body.appendChild(f); await new Promise(r => setTimeout(r, 200));
+  const after = window.__HF_IGK__.diagnostics().framesVisited;
+  assert(after >= before, "frame counter regressed");
+});
+test("blocked fetch returns synthetic 204", async () => {
+  const response = await fetch("https://www.facebook.com/tr/?id=gatekeeper-harness");
+  assert(response.status === 204, "expected synthetic 204, got " + response.status);
+  assert(response.headers.get("X-HeavenzFire-Gatekeeper") === "1.3.0", "synthetic marker missing");
+});
+
+document.querySelector("#run").addEventListener("click", async () => {
+  results.replaceChildren(); let passed = 0;
+  for (const t of tests) {
+    const li = document.createElement("li");
+    try { await t.fn(); li.className = "pass"; li.textContent = "PASS — " + t.name; passed++; }
+    catch (e) { li.className = "fail"; li.textContent = "FAIL — " + t.name + ": " + e.message; }
+    results.appendChild(li);
+  }
+  report.textContent = JSON.stringify({
+    passed, total: tests.length, diagnostics: window.__HF_IGK__?.diagnostics?.()
+  }, null, 2);
+});
+</script>
