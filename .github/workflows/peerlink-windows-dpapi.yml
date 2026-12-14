@@ -4,6 +4,7 @@ on:
     paths:
       - 'UnifiedField/PeerLink/windows-dpapi-provider.cjs'
       - 'UnifiedField/PeerLink/windows-dpapi-provider.test.cjs'
+      - 'UnifiedField/PeerLink/peerlink-key-admin.cjs'
       - 'UnifiedField/PeerLink/peerlink-key-registry.cjs'
       - 'UnifiedField/QuantumLab/signed-packet-auth.cjs'
       - '.github/workflows/peerlink-windows-dpapi.yml'
@@ -29,6 +30,7 @@ jobs:
         run: |
           node --check UnifiedField/PeerLink/windows-dpapi-provider.cjs
           node --check UnifiedField/PeerLink/windows-dpapi-provider.test.cjs
+          node --check UnifiedField/PeerLink/peerlink-key-admin.cjs
           node --check UnifiedField/PeerLink/peerlink-key-registry.cjs
           node --check UnifiedField/PeerLink/peerlink-task-signer.cjs
       - name: DPAPI CurrentUser custody, rotation and revocation
