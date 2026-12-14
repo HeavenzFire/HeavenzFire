@@ -8,12 +8,13 @@
   "branch": "feat/state-replay-003-20261214",
   "base_branch": "migration/unified-field-state-2026-12-13",
   "base_commit": "a4abbcb8fb59ab99892005cf579748c47ec2999a",
-  "status": "implementation_committed_ci_pending",
+  "status": "implemented_hardened_ci_pending",
   "files": [
     "UnifiedField/StateReplay/state-replay.cjs",
     "UnifiedField/StateReplay/state-replay.test.cjs",
     "UnifiedField/StateReplay/README.md",
-    ".github/workflows/state-replay.yml"
+    ".github/workflows/state-replay.yml",
+    "UnifiedField/StateReplay/state-replay.cjs (hardening update)"
   ],
   "contracts": {
     "event_schema": "heavenzfire.state-replay.event.v1",
@@ -25,10 +26,10 @@
     "artifact_refs": "SHA-256 digests; optional resolver fails closed"
   },
   "validation": {
-    "tests_authored": 16,
+    "tests_authored": 19,
     "local_execution": false,
     "github_actions": "queued",
-    "independent_adversarial_review": "pending"
+    "independent_adversarial_review": "self-review completed; independent sibling review pending"
   },
   "constraints": [
     "branch-only",
