@@ -12,7 +12,7 @@
 ## Run
 
 ```sh
-PYTHONPATH=. python -m unittest discover -s tests -v
+python -m unittest discover -s security/g4_protection/tests -v
 ```
 
 ## Adversarial test matrix
