@@ -311,7 +311,7 @@ test('file chain store fails closed on a corrupt or truncated journal', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-file-chain-corrupt-'));
   const filePath = path.join(dir, 'replay-chain.jsonl');
   try {
-    fs.writeFileSync(filePath, '{"version":1}\\ncorrupt\\n', { mode: 0o600 });
+    fs.writeFileSync(filePath, '{"version":1}\ncorrupt\n', { mode: 0o600 });
     assert.throws(() => new FileChainStore({ filePath }), /file_chain_corrupt_line_2/);
     fs.writeFileSync(filePath, '{"version":1}', { mode: 0o600 });
     assert.throws(() => new FileChainStore({ filePath }), /file_chain_incomplete_tail/);
