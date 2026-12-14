@@ -13,7 +13,12 @@ async function main() {
     const certPath = process.env.HF_PEERLINK_TLS_CERT;
     if (keyPath || certPath) {
       if (!keyPath || !certPath) throw new Error('both HF_PEERLINK_TLS_KEY and HF_PEERLINK_TLS_CERT are required');
-      tls = { key: fs.readFileSync(path.resolve(keyPath)), cert: fs.readFileSync(path.resolve(certPath)) };
+      tls = {
+        key: fs.readFileSync(path.resolve(keyPath)),
+        cert: fs.readFileSync(path.resolve(certPath)),
+        profile: process.env.HF_PEERLINK_TLS_PROFILE || 'hybrid-required',
+        group: process.env.HF_PEERLINK_TLS_GROUP || 'X25519MLKEM768'
+      };
     }
     const hub = createPeerLinkHub({ tls });
     const address = await hub.listen();
