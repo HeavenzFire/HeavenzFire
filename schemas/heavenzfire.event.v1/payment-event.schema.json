@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.local/schemas/heavenzfire.event.v1/payment-event.schema.json",
+  "title": "HeavenzFire Event v1 — Payment Domain Event",
+  "description": "Non-secret, auditable payment-domain event envelope. Schema only; no payment execution is implemented.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["event_id", "event_type", "event_version", "occurred_at", "producer", "subject", "correlation_id", "idempotency_key", "jurisdiction", "mode", "data_classification", "data"],
+  "properties": {
+    "event_id": { "type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]+$" },
+    "event_type": {
+      "type": "string",
+      "enum": ["payment.intent.recorded", "payment.policy.evaluated", "payment.provider.status_observed", "payment.ledger.posted", "payment.reconciliation.exception", "payment.refund.status_observed", "payment.dispute.status_observed", "payment.adapter.disabled"]
+    },
+    "event_version": { "const": "heavenzfire.event.v1" },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "producer": {
+      "type": "object", "additionalProperties": false, "required": ["service", "version"],
+      "properties": { "service": { "type": "string", "minLength": 1, "maxLength": 80 }, "version": { "type": "string", "minLength": 1, "maxLength": 40 } }
+    },
+    "subject": {
+      "type": "object", "additionalProperties": false, "required": ["payment_ref"],
+      "properties": { "payment_ref": { "type": "string", "minLength": 8, "maxLength": 128 }, "merchant_ref": { "type": "string", "maxLength": 128 }, "payer_ref": { "type": "string", "maxLength": 128 } }
+    },
+    "correlation_id": { "type": "string", "minLength": 8, "maxLength": 128 },
+    "idempotency_key": { "type": "string", "minLength": 16, "maxLength": 128 },
+    "jurisdiction": {
+      "type": "object", "additionalProperties": false, "required": ["country"],
+      "properties": { "country": { "type": "string", "pattern": "^[A-Z]{2}$" }, "subdivision": { "type": "string", "maxLength": 8 } }
+    },
+    "mode": { "type": "string", "enum": ["design", "simulation", "sandbox", "production"] },
+    "data_classification": { "const": "payment-metadata" },
+    "provider": {
+      "type": "object", "additionalProperties": false, "required": ["provider_id", "environment"],
+      "properties": {
+        "provider_id": { "type": "string", "maxLength": 80 },
+        "environment": { "type": "string", "enum": ["none", "sandbox", "production"] },
+        "provider_event_ref": { "type": "string", "maxLength": 160 },
+        "payload_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+      }
+    },
+    "policy": {
+      "type": "object", "additionalProperties": false, "required": ["decision", "policy_version", "reason_codes"],
+      "properties": {
+        "decision": { "type": "string", "enum": ["ALLOW", "DENY", "ABSTAIN"] },
+        "policy_version": { "type": "string", "maxLength": 80 },
+        "reason_codes": { "type": "array", "items": { "type": "string", "maxLength": 80 }, "uniqueItems": true },
+        "approval_ref": { "type": "string", "maxLength": 128 }
+      }
+    },
+    "data": {
+      "type": "object", "description": "Event-specific metadata only. Must not contain payment credentials or raw financial account data.",
+      "additionalProperties": false,
+      "properties": {
+        "amount_minor": { "type": "integer", "minimum": 0 },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "payment_state": { "type": "string", "enum": ["draft", "pending", "authorized", "captured", "settled", "failed", "cancelled", "refunded", "disputed", "reversed", "unknown"] },
+        "ledger_journal_ref": { "type": "string", "maxLength": 128 },
+        "exception_code": { "type": "string", "maxLength": 80 },
+        "note_code": { "type": "string", "maxLength": 80 }
+      }
+    },
+    "provenance": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "actor_ref": { "type": "string", "maxLength": 128 },
+        "source": { "type": "string", "maxLength": 120 },
+        "evidence_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+      }
+    }
+  }
+}
