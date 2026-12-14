@@ -1,6 +1,7 @@
 'use strict';
 // W6-10 identity interoperability layer. Node.js built-ins only.
 const crypto = require('node:crypto');
+const {verifyAttestation} = require('../identity/index.cjs');
 const BASE58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 const sha256 = value => crypto.createHash('sha256').update(value).digest();
 function base58Encode(input) {
@@ -37,6 +38,7 @@ class ChallengeStore {
   constructor({maxEntries=10000, now=()=>Date.now()}={}) { this.maxEntries=maxEntries; this.now=now; this.items=new Map(); }
   issue(challenge, ttlMs=120000) {
     if (typeof challenge!=='string' || !/^[A-Za-z0-9_-]{32,256}$/.test(challenge) || !Number.isSafeInteger(ttlMs) || ttlMs<1000 || ttlMs>600000) throw new TypeError('webauthn_challenge_invalid');
+    const now=this.now(); for (const [key,expiry] of this.items) if (expiry<now) this.items.delete(key);
     if (this.items.size>=this.maxEntries) throw new Error('webauthn_challenge_capacity');
     this.items.set(challenge,this.now()+ttlMs); return challenge;
   }
@@ -95,6 +97,19 @@ function createHybridSigner({classical,postQuantum}) {
   };
 }
 function portableMemorySigningBytes(bundle) { return Buffer.from(JSON.stringify({schema:bundle.schema,identityId:bundle.identityId,createdAt:bundle.createdAt,salt:bundle.salt,nonce:bundle.nonce,tag:bundle.tag,ciphertext:bundle.ciphertext,plaintextSha256:bundle.plaintextSha256})); }
+function createKeyringMemorySigner(keyring) {
+  if (!keyring || typeof keyring.sign!=='function') throw new TypeError('identity_keyring_signer_required');
+  return {algorithm:'heavenzfire.identity-keyring.v1',sign:async bytes=>Buffer.from(JSON.stringify(keyring.sign({envelopeSha256:sha256(bytes).toString('hex')},{purpose:'portable-memory'})))};
+}
+function createKeyringMemoryVerifier(publicManifest) {
+  if (!publicManifest || typeof publicManifest.identityId!=='string') throw new TypeError('identity_public_manifest_required');
+  return {verify:async (bytes,serialized)=>{
+    try { const attestation=JSON.parse(Buffer.from(serialized).toString('utf8'));
+      const result=verifyAttestation(publicManifest,attestation,{expectedPurpose:'portable-memory'});
+      return result.ok===true && result.payload.envelopeSha256===sha256(bytes).toString('hex');
+    } catch { return false; }
+  }};
+}
 async function exportPortableMemory({identityId,records,signer,passphrase,createdAt=Date.now()}) {
   if (typeof identityId!=='string' || !/^[A-Za-z0-9._-]{1,96}$/.test(identityId) || !Array.isArray(records) || records.length>100000 || typeof passphrase!=='string' || passphrase.length<16 || !signer || typeof signer.sign!=='function') throw new TypeError('portable_memory_export_invalid');
   const payload={schema:'heavenzfire.portable-memory.v1',identityId,createdAt,records};
@@ -128,4 +143,4 @@ async function importPortableMemory(bundle,{passphrase,verifier,maxBytes=16*1024
     return payload;
   } finally { key.fill(0); }
 }
-module.exports={didKeyFromEd25519,resolveDidKey,ChallengeStore,verifyWebAuthnAssertion,createHybridSigner,exportPortableMemory,importPortableMemory,portableMemorySigningBytes};
+module.exports={didKeyFromEd25519,resolveDidKey,ChallengeStore,verifyWebAuthnAssertion,createHybridSigner,exportPortableMemory,importPortableMemory,portableMemorySigningBytes,createKeyringMemorySigner,createKeyringMemoryVerifier};
