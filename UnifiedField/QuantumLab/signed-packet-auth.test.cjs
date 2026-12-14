@@ -145,6 +145,7 @@ test('rejects malformed packet types, unknown fields, missing fields and bad has
     { ...f.packet, seq: 0 },
     { ...f.packet, prev_hash: 'bad' },
     { ...f.packet, packet_type: '../admin' },
+    { ...f.packet, packet_type: 'UNKNOWN_TYPE' },
     { ...f.packet, signature: 'not-a-signature' },
     { ...f.packet, packet_hash: 'bad' },
     { ...f.packet, extra: true },
