@@ -24,7 +24,7 @@ _HEX_RE = re.compile(r"^[0-9A-Fa-f]+$")
 
 def _bytes(payload: str | Iterable[int]) -> list[int]:
     if isinstance(payload, str):
-        compact = re.sub(r"[\\s>]+", "", payload)
+        compact = re.sub(r"[\s>]+", "", payload)
         if not compact or len(compact) % 2 or not _HEX_RE.fullmatch(compact):
             raise OBDParseError("response must contain complete hexadecimal bytes")
         return [int(compact[i:i+2], 16) for i in range(0, len(compact), 2)]
@@ -48,7 +48,7 @@ def decode_pid(pid: str, payload: str | Iterable[int]) -> Reading:
 
 def parse_obd_response(response: str, expected_mode: str, expected_pid: str) -> Reading:
     """Parse a single ECU response; reject headers, errors, and mismatched IDs."""
-    tokens = re.sub(r"[>\\r\\n]", " ", response).split()
+    tokens = re.sub(r"[>\r\n]", " ", response).split()
     tokens = [t.upper() for t in tokens if t]
     if any(t in {"NO", "DATA", "ERROR", "UNABLE", "SEARCHING...", "STOPPED"} for t in tokens):
         raise OBDParseError("adapter reported no data or an error")
