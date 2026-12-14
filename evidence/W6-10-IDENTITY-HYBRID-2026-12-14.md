@@ -2,7 +2,7 @@
 
 - Repository: `HeavenzFire/HeavenzFire`
 - Branch: `feat/w6-10-identity-hybrid-20261214`
-- Tested implementation commit: `13bd02e1c1d7e7d229e2f800ee6a5f5bbed2bf3d`
+- Tested implementation commit: `bdd3b13c4f9420f2d08495091e6b7572dcdbe867`
 - Test host: Zach's authorized ZDH Windows 11 workstation
 - Runtime: Node.js v24.22.1, Windows x64
 - Execution date: 2026-12-14
@@ -19,13 +19,13 @@
 |---|---:|---:|---:|---:|
 | W6-10 identity interoperability | 4 | 4 | 0 | 716.2449 ms |
 | Existing Agent 37 identity keyring regression | 9 | 9 | 0 | 2082.4998 ms |
-| **Combined** | **13** | **13** | **0** | **2798.7447 ms** |
+| **Combined (single combined run)** | **13** | **13** | **0** | **2957.493 ms** |
 
 ### W6-10 coverage
 1. Ed25519 `did:key` encode/resolve round trip.
 2. WebAuthn assertion RP ID hash, origin, user presence, user verification, signature and monotonic counter checks; repeated assertion rejected.
 3. Hybrid-signature orchestration requires both classical and ML-DSA-65 provider verification; negative provider result fails closed.
-4. Portable memory AES-256-GCM encryption, signed envelope verification, tamper rejection and wrong-passphrase rejection.
+4. Portable memory AES-256-GCM encryption, Agent 37 keyring attestation signing, pinned public-manifest verification, tamper rejection and wrong-passphrase rejection.
 
 ### Existing identity regression coverage
 Canonicalization, encrypted key storage, passphrase/tamper rejection, key rotation, revocation, guardian-quorum recovery, recovery replay resistance, audit-chain tamper detection, reopen/close and public-only attestation verification.
