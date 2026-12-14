@@ -246,7 +246,7 @@ function createOrchestrator(options = {}) {
   const peerLinkUrl = options.peerLinkUrl || DEFAULT_PEERLINK_URL;
   const peerLinkToken = Object.prototype.hasOwnProperty.call(options, 'peerLinkToken') ? String(options.peerLinkToken || '') : (process.env.HF_PEERLINK_TOKEN || '');
   const peerLinkTimeoutMs = options.peerLinkTimeoutMs ?? Number(process.env.HF_PEERLINK_TIMEOUT_MS || 120000);
-  const peerLinkFetch = options.fetchImpl || fetch;
+  const peerLinkFetch = options.fetchImpl || fetch;\n  const peerLinkSignTaskPacket = options.peerLinkSignTaskPacket || null;\n  const peerLinkRequireSignedPackets = options.peerLinkRequireSignedPackets === true || process.env.HF_PEERLINK_REQUIRE_SIGNED_PACKETS === 'true';
   if (provider === 'llama-cpp') {
     let localRuntime;
     try { localRuntime = new URL(llamaCppUrl); } catch { throw new Error('llama_cpp_url_invalid'); }
@@ -702,7 +702,7 @@ function createOrchestrator(options = {}) {
                 const result = await invokePeerLinkRuntime({
                   agent, goal: task.goal, model: request.model, prompt: request.prompt,
                   systemPrompt: request.systemPrompt, maxTokens: request.maxTokens, temperature: request.temperature,
-                  peerLinkUrl, peerLinkToken, timeoutMs: peerLinkTimeoutMs, fetchImpl: peerLinkFetch
+                  peerLinkUrl, peerLinkToken, timeoutMs: peerLinkTimeoutMs, fetchImpl: peerLinkFetch,\n                  signTaskPacket: peerLinkSignTaskPacket, requireSignedPackets: peerLinkRequireSignedPackets
                 });
                 return {
                   response: result.state === 'completed' ? result.output : '',
