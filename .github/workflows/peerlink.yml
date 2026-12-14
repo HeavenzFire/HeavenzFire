@@ -42,6 +42,7 @@ jobs:
           node --check UnifiedField/PeerLink/peerlink-client.cjs
           node --check UnifiedField/PeerLink/peerlink-key-registry.cjs
           node --check UnifiedField/PeerLink/peerlink-key-registry.test.cjs
+          node --check UnifiedField/PeerLink/peerlink-key-admin.cjs
           node --check UnifiedField/PeerLink/peerlink-task-signer.cjs
           node --check UnifiedField/PeerLink/peerlink-task-signer.test.cjs
           node --check UnifiedField/PeerLink/windows-dpapi-provider.cjs
