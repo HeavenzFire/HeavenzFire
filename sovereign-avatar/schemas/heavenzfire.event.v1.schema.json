@@ -173,6 +173,48 @@
         "active_clip": {
           "type": "string",
           "maxLength": 96
+        },
+        "clip": {
+          "type": "string",
+          "maxLength": 96
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 10000
+        },
+        "bone_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "morph_target_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "animation_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "sample_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "errors": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "maxLength": 128
+          }
         }
       }
     }
