@@ -1,0 +1,58 @@
+name: Worker verification (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      python-version:
+        description: Python version used by the worker checks
+        required: false
+        type: string
+        default: "3.12"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    # Dedicated, isolated runner. Configure labels exactly as documented in
+    # docs/ci/SELF_HOSTED_RUNNER.md. Never run fork code on a persistent host.
+    runs-on: [self-hosted, linux, x64, heavenzfire]
+    timeout-minutes: 20
+    steps:
+      - name: Check out worker branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+      - name: Verify branch policy
+        env:
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_REF: ${{ github.base_ref }}
+        run: python scripts/verify_worker_branch.py
+      - name: Run repository unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Record verification metadata
+        if: always()
+        run: |
+          mkdir -p evidence/ci
+          {
+            echo "repository=${GITHUB_REPOSITORY}"
+            echo "ref=${GITHUB_REF}"
+            echo "sha=${GITHUB_SHA}"
+            echo "run_id=${GITHUB_RUN_ID}"
+            echo "run_attempt=${GITHUB_RUN_ATTEMPT}"
+            echo "runner=${RUNNER_NAME}"
+            echo "result=${{ job.status }}"
+          } > evidence/ci/worker-verification.txt
+      - name: Upload verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: worker-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/ci/worker-verification.txt
+          if-no-files-found: warn
+          retention-days: 90
