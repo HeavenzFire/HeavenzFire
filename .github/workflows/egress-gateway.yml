@@ -11,6 +11,7 @@ on:
       - 'agent/w4-zero-telemetry-egress-20261213'
     paths:
       - 'UnifiedField/EgressGateway/**'
+      - 'tests/strict-local-egress-coverage.test.cjs'
       - '.github/workflows/egress-gateway.yml'
 permissions:
   contents: read
