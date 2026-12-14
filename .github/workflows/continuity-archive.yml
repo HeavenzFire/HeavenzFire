@@ -14,6 +14,8 @@ on:
       - ".github/workflows/continuity-archive.yml"
   pull_request:
     paths:
+      - "tools/archive_longevity.py"
+      - "tests/test_archive_longevity.py"
       - "tools/continuity_archive.py"
       - "tools/impact_ledger.py"
       - "tools/policy_gate.py"
