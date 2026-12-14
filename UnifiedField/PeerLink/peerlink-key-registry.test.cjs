@@ -51,7 +51,7 @@ test('key registry rotates epochs, signs packets through opaque handles, and rev
   const store = new InMemoryChainStore();
   assert.equal((await verifySignedPacket({ packet: firstPacket, keyring: registry.keyring(), store })).ok, true);
   assert.equal(fs.readFileSync(filePath, 'utf8').includes('PRIVATE KEY'), false);
-  assert.equal(fs.readFileSync(filePath, 'utf8').includes(first.publicKey), true);
+  assert.equal(JSON.parse(fs.readFileSync(filePath, 'utf8')).records[0].publicKey, first.publicKey);
 
   const second = await registry.rotate({ senderId: first.senderId, chainId: first.chainId });
   assert.equal(second.epoch, first.epoch + 1);
