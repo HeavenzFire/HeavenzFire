@@ -45,8 +45,8 @@ def main() -> None:
                 left, top, right, bottom = bbox
                 if left < 1 or top < 1 or right > size - 1 or bottom > size - 1:
                     raise SystemExit(f"{sid}@{size}/{theme}: content touches or clips canvas: {bbox}")
-                pixels = image.getdata()
-                visible_colors = {pixel[:3] for pixel in pixels if pixel[3] > 0}
+                colors = image.getcolors(maxcolors=size * size) or []
+                visible_colors = {color[:3] for count, color in colors if color[3] > 0}
                 if spec["foreground"] == "#171717" and (23, 23, 23) not in visible_colors:
                     raise SystemExit(f"{sid}@{size}/{theme}: foreground token missing")
                 if spec["foreground"] == "#f5f5f5" and (245, 245, 245) not in visible_colors:
