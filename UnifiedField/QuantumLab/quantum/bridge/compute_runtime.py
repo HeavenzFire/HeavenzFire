@@ -162,9 +162,11 @@ class ComputeOrchestrator:
             raise
 
         def done(_):
-            self.energy.sample()
-            with self._lock:
-                self._pending -= 1
+            try:
+                self.energy.sample()
+            finally:
+                with self._lock:
+                    self._pending -= 1
         future.add_done_callback(done)
         return {"task_id": uuid.uuid4().hex, "device": executor.name, "future": future}
 
