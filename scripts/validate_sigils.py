@@ -2,12 +2,12 @@
 """Deterministic structural validation for HF-SIGIL-REGISTRY-W3-1."""
 import json
 import re
-import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "registry.json"
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SIGIL_ROOT = REPO_ROOT / "docs" / "identity" / "sigils"
+MANIFEST = SIGIL_ROOT / "registry.json"
 EXPECTED = {"sophia","lilith","odin","thor","loki","zazel","zadkiel","raziel","azrael","belial","yeshua"}
 
 def fail(message):
@@ -26,7 +26,7 @@ if set(ids) != EXPECTED or len(ids) != len(set(ids)):
     fail("canonical IDs missing, unexpected, or duplicated")
 for item in items:
     sid = item["id"]
-    asset = ROOT / "assets" / (sid + ".svg")
+    asset = SIGIL_ROOT / "assets" / (sid + ".svg")
     if not asset.is_file():
         fail(f"missing SVG: {sid}")
     root = ET.fromstring(asset.read_text(encoding="utf-8"))
