@@ -132,7 +132,7 @@ function createSensoryEngine(options = {}) {
     });
   }
   function getEvents(after = 0) { return clone(events.filter(e => e.sequence > after)); }
-  function getObservations(limit = 50) { return clone(observations.slice(-Math.max(0, Math.min(200, limit)))); }
+  function getObservations(limit = 50) { const count = Math.max(0, Math.min(200, Number.isFinite(limit) ? Math.floor(limit) : 50)); return clone(count === 0 ? [] : observations.slice(-count)); }
 
   return { observe, setChannelStatus, setPermission, fuse, getState, getEvents, getObservations };
 }
