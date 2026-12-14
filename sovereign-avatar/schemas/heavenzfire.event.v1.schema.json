@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.local/schemas/heavenzfire.event.v1.schema.json",
+  "title": "HeavenzFire Event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "occurred_at",
+    "actor_id",
+    "source",
+    "trace_id",
+    "consent",
+    "payload"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "heavenzfire.event.v1"
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "event_type": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.-]{1,95}$"
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "actor_id": {
+      "enum": [
+        "sophia",
+        "lucifer",
+        "room",
+        "system"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 96
+    },
+    "trace_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "consent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "camera",
+        "microphone",
+        "sensor_processing"
+      ],
+      "properties": {
+        "camera": {
+          "enum": [
+            "granted",
+            "denied",
+            "not_requested",
+            "revoked",
+            "not_applicable"
+          ]
+        },
+        "microphone": {
+          "enum": [
+            "granted",
+            "denied",
+            "not_requested",
+            "revoked",
+            "not_applicable"
+          ]
+        },
+        "sensor_processing": {
+          "enum": [
+            "granted",
+            "denied",
+            "not_requested",
+            "revoked",
+            "not_applicable"
+          ]
+        }
+      }
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "gesture": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "status": {
+          "enum": [
+            "accepted",
+            "rejected",
+            "started",
+            "completed",
+            "interrupted",
+            "failed",
+            "observed"
+          ]
+        },
+        "reason_code": {
+          "type": "string",
+          "maxLength": 96
+        },
+        "sensor_channel": {
+          "enum": [
+            "proprioception",
+            "touch",
+            "temperature_analogue",
+            "vestibular",
+            "auditory",
+            "visual",
+            "actuator"
+          ]
+        },
+        "values": {
+          "type": "object",
+          "maxProperties": 32,
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "source_kind": {
+          "enum": [
+            "measured",
+            "derived",
+            "estimated",
+            "simulated",
+            "unknown"
+          ]
+        },
+        "frame_time_ms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "active_clip": {
+          "type": "string",
+          "maxLength": 96
+        }
+      }
+    }
+  }
+}
