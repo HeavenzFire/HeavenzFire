@@ -14,15 +14,27 @@ function canonicalize(value,seen=new Set()){
   if(typeof value!=='object')fail('INVALID_STATE','State must contain only JSON values');
   if(seen.has(value))fail('INVALID_STATE','Circular state is not replay-safe');
   seen.add(value);let result;
-  if(Array.isArray(value))result=value.map(item=>canonicalize(item,seen));
-  else{
+  if(Array.isArray(value)){
+    const keys=Reflect.ownKeys(value).filter(key=>key!=='length');
+    if(keys.some(key=>typeof key!=='string'||!/^(0|[1-9][0-9]*)$/.test(key)||Number(key)>=value.length))fail('INVALID_STATE','Arrays cannot contain custom properties');
+    result=[];
+    for(let i=0;i<value.length;i++){
+      if(!Object.prototype.hasOwnProperty.call(value,i))fail('INVALID_STATE','Sparse arrays are not replay-safe');
+      const descriptor=Object.getOwnPropertyDescriptor(value,String(i));
+      if(!descriptor||!descriptor.enumerable||!Object.prototype.hasOwnProperty.call(descriptor,'value'))fail('INVALID_STATE','Array accessors are not replay-safe');
+      result.push(canonicalize(descriptor.value,seen));
+    }
+  }else{
     const proto=Object.getPrototypeOf(value);
     if(proto!==Object.prototype&&proto!==null)fail('INVALID_STATE','State objects must be plain objects');
+    if(Reflect.ownKeys(value).some(key=>typeof key!=='string'))fail('INVALID_STATE','Symbol keys are not replay-safe');
     result={};
     for(const key of Object.keys(value).sort()){
       if(['__proto__','prototype','constructor'].includes(key))fail('INVALID_STATE','Forbidden object key: '+key);
-      if(value[key]===undefined)fail('INVALID_STATE','Undefined values are not replay-safe');
-      result[key]=canonicalize(value[key],seen);
+      const descriptor=Object.getOwnPropertyDescriptor(value,key);
+      if(!descriptor||!descriptor.enumerable||!Object.prototype.hasOwnProperty.call(descriptor,'value'))fail('INVALID_STATE','Object accessors are not replay-safe');
+      if(descriptor.value===undefined)fail('INVALID_STATE','Undefined values are not replay-safe');
+      result[key]=canonicalize(descriptor.value,seen);
     }
   }
   seen.delete(value);return result;
@@ -64,7 +76,12 @@ function verifyEvents(events,options={}){
     if(canonicalJSON(refs)!==canonicalJSON(event.artifactRefs))fail('NON_CANONICAL_EVENT',label+' artifactRefs are not canonical');
     if(event.previousHash!==previousHash)fail('CHAIN_MISMATCH',label+' previousHash does not match');
     if(!HASH_RE.test(event.eventHash||'')||event.eventHash!==eventDigest(event))fail('HASH_MISMATCH',label+' eventHash does not match its contents');
-    if(options.artifactResolver)for(const hash of refs)if(options.artifactResolver(hash)!==true)fail('MISSING_ARTIFACT','Required artifact unavailable: '+hash);
+    if(options.artifactResolver!==undefined&&typeof options.artifactResolver!=='function')fail('INVALID_ARTIFACT_RESOLVER','artifactResolver must be a function');
+    if(options.artifactResolver)for(const hash of refs){
+      let available=false;
+      try{available=options.artifactResolver(hash)===true;}catch{available=false;}
+      if(!available)fail('MISSING_ARTIFACT','Required artifact unavailable: '+hash);
+    }
     previousHash=event.eventHash;
   }
   return {ok:true,count:events.length,headHash:previousHash};
@@ -86,7 +103,8 @@ function replay(events,options={}){
 }
 function createSnapshot(events,options={}){const r=replay(events,options);return {schema:SNAPSHOT_SCHEMA,sequence:r.sequence,headHash:r.headHash,state:r.state,stateHash:r.stateHash};}
 function verifySnapshot(snapshot){
-  if(!snapshot||typeof snapshot!=='object'||snapshot.schema!==SNAPSHOT_SCHEMA)fail('INVALID_SNAPSHOT','Unsupported or missing snapshot schema');
+  if(!snapshot||typeof snapshot!=='object'||Array.isArray(snapshot)||snapshot.schema!==SNAPSHOT_SCHEMA)fail('INVALID_SNAPSHOT','Unsupported or missing snapshot schema');
+  if(Object.keys(snapshot).sort().join('|')!==['headHash','schema','sequence','state','stateHash'].join('|'))fail('INVALID_SNAPSHOT','Snapshot has missing or unexpected fields');
   if(!Number.isInteger(snapshot.sequence)||snapshot.sequence<0)fail('INVALID_SNAPSHOT','Invalid snapshot sequence');
   if(snapshot.sequence===0&&snapshot.headHash!==ZERO_HASH)fail('INVALID_SNAPSHOT','Empty snapshot must use ZERO_HASH');
   if(snapshot.sequence>0&&!HASH_RE.test(snapshot.headHash||''))fail('INVALID_SNAPSHOT','Invalid snapshot headHash');
@@ -118,7 +136,8 @@ function createCheckpoint(snapshot,options={}){
   return checkpoint;
 }
 function verifyCheckpoint(checkpoint,options={}){
-  if(!checkpoint||checkpoint.schema!==CHECKPOINT_SCHEMA)fail('INVALID_CHECKPOINT','Unsupported checkpoint schema');
+  if(!checkpoint||typeof checkpoint!=='object'||Array.isArray(checkpoint)||checkpoint.schema!==CHECKPOINT_SCHEMA)fail('INVALID_CHECKPOINT','Unsupported checkpoint schema');
+  if(Object.keys(checkpoint).sort().join('|')!==['keyId','schema','signature','snapshot'].join('|'))fail('INVALID_CHECKPOINT','Checkpoint has missing or unexpected fields');
   verifySnapshot(checkpoint.snapshot);
   if(checkpoint.signature===null&&checkpoint.keyId===null){if(options.requireSignature)fail('SIGNATURE_REQUIRED','A signed checkpoint is required');return {ok:true,signed:false,sequence:checkpoint.snapshot.sequence};}
   if(typeof checkpoint.signature!=='string'||!checkpoint.signature||typeof checkpoint.keyId!=='string'||!checkpoint.keyId)fail('INVALID_CHECKPOINT','Checkpoint signature metadata is incomplete');
