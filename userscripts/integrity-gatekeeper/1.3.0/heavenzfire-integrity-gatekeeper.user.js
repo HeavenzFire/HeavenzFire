@@ -344,13 +344,29 @@
   // @allFrames asks compatible userscript managers to execute this complete bootstrap
   // in each matching frame at document-start. Cross-origin frames on unrelated origins
   // remain outside userscript match permissions and cannot be inspected by the parent.
-  const visited = new WeakSet();
+  const visited = new WeakMap();
   function noteFrame(frame) {
+    const child = frame.contentWindow;
+    if (!child) return;
+    const previous = visited.get(child);
     try {
-      const child = frame.contentWindow;
-      if (!child || visited.has(child)) return;
-      void child.document; visited.add(child); state.framesVisited++;
-    } catch (_) { state.framesSkipped++; }
+      const doc = child.document;
+      const docURL = doc.URL;
+      // Do not count the transient same-origin initial about:blank document for
+      // an iframe that is already navigating to a declared src URL.
+      if (frame.getAttribute("src") && docURL === "about:blank") return;
+      const marker = "same-origin:" + docURL;
+      if (previous === marker) return;
+      visited.set(child, marker);
+      state.framesVisited++;
+    } catch (_) {
+      // A WindowProxy survives navigation. Remember its inaccessible state so
+      // repeated mutation/load observations do not inflate the counter.
+      if (previous !== "cross-origin") {
+        visited.set(child, "cross-origin");
+        state.framesSkipped++;
+      }
+    }
   }
   try {
     const scan = root => {
