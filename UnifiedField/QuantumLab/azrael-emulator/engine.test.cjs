@@ -1,0 +1,11 @@
+﻿'use strict';
+const test=require('node:test'), assert=require('node:assert/strict');
+const {AzraelEmulator}=require('./engine.cjs');
+test('loads text-grounded registry in contained simulation state',()=>{const s=new AzraelEmulator();assert.ok(s.list().length>=5);assert.ok(s.list().every(x=>x.simulation.status==='contained'));});
+test('inspects known entity and rejects unknown identifier',()=>{const s=new AzraelEmulator();assert.equal(s.inspect('azazel').source,'1 Enoch 8:1-2; 9:6; 10:4-8');assert.throws(()=>s.inspect('unknown'),/Unknown entity/);});
+test('trace reports provenance, not detection',()=>{const s=new AzraelEmulator();assert.match(s.trace('shemihazah').note,/does not detect or contact/);});
+test('CONTAIN changes simulation state only',()=>{const r=new AzraelEmulator().command({action:'CONTAIN',id:'azazel'});assert.equal(r.status,'contained');assert.equal(r.scope,'simulation-only');});
+test('RELEASE requires human simulation approval',()=>{const s=new AzraelEmulator();assert.throws(()=>s.command({action:'RELEASE',id:'azazel'}),/approval ID/);const r=s.command({action:'RELEASE',id:'azazel',approvalId:'SIM-APPROVAL-TEST-0001'});assert.equal(r.status,'released-in-simulation');assert.equal(r.scope,'simulation-only');});
+test('rejects unsupported commands and unknown entities',()=>{const s=new AzraelEmulator();assert.throws(()=>s.command({action:'SUMMON',id:'azazel'}),/Unsupported action/);assert.throws(()=>s.command({action:'CONTAIN',id:'missing'}),/Unknown entity/);});
+test('instances do not share mutable state',()=>{const a=new AzraelEmulator(),b=new AzraelEmulator();a.command({action:'RELEASE',id:'azazel',approvalId:'SIM-APPROVAL-TEST-0002'});assert.equal(a.inspect('azazel').simulation.status,'released-in-simulation');assert.equal(b.inspect('azazel').simulation.status,'contained');});
+test('Asael is not silently conflated with Azazel',()=>{const s=new AzraelEmulator();assert.notEqual(s.inspect('asael').id,s.inspect('azazel').id);assert.match(s.inspect('asael').notes,/Kept separate/);});
