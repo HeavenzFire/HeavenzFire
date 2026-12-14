@@ -338,7 +338,7 @@ class InMemoryChainStore {
     return Array.from(this.heads.entries()).map(([key, value]) => ({ key, ...value }));
   }
 }
-async function verifySignedPacket({ packet, keyring, store, now = Date.now(), maxClockSkewMs = 300000 }) {
+async function verifySignedPacket({ packet, keyring, store, now = Date.now(), maxClockSkewMs = 300000, deferCommit = false }) {
   try {
     if (typeof packet === 'string') packet = parseStrictJson(packet);
     validatePacketShape(packet);
@@ -359,11 +359,18 @@ async function verifySignedPacket({ packet, keyring, store, now = Date.now(), ma
       return { ok: false, reason: 'packet_time_out_of_window' };
     }
     if (!store || typeof store.accept !== 'function') return { ok: false, reason: 'atomic_chain_store_required' };
-    const accepted = await store.accept({
+    const record = {
       chainId: packet.chain_id, epoch: packet.epoch, senderId: packet.sender_id,
       seq: packet.seq, prevHash: packet.prev_hash, packetId: packet.packet_id,
       packetHash: packet.packet_hash
-    });
+    };
+    if (deferCommit) {
+      if (typeof store.canAccept !== 'function' || !store.canAccept(record)) {
+        return { ok: false, reason: 'replay_rollback_or_fork_detected' };
+      }
+      return { ok: true, packetId: packet.packet_id, packetHash: packet.packet_hash, seq: packet.seq, record };
+    }
+    const accepted = await store.accept(record);
     if (!accepted) return { ok: false, reason: 'replay_rollback_or_fork_detected' };
     return { ok: true, packetId: packet.packet_id, packetHash: packet.packet_hash, seq: packet.seq };
   } catch (error) {
@@ -437,9 +444,8 @@ class FileChainStore {
     this.heads.set(key, { epoch: record.epoch, seq: record.seq, hash: record.packetHash });
     return true;
   }
-  accept(record) {
-    if (this.closed) fail('file_chain_store_closed');
-    if (!record || typeof record.chainId !== 'string' || !validId(record.chainId) ||
+  canAccept(record) {
+    if (this.closed || !record || typeof record.chainId !== 'string' || !validId(record.chainId) ||
         typeof record.senderId !== 'string' || !validId(record.senderId) ||
         !Number.isSafeInteger(record.epoch) || record.epoch < 0 ||
         !Number.isSafeInteger(record.seq) || record.seq < 1 ||
@@ -448,10 +454,24 @@ class FileChainStore {
     const key = JSON.stringify([record.chainId, record.senderId]);
     const current = this.heads.get(key);
     if (!current && this.heads.size >= this.maxSenders) return false;
-    const next = !current ? record.seq === 1 && record.prevHash === null :
+    return !current ? record.seq === 1 && record.prevHash === null :
       (record.epoch === current.epoch && record.seq === current.seq + 1 && record.prevHash === current.hash) ||
       (record.epoch === current.epoch + 1 && record.seq === 1 && record.prevHash === null);
-    if (!next) return false;
+  }
+  has(record) {
+    if (!record || typeof record.chainId !== 'string' || typeof record.senderId !== 'string' ||
+        !Number.isSafeInteger(record.epoch) || !Number.isSafeInteger(record.seq) ||
+        typeof record.packetHash !== 'string') return false;
+    const current = this.heads.get(JSON.stringify([record.chainId, record.senderId]));
+    if (!current) return false;
+    if (current.epoch > record.epoch || (current.epoch === record.epoch && current.seq > record.seq)) return true;
+    return current.epoch === record.epoch && current.seq === record.seq && current.hash === record.packetHash;
+  }
+  accept(record) {
+    if (this.closed) fail('file_chain_store_closed');
+    if (!this.canAccept(record)) return false;
+    const key = JSON.stringify([record.chainId, record.senderId]);
+    const current = this.heads.get(key);
     const candidate = { chainId: record.chainId, senderId: record.senderId, epoch: record.epoch,
       seq: record.seq, prevHash: record.prevHash, packetHash: record.packetHash };
     const event = { version: 1, previous_record_hash: this.lastRecordHash, record: candidate };
