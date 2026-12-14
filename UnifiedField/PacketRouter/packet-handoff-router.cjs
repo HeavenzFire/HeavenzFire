@@ -7,7 +7,7 @@ const EVENT_TYPES = Object.freeze([
   'task.proposed', 'task.result', 'agent.heartbeat', 'audit.recorded', 'control.requested'
 ]);
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
-const DIGEST_RE = /^sha256:[a-f0-9]{64}$/;
+const DIGEST_RE = /^sha256:[a-f0-9]{64}$/;\nconst EVENT_PACKET_TYPES = Object.freeze({\n  'task.proposed': 'TASK_PROPOSAL', 'task.result': 'TASK_RESULT',\n  'agent.heartbeat': 'HEARTBEAT', 'audit.recorded': 'AUDIT_EVENT',\n  'control.requested': 'CONTROL'\n});\nconst EVENT_FIELDS = Object.freeze(['protocol', 'event_id', 'event_type', 'occurred_at', 'source_id', 'destination_id', 'correlation_id', 'causation_id', 'evidence_refs', 'body']);
 
 function reject(reason) { return Object.freeze({ ok: false, status: 'rejected', reason }); }
 function isRecord(value) {
@@ -16,7 +16,7 @@ function isRecord(value) {
 }
 
 function validateEvent(event, knownAgents) {
-  if (!isRecord(event) || event.protocol !== EVENT_PROTOCOL) return 'event_protocol_invalid';
+  if (!isRecord(event) || event.protocol !== EVENT_PROTOCOL) return 'event_protocol_invalid';\n  const keys = Object.keys(event);\n  if (keys.length !== EVENT_FIELDS.length || keys.some(key => !EVENT_FIELDS.includes(key))) return 'event_fields_invalid';
   if (typeof event.event_id !== 'string' || !ID_RE.test(event.event_id)) return 'event_id_invalid';
   if (!EVENT_TYPES.includes(event.event_type)) return 'event_type_invalid';
   if (!Number.isSafeInteger(event.occurred_at) || event.occurred_at < 0) return 'event_time_invalid';
@@ -69,7 +69,7 @@ function createHandoffRouter({ keyring, store, knownAgents, routes, now = () => 
       const event = packet.payload.event;
       const eventError = validateEvent(event, agents);
       if (eventError) return reject(eventError);
-      if (event.source_id !== packet.sender_id) return reject('event_source_sender_mismatch');
+      if (event.source_id !== packet.sender_id) return reject('event_source_sender_mismatch');\n      if (EVENT_PACKET_TYPES[event.event_type] !== packet.packet_type) return reject('event_packet_type_mismatch');
 
       const allowed = routeTable.get(event.event_type);
       if (!allowed || !allowed.has(event.destination_id)) return reject('route_not_allowlisted');
