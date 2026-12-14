@@ -12,6 +12,8 @@ on:
     paths:
       - 'UnifiedField/PeerLink/windows-dpapi-provider.cjs'
       - 'UnifiedField/PeerLink/windows-dpapi-provider.test.cjs'
+      - 'UnifiedField/PeerLink/peerlink-key-admin.cjs'
+      - 'UnifiedField/PeerLink/peerlink-task-signer.cjs'
       - 'UnifiedField/PeerLink/peerlink-key-registry.cjs'
       - 'UnifiedField/QuantumLab/signed-packet-auth.cjs'
       - '.github/workflows/peerlink-windows-dpapi.yml'
