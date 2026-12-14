@@ -1,0 +1,25 @@
+{
+  "schema_version":  1,
+  "policy": {
+    "self_hosted_only": true,
+    "automatic_downloads": false,
+    "telemetry": false,
+    "remote_inference": false,
+    "allowed_api_hosts": ["127.0.0.1", "localhost"],
+    "weights_committed_to_git": false
+  },
+  "hardware_tiers": [
+    {"id": "edge", "ram_gb_min": 4, "ram_gb_max": 8, "parameter_range": "0.5B-1.5B", "quantization_guidance": ["Q4_K_M"]},
+    {"id": "desktop-entry", "ram_gb_min": 8, "ram_gb_max": 16, "parameter_range": "1.5B-3B", "quantization_guidance": ["Q4_K_M", "Q5_K_M"]},
+    {"id": "desktop-standard", "ram_gb_min": 16, "ram_gb_max": 32, "parameter_range": "3B-7B", "quantization_guidance": ["Q4_K_M", "Q5_K_M", "Q8_0"]},
+    {"id": "workstation", "ram_gb_min": 32, "ram_gb_max": null, "parameter_range": "7B+", "quantization_guidance": ["Q5_K_M", "Q8_0"]}
+  ],
+  "models": [
+    {"id":"qwen2.5-0.5b","ollama_tag":"qwen2.5:0.5b","family":"Qwen2.5","parameters":"0.5B","license":"Apache-2.0 (verify upstream model card before use)","upstream":"https://huggingface.co/Qwen/Qwen2.5-0.5B","recommended_tier":"edge","quantization":"unknown-until-inspected","notes":"Small footprint candidate; evaluate task quality."},
+    {"id":"qwen2.5-1.5b","ollama_tag":"qwen2.5:1.5b","family":"Qwen2.5","parameters":"1.5B","license":"Apache-2.0 (verify upstream model card before use)","upstream":"https://huggingface.co/Qwen/Qwen2.5-1.5B","recommended_tier":"edge","quantization":"unknown-until-inspected","notes":"Balanced small desktop/edge candidate."},
+    {"id":"qwen2.5-3b","ollama_tag":"qwen2.5:3b","family":"Qwen2.5","parameters":"3B","license":"Apache-2.0 (verify upstream model card before use)","upstream":"https://huggingface.co/Qwen/Qwen2.5-3B","recommended_tier":"desktop-entry","quantization":"unknown-until-inspected","notes":"Measure context and KV-cache memory."},
+    {"id":"qwen2.5-7b","ollama_tag":"qwen2.5:7b","family":"Qwen2.5","parameters":"7B","license":"Apache-2.0 (verify upstream model card before use)","upstream":"https://huggingface.co/Qwen/Qwen2.5-7B","recommended_tier":"desktop-standard","quantization":"unknown-until-inspected","notes":"Requires measured memory headroom; CPU inference may be slow."},
+    {"id":"gemma3-1b","ollama_tag":"gemma3:1b","family":"Gemma 3","parameters":"1B","license":"Gemma Terms of Use (not Apache-2.0; review before use)","upstream":"https://huggingface.co/google/gemma-3-1b-it","recommended_tier":"edge","quantization":"unknown-until-inspected","notes":"Separate license acceptance and use restrictions apply."},
+    {"id":"gemma3-4b","ollama_tag":"gemma3:4b","family":"Gemma 3","parameters":"4B","license":"Gemma Terms of Use (not Apache-2.0; review before use)","upstream":"https://huggingface.co/google/gemma-3-4b-it","recommended_tier":"desktop-entry","quantization":"unknown-until-inspected","notes":"Separate license acceptance and use restrictions apply."}
+  ]
+}
