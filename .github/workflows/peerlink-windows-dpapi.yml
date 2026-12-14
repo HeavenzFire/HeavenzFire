@@ -30,6 +30,7 @@ jobs:
           node --check UnifiedField/PeerLink/windows-dpapi-provider.cjs
           node --check UnifiedField/PeerLink/windows-dpapi-provider.test.cjs
           node --check UnifiedField/PeerLink/peerlink-key-registry.cjs
+          node --check UnifiedField/PeerLink/peerlink-task-signer.cjs
       - name: DPAPI CurrentUser custody, rotation and revocation
         shell: pwsh
         run: node --test UnifiedField/PeerLink/windows-dpapi-provider.test.cjs
