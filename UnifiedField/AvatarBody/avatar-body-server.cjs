@@ -11,10 +11,10 @@ const server=http.createServer(async(req,res)=>{
  if(req.method==='GET'&&p==='/health')return send(res,200,{ok:true,service:'heavenzfire-avatar-body',mode:'simulated',sensoryMode:'emulation',host:HOST,port:PORT,physicalActuationEnabled:false});
  if(req.method==='GET'&&p==='/api/state')return send(res,200,{ok:true,state:body.getState(),sensory:sensory.getState()});
  if(req.method==='GET'&&p==='/api/sensory/state')return send(res,200,{ok:true,state:sensory.getState()});
- if(req.method==='GET'&&p==='/api/sensory/events'){const n=url.searchParams.get('after')||'0';return send(res,200,{ok:true,events:sensory.getEvents(/^\\d+$/.test(n)?Number(n):0)});}
- if(req.method==='GET'&&p==='/api/sensory/observations'){const n=url.searchParams.get('limit')||'20';return send(res,200,{ok:true,observations:sensory.getObservations(/^\\d+$/.test(n)?Number(n):20)});}
- if(req.method==='GET'&&p==='/api/events'){const n=url.searchParams.get('after')||'0';return send(res,200,{ok:true,events:body.getEvents(/^\\d+$/.test(n)?Number(n):0)});}
- if(req.method==='GET'&&p==='/api/observations'){const n=url.searchParams.get('limit')||'20';return send(res,200,{ok:true,observations:body.getObservations(/^\\d+$/.test(n)?Number(n):20)});}
+ if(req.method==='GET'&&p==='/api/sensory/events'){const n=url.searchParams.get('after')||'0';const cursor=Number(n);return send(res,200,{ok:true,events:sensory.getEvents(Number.isSafeInteger(cursor)&&cursor>=0?cursor:0)});}
+ if(req.method==='GET'&&p==='/api/sensory/observations'){const n=url.searchParams.get('limit')||'20';const limit=Number(n);return send(res,200,{ok:true,observations:sensory.getObservations(Number.isSafeInteger(limit)&&limit>=0?limit:20)});}
+ if(req.method==='GET'&&p==='/api/events'){const n=url.searchParams.get('after')||'0';const cursor=Number(n);return send(res,200,{ok:true,events:body.getEvents(Number.isSafeInteger(cursor)&&cursor>=0?cursor:0)});}
+ if(req.method==='GET'&&p==='/api/observations'){const n=url.searchParams.get('limit')||'20';const limit=Number(n);return send(res,200,{ok:true,observations:body.getObservations(Number.isSafeInteger(limit)&&limit>=0?limit:20)});}
  if(req.method!=='POST')return send(res,405,{ok:false,error:'method_not_allowed'});
  if(req.headers.origin&&!ORIGINS.has(req.headers.origin))return send(res,403,{ok:false,error:'origin_not_allowed'});
  if(req.headers['content-type']&&!req.headers['content-type'].toLowerCase().includes('application/json'))return send(res,415,{ok:false,error:'application_json_required'});
