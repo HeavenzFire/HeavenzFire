@@ -198,7 +198,7 @@ class LocalComputeScheduler:
         reserved = self._find_reserved(task_id)
         if worker.energy_used_mwh - reserved + actual_energy_mwh > worker.energy_budget_mwh:
             raise ValueError("actual_energy_exceeds_worker_budget")
-        task = self._task_object(task_id)
+        task = self._claimed[task_id]
         worker.active_cpu_millicores -= task.resources.cpu_millicores
         worker.active_memory_mib -= task.resources.memory_mib
         worker.active_gpu_slots -= task.resources.gpu_slots
@@ -208,16 +208,8 @@ class LocalComputeScheduler:
         return dict(record)
 
     def _find_reserved(self, task_id: str) -> int:
-        return self._task_object(task_id).resources.energy_mwh
+        return self._claimed[task_id].resources.energy_mwh
 
-    def _task_object(self, task_id: str) -> Task:
-        for _, _, task in self.pending:
-            if task.task_id == task_id:
-                return task
-        # Claimed task objects are retained separately by task index.
-        return self._claimed[task_id]
-
-    @property
     def snapshot(self) -> dict:
         return {
             "workers": [{"worker_id": w.worker_id, "online": w.online,
