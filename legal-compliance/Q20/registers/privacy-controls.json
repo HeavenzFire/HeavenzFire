@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0.0",
+  "research_date": "2026-12-14",
+  "default_policy": "Collect no child or patient data until a documented purpose, lawful basis, responsible owner, retention period, access model, and parent/guardian workflow are approved.",
+  "controls": [
+    {
+      "id": "PC-001",
+      "control": "Data minimization",
+      "baseline": "No collection by default; collect only fields strictly necessary for a defined charitable purpose.",
+      "evidence": "Approved data inventory and field-level justification.",
+      "status": "OWNER_ACTION"
+    },
+    {
+      "id": "PC-002",
+      "control": "Age and audience classification",
+      "baseline": "Classify each app/site/program by intended audience, actual users, age bands, and operator knowledge.",
+      "evidence": "Product/service classification and counsel sign-off.",
+      "status": "COUNSEL_REVIEW"
+    },
+    {
+      "id": "PC-003",
+      "control": "Parent/guardian workflow",
+      "baseline": "Design clear parent/guardian notice, consent, access, correction and deletion flows where required; verify identity proportionately.",
+      "evidence": "Test cases and approved notices/consent records.",
+      "status": "COUNSEL_REVIEW"
+    },
+    {
+      "id": "PC-004",
+      "control": "No behavioral advertising or sale",
+      "baseline": "No targeted advertising, sale, or unrelated secondary use of child/family data; no data broker sharing.",
+      "evidence": "Vendor contracts, configuration audit and data-flow tests.",
+      "status": "OWNER_ACTION"
+    },
+    {
+      "id": "PC-005",
+      "control": "No facial recognition",
+      "baseline": "Do not perform identity recognition or biometric inference on children or bystanders.",
+      "evidence": "Architecture review and dependency/configuration scan.",
+      "status": "OWNER_ACTION"
+    },
+    {
+      "id": "PC-006",
+      "control": "Access boundaries",
+      "baseline": "Role-based least privilege; separate donor, family, volunteer, staff and clinical records; log privileged access without recording sensitive content.",
+      "evidence": "Access matrix and access-review records.",
+      "status": "OWNER_ACTION"
+    },
+    {
+      "id": "PC-007",
+      "control": "Retention and deletion",
+      "baseline": "Set purpose-based retention; support verified deletion and legal holds; securely dispose of expired data.",
+      "evidence": "Retention schedule, deletion test evidence and hold procedure.",
+      "status": "COUNSEL_REVIEW"
+    },
+    {
+      "id": "PC-008",
+      "control": "Encryption and secrets",
+      "baseline": "Encrypt data in transit and at rest; keep keys/secrets out of repository; rotate and revoke credentials.",
+      "evidence": "Configuration review and secret scanning report.",
+      "status": "OWNER_ACTION"
+    },
+    {
+      "id": "PC-009",
+      "control": "Vendor and processor review",
+      "baseline": "No vendor receives child/family/health data without security review, data-processing terms, purpose limits, deletion/return terms and BAA if applicable.",
+      "evidence": "Vendor inventory, executed agreements and review record.",
+      "status": "COUNSEL_REVIEW"
+    },
+    {
+      "id": "PC-010",
+      "control": "Incident response",
+      "baseline": "Maintain child-safety and privacy incident paths with containment, evidence preservation, counsel escalation and jurisdiction-specific notification analysis.",
+      "evidence": "Approved response plan and tabletop record.",
+      "status": "OWNER_ACTION"
+    },
+    {
+      "id": "PC-011",
+      "control": "Public storytelling and photos",
+      "baseline": "No identifiable child story, photo, video, voice, diagnosis, school or location in fundraising/publicity without valid, specific authorization and safeguarding review; assent does not replace required guardian permission.",
+      "evidence": "Release form, assent record where appropriate, and publication approval.",
+      "status": "COUNSEL_REVIEW"
+    },
+    {
+      "id": "PC-012",
+      "control": "Research / clinical records segregation",
+      "baseline": "Keep research and clinical datasets separate from fundraising/marketing systems; no secondary use without documented authorization and review.",
+      "evidence": "Data architecture and protocol review.",
+      "status": "COUNSEL_REVIEW"
+    }
+  ]
+}
