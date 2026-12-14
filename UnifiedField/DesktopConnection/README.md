@@ -40,7 +40,7 @@ The default probe implementation is deliberately narrow:
 - Orchestrator: optional HTTP URL supplied by Zach after confirming the actual health path.
 - Poller: optional HTTP URL supplied by Zach after confirming the actual health path.
 
-All HTTP probe targets must resolve to loopback addresses. Redirects are not followed. No response body, model inventory, environment, username, filesystem listing, or credentials are emitted. Only service name, reachability, and HTTP status are reported.
+All HTTP probe targets must use an IPv4 127/8 or IPv6 ::1 literal; hostnames (including localhost), unspecified addresses, and non-loopback addresses are rejected. Redirects are not followed. No response body, model inventory, environment, username, filesystem listing, or credentials are emitted. Only service name, reachability, and HTTP status are reported.
 
 ## Quota-free self-hosted runtime
 
