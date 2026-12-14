@@ -21,7 +21,7 @@ A validator identity is bound to a root identity. Descendants sharing a root cou
 Each scope has an explicit validator set, epoch digest, height, round, and policy. Parent scopes verify child certificates, signatures, scope, epoch, proposal digest, expiry, and policy. Child count never increases voting power. A validator votes at most once per epoch/scope/height/round/phase. Persist locks across restart.
 
 ## 3. Quorum
-For N=3f+1, quorum Q=2f+1. Quorum intersection is at least 2Q-N=f+1, so any two quorums intersect in at least one honest validator when at most f are Byzantine. Examples: N=4,Q=3; N=7,Q=5; N=13,Q=9. N=10 is unsupported by this profile; do not round percentages or weaken thresholds. Committees below four require a separately specified and proven profile.
+For N=3f+1, quorum Q=2f+1. Quorum intersection is at least 2Q-N=f+1, so any two quorums intersect in at least one honest validator when at most f are Byzantine. Examples: N=4,Q=3; N=7,Q=5; N=10,Q=7; N=13,Q=9. N=10 is valid because 10=3(3)+1; do not round percentages or weaken thresholds. Committees below four require a separately specified and proven profile.
 
 ## 4. Proposal → vote → commit
 ### Proposal
