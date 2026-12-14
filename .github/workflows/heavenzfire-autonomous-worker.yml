@@ -65,15 +65,15 @@ jobs:
 
           # List open PRs by HeavenzFire only, in this repo only.
           gh pr list --repo "$REPO" --author "$AUTHOR" --state open --limit 100 \
-            --json number,title,author,headRefName,baseRefName,isDraft,mergeStateStatus,url \
-            --jq '.[] | [.number, .title, .author.login, .headRefName, .baseRefName, .isDraft, .mergeStateStatus, .url] | @tsv' \
+            --json number,title,author,headRefName,baseRefName,isDraft,mergeStateStatus,url,labels \
+            --jq '.[] | [.number, .title, .author.login, .headRefName, .baseRefName, .isDraft, .mergeStateStatus, .url, ([.labels[].name] | join(","))] | @tsv' \
             > /tmp/open_prs.tsv || { echo "FAILED: could not list open PRs" | tee -a "$FAILED_FILE"; exit 1; }
 
           # Never merge a PR that touches this workflow file itself.
           # (That includes the PR that introduces this worker.)
           WORKFLOW_PATH=".github/workflows/heavenzfire-autonomous-worker.yml"
           cp /tmp/open_prs.tsv /tmp/check.tsv
-          while IFS=$'\t' read -r num _title _author _head _base _draft _state _url; do
+          while IFS=$'\t' read -r num _title _author _head _base _draft _state _url _labels; do
             if gh pr diff "$num" --repo "$REPO" --name-only 2>/dev/null | grep -qx "$WORKFLOW_PATH"; then
               echo "SKIP #$num: touches $WORKFLOW_PATH" | tee -a "$SKIPPED_FILE"
               sed -i "/^$num\t/d" /tmp/open_prs.tsv
@@ -88,7 +88,7 @@ jobs:
             PROGRESS=0
             # Snapshot this pass so merges during the pass do not confuse it.
             cp /tmp/open_prs.tsv /tmp/pass.tsv
-            while IFS=$'\t' read -r num title author head base draft state url; do
+            while IFS=$'\t' read -r num title author head base draft state url labels; do
               # Only HeavenzFire, only this repo (list was already filtered;
               # this is a second guard in case the list changes mid-run).
               if [ "$author" != "$AUTHOR" ]; then
@@ -96,6 +96,15 @@ jobs:
                 sed -i "/^$num\t/d" /tmp/open_prs.tsv
                 continue
               fi
+
+              # Security-labeled PRs are held for human review, even when GitHub says CLEAN.
+              case ",$labels," in
+                *,security,*)
+                  echo "SKIP #$num: security label requires human review" | tee -a "$SKIPPED_FILE"
+                  sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                  continue
+                  ;;
+              esac
 
               # Is this PR stacked on another still-open PR? If its base
               # branch is the head branch (column 4) of a different open
@@ -106,12 +115,21 @@ jobs:
 
               # Re-check live, immediately before merging.
               LIVE="$(gh pr view "$num" --repo "$REPO" \
-                --json number,isDraft,mergeStateStatus,mergedAt,state \
-                --jq '[.number, .isDraft, .mergeStateStatus, .mergedAt, .state] | @tsv')"
+                --json number,isDraft,mergeStateStatus,mergedAt,state,labels \
+                --jq '[.number, .isDraft, .mergeStateStatus, .mergedAt, .state, ([.labels[].name] | join(","))] | @tsv')"
               LIVE_STATE="$(echo "$LIVE" | cut -f3)"
               LIVE_DRAFT="$(echo "$LIVE" | cut -f2)"
               LIVE_MERGED="$(echo "$LIVE" | cut -f4)"
               LIVE_PR_STATE="$(echo "$LIVE" | cut -f5)"
+              LIVE_LABELS="$(echo "$LIVE" | cut -f6)"
+
+              case ",$LIVE_LABELS," in
+                *,security,*)
+                  echo "SKIP #$num: security label requires human review (live re-check)" | tee -a "$SKIPPED_FILE"
+                  sed -i "/^$num\t/d" /tmp/open_prs.tsv
+                  continue
+                  ;;
+              esac
 
               if [ "$LIVE_PR_STATE" != "OPEN" ]; then
                 echo "SKIP #$num: no longer open ($LIVE_PR_STATE)" | tee -a "$SKIPPED_FILE"
