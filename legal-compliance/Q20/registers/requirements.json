@@ -1,0 +1,182 @@
+{
+  "schema_version": "1.0.0",
+  "research_date": "2026-12-14",
+  "notice": "Planning register only. Applicability and current law must be confirmed by qualified counsel and the responsible agency.",
+  "statuses": [
+    "RESEARCH_REQUIRED",
+    "COUNSEL_REVIEW",
+    "OWNER_ACTION",
+    "EVIDENCE_PENDING",
+    "VERIFIED",
+    "NOT_APPLICABLE_REVIEWED",
+    "BLOCKED"
+  ],
+  "requirements": [
+    {
+      "id": "TX-ENTITY-001",
+      "area": "Texas entity formation",
+      "requirement": "Determine whether to form a Texas nonprofit corporation; prepare certificate of formation and governing documents consistent with intended 501(c)(3) purposes and dissolution restrictions.",
+      "trigger": "Independent Texas nonprofit entity selected.",
+      "authority": "Texas Secretary of State; Texas Business Organizations Code",
+      "status": "COUNSEL_REVIEW",
+      "owner": "TBD",
+      "evidence": [],
+      "review_cycle": "Before filing and on material amendment",
+      "notes": "Form 202 instructions are a minimum form, not legal advice. SOS public filings may expose addresses; use an appropriate business/registered-office address."
+    },
+    {
+      "id": "TX-AG-001",
+      "area": "Texas charitable registration",
+      "requirement": "Determine whether any Texas OAG or SOS charitable solicitation registration applies to the specific organization and solicitation method.",
+      "trigger": "Solicitation in Texas; especially telephone solicitation or special statutory category.",
+      "authority": "Texas Attorney General Charitable Trusts Division; Texas Secretary of State",
+      "status": "RESEARCH_REQUIRED",
+      "owner": "TBD",
+      "evidence": [],
+      "review_cycle": "Before solicitation; annual/trigger-based",
+      "notes": "Texas OAG says most charities/nonprofits are not required to register; exceptions apply to defined categories. Reconfirm current rules."
+    },
+    {
+      "id": "TX-TAX-001",
+      "area": "Texas tax",
+      "requirement": "Determine state franchise-tax and sales/use-tax exemption eligibility and application/renewal duties separately from federal 501(c)(3) status.",
+      "trigger": "Texas entity formed or conducting taxable activity.",
+      "authority": "Texas Comptroller of Public Accounts",
+      "status": "RESEARCH_REQUIRED",
+      "owner": "TBD",
+      "evidence": [],
+      "review_cycle": "Before tax representations; annual",
+      "notes": "Do not represent that SOS nonprofit formation or IRS exemption automatically grants every Texas tax exemption."
+    },
+    {
+      "id": "FED-501C3-001",
+      "area": "Federal tax exemption",
+      "requirement": "Obtain EIN and determine Form 1023 versus Form 1023-EZ eligibility; submit through Pay.gov if pursuing 501(c)(3) recognition.",
+      "trigger": "Organization seeks federal 501(c)(3) recognition.",
+      "authority": "IRS",
+      "status": "COUNSEL_REVIEW",
+      "owner": "TBD",
+      "evidence": [],
+      "review_cycle": "Before application; on material changes",
+      "notes": "Use current IRS form instructions and eligibility worksheet. No deductible-donation claim before status/authorization is confirmed."
+    },
+    {
+      "id": "FED-990-001",
+      "area": "Annual IRS reporting",
+      "requirement": "Determine required Form 990, 990-EZ, 990-N, or 990-PF filing and calendar; track deadlines and public-disclosure obligations.",
+      "trigger": "Federal exempt status or other filing obligation.",
+      "authority": "IRS",
+      "status": "RESEARCH_REQUIRED",
+      "owner": "TBD",
+      "evidence": [],
+      "review_cycle": "Each tax year",
+      "notes": "Three consecutive years of failure to file required annual returns/notices results in automatic revocation."
+    },
+    {
+      "id": "GOV-BOARD-001",
+      "area": "Governance",
+      "requirement": "Adopt board-approved bylaws, conflict-of-interest policy, whistleblower policy, document-retention policy, gift acceptance policy, financial controls, and board minutes process.",
+      "trigger": "Before accepting funds or operating.",
+      "authority": "IRS governance guidance; state nonprofit law; grant terms",
+      "status": "OWNER_ACTION",
+      "owner": "TBD",
+      "evidence": [],
+      "review_cycle": "Annual and on change",
+      "notes": "Board composition, independence, compensation and related-party transactions require counsel/tax review."
+    },
+    {
+      "id": "GOV-FUNDS-001",
+      "area": "Restricted gifts and grants",
+      "requirement": "Create controls for restricted funds, donor intent, grant eligibility, subrecipient due diligence, expenditure approvals, and return/reallocation of unused funds.",
+      "trigger": "Accepting donations, grants, or restricted gifts.",
+      "authority": "IRS; grant agreements; applicable state law",
+      "status": "OWNER_ACTION",
+      "owner": "TBD",
+      "evidence": [],
+      "review_cycle": "Each gift/grant and quarterly reconciliation",
+      "notes": "No commingling without accounting controls; donor restrictions must be tracked and honored."
+    },
+    {
+      "id": "PED-SAFE-001",
+      "area": "Pediatric safeguarding",
+      "requirement": "Define safeguarding policy for child contact, screening, supervision, reporting/escalation, photography, transport, volunteers, contractors, and allegations.",
+      "trigger": "Any direct or indirect interaction with minors or identifiable child information.",
+      "authority": "Applicable Texas and destination-state child-protection laws; program-specific rules",
+      "status": "COUNSEL_REVIEW",
+      "owner": "TBD",
+      "evidence": [],
+      "review_cycle": "Before child contact; annual training",
+      "notes": "Reporting duties and background-check requirements vary by role and jurisdiction. Do not publish a universal rule without review."
+    },
+    {
+      "id": "PED-LIC-001",
+      "area": "Pediatric service licensing",
+      "requirement": "Map whether program activities constitute clinical practice, facility operations, childcare, behavioral health, home/community services, research, or another regulated service.",
+      "trigger": "Any direct service beyond general charitable grants or information.",
+      "authority": "Texas HHSC; Texas medical/professional licensing boards; federal/state program regulators",
+      "status": "BLOCKED",
+      "owner": "TBD",
+      "evidence": [],
+      "review_cycle": "Before service launch and any service expansion",
+      "notes": "No direct pediatric care, diagnosis, treatment, custody, childcare, or clinical research until activity-specific licensing and supervision are confirmed."
+    },
+    {
+      "id": "PRIV-CHILD-001",
+      "area": "Children's privacy",
+      "requirement": "Complete data-flow inventory and age/consent assessment; minimize collection; implement parent/guardian notice, consent, access, deletion, retention and security workflows as applicable.",
+      "trigger": "Child-directed online service or actual knowledge of collecting personal information from a child.",
+      "authority": "FTC COPPA Rule; state privacy and consumer-protection laws",
+      "status": "COUNSEL_REVIEW",
+      "owner": "TBD",
+      "evidence": [],
+      "review_cycle": "Before collection; annual and on product change",
+      "notes": "FTC describes a general nonprofit exclusion where the nonprofit is not subject to FTC Act Section 5; do not assume every nonprofit/affiliate is exempt."
+    },
+    {
+      "id": "PRIV-HIPAA-001",
+      "area": "HIPAA applicability",
+      "requirement": "Document covered-entity/business-associate analysis before receiving, storing, transmitting, or processing protected health information for a healthcare provider, plan, or clearinghouse.",
+      "trigger": "PHI processing in a covered-entity or business-associate relationship.",
+      "authority": "HHS OCR; HIPAA Rules",
+      "status": "COUNSEL_REVIEW",
+      "owner": "TBD",
+      "evidence": [],
+      "review_cycle": "Before PHI access; annual and on vendor/service change",
+      "notes": "Pediatric mission or health-related information alone does not automatically make a charity a covered entity. If acting as BA, execute BAA and implement applicable safeguards."
+    },
+    {
+      "id": "PRIV-SEC-001",
+      "area": "Security and breach response",
+      "requirement": "Adopt access controls, encryption, vendor review, incident response, breach assessment/notification workflow, secure disposal, and minimum-necessary data practices.",
+      "trigger": "Any personal, child, donor, employee, or health-related data is processed.",
+      "authority": "Applicable federal/state privacy, breach-notification and contractual requirements",
+      "status": "OWNER_ACTION",
+      "owner": "TBD",
+      "evidence": [],
+      "review_cycle": "Quarterly controls; annual tabletop",
+      "notes": "Determine exact notification deadlines and recipients by applicable law and data category; do not hard-code a universal deadline."
+    },
+    {
+      "id": "NATL-STATE-001",
+      "area": "National operations",
+      "requirement": "Maintain state-by-state matrix for charitable solicitation, foreign entity qualification, licensing, child safety/reporting, privacy, employment, and tax.",
+      "trigger": "Soliciting donations, employing, fundraising, or delivering services in another state.",
+      "authority": "Each state regulator and applicable federal agencies",
+      "status": "RESEARCH_REQUIRED",
+      "owner": "TBD",
+      "evidence": [],
+      "review_cycle": "Before entry into each state; quarterly review"
+    },
+    {
+      "id": "INS-001",
+      "area": "Insurance and risk transfer",
+      "requirement": "Evaluate directors-and-officers, general liability, abuse/molestation, cyber, volunteer, professional liability and workers' compensation coverage against actual activities.",
+      "trigger": "Before operations, child contact, hiring, or grant-funded services.",
+      "authority": "Contracts, state insurance law, prudent governance",
+      "status": "OWNER_ACTION",
+      "owner": "TBD",
+      "evidence": [],
+      "review_cycle": "Annual renewal"
+    }
+  ]
+}
