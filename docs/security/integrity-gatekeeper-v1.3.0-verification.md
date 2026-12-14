@@ -135,7 +135,7 @@ Required evidence:
 - Browser harness: 24/24 PASS
 - Kill switch: PASS — disabled enforcement allowed the Playwright-intercepted request (HTTP 200); re-enabled enforcement returned synthetic HTTP 204.
 - Console errors: 0; uncaught page errors: 0; diagnostics lastError: null.
-- Same-origin frame observations: 1; cross-origin skipped count: 0.
+- Same-origin frame observations: 1. No cross-origin frame fixture was included; cross-origin behavior remains untested.
 - Artifact: gatekeeper-v1.3.0-chromium-49412982703 (ID 16819506395), containing acceptance-results.json and acceptance-harness.png.
 - Artifact digest: sha256:8f8f00f2af8be3660dde2f6c70af3700076b57804ff07ae90dbb989eea49c389.
 - Detailed measurement record: evidence/integrity-gatekeeper/v1.3.0/CI-49412982703/measurement.md.
