@@ -1,13 +1,15 @@
 {
   "repository": "HeavenzFire/HeavenzFire",
   "branch": "feat/w2-3-pbpk-disease-layers",
-  "source_code_commit": "2703a9cfa71edcca9dae8a75640a542e0ad7a8e4",
-  "latest_workflow_commit": "cb3593ceab9d8cecdfdd6f5a6932fbdac6885c7d",
   "model_version": "0.1.0",
-  "evidence_type": "local software verification",
+  "commits": {
+    "pbpk_core": "2703a9cfa71edcca9dae8a75640a542e0ad7a8e4",
+    "dynamic_perfusion": "815ec8de194dde59250438ae3fc3be9a6b9b408b",
+    "tests": "26a6050323ea72b7f4951a4485cba2d728fe9a94"
+  },
   "test_command": "python -m unittest discover -s tests -v",
   "local_test_result": {
-    "passed": 11,
+    "passed": 12,
     "failed": 0,
     "exit_code": 0
   },
@@ -37,18 +39,21 @@
       "common_output_points": 301,
       "horizon_days": 3
     },
-    "bdf_work": {
-      "nfev": 1727,
-      "njev": 2,
-      "nlu": 125
+    "dynamic_perfusion": {
+      "baseline_fraction": 0.5,
+      "final_fraction": 0.1904465472254366,
+      "horizon_days": 5,
+      "hypoxic_fraction": 1,
+      "loss_rate_per_day": 0.2,
+      "recovery_rate_per_day": 0.01,
+      "bdf_nfev": 1505
     }
   },
   "github_actions": {
-    "run_id": 49401694886,
-    "initial_conclusion": "failure",
-    "failure": "dependency install: root requirements.txt requests sqlite3; tests skipped",
-    "correction": "isolated requirements-pbpk.txt and direct git fetch to avoid malformed submodule cleanup",
-    "successful_rerun": "not observed"
+    "initial_failed_run": 49401694886,
+    "initial_failure": "pip cannot install sqlite3 from existing root requirements.txt",
+    "corrected_run": 49402951633,
+    "corrected_run_status": "in_progress_at_evidence_capture"
   },
   "empirical_calibration": false,
   "biological_validation": false,
