@@ -4,7 +4,8 @@ const LOOPBACK=new Set(['127.0.0.1','localhost','::1','[::1]']);
 const DEFAULT_SERVICES=[
 {id:'ollama',url:process.env.HF_CANOPY_OLLAMA_URL||'http://127.0.0.1:11434/api/tags'},
 {id:'peerlink',url:process.env.HF_CANOPY_PEERLINK_URL||'http://127.0.0.1:18990/health'},
-{id:'orchestrator',url:process.env.HF_CANOPY_ORCHESTRATOR_URL||'http://127.0.0.1:18797/health'}];
+{id:'orchestrator',url:process.env.HF_CANOPY_ORCHESTRATOR_URL||'http://127.0.0.1:18797/health'},
+{id:'rootkeeper',url:process.env.HF_CANOPY_ROOTKEEPER_URL||'http://127.0.0.1:18993/health'}];
 function validateTarget(t){if(!t||typeof t.id!=='string'||!/^[a-z][a-z0-9-]{1,40}$/.test(t.id))throw Error('invalid_service_id');const u=new URL(t.url);if(u.protocol!=='http:'||!LOOPBACK.has(u.hostname.toLowerCase())||u.username||u.password||u.search||u.hash)throw Error('service_target_must_be_plain_http_loopback_without_credentials');return{id:t.id,url:u.toString()};}
 function eventHash(e){const b={sequence:e.sequence,at:e.at,service:e.service,state:e.state,statusCode:e.statusCode,latencyMs:e.latencyMs,errorCode:e.errorCode,previousHash:e.previousHash};return crypto.createHash('sha256').update(JSON.stringify(b)).digest('hex');}
 function verifyLedger(file){if(!fs.existsSync(file))return{valid:true,entries:0,head:'0'.repeat(64)};const lines=fs.readFileSync(file,'utf8').split(/\r?\n/).filter(Boolean);let prev='0'.repeat(64);for(let i=0;i<lines.length;i++){let e;try{e=JSON.parse(lines[i]);}catch{return{valid:false,entries:i,line:i+1,reason:'invalid_json'};}if(e.sequence!==i+1||e.previousHash!==prev||typeof e.hash!=='string'||eventHash(e)!==e.hash)return{valid:false,entries:i,line:i+1,reason:'hash_chain_mismatch'};prev=e.hash;}return{valid:true,entries:lines.length,head:prev};}
