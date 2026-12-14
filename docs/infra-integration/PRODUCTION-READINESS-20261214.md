@@ -88,6 +88,7 @@ Still incomplete: full G7 Python policy parity/integration into every conversati
 
 - Archive v1.1 can now verify an archive before restoring files into a new destination. Restore uses a staging directory, exclusive file creation, owner-only permissions where supported, fsync, and an atomic directory rename; existing destinations are not overwritten.
 - Detached archive attestations bind SHA-256, SHA-512 and byte length to an Ed25519 signer/key ID. Verification requires an explicitly trusted, non-revoked public key.
+- Added `tools/archive-attestation-cli.cjs sign <archive>` and `verify <archive> [attestation]`. Signing uses the same Windows DPAPI-backed key registry as PeerLink; stop the orchestrator first to release the registry writer lock. Verification reads the public trust registry without opening private key material. The CLI reports `trustedTime=false` until a real trusted timestamp token is verified.
 - A timestamp-token verifier callback is supported. Without a trusted timestamp authority verifier, `created_at` remains self-asserted and trusted time is reported false. The current test token is test-only, not an RFC 3161 authority.
 - Local archive restore tests are not proof of an offsite backup or disaster-recovery exercise. Still required: real independent restore to a separate machine, backup key escrow/recovery, trusted public-key distribution, a real RFC 3161/TSA or equivalent timestamp authority and verification, retention policy, and tamper-evident external anchoring.
 
