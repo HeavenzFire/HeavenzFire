@@ -19,20 +19,20 @@ function sample(overrides = {}) {
 }
 
 test('normalizes and emits the shared heavenzfire.event.v1 karma.recorded event', () => {
-  const record = normalizeRecord(sample(), { idFactory: () => 'record-1' });
+  const record = normalizeRecord(sample(), { idFactory: () => '11111111-1111-4111-8111-111111111111' });
   const event = toLedgerEvent(record);
   assert.equal(event.schema, 'heavenzfire.event.v1');
   assert.equal(event.eventType, 'karma.recorded');
   assert.equal(event.payload.schema, 'heavenzfire.karma-record.v1');
-  assert.equal(event.eventId, 'record-1');
+  assert.equal(event.eventId, '11111111-1111-4111-8111-111111111111');
 });
 
 test('scores measurable consequence, never stated intent or metaphysical framing', () => {
-  const a = normalizeRecord(sample(), { idFactory: () => 'a' });
+  const a = normalizeRecord(sample(), { idFactory: () => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' });
   const b = normalizeRecord(sample({
     intent: { declared: 'I meant something else.', source: 'self_report', confidence: 1 },
     framing: { mode: 'metaphysical_belief', statement: 'Cosmic balance', scoringEffect: 'none' }
-  }), { idFactory: () => 'b' });
+  }), { idFactory: () => 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' });
   assert.deepEqual(scoreRecord(a), scoreRecord(b));
   assert.equal(scoreRecord(a).benefitUnits, 1.6);
   assert.equal(scoreRecord(a).metaphysicalFramingApplied, false);
