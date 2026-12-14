@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.local/schemas/heavenzfire.heat.v1.schema.json",
+  "title": "HeavenzFire Heat Meter Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["event_id", "schema_version", "timestamp", "circuit_id", "metric", "value", "unit", "quality"],
+  "properties": {
+    "event_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "schema_version": {"const": "heavenzfire.heat.v1"},
+    "timestamp": {"type": "string", "format": "date-time"},
+    "circuit_id": {"type": "string", "minLength": 1, "maxLength": 64, "description": "Equipment-local pseudonymous circuit identifier; not a person or host identity."},
+    "metric": {"enum": ["it_electricity", "facility_aux_electricity", "heat_pump_electricity", "orc_generator_electricity", "teg_generator_electricity", "thermal_source_power", "thermal_delivered_power", "flow_rate", "supply_temperature", "return_temperature", "ambient_temperature", "pressure"]},
+    "value": {"type": "number"},
+    "unit": {"enum": ["kWh", "kW", "kg/s", "m3/h", "degC", "kPa"]},
+    "quality": {"enum": ["measured", "estimated", "modeled", "invalid"]},
+    "meter_id": {"type": "string", "maxLength": 64},
+    "calibration_due": {"type": "string", "format": "date"},
+    "accuracy_percent": {"type": "number", "minimum": 0, "maximum": 100},
+    "interval_seconds": {"type": "integer", "minimum": 1},
+    "notes": {"type": "string", "maxLength": 256, "description": "No personal data, workload content, hostnames, or network identifiers."}
+  }
+}
