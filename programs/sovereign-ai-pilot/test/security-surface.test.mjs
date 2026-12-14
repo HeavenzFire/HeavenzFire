@@ -38,3 +38,7 @@ test('quote export is explicitly local and never initiates a payment', () => {
   assert.match(js, /chargeAttempted:false/);
   assert.doesNotMatch(js, /stripe|paypal|checkout\.com|adyen/i);
 });
+
+test('store quote quantities are capped at the pricing engine limit', () => {
+  assert.match(js, /current>=99/);
+});

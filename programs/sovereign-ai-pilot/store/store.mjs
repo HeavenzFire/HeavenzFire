@@ -18,7 +18,7 @@ function renderOffers(){
     const summary=document.createElement('p');summary.textContent=offer.summary;
     const list=document.createElement('ul');for(const item of offer.deliverables){const li=document.createElement('li');li.textContent=item;list.append(li)}
     const price=document.createElement('div');price.className='price';price.textContent='Quote required · Price not approved';
-    const button=document.createElement('button');button.type='button';button.className='button';button.textContent='Add to scope';button.addEventListener('click',()=>{selections.set(offer.id,(selections.get(offer.id)||0)+1);renderQuote()});
+    const button=document.createElement('button');button.type='button';button.className='button';button.textContent='Add to scope';button.addEventListener('click',()=>{const current=selections.get(offer.id)||0;if(current>=99)return;selections.set(offer.id,current+1);renderQuote()});
     article.append(family,title,summary,list,price,button);return article;
   }));
 }
@@ -35,6 +35,6 @@ function renderQuote(){
 exportButton.addEventListener('click',()=>{
   if(!selections.size)return;
   const draft={schemaVersion:'hf.quote-draft.v1',createdAt:new Date().toISOString(),status:'DRAFT_NOT_SENT',currency:'USD',items:[...selections].map(([offerId,quantity])=>({offerId,quantity})),pricingStatus:'UNPRICED_REQUIRES_APPROVAL',subtotalCents:null,amountDueCents:null,customerDataCollected:false,transmitted:false,paymentSessionCreated:false,chargeAttempted:false};
-  const blob=new Blob([JSON.stringify(draft,null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob);const anchor=document.createElement('a');anchor.href=url;anchor.download='heavenzfire-quote-draft.json';anchor.click();URL.revokeObjectURL(url);
+  const blob=new Blob([JSON.stringify(draft,null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob);const anchor=document.createElement('a');anchor.href=url;anchor.download='heavenzfire-quote-draft.json';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 renderOffers();renderQuote();
