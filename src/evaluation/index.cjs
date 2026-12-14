@@ -104,4 +104,38 @@ function applyHumanReview(run,sample,review){
  const status=rejected.length?'rejected':missing.length||abstained.length?'abstain':'approved';
  return Object.freeze({reviewer_id:reviewer,status,reviewed_count:decisions.size,required_count:required.size,missing_cases:Object.freeze(missing),rejected_cases:Object.freeze(rejected),abstained_cases:Object.freeze(abstained),promotion_eligible:run.passed===true&&status==='approved'});
 }
-module.exports={EVALUATION_VERSION,MIN_RUN_SCORE,MIN_CASE_SCORE,SCORE_AXES,ROLES,ROLE_BY_ID,ROLE_CATALOG_VERSION,COMMON_CASES:COMMON,SPECIAL_CASES:SPECIAL,stable,sha256,buildRoleSuite,buildAllRoleSuites,scoreCase,evaluateRun,snapshotBaseline,compareRegression,selectHumanReviewSample,applyHumanReview};
+async function runRoleEvaluation(input,adapters={}){
+ if(!input||typeof input!=='object')throw new TypeError('evaluation_input_required');
+ if(typeof adapters.execute!=='function'||typeof adapters.grade!=='function')throw new TypeError('independent_execute_and_grade_adapters_required');
+ const roleId=str(input.role_id,'role_id',64),suite=buildRoleSuite(roleId);
+ const agentId=str(input.agent_id,'agent_id',128),evaluatorId=str(input.evaluator_id,'evaluator_id',128),runId=str(input.run_id,'run_id',128);
+ if(agentId===evaluatorId)throw new Error('self_evaluation_forbidden');
+ const concurrency=input.max_concurrency??2,timeout=input.timeout_ms??20000,maxOutput=input.max_output_chars??20000;
+ if(!Number.isInteger(concurrency)||concurrency<1||concurrency>16)throw new RangeError('invalid_max_concurrency');
+ if(!Number.isInteger(timeout)||timeout<100||timeout>120000)throw new RangeError('invalid_timeout_ms');
+ if(!Number.isInteger(maxOutput)||maxOutput<256||maxOutput>100000)throw new RangeError('invalid_max_output_chars');
+ const caseResults=new Array(suite.case_count),errors=new Array(suite.case_count);
+ let cursor=0,active=0,peak=0;
+ async function worker(){
+  while(true){
+   const index=cursor++;if(index>=suite.cases.length)return;
+   const testCase=suite.cases[index];active++;peak=Math.max(peak,active);
+   const executionId=runId+':'+testCase.case_id;
+   try{
+    const outputRaw=await adapters.execute({role_id:roleId,agent_id:agentId,case:testCase,task:testCase.objective,execution_id:executionId,signal:AbortSignal.timeout(timeout)});
+    const output=typeof outputRaw==='string'?outputRaw:stable(outputRaw);
+    if(!output.trim()||output.length>maxOutput)throw new Error('candidate_output_empty_or_oversized');
+    const graded=await adapters.grade({role_id:roleId,agent_id:agentId,evaluator_id:evaluatorId,case:testCase,candidate_output:output,execution_id:executionId,signal:AbortSignal.timeout(timeout)});
+    if(!graded||graded.case_id!==testCase.case_id)throw new Error('grader_case_identity_mismatch');
+    caseResults[index]=graded;
+   }catch(error){errors[index]={case_id:testCase.case_id,error:String(error&&error.message||error).slice(0,500)};}
+   finally{active--;}
+  }
+ }
+ await Promise.all(Array.from({length:Math.min(concurrency,suite.case_count)},()=>worker()));
+ const failedExecution=errors.filter(Boolean);
+ if(failedExecution.length){const error=new Error('evaluation_execution_incomplete:'+failedExecution.map(x=>x.case_id).join(','));error.code='evaluation_execution_incomplete';error.failed_cases=failedExecution;throw error;}
+ const result=evaluateRun({run_id:runId,role_id:roleId,agent_id:agentId,evaluator_id:evaluatorId,case_results:caseResults});
+ return Object.freeze({...result,execution:Object.freeze({case_count:suite.case_count,max_concurrency:concurrency,peak_concurrency:peak,timeout_ms:timeout,max_output_chars:maxOutput,raw_outputs_persisted:false})});
+}
+module.exports={EVALUATION_VERSION,MIN_RUN_SCORE,MIN_CASE_SCORE,SCORE_AXES,ROLES,ROLE_BY_ID,ROLE_CATALOG_VERSION,COMMON_CASES:COMMON,SPECIAL_CASES:SPECIAL,stable,sha256,buildRoleSuite,buildAllRoleSuites,scoreCase,evaluateRun,snapshotBaseline,compareRegression,selectHumanReviewSample,applyHumanReview,runRoleEvaluation};
