@@ -108,7 +108,8 @@
             "completed",
             "interrupted",
             "failed",
-            "observed"
+            "observed",
+            "stopped"
           ]
         },
         "reason_code": {
