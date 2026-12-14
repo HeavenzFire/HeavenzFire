@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: iot9-security-\${{ github.ref }}
+  group: iot9-security-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
