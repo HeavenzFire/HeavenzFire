@@ -7,7 +7,8 @@
     "dynamic_perfusion": "815ec8de194dde59250438ae3fc3be9a6b9b408b",
     "tests": "26a6050323ea72b7f4951a4485cba2d728fe9a94",
     "syntax_fix": "b0e0427956ef9fd109b5fd71ba5c079355c28e63",
-    "workflow_scope_fix": "9581fd4f64fe3a3ae4a985b610e4aa28abec8368"
+    "workflow_scope_fix": "9581fd4f64fe3a3ae4a985b610e4aa28abec8368",
+    "hcv_default_fix": "7de9cda23dd9502dde2f14bd1a0858ed1621568c"
   },
   "test_command": "python -m unittest discover -s tests -v",
   "local_test_result": {
@@ -63,7 +64,10 @@
       "syntax corrected in b0e0427956ef9fd109b5fd71ba5c079355c28e63",
       "workflow now targets tests/test_models.py in 9581fd4f64fe3a3ae4a985b610e4aa28abec8368"
     ],
-    "next_run": "pending"
+    "next_run": "pending",
+    "run_49403712309": "failure",
+    "failure_3": "solve_hcv default argument evaluated HCVParameters before class definition",
+    "fix_3": "defer HCVParameters() construction until solve_hcv invocation"
   },
   "empirical_calibration": false,
   "biological_validation": false,
