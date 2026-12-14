@@ -159,8 +159,6 @@ class LongevityTests(unittest.TestCase):
             migrate_document(v1_document([v1_row(digest="not-a-digest")]))
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class RestoreDrillTests(unittest.TestCase):
@@ -172,8 +170,10 @@ class RestoreDrillTests(unittest.TestCase):
             result = restore_archive_to_directory(archive, destination)
             self.assertEqual(result["restored_records"], 2)
             self.assertEqual(result["payload_bytes"], sum(map(len, source.values())))
-            self.assertEqual(open(os.path.join(destination, "alpha.bin"), "rb").read(), source["alpha"])
-            self.assertEqual(open(os.path.join(destination, "beta.bin"), "rb").read(), source["beta"])
+            with open(os.path.join(destination, "alpha.bin"), "rb") as stream:
+                self.assertEqual(stream.read(), source["alpha"])
+            with open(os.path.join(destination, "beta.bin"), "rb") as stream:
+                self.assertEqual(stream.read(), source["beta"])
 
     def test_restore_verifies_before_creating_destination(self):
         archive = json.loads(build_archive({"alpha": b"safe"}, created_at="t"))
@@ -193,3 +193,6 @@ class RestoreDrillTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 restore_archive_to_directory(archive, destination)
             self.assertEqual(os.listdir(destination), [])
+
+if __name__ == "__main__":
+    unittest.main()
