@@ -102,3 +102,7 @@ Still incomplete: full G7 Python policy parity/integration into every conversati
 ## Outcome measurement boundary
 
 Software tests measure code behavior, not patient outcomes. No evidence currently supports a claim that children are safer, families are happier, treatment access improved, or financial burden fell. Future measures must be independently collected, privacy-minimized and reported with denominators, baseline, timeframe, missingness and adverse outcomes.
+
+## Repository automation risk — independently inspected on current `main`
+
+The legacy `.github/workflows/heavenzfire-autonomous-worker.yml` on `main` still has write permissions and commands to promote and merge clean PRs. Its own changed-file guard explicitly excludes any PR that changes this workflow file. PR #334 includes that exact path and is therefore excluded from that worker's candidate list; while that diff remains present, this particular legacy workflow does not promote or merge #334. It can still act on other eligible HeavenzFire-authored PRs. If the workflow-file change is removed from #334, that self-protection no longer applies. Other repository automation or human actors are outside this one-workflow guarantee. The replacement read-only auditor is on this branch and becomes the active workflow only after a separately authorized merge.
