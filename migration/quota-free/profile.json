@@ -1,0 +1,33 @@
+{
+  "profileVersion": 1,
+  "runtimeName": "BLACK SWAN",
+  "mode": "local-first",
+  "desktop": "ZDH",
+  "services": {
+    "unifiedField": "http://127.0.0.1:8765",
+    "peerLink": "http://127.0.0.1:18990",
+    "orchestrator": "http://127.0.0.1:18797",
+    "ollama": "http://127.0.0.1:11434"
+  },
+  "poller": { "intervalSeconds": 30, "requestTimeoutMs": 2500 },
+  "egress": {
+    "default": "deny",
+    "allowLoopbackHttp": true,
+    "allowedHttpsOrigins": [],
+    "scope": "application-level URL policy only; not a host firewall"
+  },
+  "model": {
+    "provider": "ollama",
+    "model": null,
+    "downloadAutomatically": false
+  },
+  "identityMemory": {
+    "importMode": "manual-consent",
+    "source": "user-supplied-export",
+    "autoScrapeAccounts": false
+  },
+  "ledger": {
+    "enabled": true,
+    "path": "%LOCALAPPDATA%/HeavenzFire/BlackSwan/state/migration-events.jsonl"
+  }
+}
