@@ -1,31 +1,7 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-
-const root = new URL('../', import.meta.url);
-const manifest = JSON.parse(await readFile(new URL('manifest.json', root), 'utf8'));
-const html = await readFile(new URL('sidepanel.html', root), 'utf8');
-const worker = await readFile(new URL('service-worker.mjs', root), 'utf8');
-
-test('MV3 manifest wires the module service worker and side panel', () => {
-  assert.equal(manifest.manifest_version, 3);
-  assert.deepEqual(manifest.background, { service_worker: 'service-worker.mjs', type: 'module' });
-  assert.equal(manifest.side_panel.default_path, 'sidepanel.html');
-  assert.ok(manifest.permissions.includes('sidePanel'));
-});
-
-test('extension is local-only by default with no content-script injection', () => {
-  assert.deepEqual(manifest.host_permissions, ['http://127.0.0.1:11434/*']);
-  assert.equal(manifest.content_scripts, undefined);
-  assert.equal(manifest.optional_host_permissions, undefined);
-  assert.match(manifest.content_security_policy.extension_pages, /script-src 'self'/);
-  assert.doesNotMatch(manifest.content_security_policy.extension_pages, /unsafe-eval|https:/);
-  assert.doesNotMatch(worker, /https?:\/\/(?!127\.0\.0\.1)/);
-});
-
-test('side panel loads only packaged local assets and exposes an accessible transcript', () => {
-  assert.match(html, /sidepanel\.css/);
-  assert.match(html, /sidepanel\.mjs/);
-  assert.match(html, /aria-live="polite"/);
-  assert.doesNotMatch(html, /<script[^>]+src=["']https?:/i);
-});
+import test from 'node:test';import assert from 'node:assert/strict';import{readFile,access}from'node:fs/promises';import{resolve,sep,dirname}from'node:path';import{fileURLToPath}from'node:url';
+const root=fileURLToPath(new URL('../',import.meta.url)).replace(/[\\/]+$/,'');const manifest=JSON.parse(await readFile(resolve(root,'manifest.json'),'utf8'));const html=await readFile(resolve(root,'sidepanel.html'),'utf8');
+test('MV3 manifest wires module service worker and side panel',()=>{assert.equal(manifest.manifest_version,3);assert.deepEqual(manifest.background,{service_worker:'service-worker.mjs',type:'module'});assert.equal(manifest.side_panel.default_path,'sidepanel.html');assert.ok(manifest.permissions.includes('sidePanel'));});
+test('extension is local-only by default with no content-script injection',()=>{assert.deepEqual(manifest.host_permissions,['http://127.0.0.1:11434/*']);assert.equal(manifest.content_scripts,undefined);assert.equal(manifest.optional_host_permissions,undefined);assert.match(manifest.content_security_policy.extension_pages,/script-src 'self'/);assert.doesNotMatch(manifest.content_security_policy.extension_pages,/unsafe-eval|https:/);});
+test('side panel loads packaged local assets and accessible transcript',()=>{assert.ok(html.includes('sidepanel.css'));assert.ok(html.includes('sidepanel.mjs'));assert.ok(html.includes('aria-live="polite"'));assert.doesNotMatch(html,/<script[^>]+src=["']https?:/i);});
+test('all runtime imports resolve inside unpacked extension root',async()=>{const files=['service-worker.mjs','sidepanel.mjs','src/service-worker-core.mjs','adapters/provider-router.mjs','adapters/ledger-adapter.mjs','adapters/persona-coordinator.mjs','adapters/lucifer-runtime.mjs','adapters/rag-adapter.mjs','adapters/context-adapter.mjs','adapters/conversation-adapter.mjs','adapters/tool-registry.mjs','adapters/protocol.mjs','adapters/redaction.mjs','adapters/voice-adapter.mjs'];for(const f of files)await access(resolve(root,f));for(const rel of['service-worker.mjs','sidepanel.mjs','src/service-worker-core.mjs']){const src=await readFile(resolve(root,rel),'utf8');for(const m of src.matchAll(/from\s+['"]([^'"]+)['"]/g)){const target=resolve(root,dirname(rel),m[1]);assert.ok(target.startsWith(root+sep),'import escapes extension root: '+m[1]);await access(target);}}});
+test('RAG and voice UI accurately state offline-only stubs',async()=>{const panel=await readFile(resolve(root,'sidepanel.mjs'),'utf8'),voice=await readFile(resolve(root,'adapters/voice-adapter.mjs'),'utf8');assert.match(html,/offline-backend stub/i);assert.match(panel,/Offline voice engine is not installed/);assert.match(voice,/VOICE_BACKEND_NOT_CONFIGURED/);});

@@ -1,83 +1,26 @@
-import { makeEnvelope } from '../sophia-lilith-lovelace/src/protocol.mjs';
-
-const transcript = document.querySelector('#transcript');
-const route = document.querySelector('#route');
-const state = document.querySelector('#sophia-state');
-const form = document.querySelector('#composer');
-const prompt = document.querySelector('#prompt');
-const model = document.querySelector('#model');
-const sendButton = document.querySelector('#send');
-const cancelButton = document.querySelector('#cancel');
-const sessionId = crypto.randomUUID();
-const port = chrome.runtime.connect({ name: 'heavenzfire.sophia.panel.v1' });
-let ready = false;
-let activeRequest = null;
-let currentAssistant = null;
-
-function addMessage(kind, text) {
-  const item = document.createElement('li');
-  item.className = kind;
-  item.textContent = text;
-  transcript.append(item);
-  transcript.scrollTop = transcript.scrollHeight;
-  return item;
-}
-function send(type, payload = {}, id = crypto.randomUUID()) {
-  port.postMessage(makeEnvelope({
-    id, type, source: 'sidepanel',
-    target: 'service-worker', sessionId, payload
-  }));
-}
-
-port.onMessage.addListener(message => {
-  if (message.type === 'HELLO_ACK') {
-    ready = true;
-    sendButton.disabled = false;
-    state.textContent = 'READY';
-    route.textContent = 'Handshake complete · local-only route · ledger enabled';
-  } else if (message.type === 'CHAT_DELTA') {
-    if (message.payload.requestId !== activeRequest) return;
-    if (!currentAssistant) currentAssistant = addMessage('assistant', 'Sophia: ');
-    currentAssistant.textContent += message.payload.text;
-  } else if (message.type === 'CHAT_DONE') {
-    if (message.payload.requestId !== activeRequest) return;
-    state.textContent = 'READY';
-    activeRequest = null;
-    currentAssistant = null;
-    cancelButton.disabled = true;
-  } else if (message.type === 'CHAT_ERROR') {
-    addMessage('error', 'Service: ' + (message.payload.message || message.payload.code || 'Unknown error'));
-    state.textContent = 'ERROR';
-    activeRequest = null;
-    currentAssistant = null;
-    cancelButton.disabled = true;
-  }
+import {makeEnvelope} from './adapters/protocol.mjs';
+import {speakLocally} from './adapters/voice-adapter.mjs';
+const $=s=>document.querySelector(s),transcript=$('#transcript'),route=$('#route'),state=$('#sophia-state'),form=$('#composer'),prompt=$('#prompt'),model=$('#model'),luciferModel=$('#lucifer-model');
+const sendButton=$('#send'),cancelButton=$('#cancel'),attachButton=$('#attach'),verifyButton=$('#verify'),speakButton=$('#speak'),noteButton=$('#propose-note'),contextFile=$('#context-file'),note=$('#note'),approval=$('#tool-approval');
+const sessionId=crypto.randomUUID(),port=chrome.runtime.connect({name:'heavenzfire.sophia.panel.v1'});let ready=false,activeRequest=null,currentAssistant=null,lastAssistantText='',pendingProposal=null;
+function addMessage(kind,text){const item=document.createElement('li');item.className=kind;item.textContent=text;transcript.append(item);transcript.scrollTop=transcript.scrollHeight;return item;}
+function send(type,payload={},id=crypto.randomUUID()){port.postMessage(makeEnvelope({id,type,source:'sidepanel',target:'service-worker',sessionId,payload}));}
+function setEnabled(v){for(const b of[sendButton,attachButton,verifyButton,noteButton])b.disabled=!v;}
+port.onMessage.addListener(m=>{const p=m.payload||{};
+ if(m.type==='HELLO_ACK'){ready=true;setEnabled(true);state.textContent='READY';route.textContent='Handshake complete · local Ollama · ledger · RAG';speakButton.disabled=false;}
+ else if(m.type==='CHAT_DELTA'){if(p.requestId!==activeRequest)return;if(!currentAssistant)currentAssistant=addMessage('assistant','Sophia: ');currentAssistant.textContent+=p.text;lastAssistantText+=p.text;}
+ else if(m.type==='CHAT_DONE'){if(p.requestId!==activeRequest)return;state.textContent='READY';activeRequest=null;currentAssistant=null;cancelButton.disabled=true;if(p.ragChunks)addMessage('system','Local RAG supplied '+p.ragChunks+' matching chunk(s).');}
+ else if(m.type==='VERIFY_RESULT'){$('#lucifer-state').textContent=p.status||'REVIEW';addMessage('verifier','Lucifer ['+(p.status||'UNKNOWN')+']: '+(p.text||p.reason||'No review output.'));}
+ else if(m.type==='TOOL_RESULT'&&p.action==='CONTEXT_ATTACHED')addMessage('system','Indexed locally: '+p.name+' ('+p.chunks+' chunks).');
+ else if(m.type==='TOOL_RESULT'&&p.action==='PROPOSED'){pendingProposal=p.proposal;approval.replaceChildren();const label=document.createElement('small');label.textContent='Approval required for '+pendingProposal.name+' · hash '+pendingProposal.proposalHash.slice(0,16);const b=document.createElement('button');b.type='button';b.textContent='Approve and append note';b.addEventListener('click',()=>{if(!pendingProposal)return;send('TOOL_APPROVE',{proposalId:pendingProposal.proposalId,proposalHash:pendingProposal.proposalHash,userInitiated:true});b.disabled=true;},{once:true});approval.append(label,b);}
+ else if(m.type==='TOOL_RESULT'&&p.action==='EXECUTED'){addMessage('system','Approved local note appended to ledger.');pendingProposal=null;approval.replaceChildren();note.value='';}
+ else if(m.type==='CHAT_ERROR'){addMessage('error','Service: '+(p.message||p.code||'Unknown error'));state.textContent='ERROR';activeRequest=null;currentAssistant=null;cancelButton.disabled=true;}
 });
-port.onDisconnect.addListener(() => {
-  ready = false;
-  sendButton.disabled = true;
-  state.textContent = 'OFFLINE';
-  route.textContent = 'Service worker disconnected. Reopen the side panel to reconnect.';
-});
-
-send('HELLO', { protocol: 'heavenzfire.sophia.bus.v1' });
-
-form.addEventListener('submit', event => {
-  event.preventDefault();
-  if (!ready || activeRequest) return;
-  const text = prompt.value.trim();
-  const modelName = model.value.trim();
-  if (!text || !modelName) return;
-  addMessage('user', 'You: ' + text);
-  activeRequest = crypto.randomUUID();
-  currentAssistant = null;
-  state.textContent = 'THINKING';
-  cancelButton.disabled = false;
-  send('CHAT_SEND', { text, model: modelName }, activeRequest);
-  prompt.value = '';
-});
-cancelButton.addEventListener('click', () => {
-  if (!activeRequest) return;
-  send('CANCEL', { requestId: activeRequest });
-  state.textContent = 'CANCELLING';
-});
+port.onDisconnect.addListener(()=>{ready=false;setEnabled(false);speakButton.disabled=true;state.textContent='OFFLINE';route.textContent='Service worker disconnected. Reopen the side panel to reconnect.';});
+send('HELLO',{protocol:'heavenzfire.sophia.bus.v1'});
+form.addEventListener('submit',e=>{e.preventDefault();if(!ready||activeRequest)return;const text=prompt.value.trim(),modelName=model.value.trim();if(!text||!modelName)return;addMessage('user','You: '+text);activeRequest=crypto.randomUUID();currentAssistant=null;lastAssistantText='';state.textContent='THINKING';cancelButton.disabled=false;send('CHAT_SEND',{text,model:modelName},activeRequest);prompt.value='';});
+cancelButton.addEventListener('click',()=>{if(!activeRequest)return;send('CANCEL',{requestId:activeRequest});state.textContent='CANCELLING';});
+attachButton.addEventListener('click',async()=>{const f=contextFile.files?.[0];if(!f){addMessage('error','Choose a context file first.');return;}try{send('CONTEXT_ATTACH',{name:f.name,mime:f.type||'text/plain',text:await f.text()});}catch{addMessage('error','Could not read selected local file.');}});
+verifyButton.addEventListener('click',()=>{const question=prompt.value.trim()||'Critically review Sophia’s most recent answer.',evidence=lastAssistantText?[lastAssistantText]:[],selectedModel=luciferModel.value.trim();if(!selectedModel){addMessage('error','Enter a separate local Lucifer model before requesting review.');return;}if(selectedModel===model.value.trim()){addMessage('error','Lucifer must use a different local model than Sophia.');return;}$('#lucifer-state').textContent='REVIEWING';send('VERIFY_REQUEST',{question,evidence,model:selectedModel});});
+speakButton.addEventListener('click',()=>{const r=speakLocally(lastAssistantText||'voice-backend-probe');addMessage('system','Voice status: '+r.code+'. Offline voice engine is not installed; no speech request was made.');});
+noteButton.addEventListener('click',()=>{if(!note.value.trim()){addMessage('error','Enter note text before proposing the local note tool.');return;}send('TOOL_PROPOSE',{name:'local.note.append',args:{text:note.value.trim()}});});

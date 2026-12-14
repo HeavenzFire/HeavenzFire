@@ -296,3 +296,17 @@ Remaining order:
 - **Muse verification:** 0/10 independently verified; Muse review remains outstanding. GPT's tests are not a substitute.
 - **Canonical portrait:** no approved master image is bundled; the asset manifest remains an approval template.
 - **Release gate:** branch-only. No merge to `main`; Zach approval remains required after Muse verification.
+
+
+## 11. Adapter and MV3 completion pass (2026-12-14)
+
+- Runtime modules are bundled under `extensions/sophia-mv3/adapters/`; MV3 imports stay inside the extension root.
+- Service worker wires ContextAdapter, ConversationAdapter, ToolRegistry, LuciferRuntime and LocalRagAdapter through the versioned side-panel Port.
+- Context accepts explicit user-selected text/Markdown/CSV/JSON files up to 64 KiB, hashes them locally and records metadata in the ledger. RAG is bounded lexical retrieval, not vector search; its in-memory index can reset when Chrome suspends the worker.
+- Conversation messages are normalized before ledger append. Retrieved excerpts are passed as untrusted user-level reference text, not system instructions.
+- Only the local note-to-ledger tool is registered. It enforces schema bounds, proposal hash and a separate approval click. No shell, arbitrary filesystem, network, send or spend tools.
+- Lucifer uses a separately selected local model. It is a challenge/review lane, not an independent verifier or Muse replacement; output is marked non-independent.
+- Voice is an offline-backend stub; no browser speech, remote TTS or microphone capture.
+- Chrome smoke: isolated Chrome was launched with the unpacked path and CDP, but the extension did not appear in the profile's registered extension settings. Browser UI/service-worker smoke remains unverified; primary Chrome profile was not changed.
+- Prior local test evidence before the final schema hardening: adapter 15/15, MV3 worker 6/6 and manifest 5/5. The final schema-hardening tree still requires a fresh full test run.
+- Muse independent verification remains pending. Zach authorized implementation only; no merge to `main`.

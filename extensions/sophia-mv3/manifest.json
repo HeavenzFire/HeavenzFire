@@ -1,22 +1,8 @@
 {
-  "manifest_version": 3,
-  "name": "HeavenzFire — Sophia / Lucifer",
-  "version": "0.1.0",
-  "description": "Local-first, zero-telemetry Sophia and Lucifer research and verification side panel.",
-  "minimum_chrome_version": "116",
-  "permissions": ["sidePanel", "storage"],
-  "host_permissions": ["http://127.0.0.1:11434/*"],
-  "background": {
-    "service_worker": "service-worker.mjs",
-    "type": "module"
-  },
-  "action": {
-    "default_title": "Open HeavenzFire Sophia"
-  },
-  "side_panel": {
-    "default_path": "sidepanel.html"
-  },
-  "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'"
-  }
+ "manifest_version":3,"name":"HeavenzFire — Sophia / Lucifer","version":"0.1.0",
+ "description":"Local-first, zero-telemetry Sophia and Lucifer research and verification side panel.",
+ "minimum_chrome_version":"116","permissions":["sidePanel"],"host_permissions":["http://127.0.0.1:11434/*"],
+ "background":{"service_worker":"service-worker.mjs","type":"module"},
+ "action":{"default_title":"Open HeavenzFire Sophia"},"side_panel":{"default_path":"sidepanel.html"},
+ "content_security_policy":{"extension_pages":"script-src 'self'; object-src 'self'"}
 }

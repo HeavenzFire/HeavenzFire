@@ -1,70 +1,9 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { createServiceWorkerCore } from '../src/service-worker-core.mjs';
-import { makeEnvelope } from '../../sophia-lilith-lovelace/src/protocol.mjs';
-
-function fakePort() {
-  const messageListeners = [];
-  const disconnectListeners = [];
-  return {
-    name: 'heavenzfire.sophia.panel.v1',
-    sent: [], disconnected: false,
-    onMessage: { addListener(fn) { messageListeners.push(fn); } },
-    onDisconnect: { addListener(fn) { disconnectListeners.push(fn); } },
-    postMessage(message) { this.sent.push(message); },
-    disconnect() { this.disconnected = true; },
-    emit(message) { for (const fn of messageListeners) fn(message); },
-    close() { for (const fn of disconnectListeners) fn(); }
-  };
-}
-const sender = { id: 'test-extension', url: 'chrome-extension://test-extension/sidepanel.html' };
-const envelope = (type, sessionId, payload = {}) => makeEnvelope({
-  id: crypto.randomUUID(), type, source: 'sidepanel',
-  target: 'service-worker', sessionId, payload
-});
-
-test('service worker rejects foreign extension ports', () => {
-  const port = fakePort();
-  const core = createServiceWorkerCore({ extensionId: 'test-extension', router: {}, ledger: {}, persona: {} });
-  assert.equal(core.connect(port, { ...sender, id: 'other' }), false);
-  assert.equal(port.disconnected, true);
-});
-
-test('service worker requires HELLO before chat and acknowledges capabilities', async () => {
-  const port = fakePort();
-  const core = createServiceWorkerCore({ extensionId: 'test-extension', router: {}, ledger: {}, persona: {} });
-  assert.equal(core.connect(port, sender), true);
-  port.emit(envelope('CHAT_SEND', 'session-123', { text: 'hi', model: 'qwen2.5:3b' }));
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(port.sent.length, 0);
-  port.emit(envelope('HELLO', 'session-123'));
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(port.sent[0].type, 'HELLO_ACK');
-  assert.deepEqual(port.sent[0].payload.capabilities, ['local-chat', 'ledger', 'persona-coordination', 'cancel']);
-});
-
-test('service worker streams local output and appends user and assistant to ledger', async () => {
-  const port = fakePort();
-  const events = [];
-  const router = { async *chat({ messages, local }) {
-    assert.equal(messages[0].content, 'hello');
-    assert.equal(local.model, 'qwen2.5:3b');
-    yield { type: 'delta', text: 'world' };
-  }};
-  const ledger = { async append(event) { events.push(event); } };
-  const persona = {
-    acquire: () => ({ granted: true, lease: { sequence: 1 } }),
-    release: () => ({ released: true })
-  };
-  const core = createServiceWorkerCore({ extensionId: 'test-extension', router, ledger, persona });
-  core.connect(port, sender);
-  port.emit(envelope('HELLO', 'session-123'));
-  await new Promise(resolve => setImmediate(resolve));
-  port.emit(envelope('CHAT_SEND', 'session-123', { text: 'hello', model: 'qwen2.5:3b' }));
-  await new Promise(resolve => setImmediate(resolve));
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(events.length, 2);
-  assert.deepEqual(events.map(x => x.actor), ['user', 'sophia']);
-  assert.equal(port.sent.some(x => x.type === 'CHAT_DELTA' && x.payload.text === 'world'), true);
-  assert.equal(port.sent.at(-1).type, 'CHAT_DONE');
-});
+import test from 'node:test';import assert from'node:assert/strict';import{createServiceWorkerCore}from'../src/service-worker-core.mjs';import{makeEnvelope}from'../../sophia-lilith-lovelace/src/protocol.mjs';import{PersonaCoordinator}from'../../sophia-lilith-lovelace/src/persona-coordinator.mjs';import{LuciferRuntime}from'../../sophia-lilith-lovelace/src/lucifer-runtime.mjs';import{LocalRagAdapter}from'../../sophia-lilith-lovelace/src/rag-adapter.mjs';
+function port(){const ml=[],dl=[];return{name:'heavenzfire.sophia.panel.v1',sent:[],disconnected:false,onMessage:{addListener:f=>ml.push(f)},onDisconnect:{addListener:f=>dl.push(f)},postMessage(m){this.sent.push(m)},disconnect(){this.disconnected=true},emit(m){ml.forEach(f=>f(m))},close(){dl.forEach(f=>f())}}}
+const sender={id:'test-extension',url:'chrome-extension://test-extension/sidepanel.html'},env=(type,sessionId,payload={})=>makeEnvelope({id:crypto.randomUUID(),type,source:'sidepanel',target:'service-worker',sessionId,payload}),tick=()=>new Promise(r=>setTimeout(r,0)),wait=()=>new Promise(r=>setTimeout(r,30));
+test('rejects foreign extension ports',()=>{const p=port(),c=createServiceWorkerCore({extensionId:'test-extension',router:{},ledger:{},persona:{}});assert.equal(c.connect(p,{...sender,id:'other'}),false);assert.equal(p.disconnected,true);});
+test('HELLO advertises wired capabilities',async()=>{const p=port(),c=createServiceWorkerCore({extensionId:'test-extension',router:{},ledger:{},persona:{}});c.connect(p,sender);p.emit(env('HELLO','session-123'));await tick();for(const x of['context-attach','local-rag','lucifer-review','tool-approval','voice-read-aloud-stub'])assert.ok(p.sent[0].payload.capabilities.includes(x));});
+test('context attachment hashes, indexes and records metadata',async()=>{const p=port(),events=[],rag=new LocalRagAdapter(),c=createServiceWorkerCore({extensionId:'test-extension',router:{},ledger:{append:async e=>events.push(e)},persona:{},rag});c.connect(p,sender);p.emit(env('HELLO','session-123'));await tick();p.emit(env('CONTEXT_ATTACH','session-123',{name:'guide.txt',mime:'text/plain',text:'local deterministic agent architecture'}));await wait();assert.equal(p.sent.at(-1).payload.action,'CONTEXT_ATTACHED');assert.equal(events[0].kind,'context-attached');assert.equal(rag.search('deterministic architecture')[0].name,'guide.txt');});
+test('chat wires normalized conversation and RAG excerpts into provider',async()=>{const p=port(),events=[],rag=new LocalRagAdapter();rag.add({id:'ctx',name:'guide.md',text:'This project uses deterministic zero telemetry routing.'});const router={async *chat({messages,local}){assert.equal(local.model,'qwen2.5:3b');assert.match(messages[0].content,/zero telemetry/);yield{type:'delta',text:'answer'};}};const persona=new PersonaCoordinator(),c=createServiceWorkerCore({extensionId:'test-extension',router,ledger:{append:async e=>events.push(e)},persona,rag});c.connect(p,sender);p.emit(env('HELLO','session-123'));await tick();p.emit(env('CHAT_SEND','session-123',{text:'How is telemetry handled?',model:'qwen2.5:3b'}));await tick();await tick();assert.deepEqual(events.map(e=>e.actor),['user','sophia']);assert.equal(events[0].payload.message.provider,'sidepanel');assert.equal(events[1].payload.message.content,'answer');assert.equal(events[1].provenance.ragChunks,1);assert.equal(p.sent.at(-1).type,'CHAT_DONE');});
+test('Lucifer review is separate and marked non-independent',async()=>{const p=port(),persona=new PersonaCoordinator(),router={async *chat(){yield{type:'delta',text:'SUPPORTED: fact. VERDICT: ABSTAIN'};}},lucifer=new LuciferRuntime({router,persona}),c=createServiceWorkerCore({extensionId:'test-extension',router,ledger:{append:async()=>{}},persona,lucifer});c.connect(p,sender);p.emit(env('HELLO','session-123'));await tick();p.emit(env('VERIFY_REQUEST','session-123',{question:'Review',evidence:['fact'],model:'lucifer'}));await tick();assert.equal(p.sent.at(-1).type,'VERIFY_RESULT');assert.equal(p.sent.at(-1).payload.independent,false);});
+test('note tool requires matching explicit approval',async()=>{const p=port(),events=[],c=createServiceWorkerCore({extensionId:'test-extension',router:{},ledger:{append:async e=>{events.push(e);return{seq:events.length,hash:'a'.repeat(64)}}},persona:{}});c.connect(p,sender);p.emit(env('HELLO','session-123'));await tick();p.emit(env('TOOL_PROPOSE','session-123',{name:'local.note.append',args:{text:'approved note'}}));await tick();const q=p.sent.at(-1).payload.proposal;assert.equal(q.requiresApproval,true);p.emit(env('TOOL_APPROVE','session-123',{proposalId:q.proposalId,proposalHash:q.proposalHash,userInitiated:false}));await tick();assert.equal(events.length,0);assert.equal(p.sent.at(-1).payload.code,'EXPLICIT_APPROVAL_REQUIRED');p.emit(env('TOOL_APPROVE','session-123',{proposalId:q.proposalId,proposalHash:q.proposalHash,userInitiated:true}));await tick();assert.equal(events.length,1);assert.equal(events[0].kind,'note');assert.equal(p.sent.at(-1).payload.action,'EXECUTED');});
