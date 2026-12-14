@@ -19,6 +19,8 @@ test('strict local policy accepts local endpoints and rejects remote and DNS-reb
   assert.equal(assertLoopbackUrl('http://127.0.0.1:11434/api/tags').hostname, '127.0.0.1');
   assert.throws(() => assertLoopbackUrl('https://model.example.com/v1'), /must_be_loopback/);
   assert.throws(() => assertLoopbackUrl('http://127.0.0.1.attacker.example/'), /must_be_loopback/);
+  assert.throws(() => assertLoopbackUrl('http://user:secret@127.0.0.1:11434/'), /credentials_or_fragment_denied/);
+  assert.throws(() => assertLoopbackUrl('http://127.0.0.1:11434/#fragment'), /credentials_or_fragment_denied/);
   assert.equal(strictLocalOnly({ HF_EGRESS_STRICT_LOCAL_ONLY: 'true' }), true);
   assert.equal(strictLocalOnly({ HF_EGRESS_STRICT_LOCAL_ONLY: 'false' }), false);
 });
