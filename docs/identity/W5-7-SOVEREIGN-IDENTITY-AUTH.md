@@ -160,6 +160,35 @@ Operational: offline mode; no telemetry/egress; dependency/license scan; reprodu
 
 Standards define technical formats and algorithms; they do not certify this implementation or establish that a credential issuer is legally authorized. Re-check current revisions, errata, jurisdictional requirements, and cryptographic module validation before production.
 
-## 14. Delivery status
+## 14. Implemented branch integration
 
-This document defines the target architecture and acceptance criteria. It does not claim that WebAuthn ceremonies, DID resolution, VC issuance, secure storage, PQ cryptography, regulatory review, or production hardening have been implemented or tested. Those remain explicit gates for a later implementation and Muse verification.
+- `src/identity/webauthn-service.mjs`: relying-party ceremony service using `@simplewebauthn/server` pinned to 14.2.0. It generates registration/authentication options, validates responses through the library against the exact expected origin, RP ID and one-time challenge, requires user verification, updates counters, and supports credential revocation.
+- `src/identity/webauthn-client.mjs`: browser adapter using `@simplewebauthn/browser` pinned to 14.2.0. It invokes `startRegistration({ optionsJSON })` and `startAuthentication({ optionsJSON })`; requests are same-origin, no-store and cookie-scoped, with a host-provided CSRF token.
+- `src/identity/webauthn-routes.mjs`: framework-neutral handlers for registration, authentication and revocation. The host must provide authenticated-session lookup, login-subject resolution, CSRF verification and exact expected Origin. Browser-supplied subject IDs are not trusted for privileged registration or revocation.
+- Encrypted custody: credential public keys, counters, transports, metadata and pending challenges are stored in an AES-256-GCM vault with a scrypt-derived key (N=32768, r=8, p=1). File writes use temporary files, fsync and atomic rename; mode 0600 is applied where supported. Authenticator private keys never enter the server.
+- Ledger: successful passkey registration, authentication and revocation create pseudonymous `heavenzfire.event.v1` payloads. The existing Ed25519 keyring signs them using durable `heavenzfire.signed-event.v1` attestations. They are appended to the existing `UnifiedField/FieldCore/evidence-ledger.cjs` SHA-256 previous-hash chain. Signed events remain verifiable after key rotation while the signing key is not revoked. Revoking a signing key intentionally makes its prior attestations untrusted.
+- Authorization: the ternary policy independently checks origin and audience and abstains when mandatory evidence is absent.
+
+## 15. Measured verification
+
+GitHub Actions run **#25**, ID `49401520134`, completed successfully on code commit `0386ae67273e722cf56322a1562396bd49fb830e`:
+
+| Suite | Passed | Failed |
+|---|---:|---:|
+| Ternary authorization | 7 | 0 |
+| Keyring + WebAuthn service/client/routes | 30 | 0 |
+| Existing evidence-ledger regression | 4 | 0 |
+| **Total** | **41** | **0** |
+
+The successful run includes a real invocation of the pinned SimpleWebAuthn registration-options generator and rejection of a malformed attestation. Most service-boundary tests use deterministic injected responses. This is not a physical authenticator/browser end-to-end test and does not establish FIDO certification. The final documentation-only update follows the tested code commit; no implementation code changed after that successful run.
+
+## 16. Remaining deployment and security gates
+
+- The host application has not yet mounted these handlers or wired its real session authentication, login lookup, CSRF implementation and rate limiting.
+- Vault and service operations are serialized within one service instance. Multi-process/multi-host shared-vault operation is not supported; use one process per vault or add a reviewed transactional store/lock before scaling.
+- Vault persistence and ledger append are separate files, not a cross-file atomic transaction. Operators must reconcile a crash between those writes.
+- Hardware-backed server key custody (TPM, Secure Enclave or HSM adapter) is not implemented. The user's authenticator retains its own private passkey key.
+- DID method resolution, W3C VC issuance/presentation, and post-quantum key/signature providers are not integrated by this branch. The identity signing keyring remains Ed25519; do not describe this implementation as post-quantum secure.
+- No real user data, production credentials, or external identity provider was used in CI.
+
+This is a tested implementation slice, not a production identity-provider release. Muse's independent security review and Zach's approval remain mandatory. No merge to `main` is authorized by this work.
