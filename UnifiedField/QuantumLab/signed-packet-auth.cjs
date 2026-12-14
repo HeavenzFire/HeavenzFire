@@ -168,7 +168,7 @@ function createSignedPacket(input) {
   packet.packet_id = packetIdFor(packet);
   packet.signature = crypto.sign(null, signingBytes(packet), crypto.createPrivateKey(input.privateKey)).toString('base64url');
   packet.packet_hash = packetHash(packet);
-  Object.freeze(packet.payload);
+  deepFreeze(packet.payload);
   return Object.freeze(packet);
 }
 function validateUnsigned(packet) {
