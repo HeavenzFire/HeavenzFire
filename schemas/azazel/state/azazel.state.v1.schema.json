@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.local/schemas/azazel/state/azazel.state.v1.schema.json",
+  "title": "Azazel Persistent State v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "stateId", "aggregateVersion", "createdAt", "updatedAt", "identity", "body", "physiology", "sensory", "perception", "affective", "motor", "environment", "research", "capabilities", "permissions", "provenance", "safety"],
+  "properties": {
+    "schema": {"const": "azazel.state.v1"},
+    "stateId": {"type": "string", "minLength": 1},
+    "aggregateVersion": {"type": "integer", "minimum": 0},
+    "createdAt": {"type": "string", "format": "date-time"},
+    "updatedAt": {"type": "string", "format": "date-time"},
+    "identity": {"type": "object"},
+    "body": {"$ref": "#/$defs/enginePartition"},
+    "physiology": {"$ref": "#/$defs/enginePartition"},
+    "sensory": {"$ref": "#/$defs/enginePartition"},
+    "perception": {"$ref": "#/$defs/enginePartition"},
+    "affective": {"$ref": "#/$defs/enginePartition"},
+    "motor": {"$ref": "#/$defs/enginePartition"},
+    "environment": {"$ref": "#/$defs/enginePartition"},
+    "research": {"$ref": "#/$defs/enginePartition"},
+    "capabilities": {
+      "type": "object",
+      "required": ["body", "physiology", "sensory", "perception", "affective", "motor", "environment", "research"],
+      "additionalProperties": false,
+      "properties": {
+        "body": {"$ref": "#/$defs/capability"},
+        "physiology": {"$ref": "#/$defs/capability"},
+        "sensory": {"$ref": "#/$defs/capability"},
+        "perception": {"$ref": "#/$defs/capability"},
+        "affective": {"$ref": "#/$defs/capability"},
+        "motor": {"$ref": "#/$defs/capability"},
+        "environment": {"$ref": "#/$defs/capability"},
+        "research": {"$ref": "#/$defs/capability"}
+      }
+    },
+    "permissions": {
+      "type": "object",
+      "required": ["camera", "microphone", "screen"],
+      "properties": {
+        "camera": {"type": "array", "items": {"$ref": "#/$defs/grant"}},
+        "microphone": {"type": "array", "items": {"$ref": "#/$defs/grant"}},
+        "screen": {"type": "array", "items": {"$ref": "#/$defs/grant"}}
+      },
+      "additionalProperties": false
+    },
+    "provenance": {"type": "object", "required": ["lastEventHash", "eventCount"], "properties": {"lastEventHash": {"type": ["string", "null"]}, "eventCount": {"type": "integer", "minimum": 0}}},
+    "safety": {"type": "object", "required": ["emergencyStop", "externalActuation"], "properties": {"emergencyStop": {"type": "boolean"}, "externalActuation": {"const": false}}}
+  },
+  "$defs": {
+    "enginePartition": {"type": "object", "required": ["status"], "properties": {"status": {"$ref": "#/$defs/status"}}, "additionalProperties": true},
+    "capability": {"type": "object", "required": ["status", "evidence"], "properties": {"status": {"$ref": "#/$defs/status"}, "evidence": {"type": "array", "items": {"type": "string"}}}, "additionalProperties": false},
+    "status": {"enum": ["NOT_YET_IMPLEMENTED", "MODELED", "SIMULATED", "SENSOR_CONNECTED", "VALIDATED"]},
+    "grant": {"type": "object", "required": ["grantId", "actor", "purpose", "expiresAt", "active"], "properties": {"grantId": {"type": "string", "minLength": 1}, "actor": {"type": "string", "minLength": 1}, "purpose": {"type": "string", "minLength": 1}, "expiresAt": {"type": "string", "format": "date-time"}, "active": {"type": "boolean"}}, "additionalProperties": false}
+  }
+}
