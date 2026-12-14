@@ -1,0 +1,24 @@
+name: IOT-3 device security
+on:
+  pull_request:
+    paths:
+      - 'src/device-security/**'
+      - '.github/workflows/iot-3-device-security.yml'
+  push:
+    branches:
+      - 'worker/iot-3-device-identity-ota-20261214'
+    paths:
+      - 'src/device-security/**'
+      - '.github/workflows/iot-3-device-security.yml'
+permissions:
+  contents: read
+jobs:
+  device-security-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test src/device-security/index.test.cjs
