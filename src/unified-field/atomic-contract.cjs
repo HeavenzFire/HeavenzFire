@@ -55,7 +55,7 @@ function createLogicalClock(initial = 0) {
   });
 }
 function createPacket(input, { keys, clock }) {
-  if (!isObj(input) || !isObj(input.payload) || !Array.isArray(input.evidenceRefs) || !input.evidenceRefs.length ||
+  if (!isObj(input) || !isObj(input.payload) || !nonblank(input.payload.fromState) || !nonblank(input.payload.toState) || !Number.isSafeInteger(input.payload.stateVersion) || input.payload.stateVersion < 1 || !Array.isArray(input.evidenceRefs) || !input.evidenceRefs.length ||
       input.evidenceRefs.some(x => !nonblank(x)) || new Set(input.evidenceRefs).size !== input.evidenceRefs.length ||
       !nonblank(input.taskId) || !nonblank(input.actorId) || !Number.isSafeInteger(input.sequence) || input.sequence < 1 ||
       !/^[a-f0-9]{64}$/.test(input.previousPacketHash || '')) throw new TypeError('PACKET_FIELDS_INVALID');
@@ -116,7 +116,7 @@ function verifyLedger(records) {
 }
 function createCoordinator({ keys, coordinatorId }) {
   keyFor(keys, coordinatorId, ROLES.COORDINATOR);
-  const records = [], committed = new Map();
+  const records = [], committed = new Map(), taskHeads = new Map();
   return Object.freeze({
     coordinatorId,
     inspect: () => records.map(r => structuredClone(r)),
@@ -132,16 +132,20 @@ function createCoordinator({ keys, coordinatorId }) {
       if (refs.some(x => !nonblank(x))) throw new Error('EVIDENCE_INCOMPLETE');
       const key = packet.taskId + ':' + packet.packetHash;
       if (committed.has(key)) return structuredClone(committed.get(key));
+      const taskHead = taskHeads.get(packet.taskId);
+      if (!taskHead && (packet.sequence !== 1 || packet.previousPacketHash !== ZERO || packet.payload.stateVersion !== 1 || packet.payload.fromState !== 'UNINITIALIZED')) throw new Error('INITIAL_TRANSITION_INVALID');
+      if (taskHead && (packet.sequence !== taskHead.sequence + 1 || packet.previousPacketHash !== taskHead.packetHash || packet.payload.stateVersion !== taskHead.stateVersion + 1 || packet.payload.fromState !== taskHead.toState)) throw new Error('STALE_OR_ILLEGAL_TRANSITION');
       const previousHash = records.length ? records[records.length - 1].recordHash : ZERO;
       const body = {
         sequence: records.length + 1, previousHash, event: STATES.COMMITTED,
         coordinatorId: this.coordinatorId, taskId: packet.taskId, packetHash: packet.packetHash,
-        logicalTime: packet.logicalTime, verifierHash: verifier.attestationHash,
+        logicalTime: packet.logicalTime, packetSequence: packet.sequence, previousPacketHash: packet.previousPacketHash, transition: packet.payload, verifierHash: verifier.attestationHash,
         adversaryHash: adversary.attestationHash, evidenceRefs: [...new Set(refs)].sort()
       };
       const record = Object.freeze({ ...body, recordHash: hash(body) });
       // Synchronous single-process append: validation completes before this one mutation.
       records.push(record);
+      taskHeads.set(packet.taskId, { sequence: packet.sequence, packetHash: packet.packetHash, stateVersion: packet.payload.stateVersion, toState: packet.payload.toState });
       committed.set(key, record);
       return structuredClone(record);
     },
