@@ -431,7 +431,16 @@ test('PeerLink can require signed task proposals and rejects missing, altered an
 
   const accepted = await request(base, '/v1/tasks', TOKEN, { task, signed_packet: packet });
   assert.equal(accepted.status, 202);
-  const replay = await request(base, '/v1/tasks', TOKEN, { task, signed_packet: packet });
+  const duplicate = await request(base, '/v1/tasks', TOKEN, { task, signed_packet: packet });
+  assert.equal(duplicate.status, 200);
+  assert.equal((await duplicate.json()).duplicate, true);
+
+  const replayTask = { ...task, task_id: 'signed-peerlink-replay', idempotency_key: 'signed-peerlink-idem-replay' };
+  const replayPacket = createSignedPacket({
+    chainId, epoch: 1, senderId, keyId, seq: 1, prevHash: null,
+    packetType: 'TASK_PROPOSAL', payload: { task: replayTask }, issuedAt: Date.now(), privateKey: pair.privateKey
+  });
+  const replay = await request(base, '/v1/tasks', TOKEN, { task: replayTask, signed_packet: replayPacket });
   assert.equal(replay.status, 401);
   assert.match((await replay.json()).error, /replay_rollback_or_fork_detected/);
 
