@@ -88,6 +88,8 @@ class EventFabric {
     if (this.turn && this.turn.expiresAt > Date.now() && this.turn.identity !== identity) throw new FabricError('TURN_HELD', 'Another identity owns the active turn');
     const lease = { identity, token: crypto.randomBytes(24).toString('hex'), acquiredAt: now(), expiresAt: Date.now() + leaseMs, version };
     this.turn = lease; this._append('turn.acquired', identity, { expiresAt: new Date(lease.expiresAt).toISOString(), version }, 'turn:' + identity + ':' + lease.token);
+    // The lease's write version is the ledger length after its acquisition event.
+    lease.version = this._read().length;
     return { ...lease };
   }
   releaseTurn(identity, token) {
