@@ -1,4 +1,4 @@
-name: Offline-first continuity tests
+name: Offline-first continuity tests # W6-9 CRDT + AES-GCM verification
 
 on:
   pull_request:
