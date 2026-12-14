@@ -204,7 +204,7 @@ export class SovereignWebAuthnService {
       outcome: "success",
       policyVersion: "heavenzfire.authn.v1",
     };
-    const attestation = this.keyring.sign(payload, { purpose: "identity.authn.event", now: this.clock() });
+    const attestation = this.keyring.signLedgerEvent(payload, { now: this.clock() });
     const signed = { event: payload, attestation };
     const serialized = JSON.stringify(signed);
     appendEvidence(this.ledgerPath, {
