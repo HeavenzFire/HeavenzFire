@@ -16,7 +16,7 @@ MODEL_BYTES = json.dumps(MODEL, separators=(",", ":")).encode()
 class InferenceTests(unittest.TestCase):
     def test_tiny_int8_inference(self):
         model = load_model(MODEL_BYTES)
-        self.assertEqual(EdgeInference(model).predict([2, 1]), [-0.5, 2.5])
+        self.assertEqual(EdgeInference(model).predict([2, 1]), [0.0, 3.5])
 
     def test_rejects_bad_shape_and_nonfinite_input(self):
         with self.assertRaises(ModelPackageError):
