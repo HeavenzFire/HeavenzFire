@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "profiles": {
+    "chatgpt.com": {
+      "product": "ChatGPT web application",
+      "origin_class": "third_party",
+      "service_worker_allowed": false,
+      "userscript": {
+        "document_start": true,
+        "telemetry_interception": "targeted_only",
+        "unknown_requests": "allow_and_record_locally",
+        "preserve": ["authentication", "conversation_api", "streaming_sse", "websocket", "uploads_downloads", "application_state"]
+      },
+      "network_filtering": "reviewed_host_and_endpoint_rules_only",
+      "functional_checks": ["login", "conversation_send_receive", "streaming_completion", "upload_download", "reload_session_restore"]
+    },
+    "muse.ai": {
+      "product": "Meta Muse personal AI agent (current muse.ai domain profile)",
+      "origin_class": "third_party",
+      "service_worker_allowed": false,
+      "userscript": {
+        "document_start": true,
+        "telemetry_interception": "targeted_only",
+        "unknown_requests": "allow_and_record_locally",
+        "preserve": ["authentication", "agent_conversations", "connected_service_authorization", "browser_interactions", "background_task_status", "library_and_created_content", "application_state"]
+      },
+      "network_filtering": "reviewed_host_and_endpoint_rules_only",
+      "functional_checks": ["login", "agent_prompt_response", "connected_service_consent_flow", "browser_action_confirmation", "background_task_status", "library_state", "reload_session_restore"],
+      "not_assumed": ["video_hosting", "video_player", "video_upload_workflow"]
+    },
+    "skiv.com": {
+      "product": "Skiv (formerly muse.ai) video hosting platform",
+      "origin_class": "third_party",
+      "service_worker_allowed": false,
+      "userscript": {
+        "document_start": true,
+        "telemetry_interception": "targeted_only",
+        "unknown_requests": "allow_and_record_locally",
+        "preserve": ["authentication", "video_player_initialization", "media_segments", "captions_transcripts", "embeds", "video_library_state"]
+      },
+      "network_filtering": "reviewed_host_and_endpoint_rules_only",
+      "functional_checks": ["login", "player_initialization", "playback_seek", "captions", "embed_render", "library_state"]
+    },
+    "owned_origin_template": {
+      "product": "Zach-owned first-party application",
+      "origin_class": "owned_only_after_ownership_verification",
+      "service_worker_allowed": true,
+      "service_worker_requirements": ["same_origin_script", "https_or_localhost", "scope_reviewed", "rollback_and_unregister_tested"],
+      "network_filtering": "default_deny_egress_with_explicit_allowlist",
+      "functional_checks": ["registration", "activation", "scope", "offline_fallback", "online_sync", "cache_isolation", "rollback"]
+    }
+  },
+  "global_policy": {
+    "third_party_service_worker_registration": "prohibited",
+    "unknown_request_policy": "fail_open_for_application_functionality",
+    "telemetry_claim_scope": "only_observed_and_verified_targets",
+    "no_credentials_or_request_bodies_in_evidence": true,
+    "no_external_network_calls_from_verifier": true
+  }
+}
