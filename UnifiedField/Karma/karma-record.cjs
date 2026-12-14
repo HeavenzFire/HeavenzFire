@@ -59,9 +59,11 @@ function normalizeRecord(input, options = {}) {
     if (digest !== null && !/^[a-f0-9]{64}$/.test(digest)) throw new TypeError('evidence.digest must be lowercase SHA-256');
     return { kind: e.kind, reference: text(e.reference, 'evidence.reference', 300), digest, capturedAt: iso(e.capturedAt, 'evidence.capturedAt') };
   });
+  const recordId = input.recordId || (options.idFactory || crypto.randomUUID)();
+  if (typeof recordId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(recordId)) throw new TypeError('recordId must be a UUID');
   const record = {
     schema: RECORD_SCHEMA,
-    recordId: input.recordId || (options.idFactory || crypto.randomUUID)(),
+    recordId,
     recordedAt: iso(input.recordedAt || now(), 'recordedAt'),
     action: {
       category: action.category,
