@@ -45,7 +45,7 @@
   },
   "role_verdicts": {
     "builder": "implemented deterministic manifest creation and verification",
-    "tester": "9 unit tests passed locally using Python unittest; CLI smoke test pending",
+    "tester": "9 unit tests passed locally; CLI create/verify smoke test passed; deliberate post-snapshot tampering was rejected",
     "adversary": "path traversal, duplicate entries, symlinks, malformed schema, invalid digests, missing/extra/modified files are rejected by tests; unsigned-manifest limitation documented",
     "documenter": "usage, threat boundaries, and non-goals documented"
   },
@@ -53,7 +53,7 @@
     "local_test_command": "python -m unittest discover -s tests -v",
     "local_test_result": "9 tests passed",
     "runtime": "local Python test execution in isolated temporary directories",
-    "hosted_ci": "not yet observed for this commit",
+    "hosted_ci": "workflow being added in this branch; run result must be checked independently",
     "cli_smoke_test": "create and verify passed; post-manifest content modification was rejected with content_mismatch"
   },
   "governance": {
