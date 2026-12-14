@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: gatekeeper-v130-\${{ github.ref }}
+  group: gatekeeper-v130-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -44,7 +44,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: gatekeeper-v1.3.0-chromium-\${{ github.run_id }}
+          name: gatekeeper-v1.3.0-chromium-${{ github.run_id }}
           path: test-results/gatekeeper-v1.3.0/
           if-no-files-found: warn
           retention-days: 30
