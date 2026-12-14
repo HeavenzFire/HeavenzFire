@@ -449,3 +449,8 @@ The research implementation now lives in `pbpk/models.py`, with package guidance
 - Parameter distributions, automated dimensional analysis, identifiability, empirical calibration, and held-out biological validation remain outstanding.
 
 This is an executable research scaffold, not a validated clinical model. No clinical recommendations, diagnosis, treatment selection, or dosing are supported.
+
+
+## 14. Dynamic tumor perfusion implementation
+
+The additional module `pbpk/perfusion.py` implements a perfusion-enabled 19-state hybrid ODE. The tumor perfused fraction is an explicit state with recovery and hypoxia-associated loss. Its ratio to baseline scales tumor blood flow and vascular-to-interstitial permeability-surface area in the shared PBPK flux system. The module preserves the original 18-state hybrid solver as a baseline. Local tests include a hypoxia/perfusion response fixture; empirical validation remains outstanding.
