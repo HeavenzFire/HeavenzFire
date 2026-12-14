@@ -5,6 +5,7 @@ on:
       - 'UnifiedField/SophiaRoom/**'
       - 'UnifiedField/AvatarBody/**'
       - 'UnifiedField/FieldCore/**'
+      - 'sovereign-avatar/**'
       - '.github/workflows/sophia-room-g3.yml'
   push:
     paths:
@@ -26,3 +27,7 @@ jobs:
       - run: node --test UnifiedField/SophiaRoom/runtime-boundary.test.cjs
       - run: node --test UnifiedField/AvatarBody/avatar-body.test.cjs
       - run: node --test UnifiedField/FieldCore/evidence-ledger.test.cjs
+      - run: node --check sovereign-avatar/contracts.mjs
+      - run: node --check sovereign-avatar/runtime.mjs
+      - run: node --check sovereign-avatar/webcam-controller.mjs
+      - run: node --test sovereign-avatar/contracts.test.mjs sovereign-avatar/runtime.test.mjs sovereign-avatar/webcam-controller.test.mjs sovereign-avatar/schema.test.mjs
