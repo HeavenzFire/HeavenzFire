@@ -13,3 +13,16 @@ test('audit detects mutation and keyring reopens',()=>{const f=fixture();f.keyri
 test('closed keyring rejects signing and malformed signatures fail closed',()=>{const f=fixture(),a=f.keyring.sign({ok:true});f.keyring.close();assert.throws(()=>f.keyring.sign({ok:false}),/keyring_closed/);const r=IdentityKeyring.open(f.file,'correct horse battery staple');assert.equal(r.verify({statement:a.statement,signature:'invalid'}).ok,false);r.close();fs.rmSync(f.dir,{recursive:true,force:true});});
 
 test('public manifest verifies attestations without unlocking or exposing private keys',()=>{const now=Date.now()+10000,f=fixture(),a=f.keyring.sign({resource:'artifact-9'},{now,purpose:'artifact'}),manifest=f.keyring.publicManifest();assert.equal(typeof a.statement.nonce,'string');f.keyring.close();assert.equal(verifyAttestation(manifest,a,{now:now+1,expectedPurpose:'artifact'}).ok,true);const tampered={statement:{...a.statement,payload:{resource:'artifact-10'}},signature:a.signature};assert.equal(verifyAttestation(manifest,tampered,{now:now+1}).ok,false);fs.rmSync(f.dir,{recursive:true,force:true});});
+
+test('durable ledger attestations verify after rotation and reject tampering or revoked keys',()=>{
+ const now=Date.now()+10000,f=fixture(),payload={schema:'heavenzfire.event.v1',eventId:'evt-ledger-1',type:'identity.passkey.registered',subjectRef:'subject-hash',occurredAt:new Date(now).toISOString()},signed=f.keyring.signLedgerEvent(payload,{now}),oldKey=signed.statement.keyId;
+ assert.equal(signed.statement.protocol,'heavenzfire.signed-event.v1');
+ assert.equal(verifyLedgerEventAttestation(f.keyring.publicManifest(),signed).ok,true);
+ f.keyring.rotate({reason:'ledger event signing rotation',now:now+1});
+ assert.equal(verifyLedgerEventAttestation(f.keyring.publicManifest(),signed).ok,true);
+ const tampered={statement:{...signed.statement,payload:{...payload,type:'identity.passkey.revoked'}},signature:signed.signature};
+ assert.equal(verifyLedgerEventAttestation(f.keyring.publicManifest(),tampered).ok,false);
+ f.keyring.revoke(oldKey,'test compromise',{now:now+2});
+ assert.equal(verifyLedgerEventAttestation(f.keyring.publicManifest(),signed).ok,false);
+ f.keyring.close();fs.rmSync(f.dir,{recursive:true,force:true});
+});
