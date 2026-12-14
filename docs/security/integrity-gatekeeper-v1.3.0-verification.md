@@ -11,7 +11,7 @@
 
 ## Implemented
 - document-start wrappers for fetch, XMLHttpRequest, sendBeacon, WebSocket, EventSource, Worker, SharedWorker, image src/srcset, source srcset, and image setAttribute.
-- Same-origin iframe best-effort bootstrap after the frame document is accessible.
+- Same-origin iframe best-effort bootstrap after the frame document is accessible; the child-realm bootstrap currently covers fetch and sendBeacon only, not the full top-level API set.
 - In-memory diagnostic ring buffer capped at 500 events; diagnostics exclude query strings, fragments, request bodies, and headers.
 - URL classifier with telemetry host/path rules and explicit functional-route exemptions.
 - Synthetic 204 fetch and XHR outcomes; inert closed stubs for blocked WebSocket/EventSource/Worker endpoints.
@@ -22,7 +22,7 @@
 ## Hard technical limits — do not overclaim
 - A service worker cannot be injected into chatgpt.com or muse.ai by a userscript. A service worker must be served from and registered by an origin controlled by its operator.
 - Cross-origin iframe internals are inaccessible under the browser same-origin policy.
-- Worker constructors can be classified by script URL; this implementation does not rewrite arbitrary remote worker source or inspect worker messages.
+- Worker constructors can be classified by script URL in the top-level realm; this implementation does not rewrite arbitrary remote worker source, inspect worker messages, or fully mirror all hooks into child iframe realms.
 - CSS url(), browser-native networking, extension isolated worlds, requests made before hooks are installed, and page code executing earlier in the same realm are not comprehensively intercepted.
 - Same-realm scripts may still replace hooks where browser descriptors or the userscript execution world permit. Descriptor hardening is not a cryptographic integrity boundary.
 - Telemetry URL matching is heuristic. Validate false positives against the current application build before production use.
@@ -74,7 +74,7 @@ The kill switch is in-memory only; a page reload returns to the configured defau
 - [ ] fbq assignment remains no-op and is counted in diagnostics.
 
 ## 3. Realm and race tests
-- [ ] Same-origin iframe present at startup, inserted later, and navigated after insertion.
+- [ ] Same-origin iframe present at startup, inserted later, and navigated after insertion; verify fetch/sendBeacon child hooks and record that other child APIs remain uncovered.
 - [ ] Cross-origin iframe is skipped without uncaught exceptions.
 - [ ] Test early inline, deferred, module, and dynamically inserted scripts.
 - [ ] Test repeated iframe insertion and rapid navigation.
