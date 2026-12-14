@@ -2,7 +2,7 @@
 
 - Repository: `HeavenzFire/HeavenzFire`
 - Branch: `feat/w6-10-identity-hybrid-20261214`
-- Tested implementation commit: `bdd3b13c4f9420f2d08495091e6b7572dcdbe867`
+- Tested implementation commit: `bce3e4761a50cf63e2d3d8c44400e572460f9d9a`
 - Test host: Zach's authorized ZDH Windows 11 workstation
 - Runtime: Node.js v24.22.1, Windows x64
 - Execution date: 2026-12-14
@@ -19,7 +19,7 @@
 |---|---:|---:|---:|---:|
 | W6-10 identity interoperability | 4 | 4 | 0 | 716.2449 ms |
 | Existing Agent 37 identity keyring regression | 9 | 9 | 0 | 2082.4998 ms |
-| **Combined (single combined run)** | **13** | **13** | **0** | **2957.493 ms** |
+| **Combined (final combined run)** | **13** | **13** | **0** | **1888.4616 ms** |
 
 ### W6-10 coverage
 1. Ed25519 `did:key` encode/resolve round trip.
@@ -36,7 +36,7 @@ Canonicalization, encrypted key storage, passphrase/tamper rejection, key rotati
 - Challenge storage is process-local; production multi-process deployments need durable atomic consume-once storage.
 - did:key support is Ed25519-only; broader DID methods and verifiable-credential issuance/status are not implemented.
 - Portable-memory signatures must be bound by the caller to a pinned identity verifier/keyring; cross-device trust enrollment and recovery integration remain release gates.
-- The 13 tests above ran on the ZDH host. Full repository suite, cross-platform matrix, security review, Muse verification and production integration were not run or claimed.
+- The final 13-test combined run above ran on the ZDH host. Full repository suite, cross-platform matrix, security review, Muse verification and production integration were not run or claimed.
 - GitHub Actions runs queried for the tested implementation commit returned no runs.
 
 ## Governance
