@@ -169,7 +169,13 @@ function createVoicePipeline(options = {}) {
     interrupt('superseded_by_new_speech');
     const controller = new AbortController();
     const speechId = crypto.randomUUID();
-    activeSpeech = { id: speechId, controller };
+    let endNotified = false;
+    const notifyEnd = (status, extra = {}) => {
+      if (endNotified) return;
+      endNotified = true;
+      notify(onSpeechEnd, { speechId, status, ...extra });
+    };
+    activeSpeech = { id: speechId, controller, notifyEnd };
     const started = performance.now();
     try {
       const result = await tts.synthesize(clean, { signal: controller.signal, speechId });
@@ -187,15 +193,16 @@ function createVoicePipeline(options = {}) {
       for (const mark of visemes) notify(onViseme, { speechId, ...mark });
       return payload;
     } catch (error) {
-      notify(onSpeechEnd, { speechId, status: controller.signal.aborted ? 'interrupted' : 'failed' });
+      notifyEnd(controller.signal.aborted ? 'interrupted' : 'failed');
       throw error;
     }
   }
 
   function complete(speechId) {
     if (!activeSpeech || activeSpeech.id !== speechId) return { ok: false, completed: false, error: 'speech_id_not_active' };
+    const current = activeSpeech;
     activeSpeech = null;
-    notify(onSpeechEnd, { speechId, status: 'completed' });
+    current.notifyEnd('completed');
     return { ok: true, completed: true, speechId };
   }
 
@@ -204,7 +211,7 @@ function createVoicePipeline(options = {}) {
     const current = activeSpeech;
     activeSpeech = null;
     current.controller.abort(reason);
-    notify(onSpeechEnd, { speechId: current.id, status: 'interrupted', reason });
+    current.notifyEnd('interrupted', { reason });
     return { ok: true, interrupted: true, stopPlayback: true, speechId: current.id, reason };
   }
 
