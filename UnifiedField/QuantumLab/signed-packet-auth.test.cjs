@@ -317,3 +317,27 @@ test('file chain store fails closed on a corrupt or truncated journal', () => {
     assert.throws(() => new FileChainStore({ filePath }), /file_chain_incomplete_tail/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('deferred packet verification validates sequence without committing and replay store can reconcile persisted acceptance', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-deferred-chain-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const store = new FileChainStore({ filePath: path.join(dir, 'replay.jsonl') });
+  t.after(() => store.close());
+  const first = fixture();
+  const verified = await verifier(first, store, { deferCommit: true });
+  assert.equal(verified.ok, true);
+  assert.equal(store.snapshot().length, 0);
+  assert.equal(store.has(verified.record), false);
+  assert.equal(store.canAccept(verified.record), true);
+  assert.equal(store.accept(verified.record), true);
+  assert.equal(store.has(verified.record), true);
+  assert.equal(store.canAccept(verified.record), false);
+
+  const second = fixture({ pair: first.pair, seq: 2, prevHash: first.packet.packet_hash });
+  const next = await verifier(second, store, { deferCommit: true });
+  assert.equal(next.ok, true);
+  assert.equal(store.accept(next.record), true);
+  assert.equal(store.has(verified.record), true, 'an earlier accepted packet remains represented by the current chain head');
+  assert.equal(store.has(next.record), true);
+  assert.equal((await verifier(first, store)).ok, false, 'ordinary verification still rejects replay');
+});
