@@ -8,6 +8,7 @@ const HASH_DOMAIN = 'HEAVENZFIRE\0PACKET-HASH\0V1\0';
 const ID_DOMAIN = 'HEAVENZFIRE\0PACKET-ID\0V1\0';
 const HASH_RE = /^sha256:[a-f0-9]{64}$/;
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+const PACKET_TYPES = Object.freeze(['TASK_PROPOSAL', 'TASK_RESULT', 'HEARTBEAT', 'AUDIT_EVENT', 'CONTROL']);
 const REQUIRED = Object.freeze([
   'protocol', 'chain_id', 'epoch', 'sender_id', 'key_id', 'seq',
   'prev_hash', 'packet_id', 'packet_type', 'payload', 'issued_at',
@@ -182,7 +183,7 @@ function validateUnsigned(packet) {
   if (packet.prev_hash !== null) {
     if (typeof packet.prev_hash !== 'string' || !HASH_RE.test(packet.prev_hash)) fail('previous_hash_invalid');
   } else if (packet.seq !== 1) fail('previous_hash_required');
-  if (!validId(packet.packet_type)) fail('packet_type_invalid');
+  if (!PACKET_TYPES.includes(packet.packet_type)) fail('packet_type_invalid');
   if (!Number.isSafeInteger(packet.issued_at) || packet.issued_at < 0) fail('issued_at_invalid');
   if (!packet.payload || typeof packet.payload !== 'object' || Array.isArray(packet.payload)) fail('payload_must_be_object');
   const payloadJson = canonicalize(packet.payload);
@@ -350,7 +351,7 @@ async function verifySignedPacket({ packet, keyring, store, now = Date.now(), ma
 }
 
 module.exports = {
-  PROTOCOL, MAX_PACKET_BYTES, canonicalize, parseStrictJson, generateEd25519KeyPair,
+  PROTOCOL, PACKET_TYPES, MAX_PACKET_BYTES, canonicalize, parseStrictJson, generateEd25519KeyPair,
   createSignedPacket, validatePacketShape, encodePacket, packetHash, verifySignedPacket,
   InMemoryChainStore
 };
