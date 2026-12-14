@@ -6,8 +6,8 @@
 
 - Invitations are 256-bit random bearer tokens. Only SHA-256 token digests are retained; tokens are single-use, expire (15 minutes by default), and are never returned in room snapshots or audit events.
 - Admission requires an explicit `accepted: true` action and a bounded display name. Avatar assignment is an opaque local `avatarId`, not an arbitrary URL.
-- Permission tiers are `owner`, `moderator`, `presenter`, `guest`, and `observer`. Moderators may invite guests/observers, mute guests, and remove guests/observers. Only the owner may assign roles or close the room. No moderator can remove the owner, another moderator, or a presenter.
-- Audio, video, and recording consent are separate, explicit booleans and default to `false`. Recording cannot enter the active state until every active participant—including the host—has opted in. Revoking consent, leaving, removal, or a new participant joining immediately clears the recording state.
+- Permission tiers are `owner`, `moderator`, `presenter`, `guest`, and `observer`. Moderators may invite guests/observers, mute guests, and remove guests/observers. Only the owner may assign roles or close the room. Moderators may stop an active recording as a safety action but cannot start one. No moderator can remove the owner, another moderator, or a presenter.
+- Audio, video, and recording consent are separate, explicit booleans and default to `false`. Audio/video publishing capabilities remain unavailable until the matching consent is granted; muting also disables audio publishing. Recording cannot enter the active state until every active participant—including the host—has opted in. Revoking consent, leaving, removal, or a new participant joining immediately clears the recording state.
 - `recording.indicator` is `RECORDING` only while the control plane has unanimous current consent and an explicit owner start action. This state is an indicator/gate only; it does not prove a recorder is connected or that media is being captured.
 - A bounded 500-event audit trail records invite, join, consent, moderation, role, recording, leave, and close transitions. Read access requires a current participant ID.
 - The room is capped at 64 participants and 256 outstanding invite records. No third-party dependencies, telemetry, cloud calls, or persistent guest data are added.
@@ -28,7 +28,7 @@ room.setConsent(guest.participantId, { audio: true, video: false, recording: fal
 const state = room.snapshot();
 ```
 
-The transport/UI must display the returned recording indicator to every participant and must not start an actual recorder unless `recording.active === true`. The transport must authenticate participant IDs; this module is a policy engine, not an authentication server. Persisting sessions, distributing invite links, WebRTC/media transport, avatar rendering, cross-process moderation, and a real recorder adapter are intentionally not claimed as implemented.
+The transport/UI must display the returned recording indicator to every participant and must not start an actual recorder unless `recording.active === true`. The transport must authenticate participant IDs and render display names as escaped text; this module is a policy engine, not an authentication server. Persisting sessions, distributing invite links, WebRTC/media transport, avatar rendering, cross-process moderation, and a real recorder adapter are intentionally not claimed as implemented.
 
 ## Tests
 
