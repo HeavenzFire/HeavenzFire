@@ -13,8 +13,8 @@ function wav() {
   return b;
 }
 
-async function withServer(pipeline, fn) {
-  const server = createServer({ pipeline });
+async function withServer(pipeline, fn, options = {}) {
+  const server = createServer({ pipeline, ...options });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   try { await fn('http://127.0.0.1:' + server.address().port); }
   finally { await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())); }
@@ -40,17 +40,23 @@ test('transcription endpoint enforces consent and audio content type', async () 
   let calls = 0;
   const pipeline = createVoicePipeline({ stt: { async transcribe() { calls++; return { text: 'recognized words' }; } } });
   await withServer(pipeline, async base => {
-    const denied = await fetch(base + '/api/voice/transcribe', { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav() });
+    const denied = await fetch(base + '/api/voice/transcribe', { method: 'POST', headers: { 'Content-Type': 'audio/wav', 'X-HF-Voice-Consent': 'capture' }, body: wav() });
     assert.equal(denied.status, 403);
     const wrongType = await fetch(base + '/api/voice/transcribe', { method: 'POST', headers: { 'X-HF-Voice-Consent': 'capture', 'Content-Type': 'application/octet-stream' }, body: wav() });
     assert.equal(wrongType.status, 415);
+  });
+  await withServer(pipeline, async base => {
+    const denied = await fetch(base + '/api/voice/transcribe', { method: 'POST', headers: { 'X-HF-Voice-Consent': 'capture', 'Content-Type': 'audio/wav' }, body: wav() });
+    assert.equal(denied.status, 403);
+  }, { authorizeCapture: async () => false });
+  await withServer(pipeline, async base => {
     const accepted = await fetch(base + '/api/voice/transcribe', { method: 'POST', headers: { 'X-HF-Voice-Consent': 'capture', 'Content-Type': 'audio/wav' }, body: wav() });
     const result = await accepted.json();
     assert.equal(accepted.status, 200);
     assert.equal(result.transcript, 'recognized words');
     assert.equal(result.actionAuthorization, 'not_granted');
     assert.equal(calls, 1);
-  });
+  }, { authorizeCapture: async (_req, context) => context.scope === 'microphone_capture' && context.localOnly === true });
 });
 
 test('speech endpoint returns local WAV; interrupt endpoint is safe when idle', async () => {
