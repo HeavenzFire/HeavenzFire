@@ -1,0 +1,1 @@
+{"name":"heavenzfire-integrity-gatekeeper-sw","version":"1.0.0","private":true,"description":"Owned-origin offline cache and telemetry-denial service worker","scripts":{"test":"node --test test/*.test.cjs","check":"node --check src/sw.js && node --check src/register-sw.js"},"engines":{"node":">=18"}}
