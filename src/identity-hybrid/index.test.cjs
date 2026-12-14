@@ -25,11 +25,12 @@ test('hybrid signatures require both classical and PQ provider approvals',async(
  assert.equal(await h.verify(Buffer.from('test'),sig),true);p.verify=async()=>false;assert.equal(await h.verify(Buffer.from('test'),sig),false);
  assert.throws(()=>createHybridSigner({classical:c,postQuantum:{...p,algorithm:'Ed25519'}}),/provider_contract/);
 });
-test('portable memory export encrypts and imports records; wrong passphrase fails closed',()=>{
- const pair=crypto.generateKeyPairSync('ed25519'),signer={sign:async b=>crypto.sign(null,b,pair.privateKey)};
- const bundle=exportPortableMemory({identityId:'zach-local',records:[{id:'r1',value:'offline note'}],signer,passphrase:'a sufficiently long portable secret'});
- const payload=importPortableMemory(bundle,{passphrase:'a sufficiently long portable secret'});
+test('portable memory export signs encrypted records and imports only with identity verification',async()=>{
+ const pair=crypto.generateKeyPairSync('ed25519'),signer={algorithm:'Ed25519',sign:async b=>crypto.sign(null,b,pair.privateKey)},verifier={verify:async(b,s)=>crypto.verify(null,b,pair.publicKey,s)};
+ const bundle=await exportPortableMemory({identityId:'zach-local',records:[{id:'r1',value:'offline note'}],signer,passphrase:'a sufficiently long portable secret'});
+ const payload=await importPortableMemory(bundle,{passphrase:'a sufficiently long portable secret',verifier});
  assert.equal(payload.records[0].value,'offline note');
- assert.throws(()=>importPortableMemory(bundle,{passphrase:'incorrect sufficiently long secret'}));
+ await assert.rejects(()=>importPortableMemory(bundle,{passphrase:'incorrect sufficiently long secret',verifier}));
+ const tampered={...bundle,ciphertext:Buffer.from('tampered').toString('base64url')}; await assert.rejects(()=>importPortableMemory(tampered,{passphrase:'a sufficiently long portable secret',verifier}),/signature_invalid/);
  assert.equal(bundle.ciphertext.includes('offline note'),false);
 });
