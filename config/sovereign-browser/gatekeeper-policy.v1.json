@@ -1,0 +1,64 @@
+{
+  "schema": "heavenzfire.gatekeeper.policy.v1",
+  "mode": "default-deny",
+  "decision_values": {"DENY": -1, "ABSTAIN": 0, "ALLOW": 1},
+  "telemetry": {
+    "product_analytics": false,
+    "advertising": false,
+    "fingerprinting": false,
+    "remote_crash_reporting": false,
+    "remote_prompt_logging": false,
+    "remote_code": false
+  },
+  "runtime": {
+    "control_plane_bind": "127.0.0.1",
+    "control_plane_port": 8765,
+    "local_inference_default": true,
+    "local_inference_endpoint": "http://127.0.0.1:11434",
+    "require_authenticated_pairing": true
+  },
+  "origins": {
+    "owned_allowlist": [],
+    "wildcards_allowed": false,
+    "third_party_default": "read-only-manual",
+    "persistent_service_workers": "owned-origins-only"
+  },
+  "capabilities": {
+    "read_visible_page": "explicit-origin-grant",
+    "read_full_dom": "explicit-origin-grant-and-user-approval",
+    "navigate": "explicit-origin-grant",
+    "click_or_submit": "fresh-user-approval",
+    "clipboard_read": "fresh-user-approval",
+    "download": "fresh-user-approval",
+    "filesystem": "explicit-user-selection-and-approval",
+    "shell": "disabled",
+    "service_worker_install": "owned-origin-only-and-user-approval",
+    "cross_origin_injection": "deny",
+    "remote_code_execution": "deny"
+  },
+  "approvals": {
+    "high_impact_actions_require_fresh_approval": true,
+    "approval_is_one_shot": true,
+    "approval_binds_exact_action_digest": true,
+    "approval_inherited_after_navigation": false
+  },
+  "profiles": {
+    "Sophia": {"purpose": "research-and-synthesis", "privileges": []},
+    "Lucifer": {"purpose": "adversarial-review", "privileges": []},
+    "Azazel": {"purpose": "systems-and-technical-analysis", "privileges": []}
+  },
+  "ledger": {
+    "event_schema": "heavenzfire.event.v1",
+    "append_only": true,
+    "store_raw_page_content_by_default": false,
+    "store_credentials": false,
+    "store_raw_prompts_by_default": false
+  },
+  "updates": {
+    "require_publisher_signature": true,
+    "verify_artifact_digest": true,
+    "allow_remote_executable_code": false,
+    "allow_silent_downgrade": false,
+    "support_rollback": true
+  }
+}
