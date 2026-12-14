@@ -480,3 +480,91 @@ The page describes direct family support for rent/mortgage, utilities, travel, g
 - H.R. 11039's introduced text is not law and the proposed $2 billion is not available funding.
 - The Texas 90th-session scan is limited and not a legal opinion or exhaustive bill-by-bill search.
 - No organization was contacted. No family or minor data was collected.
+
+
+
+# W5 Addendum 2 — Maryland fund chronology and accountability target
+
+**Research update:** 2026-12-13  
+**Purpose:** Clarify the legal origin and use restrictions of the Maryland Pediatric Cancer Fund, and identify the next documentary evidence needed to trace actual expenditures.
+
+## 1. The 2024 statutory change predates HB672
+
+Official Maryland HB51 / Chapter 924 (2024):
+https://mgaleg.maryland.gov/mgawebsite/Legislation/Details/HB0051?ys=2024RS
+
+- Approved in 2024; effective **2024-10-01**.
+- Changed the Maryland Pediatric Cancer Fund's authorized use from pediatric cancer research, prevention, and treatment to **pediatric cancer research only**.
+- Established the Pediatric Cancer Research Commission to oversee competitive research grants and application review.
+- This change predates the 2026 HB672 / Chapter 220 amendment.
+- Neither the original fund purpose nor the 2024 amended purpose establishes a family living-expense grant entitlement.
+
+**Interpretation:** If the concern is that Maryland's Pediatric Cancer Fund does not pay families for rent, travel, meals, or lost wages, the public legal record indicates the fund is a research fund, not a family relief fund. This is a policy choice and may be debated, but it is not proof that money was diverted from a pre-existing household-assistance allocation.
+
+## 2. FY2027 budget analysis: historical non-expenditure and fund balance
+
+Official Maryland Department of Legislative Services FY2027 budget analysis:
+https://mgaleg.maryland.gov/pubs/budgetfiscal/2027fy-budget-docs-operating-M00F03-MDH-Prevention-and-Health-Promotion-Administration.pdf
+
+The FY2027 budget analysis states:
+- The Pediatric Cancer Fund had an initial $5 million funding level.
+- The Department of Health had not expended money from the fund at the time of the budget analysis because of delays in developing regulations and establishing the Pediatric Cancer Research Commission.
+- The report said the fund balance remained at $5 million at that point.
+- The 13-member commission was fully appointed by October 2025.
+- The FY2027 allowance included approximately $2.5 million for Pediatric Cancer Fund grants.
+
+**Date caveat:** These are historical statements in the FY2027 budget analysis, not proof of the fund's current cash balance or current expenditures as of December 2026. Later regulations, appropriations, awards, encumbrances, or payments may have changed the position. Do not carry forward the reported $5 million balance as a current figure without a current ledger/bank reconciliation.
+
+## 3. Implementing regulation and annual accounting
+
+Official Maryland Department of Health commission page:
+https://health.maryland.gov/phpa/cancer/Pages/Maryland-Pediatric-Cancer-Research-Commission.aspx
+
+Maryland Register / Division of State Documents regulation:
+https://dsd.maryland.gov/mdrissues/5318/assembled.aspx
+
+The published implementing regulation describes the fund as a non-lapsing special fund for pediatric cancer research, permits no more than 5% for promotion and administration combined, and lists eligible research-grant applicants as nonprofit hospitals, educational institutions, and other nonprofit organizations determined eligible by the Department. The Commission sets competitive review criteria and oversight procedures.
+
+Health-General §20-120 requires an annual report to the General Assembly on fund administration, including promotional efforts and a detailed accounting of fund use, on or before **August 31** each year.
+
+**Unresolved documentary gap:** The public-source scan did not locate the actual detailed annual accounting/report, a current cash balance, a full list of awards/payees, or bank/payment-level disbursement evidence. This is not proof those records do not exist or that no report was submitted. It means they remain unverified in this audit.
+
+## 4. Specific records required for a real dollar trace
+
+A proper follow-up should request or locate, for FY2023 through FY2027:
+1. Annual report required by Health-General §20-120(d), including the detailed accounting.
+2. Fund opening and closing balances by fiscal year.
+3. State budget appropriations and approved budget amendments.
+4. Deposits/donations and any transfers into/out of the special fund.
+5. Promotional-account payments and administrative costs, each tested against the 5% aggregate ceiling.
+6. Each competitive grant solicitation, application rules, scoring criteria, awardee, award amount, purpose, payment date, and progress report.
+7. Grant agreements and actual expenditure/reimbursement reports.
+8. Any unspent, returned, cancelled, or recaptured awards.
+9. The Department's general-ledger extract and state treasury reconciliation, with confidential account details redacted.
+10. Commission meeting agendas/minutes and conflict-of-interest disclosures relevant to grant decisions.
+
+The annual report and award records should reconcile to the state special-fund ledger. An appropriation, award announcement, encumbrance, payment voucher, and completed research expenditure are different accounting events and must not be reported as interchangeable.
+
+## 5. Corrected Maryland conclusion
+
+- **Confirmed:** Maryland's Pediatric Cancer Fund is legally dedicated to pediatric cancer research.
+- **Confirmed:** Following HB672 / Chapter 220, the remaining fund balance is limited to grants to nonprofit hospitals, educational institutions, and other nonprofit organizations for pediatric cancer research.
+- **Confirmed:** The statute requires an annual detailed accounting and limits promotion plus administration to 5% of the fund.
+- **Historically reported:** The FY2027 budget analysis stated the original $5 million fund balance had not yet been expended at the time of that analysis because regulations and commission setup were delayed.
+- **Unconfirmed:** Current balance, actual current-year payments, current awardees, and current expenditure amounts.
+- **Not established:** Diversion of money from a separate family assistance fund to Maryland hospitals.
+- **Not established:** Any legal obligation under this fund to pay household expenses directly.
+
+## 6. Additional source register
+
+| Source | Date/status | Use |
+|---|---|---|
+| Maryland HB51 / Chapter 924 — https://mgaleg.maryland.gov/mgawebsite/Legislation/Details/HB0051?ys=2024RS | Effective 2024-10-01 | Research-only purpose and commission creation |
+| Maryland FY2027 budget analysis — https://mgaleg.maryland.gov/pubs/budgetfiscal/2027fy-budget-docs-operating-M00F03-MDH-Prevention-and-Health-Promotion-Administration.pdf | FY2027 budget analysis | Historical $5M fund balance, non-expenditure note, commission and grant budget |
+| Maryland Department of Health Commission — https://health.maryland.gov/phpa/cancer/Pages/Maryland-Pediatric-Cancer-Research-Commission.aspx | Current official page reviewed 2026-12-13 | Commission mandate and administration |
+| Maryland implementing regulation — https://dsd.maryland.gov/mdrissues/5318/assembled.aspx | Published 2026 regulation | Eligible research applicants and grant administration |
+| Maryland Health-General §20-120 — https://mgaleg.maryland.gov/2026RS/Statute_Web/ghg/20-120.pdf | 2026 codification | Annual report and detailed accounting requirement |
+
+## 7. Next research action
+
+Continue by locating the Maryland annual report and award records, then identify any publicly posted 2026–2027 research-grant awards. If the report cannot be found, record the missing document as an unresolved public-record gap; do not infer noncompliance. In parallel, continue searching for the specific family-assistance organization using the physical-distribution-center clue, which remains the largest unresolved identity issue.
