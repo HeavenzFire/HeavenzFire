@@ -61,7 +61,7 @@ export function createServer() {
         "Content-Type": "text/event-stream",
         "Connection": "keep-alive"
       });
-      res.write("event: ready\\ndata: integrity-lab\\n\\n");
+      res.write("event: ready\ndata: integrity-lab\n\n");
       return setTimeout(() => res.end(), 250);
     }
 
