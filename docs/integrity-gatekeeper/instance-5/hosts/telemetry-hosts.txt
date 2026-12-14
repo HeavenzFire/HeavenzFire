@@ -1,0 +1,28 @@
+# HeavenzFire Integrity Gatekeeper — optional coarse DNS blocklist
+# WARNING: hostname-wide; cannot distinguish telemetry paths from auth/API/CDN.
+# Apply only after validating each hostname in uBlock Logger and testing rollback.
+# Shared service hosts may affect unrelated functions.
+
+# Facebook tracking script host (may affect embedded Facebook functionality)
+0.0.0.0 connect.facebook.net
+
+# FullStory session-recording hosts
+0.0.0.0 rs.fullstory.com
+0.0.0.0 edge.fullstory.com
+
+# Hotjar analytics hosts
+0.0.0.0 in.hotjar.com
+0.0.0.0 vars.hotjar.com
+0.0.0.0 script.hotjar.com
+
+# Microsoft Clarity collection hosts (hostname-wide)
+0.0.0.0 www.clarity.ms
+0.0.0.0 c.clarity.ms
+
+# Datadog RUM intake (hostname-wide; verify no operational dependency)
+0.0.0.0 browser-intake-datadoghq.com
+0.0.0.0 browser-intake-datadoghq.eu
+
+# Deliberately excluded: statsig.com, statsigapi.net, sentry.io,
+# ingest.sentry.io, api.segment.io. These may carry configuration,
+# operational diagnostics, or shared traffic. Prefer path-aware uBO rules.
