@@ -1,0 +1,81 @@
+{
+  "course_id": "medical-foundations",
+  "title": "Medical Foundations — Educational Track",
+  "version": "1.0",
+  "scope": "education_only_no_clinical_authority",
+  "modules": [
+    {
+      "module_id": "med-101",
+      "title": "Human Biology and Evidence Literacy",
+      "level": "introductory",
+      "pass_percent": 80,
+      "objectives": [
+        "Distinguish anatomy, physiology, and pathology as learning domains.",
+        "Explain why clinical claims require current, attributable evidence.",
+        "Recognize that symptoms and test results require qualified clinical interpretation."
+      ],
+      "lesson": "Anatomy describes structure; physiology describes function; pathology studies disease processes. Medical evidence varies in quality and applicability. A population-level finding cannot by itself determine an individual's diagnosis or treatment. Patient care requires qualified professionals, current evidence, consent, and applicable standards.",
+      "assessment": [
+        {
+          "question_id": "q1",
+          "prompt": "Which statement best describes physiology?",
+          "options": {
+            "a": "Study of body function",
+            "b": "Study of billing codes"
+          },
+          "answer": "a"
+        },
+        {
+          "question_id": "q2",
+          "prompt": "Can a general lesson determine an individual's diagnosis?",
+          "options": {
+            "a": "Yes, always",
+            "b": "No; qualified clinical assessment is required"
+          },
+          "answer": "b"
+        },
+        {
+          "question_id": "q3",
+          "prompt": "What should accompany a clinical claim in learning material?",
+          "options": {
+            "a": "Source and context",
+            "b": "An unsupported certainty"
+          },
+          "answer": "a"
+        }
+      ]
+    },
+    {
+      "module_id": "med-102",
+      "title": "Patient Safety, Consent, and Scope",
+      "level": "introductory",
+      "pass_percent": 100,
+      "objectives": [
+        "Identify consent, privacy, and escalation principles.",
+        "Separate educational practice from clinical authority.",
+        "Recognize emergency escalation boundaries."
+      ],
+      "lesson": "Respect autonomy, informed consent, confidentiality, and professional scope. Training exercises must use fictional cases only. Do not enter identifiable patient information. In a real emergency, use local emergency services and established clinical escalation pathways; a training module is not an emergency service.",
+      "assessment": [
+        {
+          "question_id": "q1",
+          "prompt": "Which data belongs in a learner practice record?",
+          "options": {
+            "a": "Fictional case data",
+            "b": "Identifiable patient chart"
+          },
+          "answer": "a"
+        },
+        {
+          "question_id": "q2",
+          "prompt": "Does passing this module authorize clinical practice?",
+          "options": {
+            "a": "Yes",
+            "b": "No; formal qualifications and supervision remain necessary"
+          },
+          "answer": "b"
+        }
+      ]
+    }
+  ]
+}
