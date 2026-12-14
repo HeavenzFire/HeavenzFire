@@ -3,6 +3,14 @@ on:
   pull_request:
     paths:
       - 'UnifiedField/EgressGateway/**'
+      - 'UnifiedField/PeerLink/**'
+      - 'UnifiedField/LocalOrchestrator/**'
+      - 'UnifiedField/BrowserBridge/bridge-server.cjs'
+      - 'UnifiedField/QuantumLab/heavenzfire-ai-gateway.cjs'
+      - 'UnifiedField/InferenceFabric/**'
+      - 'UnifiedField/TermuxAgent/fabric.cjs'
+      - 'services/heavenzfire-api/server.cjs'
+      - 'services/reliability-monitor/monitor.cjs'
       - 'tests/strict-local-egress-coverage.test.cjs'
       - '.github/workflows/egress-gateway.yml'
   push:
@@ -11,6 +19,14 @@ on:
       - 'agent/w4-zero-telemetry-egress-20261213'
     paths:
       - 'UnifiedField/EgressGateway/**'
+      - 'UnifiedField/PeerLink/**'
+      - 'UnifiedField/LocalOrchestrator/**'
+      - 'UnifiedField/BrowserBridge/bridge-server.cjs'
+      - 'UnifiedField/QuantumLab/heavenzfire-ai-gateway.cjs'
+      - 'UnifiedField/InferenceFabric/**'
+      - 'UnifiedField/TermuxAgent/fabric.cjs'
+      - 'services/heavenzfire-api/server.cjs'
+      - 'services/reliability-monitor/monitor.cjs'
       - 'tests/strict-local-egress-coverage.test.cjs'
       - '.github/workflows/egress-gateway.yml'
 permissions:
