@@ -27,7 +27,7 @@ The module uses only the Python standard library and is designed for determinist
 ## Verification
 
 ```bash
-python -m unittest tests.test_compute_cluster -v
+python -m unittest discover -s tests -p 'test_compute_cluster.py' -v
 python -m compileall -q compute
 ```
 
