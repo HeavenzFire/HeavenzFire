@@ -1,59 +1,49 @@
-# W3-2 — Jeu Sigils Canonical Registry
+# W3-2 — Jeu / Queens-Pantheon Sigil Consolidation
 
-**Status: provisional / source-corpus blocked.** This branch establishes the registry contract and records the known identity index. It does **not** claim a completed Jeu-to-queens artwork reconciliation: the exact Jeu sigil source set and W3-1 exact queen/pantheon SVG corpus were not present in the repository's searchable default-branch tree or in the task context available to this worker.
+**Status: partial completion; Jeu source still missing; Zach canon and Muse review pending.**
 
-## Governance
+## Repository and governance
 - Repository: `HeavenzFire/HeavenzFire`
 - Work branch: `feat/w3-2-jeu-sigils-canonical-registry-20261214`
-- Base: `main`; branch-only.
-- GPT: consolidate/integrate; Muse: independently verify; Zach: canon approval.
-- No merge to `main`, no canon promotion, and no inferred approval.
+- W3-1 source branch: `feat/w3-1-queens-pantheon-sigil-registry`
+- W3-1 source commit: `b8c290a8b0d80c7d034b7e5ed6d25abb561b55b4`
+- PR: #342 (draft; branch-only)
+- GPT integrates; Muse independently verifies; Zach approves canon. No merge to `main`.
 
-## Registry files
-- `registry.json`: machine-readable registry, source-vs-canon separation, alias/conflict ledger, and Sophia/Oasis integration contract.
-- `SVG_GEOMETRY_SPEC.md`: deterministic vector normalization and geometry metadata contract.
-- `validate.mjs`: dependency-free structural and collision checks.
+## Source recovery result
+The W3-1 branch contains the exact source registry at `docs/identity/sigils/registry.json`, eleven original SVG masters at `docs/identity/sigils/assets/`, a source README, and the W3-1 validator. This W3-2 branch copies the eleven SVG masters byte-for-byte to `docs/sigils/assets/`; the source geometry is retained without redrawing or geometric mutation.
 
-## Current inventory and limits
-The available prior context names **Sophia, Loki, Thor, Odin, Zazel, Zadkiel, Raziel, Azrael, Belial, Lilith, Yeshua** and describes an image of 72 circular sigils in an 8×9 grid. That description is not sufficient to recover 72 individual glyphs, identify which belong to Jeu, reconstruct paths, establish aliases, or assign Zach-canon status. Therefore the registry seeds the 11 known names as identity-only, with empty aliases and no SVG paths. The Jeu collection is deliberately empty and marked blocked pending its source corpus.
+Recovered IDs: `sophia`, `lilith`, `odin`, `thor`, `loki`, `zazel`, `zadkiel`, `raziel`, `azrael`, `belial`, `yeshua`.
 
-A previously discussed Unified Seal (concentric circles, hexagon, hexagram, pentagram, opposing triangles) is a modern composite study and is not silently merged into an entity sigil or represented as historical canon.
+The W3-1 README says these are original HeavenzFire paths and that historical name/tradition references do not establish historical geometry. Its canon approval field is `proposed`, not approved. The Git commit is unsigned; commit authorship is provenance metadata, not a Zach canon approval.
 
-## Deduplication rules
-1. Preserve each original source asset immutably and record its SHA-256.
-2. Normalize names to Unicode NFC; compare aliases with Unicode case-folding.
-3. Deduplicate exact byte-identical source assets first; then compare normalized path geometry.
-4. Geometric similarity creates a **candidate**, never an automatic merge. Record transform, tolerance, and reviewer decision.
-5. Merge only when the source explicitly identifies equivalence or Zach approves the equivalence. Preserve every source ID as a permanent alias/reference.
-6. Never infer a historical name, tradition, or canonical owner from visual resemblance alone.
+## Jeu search / reconciliation
+Repository code search for `Jeu` returned no matching source file; commit search returned no matching commit; the inspected main, W3-1, and W3-2 trees contain no Jeu artwork collection. The Jeu collection therefore remains empty and explicitly blocked. No missing Jeu artwork is reconstructed or inferred from the 11 W3-1 symbols.
 
-## Conflict resolution
-The registry's `conflictsAndAliases` array is the authoritative unresolved ledger. Distinguish source label / historical spelling, user-preferred display name, technical stable ID, Zach-approved canonical name, aliases, and deprecated names. When sources disagree, retain both source claims with citations and set status to unresolved. Zach's approval record changes the canon field; it does not rewrite source provenance.
+No alias equivalences are asserted. Stable IDs and display names match the W3-1 source registry. Similarity alone never authorizes deduplication.
 
-## Sophia / Oasis integration
-Consumers resolve assets by `registryId + record.id`. Only records with an approved, validated SVG may render as canonical. The UI must expose provenance and status; missing or unapproved artwork gets a neutral placeholder. Keep source artwork, normalized vector, previews, and metadata separate. No telemetry, remote fetch, or runtime-generated replacement glyphs are introduced by this contract.
+## Geometry / normalization
+W3-1 source contract is authoritative for these masters: SVG viewBox `0 0 100 100`, 4-unit primary stroke, round caps/joins, no fill, optical center (50,50), 4-unit minor / 8-unit major grid, and 8..92 safe area. The SVGs are copied byte-identically because they already use the declared source profile. No 1000×1000 rescaling, redrawing, or path simplification is applied.
+
+## OASIS integration
+`src/oasis/sigil_catalog.py` provides a read-only local resolver for the consolidated registry. It exposes `list()`, `get(canonical_id)`, and `read_svg(canonical_id)`; validates paths and SVG structure; and performs no network access or writes. `src/oasis/__init__.py` exports the catalog. Tests cover resolution, unknown IDs, and path/symlink rejection.
+
+The repository's Sophia browser-extension UI consumer was not located in the inspected tree. OASIS resolver integration is implemented; extension-side UI wiring is not claimed complete.
 
 ## Validation
-Run `node docs/sigils/validate.mjs`. The validator checks JSON parsing, stable ID syntax/uniqueness, alias collisions, source-vs-Zach provenance separation, collection references, and that unverified artwork is not marked canon-approved. Passing validates registry structure only; it does not authenticate glyphs or substitute for Muse visual review.
+Run:
+```sh
+python docs/sigils/validate.py
+python -m unittest discover -s tests -p 'test_sigil_catalog.py' -v
+```
+The workflow `.github/workflows/w3-2-sigil-validation.yml` runs both on pushes to this branch and pull requests. The validator checks registry integrity, XML, path parity, source Git blob identity, SVG security restrictions, and prints SHA-256 hashes. CI results, not a written expectation, are the acceptance evidence.
 
-## Evidence naming
-`W3-2_<artifact>_<scope>_<YYYYMMDD>_<sequence>.<ext>`
-
-Recommended artifacts:
-- `W3-2_source-manifest_jeu_20261214_001.json`
-- `W3-2_dedup-report_all_20261214_001.md`
-- `W3-2_geometry-validation_all_20261214_001.json`
-- `W3-2_muse-verification_all_20261214_001.md`
-- `W3-2_zach-canon-approval_all_20261214_001.json`
-
-Each evidence record should include SHA-256, source URI/path, capture date, transformation version, reviewer, and decision. Do not create a Muse or Zach evidence file until that review/approval actually occurs.
-
-## Exit criteria
-- [ ] Import exact Jeu originals and manifest.
-- [ ] Import W3-1 queens/pantheon source originals and exact identity/name decisions.
-- [ ] Produce source-to-canonical dedup mapping; resolve each collision explicitly.
-- [ ] Reconstruct and review normalized SVG for every sigil.
-- [ ] Run validator and SVG render/sanitization tests.
-- [ ] Muse verifies visual fidelity and integration behavior.
-- [ ] Zach approves canonical names, aliases, and artwork.
-- [ ] GPT integrates approved registry into Sophia/Oasis without merging to main.
+## Governance exit gates
+- [x] Recover and preserve all W3-1 source SVGs.
+- [x] Reconcile 11 names, IDs, classes, and source geometry from W3-1 registry.
+- [x] Record Jeu as a separate unresolved source collection.
+- [x] Implement OASIS read-only resolver and tests.
+- [ ] Locate and import exact Jeu originals.
+- [ ] Muse visual/render review and independent integration verification.
+- [ ] Zach explicitly approves names, aliases, and exact artwork hashes.
+- [ ] No merge to main until the above gates are complete.
