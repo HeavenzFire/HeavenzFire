@@ -20,4 +20,6 @@ jobs:
         with:
           python-version: '3.12'
       - name: Run synthetic emulation unit tests
+        env:
+          PYTHONPATH: clinical-training-emulation
         run: python -m unittest discover -s clinical-training-emulation/tests -v
