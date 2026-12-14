@@ -1,0 +1,50 @@
+[
+  {
+    "event_id": "00000000-0000-4000-8000-000000000001",
+    "event_type": "avatar.sensor.proprioception",
+    "schema": "heavenzfire.event.v1",
+    "occurred_at": "2026-12-14T20:00:00Z",
+    "emitted_at": "2026-12-14T20:00:00.002Z",
+    "source": { "source_id": "fixture.pose", "source_type": "sensor_adapter" },
+    "subject": { "avatar_id": "fixture-avatar", "rig_id": "fixture-humanoid", "joint_id": "left_elbow" },
+    "payload": { "angle_rad": 1.2, "angular_velocity_rad_s": 0.0, "status": "known" },
+    "provenance": { "confidence": 0.99, "data_class": "synthetic", "synthetic": true, "source_sequence": 1 },
+    "policy": { "consent_scope": "synthetic.fixture", "retention": "ephemeral", "export_allowed": false }
+  },
+  {
+    "event_id": "00000000-0000-4000-8000-000000000002",
+    "event_type": "avatar.sensor.touch_pressure",
+    "schema": "heavenzfire.event.v1",
+    "occurred_at": "2026-12-14T20:00:00Z",
+    "emitted_at": "2026-12-14T20:00:00.003Z",
+    "source": { "source_id": "fixture.contact", "source_type": "sensor_adapter" },
+    "subject": { "avatar_id": "fixture-avatar", "rig_id": "fixture-humanoid", "region_id": "left_palm" },
+    "payload": { "contact": true, "pressure_index": 0.35, "status": "known" },
+    "provenance": { "confidence": 0.95, "data_class": "synthetic", "synthetic": true, "source_sequence": 2 },
+    "policy": { "consent_scope": "synthetic.fixture", "retention": "ephemeral", "export_allowed": false }
+  },
+  {
+    "event_id": "00000000-0000-4000-8000-000000000003",
+    "event_type": "avatar.sensor.temperature",
+    "schema": "heavenzfire.event.v1",
+    "occurred_at": "2026-12-14T20:00:00Z",
+    "emitted_at": "2026-12-14T20:00:00.004Z",
+    "source": { "source_id": "fixture.environment", "source_type": "sensor_adapter" },
+    "subject": { "avatar_id": "fixture-avatar", "rig_id": "fixture-humanoid", "region_id": "torso" },
+    "payload": { "category": "neutral", "status": "known" },
+    "provenance": { "confidence": 0.9, "data_class": "synthetic", "synthetic": true, "source_sequence": 3 },
+    "policy": { "consent_scope": "synthetic.fixture", "retention": "ephemeral", "export_allowed": false }
+  },
+  {
+    "event_id": "00000000-0000-4000-8000-000000000004",
+    "event_type": "avatar.sensor.warning",
+    "schema": "heavenzfire.event.v1",
+    "occurred_at": "2026-12-14T20:00:00Z",
+    "emitted_at": "2026-12-14T20:00:00.005Z",
+    "source": { "source_id": "fixture.guard", "source_type": "system" },
+    "subject": { "avatar_id": "fixture-avatar", "rig_id": "fixture-humanoid", "region_id": "left_elbow" },
+    "payload": { "level": "caution", "visual_intensity": 0.2, "label": "System warning (symbolic)" },
+    "provenance": { "confidence": 1.0, "data_class": "synthetic", "synthetic": true, "source_sequence": 4 },
+    "policy": { "consent_scope": "synthetic.fixture", "retention": "ephemeral", "export_allowed": false }
+  }
+]
