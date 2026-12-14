@@ -23,9 +23,10 @@ signature without pretending the X.509 certificate itself is PQ-signed.
 
 Generate a local identity with Node 24+ (set the passphrase through a protected local secret store first):
 
-\`\`\`powershell
-node .\\UnifiedField\\PeerLink\\peerlink-pqc-keygen.cjs zdh-peer-01 C:\\SecureKeys\\zdh-peer-01-private.pem C:\\SecureKeys\\zdh-peer-01-public.pem
-\`\`\`
+~~~powershell
+$env:HF_PEERLINK_MLDSA_PASSPHRASE = (Read-SecretFromYourLocalSecretStore)
+node .\UnifiedField\PeerLink\peerlink-pqc-keygen.cjs zdh-peer-01 C:\SecureKeys\zdh-peer-01-private.pem C:\SecureKeys\zdh-peer-01-public.pem
+~~~
 
 - Hub: set `HF_PEERLINK_PQ_TRUST_FILE` to a local JSON file mapping peer IDs to
   `{ "key_id": "...", "public_key_pem": "-----BEGIN PUBLIC KEY-----..." }`.
