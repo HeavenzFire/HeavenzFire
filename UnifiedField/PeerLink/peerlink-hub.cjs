@@ -83,8 +83,14 @@ function createPeerLinkHub(options = {}) {
             seq: packet.seq, prevHash: packet.prev_hash, packetId: packet.packet_id,
             packetHash: packet.packet_hash
           };
-          if (!packetAuth.store.has(record)) {
-            const keyring = typeof packetAuth.keyring === 'function' ? packetAuth.keyring() : packetAuth.keyring;
+          const keyring = typeof packetAuth.keyring === 'function' ? packetAuth.keyring() : packetAuth.keyring;
+          const historical = await verifySignedPacket({
+            packet, keyring, store: packetAuth.store,
+            now: packet.issued_at, maxClockSkewMs: 0,
+            deferCommit: true, skipSequenceCheck: true, allowRevokedKey: true
+          });
+          if (!historical.ok) throw new Error('signed_task_journal_signature_invalid');
+          if (!packetAuth.store.has(historical.record)) {
             const verified = await verifySignedPacket({
               packet, keyring, store: packetAuth.store,
               now: packet.issued_at, maxClockSkewMs: 0, deferCommit: true
