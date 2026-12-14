@@ -206,7 +206,7 @@ class PeerLinkTrustStore {
     const stat = fs.lstatSync(this.filePath);
     if (!stat.isFile() || stat.isSymbolicLink()) fail('key_registry_not_regular_file');
     const raw = fs.readFileSync(this.filePath, 'utf8');
-    if (!raw.endsWith('\\n')) fail('key_registry_incomplete_file');
+    if (!raw.endsWith('\n')) fail('key_registry_incomplete_file');
     let parsed;
     try { parsed = parseStrictJson(raw); } catch { fail('key_registry_invalid_json'); }
     if (!parsed || parsed.schema_version !== 1 || !Array.isArray(parsed.records) ||
