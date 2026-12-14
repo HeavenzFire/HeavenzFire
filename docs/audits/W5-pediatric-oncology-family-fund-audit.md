@@ -1135,7 +1135,7 @@ These queued runs are not passes. The cancelled run is not a pass. CodeRabbit su
 ## H. Open evidence gaps after this update
 
 1. Maryland §20-120 annual report due August 31, 2026 and reconciled fund ledger still not located.
-2. Official eMMA solicitation PDF and authoritative deadline/version need direct verification; third-party procurement indexes conflict on the response deadline.
+2. The issued RFA PDF and MDH Notice of Availability verify January 29, 2027 at 2:00 p.m. EST. Later eMMA addenda/version history remains unverified; check for any subsequent amendment before relying on the issued version.
 3. No Maryland research awardee, executed grant agreement, payment voucher, or award register was located; official October minutes show the process had not yet reached awards.
 4. Cancer Cartel's $1M+ claim remains unreconciled to FY2025 reported total expenses and Schedule I payment.
 5. Parker Project original FY2025 XML/PDF Part IX, Schedule I, and Schedule O require direct extraction; accessible secondary summaries are not a substitute.
