@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   evaluateAuthorization,
   type AuthorizationEvidence,
-} from "../src/authorization.js";
+} from "../src/authorization.ts";
 
 const completeEvidence: AuthorizationEvidence = {
   subjectRef: "subj:test-01",
