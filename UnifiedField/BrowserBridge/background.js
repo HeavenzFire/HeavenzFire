@@ -40,11 +40,12 @@ async function getLocalBridgeHealth() {
       return { reachable: false, error: String(error && error.message || error).slice(0, 180) };
     }
   }
-  const [browserBridge, snapshotBridge] = await Promise.all([
+  const [browserBridge, snapshotBridge, blackSwan] = await Promise.all([
     check('http://127.0.0.1:18795/health'),
-    check('http://127.0.0.1:18995/health')
+    check('http://127.0.0.1:18995/health'),
+    check('http://127.0.0.1:8765/api/v1/extension/handshake')
   ]);
-  return { browserBridge, snapshotBridge };
+  return { browserBridge, snapshotBridge, blackSwan };
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
