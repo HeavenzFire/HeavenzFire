@@ -20,7 +20,7 @@ Service-Worker-Allowed: /
 The `Service-Worker-Allowed` header is needed only if the requested scope is broader than the script's default directory scope. Keep the worker script revalidatable.
 
 ## Behavior
-- Navigation: network-first; cache only successful same-origin basic responses that are not private/no-store, wildcard-Vary, or Set-Cookie.
+- Navigation: network-first; cache only successful same-origin basic responses explicitly marked public and not private/no-store, wildcard-Vary, or Set-Cookie.
 - JS/CSS/fonts: cache-first under the same response restrictions.
 - Images: stale-while-revalidate with an 80-entry bound.
 - Other GET and ordinary POST: pass through; no caching.
