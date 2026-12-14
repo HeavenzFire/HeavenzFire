@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.org/schemas/consensus-event-v1.schema.json",
+  "title": "HeavenzFire Consensus Event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["event_id", "event_type", "schema_version", "occurred_at", "scope", "epoch", "height", "round", "proposal_digest", "actor_id", "root_identity", "payload", "previous_event_hash", "event_hash", "signature"],
+  "properties": {
+    "event_id": {"type": "string", "minLength": 1},
+    "event_type": {"enum": ["consensus.proposed", "consensus.vote_recorded", "consensus.qc_formed", "consensus.round_changed", "consensus.dissent_recorded", "consensus.equivocation_detected", "consensus.challenged", "consensus.zach_approved", "consensus.zach_vetoed", "consensus.committed", "consensus.aborted", "consensus.execution_authorized", "consensus.execution_result"]},
+    "schema_version": {"const": "1.0.0"},
+    "occurred_at": {"type": "string", "format": "date-time"},
+    "scope": {"enum": ["quantum", "nano", "micro", "cell", "macro"]},
+    "epoch": {"type": "integer", "minimum": 0},
+    "height": {"type": "integer", "minimum": 0},
+    "round": {"type": "integer", "minimum": 0},
+    "proposal_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "actor_id": {"type": "string", "minLength": 1},
+    "root_identity": {"type": "string", "minLength": 1},
+    "payload": {"type": "object"},
+    "previous_event_hash": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+    "event_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "signature": {"type": "string", "minLength": 1}
+  }
+}
