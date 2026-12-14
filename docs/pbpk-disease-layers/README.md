@@ -434,3 +434,18 @@ Muse is the independent verifier; it must inspect the branch and evidence, not e
 ## 12. Governance and release status
 
 This branch contains a model design specification, not a validated executable or clinically qualified model. Implementation and empirical validation remain separate work items. GPT may combine branch artifacts; Muse independently verifies; Zach approves. **No merge to `main` without explicit Zach approval.**
+
+
+## 13. Executable implementation status (2026-12-14)
+
+The research implementation now lives in `pbpk/models.py`, with package guidance in `pbpk/README.md` and numerical tests in `tests/test_models.py`.
+
+- Shared PBPK state: central amount plus liver and tumor vascular, interstitial, and intracellular amounts.
+- Disease solvers: `solve_tumor`, `solve_hcv`, `solve_telomere`.
+- Integrated solver: `solve_hybrid` (18 ODE states; liver intracellular exposure drives HCV PD, tumor intracellular exposure drives tumor PD; telomere remains uncoupled).
+- Solvers: SciPy BDF and Radau.
+- Local software verification: 11 tests passed, 0 failed. See `evidence/pbpk-disease-layers/0.1.0/local-run-2026-12-14/validation-report.md`.
+- Remote CI: first run exposed the repository's pre-existing root dependency file issue; the workflow now installs isolated PBPK requirements from `requirements-pbpk.txt`. A successful rerun is not yet confirmed.
+- Parameter distributions, automated dimensional analysis, identifiability, empirical calibration, and held-out biological validation remain outstanding.
+
+This is an executable research scaffold, not a validated clinical model. No clinical recommendations, diagnosis, treatment selection, or dosing are supported.
