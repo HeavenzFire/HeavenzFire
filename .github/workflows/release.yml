@@ -1,0 +1,58 @@
+name: Signed release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build-and-sign:
+    runs-on: [self-hosted, linux, x64, heavenzfire]
+    timeout-minutes: 30
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify release tag points to tested commit
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "${GITHUB_SHA}" origin/main && {
+            echo "Release commit is already contained in main."
+            exit 1
+          } || true
+          python scripts/verify_worker_branch.py --allow-tag "${GITHUB_REF_NAME}"
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Prepare release payload
+        run: |
+          mkdir -p dist
+          git archive --format=tar.gz --prefix=HeavenzFire-${GITHUB_REF_NAME}/ "${GITHUB_SHA}" > "dist/HeavenzFire-${GITHUB_REF_NAME}.tar.gz"
+          cd dist
+          sha256sum *.tar.gz > SHA256SUMS
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@v3.9.0
+      - name: Sign checksum manifest (keyless OIDC)
+        run: cosign sign-blob --yes --bundle dist/SHA256SUMS.bundle dist/SHA256SUMS
+      - name: Attest source archive provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/HeavenzFire-${{ github.ref_name }}.tar.gz
+      - name: Publish signed release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/HeavenzFire-${{ github.ref_name }}.tar.gz
+            dist/SHA256SUMS
+            dist/SHA256SUMS.bundle
