@@ -14,6 +14,7 @@ This document records what is now implemented on the consolidated infrastructure
 - `PeerLinkTrustStore` is read-only and reloads the trust registry on each packet verification so a running hub sees rotations/revocations.
 - Windows `DPAPI CurrentUser` provider encrypts PKCS#8 Ed25519 private-key blobs at rest. Private key bytes are decrypted only in process memory for signing; DPAPI protects at rest, not against malware already running as the same Windows user.
 - Dedicated Windows CI test covers DPAPI creation, signing, rotation and revocation; PeerLink tests cover hub ingress, outbox retry, idempotent retry and replay rejection.
+- Startup failure paths now release the durable signer/key-registry locks and the hub replay-store lock rather than leaving a stale lock after a failed listen.
 
 ### Enablement contract
 Set these on both the PeerLink hub and the local orchestrator:
@@ -35,6 +36,7 @@ Stop the orchestrator first so its registry writer lock is released. On Windows,
 - Root trust for the registry file still depends on local filesystem/user integrity. The checksum detects corruption, not a malicious rewrite by the same user.
 - Key rotation is immediate revocation of the prior epoch; drain pending packets first. A pending packet from an old epoch intentionally blocks signer startup/use pending operator resolution.
 - Multi-host trust distribution, certificate enrollment, recovery escrow, backup/restore of private-key material, and key compromise response procedures remain unimplemented.
+- **Cross-file crash window remains:** the hub persists the signed packet's replay-chain acceptance before appending the queued task to its separate task journal. A process crash or journal write failure in that interval can consume the sender sequence without creating a recoverable task record. The durable sender outbox then retains its pending packet and blocks a new proposal. There is no automated reconciliation command for this state. Do not delete/reseed either journal to work around it; preserve both and resolve manually. A single transactional journal/WAL or tested idempotent recovery protocol plus crash-injection tests is required before claiming crash-safe proposal delivery.
 
 ## W3 — local voice consent and Digital Brain UI
 
@@ -43,6 +45,7 @@ Stop the orchestrator first so its registry writer lock is released. On Windows,
 - UI includes a local microphone button, browser confirmation prompt, challenge/authorization exchange, MediaRecorder capture, mono 16 kHz WAV conversion, local transcription, and Piper TTS playback when configured. Browser SpeechRecognition and speechSynthesis are disabled; there is no browser/platform speech fallback. If Piper is unavailable, spoken replies remain disabled.
 - Voice service issues a 60-second one-use challenge and a 30-second one-use capture token. Header-only consent is rejected. The token is consumed on a successful authorization check.
 - Voice transcription output remains non-authorizing: `actionAuthorization: not_granted`. Avatar movement from voice requires separate transcript review and explicit action confirmation.
+- Capture failure paths stop microphone tracks, clear the one-use client token and recorder state, and close the temporary AudioContext. Browser SpeechRecognition and browser speechSynthesis fallbacks are disabled; spoken replies use local Piper only when configured.
 - No network fallback is configured for Whisper.cpp/Piper adapters.
 
 ### Still required
@@ -106,4 +109,13 @@ Software tests measure code behavior, not patient outcomes. No evidence currentl
 
 ## Repository automation risk — independently inspected on current `main`
 
-The legacy `.github/workflows/heavenzfire-autonomous-worker.yml` on `main` still has write permissions and commands to promote and merge clean PRs. Its own changed-file guard explicitly excludes any PR that changes this workflow file. PR #334 includes that exact path and is therefore excluded from that worker's candidate list; while that diff remains present, this particular legacy workflow does not promote or merge #334. It can still act on other eligible HeavenzFire-authored PRs. If the workflow-file change is removed from #334, that self-protection no longer applies. Other repository automation or human actors are outside this one-workflow guarantee. The replacement read-only auditor is on this branch and becomes the active workflow only after a separately authorized merge.
+The legacy `.github/workflows/heavenzfire-autonomous-worker.yml` on `main` remains enabled, runs on a six-hour schedule and PR opened/synchronize/reopened events, has `contents: write` and `pull-requests: write`, promotes drafts to ready, and directly invokes `gh pr merge` for PRs it sees as `CLEAN`. The worker does **not** query CI conclusions or review approvals in its script; whether branch protection independently blocks a merge was not established in this audit.
+
+Snapshot at 2026-12-14T03:03Z:
+- 35 open PRs were listed; all 35 were authored by `HeavenzFire`.
+- 29 were non-draft. Among those, PR #335 (Browser Fabric local MCP) was `clean`, non-draft, based on `main`, and did not change the worker workflow file. It is therefore directly exposed to the scheduled worker's current rules. This is a bot-driven merge risk, not GitHub's native per-PR auto-merge setting.
+- PRs #309, #240, #193, #156 and #152 were mergeable at the REST `mergeable=true` level but had `mergeable_state=unstable`; the worker should skip them while they remain unstable.
+- Six draft PRs (#313, #303, #300, #297, #296 and #294) all changed the worker workflow file and are excluded by the worker's changed-file guard even though several were otherwise `clean`.
+- PR #334 also changes the worker workflow file, so the old worker's self-protection excludes #334 while that path remains in its diff.
+
+This is a point-in-time inventory, not a permanent guarantee. Recheck the live open-PR set, merge state, changed-file list and branch protection immediately before any release decision. The replacement read-only auditor exists on the #334 branch but does not replace the active workflow on `main` until an authorized change reaches the default branch. No merge or direct write to `main` was performed.
