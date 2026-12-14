@@ -1,0 +1,28 @@
+name: Q22 Education Training
+on:
+  push:
+    branches: [fractal/q22-education-training-20261214]
+    paths:
+      - "education/**"
+      - "evidence/Q22-EDUCATION-TRAINING.md"
+      - ".github/workflows/q22-education-training.yml"
+  pull_request:
+    paths:
+      - "education/**"
+      - "evidence/Q22-EDUCATION-TRAINING.md"
+      - ".github/workflows/q22-education-training.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate curriculum JSON
+        run: python -c "import json,pathlib; [json.loads(p.read_text(encoding='utf-8')) for p in pathlib.Path('education/curricula').glob('*.json')]"
+      - name: Run education unit tests
+        run: python -m unittest discover -s education/tests -v
