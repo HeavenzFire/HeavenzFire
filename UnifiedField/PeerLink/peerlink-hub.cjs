@@ -34,7 +34,7 @@ function createPeerLinkHub(options = {}) {
   const journalPath = options.journalPath || process.env.HF_PEERLINK_JOURNAL ||
     path.join(process.cwd(), 'state', 'peerlink-events.jsonl');
   const leaseMs = Math.max(10000, Math.min(Number(options.leaseMs || 60000), 300000));
-  const workerIsolationAttested = options.workerIsolationAttested === true || process.env.HF_PEERLINK_WORKER_ISOLATION_ATTESTED === 'true';
+  const workerIsolationAttested = options.workerIsolationAttested === true || process.env.HF_PEERLINK_WORKER_ISOLATION_ATTESTED === 'true';\n  const packetAuth = options.packetAuth || null;\n  const requireSignedPackets = options.requireSignedPackets === true || process.env.HF_PEERLINK_REQUIRE_SIGNED_PACKETS === 'true';\n  if (requireSignedPackets && (!packetAuth || !packetAuth.keyring || !packetAuth.store || typeof packetAuth.store.accept !== 'function')) {\n    throw new Error('signed_packet_auth_configuration_required');\n  }\n  if (packetAuth && (!packetAuth.keyring || !packetAuth.store || typeof packetAuth.store.accept !== 'function')) {\n    throw new Error('invalid_signed_packet_auth_configuration');\n  }
   const peers = new Map();
   const tasks = new Map();
   const idempotency = new Map();
@@ -113,7 +113,7 @@ function createPeerLinkHub(options = {}) {
           host, port, peers_online: [...peers.values()].filter(p => Date.now() - p.last_seen < 45000).length,
           queued_tasks: [...tasks.values()].filter(t => t.status === 'QUEUED').length,
           active_leases: [...tasks.values()].filter(t => t.status === 'LEASED').length,
-          persistence: 'append-only-jsonl', worker_isolation_attested: workerIsolationAttested
+          persistence: 'append-only-jsonl', worker_isolation_attested: workerIsolationAttested,\n          signed_packets: requireSignedPackets ? 'required' : (packetAuth ? 'optional_but_verified_when_present' : 'disabled')
         });
       }
       const auth = authenticate(req, res);
