@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from math import isfinite
-from typing import Mapping, Protocol, Sequence
+from typing import Callable, Protocol, Sequence
 
 
 @dataclass(frozen=True)
@@ -148,7 +148,7 @@ def verify_attestation(
 
 def authorize_driver(
     manifest: DriverManifest,
-    verify_signature: callable,
+    verify_signature: Callable[[DriverManifest], bool],
     allowed_capabilities: set[str],
 ) -> None:
     """Check signature and least-privilege capabilities before adapter activation."""
