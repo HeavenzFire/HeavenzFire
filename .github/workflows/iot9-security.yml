@@ -1,0 +1,38 @@
+name: IOT-9 Security Baseline
+
+on:
+  pull_request:
+    paths:
+      - "security/iot9/**"
+      - ".github/workflows/iot9-security.yml"
+  push:
+    branches: [main]
+    paths:
+      - "security/iot9/**"
+      - ".github/workflows/iot9-security.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iot9-security-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-policy-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Validate default-deny policy
+        run: python security/iot9/verify_policy.py
+      - name: Run offline security tests
+        run: python -m unittest discover -s security/iot9/tests -v
+      - name: Check whitespace
+        run: git diff --check

@@ -1,0 +1,25 @@
+{
+  "schema": "heavenzfire.iot9.network-policy.v1",
+  "scope": "owner-inventoried-devices-only",
+  "enforcement": "declarative-baseline-not-firewall-configuration",
+  "default_action": "deny",
+  "inbound_default": "deny",
+  "inter_zone_default": "deny",
+  "outbound_default": "deny",
+  "wan_egress": "deny",
+  "wildcard_destinations": false,
+  "zones": [
+    {"id": "Z-MGMT", "purpose": "owner-controlled-management"},
+    {"id": "Z-CORE", "purpose": "local-controller-broker-policy-ledger"},
+    {"id": "Z-IOT", "purpose": "commissioned-sensors-and-actuators"},
+    {"id": "Z-GUEST", "purpose": "untrusted-guest-clients"},
+    {"id": "Z-UPDATE", "purpose": "owner-operated-offline-update-staging"}
+  ],
+  "allowed_flows": [],
+  "notes": [
+    "Empty allowlist is intentional: no device topology or service ports were supplied.",
+    "Add exact local flows only after owner inventory and service justification.",
+    "Never add WAN destinations or wildcard CIDRs to this baseline.",
+    "Firmware import is owner-operated and must not create device-initiated internet egress."
+  ]
+}
