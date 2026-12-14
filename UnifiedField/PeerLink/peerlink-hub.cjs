@@ -2,6 +2,7 @@
 
 const http = require('node:http');
 const https = require('node:https');
+const { configureServerTls } = require('./peerlink-pqc-tls.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -233,7 +234,7 @@ function createPeerLinkHub(options = {}) {
   }
 
   const server = tls
-    ? https.createServer({ key: tls.key, cert: tls.cert }, handler)
+    ? https.createServer(configureServerTls(tls, { profile: tls.profile, group: tls.group }), handler)
     : http.createServer(handler);
 
   return Object.freeze({
