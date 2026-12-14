@@ -1,0 +1,33 @@
+name: W6-1 Sovereign Infrastructure
+
+on:
+  push:
+    branches:
+      - worker/W6-1-sovereign-infrastructure
+    paths:
+      - "infrastructure/**"
+      - ".github/workflows/w6-1-infrastructure.yml"
+  pull_request:
+    paths:
+      - "infrastructure/**"
+      - ".github/workflows/w6-1-infrastructure.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  control-plane:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Syntax check
+        run: node --check infrastructure/control-plane/control-plane.cjs
+      - name: Validate origin registry
+        run: node -e "JSON.parse(require('node:fs').readFileSync('infrastructure/origins.json', 'utf8'))"
+      - name: Run control-plane tests
+        run: node --test infrastructure/control-plane/control-plane.test.cjs
