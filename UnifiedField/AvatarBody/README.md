@@ -31,3 +31,17 @@ If 8799 is occupied, set `$env:HEAVENZFIRE_AVATAR_BODY_PORT = '18879'` before la
 Run `node --test .\UnifiedField\AvatarBody\avatar-body.test.cjs` with Node.js 18+ from the repository root.
 
 Next integration step: add a read-only adapter to the Unified Field dashboard that polls state/events/observations, followed by a real camera adapter and a reviewed movement adapter. Physical actuation remains disabled until device-specific interlocks and stop behavior are implemented and tested.
+
+## W4-4 sensory integration
+
+The W4-4 Azazel Sensory Engine is mounted into this same service:
+
+- `GET /api/sensory/state` — seven-channel state, privacy flags, and permission status.
+- `GET /api/sensory/events?after=0` — `heavenzfire.event.v1` sensory events.
+- `GET /api/sensory/observations?limit=20` — bounded normalized sensory observations.
+- `POST /api/sensory/observe` — ingest one normalized observation.
+- `POST /api/sensory/fuse` — timestamp/freshness-gated cross-modal summary.
+- `POST /api/sensory/channel-status` — update a channel's honest availability status.
+- `POST /api/sensory/permission` — record an explicit camera/microphone permission transition.
+
+See `UnifiedField/SensoryEngine/README.md` for the observation contract, WebAudio/camera consent boundaries, sampling targets, tests, and limitations. The core is in-memory only; the browser adapters do not persist or upload raw audio/video.
