@@ -28,17 +28,17 @@ test("tampering and reordering are detected",async()=>{
 });
 test("secret-like keys are redacted recursively",()=>{const x=redact({safe:"ok",api_key:"abc",nested:{Authorization:"Bearer x"}});assert.equal(x.api_key,"[REDACTED]");assert.equal(x.nested.Authorization,"[REDACTED]");});
 test("duplicate event ids are rejected",async()=>{
- const a=await buildEvent({...base,type:"worker.spawn"},{writerId:"writer-a"});
+ const a=await buildEvent({...base,type:"worker.spawn",payload:{child_worker_id:child.worker_id,requested_scope:["ledger:append"]}},{writerId:"writer-a"});
  const b=await buildEvent({...base,event_id:a.event_id,type:"task.start"},{prevHash:a.hash,sequence:2,lamport:2,writerId:"writer-a"});
  assert.equal((await verifyChain([a,b])).reason,"duplicate_event_id");
 });
 test("bad fractal lineage address is rejected",async()=>{
- await assert.rejects(()=>buildEvent({...base,worker:{...child,address:["nano:01","macro:legion"]},type:"worker.spawn"},{writerId:"writer-a"}));
+ await assert.rejects(()=>buildEvent({...base,worker:{...child,address:["nano:01","macro:legion"]},type:"worker.spawn",payload:{child_worker_id:child.worker_id,requested_scope:["ledger:append"]}},{writerId:"writer-a"}));
 });
 
 test("published deterministic lifecycle vectors verify against fixed SHA-256 chain",async()=>{
  const raw=await readFile(new URL("../test-vectors/lifecycle.jsonl",import.meta.url),"utf8");
- const events=raw.trim().split(/\\r?\\n/).map(line=>JSON.parse(line));
+ const events=raw.trim().split(/\r?\n/).map(line=>JSON.parse(line));
  const result=await verifyChain(events,{expectedLedgerId:"legion-demo-v1"});
  assert.equal(result.valid,true);
  assert.equal(result.head_hash,"7f8e90cf1dbdad7672959190ff2fc933218f45c30f57534d6244971b7dda1f1a");
