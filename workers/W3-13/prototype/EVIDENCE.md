@@ -12,10 +12,14 @@ Branch: worker/W3-13-sovereign-open-weight-moe
 
 ## Added implementation (branch readback; runtime verification pending)
 
+Latest observed branch commit: 9b791c9cadff4a3377b0e33d774cceacc7383571. GitHub compare reports this worker branch 31 commits ahead of main and 0 behind at the time of comparison. The branch has not been merged.
+
+The Actions run lookup for the latest implementation commit returned no workflow runs. Therefore CI execution, pass/fail totals, and benchmark artifact are NOT VERIFIED. The workflow is committed, but a successful run is not claimed.
+
 - FabricAdapter: loopback-only client for fabric /health, /v1/models, and /v1/chat/completions.
 - PeerLinkAdapter: HTTPS-or-loopback controller client with hub health preflight, bearer-authenticated task submission and polling using the existing PeerLink task schema.
 - SophiaAdapter: in-process adapter for SophiaRoom.snapshot() and verify(). It checks heavenzfire.sophia-room.v1, verifies the local evidence ledger, and rejects any state that enables physical actuation. This is not a network handshake because Sophia Room currently exposes a runtime module rather than an HTTP handshake API.
-- Router now instantiates SignedLedger: Ed25519 signatures plus SHA-256 previous-event chaining. Private key is generated locally with mode 0600; keys are not committed.
+- Router now instantiates SignedLedger: Ed25519 signatures plus SHA-256 previous-event chaining. Private key is generated locally with mode 0600; keys are not committed. The signed ledger uses a separate default filename so it does not silently mix with the earlier unsigned hash-only journal; append refuses legacy/invalid chains or a changed signing identity.
 - New mock contract tests cover fabric chat, PeerLink controller handshake/task round-trip, Sophia in-process handshake, signature verification, trusted-key mismatch, and tamper rejection.
 - GitHub Actions workflow added for Node 22 mock tests and a synthetic 100-request router benchmark. CI run result and artifact metrics must be read back after workflow execution; not yet claimed here.
 
