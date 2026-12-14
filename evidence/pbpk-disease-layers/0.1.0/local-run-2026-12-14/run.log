@@ -1,7 +1,7 @@
-Command: python -m unittest discover -s tests -v
-Exit code: 0
-Result: 11 tests passed, 0 failed.
-Runtime: Python 3.13.5; NumPy 2.3.5; SciPy 1.17.0.
-Measured PBPK normalized mass-balance residual: 1.67304607e-07 (5,001-point output grid).
-Measured BDF/Radau max absolute state difference: 1.07638692e-07 umol (301 shared output points).
-Scope: local software verification only; no biological validation or clinical use.
+Local: python -m unittest discover -s tests -v
+Local result: exit 0; 11 tests passed; 0 failed.
+PBPK normalized mass-balance residual: 1.67304607e-07 (5,001 output samples).
+BDF/Radau maximum absolute difference: 1.07638692e-07 umol (301 output samples).
+GitHub Actions run 49401694886: failed before tests; pip could not install sqlite3 from root requirements.txt.
+Workflow corrected to use requirements-pbpk.txt and direct git fetch; successful remote rerun not yet observed.
+No empirical or clinical validation performed.
