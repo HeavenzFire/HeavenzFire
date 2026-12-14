@@ -90,7 +90,8 @@ class PeerLinkKeyRegistry {
     if (this.closed) fail('key_registry_closed');
     validateId(senderId, 'sender_id');
     validateId(chainId, 'chain_id');
-    const previous = this.records;
+    const previous = this.records.map(record => ({ ...record }));
+    this.records = previous.map(record => ({ ...record }));
     const epoch = this.records.filter(r => r.senderId === senderId && r.chainId === chainId)
       .reduce((max, r) => Math.max(max, r.epoch), 0) + 1;
     const keyId = 'key-' + epoch + '-' + crypto.randomUUID();
@@ -100,9 +101,15 @@ class PeerLinkKeyRegistry {
       if (created && created.keyHandle) await this.custody.destroy(created.keyHandle);
       fail('custody_provider_must_return_public_key_and_opaque_handle_only');
     }
+    let publicKey;
+    try {
+      const parsedPublicKey = crypto.createPublicKey(created.publicKey);
+      if (parsedPublicKey.asymmetricKeyType !== 'ed25519') throw new Error('key_registry_requires_ed25519');
+      publicKey = parsedPublicKey.export({ type: 'spki', format: 'pem' }).toString();
+    } catch (error) { await this.custody.destroy(created.keyHandle); throw error; }
     const record = {
       senderId, chainId, epoch, keyId,
-      publicKey: crypto.createPublicKey(created.publicKey).export({ type: 'spki', format: 'pem' }).toString(),
+      publicKey,
       keyHandle: created.keyHandle, revoked: false, createdAt: this.now()
     };
     for (const item of this.records) {
@@ -136,7 +143,7 @@ class PeerLinkKeyRegistry {
     record.revoked = true;
     record.revokedAt = this.now();
     this.persist();
-    this.custody.destroy(record.keyHandle);
+    await this.custody.destroy(record.keyHandle);
     return true;
   }
 
