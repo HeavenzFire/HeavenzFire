@@ -1,0 +1,44 @@
+name: W3-1 Sigil registry validation and visual render
+
+on:
+  push:
+    branches: ["feat/w3-1-queens-pantheon-sigil-registry"]
+    paths:
+      - "docs/identity/sigils/**"
+      - "scripts/validate_sigils.py"
+      - "scripts/render_sigils.py"
+      - "UnifiedField/SophiaRoom/**"
+      - "src/oasis/sigil_catalog.py"
+      - "tests/test_sigil_catalog.py"
+      - ".github/workflows/w3-1-sigil-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Install isolated rendering dependencies
+        run: python -m pip install --disable-pip-version-check cairosvg pillow
+      - name: Validate registry and SVG structural parity
+        run: python scripts/validate_sigils.py
+      - name: Render five sizes and generate visual contact sheet
+        run: python scripts/render_sigils.py artifacts/sigils
+      - name: Run OASIS catalog and bridge tests
+        run: python -m unittest discover -s tests -p 'test_*oasis*.py' -v && python -m unittest discover -s tests -p 'test_sigil_catalog.py' -v
+      - name: Run Sophia Room tests
+        run: node --test UnifiedField/SophiaRoom/*.test.cjs
+      - name: Upload render evidence
+        uses: actions/upload-artifact@0b7f8abb1508181956e8e162db84b466c27e18ce # v4
+        with:
+          name: w3-1-sigil-render-evidence
+          path: artifacts/sigils/
+          if-no-files-found: error
