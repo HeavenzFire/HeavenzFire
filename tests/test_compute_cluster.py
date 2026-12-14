@@ -69,6 +69,15 @@ class ComputeFabricTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "depth"):
             s.submit(task("grandchild", parent="child-a", depth=2))
 
+    def test_fractal_child_batch_validation_is_atomic(self):
+        s = LocalComputeScheduler(max_fractal_depth=1, max_children=3)
+        s.submit(task("root"))
+        with self.assertRaisesRegex(ValueError, "not_unique"):
+            s.spawn_children("root", [
+                task("same-child", parent="root", depth=1),
+                task("same-child", parent="root", depth=1)])
+        self.assertEqual(s.tasks["root"]["children"], [])
+        self.assertEqual(s.pending, [])
     def test_unknown_parent_and_invalid_worker_ids(self):
         s = LocalComputeScheduler()
         with self.assertRaisesRegex(ValueError, "parent_task_unknown"):
