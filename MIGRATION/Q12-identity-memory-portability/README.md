@@ -64,7 +64,7 @@ From the repository root:
 python -m unittest discover -s MIGRATION\Q12-identity-memory-portability\tests -v
 ```
 
-Adversarial coverage includes encrypted round-trip, legacy v1 compatibility, wrong passphrase, ciphertext modification, export overwrite refusal, import existing-path refusal and destination-creation race, ZIP slip/Windows path cases, path fuzz cases, duplicate JSON keys, archive/manifest mismatch, casefold and file-directory collisions, oversized uncompressed content, compression bombs, source symlinks, ledger tampering, non-finite JSON, concurrent ledger lock refusal, and random malformed archive payloads.
+Adversarial coverage includes encrypted round-trip, legacy v1 compatibility, wrong passphrase, ciphertext modification, export overwrite refusal, import existing-path refusal and destination-creation race, ZIP slip/Windows path cases, path fuzz cases, duplicate JSON keys, archive/manifest mismatch, casefold and file-directory collisions, oversized uncompressed content, compression bombs, forged ZIP central-directory size metadata, source symlinks, ledger tampering, non-finite JSON, concurrent ledger lock refusal, and random malformed archive payloads.
 
 ## Desktop ↔ IoT hub migration procedure
 
