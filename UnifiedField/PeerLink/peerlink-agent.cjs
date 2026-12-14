@@ -1,6 +1,7 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const { configureClientTls } = require('./peerlink-pqc-tls.cjs');
 
 function fail(code, message) {
   const error = new Error(message);
@@ -22,6 +23,7 @@ function validateBaseUrl(value) {
 
 function createPeerLinkAgent(options = {}) {
   const base = validateBaseUrl(options.hubUrl || process.env.HF_PEERLINK_HUB_URL || '');
+  configureClientTls(base, { profile: options.tlsProfile, group: options.tlsGroup });
   const token = options.token || process.env.HF_PEERLINK_TOKEN;
   const peerId = options.peerId || process.env.HF_PEERLINK_PEER_ID || 'heavenzfire-arm64';
   const inferenceUrl = options.inferenceUrl || process.env.HF_PEERLINK_INFERENCE_URL || 'http://127.0.0.1:11800';
