@@ -18,7 +18,6 @@ const SAFE_SERVICES = Object.freeze({
 
 function isLocalAddress(host) {
   const value = String(host || '').replace(/^\[|\]$/g, '').toLowerCase();
-  if (value === 'localhost') return true;
   const version = net.isIP(value);
   if (version === 4) {
     const p = value.split('.').map(Number);
@@ -31,7 +30,6 @@ function isLocalAddress(host) {
 
 function isLoopbackAddress(host) {
   const value = String(host || '').replace('[', '').replace(']', '').toLowerCase();
-  if (value === 'localhost') return true;
   const version = net.isIP(value);
   if (version === 4) return value.split('.')[0] === '127';
   return version === 6 && (value === '::1' || (value.startsWith('::ffff:') && isLoopbackAddress(value.slice(7))));

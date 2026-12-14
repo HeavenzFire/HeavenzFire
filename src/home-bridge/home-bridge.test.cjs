@@ -28,10 +28,11 @@ async function fixture(options = {}) {
 
 test('local network policy rejects public, DNS, and non-HTTP destinations', () => {
   for (const host of ['127.0.0.1', '192.168.1.20', '10.0.0.5', '172.20.0.4', '::1', 'fd00::10']) assert.equal(isLocalAddress(host), true);
-  for (const host of ['8.8.8.8', '169.254.169.254', 'fe80::1', 'home-assistant.example.com']) assert.equal(isLocalAddress(host), false);
+  for (const host of ['8.8.8.8', '169.254.169.254', 'fe80::1', 'home-assistant.example.com', 'localhost']) assert.equal(isLocalAddress(host), false);
   assert.throws(() => validateBaseUrl('https://8.8.8.8'), /private\/loopback/);
   assert.throws(() => validateBaseUrl('https://169.254.169.254'), /private\/loopback/);
   assert.throws(() => validateBaseUrl('http://ha.example.com:8123'), /private\/loopback/);
+  assert.throws(() => validateBaseUrl('http://localhost:8123'), /private\/loopback/);
   assert.throws(() => validateBaseUrl('ftp://127.0.0.1'), /HTTP\(S\)/);
   assert.throws(() => validateBaseUrl('http://192.168.1.20:8123'), /private\/loopback/);
   assert.equal(validateBaseUrl('https://192.168.1.20:8123'), 'https://192.168.1.20:8123');
