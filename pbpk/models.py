@@ -197,7 +197,7 @@ def solve_hybrid(y0_pk, y0_tumor=(1.0,0.0,0.05),
     pk.validate(); tumor.validate(); hcv.validate(); telomere.validate()
     if method not in ("BDF","Radau"): raise ValueError("method must be BDF or Radau")
     y0=np.concatenate([np.asarray(y0_pk,float),np.asarray(y0_tumor,float),
-                       np.asarray(y0_hcv,float),np.asarray(y0_telomere,float]))
+                       np.asarray(y0_hcv,float),np.asarray(y0_telomere,float)])
     if y0.shape!=(18,) or np.any(y0<0):
         raise ValueError("hybrid initial state must contain 18 nonnegative states")
     if y0[7] <= 0 or not 0 <= y0[9] <= 1 or not 0 <= y0[15] <= 1:
