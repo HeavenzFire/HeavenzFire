@@ -18,6 +18,7 @@ on:
       - 'tests/strict-local-egress-coverage.test.cjs'
       - 'tests/test_archive_longevity.py'
       - 'tools/archive_longevity.py'
+      - 'tools/archive-attestation-cli.cjs'
       - '.github/workflows/peerlink.yml'
   push:
     branches: [main]
