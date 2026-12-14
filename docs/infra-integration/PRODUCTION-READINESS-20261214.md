@@ -185,7 +185,7 @@ The prior workstream PRs were independently checked:
 
 ## Addendum 3 — current integration state and replay-journal durability hardening
 
-**GitHub snapshot: 2026-12-14 03:xx UTC.** This addendum records the observed state of the integration branch; queued checks are not passes.
+**GitHub snapshot: 2026-12-14 03:46 UTC.** This addendum records the observed state of the integration branch; queued checks are not passes.
 
 ### PR #334 branch reconciliation
 
