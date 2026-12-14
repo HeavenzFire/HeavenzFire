@@ -54,8 +54,11 @@ class SigilCatalog:
 
     def read_svg(self, canonical_id: str) -> str:
         self.get(canonical_id)
-        asset = (self.asset_root / f"{canonical_id}.svg").resolve(strict=True)
-        if asset.parent != self.asset_root or asset.is_symlink():
+        candidate = self.asset_root / f"{canonical_id}.svg"
+        if candidate.is_symlink():
+            raise SigilCatalogError("symlinked sigil assets are prohibited")
+        asset = candidate.resolve(strict=True)
+        if asset.parent != self.asset_root:
             raise SigilCatalogError("sigil asset escapes its registry asset directory")
         svg = asset.read_text(encoding="utf-8")
         if not svg.startswith("<svg ") or 'viewBox="0 0 100 100"' not in svg:
