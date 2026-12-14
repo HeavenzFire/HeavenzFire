@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0.0",
+  "profile": "sovereign-linux-host",
+  "status": "reference-policy-not-runtime-enforcement",
+  "control_plane": {
+    "bind": "127.0.0.1",
+    "port": 8765,
+    "remote_access_default": false,
+    "authentication_required": true
+  },
+  "host": {
+    "immutable_image_managed_root": true,
+    "selinux": "enforcing",
+    "secure_boot": "required_for_release_profiles",
+    "telemetry": "disabled",
+    "advertising": "prohibited",
+    "unsolicited_egress": "deny"
+  },
+  "workloads": {
+    "default_uid": "non-root",
+    "rootless": true,
+    "read_only_rootfs": true,
+    "drop_all_capabilities": true,
+    "privileged": false,
+    "host_pid_namespace": false,
+    "host_network_namespace": false,
+    "host_ipc_namespace": false,
+    "host_root_mount": false,
+    "seccomp": "required",
+    "selinux_label": "required",
+    "resource_limits": "required",
+    "network_policy": ["none", "loopback", "explicit_allowlist"]
+  },
+  "updates": {
+    "base_image_digest_required": true,
+    "signature_verification_required": true,
+    "provenance_required": true,
+    "retain_known_good_deployment": true,
+    "automatic_reboot": false
+  },
+  "data": {
+    "persistent_data_separate_from_os_deployment": true,
+    "encryption_at_rest": "required_for_sensitive_data",
+    "backup_restore_test_required": true
+  },
+  "hybrid_compute": {
+    "classical_cpu_gpu_npu": "userspace_adapters",
+    "quantum_devices": "explicit_device_allowlist",
+    "offline_queue": "local_persistent",
+    "remote_submission": "explicit_consent"
+  }
+}
