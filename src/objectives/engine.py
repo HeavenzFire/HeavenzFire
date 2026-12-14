@@ -210,13 +210,39 @@ class ObjectiveEngine:
         if not row: raise ObjectiveError("objective_not_found_in_room")
         return row
 
+    def _audit_supports_evidence(self, item: dict[str, Any], room: str, oid: str, creator: str) -> bool:
+        # Database rows alone are not proof: both submission and verification
+        # must be represented by events in the intact hash chain.
+        self.verify_audit_chain()
+        submitted = verified = False
+        for row in self.db.execute("SELECT event_json FROM audit ORDER BY sequence"):
+            event = json.loads(row["event_json"])
+            if event.get("room_id") != room or event.get("objective_id") != oid:
+                continue
+            if (event.get("action") == "evidence_submitted"
+                    and event.get("evidence_id") == item["evidence_id"]
+                    and event.get("actor") == item["submitted_by"]
+                    and event.get("sha256") == item["artifact_sha256"]):
+                submitted = True
+            if (event.get("action") == "evidence_verified"
+                    and event.get("evidence_id") == item["evidence_id"]
+                    and event.get("actor") == item["verified_by"]
+                    and event.get("verdict") == "accepted"
+                    and event.get("observed_sha256") == item["artifact_sha256"]):
+                verified = True
+        return bool(item["verdict"] == "accepted" and item["verified_by"]
+                    and item["verified_by"] not in {item["submitted_by"], creator}
+                    and submitted and verified)
+
     def get(self, room_id: str, objective_id: str) -> dict[str, Any]:
         room, oid = _text(room_id, "room_id", 128), _text(objective_id, "objective_id", 128)
         row = self._require_objective(room, oid)
         deps = [r[0] for r in self.db.execute("SELECT depends_on FROM dependencies WHERE room_id=? AND objective_id=? ORDER BY depends_on", (room, oid))]
         evidence = [dict(r) for r in self.db.execute("SELECT evidence_id,submitted_by,kind,artifact_sha256,artifact_uri,summary,submitted_at,verified_by,verdict,verification_note,verified_at FROM evidence WHERE room_id=? AND objective_id=? ORDER BY submitted_at,evidence_id", (room, oid))]
+        for item in evidence:
+            item["audit_verified"] = self._audit_supports_evidence(item, room, oid, row["created_by"])
         dep_states = {dep: self.get(room, dep)["state"] for dep in deps}
-        accepted = any(item["verdict"] == "accepted" for item in evidence)
+        accepted = any(item["audit_verified"] for item in evidence)
         blocked = [dep for dep, state in dep_states.items() if state != "completed"]
         has_progress = self.db.execute("SELECT 1 FROM progress_events WHERE room_id=? AND objective_id=? AND action='progress_reported' LIMIT 1", (room, oid)).fetchone()
         state = "completed" if accepted and not blocked else "blocked" if blocked else "in_progress" if evidence or has_progress else "open"
