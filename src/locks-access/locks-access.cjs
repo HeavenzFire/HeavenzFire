@@ -27,7 +27,7 @@ function normalizeDevice(device) {
 
 /** A deliberately non-actuating adapter for protocol contract tests and UI development. */
 function createSimulationAdapter(device) {
-  const normalized = normalizeDevice({ ...device, mode: 'simulation' });
+  const normalized = normalizeDevice(device);
   let state = normalized.initialState;
   let online = true;
   return Object.freeze({
@@ -79,12 +79,18 @@ async function createLocksAccess(options) {
     sequence = Math.max(sequence, body.sequence || 0);
   }
   let closed = false;
-  async function audit(type, fields = {}) {
-    const body = { sequence: ++sequence, at: new Date().toISOString(), type, previousHash, ...fields };
-    const hash = digest(body);
-    await fs.appendFile(auditPath, JSON.stringify({ ...body, hash }) + '\n', { encoding: 'utf8', mode: 0o600 });
-    previousHash = hash;
-    return hash;
+  let auditQueue = Promise.resolve();
+  function audit(type, fields = {}) {
+    const write = async () => {
+      const body = { sequence: ++sequence, at: new Date().toISOString(), type, previousHash, ...fields };
+      const hash = digest(body);
+      await fs.appendFile(auditPath, JSON.stringify({ ...body, hash }) + '\n', { encoding: 'utf8', mode: 0o600 });
+      previousHash = hash;
+      return hash;
+    };
+    const result = auditQueue.then(write);
+    auditQueue = result.catch(() => {});
+    return result;
   }
   function ensureOpen() { if (closed) throw new Error('system_closed'); }
   async function readState(deviceId) {
@@ -106,14 +112,13 @@ async function createLocksAccess(options) {
     const record = devices.get(deviceId);
     if (!record) { await audit('request_denied', { deviceId, principal, action, reason: 'device_not_allowlisted', requestId }); throw new Error('device_not_allowlisted'); }
     if (usedRequests.has(requestId)) { await audit('request_denied', { deviceId, principal, action, reason: 'request_replay', requestId }); throw new Error('request_replay'); }
-    const observed = await record.adapter.read();
+    usedRequests.add(requestId); // reserve synchronously before the first await to prevent concurrent replay\n    const observed = await record.adapter.read();
     if (!observed || !STATES.has(observed.state) || observed.state === 'unknown') {
       await audit('request_denied', { deviceId, principal, action, reason: 'state_unknown_or_offline', requestId });
       throw new Error('state_unknown_or_offline');
     }
     // No automatic unlock, and no operation may bypass a human decision.
     const approvalId = crypto.randomUUID();
-    usedRequests.add(requestId);
     pending.set(approvalId, { deviceId, action, principal, requestId, createdAt: Date.now() });
     await audit('approval_requested', { deviceId, protocol: record.config.protocol, action, principal, requestId, approvalId });
     return { approvalId, requiresHumanConfirmation: true, simulatedOnly: true, deviceId, action };
