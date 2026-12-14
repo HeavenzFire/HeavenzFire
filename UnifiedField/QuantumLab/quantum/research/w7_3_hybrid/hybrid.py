@@ -71,6 +71,8 @@ class RotatedSurfaceCodeD3:
     data_qubits = 9
     x_checks = _X_CHECKS
     z_checks = _Z_CHECKS
+    logical_x = _LOGICAL_X
+    logical_z = _LOGICAL_Z
 
     def correct_x(self, error: Iterable[int]) -> tuple[frozenset[int], tuple[int, ...]]:
         actual = frozenset(error)
