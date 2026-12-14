@@ -8,7 +8,8 @@
     "tests": "26a6050323ea72b7f4951a4485cba2d728fe9a94",
     "syntax_fix": "b0e0427956ef9fd109b5fd71ba5c079355c28e63",
     "workflow_scope_fix": "9581fd4f64fe3a3ae4a985b610e4aa28abec8368",
-    "hcv_default_fix": "7de9cda23dd9502dde2f14bd1a0858ed1621568c"
+    "hcv_default_fix": "7de9cda23dd9502dde2f14bd1a0858ed1621568c",
+    "hcv_model_completion": "42951d30cd61fdad4348c20640f50e8d65c8353f"
   },
   "test_command": "python -m unittest discover -s tests -v",
   "local_test_result": {
@@ -64,10 +65,23 @@
       "syntax corrected in b0e0427956ef9fd109b5fd71ba5c079355c28e63",
       "workflow now targets tests/test_models.py in 9581fd4f64fe3a3ae4a985b610e4aa28abec8368"
     ],
-    "next_run": "pending",
+    "next_run": "not required for the tested source commit; subsequent commits are documentation/evidence only",
     "run_49403712309": "failure",
     "failure_3": "solve_hcv default argument evaluated HCVParameters before class definition",
-    "fix_3": "defer HCVParameters() construction until solve_hcv invocation"
+    "fix_3": "defer HCVParameters() construction until solve_hcv invocation",
+    "successful_run": {
+      "id": 49404067130,
+      "run_number": 41,
+      "conclusion": "success",
+      "tested_commit": "42951d30cd61fdad4348c20640f50e8d65c8353f",
+      "python": "3.11.18",
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "tests_passed": 12,
+      "tests_failed": 0,
+      "test_duration_seconds": 0.4,
+      "command": "python -m unittest discover -s tests -p 'test_models.py' -v"
+    }
   },
   "empirical_calibration": false,
   "biological_validation": false,
