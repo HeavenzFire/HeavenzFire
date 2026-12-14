@@ -1,0 +1,13 @@
+{
+  "program":{"name":"Pediatric Oncology Family Relief","foundation_name":null,"foundation_identity_confirmed":false,
+    "geography":"UNDECIDED","service_enabled":false,"currency":"USD","age_max_years":21,
+    "require_active_treatment":true,"income_test":"NONE_UNLESS_RESTRICTED_FUND_REQUIRES","maximum_award_minor_units":null},
+  "service_levels_hours":{"acknowledgment":0,"human_triage":4,"eligibility_decision":48,
+    "payment_initiation_after_approval":24,"end_to_end_target":72},
+  "payment":{"execution_enabled":false,"supported_methods":["ACH","PREPAID_CARD","DIGITAL_WALLET","CHECK"],
+    "vendor_direct_pay_requires_family_choice_or_restriction":true,"provider_adapter":null},
+  "privacy":{"store_medical_documents_in_application_db":false,"store_bank_credentials":false,
+    "log_names_contact_details_or_phi":false,"require_vendor_baa_when_applicable":true,"require_privacy_impact_review":true},
+  "governance":{"two_person_disbursement_approval":true,"human_review_for_ambiguity":true,
+    "automatic_denial_enabled":false,"external_contact_enabled":false,"public_communications_enabled":false}
+}
