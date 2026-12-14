@@ -5,7 +5,9 @@
   "commits": {
     "pbpk_core": "2703a9cfa71edcca9dae8a75640a542e0ad7a8e4",
     "dynamic_perfusion": "815ec8de194dde59250438ae3fc3be9a6b9b408b",
-    "tests": "26a6050323ea72b7f4951a4485cba2d728fe9a94"
+    "tests": "26a6050323ea72b7f4951a4485cba2d728fe9a94",
+    "syntax_fix": "b0e0427956ef9fd109b5fd71ba5c079355c28e63",
+    "workflow_scope_fix": "9581fd4f64fe3a3ae4a985b610e4aa28abec8368"
   },
   "test_command": "python -m unittest discover -s tests -v",
   "local_test_result": {
@@ -53,7 +55,15 @@
     "initial_failed_run": 49401694886,
     "initial_failure": "pip cannot install sqlite3 from existing root requirements.txt",
     "corrected_run": 49402951633,
-    "corrected_run_status": "in_progress_at_evidence_capture"
+    "corrected_run_status": "in_progress_at_evidence_capture",
+    "latest_observed_run": 49402951633,
+    "latest_observed_conclusion": "failure",
+    "failure_2": "malformed delimiter in baseline hybrid solver; broad discovery imported unrelated tests and optional dependencies",
+    "fixes": [
+      "syntax corrected in b0e0427956ef9fd109b5fd71ba5c079355c28e63",
+      "workflow now targets tests/test_models.py in 9581fd4f64fe3a3ae4a985b610e4aa28abec8368"
+    ],
+    "next_run": "pending"
   },
   "empirical_calibration": false,
   "biological_validation": false,
