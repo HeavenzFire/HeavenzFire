@@ -144,6 +144,13 @@ function keyringEntry(keyring, senderId, keyId) {
   try { return { publicKey: crypto.createPublicKey(publicKeyDescriptor.value), entry }; }
   catch { return null; }
 }
+function deepFreeze(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const key of Object.keys(value)) deepFreeze(value[key]);
+    Object.freeze(value);
+  }
+  return value;
+}
 function generateEd25519KeyPair() {
   const pair = crypto.generateKeyPairSync('ed25519');
   return Object.freeze({
