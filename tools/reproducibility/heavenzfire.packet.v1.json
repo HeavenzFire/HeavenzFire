@@ -6,12 +6,13 @@
   "repository": "HeavenzFire/HeavenzFire",
   "branch": "feat/legion8-reproducibility-20261214",
   "base_commit": "e14b7a4cc42938133d2fc24cf89f53ea89290454",
-  "commit": "7cdc7e73201998bb881d1f5ce5e601a3cfc4dd81",
+  "commit": "e372e44dd9d064c8c7220d345f811249680918fa",
   "status": "implemented_locally_and_committed_branch_only",
   "artifacts": [
     "tools/reproducibility_snapshot.py",
     "tests/test_reproducibility_snapshot.py",
-    "tools/reproducibility/README.md"
+    "tools/reproducibility/README.md",
+    ".github/workflows/reproducibility-snapshot.yml"
   ],
   "implementation": {
     "schema": "heavenzfire.reproducibility.manifest.v1",
@@ -53,7 +54,7 @@
     "local_test_command": "python -m unittest discover -s tests -v",
     "local_test_result": "9 tests passed",
     "runtime": "local Python test execution in isolated temporary directories",
-    "hosted_ci": "workflow being added in this branch; run result must be checked independently",
+    "hosted_ci": "workflow is present in branch; GitHub reported no push workflow runs at verification time, so hosted CI remains unverified",
     "cli_smoke_test": "create and verify passed; post-manifest content modification was rejected with content_mismatch"
   },
   "governance": {
@@ -62,5 +63,5 @@
     "approval_required_from": "Zach",
     "handoff_rule": "next instance independently verifies commit and CI before relying on the artifact"
   },
-  "packet_commit_note": "This packet is committed in the immediately following commit; the commit field identifies the complete implementation-and-documentation checkpoint preceding this packet."
+  "packet_commit_note": "The commit field identifies the final implementation checkpoint including the CI workflow. This packet is the branch handoff record and is committed after that checkpoint."
 }
