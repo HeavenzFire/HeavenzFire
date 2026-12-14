@@ -1,0 +1,81 @@
+{
+  "course_id": "quota-free-computing",
+  "title": "Quota-Free and Offline Computing",
+  "version": "1.0",
+  "scope": "no_provider_quota_bypass",
+  "modules": [
+    {
+      "module_id": "qfc-101",
+      "title": "Offline-First Computing",
+      "level": "introductory",
+      "pass_percent": 80,
+      "objectives": [
+        "Describe offline-first application design.",
+        "Identify local storage and backup responsibilities.",
+        "Explain why no-cloud design still requires threat modelling."
+      ],
+      "lesson": "Offline-first systems keep core learning and work available without a remote service. Use open, documented formats; make storage locations explicit; encrypt sensitive local data; and test restore procedures. Local-only does not automatically mean secure: device access, malware, backups, and physical loss remain risks.",
+      "assessment": [
+        {
+          "question_id": "q1",
+          "prompt": "What does offline-first mean?",
+          "options": {
+            "a": "Core functions work without network access",
+            "b": "All security risks disappear"
+          },
+          "answer": "a"
+        },
+        {
+          "question_id": "q2",
+          "prompt": "What verifies backup usefulness?",
+          "options": {
+            "a": "A successful restore drill",
+            "b": "A filename that says backup"
+          },
+          "answer": "a"
+        },
+        {
+          "question_id": "q3",
+          "prompt": "Does local-only automatically mean secure?",
+          "options": {
+            "a": "Yes",
+            "b": "No"
+          },
+          "answer": "b"
+        }
+      ]
+    },
+    {
+      "module_id": "qfc-102",
+      "title": "Resource Budgets and Open Learning",
+      "level": "introductory",
+      "pass_percent": 80,
+      "objectives": [
+        "Estimate compute, storage, and energy budgets.",
+        "Prefer open educational resources with clear licenses.",
+        "Distinguish local cost control from provider quota evasion."
+      ],
+      "lesson": "A quota-free learning platform avoids metered service dependencies by using local content and local compute where feasible. Track CPU, memory, storage, and energy honestly. Respect copyright and licenses. Do not evade provider limits; use documented free tiers, local models, or openly licensed materials within their terms.",
+      "assessment": [
+        {
+          "question_id": "q1",
+          "prompt": "Does quota-free mean bypassing a provider's limits?",
+          "options": {
+            "a": "Yes",
+            "b": "No"
+          },
+          "answer": "b"
+        },
+        {
+          "question_id": "q2",
+          "prompt": "What should be checked before reusing course content?",
+          "options": {
+            "a": "License and attribution",
+            "b": "Only the file size"
+          },
+          "answer": "a"
+        }
+      ]
+    }
+  ]
+}
