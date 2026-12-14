@@ -1,17 +1,15 @@
 # IOT-16 execution evidence
 
-- Repository: `HeavenzFire/HeavenzFire`
-- Branch: `worker/iot-16-drone-telemetry`
-- Base commit: `66180596f89f7fa2cdbfd37a0504a210920c09c4` (main at branch creation)
-- Test command: `python -m unittest discover -s tests -v`
-- Result: **13 tests passed, 0 failures, 0 errors**
-- Runtime: Python 3 standard library only; no external dependencies/network used by tests
-- Test data: synthetic coordinates and telemetry only
-- Physical drone/flight-controller testing: **NOT PERFORMED**
-- FAA operational compliance validation: **NOT PERFORMED**; checklist and links are documentation only
-- Muse verification: **PENDING**
-- Zach approval: **PENDING**
-- Merge: **NOT PERFORMED**; main unchanged by this worker
+- Repository: HeavenzFire/HeavenzFire
+- Branch: worker/iot-16-drone-telemetry
+- Base commit: 66180596f89f7fa2cdbfd37a0504a210920c09c4
+- Command: python -m unittest discover -s tests -v
+- Result: 15 tests passed, 0 failures, 0 errors
+- Synthetic coordinates/telemetry only; standard library; no network used by tests
+- Physical drone/flight-controller test: NOT PERFORMED
+- FAA operational compliance validation: NOT PERFORMED
+- Muse verification: PENDING
+- Zach approval: PENDING
+- Merge: NOT PERFORMED; main unchanged
 
-## Safety boundary
-All mission validation is advisory and simulation-only. No flight commands, arming, takeoff, live telemetry ingestion, or aircraft connection is implemented.
+All validation is advisory and simulation-only. No arming, takeoff, live telemetry connection, or flight commands are implemented.

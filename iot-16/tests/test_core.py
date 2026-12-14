@@ -13,6 +13,10 @@ class DroneSafetyTests(unittest.TestCase):
   with self.assertRaises(SafetyError): m.ingest(self.sample(timestamp_s=10))
  def test_invalid_coordinate(self):
   with self.assertRaises(SafetyError): self.sample(position=GeoPoint(91,0)).validate()
+ def test_nonfinite_coordinate(self):
+  with self.assertRaises(SafetyError): self.sample(position=GeoPoint(float("nan"),0)).validate()
+ def test_nonfinite_geofence_radius(self):
+  with self.assertRaises(SafetyError): CircleFence(self.center,float("inf")).contains(self.center)
  def test_privacy_redacts_position(self):
   r=TelemetryMonitor.privacy_record(self.sample()); self.assertEqual(r["position"],"REDACTED"); self.assertNotIn("lat",r); self.assertNotIn("lon",r)
  def test_valid_route_simulation_only(self):
