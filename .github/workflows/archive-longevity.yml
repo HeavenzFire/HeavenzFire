@@ -3,7 +3,7 @@ on:
   push:
     paths: ["tools/archive_longevity.py", "tests/test_archive_longevity.py", "UnifiedField/QuantumLab/archive-attestation.cjs", "UnifiedField/QuantumLab/archive-attestation.test.cjs", "docs/archive-longevity-v1.1.md", ".github/workflows/archive-longevity.yml"]
   pull_request:
-    paths: ["tools/archive_longevity.py", "tests/test_archive_longevity.py", "docs/archive-longevity-v1.1.md", ".github/workflows/archive-longevity.yml"]
+    paths: ["tools/archive_longevity.py", "tests/test_archive_longevity.py", "UnifiedField/QuantumLab/archive-attestation.cjs", "UnifiedField/QuantumLab/archive-attestation.test.cjs", "docs/archive-longevity-v1.1.md", ".github/workflows/archive-longevity.yml"]
   workflow_dispatch:
 permissions:
   contents: read
