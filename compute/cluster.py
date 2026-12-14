@@ -93,7 +93,7 @@ class LocalComputeScheduler:
         self.workers: Dict[str, Worker] = {}
         self.pending: list[tuple[int, str, Task]] = []
         self.tasks: Dict[str, dict] = {}
-        self._events: Dict[str, str] = {}
+        self._events: Dict[str, str] = {}\n        self._claimed: Dict[str, Task] = {}
 
     def register_worker(self, worker: Worker) -> None:
         if worker.worker_id in self.workers:
@@ -223,6 +223,17 @@ class LocalComputeScheduler:
         return self.__claimed
 
     def snapshot(self) -> dict:
+        return {
+            "workers": [{"worker_id": w.worker_id, "online": w.online,
+                         "energy_budget_mwh": w.energy_budget_mwh,
+                         "energy_used_mwh": w.energy_used_mwh,
+                         "active_cpu_millicores": w.active_cpu_millicores,
+                         "active_memory_mib": w.active_memory_mib,
+                         "active_gpu_slots": w.active_gpu_slots}
+                        for w in sorted(self.workers.values(), key=lambda x: x.worker_id)],
+            "pending": len(self.pending),
+            "tasks": {k: dict(v) for k, v in sorted(self.tasks.items())}
+        }    def snapshot(self) -> dict:
         return {
             "workers": [{"worker_id": w.worker_id, "online": w.online,
                          "energy_budget_mwh": w.energy_budget_mwh,
