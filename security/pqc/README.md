@@ -59,7 +59,7 @@ See \`UnifiedField/PeerLink/PQC-TLS.md\` for configuration.
 Runtime: Windows 11, Node 24.22.1 / OpenSSL 3.5.9, Python 3.12.3, \`cryptography==48.0.1\`.
 
 - Python provider, hybrid and envelope suite: 15/15 passed.
-- PeerLink Node suite: 24/24 passed.
+- PeerLink Node suite: 25/25 passed.
 - Real ML-KEM-768 encapsulation/decapsulation: passed.
 - Real ML-DSA-65 sign/verify and tamper rejection: passed.
 - Real X25519 + ML-KEM-768 hybrid shared-secret agreement: passed.
