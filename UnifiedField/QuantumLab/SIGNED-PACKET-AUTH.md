@@ -17,7 +17,7 @@ The heavenzfire.signed-packet.v1 envelope contains exactly:
 
 ## Canonicalization and parsing
 
-Canonical bytes follow the RFC 8785 / JCS model for the JSON value subset: ECMAScript number serialization, UTF-16 code-unit property ordering, and preserved array order. Non-finite numbers, undefined values, accessors, cycles, sparse arrays, symbols, BigInts, non-plain objects, unsafe property names, and excessive depth are rejected. The implementation is intentionally stricter than JCS for text: it requires NFC strings and rejects non-NFC text rather than silently normalizing signed content. It also rejects unpaired UTF-16 surrogates.
+Canonical bytes follow the RFC 8785 / JCS model for the JSON value subset: ECMAScript number serialization, UTF-16 code-unit property ordering, and preserved array order. Non-finite numbers, unsafe integers, undefined values, accessors, cycles, sparse arrays, symbols, BigInts, non-plain objects, non-enumerable object properties, unsafe property names, and excessive depth are rejected. The implementation is intentionally stricter than JCS for text: it requires NFC strings and rejects non-NFC text rather than silently normalizing signed content. It also rejects unpaired UTF-16 surrogates.
 
 Use parseStrictJson for wire bytes. It checks size, nesting, node count, JSON grammar, and duplicate object names (including escaped-equivalent names) before calling JSON.parse. verifySignedPacket accepts either a parsed packet object or raw JSON text and routes text through this parser. JavaScript objects cannot preserve duplicate source keys, so duplicate-key protection is only possible before object materialization.
 
