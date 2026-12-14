@@ -1,7 +1,7 @@
 name: Archive Longevity
 on:
   push:
-    paths: ["tools/archive_longevity.py", "tests/test_archive_longevity.py", "docs/archive-longevity-v1.1.md", ".github/workflows/archive-longevity.yml"]
+    paths: ["tools/archive_longevity.py", "tests/test_archive_longevity.py", "UnifiedField/QuantumLab/archive-attestation.cjs", "UnifiedField/QuantumLab/archive-attestation.test.cjs", "docs/archive-longevity-v1.1.md", ".github/workflows/archive-longevity.yml"]
   pull_request:
     paths: ["tools/archive_longevity.py", "tests/test_archive_longevity.py", "docs/archive-longevity-v1.1.md", ".github/workflows/archive-longevity.yml"]
   workflow_dispatch:
@@ -17,8 +17,13 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
       - name: Run archive longevity tests
         run: python -m unittest discover -s tests -p "test_archive_longevity.py" -v
+      - name: Run detached archive attestation tests
+        run: node --test UnifiedField/QuantumLab/archive-attestation.test.cjs
