@@ -1,0 +1,35 @@
+name: Q13 Egress Default-Deny Policy
+
+on:
+  push:
+    branches:
+      - "fractal/q13-egress-default-deny-*"
+    paths:
+      - "security/egress/**"
+      - ".github/workflows/q13-egress-policy.yml"
+  pull_request:
+    paths:
+      - "security/egress/**"
+      - ".github/workflows/q13-egress-policy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  policy-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate policy JSON
+        run: |
+          python -m json.tool security/egress/policy.json >/dev/null
+          python -m json.tool security/egress/gatekeeper-dns.json >/dev/null
+      - name: Run offline policy tests
+        run: python -m unittest discover -s security/egress/tests -v
+      - name: Record non-device verification boundary
+        run: |
+          echo "Policy unit tests do not prove live firewall enforcement." >> "$GITHUB_STEP_SUMMARY"
+          echo "No device configuration or network traffic was changed by this workflow." >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "policy_id": "heavenzfire.egress.default-deny.v1",
+  "mode": "enforce",
+  "default_action": "deny",
+  "telemetry": {
+    "enabled": false,
+    "export_events": false,
+    "remote_log_sinks": []
+  },
+  "dns": {
+    "resolver_mode": "local-gatekeeper-only",
+    "allow_client_queries_only_to_local_resolver": true,
+    "block_external_udp_tcp_53": true,
+    "block_external_tcp_853": true,
+    "doh_policy": "deny-unless-explicitly-allowlisted",
+    "dnssec_validation_required": true,
+    "nxdomain_is_deny": true
+  },
+  "allowed_origins": [],
+  "allowed_destination_cidrs": [],
+  "bootstrap_services": [
+    {
+      "id": "dhcp-client",
+      "scope": "local-link",
+      "protocol": "udp",
+      "ports": [67, 68],
+      "direction": "client-to-local-network",
+      "note": "Only where DHCP is required; constrain to the directly attached link."
+    },
+    {
+      "id": "gatekeeper-dns",
+      "scope": "local-gateway",
+      "protocols": ["udp", "tcp"],
+      "ports": [53],
+      "direction": "client-to-configured-local-resolver"
+    }
+  ],
+  "iot_segmentation": {
+    "default_forward_action": "deny",
+    "iot_to_lan": "deny",
+    "lan_to_iot": "deny-unless-explicitly-authorized",
+    "iot_to_gateway": ["dhcp-if-required", "gatekeeper-dns", "ntp-if-required"],
+    "client_isolation": true
+  },
+  "change_control": {
+    "require_owner_approval": true,
+    "require_out_of_band_recovery": true,
+    "never_modify_main": true
+  }
+}

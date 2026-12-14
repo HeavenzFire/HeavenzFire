@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "adapter": "gatekeeper-dns",
+  "listen": ["127.0.0.1", "::1"],
+  "upstream": [],
+  "upstream_policy": "explicit-owner-configured-only",
+  "allowlist_source": "../egress/policy.json#/allowed_origins",
+  "unknown_domain_action": "REFUSE",
+  "dnssec": "require-valid",
+  "cache": {
+    "enabled": true,
+    "serve_stale": false,
+    "max_ttl_seconds": 3600
+  },
+  "privacy": {
+    "query_logging": false,
+    "telemetry": false,
+    "remote_reporting": false
+  },
+  "requirements": [
+    "Do not forward queries for names outside the exact-origin allowlist.",
+    "Reject wildcard, suffix, and public-suffix-only entries.",
+    "Do not silently fall back to a public resolver.",
+    "Firewall must prevent clients from bypassing this resolver with direct DNS or DoT.",
+    "Treat DoH as blocked unless an owner-approved destination and application policy exist.",
+    "A DNS allow decision is necessary but not sufficient: enforce destination IP and port policy too."
+  ]
+}
