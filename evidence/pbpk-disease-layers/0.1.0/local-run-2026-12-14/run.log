@@ -5,8 +5,9 @@ Editable package check: python -m pip install -e . --no-build-isolation --no-dep
 PBPK normalized mass-balance residual: 1.67304607e-07 (5,001 output samples).
 BDF/Radau maximum absolute difference: 1.07638692e-07 umol (301 output samples).
 Dynamic tumor perfusion: f_v 0.5 -> 0.190446547 over 5 days under declared hypoxic fixture; BDF nfev=1505.
-GitHub Actions run 49401694886 failed during install because root requirements.txt requests pip-install of sqlite3.
-GitHub Actions run 49402951633 failed at tests: malformed delimiter in baseline solve_hybrid plus broad discovery of unrelated repo tests.
-Fixes: syntax correction b0e0427956ef9fd109b5fd71ba5c079355c28e63; test scope narrowed in workflow commit 9581fd4f64fe3a3ae4a985b610e4aa28abec8368.
-A successful remote CI rerun after these fixes has not been observed.
+GitHub Actions 49401694886: failed dependency install (root requirements asks pip to install sqlite3).
+GitHub Actions 49402951633: failed test discovery (malformed hybrid delimiter plus unrelated repo tests); corrected syntax and test scope.
+GitHub Actions 49403712309: PBPK test module import failed because solve_hcv evaluated HCVParameters() before its class definition.
+Fix: defer HCVParameters() default construction until solve_hcv is invoked; commit 7de9cda23dd9502dde2f14bd1a0858ed1621568c.
+A successful remote CI rerun after the HCV fix has not yet been observed.
 No empirical, biological, or clinical validation performed.
