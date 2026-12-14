@@ -410,6 +410,7 @@ class FileChainStore {
     this.acceptedRecords = new Map();
     this.lastRecordHash = '0'.repeat(64);
     this.closed = false;
+    this.poisoned = false;
     fs.mkdirSync(path.dirname(this.filePath), { recursive: true, mode: 0o700 });
     const lockFd = fs.openSync(this.lockPath, 'wx', 0o600);
     this.lockFd = lockFd;
@@ -464,7 +465,7 @@ class FileChainStore {
     return true;
   }
   canAccept(record) {
-    if (this.closed || !record || typeof record.chainId !== 'string' || !validId(record.chainId) ||
+    if (this.closed || this.poisoned || !record || typeof record.chainId !== 'string' || !validId(record.chainId) ||
         typeof record.senderId !== 'string' || !validId(record.senderId) ||
         !Number.isSafeInteger(record.epoch) || record.epoch < 0 ||
         !Number.isSafeInteger(record.seq) || record.seq < 1 ||
@@ -485,6 +486,7 @@ class FileChainStore {
   }
   accept(record) {
     if (this.closed) fail('file_chain_store_closed');
+    if (this.poisoned) fail('file_chain_store_poisoned');
     if (!this.canAccept(record)) return false;
     const key = JSON.stringify([record.chainId, record.senderId]);
     const current = this.heads.get(key);
@@ -499,6 +501,9 @@ class FileChainStore {
       finally { fs.closeSync(fd); }
       try { fs.chmodSync(this.filePath, 0o600); } catch { /* platform ACLs may govern permissions */ }
     } catch (error) {
+      // A write/fsync/close failure leaves the on-disk append outcome uncertain.
+      // Never retry against rolled-back memory: require close + journal replay.
+      this.poisoned = true;
       this.heads.delete(JSON.stringify([candidate.chainId, candidate.senderId]));
       if (current) this.heads.set(key, current);
       throw error;
