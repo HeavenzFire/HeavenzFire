@@ -1,0 +1,42 @@
+! HeavenzFire Integrity Gatekeeper v1.2.0 — Instance 5
+! Scope: only requests initiated by chatgpt.com or muse.ai.
+! Candidate rules: enable only after confirming matching traffic in uBO Logger.
+! Do not use $important; preserve exception/allowlist ability.
+!
+! Statsig event registration only; do NOT block config/initialize endpoints.
+||statsig.com/v1/rgstr^$domain=chatgpt.com|muse.ai
+||statsigapi.net/v1/rgstr^$domain=chatgpt.com|muse.ai
+!
+! Segment event ingestion only.
+||api.segment.io/v1/t^$domain=chatgpt.com|muse.ai
+||api.segment.io/v1/batch^$domain=chatgpt.com|muse.ai
+||api.segment.io/v1/i^$domain=chatgpt.com|muse.ai
+!
+! Facebook tracking pixel / signals only; can block non-tracking signal scripts.
+||www.facebook.com/tr^$domain=chatgpt.com|muse.ai
+||connect.facebook.net/signals/^$domain=chatgpt.com|muse.ai
+!
+! Sentry ingestion: operational error reporting may be affected.
+||ingest.sentry.io/api/^$domain=chatgpt.com|muse.ai
+!
+! Datadog RUM ingestion only.
+||browser-intake-datadoghq.com/api/v2/rum^$domain=chatgpt.com|muse.ai
+||browser-intake-datadoghq.eu/api/v2/rum^$domain=chatgpt.com|muse.ai
+!
+! FullStory recording ingestion.
+||rs.fullstory.com/rec/^$domain=chatgpt.com|muse.ai
+||edge.fullstory.com/rec/^$domain=chatgpt.com|muse.ai
+!
+! Hotjar collection (path semantics must be confirmed in logger).
+||*.hotjar.com/c/^$domain=chatgpt.com|muse.ai
+!
+! Microsoft Clarity collection.
+||www.clarity.ms/collect^$domain=chatgpt.com|muse.ai
+||c.clarity.ms/collect^$domain=chatgpt.com|muse.ai
+!
+! Intentionally disabled: ambiguous generic paths can collide with core APIs.
+! ||*/rgstr^$domain=chatgpt.com|muse.ai
+! ||*/flush^$domain=chatgpt.com|muse.ai
+! ||*/vitals^$domain=chatgpt.com|muse.ai
+!
+! No broad third-party host blocks, no generic fetch/XHR/WebSocket blocks.
