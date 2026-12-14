@@ -54,7 +54,6 @@ function verifyWebAuthnAssertion(input, state) {
     if (clientBytes.length>8192 || auth.length<37 || signature.length<32) return {ok:false,reason:'webauthn_assertion_malformed'};
     const client=JSON.parse(clientBytes.toString('utf8'));
     if (client.type!=='webauthn.get' || client.origin!==state.expectedOrigin || client.crossOrigin===true) return {ok:false,reason:'webauthn_client_data_rejected'};
-    if (!state.challengeStore.consume(client.challenge)) return {ok:false,reason:'webauthn_challenge_missing_expired_or_replayed'};
     const rpHash=sha256(Buffer.from(state.expectedRpId,'utf8'));
     if (!crypto.timingSafeEqual(auth.subarray(0,32),rpHash)) return {ok:false,reason:'webauthn_rp_id_mismatch'};
     const flags=auth[32], userPresent=!!(flags&0x01), userVerified=!!(flags&0x04);
@@ -64,6 +63,7 @@ function verifyWebAuthnAssertion(input, state) {
     const signed=Buffer.concat([auth,sha256(clientBytes)]);
     const ok=crypto.verify('sha256',signed,crypto.createPublicKey(state.credential.publicKeyPem),signature);
     if (!ok) return {ok:false,reason:'webauthn_signature_invalid'};
+    if (!state.challengeStore.consume(client.challenge)) return {ok:false,reason:'webauthn_challenge_missing_expired_or_replayed'};
     state.credential.signCount=counter;
     return {ok:true,credentialId:state.credential.id||null,userVerified,signCount:counter};
   } catch { return {ok:false,reason:'webauthn_assertion_invalid'}; }
@@ -94,7 +94,8 @@ function createHybridSigner({classical,postQuantum}) {
     }
   };
 }
-function exportPortableMemory({identityId,records,signer,passphrase,createdAt=Date.now()}) {
+function portableMemorySigningBytes(bundle) { return Buffer.from(JSON.stringify({schema:bundle.schema,identityId:bundle.identityId,createdAt:bundle.createdAt,salt:bundle.salt,nonce:bundle.nonce,tag:bundle.tag,ciphertext:bundle.ciphertext,plaintextSha256:bundle.plaintextSha256})); }
+async function exportPortableMemory({identityId,records,signer,passphrase,createdAt=Date.now()}) {
   if (typeof identityId!=='string' || !/^[A-Za-z0-9._-]{1,96}$/.test(identityId) || !Array.isArray(records) || records.length>100000 || typeof passphrase!=='string' || passphrase.length<16 || !signer || typeof signer.sign!=='function') throw new TypeError('portable_memory_export_invalid');
   const payload={schema:'heavenzfire.portable-memory.v1',identityId,createdAt,records};
   const plaintext=Buffer.from(JSON.stringify(payload));
@@ -105,10 +106,16 @@ function exportPortableMemory({identityId,records,signer,passphrase,createdAt=Da
   const ciphertext=Buffer.concat([cipher.update(plaintext),cipher.final()]);
   const digest=sha256(plaintext);
   key.fill(0);
-  return {schema:payload.schema,identityId,createdAt,salt:salt.toString('base64url'),nonce:nonce.toString('base64url'),tag:cipher.getAuthTag().toString('base64url'),ciphertext:ciphertext.toString('base64url'),plaintextSha256:digest.toString('hex'),signaturePending:true};
+  const bundle={schema:payload.schema,identityId,createdAt,salt:salt.toString('base64url'),nonce:nonce.toString('base64url'),tag:cipher.getAuthTag().toString('base64url'),ciphertext:ciphertext.toString('base64url'),plaintextSha256:digest.toString('hex')};
+  const signature=await signer.sign(portableMemorySigningBytes(bundle));
+  if (!Buffer.isBuffer(signature) || !signature.length) throw new Error('portable_memory_signing_failed');
+  bundle.signatureAlgorithm=signer.algorithm || 'identity-keyring'; bundle.signature=signature.toString('base64url');
+  return bundle;
 }
-function importPortableMemory(bundle,{passphrase,maxBytes=16*1024*1024}={}) {
-  if (!bundle || bundle.schema!=='heavenzfire.portable-memory.v1' || typeof passphrase!=='string' || passphrase.length<16 || typeof bundle.ciphertext!=='string') throw new TypeError('portable_memory_bundle_invalid');
+async function importPortableMemory(bundle,{passphrase,verifier,maxBytes=16*1024*1024}={}) {
+  if (!bundle || bundle.schema!=='heavenzfire.portable-memory.v1' || typeof passphrase!=='string' || passphrase.length<16 || typeof bundle.ciphertext!=='string' || typeof bundle.signature!=='string' || !verifier || typeof verifier.verify!=='function') throw new TypeError('portable_memory_bundle_invalid');
+  const signatureOk=await verifier.verify(portableMemorySigningBytes(bundle),Buffer.from(bundle.signature,'base64url'));
+  if (signatureOk!==true) throw new Error('portable_memory_signature_invalid');
   const salt=Buffer.from(bundle.salt,'base64url'),nonce=Buffer.from(bundle.nonce,'base64url'),tag=Buffer.from(bundle.tag,'base64url'),ciphertext=Buffer.from(bundle.ciphertext,'base64url');
   if (salt.length!==16 || nonce.length!==12 || tag.length!==16 || ciphertext.length>maxBytes) throw new Error('portable_memory_bounds_invalid');
   const key=crypto.scryptSync(passphrase,salt,32,{N:32768,r:8,p:1,maxmem:64*1024*1024});
@@ -121,4 +128,4 @@ function importPortableMemory(bundle,{passphrase,maxBytes=16*1024*1024}={}) {
     return payload;
   } finally { key.fill(0); }
 }
-module.exports={didKeyFromEd25519,resolveDidKey,ChallengeStore,verifyWebAuthnAssertion,createHybridSigner,exportPortableMemory,importPortableMemory};
+module.exports={didKeyFromEd25519,resolveDidKey,ChallengeStore,verifyWebAuthnAssertion,createHybridSigner,exportPortableMemory,importPortableMemory,portableMemorySigningBytes};
