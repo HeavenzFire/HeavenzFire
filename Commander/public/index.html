@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HeavenzFire Commander</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui;background:#10151c;color:#e8edf4}body{margin:0;padding:24px;max-width:1100px;margin:auto}h1{margin:0}header{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid #34404d;padding-bottom:18px}small,.muted{color:#a9b5c3}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:18px 0}.card{background:#18212c;border:1px solid #34404d;border-radius:12px;padding:16px}button,input{font:inherit;border-radius:8px;border:1px solid #526174;padding:9px;background:#202d3b;color:#fff}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}.danger{border-color:#a44}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;background:#0b1016;padding:12px;border-radius:8px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#status{font-weight:600}li{margin:8px 0}.pending{border-left:3px solid #d7a84c;padding-left:10px}
+</style></head><body>
+<header><div><h1>HeavenzFire Commander</h1><small>Local control plane · HeavenzFire/HeavenzFire · branch-only</small></div><span id="status">Pairing…</span></header>
+<div class="grid">
+<section class="card"><h2>Worker fabric</h2><p class="muted">Lease-registry status and allowlisted local processes.</p><button id="refresh">Refresh status</button><pre id="workers">Loading…</pre><div class="row"><input id="workerId" placeholder="Allowlisted worker ID"><button id="spawn">Spawn worker</button></div><p class="muted">Only scripts in workers.json can be launched. No arbitrary shell, no GPT-instance claim.</p></section>
+<section class="card"><h2>Approval gate</h2><p class="muted">Human decision queue. Approval never merges or deploys.</p><input id="summary" placeholder="Proposed change / review summary" style="width:95%"><input id="branch" placeholder="Feature branch" style="width:95%;margin-top:8px"><button id="request" style="margin-top:8px">Request approval</button><div id="approvals"></div></section>
+<section class="card"><h2>Evidence ledger</h2><p class="muted">Append-only local event log with SHA-256 hash chaining.</p><pre id="ledger">Loading…</pre><button id="ledgerRefresh">Refresh ledger</button></section>
+</div>
+<script>
+let bearer='';
+async function api(path,options={}){const r=await fetch(path,{...options,headers:{'content-type':'application/json','authorization':'Bearer '+bearer,...(options.headers||{})}});const d=await r.json();if(!r.ok)throw Error(d.error||r.status);return d}
+function show(id,value){document.getElementById(id).textContent=JSON.stringify(value,null,2)}
+async function refresh(){const s=await api('/api/snapshot');show('workers',{registry:s.workers,localProcesses:s.localProcesses,ledger:s.ledger});document.getElementById('status').textContent=s.ledger.ok?'Connected · ledger verified':'Ledger verification failed';const box=document.getElementById('approvals');box.replaceChildren();for(const a of s.approvals){const el=document.createElement('div');el.className='pending';const p=document.createElement('p');p.textContent=a.summary+' · '+a.branch;el.append(p);for(const decision of ['approved','rejected']){const b=document.createElement('button');b.textContent=decision==='approved'?'Zach: Approve':'Reject';b.className=decision==='rejected'?'danger':'';b.onclick=async()=>{await api('/api/approvals/'+a.id+'/decision',{method:'POST',body:JSON.stringify({decision,actor:'Zach'})});await refresh()};el.append(b)}box.append(el)}}
+async function ledger(){show('ledger',await api('/api/ledger'))}
+(async()=>{const s=await fetch('/api/session');const d=await s.json();bearer=d.token;await refresh();await ledger()})().catch(e=>document.getElementById('status').textContent='Error: '+e.message);
+document.getElementById('refresh').onclick=()=>refresh().catch(alert);
+document.getElementById('ledgerRefresh').onclick=()=>ledger().catch(alert);
+document.getElementById('request').onclick=async()=>{try{await api('/api/approvals',{method:'POST',body:JSON.stringify({summary:document.getElementById('summary').value,branch:document.getElementById('branch').value})});document.getElementById('summary').value='';await refresh()}catch(e){alert(e.message)}};
+document.getElementById('spawn').onclick=async()=>{try{await api('/api/workers/spawn',{method:'POST',body:JSON.stringify({workerId:document.getElementById('workerId').value})});await refresh()}catch(e){alert(e.message)}};
+</script></body></html>
