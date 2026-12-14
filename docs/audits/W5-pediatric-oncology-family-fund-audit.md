@@ -1217,3 +1217,16 @@ The MDH Commission meeting index still exposes Meeting #13 (October 15, 2026) as
 - These are RFA/proposed-regulation terms for the solicitation and grant contract. They do not prove an award has been made, a grantee has been paid, or MDH has audited a recipient. No award register, executed agreement, payment voucher, or grant-specific financial report has yet been located.
 
 **Updated conclusion:** the issued RFA's deadline and its grant-accounting controls are now verified from the primary RFA and MDH Notice of Availability. The remaining procurement gap is the live eMMA addenda/version history and subsequent award/contract/financial records—not the January 29 deadline stated in the issued RFA.
+
+
+## Addendum 6 — official Meeting #14 agenda located; minutes still unavailable
+
+**Primary MDH page rechecked 2026-12-14:** [Maryland Pediatric Cancer Research Commission meeting index](https://health.maryland.gov/phpa/cancer/Pages/Maryland-Pediatric-Cancer-Research-Commission-2025-Meetings.aspx).
+
+- The official index now lists Meeting #14 and links its agenda. The linked one-page agenda is titled “Agenda for Meeting #14” and gives the meeting date as **Friday, November 20, 2026, 2:00–3:00 p.m.** The agenda includes updates on regulations and the peer-review organization, the scientific grant RFA (including a direct-solicitation list and timeline), Commission membership, and a Maryland pediatric-cancer incidence/mortality report.
+- The MDH index's rendered text says “Friday, November 15, 2026,” but November 15, 2026 was a Sunday. The linked agenda resolves the date as Friday, November 20, 2026. Treat the agenda as the controlling date evidence, and preserve the page's date typo as a source-quality note.
+- The index displays “Meeting #14 Minutes” as plain text without a linked document. Searches of the official MDH minutes directory and exact meeting title/date did not locate a minutes PDF or DOCX. Therefore **the agenda is located; the minutes are not**. No outcome, vote, procurement status, or RFA amendment may be inferred from the agenda alone.
+- Meeting #15 and #16 are listed as TBD on the same index.
+- This discovery narrows the prior gap: the official Meeting #14 agenda is public, but the minutes remain an unresolved publication/retrieval gap. It does not resolve the statutory annual report due August 31, 2026, the live eMMA addenda/version history, or the Fund cash/appropriation ledger.
+
+**Evidence classification:** primary official agenda located; meeting minutes not located; annual report not located. No MDH, Commission member, procurement officer, hospital, family, or nonprofit was contacted.
