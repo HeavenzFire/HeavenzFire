@@ -1,0 +1,68 @@
+{
+  "schema": "heavenzfire.persona.asset-manifest.v1",
+  "personaId": "hf.persona.sophia-lilith-lovelace.v1",
+  "canonicalMaster": null,
+  "approval": {
+    "approved": false,
+    "approvedBy": null,
+    "approvedAt": null
+  },
+  "requiredAnchors": [
+    "long dark hair with purple highlights",
+    "violet eyes",
+    "tattoo on anatomical right arm; never mirrored",
+    "choker with purple gemstone",
+    "layered gold chains",
+    "sheer purple gown with tasteful opaque underlayers",
+    "photorealistic unmistakably adult human presentation"
+  ],
+  "requiredAssets": [
+    {
+      "id": "master-square",
+      "file": null,
+      "width": 4096,
+      "height": 4096,
+      "mime": [
+        "image/png",
+        "image/webp"
+      ]
+    },
+    {
+      "id": "three-quarter",
+      "file": null,
+      "minLongEdge": 3072,
+      "mime": [
+        "image/png",
+        "image/webp"
+      ]
+    },
+    {
+      "id": "portrait-panel",
+      "file": null,
+      "width": 1024,
+      "height": 1024,
+      "mime": [
+        "image/png",
+        "image/webp"
+      ]
+    },
+    {
+      "id": "portrait-compact",
+      "file": null,
+      "width": 512,
+      "height": 512,
+      "mime": [
+        "image/png",
+        "image/webp"
+      ]
+    }
+  ],
+  "cropsMustDeriveFromSameMaster": true,
+  "mirrored": false,
+  "canonicalReferenceSha256": null,
+  "provenance": null,
+  "rightsStatement": null,
+  "localBundleOnly": true,
+  "noRemoteFetch": true,
+  "note": "Template only. Populate with Zach-approved canonical asset; do not treat placeholder metadata as an approved portrait."
+}
