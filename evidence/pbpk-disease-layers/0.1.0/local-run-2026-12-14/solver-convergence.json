@@ -1,0 +1,15 @@
+{
+  "status": "partial numerical cross-check",
+  "method_a": "BDF",
+  "method_b": "Radau",
+  "fixture": "7-state PBPK; 10 umol initial central amount; 3 day horizon",
+  "common_output_points": 301,
+  "max_absolute_state_difference_umol": 1.07638692e-7,
+  "rtol_default": 1e-8,
+  "atol_default": 1e-11,
+  "limitations": [
+    "One fixture only",
+    "No mesh refinement applies to current lumped ODE scaffold",
+    "Tolerance sweep and multi-scale stiffness study not yet run"
+  ]
+}
