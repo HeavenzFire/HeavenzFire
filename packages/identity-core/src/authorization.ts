@@ -26,7 +26,8 @@ export interface AuthorizationEvidence {
   readonly subjectRef?: string;
   readonly action: string;
   readonly resource: string;
-  readonly audience: string;
+  readonly expectedAudience: string;
+  readonly observedAudience?: string;
   readonly expectedOrigin: string;
   readonly observedOrigin?: string;
   readonly proofValid?: boolean;
@@ -76,9 +77,16 @@ export function evaluateAuthorization(
   }
   if (
     evidence.observedOrigin !== undefined &&
-    evidence.observedOrigin !== evidence.expectedOrigin
+    evidence.observedOrigin !== evidence.expectedOrigin ||
+    evidence.observedAudience !== evidence.expectedAudience
   ) {
     return result(-1, "WRONG_ORIGIN");
+  }
+  if (
+    evidence.observedAudience !== undefined &&
+    evidence.observedAudience !== evidence.expectedAudience
+  ) {
+    return result(-1, "WRONG_AUDIENCE");
   }
   if (evidence.challengeExpired === true) {
     return result(-1, "EXPIRED_CHALLENGE");
@@ -96,6 +104,7 @@ export function evaluateAuthorization(
     "capabilityGranted",
     "sessionFresh",
     "observedOrigin",
+    "observedAudience",
   ];
 
   if (required.some((key) => evidence[key] === undefined)) {
