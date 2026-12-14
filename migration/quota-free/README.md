@@ -91,3 +91,7 @@ node --check .\migration\quota-free\egress-policy.cjs
 ## Honest acceptance boundary
 
 A Git commit and passing unit tests prove only that this package is present and its isolated logic passes. They do not prove installation on ZDH, model performance, live service health, GPU compatibility, host-wide firewall enforcement, successful data import, or a working Sophia extension in Zach's browser. Those require Zach's desktop and explicit approval.
+
+
+## CI evidence
+The dedicated workflow is configured to run syntax checks, unit tests, and JSON manifest validation on branch pushes and pull requests. Check the Actions run attached to the latest branch commit for measured results.
