@@ -47,10 +47,14 @@ export function createWebAuthnRouter({
   service,
   getAuthenticatedPrincipal,
   resolveLoginPrincipal,
+  verifyCsrfToken,
+  expectedOrigin,
 }) {
   if (!service || typeof getAuthenticatedPrincipal !== "function" ||
-      typeof resolveLoginPrincipal !== "function") {
-    throw new TypeError("service_and_identity_resolvers_required");
+      typeof resolveLoginPrincipal !== "function" || typeof verifyCsrfToken !== "function" ||
+      typeof expectedOrigin !== "string" || new URL(expectedOrigin).origin !== expectedOrigin ||
+      !expectedOrigin.startsWith("https://")) {
+    throw new TypeError("service_session_csrf_and_origin_guards_required");
   }
 
   return async function handleWebAuthnRequest(request) {
@@ -61,6 +65,10 @@ export function createWebAuthnRouter({
     if (!route && !revokeMatch) return json({ error: "not_found" }, 404);
 
     try {
+      if (request.headers.get("origin") !== expectedOrigin ||
+          !(await verifyCsrfToken(request))) {
+        throw Object.assign(new Error("csrf_or_origin_rejected"), { status: 403 });
+      }
       const body = await readBody(request);
       if (route === "registrationOptions") {
         const principal = await getAuthenticatedPrincipal(request);
