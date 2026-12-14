@@ -9,6 +9,7 @@ const {
   PROTOCOL_VERSION, send, readJson, bearerMatches, validPeerId, validNonce,
   validateCapabilities, validateTask, isLoopback
 } = require('./peerlink-protocol.cjs');
+const { canonicalize, verifySignedPacket } = require('../QuantumLab/signed-packet-auth.cjs');
 
 function createPeerLinkHub(options = {}) {
   const token = options.token || process.env.HF_PEERLINK_TOKEN;
@@ -202,6 +203,26 @@ function createPeerLinkHub(options = {}) {
         const task = validateTask(body.task);
         const existingId = idempotency.get(task.idempotency_key);
         if (existingId) return send(res, 200, { ok: true, duplicate: true, task: taskView(tasks.get(existingId)) });
+        if (requireSignedPackets || packetAuth || body.signed_packet !== undefined) {
+          if (!packetAuth || !body.signed_packet || typeof body.signed_packet !== 'object' || Array.isArray(body.signed_packet)) {
+            return send(res, 401, { ok: false, error: 'signed_task_packet_required' });
+          }
+          const packet = body.signed_packet;
+          const expectedPayload = { task: { task_id: task.task_id, idempotency_key: task.idempotency_key,
+            type: task.type, payload: task.payload } };
+          let bindingValid = false;
+          try {
+            bindingValid = packet.packet_type === 'TASK_PROPOSAL' &&
+              (!packetAuth.senderId || packet.sender_id === packetAuth.senderId) &&
+              (!packetAuth.chainId || packet.chain_id === packetAuth.chainId) &&
+              canonicalize(packet.payload) === canonicalize(expectedPayload);
+          } catch { bindingValid = false; }
+          if (!bindingValid) return send(res, 401, { ok: false, error: 'signed_task_packet_binding_invalid' });
+          const keyring = typeof packetAuth.keyring === 'function' ? packetAuth.keyring() : packetAuth.keyring;
+          const verified = await verifySignedPacket({ packet, keyring, store: packetAuth.store,
+            now: Date.now(), maxClockSkewMs: packetAuth.maxClockSkewMs === undefined ? 300000 : packetAuth.maxClockSkewMs });
+          if (!verified.ok) return send(res, 401, { ok: false, error: 'signed_task_packet_' + verified.reason });
+        }
         if (tasks.size >= 5000) return send(res, 503, { ok: false, error: 'task_capacity_reached' });
         if (tasks.has(task.task_id)) return send(res, 409, { ok: false, error: 'task_id_conflict' });
         const stored = { ...task, status: 'QUEUED', peer_id: null, lease_until: null, result: null, error: null };
