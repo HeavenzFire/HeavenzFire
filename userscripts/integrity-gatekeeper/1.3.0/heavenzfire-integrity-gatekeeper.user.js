@@ -96,7 +96,7 @@
   const telemetryURL = value => classify(value, "resource").block;
   function classifyCSS(value) {
     const text = String(value || "");
-    const urls = [...text.matchAll(/url\\(\\s*(['\"]?)(.*?)\\1\\s*\\)/gi)].map(m => m[2]);
+    const urls = [...text.matchAll(/url\(\s*(['"]?)(.*?)\1\s*\)/gi)].map(m => m[2]);
     for (const u of urls) { const d = classify(u, "css"); if (d.block) return d; }
     return { block: false, reason: "allow" };
   }
