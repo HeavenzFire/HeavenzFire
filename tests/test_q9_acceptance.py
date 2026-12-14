@@ -8,7 +8,7 @@ class Q9PolicyTests(unittest.TestCase):
   with patch("urllib.request.build_opener", side_effect=AssertionError("network path invoked")):
    result = probe("https://203.0.113.7/health")
   self.assertEqual(result.status, "BLOCKED")
-  self.assertIn("no request sent", result.detail)
+  self.assertIn("rejected", result.detail)
 
  def test_literal_loopback_ipv4_and_ipv6(self):
   self.assertTrue(is_loopback_url("http://127.0.0.1:8765/health"))
