@@ -10,7 +10,7 @@ Requires Node.js 20+. From the repository root:
 node .\Commander\server.cjs
 ```
 
-Open `http://127.0.0.1:8765/`. The server prints a one-process pairing token to the terminal; the local UI retrieves it from the same loopback origin. Keep the terminal private. To avoid a port conflict, use `$env:HF_COMMANDER_PORT=18796` before starting. **The server fails closed if the configured port is occupied; it never terminates or replaces the existing listener.** This repository has other research services historically associated with port 8765, so verify the port owner before selecting it.
+Open `http://127.0.0.1:8765/`. The server prints a one-process pairing token to the terminal; the local UI retrieves it from the same loopback origin. Keep the terminal private. To avoid a port conflict, use `$env:HF_COMMANDER_PORT=18796` before starting. **The server fails closed if the configured port is occupied; it never terminates or replaces the existing listener.** The repository's InferenceFabric README explicitly records an existing research listener on port 8765 (PID 4 returned HTTP 401 in that documented check). Therefore the requested default port is currently a known conflict: do not terminate or bypass that listener. Either move the research service under an approved change or run Commander on a different free loopback port (for example 18796) until port ownership is resolved.
 
 ## Features
 
