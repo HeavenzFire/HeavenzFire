@@ -244,3 +244,51 @@ test("rejects insecure origins and RP IDs outside the origin", () => {
     }), /https/);
   } finally { cleanup(f); }
 });
+
+test("pinned SimpleWebAuthn package generates real registration options and rejects malformed attestation", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hf-w57-real-webauthn-"));
+  const now = Date.now() + 5000;
+  const keyring = IdentityKeyring.create(
+    path.join(dir, "signing.keyring.json"),
+    "test-only passphrase with sufficient length",
+    { identityId: "w5-7-real-library-test" },
+  );
+  const service = new SovereignWebAuthnService({
+    vaultPath: path.join(dir, "identity.vault.json"),
+    vaultPassphrase: "vault-only test passphrase 2026",
+    ledgerPath: path.join(dir, "identity-events.jsonl"),
+    keyring,
+    rpID: "identity.example.test",
+    expectedOrigin: "https://identity.example.test",
+    rpName: "HeavenzFire Test",
+    clock: () => now,
+  });
+  try {
+    const options = await service.beginRegistration({
+      userId: "subject:real-library", userName: "real-library-test",
+    });
+    assert.match(options.challenge, /^[A-Za-z0-9_-]{32,}$/);
+    assert.equal(options.rp.id, "identity.example.test");
+    assert.equal(options.user.name, "real-library-test");
+    assert.equal(options.authenticatorSelection.userVerification, "required");
+    const response = {
+      id: "real-library-credential-0001",
+      response: {
+        clientDataJSON: clientData(options.challenge, "webauthn.create"),
+        attestationObject: "AA",
+      },
+      type: "public-key",
+    };
+    await assert.rejects(
+      service.finishRegistration({ userId: "subject:real-library", response }),
+    );
+    await assert.rejects(
+      service.finishRegistration({ userId: "subject:real-library", response }),
+      /challenge_missing_or_expired/,
+    );
+  } finally {
+    service.close();
+    keyring.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
