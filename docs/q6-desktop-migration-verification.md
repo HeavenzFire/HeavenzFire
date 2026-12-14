@@ -11,13 +11,13 @@
 ## Known local topology (operator-confirm before testing)
 | Component | Expected address | Purpose |
 |---|---|---|
-| UnifiedField | `127.0.0.1:8765` | Local UI/API; health route must be confirmed |
+| UnifiedField | `127.0.0.1:8765` | Local UI/API; verifier default health route `/health` must be confirmed |
 | Orchestrator | `127.0.0.1:18797` | Task coordination |
 | PeerLink | `127.0.0.1:18990` | Local peer bridge |
 | Ollama | `127.0.0.1:11434` | Local inference API |
 | llama.cpp | Previously observed route; port/health path must be confirmed | Alternate local inference |
 
-Historical notes are not current measurements. Verify process ownership, ports, model availability, and health routes on the desktop before treating this table as live state.
+Historical notes are not current measurements. Prior supplied desktop logs identified Windows 11 Home, Ollama at `127.0.0.1:11434`, and local models `qwen2.5:3b` and `gemma3:1b`; treat these as historical leads, not verified current inventory. Verify process ownership, ports, model availability, and health routes on the desktop before treating this table as live state.
 
 ## Verification commands
 Run from repository root with Python 3.10+:
@@ -56,14 +56,14 @@ The script writes `q6-migration-report.json` in the current directory. Keep repo
 
 ## Exact desktop blockers — unresolved until measured
 - [ ] Physical desktop session/access and owner authorization for diagnostics.
-- [ ] Windows version/build and whether the session has administrator rights.
+- [x] Windows edition historically identified as Windows 11 Home; exact current build and administrator rights remain unverified.
 - [ ] CPU model/core count and virtualization availability.
 - [ ] GPU model, driver, dedicated/shared VRAM and supported acceleration backend.
 - [ ] Installed RAM and available RAM under idle and load.
 - [ ] Disk capacity/free space for models, caches, logs and rollback image.
 - [ ] Stable network access and model-download bandwidth for initial provisioning.
 - [ ] Python/runtime versions and package installation rights.
-- [ ] Ollama and llama.cpp process/version/model inventory; model files present and checksums.
+- [ ] Ollama and llama.cpp process/version/model inventory; historical Ollama models were `qwen2.5:3b` and `gemma3:1b`, but current model files, versions and checksums remain unverified.
 - [ ] Actual bound ports and health routes for UnifiedField, Orchestrator, PeerLink, Ollama and llama.cpp.
 - [ ] Service startup/restart mechanism and local account permissions.
 - [ ] Local firewall rules and outbound-egress policy, reviewed by Zach.
