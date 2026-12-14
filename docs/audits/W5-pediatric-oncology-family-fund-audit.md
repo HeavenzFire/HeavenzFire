@@ -871,3 +871,284 @@ PR #331 is the follow-up tracking the two post-merge audit commits. As last fetc
 - No money moved or spent.
 - No PR merge, branch reset, force-push, or revert performed.
 - No executable tests apply to this documentation-only change. GitHub Actions/status checks must be re-queried after commit; an absent workflow run is not a pass.
+
+
+
+# W5 Addendum 4 — Reconciliation deepening, current Maryland RFA chronology, closure accounting, access measurement, and bill specification
+
+**Research update:** 2026-12-13  
+**Scope:** Public sources only. No organization, hospital, government office, or individual contacted. Third-party nonprofit data are treated as derived summaries of IRS filings and not as bank-level audit evidence.
+
+## A. Maryland Pediatric Cancer Fund — new primary-source chronology
+
+### A1. Statutory accounting obligation
+
+Health-General §20-120(d) requires an annual report to the General Assembly on or before August 31 describing promotional efforts and providing a detailed accounting of fund use. The current codified section retains the 5% combined ceiling for promotion/administration and restricts the remaining balance to pediatric cancer research grants to nonprofit hospitals, educational institutions, and other nonprofit organizations. Unspent amounts remain in the Fund and do not revert to the General Fund. All expenditures must be supported by an approved appropriation or budget amendment.
+
+Sources:
+- Current Maryland statute: https://mgaleg.maryland.gov/2026RS/Statute_Web/ghg/20-120.pdf
+- Chapter 220 / HB672: https://mgaleg.maryland.gov/2026RS/chapters_noln/Ch_220_hb0672T.pdf
+- Official MDH Pediatric Cancer Research Fund page: https://health.maryland.gov/phpa/cancer/Pages/Maryland-Pediatric-Cancer-Research-Fund.aspx
+
+### A2. Newly located Commission minutes materially narrow the award chronology
+
+The official MDH Commission meeting minutes are stronger evidence than the earlier budget projections:
+
+- **September 1, 2026, Meeting #12:** MDH reported that the draft regulations had been approved by the Governor and submitted to the Division of State Documents for a 30-day comment period; peer-review contracting was still anticipated; the grant evaluation rubric was still being developed. The Commission discussed giving applicants their overall score and a summary, but not the detailed rubric or individual criterion scores.
+- **October 15, 2026, Meeting #13:** MDH reported the public-comment period had ended with no comments and no revisions needed, but final MDH approvals and publication remained outstanding. The external peer-review solicitation had received proposals and evaluations were complete, but a contract had not yet been executed and data-transfer approvals remained pending. The scientific RFA was still contingent on final promulgation of regulations; its original December 1 target was described as tentative.
+- The official meeting page lists Meeting #14 in November 2026 but the minutes were not linked in the page snapshot reviewed.
+
+Official sources:
+- Commission meeting index: https://health.maryland.gov/phpa/cancer/Pages/Maryland-Pediatric-Cancer-Research-Commission-2025-Meetings.aspx
+- Meeting #12 minutes (September 1, 2026): https://health.maryland.gov/phpa/cancer/Documents/Pediatric%20Cancer%20Research%20Commission/Minutes/Maryland%20Pediatric%20Cancer%20Research%20Commission%20Meeting%20%2312%20Minutes.pdf
+- Meeting #13 minutes (October 15, 2026): https://health.maryland.gov/phpa/cancer/Documents/Pediatric%20Cancer%20Research%20Commission/Minutes/Maryland%20Pediatric%20Cancer%20Research%20Commission%20Meeting%20%2313%20Minutes.docx.pdf
+
+### A3. RFA located in third-party procurement indexes — primary eMMA confirmation still needed
+
+A solicitation indexed as **BPM059686 / PHPA 4126 — Maryland Pediatric Cancer Fund Research Grants** is listed as posted November 9, 2026. Third-party indexes summarize it as:
+- Up to 12 awards.
+- Up to $200,000 per year for up to two years.
+- Anticipated start July 1, 2027.
+- Research conducted in Maryland.
+- Application submission through eMaryland Marketplace Advantage.
+- One separate eMMA/SUP number per application.
+- Applicant organizations limited to nine applications.
+- A first-year progress report required before the second-year payment, plus a final report after year two.
+
+The ProposalWorkspace index states applications due January 29, 2027 at 2:00 p.m. EST. HigherGov's separate index reports a February 19, 2027 deadline and estimated contract value, which conflicts with the January 29 date. The filename on third-party copies also says "Nov 9 2027" despite a November 2026 posting. These metadata inconsistencies mean the controlling date and terms must be verified against the live official eMMA solicitation document before reliance. The official MDH fund page confirms the applicant class and that the RFA is issued when funding allows, but the indexed page reviewed does not itself expose the full RFA PDF.
+
+Sources:
+- ProposalWorkspace index: https://proposalworkspace.com/state-opportunities/maryland-rfa-maryland-pediatric-cancer-fund-research-grants-e47eb514-f8f2-47e6-9ff1-eab71796fe0c
+- HigherGov index: https://www.highergov.com/sl/contract-opportunity/md-rfa-maryland-pediatric-cancer-fund-rese-77726501/
+- Official MDH fund page: https://health.maryland.gov/phpa/cancer/Pages/Maryland-Pediatric-Cancer-Research-Fund.aspx
+
+**Important audit conclusion:** the October minutes show the fund was still in procurement/regulatory setup, not in a completed award/payment phase. A current indexed RFA now appears to be active. This substantially narrows the expected point at which award records should exist: application evaluation, award decisions, contracting, and payments are future milestones relative to this research update. No awardee or payment register was located. The 2026 statutory annual report remains a separate required document and was not located.
+
+### A4. Award-tracing schedule to apply once awards exist
+
+For every application and award, preserve:
+- Solicitation ID, version, publication date, deadline, amendments, questions/answers.
+- Application count, unique applicant organization, SUP number, PI, eligibility disposition.
+- External peer-review organization, contract amount, conflict declarations, reviewer count, scores and rationale under lawful disclosure rules.
+- Commission recommendation, vote/quorum, recusal, Secretary determination.
+- Award agreement, total award, annual installments, allowable cost categories, start/end dates.
+- Encumbrance, voucher, payment date, payee, amount, and ledger account.
+- Year-one report acceptance and payment hold/release.
+- Final report, actual expenditure, unspent balance, refunds/recapture, closeout.
+
+Do not treat the announced maximum of 12 awards or $200,000 per year as actual awards, obligations, or disbursements.
+
+## B. Cancer Cartel — Form 990 and $1M+ assistance claim reconciliation
+
+Sources:
+- Official 2025 results / annual report landing page: https://cancercartel.org/aboutus
+- Official results page: https://cancercartel.org/results-1
+- ProPublica IRS Form 990 data, EIN 83-4287509: https://projects.propublica.org/nonprofits/organizations/834287509
+- FY2025 filing-derived schedule summary: https://philanthropy.org/990/report/834287509/cancer-cartel
+
+The official website claims **more than $1 million in direct financial assistance to cancer Warriors during 2025**. The FY2025 Form 990 data show:
+- Revenue: $290,183.
+- Total expenses (Part IX, line 25): $308,525.
+- Program services: $308,525 (100% of functional expenses).
+- Net assets: $15,525.
+- Schedule I grant payments shown in the public filing-derived summary: one unitemized grant of $290,009 in FY2025; the same summary lists earlier unitemized grants of $318,506 (FY2024) and $287,000 (FY2022), total $896,000 across the three listed years.
+
+The $1M+ public assistance claim exceeds FY2025 total reported expenses by at least **$691,475**, and exceeds the displayed FY2025 Schedule I grant-payment amount by at least **$709,991**. These are arithmetic comparisons of unlike possible accounting perimeters, not findings of missing money. They establish a material reconciliation question.
+
+Potential explanations requiring records—not assumptions—include partner-paid aid outside the entity's books, third-party contributions paid directly to beneficiaries, a different reporting period, gross aid volume versus the entity's own grant expense, or an error in the public claim or extracted filing. The Form 990 summary does not prove which explanation applies. The official annual report is linked through Canva and the public link could not be rendered in this review; the annual-report claim is therefore a primary organizational statement, not independent audit verification.
+
+**Reconciliation items:** obtain the filed FY2025 Form 990 PDF/XML, Schedule I, Schedule O, bank disbursement register, payment processor reports, beneficiary-level pseudonymized payment ledger, third-party partner confirmations, restricted-fund schedule, and an explicit bridge from the claimed $1M+ gross aid to the organization's $308,525 total expenses and $290,009 Schedule I amount. Reconcile recipient count and amounts by cash, prepaid card, vendor/hospital payment, and partner-paid support. Do not label the gap fraud or diversion.
+
+## C. Parker Project — FY2025 Form 990 detail and limits of accessible schedules
+
+Sources:
+- ProPublica IRS Form 990 summary, EIN 85-3871929: https://projects.propublica.org/nonprofits/organizations/853871929
+- Full filing landing page: https://projects.propublica.org/nonprofits/organizations/853871929/202621429349301037/full
+- Filing-derived detailed financial profile: https://philanthropy.org/990/report/853871929/parker-project-inc
+
+The FY2025 filing-derived figures are:
+- Revenue: $3,732,283.
+- Expenses: $4,031,029.
+- Net assets: $190,599.
+- Total assets: $223,797.
+- Total liabilities: $33,198.
+- Part IX functional expenses: approximately $571,000 program services (14%), $2.4 million management/general (59%), and $1.081 million fundraising (27%).
+- Fundraising vendors reported in the filing-derived profile: approximately $979,000, or 29% of gross raised.
+- Executive Director compensation: $67,250.
+- Part VI governance questions in the derived profile report no conflict-of-interest, whistleblower, or document-retention policy and report family/business ties among leaders. These are the organization's Form 990 responses as extracted by the secondary profile, not an independent governance audit.
+
+The FY2025 Form 990 page's raw filing renderer loaded only a shell in the public browser; the direct XML download endpoint was inaccessible. Therefore **the line-by-line Part IX allocation, Schedule I 2025 grantee list, and Schedule O narrative have not been independently inspected from the original XML/PDF in this pass**. Do not represent the above as a completed Schedule O review.
+
+The filing-derived profile's Schedule I section lists 19 grant payments totaling about $2.5 million in FY2023–FY2024, including named recipients such as Executive Marketing Group, Heritage Group LV, Next Generation Events, Halo Charity, Encore Collective, Zenith Promotion, M8kin History, Odyssey Executives, Credence Marketing, and Player One Marketing. These names and Schedule I labels alone do not establish whether recipients were vendors, grantees, fundraising contractors, or pass-through entities; obtain the actual Schedule I and underlying contracts before classification. The FY2025 profile does not expose a corresponding detailed list of Schedule I grantees.
+
+**Priority original-document fields:** Part IX lines 11–24 and columns B–D; Schedule I Part II recipient name, address, purpose, amount, and relationship; Schedule O explanation of allocations and grant-making; Part VI conflict and related-party disclosures; Schedule G and fundraising contract details; bank/GL reconciliation of fundraising vendor payments; and a recipient/program ledger connecting the $571K program expense to family-level assistance.
+
+## D. Sarah's Fight for HOPE — closure and asset disposition
+
+Sources:
+- Official closure announcement: https://www.sarahsfightforhope.org/family-assistance.html
+- Official program page: https://www.sarahsfightforhope.org/programs.html
+- FY2025 Form 990-EZ data: https://projects.propublica.org/nonprofits/organizations/821733225
+- FY2025 line-level filing-derived extraction: https://philanthropy.org/990/report/821733225/sarahs-fight-for-hope-foundation
+
+The official site states that the Foundation's programs formally closed on **September 30, 2026**, and now directs families needing help to hospital social-work teams.
+
+The FY2025 Form 990-EZ (filed April 25, 2026) reports:
+- Revenue: $20,815.
+- Expenses: $137,916.
+- Grants and similar amounts paid (Part I, line 10): $129,190.
+- Program service expenses (Part III, line 32): $482.
+- Net assets at beginning of year: $211,052.
+- Net assets at end of year: $93,951.
+- Total assets: $93,951.
+- Total liabilities: $0.
+- Three officers listed with $0 reportable compensation.
+
+The $129,190 in grants paid and the $482 Part III program-service figure require a classification/description review; the difference is not proof of misappropriation. The 2025 filing predates the September 2026 closure and cannot establish final cash or asset disposition. The 2025 net assets are not necessarily restricted, liquid, or still held in September 2026.
+
+No public final dissolution/termination return, final balance sheet, board wind-down resolution, restricted-fund schedule, final grant commitment register, or successor-organization transfer schedule was located.
+
+**Wind-down reconciliation required:** FY2026 interim and final bank statements; final general ledger; board resolution authorizing closure and asset disposition; donor restriction schedule; unpaid commitments; creditors and liabilities; final payments to families; returned/restricted gifts; transfers to qualified successor charities (if any); final Form 990-EZ/Form 990 with final-return/terminated box; state charity-registration termination; and proof that remaining charitable assets were distributed consistently with restrictions and applicable state law.
+
+## E. Application-exclusion measurement — evidence status and operational measurement plan
+
+### E1. What public evidence establishes
+
+- Heroes for Children says all applications must be completed by a hospital social worker on the family's behalf: https://www.heroesforchildren.org/hospitalportal
+- Cancer Cartel requires a hospital/cancer-center-employed social worker, case manager, or patient navigator to submit a grant application; the family cannot submit directly; diagnosis documentation is required; processing may take up to 90 days: https://cancercartel.org/faq-for-care-team-professionals and https://cancercartel.org/warriorgrantinfo
+- Kids Join the Fight requires a hospital social worker or medical professional letter and a complete paper application: https://www.kidsjointhefight.org/pediatriccancerfamilyprogramgrants
+- Adam's Angels requires a completed application and supporting bills/housing documents: https://adamsangelsministry.org/application
+
+These sources prove the existence of referral/document gatekeeping rules. They do not prove how many families were excluded, how many were eligible, or how many failed to apply because of the rules. No public applicant-level funnel dataset was located.
+
+### E2. Required measurement model
+
+For each program and reporting period, define:
+- **Reach:** unique families who received information about the program.
+- **Starts:** unique families who began an application.
+- **Submissions:** unique applications received.
+- **Completion rate:** complete applications / submitted applications.
+- **Referral failure rate:** applicants unable to obtain a required professional referral or letter / applicants who needed one.
+- **Documentation failure rate:** applications stalled or denied for missing documents / submissions.
+- **Eligibility approval rate:** approved / complete eligible applications.
+- **Funding coverage:** funded eligible requests / all eligible requests.
+- **Unmet need:** total eligible requested dollars less total approved dollars, with wait-listed and rejected-for-budget amounts separated.
+- **Time to aid:** median and 90th percentile from first contact to complete application, decision, approval, and payment.
+- **Appeal correction rate:** decisions changed after appeal / appeals decided.
+
+Disaggregate only in privacy-safe aggregate form by geography, age band, language, rurality, referral channel, and payment method. Suppress small cells; do not collect child identity or diagnosis narrative for public dashboards.
+
+### E3. Evidence collection standard
+
+To move from proxy evidence to measured exclusion, the independent auditor needs:
+- De-identified application event log with timestamps and status transitions.
+- Reasons for incomplete applications and withdrawals.
+- Referral/letter request and fulfillment timestamps.
+- Denial and appeal reason codes.
+- Monthly budget availability and exhausted-pool timestamps.
+- Payment processor/ACH/check/prepaid disbursement totals.
+- Applicant survey asking whether a hospital referral or document was unobtainable, voluntary and separate from eligibility adjudication.
+
+No public statistics currently support a numeric exclusion estimate for the candidates reviewed.
+
+## F. Legislative bill specification — Pediatric Cancer Fund Accountability and Family Access Act
+
+### F1. Legislative architecture
+
+Preserve the existing Maryland Pediatric Cancer Fund's research-only statutory purpose. Do not redirect it to household relief or hospital charity care. The bill should amend §20-120(d) to require a standardized public accountability schedule and, if the General Assembly wishes to fund household assistance, create a separate appropriation and separately accounted family-support program.
+
+### F2. Proposed sections
+
+**Section 1 — Findings and purpose**
+- Distinguish pediatric cancer research grants from direct household assistance, clinical-trial access grants, and hospital charity care.
+- Improve traceability of public funds, reduce application friction, and protect minors' privacy.
+
+**Section 2 — Amend Health-General §20-120(d): annual public accountability schedule**
+Require MDH, in addition to the existing annual report, to publish machine-readable CSV/JSON and accessible plain-language reports by August 31. Report:
+1. Opening balance, appropriations, donations, transfers, interest, encumbrances, disbursements, refunds, cancellations, and closing balance.
+2. Amounts budgeted, awarded, encumbered, paid, and expended, separately.
+3. Award ID, applicant organization category, award amount, award date, project title/abstract, geographic location, start/end dates, payment installments, and status.
+4. Commission recommendation, vote, quorum, recusal, conflict disclosures, Secretary approval, and any departure from recommended ranking, with lawful redactions.
+5. Peer-review contract value and process metrics; reviewer count, number of proposals reviewed, aggregate score distribution, and conflict-management process.
+6. Each grantee's interim/final report due dates, acceptance status, expenditure-to-date, unspent balance, payment holds, returned funds, and closeout status.
+7. Promotional/administrative costs itemized by category and reconciled to the statutory 5% ceiling.
+8. Special-fund ledger reconciliation to the State Treasury and the sum of award balances, cash disbursements, and outstanding encumbrances.
+9. Any intermediary/pass-through payment, retained amount, onward payment date, recipient class, and allowed purpose.
+10. Annual independent audit findings, exceptions, corrective actions, and resolution dates.
+
+**Section 3 — Optional separate Pediatric Cancer Family Support Program**
+If separately funded by an express appropriation:
+- Create a separate fund/account, never commingled with the research fund.
+- Allow direct caregiver/family applications and optional hospital referrals; a hospital referral must not be the exclusive application path unless a narrowly tailored statutory eligibility requirement applies.
+- Permit direct-to-family payment methods and authorized vendor payments chosen by the family, with reasonable alternatives for families without bank accounts or reliable digital access.
+- Establish plain-language eligibility, minimal documentation, human review, written reasons, reconsideration/appeal, and emergency triage.
+- Set decision and payment service standards in regulation and publish aggregate median/90th percentile times.
+- Separate household grants from hospital charity care and research payments in the ledger and public report.
+- Specify a dedicated appropriation and any donor-restriction safeguards. Do not use the research-only Fund to backfill the new program.
+
+**Section 4 — Privacy and audit access**
+- Prohibit public disclosure of child names, addresses, dates of birth, diagnosis narratives, medical record numbers, or contact details.
+- Permit an independent auditor and authorized oversight officials to inspect confidential recipient-level records under statutory confidentiality safeguards.
+- Require small-cell suppression and geographic coarsening for public reports.
+- Require immutable transaction IDs and retention under state records schedules.
+
+**Section 5 — Effective date and transition**
+- Apply the research transparency schedule to the first fiscal year beginning after enactment.
+- Require MDH to publish a baseline fund balance and ledger reconciliation within 120 days.
+- Require the first annual public schedule within 60 days after the first August 31 report deadline following the effective date.
+- If a family-support program is appropriated, require implementing regulations and a public application guide before accepting applications.
+
+### F3. Fiscal note assumptions to request from DLS
+
+- Staff time for machine-readable reporting and audit coordination.
+- Independent annual audit or agreed-upon-procedures engagement cost.
+- Secure case-management and payment reconciliation infrastructure.
+- Expected family-assistance appropriation and administrative cap, if Section 3 is funded.
+- Costs of accessible language, paper intake, phone assistance, and non-digital payment alternatives.
+- No assumption that the research fund can finance family support absent statutory amendment and appropriation.
+
+### F4. Performance measures for a family-support appropriation
+
+Publish annually:
+- Total dollars appropriated, committed, and actually paid to families.
+- Unique households assisted.
+- Median and 90th percentile payment amount.
+- Eligible unfunded requests and dollar value.
+- Direct-to-family versus vendor/hospital payment split.
+- Application completion, denial, appeal, and referral failure rates.
+- Median and 90th percentile time to decision/payment.
+- Administrative expense ratio and audit exceptions.
+
+## G. Current worker/CI status — latest previously identified commit
+
+Commit: `f42742c0138cd660a21e19b49ebfd920bdfd8e11`
+
+A fresh re-query during this audit still returned:
+- Unified Field task inbox run 1582 / run ID 49193483233: queued; job `task-inbox` queued.
+- CodeQL Security Analysis run 251 / run ID 49193483294: queued; job `Analyze JavaScript and Python` queued.
+- Unified Field dashboard and local worker checks run 1665 / run ID 49193483228: queued; job `dashboard-worker` queued.
+- HeavenzFire Autonomous Worker run 248 / run ID 49193483282: completed with conclusion `cancelled`; job listing returned no jobs.
+- Combined commit status contained CodeRabbit = success.
+
+These queued runs are not passes. The cancelled run is not a pass. CodeRabbit success is a status check, not an executable test suite. No executable tests apply to this documentation-only change.
+
+## H. Open evidence gaps after this update
+
+1. Maryland §20-120 annual report due August 31, 2026 and reconciled fund ledger still not located.
+2. Official eMMA solicitation PDF and authoritative deadline/version need direct verification; third-party procurement indexes conflict on the response deadline.
+3. No Maryland research awardee, executed grant agreement, payment voucher, or award register was located; official October minutes show the process had not yet reached awards.
+4. Cancer Cartel's $1M+ claim remains unreconciled to FY2025 reported total expenses and Schedule I payment.
+5. Parker Project original FY2025 XML/PDF Part IX, Schedule I, and Schedule O require direct extraction; accessible secondary summaries are not a substitute.
+6. Sarah's Fight for HOPE final 2026 wind-down assets and beneficiary payment disposition remain unknown.
+7. No candidate publishes the applicant funnel required to quantify families excluded by professional referral/document requirements.
+8. The original organization Zach described remains unconfirmed; no evidence establishes hospital diversion.
+
+## I. Validation and handling
+
+- Documentation-only addition to the existing W5 audit.
+- No code or executable behavior changed.
+- No child/family/patient/donor identifying information collected.
+- No organization, hospital, government office, or public official contacted.
+- No messages, posts, payments, purchases, or spending.
+- No PR merge, revert, reset, or force-push.
+- Re-check workflow outcomes after the new commit; do not carry forward old queued/cancelled statuses as if they applied to a new commit.
