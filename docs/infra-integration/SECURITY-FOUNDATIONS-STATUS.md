@@ -65,3 +65,15 @@ Two file-creation calls for the archive-attestation module omitted the explicit 
 | Revert | `01542f46c3385b8a9ba45974d01d54e576d44d4e` | `archive-attestation.test.cjs` | Removed |
 
 GitHub commit metadata records the authenticated account identity (Zachary Dakota Hulse / HeavenzFire) for all four commits. The current `main` content API returns 404 for both paths, independently confirming neither file remains in the default-branch tree. The commits remain in main history; no history rewrite was attempted. These four commits explain why the feature branch is currently four commits behind main even though the resulting tree changes were reverted. The intended archive-attestation files and tests were subsequently created explicitly on the consolidated feature branch.
+
+### Second default-branch write incident — Avatar Body security test
+
+A subsequent test-file creation call also omitted the branch argument. The test was immediately deleted from `main` and recreated with the feature branch explicitly supplied.
+
+| Action | Commit | File | Result |
+|---|---|---|---|
+| Accidental add | `b505c5175820d9cadf469c9b7890170db31fe4b0` | `UnifiedField/AvatarBody/avatar-body-server.security.test.cjs` | Added to main |
+| Removal | `86e5bd70d6ab8a8acf47042d48aac2006b1e77cf` | same path | Removed from main |
+| Intended feature-branch add | `acb0ccb6f95c2ee2c2400eac7ab5369c94651cd9` | same path | Added to consolidated branch |
+
+The default-branch file path was checked after deletion and is absent. The add/removal commits remain in history. No force-push or history rewrite was performed. This adds two more commits to the main-history divergence; the feature branch is now six commits behind main for these recorded add/revert incidents.
