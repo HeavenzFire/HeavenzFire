@@ -49,7 +49,7 @@ const server=http.createServer(async(req,res)=>{
    const headers={};
    if(req.headers['content-type'])headers['content-type']=req.headers['content-type'];
    if(req.headers['x-hf-voice-consent'])headers['x-hf-voice-consent']=req.headers['x-hf-voice-consent'];
-   const upstream=await fetch('http://127.0.0.1:8793'+req.url,{method:req.method,headers,body:req.method==='POST'?Buffer.concat(chunks):undefined,redirect:'error',signal:AbortSignal.timeout(35000)});
+   const upstream=await fetch('http://127.0.0.1:'+(process.env.HEAVENZFIRE_VOICE_PORT||8793)+req.url,{method:req.method,headers,body:req.method==='POST'?Buffer.concat(chunks):undefined,redirect:'error',signal:AbortSignal.timeout(35000)});
    const payload=Buffer.from(await upstream.arrayBuffer());
    res.writeHead(upstream.status,{'Content-Type':upstream.headers.get('content-type')||'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
    return res.end(payload);
