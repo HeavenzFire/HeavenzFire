@@ -154,6 +154,13 @@ class PeerLinkKeyRegistry {
     return true;
   }
 
+  getActiveKey({ senderId, chainId }) {
+    validateId(senderId, 'sender_id');
+    validateId(chainId, 'chain_id');
+    const record = this.records.find(item => item.senderId === senderId && item.chainId === chainId && !item.revoked);
+    return record ? Object.freeze({ senderId, chainId, epoch: record.epoch, keyId: record.keyId, publicKey: record.publicKey }) : null;
+  }
+
   keyring() {
     const out = Object.create(null);
     for (const record of this.records) {
@@ -188,4 +195,41 @@ class PeerLinkKeyRegistry {
   }
 }
 
-module.exports = { PeerLinkKeyRegistry };
+class PeerLinkTrustStore {
+  constructor({ filePath } = {}) {
+    if (typeof filePath !== 'string' || !filePath.trim()) fail('key_registry_path_required');
+    this.filePath = path.resolve(filePath);
+    this.current = Object.create(null);
+    this.keyring();
+  }
+  keyring() {
+    const stat = fs.lstatSync(this.filePath);
+    if (!stat.isFile() || stat.isSymbolicLink()) fail('key_registry_not_regular_file');
+    const raw = fs.readFileSync(this.filePath, 'utf8');
+    if (!raw.endsWith('\\n')) fail('key_registry_incomplete_file');
+    let parsed;
+    try { parsed = parseStrictJson(raw); } catch { fail('key_registry_invalid_json'); }
+    if (!parsed || parsed.schema_version !== 1 || !Array.isArray(parsed.records) ||
+        parsed.checksum !== digest({ schema_version: parsed.schema_version, records: parsed.records })) {
+      fail('key_registry_integrity_failure');
+    }
+    const out = Object.create(null);
+    for (const record of parsed.records) {
+      validateId(record.senderId, 'sender_id');
+      validateId(record.chainId, 'chain_id');
+      validateId(record.keyId, 'key_id');
+      if (!Number.isSafeInteger(record.epoch) || record.epoch < 1 ||
+          typeof record.publicKey !== 'string' || typeof record.revoked !== 'boolean') fail('key_registry_record_fields_invalid');
+      let key;
+      try { key = crypto.createPublicKey(record.publicKey); } catch { fail('key_registry_public_key_invalid'); }
+      if (key.asymmetricKeyType !== 'ed25519') fail('key_registry_requires_ed25519');
+      out[JSON.stringify([record.senderId, record.keyId])] = {
+        publicKey: record.publicKey, chainId: record.chainId, epoch: record.epoch, revoked: record.revoked
+      };
+    }
+    this.current = out;
+    return Object.assign(Object.create(null), out);
+  }
+}
+
+module.exports = { PeerLinkKeyRegistry, PeerLinkTrustStore };
