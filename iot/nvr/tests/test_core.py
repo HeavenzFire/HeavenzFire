@@ -4,7 +4,7 @@ from pathlib import Path
 from iot.nvr.core import Camera, Consent, ConsentLedger, EgressPolicy, NvrPolicy, PolicyError, RetentionManager, validate_camera_inventory, write_audit_event
 NOW = datetime(2026, 12, 14, 12, tzinfo=timezone.utc)
 class CameraPolicyTests(unittest.TestCase):
- def setUp(self): self.camera=Camera("front-door","zach","rtsp://192.168.1.20:554/stream"); self.policy=NvrPolicy("zach")
+ def setUp(self): self.camera=Camera("front-door","zach","rtsp://192.168.1.20:554/stream"); self.policy=NvrPolicy("zach",encryption_at_rest_confirmed=True)
  def test_owner_and_consent_required(self):
   self.assertFalse(self.policy.may_record(self.camera,ConsentLedger(),"authorized-household",NOW))
   grant=Consent("front-door","authorized-household","zach",NOW-timedelta(days=1)); self.assertTrue(self.policy.may_record(self.camera,ConsentLedger([grant]),"authorized-household",NOW))
@@ -16,9 +16,10 @@ class CameraPolicyTests(unittest.TestCase):
  def test_public_host_credentials_and_non_rtsp_rejected(self):
   for url in ["rtsp://8.8.8.8/live","rtsp://user:secret@192.168.1.2/live","https://192.168.1.2/live","rtsp://camera.local/live"]:
    with self.subTest(url=url), self.assertRaises(PolicyError): Camera("x","zach",url).validate()
- def test_biometric_and_cloud_modes_rejected(self):
-  with self.assertRaises(PolicyError): NvrPolicy("zach",biometric_identification=True).validate()
-  with self.assertRaises(PolicyError): NvrPolicy("zach",local_only=False).validate()
+ def test_biometric_cloud_and_unencrypted_modes_rejected(self):
+  with self.assertRaises(PolicyError): NvrPolicy("zach",biometric_identification=True,encryption_at_rest_confirmed=True).validate()
+  with self.assertRaises(PolicyError): NvrPolicy("zach",local_only=False,encryption_at_rest_confirmed=True).validate()
+  with self.assertRaises(PolicyError): NvrPolicy("zach").validate()
  def test_inventory_rejects_foreign_or_duplicate(self):
   with self.assertRaises(PolicyError): validate_camera_inventory([self.camera,self.camera],"zach")
   with self.assertRaises(PolicyError): validate_camera_inventory([Camera("x","other",self.camera.stream_url)],"zach")
@@ -48,7 +49,7 @@ class AuditTests(unittest.TestCase):
  def test_audit_contains_only_minimal_metadata(self):
   with tempfile.TemporaryDirectory() as tmp:
    path=Path(tmp)/"audit.jsonl"; write_audit_event(path,"recording_started","cam-1",NOW); data=path.read_text()
-   self.assertIn("recording_started",data); self.assertNotIn("rtsp",data); self.assertNotIn("password",data); self.assertEqual(path.stat().st_mode&0o777,0o600)
+   self.assertIn("recording_started",data); self.assertNotIn("rtsp",data); self.assertNotIn("password",data); self.assertEqual(path.stat().st_mode&0o777,0o600); self.assertTrue(data.endswith("\n"))
  def test_unknown_audit_event_rejected(self):
   with tempfile.TemporaryDirectory() as tmp, self.assertRaises(PolicyError): write_audit_event(Path(tmp)/"audit","face_detected","cam-1",NOW)
 if __name__=="__main__": unittest.main()

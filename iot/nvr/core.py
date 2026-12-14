@@ -58,6 +58,7 @@ class NvrPolicy:
         if not 1 <= self.retention_days <= 365: raise PolicyError("retention_days must be between 1 and 365")
         if self.biometric_identification: raise PolicyError("facial recognition and biometric identification are prohibited")
         if not self.local_only: raise PolicyError("remote/cloud operation is prohibited")
+        if not self.encryption_at_rest_confirmed: raise PolicyError("recording requires operator-confirmed encrypted storage")
     def may_record(self, camera: Camera, ledger: ConsentLedger, subject_scope: str, now: datetime | None = None) -> bool:
         self.validate(); camera.validate()
         if not camera.enabled or camera.owner_id != self.owner_id: return False
@@ -108,4 +109,4 @@ def write_audit_event(path: str | Path, event: str, camera_id: str, timestamp: d
     target = Path(path); target.parent.mkdir(parents=True, exist_ok=True)
     record = {"event": event, "camera_id": camera_id, "timestamp": (timestamp or datetime.now(timezone.utc)).astimezone(timezone.utc).isoformat()}
     fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
-    with os.fdopen(fd, "a", encoding="utf-8") as handle: handle.write(json.dumps(record, separators=(",", ":")) + "\\n")
+    with os.fdopen(fd, "a", encoding="utf-8") as handle: handle.write(json.dumps(record, separators=(",", ":")) + "\n")
