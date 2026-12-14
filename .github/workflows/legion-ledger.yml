@@ -16,4 +16,4 @@ jobs:
         with:
           node-version: "24"
       - name: Run ledger protocol tests
-        run: node --test packages/legion-ledger/test/secure-ledger.test.mjs
+        run: node --test packages/legion-ledger/test/ledger.test.js packages/legion-ledger/test/secure-ledger.test.mjs

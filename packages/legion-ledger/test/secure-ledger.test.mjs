@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { webcrypto } from "node:crypto";
+import { webcrypto, generateKeyPairSync } from "node:crypto";
 globalThis.crypto ??= webcrypto;
 import {
   appendJournal, replayJournal, signCheckpoint, verifySignedCheckpoint,
-  appendLocalAnchor, publishOfflineAnchors, compareAnchors, PQ_ALGORITHM
+  appendLocalAnchor, publishOfflineAnchors, compareAnchors, PQ_ALGORITHM, createNodeMlDsa65Provider
 } from "../src/secure-ledger.mjs";
 
 const rootWorker = { worker_id:"ledger.root", address:["macro:ledger"], parent_worker_id:null,
@@ -77,3 +77,15 @@ test("writer lock rejects a concurrent append instead of silently forking",async
   await writeFile(lock,"held");
   await assert.rejects(()=>appendJournal(file,event(),{writerId:"writer-1"}),/LEDGER_LOCKED/);
 });
+
+let mlDsaKeyPair = null;
+try { mlDsaKeyPair = generateKeyPairSync("ml-dsa-65"); } catch {}
+test("OpenSSL ML-DSA-65 performs real signature verification when runtime supports it",
+  { skip: mlDsaKeyPair ? false : "Node/OpenSSL runtime does not expose ML-DSA-65 key generation" },
+  async () => {
+    const provider = createNodeMlDsa65Provider({keyId:"ci-ml-dsa-key",privateKey:mlDsaKeyPair.privateKey,publicKey:mlDsaKeyPair.publicKey});
+    const message = Buffer.from("heavenzfire.event.v1 offline checkpoint");
+    const signature = await provider.sign(message);
+    assert.equal(await provider.verify(message,signature),true);
+    assert.equal(await provider.verify(Buffer.from("altered"),signature),false);
+  });
