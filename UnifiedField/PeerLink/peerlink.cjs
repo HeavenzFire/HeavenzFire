@@ -39,7 +39,11 @@ async function main() {
     catch (error) { if (replayStore) replayStore.close(); throw error; }
     let address;
     try { address = await hub.listen(); }
-    catch (error) { await hub.close(); if (replayStore) replayStore.close(); throw error; }
+    catch (error) {
+      try { await hub.close(); } catch { /* server may never have reached listening state */ }
+      if (replayStore) replayStore.close();
+      throw error;
+    }
     process.stdout.write(JSON.stringify({
       event: 'peerlink_hub_ready', host: address.address, port: address.port,
       protocol_version: 1, signed_packets: requireSignedPackets ? 'required' : 'disabled',
