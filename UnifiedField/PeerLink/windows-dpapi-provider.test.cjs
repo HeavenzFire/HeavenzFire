@@ -38,7 +38,9 @@ test('Windows DPAPI CurrentUser protects durable Ed25519 key custody and rotatio
   const task = { task_id: 'dpapi-task-1', idempotency_key: 'dpapi-idempotency-01',
     type: 'inference.chat', payload: { messages: [{ role: 'user', content: 'DPAPI signed task' }] } };
   const signedTask = signer.signTaskPacket(task);
-  assert.equal((await verifySignedPacket({ packet: signedTask, keyring: registry.keyring(), store: new InMemoryChainStore() })).ok, true);
+  const outboundReplay = new FileChainStore({ filePath: path.join(dir, 'outbound-replay.jsonl') });
+  assert.equal((await verifySignedPacket({ packet: signedTask, keyring: registry.keyring(), store: outboundReplay })).ok, true);
+  outboundReplay.close();
   assert.equal(signer.acknowledge(signedTask), true);
   signer.close();
   const second = await registry.rotate({ senderId: 'controller', chainId: 'peerlink' });
