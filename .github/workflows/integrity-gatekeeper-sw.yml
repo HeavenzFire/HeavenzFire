@@ -1,0 +1,25 @@
+name: Integrity Gatekeeper Service Worker
+on:
+  push:
+    branches:
+      - worker/w2-integrity-gatekeeper-service-worker-20261214
+    paths:
+      - 'service-workers/integrity-gatekeeper/1.0.0/**'
+      - '.github/workflows/integrity-gatekeeper-sw.yml'
+  pull_request:
+    paths:
+      - 'service-workers/integrity-gatekeeper/1.0.0/**'
+      - '.github/workflows/integrity-gatekeeper-sw.yml'
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: service-workers/integrity-gatekeeper/1.0.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm test
+      - run: npm run check
