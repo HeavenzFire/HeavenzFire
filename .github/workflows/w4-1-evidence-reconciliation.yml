@@ -21,3 +21,14 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_evidence_reconcile.py' -v
       - name: Compile reconciler
         run: python -m py_compile tools/evidence_reconcile.py
+      - name: Generate live repository evidence snapshot
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python tools/evidence_reconcile.py --repo HeavenzFire/HeavenzFire --output evidence/W4-1/generated
+      - name: Upload machine-readable evidence packet
+        uses: actions/upload-artifact@v4
+        with:
+          name: W4-1-evidence-${{ github.sha }}
+          path: evidence/W4-1/generated/
+          if-no-files-found: error
+          retention-days: 90
