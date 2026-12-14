@@ -2,26 +2,68 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createServer } = require('./voice-service.cjs');
+const { createVoicePipeline } = require('./voice-pipeline.cjs');
 
-test('voice service is loopback-capable and reports synthesis honestly as unconfigured', async () => {
-  const server = createServer();
+function wav() {
+  const b = Buffer.alloc(44);
+  b.write('RIFF', 0); b.writeUInt32LE(36, 4); b.write('WAVE', 8);
+  b.write('fmt ', 12); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22); b.writeUInt32LE(16000, 24); b.writeUInt32LE(32000, 28);
+  b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(0, 40);
+  return b;
+}
+
+async function withServer(pipeline, fn) {
+  const server = createServer({ pipeline });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  try {
-    const address = server.address();
-    const base = 'http://127.0.0.1:' + address.port;
+  try { await fn('http://127.0.0.1:' + server.address().port); }
+  finally { await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())); }
+}
+
+test('voice service reports missing local engines honestly and keeps text fallback', async () => {
+  await withServer(createVoicePipeline(), async base => {
     const health = await (await fetch(base + '/health')).json();
     assert.equal(health.ok, true);
     assert.equal(health.synthesis, 'not_configured');
     const status = await (await fetch(base + '/api/voice/status')).json();
-    assert.equal(status.synthesis.identityModel, false);
-    assert.equal(status.integrations.digitalBrain, 'not_connected');
-    const catalogResponse = await fetch(base + '/api/voice/catalog');
-    const catalog = await catalogResponse.json();
+    assert.equal(status.pipeline.networkFallback, false);
+    assert.equal(status.pipeline.textFallback, true);
+    assert.equal(status.integrations.digitalBrain, 'endpoint_available_not_wired');
+    const catalog = await (await fetch(base + '/api/voice/catalog')).json();
     assert.equal(catalog.ok, true);
-    assert.equal(catalog.fileCount, 0);
     const denied = await fetch(base + '/api/voice/status', { method: 'POST' });
     assert.equal(denied.status, 405);
-  } finally {
-    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
-  }
+  });
+});
+
+test('transcription endpoint enforces consent and audio content type', async () => {
+  let calls = 0;
+  const pipeline = createVoicePipeline({ stt: { async transcribe() { calls++; return { text: 'recognized words' }; } } });
+  await withServer(pipeline, async base => {
+    const denied = await fetch(base + '/api/voice/transcribe', { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav() });
+    assert.equal(denied.status, 403);
+    const wrongType = await fetch(base + '/api/voice/transcribe', { method: 'POST', headers: { 'X-HF-Voice-Consent': 'capture', 'Content-Type': 'application/octet-stream' }, body: wav() });
+    assert.equal(wrongType.status, 415);
+    const accepted = await fetch(base + '/api/voice/transcribe', { method: 'POST', headers: { 'X-HF-Voice-Consent': 'capture', 'Content-Type': 'audio/wav' }, body: wav() });
+    const result = await accepted.json();
+    assert.equal(accepted.status, 200);
+    assert.equal(result.transcript, 'recognized words');
+    assert.equal(result.actionAuthorization, 'not_granted');
+    assert.equal(calls, 1);
+  });
+});
+
+test('speech endpoint returns local WAV; interrupt endpoint is safe when idle', async () => {
+  const pipeline = createVoicePipeline({ tts: { kind: 'fake-local', async synthesize() { return { audio: wav(), engine: 'fake-local' }; } } });
+  await withServer(pipeline, async base => {
+    const response = await fetch(base + '/api/voice/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: 'Hello Sophia' }) });
+    const result = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(result.localOnly, true);
+    assert.equal(Buffer.from(result.audioBase64, 'base64').equals(wav()), true);
+    const completed = await (await fetch(base + '/api/voice/playback/complete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ speechId: result.speechId }) })).json();
+    assert.equal(completed.completed, true);
+    const interrupted = await (await fetch(base + '/api/voice/interrupt', { method: 'POST' })).json();
+    assert.equal(interrupted.interrupted, false);
+  });
 });
