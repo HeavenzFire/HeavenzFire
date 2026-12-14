@@ -2,7 +2,19 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const http = require('node:http');
 const { createControlPlaneServer, planWorkload } = require('./control-plane.cjs');
+
+function requestWithHost(base, host) {
+  const url = new URL('/health', base);
+  return new Promise((resolve, reject) => {
+    const req = http.get({ hostname: '127.0.0.1', port: Number(url.port), path: '/health', headers: { Host: host } }, res => {
+      res.resume();
+      res.on('end', () => resolve(res.statusCode));
+    });
+    req.on('error', reject);
+  });
+}
 
 async function withServer(options, fn) {
   const app = createControlPlaneServer({ port: 0, token: 'test-token', ...options });
@@ -109,5 +121,19 @@ test('online readiness expires back to OFFLINE on the next request', async () =>
     const state = (await stateResponse.json()).state;
     assert.equal(state.mode, 'OFFLINE');
     assert.equal(state.online_evidence, null);
+  });
+});
+
+test('rejects non-loopback Host headers', async () => {
+  await withServer({}, async base => {
+    assert.equal(await requestWithHost(base, 'attacker.example'), 400);
+  });
+});
+
+test('management API stays disabled when no control token is configured', async () => {
+  await withServer({ token: '' }, async base => {
+    const response = await fetch(base + '/v1/state');
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).error, 'control_token_not_configured');
   });
 });
