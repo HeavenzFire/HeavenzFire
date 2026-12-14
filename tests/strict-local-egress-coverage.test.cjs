@@ -18,7 +18,12 @@ test('strict local-only policy is wired to audited remote egress call sites', ()
     ['UnifiedField/PeerLink/peerlink-client.cjs', /assertLoopbackUrl\(value, 'peerlink_hub'\)/],
     ['UnifiedField/PeerLink/peerlink-agent.cjs', /assertLoopbackUrl\(value, 'peerlink_hub'\)/],
     ['UnifiedField/LocalOrchestrator/orchestrator.cjs', /remote_gateway_provider_disabled_in_strict_local_only_mode/],
-    ['UnifiedField/PeerLink/peerlink-hub.cjs', /peerlink_hub_bind_must_be_loopback_in_strict_local_only_mode/]
+    ['UnifiedField/PeerLink/peerlink-hub.cjs', /peerlink_hub_bind_must_be_loopback_in_strict_local_only_mode/],
+    ['UnifiedField/AgentHive/cloud-hive-runner.cjs', /validatePeerLinkUrl\(peerLinkUrl\)/],
+    ['UnifiedField/LocalOrchestrator/cloud-runner.cjs', /provider: 'peerlink'/],
+    ['UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs', /endpoint must use HTTP\(S\) loopback only/],
+    ['UnifiedField/QuantumLab/heavenzfire-mesh-bridge.cjs', /const RUNTIME='http:\/\/127\.0\.0\.1:11801'/],
+    ['UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.cjs', /127\.0\.0\.1:\\x27\+\(process\.env\.HEAVENZFIRE_VOICE_PORT\|\|8793\)/]
   ];
   for (const [path, ...patterns] of checks) {
     const text = source(path);
