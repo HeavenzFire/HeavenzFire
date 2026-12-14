@@ -61,6 +61,8 @@ test('rejects non-NFC strings and object keys rather than silently normalizing s
 test('strict JSON parser rejects duplicate keys including escaped-equivalent keys', () => {
   assert.throws(() => parseStrictJson('{"sender_id":"a","sender_id":"b"}'), /duplicate_json_key/);
   assert.throws(() => parseStrictJson('{"a":{"x":1,"x":2}}'), /duplicate_json_key/);
+  const escaped = '{"sender_id":"a","sender' + String.fromCharCode(92) + 'u005fid":"b"}';
+  assert.throws(() => parseStrictJson(escaped), /duplicate_json_key/);
 });
 
 test('strict JSON parser rejects malformed, trailing, oversized and deeply nested input', () => {
