@@ -77,3 +77,18 @@ production security boundary for independent roles or durable distributed
 state. Recommend retaining its reference scope while implementing isolated
 signers, content-addressed evidence resolution, sparse-array rejection, and
 durable replay state in the appropriate integration layer.
+
+
+## G6 cross-check of the underlying durable lease registry
+
+The G6 pilot uses \`UnifiedField/LocalOrchestrator/worker-lease-registry.cjs\`.
+Independent source inspection found that \`withLock\` serializes every mutation
+through one filesystem lock and, while holding it, each operation reads the
+entire JSONL log and reconstructs worker/task projections before appending
+and fsyncing. This O(history) replay inside a global critical section is a
+direct architectural explanation for the observed 100-process contention.
+
+G6 adopted a local mitigation: completion snapshots are no longer taken
+before every worker claim. Workers now use bounded exponential idle backoff
+and check global completion at most twice per second while idle. This is
+traffic reduction only; the global lock remains a known bottleneck.
