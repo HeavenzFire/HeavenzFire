@@ -197,13 +197,13 @@ test('rejects old epochs and out-of-window timestamps', async () => {
   const f = fixture();
   const store = new InMemoryChainStore();
   assert.equal((await verifier(f, store)).ok, true);
-  assert.equal((await verifier(f, store, { now: f.now + 300001 })).reason, 'replay_rollback_or_fork_detected');
+  assert.equal((await verifier(f, store, { now: f.now + 300001 })).reason, 'packet_time_out_of_window');
   const newerEpoch = fixture({ epoch: 8 });
   assert.equal((await verifier(newerEpoch, store)).ok, true);
   const oldEpochPacket = fixture({ epoch: 7, seq: 1 });
   assert.equal((await verifier(oldEpochPacket, store)).reason, 'replay_rollback_or_fork_detected');
   const skippedEpoch = fixture({ epoch: 10 });
-  assert.equal((await verifier(skippedEpoch, store)).reason, 'sender_key_scope_mismatch');
+  assert.equal((await verifier(skippedEpoch, store)).reason, 'replay_rollback_or_fork_detected');
 });
 
 test('concurrent same-sequence submissions admit only one fork winner', async () => {
