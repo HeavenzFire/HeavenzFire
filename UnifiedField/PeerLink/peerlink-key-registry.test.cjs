@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { PeerLinkKeyRegistry } = require('./peerlink-key-registry.cjs');
+const { PeerLinkKeyRegistry, PeerLinkTrustStore } = require('./peerlink-key-registry.cjs');
 const { generateEd25519KeyPair, createSignedPacket, verifySignedPacket, InMemoryChainStore } = require('../QuantumLab/signed-packet-auth.cjs');
 
 function fakeCustody() {
@@ -94,4 +94,21 @@ test('key registry fails closed on checksum tampering and incomplete files', asy
   assert.throws(() => new PeerLinkKeyRegistry({ filePath, custodyProvider: custody }), /key_registry_integrity_failure/);
   fs.writeFileSync(filePath, original.trimEnd(), { mode: 0o600 });
   assert.throws(() => new PeerLinkKeyRegistry({ filePath, custodyProvider: custody }), /key_registry_incomplete_file/);
+});
+
+
+test('read-only hub trust store reloads rotations and revocations without private handles', async t => {
+  const filePath = tempPath(t);
+  const custody = fakeCustody();
+  const registry = new PeerLinkKeyRegistry({ filePath, custodyProvider: custody });
+  const first = await registry.rotate({ senderId: 'controller', chainId: 'peerlink' });
+  const trust = new PeerLinkTrustStore({ filePath });
+  assert.equal(trust.keyring()[JSON.stringify(['controller', first.keyId])].revoked, false);
+  const second = await registry.rotate({ senderId: 'controller', chainId: 'peerlink' });
+  const refreshed = trust.keyring();
+  assert.equal(refreshed[JSON.stringify(['controller', first.keyId])].revoked, true);
+  assert.equal(refreshed[JSON.stringify(['controller', second.keyId])].revoked, false);
+  await registry.revoke({ senderId: 'controller', keyId: second.keyId });
+  assert.equal(trust.keyring()[JSON.stringify(['controller', second.keyId])].revoked, true);
+  registry.close();
 });
