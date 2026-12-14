@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto');
-const{IdentityKeyring,createRecoveryApproval,verifyAttestation,verifyTransitionCertificate,canonicalize,verifyEventChain}=require('./index.cjs');
+const{IdentityKeyring,createRecoveryApproval,verifyAttestation,verifyLedgerEventAttestation,verifyTransitionCertificate,canonicalize,verifyEventChain}=require('./index.cjs');
 function fixture(guardians=[],threshold=0){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hf-agent37-')),file=path.join(dir,'agent.keyring.json');return{dir,file,keyring:IdentityKeyring.create(file,'correct horse battery staple',{identityId:'agent-37',guardians,recoveryThreshold:threshold})};}
 function guardian(id){const p=crypto.generateKeyPairSync('ed25519');return{guardianId:id,publicKey:p.publicKey.export({type:'spki',format:'pem'}).toString(),privateKey:p.privateKey.export({type:'pkcs8',format:'pem'}).toString()};}
 test('canonicalization is deterministic and rejects cycles, accessors, undefined and non-finite values',()=>{assert.equal(canonicalize({z:1,a:[true,'x']}),'{"a":[true,"x"],"z":1}');const c={};c.self=c;assert.throws(()=>canonicalize(c),/canonical/);assert.throws(()=>canonicalize({x:undefined}),/canonical/);assert.throws(()=>canonicalize({x:Infinity}),/canonical/);const g={};Object.defineProperty(g,'x',{enumerable:true,get(){return 1;}});assert.throws(()=>canonicalize(g),/canonical/);});
