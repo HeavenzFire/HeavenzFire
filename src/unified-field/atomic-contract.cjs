@@ -64,7 +64,7 @@ function createPacket(input, { keys, clock }) {
   const body = {
     protocol: PROTOCOL, type: 'PROPOSAL', actorId: input.actorId, role: ROLES.GENERATOR,
     taskId: input.taskId, sequence: input.sequence, previousPacketHash: input.previousPacketHash,
-    logicalTime: clock.tick(input.receivedLogicalTime || 0), payload: normalize(input.payload),
+    logicalTime: clock.tick(input.receivedLogicalTime ?? 0), payload: normalize(input.payload),
     payloadHash: hash(input.payload), evidenceRefs: [...input.evidenceRefs]
   };
   return Object.freeze({ ...body, packetHash: hash(body), signature: mac(body, secret) });
@@ -145,7 +145,7 @@ function createCoordinator({ keys, coordinatorId }) {
       const previousHash = records.length ? records[records.length - 1].recordHash : ZERO;
       const body = {
         sequence: records.length + 1, previousHash, event: STATES.COMMITTED,
-        coordinatorId: this.coordinatorId, taskId: packet.taskId, packetHash: packet.packetHash,
+        coordinatorId, taskId: packet.taskId, packetHash: packet.packetHash,
         logicalTime: packet.logicalTime, packetSequence: packet.sequence, previousPacketHash: packet.previousPacketHash, transition: packet.payload, verifierHash: verifier.attestationHash,
         adversaryHash: adversary.attestationHash, evidenceRefs: [...new Set(refs)].sort()
       };
