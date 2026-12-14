@@ -59,6 +59,22 @@ test('redirect destinations are re-authorized and unknown tracking hosts blocked
     assert.equal(calls, 1); assert.deepEqual(f.gateway.snapshot(), { attempted: 1, blocked: 1, allowed: 1 });
   } finally { f.cleanup(); }
 });
+test('DNS is resolved again on redirect and a rebinding answer is denied', async () => {
+  let lookups = 0, calls = 0;
+  const f = fixture({
+    resolver: async () => {
+      lookups++;
+      return [{ address: lookups === 1 ? '93.184.216.34' : '127.0.0.1', family: 4 }];
+    },
+    transport: async () => { calls++; return { status: 302, headers: { location: '/next' } }; }
+  });
+  try {
+    assert.equal((await f.gateway.request('https://api.example.org/start')).reason, 'dns_resolution_or_address_denied');
+    assert.equal(lookups, 2);
+    assert.equal(calls, 1);
+    assert.deepEqual(f.gateway.snapshot(), { attempted: 1, blocked: 1, allowed: 1 });
+  } finally { f.cleanup(); }
+});
 test('redirect loops, excess hops, insecure redirects and missing locations fail closed', async () => {
   const cases = [
     { maxRedirects: 2, location: 'https://api.example.org/next', calls: 2, reason: 'redirect_loop' },
@@ -143,7 +159,7 @@ test('known analytics and beacon hosts and paths are blocked even if allowlisted
     transport: async () => { calls++; return { status: 200, headers: {} }; } });
   try {
     assert.equal((await f.gateway.request('https://analytics.example.org/collect')).reason, 'tracking_destination_denied');
-    assert.equal((await f.gateway.request('https://api.example.org/pixel')).reason, 'tracking_destination_denied');
+    assert.equal((await f.gateway.request('https://api.example.org/pixel.gif')).reason, 'tracking_destination_denied');
     assert.equal(calls, 0);
     assert.deepEqual(f.gateway.snapshot(), { attempted: 2, blocked: 2, allowed: 0 });
   } finally { f.cleanup(); }
