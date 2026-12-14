@@ -71,11 +71,13 @@
   function classify(input, kind = "network") {
     const p = safeURL(input);
     if (!p.url) return { block: false, reason: "unparseable", host: "", path: "" };
-    if (PASS_PATHS.some(rx => rx.test(p.path)))
-      return { block: false, reason: "functional-exemption", host: p.host, path: p.path };
     const hostBlocked = BLOCKED_HOSTS.has(p.host) ||
       [...BLOCKED_HOSTS].some(h => p.host.endsWith("." + h));
-    const pathBlocked = BLOCKED_PATHS.some(rx => rx.test(p.path));
+    const appHost = p.host === "chatgpt.com" || p.host.endsWith(".chatgpt.com") ||
+      p.host === "muse.ai" || p.host.endsWith(".muse.ai");
+    if (appHost && PASS_PATHS.some(rx => rx.test(p.path)))
+      return { block: false, reason: "functional-exemption", host: p.host, path: p.path };
+    const pathBlocked = appHost && BLOCKED_PATHS.some(rx => rx.test(p.path));
     const facebookPixel = /(^|\.)facebook\.com$/.test(p.host) && /\/tr\/?$/i.test(p.path);
     const block = hostBlocked || pathBlocked || facebookPixel;
     return { block, reason: block ? (hostBlocked ? "telemetry-host" : "telemetry-path") : "allow",
