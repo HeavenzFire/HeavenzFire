@@ -58,7 +58,7 @@ export class LedgerAdapter {
     const head = await requestResult(readTx.objectStore('meta').get('head'));
     const seq = (head?.seq || 0) + 1;
     const previousHash = head?.hash || '0'.repeat(64);
-    const base = { ...event, seq, previousHash };
+    const sanitized = redactObject(event, this.extraSecrets);\n    const base = { ...sanitized, seq, previousHash };
     delete base.hash;
     const hash = await this.#hash(base);
     const record = { ...base, hash };
