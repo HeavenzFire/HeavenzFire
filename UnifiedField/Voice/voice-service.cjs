@@ -33,7 +33,22 @@ function configuredPipeline() {
 }
 function createServer(options = {}) {
   const pipeline = options.pipeline || configuredPipeline();
-  const authorizeCapture = typeof options.authorizeCapture === 'function' ? options.authorizeCapture : async () => false;
+  const challenges = new Map(), captureTokens = new Map();
+  const now = typeof options.now === 'function' ? options.now : () => Date.now();
+  function pruneConsent() {
+    const current = now();
+    for (const [key, value] of challenges) if (value.expiresAt <= current) challenges.delete(key);
+    for (const [key, value] of captureTokens) if (value.expiresAt <= current) captureTokens.delete(key);
+    while (challenges.size > 128) challenges.delete(challenges.keys().next().value);
+    while (captureTokens.size > 128) captureTokens.delete(captureTokens.keys().next().value);
+  }
+  const authorizeCapture = typeof options.authorizeCapture === 'function' ? options.authorizeCapture : async req => {
+    pruneConsent();
+    const token = req.headers['x-hf-voice-consent'];
+    if (typeof token !== 'string' || !captureTokens.has(token)) return false;
+    captureTokens.delete(token);
+    return true;
+  };
   return http.createServer(async (req, res) => {
     if (req.method === 'GET' && req.url === '/health') return send(res, 200, {
       ok: true, service: 'heavenzfire-local-voice', host: HOST, port: PORT,
@@ -44,8 +59,27 @@ function createServer(options = {}) {
       ok: true, service: 'heavenzfire-local-voice', pipeline: pipeline.status(),
       catalog: { sourceDirectory: SOURCES, state: 'available_for_inventory' },
       integrations: { digitalBrain: 'endpoint_available_not_wired', avatarBody: 'viseme_callback_seam_only',
-        microphoneConsent: options.authorizeCapture ? 'external_authorizer_injected' : 'fail_closed_no_authorizer' }
+        microphoneConsent: options.authorizeCapture ? 'external_authorizer_injected' : 'short_lived_one_use_user_consent_token' }
     });
+    if (req.method === 'GET' && req.url === '/api/voice/consent/challenge') {
+      pruneConsent();
+      const challenge = crypto.randomBytes(24).toString('base64url');
+      challenges.set(challenge, { expiresAt: now() + 60000 });
+      return send(res, 200, { ok: true, challenge, expiresInMs: 60000 });
+    }
+    if (req.method === 'POST' && req.url === '/api/voice/consent/authorize') {
+      try {
+        pruneConsent();
+        const body = await readJson(req, 4096);
+        if (body.confirmed !== true || typeof body.challenge !== 'string' || !challenges.has(body.challenge)) {
+          return send(res, 403, { ok: false, error: 'explicit_capture_confirmation_required' });
+        }
+        challenges.delete(body.challenge);
+        const token = crypto.randomBytes(32).toString('base64url');
+        captureTokens.set(token, { expiresAt: now() + 30000 });
+        return send(res, 200, { ok: true, token, expiresInMs: 30000, uses: 1 });
+      } catch (error) { return send(res, error.statusCode || 400, { ok: false, error: error.message }); }
+    }
     if (req.method === 'GET' && req.url === '/api/voice/catalog') {
       try {
         const catalog = indexSources(SOURCES);
