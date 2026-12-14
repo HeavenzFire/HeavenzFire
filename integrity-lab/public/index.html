@@ -25,6 +25,12 @@
       try {
         const registration = await navigator.serviceWorker.register("/sw.js");
         await navigator.serviceWorker.ready;
+        if (!navigator.serviceWorker.controller) {
+          await Promise.race([
+            new Promise(resolve => navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true })),
+            new Promise((_, reject) => setTimeout(() => reject(new Error("service worker did not control page")), 3000))
+          ]);
+        }
         document.querySelector("#sw").textContent =
           "Service worker registered: " + registration.scope;
       } catch (error) {
@@ -83,7 +89,7 @@
       }
 
       try {
-        const worker = new Worker("/test-worker.js");
+        const worker = new Worker("/worker-fixture.js");
         const workerResult = await new Promise((resolve, reject) => {
           const timeout = setTimeout(() => reject(new Error("worker timeout")), 2000);
           worker.onmessage = event => { clearTimeout(timeout); resolve(event.data); };
