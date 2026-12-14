@@ -38,6 +38,7 @@ class SignatureError(UpdateError):
 _VERSION = re.compile(r"^[0-9]+(?:\.[0-9]+){1,3}(?:[-+][0-9A-Za-z.-]+)?$")
 _SHA256 = re.compile(r"^[a-f0-9]{64}$")
 _SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$")
+_SAFE_CHANNEL = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 _REQUIRED = {"schema", "product", "target", "channel", "version", "sequence",
              "artifact_name", "artifact_size", "artifact_sha256"}
 
@@ -56,6 +57,8 @@ def _validate_manifest(m: Mapping[str, Any]) -> None:
     for field in ("product", "target", "channel"):
         if not isinstance(m[field], str) or not m[field].strip() or len(m[field]) > 96:
             raise ManifestError(f"invalid {field}")
+    if not _SAFE_CHANNEL.fullmatch(m["channel"]):
+        raise ManifestError("channel must be a safe lowercase identifier")
     if m["target"] not in {"desktop", "iot", "extension"}:
         raise ManifestError("target must be desktop, iot, or extension")
     if not isinstance(m["version"], str) or not _VERSION.fullmatch(m["version"]):
