@@ -1,0 +1,132 @@
+{
+  "schema": "heavenzfire.model-registry.v1",
+  "status": "candidate_registry_not_runtime_admitted",
+  "policy": {
+    "default_network": "deny",
+    "immutable_revision_required": true,
+    "exact_license_artifact_required": true,
+    "commercial_use_requires_explicit_clearance": true,
+    "no_remote_fallback": true,
+    "no_telemetry": true
+  },
+  "models": [
+    {
+      "id": "ollama/qwen2.5:3b",
+      "ability": [
+        "reasoning",
+        "general"
+      ],
+      "role": "existing_local_smoke_baseline",
+      "revision": "unverified_local_tag",
+      "license": "verify_installed_manifest",
+      "admission": "baseline_only"
+    },
+    {
+      "id": "ollama/gemma3:1b",
+      "ability": [
+        "reasoning",
+        "multimodal_candidate"
+      ],
+      "role": "existing_local_smoke_baseline",
+      "revision": "unverified_local_tag",
+      "license": "Gemma terms; verify exact artifact",
+      "admission": "baseline_only"
+    },
+    {
+      "id": "openai/gpt-oss-20b",
+      "ability": [
+        "reasoning",
+        "tool_use"
+      ],
+      "role": "candidate_primary",
+      "revision": null,
+      "license": "Apache-2.0 (verify exact artifact)",
+      "admission": "pending_hardware_license_eval"
+    },
+    {
+      "id": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "ability": [
+        "code"
+      ],
+      "role": "candidate_specialist",
+      "revision": null,
+      "license": "verify exact model card",
+      "admission": "pending_hardware_license_eval"
+    },
+    {
+      "id": "Qwen/Qwen2.5-VL-3B-Instruct",
+      "ability": [
+        "vision",
+        "ocr"
+      ],
+      "role": "candidate_specialist",
+      "revision": null,
+      "license": "verify exact model card",
+      "admission": "pending_hardware_license_eval"
+    },
+    {
+      "id": "openai/whisper-large-v3",
+      "ability": [
+        "audio_asr"
+      ],
+      "role": "candidate_specialist",
+      "revision": null,
+      "license": "Apache-2.0",
+      "admission": "pending_local_quality_privacy_eval"
+    },
+    {
+      "id": "hexgrad/Kokoro-82M",
+      "ability": [
+        "audio_tts"
+      ],
+      "role": "candidate_specialist",
+      "revision": null,
+      "license": "Apache-2.0",
+      "admission": "pending_voice_asset_audit"
+    },
+    {
+      "id": "Qwen/Qwen3-Embedding-0.6B",
+      "ability": [
+        "embeddings"
+      ],
+      "role": "candidate_specialist",
+      "revision": null,
+      "license": "Apache-2.0",
+      "admission": "pending_retrieval_eval"
+    },
+    {
+      "id": "Qwen/Qwen3-Reranker-0.6B",
+      "ability": [
+        "rerank"
+      ],
+      "role": "candidate_specialist",
+      "revision": null,
+      "license": "Apache-2.0",
+      "admission": "pending_retrieval_eval"
+    },
+    {
+      "id": "facebook/musicgen",
+      "ability": [
+        "music_generation"
+      ],
+      "role": "excluded_from_commercial_default",
+      "revision": null,
+      "license": "weights CC-BY-NC-4.0; code MIT",
+      "admission": "blocked_for_commercial_service"
+    }
+  ],
+  "required_admission_fields": [
+    "revision_digest",
+    "license_text_digest",
+    "model_card_url",
+    "publisher",
+    "provenance",
+    "artifact_sha256",
+    "runtime",
+    "hardware_requirements",
+    "evaluation_run_id",
+    "approval_actor",
+    "approved_at"
+  ],
+  "note": "This is a planning registry. Null revision and pending admission are intentional; no candidate is represented as downloaded, tested, or approved."
+}
