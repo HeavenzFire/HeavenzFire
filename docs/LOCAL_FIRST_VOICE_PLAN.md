@@ -8,7 +8,7 @@ This remains a design contract for the complete voice experience; W3 has deliver
 
 ## Current implementation snapshot — W3 partial delivery
 
-The W3 change adds local process adapters for Whisper.cpp STT and Piper TTS, a loopback service API, caller-consent checks, transcript review metadata, temporary-file cleanup, text-only fallback, speech cancellation/playback lifecycle endpoints, and timed-viseme callback support. Deterministic fake-engine and service tests cover the contract. The actual models are not confirmed installed, and no network-disabled model run or ZDH latency benchmark has been performed. The microphone UI, Digital Brain/Avatar Body routing, acoustic barge-in, and true lip sync remain outstanding. See \`SOPHIA_ROOM_LOCAL_VOICE.md\` for the precise implemented/designed split and target latency budget.
+The W3 change adds local process adapters for Whisper.cpp STT and Piper TTS, a loopback service API, caller-consent checks, transcript review metadata, temporary-file cleanup, text-only fallback, speech cancellation/playback lifecycle endpoints, and timed-viseme callback support. Deterministic fake-engine and service tests cover the contract. The actual models are not confirmed installed, and no network-disabled model run or ZDH latency benchmark has been performed. The microphone UI, Digital Brain/Avatar Body routing, acoustic barge-in, and true lip sync remain outstanding. See `SOPHIA_ROOM_LOCAL_VOICE.md` for the precise implemented/designed split and target latency budget.
 
 ## User-visible MVP
 
@@ -21,7 +21,7 @@ The W3 change adds local process adapters for Whisper.cpp STT and Piper TTS, a l
 
 ## Proposed modular pipeline
 
-\`Audio input -> STT adapter -> transcript confirmation/policy -> task router -> authorized tools/models -> response text -> TTS adapter -> audio output\`
+`Audio input -> STT adapter -> transcript confirmation/policy -> task router -> authorized tools/models -> response text -> TTS adapter -> audio output`
 
 Adapters should expose stable interfaces so STT/TTS engines can be swapped without rewriting orchestration. Candidate engines (subject to platform, license, hardware, and latency testing) include whisper.cpp or faster-whisper for STT, and Piper or Kokoro for TTS. Do not bundle or redistribute a model until its license and model terms have been checked.
 
