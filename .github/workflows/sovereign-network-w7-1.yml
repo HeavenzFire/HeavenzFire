@@ -1,0 +1,22 @@
+name: Sovereign Network W7-1
+on:
+  pull_request:
+    paths: ['UnifiedField/SovereignNetwork/**', '.github/workflows/sovereign-network-w7-1.yml']
+  push:
+    branches: ['feat/w7-1-sovereign-dns-wireguard-peerlink']
+    paths: ['UnifiedField/SovereignNetwork/**', '.github/workflows/sovereign-network-w7-1.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: |
+          node --check UnifiedField/SovereignNetwork/dns-policy.cjs
+          node --check UnifiedField/SovereignNetwork/dns-transports.cjs
+          node --check UnifiedField/SovereignNetwork/wireguard-profile.cjs
+      - run: node --test UnifiedField/SovereignNetwork/sovereign-network.test.cjs
