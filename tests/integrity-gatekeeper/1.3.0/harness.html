@@ -40,6 +40,39 @@ test("sendBeacon explicitly refuses blocked telemetry", () => {
 test("unrelated application API allowed", () => {
   assert(!window.__HF_IGK__.classify("https://chatgpt.com/backend-api/conversation").block);
 });
+test("ordinary same-origin fetch remains native", async () => {
+  const response = await fetch("/__gatekeeper_health");
+  assert(response.status === 200, "expected native 200, got " + response.status);
+  assert(await response.text() === "native-fetch-ok", "native response body mismatch");
+});
+test("blocked XHR completes with synthetic 204 lifecycle", async () => {
+  const xhr = new XMLHttpRequest();
+  const seen = [];
+  xhr.addEventListener("readystatechange", () => seen.push("readystatechange"));
+  xhr.addEventListener("load", () => seen.push("load"));
+  xhr.addEventListener("loadend", () => seen.push("loadend"));
+  await new Promise((resolve, reject) => {
+    xhr.addEventListener("loadend", resolve, { once: true });
+    xhr.addEventListener("error", () => reject(new Error("unexpected XHR error")), { once: true });
+    xhr.open("POST", "https://www.facebook.com/tr/?id=xhr-harness");
+    xhr.send("no-body-capture");
+  });
+  assert(xhr.status === 204, "expected synthetic status 204, got " + xhr.status);
+  assert(seen.includes("readystatechange") && seen.includes("load") && seen.includes("loadend"),
+    "incomplete event lifecycle: " + seen.join(","));
+});
+test("fetch and beacon descriptors are hardened", () => {
+  const fetchDesc = Object.getOwnPropertyDescriptor(window, "fetch");
+  const beaconDesc = Object.getOwnPropertyDescriptor(Navigator.prototype, "sendBeacon");
+  assert(fetchDesc && fetchDesc.configurable === false && fetchDesc.writable === false,
+    "fetch descriptor not hardened");
+  assert(beaconDesc && beaconDesc.configurable === false && beaconDesc.writable === false,
+    "sendBeacon descriptor not hardened");
+});
+test("URL classifier rejects deceptive host suffix", () => {
+  const d = window.__HF_IGK__.classify("https://notfacebook.com/tr/");
+  assert(!d.block, JSON.stringify(d));
+});
 test("kill switch disables and re-enables enforcement", () => {
   const api = window.__HF_IGK__;
   api.disable("harness"); assert(api.active === false, "disable failed");
