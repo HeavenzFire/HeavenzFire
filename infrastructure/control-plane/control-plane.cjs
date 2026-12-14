@@ -99,6 +99,14 @@ function createControlPlaneServer(options = {}) {
 
   const server = http.createServer(async (req, res) => {
     try {
+      const requestHost = String(req.headers.host || '').toLowerCase();
+      if (!/^127\\.0\\.0\\.1(?::\\d+)?$/.test(requestHost) && !/^localhost(?::\\d+)?$/.test(requestHost)) {
+        return send(res, 400, { ok: false, error: 'invalid_host' });
+      }
+      if (state.mode === 'ONLINE' && state.online_evidence && state.online_evidence.expires_at <= Date.now()) {
+        state.mode = 'OFFLINE';
+        state.online_evidence = null;
+      }
       const url = new URL(req.url, 'http://127.0.0.1');
       if (req.method === 'GET' && url.pathname === '/health') {
         return send(res, 200, {
