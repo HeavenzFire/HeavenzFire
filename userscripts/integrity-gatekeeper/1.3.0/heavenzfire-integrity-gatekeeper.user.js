@@ -77,7 +77,8 @@
       p.host === "muse.ai" || p.host.endsWith(".muse.ai");
     if (appHost && PASS_PATHS.some(rx => rx.test(p.path)))
       return { block: false, reason: "functional-exemption", host: p.host, path: p.path };
-    const pathBlocked = appHost && BLOCKED_PATHS.some(rx => rx.test(p.path));
+    const statsigHost = p.host === "statsig.com" || p.host.endsWith(".statsig.com");
+    const pathBlocked = (appHost || statsigHost) && BLOCKED_PATHS.some(rx => rx.test(p.path));
     const facebookPixel = /(^|\.)facebook\.com$/.test(p.host) && /\/tr\/?$/i.test(p.path);
     const block = hostBlocked || pathBlocked || facebookPixel;
     return { block, reason: block ? (hostBlocked ? "telemetry-host" : "telemetry-path") : "allow",
@@ -159,7 +160,7 @@
   if (Native.beacon) defineMethod(Navigator.prototype, "sendBeacon", function(url) {
     if (active()) {
       const d = classify(url, "beacon");
-      if (d.block) { record("beacon", url, "blocked", d.reason); return true; }
+      if (d.block) { record("beacon", url, "blocked", d.reason); return false; }
       record("beacon", url, "allowed", d.reason);
     }
     return Reflect.apply(Native.beacon, this, arguments);
