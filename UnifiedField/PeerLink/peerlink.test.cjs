@@ -395,3 +395,27 @@ test('PeerLink health exposes explicit operator worker isolation attestation', a
   const health = await response.json();
   assert.equal(health.worker_isolation_attested, true);
 });
+
+
+test('PeerLink hybrid TLS profile refuses runtimes without X25519MLKEM768', () => {
+  const { configureServerTls, configureClientTls } = require('./peerlink-pqc-tls.cjs');
+  const fakeTls = { getGroups: () => ['X25519', 'X25519MLKEM768'], DEFAULT_ECDH_CURVE: 'auto', DEFAULT_MIN_VERSION: 'TLSv1.2' };
+  const material = { key: 'private-key', cert: 'certificate' };
+  const serverOptions = configureServerTls(material, { tlsModule: fakeTls });
+  assert.equal(serverOptions.ecdhCurve, 'X25519MLKEM768');
+  assert.equal(serverOptions.minVersion, 'TLSv1.3');
+  assert.equal(serverOptions.maxVersion, 'TLSv1.3');
+  const client = configureClientTls(new URL('https://peer.example/'), { tlsModule: fakeTls });
+  assert.equal(client.group, 'X25519MLKEM768');
+  assert.equal(fakeTls.DEFAULT_ECDH_CURVE, 'X25519MLKEM768');
+  assert.equal(fakeTls.DEFAULT_MIN_VERSION, 'TLSv1.3');
+  assert.throws(() => configureServerTls(material, { tlsModule: { getGroups: () => ['X25519'] } }), { code: 'pqc_tls_group_unavailable' });
+  assert.throws(() => configureClientTls(new URL('https://peer.example/'), { tlsModule: { getGroups: () => ['X25519'] } }), { code: 'pqc_tls_group_unavailable' });
+});
+
+test('PeerLink loopback development remains explicitly unencrypted', () => {
+  const { configureClientTls } = require('./peerlink-pqc-tls.cjs');
+  assert.deepEqual(configureClientTls(new URL('http://127.0.0.1:18990/')), {
+    profile: 'loopback-development', encrypted: false
+  });
+});
