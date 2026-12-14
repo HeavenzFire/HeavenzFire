@@ -363,7 +363,7 @@ async function verifySignedPacket({ packet, keyring, store, now = Date.now(), ma
 
 const fs = require('node:fs');
 const path = require('node:path');
-const FILE_CHAIN_DOMAIN = 'HEAVENZFIRE\\0FILE-CHAIN-RECORD\\0V1\\0';
+const FILE_CHAIN_DOMAIN = 'HEAVENZFIRE\0FILE-CHAIN-RECORD\0V1\0';
 
 class FileChainStore {
   constructor({ filePath, maxSenders = 10000 } = {}) {
@@ -379,7 +379,7 @@ class FileChainStore {
     const lockFd = fs.openSync(this.lockPath, 'wx', 0o600);
     this.lockFd = lockFd;
     try {
-      fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, opened_at: new Date().toISOString() }) + '\\n');
+      fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, opened_at: new Date().toISOString() }) + '\n');
       fs.fsyncSync(lockFd);
       this.replay();
     } catch (error) {
@@ -392,8 +392,8 @@ class FileChainStore {
     const stat = fs.lstatSync(this.filePath);
     if (!stat.isFile() || stat.isSymbolicLink()) fail('file_chain_not_regular_file');
     const raw = fs.readFileSync(this.filePath, 'utf8');
-    if (raw && !raw.endsWith('\\n')) fail('file_chain_incomplete_tail');
-    const lines = raw.split(/\\r?\\n/).filter(Boolean);
+    if (raw && !raw.endsWith('\n')) fail('file_chain_incomplete_tail');
+    const lines = raw.split(/\r?\n/).filter(Boolean);
     for (let i = 0; i < lines.length; i += 1) {
       let event;
       try { event = parseStrictJson(lines[i]); } catch { fail('file_chain_corrupt_line_' + (i + 1)); }
@@ -441,7 +441,7 @@ class FileChainStore {
     if (!this.applyRecord(candidate)) return false;
     const event = { version: 1, previous_record_hash: this.lastRecordHash, record: candidate };
     const recordHash = sha256Bytes(Buffer.from(FILE_CHAIN_DOMAIN + canonicalize(event), 'utf8'));
-    const line = canonicalize({ ...event, record_hash: recordHash }) + '\\n';
+    const line = canonicalize({ ...event, record_hash: recordHash }) + '\n';
     try {
       const fd = fs.openSync(this.filePath, 'a', 0o600);
       try { fs.writeFileSync(fd, line, { encoding: 'utf8' }); fs.fsyncSync(fd); }
