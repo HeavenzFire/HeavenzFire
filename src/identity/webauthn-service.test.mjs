@@ -8,7 +8,7 @@ import {
 } from "./webauthn-service.mjs";
 import {
   IdentityKeyring,
-  verifyAttestation,
+  verifyLedgerEventAttestation,
 } from "./index.cjs";
 import { verifyLedger } from "../../UnifiedField/FieldCore/evidence-ledger.cjs";
 
@@ -190,7 +190,7 @@ test("signed identity events are hash-chained and verifiable by the keyring publ
     const entry = JSON.parse(fs.readFileSync(file, "utf8").trim());
     const signed = JSON.parse(entry.event.summary);
     assert.equal(signed.event.schema, "heavenzfire.event.v1");
-    assert.equal(verifyAttestation(f.keyring.publicManifest(), signed.attestation, { now: f.now + 1 }).ok, true);
+    assert.equal(verifyLedgerEventAttestation(f.keyring.publicManifest(), signed.attestation).ok, true);
     assert.equal(entry.event.summary.includes("subject:test-01"), false);
   } finally { cleanup(f); }
 });
