@@ -8,9 +8,12 @@ class CameraPolicyTests(unittest.TestCase):
  def test_owner_and_consent_required(self):
   self.assertFalse(self.policy.may_record(self.camera,ConsentLedger(),"authorized-household",NOW))
   grant=Consent("front-door","authorized-household","zach",NOW-timedelta(days=1)); self.assertTrue(self.policy.may_record(self.camera,ConsentLedger([grant]),"authorized-household",NOW))
- def test_expired_and_future_consent_denied(self):
-  expired=Consent("front-door","scope","zach",NOW-timedelta(days=3),NOW-timedelta(seconds=1)); future=Consent("front-door","scope","zach",NOW+timedelta(seconds=1))
-  self.assertFalse(ConsentLedger([expired]).permits("front-door","scope",NOW)); self.assertFalse(ConsentLedger([future]).permits("front-door","scope",NOW))
+ def test_consent_must_be_owner_granted(self):
+  grant=Consent("front-door","scope","intruder",NOW-timedelta(days=1))
+  self.assertFalse(self.policy.may_record(self.camera,ConsentLedger([grant]),"scope",NOW))
+ def test_expired_future_and_revoked_consent_denied(self):
+  expired=Consent("front-door","scope","zach",NOW-timedelta(days=3),NOW-timedelta(seconds=1)); future=Consent("front-door","scope","zach",NOW+timedelta(seconds=1)); revoked=Consent("front-door","scope","zach",NOW-timedelta(days=1),recording_allowed=False)
+  for grant in [expired,future,revoked]: self.assertFalse(self.policy.may_record(self.camera,ConsentLedger([grant]),"scope",NOW))
  def test_wrong_owner_and_disabled_camera_denied(self):
   self.assertFalse(self.policy.may_record(Camera("x","other",self.camera.stream_url),ConsentLedger(),"scope",NOW)); self.assertFalse(self.policy.may_record(Camera("x","zach",self.camera.stream_url,False),ConsentLedger(),"scope",NOW))
  def test_public_host_credentials_and_non_rtsp_rejected(self):

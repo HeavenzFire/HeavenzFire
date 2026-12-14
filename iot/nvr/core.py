@@ -35,6 +35,7 @@ class Consent:
     expires_at: datetime | None = None
     recording_allowed: bool = True
     def active(self, now: datetime) -> bool:
+        if not self.camera_id.strip() or not self.subject_scope.strip() or not self.granted_by.strip(): return False
         if self.granted_at.tzinfo is None or (self.expires_at and self.expires_at.tzinfo is None): return False
         return self.recording_allowed and self.granted_at <= now and (self.expires_at is None or now < self.expires_at)
 
@@ -49,7 +50,6 @@ class ConsentLedger:
 class NvrPolicy:
     owner_id: str
     retention_days: int = 7
-    require_consent: bool = True
     biometric_identification: bool = False
     local_only: bool = True
     encryption_at_rest_confirmed: bool = False
@@ -62,7 +62,9 @@ class NvrPolicy:
     def may_record(self, camera: Camera, ledger: ConsentLedger, subject_scope: str, now: datetime | None = None) -> bool:
         self.validate(); camera.validate()
         if not camera.enabled or camera.owner_id != self.owner_id: return False
-        return not self.require_consent or ledger.permits(camera.camera_id, subject_scope, now)
+        now = now or datetime.now(timezone.utc)
+        return any(g.camera_id == camera.camera_id and g.subject_scope == subject_scope
+                   and g.granted_by == self.owner_id and g.active(now) for g in ledger._grants)
 
 class EgressPolicy:
     """Default-deny egress decision; only explicitly listed private camera IPs pass."""
@@ -108,5 +110,6 @@ def write_audit_event(path: str | Path, event: str, camera_id: str, timestamp: d
     if not camera_id or any(ord(ch) < 32 for ch in camera_id): raise PolicyError("invalid camera identifier")
     target = Path(path); target.parent.mkdir(parents=True, exist_ok=True)
     record = {"event": event, "camera_id": camera_id, "timestamp": (timestamp or datetime.now(timezone.utc)).astimezone(timezone.utc).isoformat()}
-    fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(target, flags, 0o600)
     with os.fdopen(fd, "a", encoding="utf-8") as handle: handle.write(json.dumps(record, separators=(",", ":")) + "\n")

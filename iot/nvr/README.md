@@ -1,25 +1,9 @@
 # HeavenzFire Local Private NVR — IOT-19
 
-## Status and boundary
-This is a policy-core prototype, not a deployed recorder. It contains no camera discovery, live stream ingest, web UI, cloud relay, mobile app, analytics, or production key-management service. A local RTSP/ONVIF adapter must call these policy gates before opening a stream.
+Recording is denied unless Zach's owner-bound camera inventory, explicit camera-and-subject consent, and operator-confirmed encrypted storage are all present. Facial recognition, embeddings, identity matching, and biometric identification are prohibited. This is a policy-core prototype, not a deployed recorder: no RTSP/ONVIF ingest, camera discovery, UI, firewall enforcement, encryption implementation, or hardware validation is included.
 
-## Non-negotiable defaults
-- Every camera must identify the configured owner; foreign cameras fail closed.
-- Recording is denied unless current explicit consent matches camera and declared subject scope. Consent must be revocable and auditable.
-- Facial recognition, face embeddings, identity matching, and biometric identification of other people are prohibited.
-- Default retention is 7 days; configurable 1–365 days. Retention manager prunes expired regular files only under a dedicated root and does not follow symlinks.
-- Stream URLs must use RTSP/RTSPS and literal private LAN IPs; URL-embedded credentials and public hosts are rejected.
-- Egress helper is default-deny; only explicitly listed private camera IPs pass. DNS names and all other destinations are denied. This helper is not a firewall.
-- Recording is denied until the operator confirms encrypted storage; encryption and restore must be verified outside the application.
-- Audit logs contain minimal metadata only; never log stream URLs, credentials, names, or image content.
+Default retention is 7 days (configurable 1–365). The retention manager prunes expired regular files beneath a dedicated root and skips symlinks. Camera stream URLs require RTSP/RTSPS and literal private LAN IPs; URL-embedded credentials and public hosts are rejected. The egress helper is default-deny and only permits explicitly listed private camera IPs; it is not a firewall.
 
-## Required deployment controls before real cameras
-1. Dedicated VLAN/isolated host. Apply OS firewall default DROP for inbound/outbound; permit only established local management and approved camera LAN destinations/ports. Deny WAN, public DNS, UPnP, NAT traversal, cloud relays, and unsolicited inbound. Verify with packet capture and firewall counters; application policy alone cannot enforce egress denial.
-2. Store recordings on an encrypted volume with keys protected outside the repository. Never commit keys. Set encryption-at-rest confirmation only after verifying encryption and restore.
-3. Store camera credentials in OS secret storage, never in URLs/source. Disable camera vendor cloud/P2P features and telemetry where possible.
-4. Give notice and obtain consent from people whose areas are recorded, including household members, workers, visitors, and tenants as applicable. Avoid private spaces and unnecessary public capture; obtain local legal review.
-5. Enforce MFA where supported, least privilege, local-only playback, encrypted transport, signed updates, and tested backups.
-6. Test deletion across primary storage and backups; legal holds need documented authority and bounded expiry.
+Before deployment: isolate on a dedicated VLAN/host, enforce OS firewall default-deny inbound/outbound with explicit local exceptions, verify no WAN packets using packet capture, use OS secret storage, encrypt recording volumes and test restore, disable camera cloud/P2P, obtain applicable consent, and test retention across backups. Never commit recordings, credentials, keys, face templates, or private addresses.
 
-## Tests
-From repository root run: python -m unittest iot.nvr.tests.test_core -v. Tests use synthetic metadata and temporary files only. They do not prove firewall enforcement, camera interoperability, encryption, legal compliance, or hardware operation.
+Run tests from repository root: python -m unittest iot.nvr.tests.test_core -v. Tests use synthetic metadata and temporary files only; they do not prove firewall, encryption, hardware, or legal compliance.
