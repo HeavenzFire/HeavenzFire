@@ -1,7 +1,9 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const fs = require('node:fs');
 const { configureClientTls } = require('./peerlink-pqc-tls.cjs');
+const { registrationPayload } = require('./peerlink-pqc-identity.cjs');
 
 function fail(code, message) {
   const error = new Error(message);
@@ -23,7 +25,7 @@ function validateBaseUrl(value) {
 
 function createPeerLinkAgent(options = {}) {
   const base = validateBaseUrl(options.hubUrl || process.env.HF_PEERLINK_HUB_URL || '');
-  configureClientTls(base, { profile: options.tlsProfile, group: options.tlsGroup });
+  const tlsState = configureClientTls(base, { profile: options.tlsProfile, group: options.tlsGroup });
   const token = options.token || process.env.HF_PEERLINK_TOKEN;
   const peerId = options.peerId || process.env.HF_PEERLINK_PEER_ID || 'heavenzfire-arm64';
   const inferenceUrl = options.inferenceUrl || process.env.HF_PEERLINK_INFERENCE_URL || 'http://127.0.0.1:11800';
@@ -37,6 +39,22 @@ function createPeerLinkAgent(options = {}) {
   const model = options.model || process.env.HF_PEERLINK_MODEL || 'heavenzfire-fast';
   const fetchImpl = options.fetchImpl || globalThis.fetch;
   const timeoutMs = Math.max(1000, Math.min(Number(options.timeoutMs || 90000), 120000));
+  let pqIdentity = options.pqIdentity || null;
+  if (base.protocol === 'https:' && tlsState.profile === 'hybrid-required') {
+    if (!pqIdentity) {
+      const keyPath = options.pqPrivateKeyPath || process.env.HF_PEERLINK_MLDSA_PRIVATE_KEY;
+      const passphrase = options.pqPassphrase || process.env.HF_PEERLINK_MLDSA_PASSPHRASE;
+      const keyId = options.pqKeyId || process.env.HF_PEERLINK_MLDSA_KEY_ID;
+      if (!keyPath || !passphrase || !keyId) fail('pqc_identity_key_required', 'Hybrid remote PeerLink requires encrypted ML-DSA-65 private key, passphrase, and key ID');
+      const pem = fs.readFileSync(keyPath);
+      const privateKey = crypto.createPrivateKey({ key: pem, passphrase });
+      pqIdentity = { privateKey, keyId };
+    }
+    if (!pqIdentity.privateKey || pqIdentity.privateKey.asymmetricKeyType !== 'ml-dsa-65' ||
+        typeof pqIdentity.keyId !== 'string' || !/^[A-Za-z0-9._-]{1,96}$/.test(pqIdentity.keyId)) {
+      fail('pqc_identity_invalid', 'PeerLink identity must contain an ML-DSA-65 private key and valid key ID');
+    }
+  }
   if (typeof token !== 'string' || token.length < 32) fail('token_required', 'HF_PEERLINK_TOKEN must contain at least 32 characters');
   if (!/^[A-Za-z0-9._-]{1,64}$/.test(peerId)) fail('invalid_peer_id', 'peer ID contains unsupported characters');
   if (typeof fetchImpl !== 'function') fail('fetch_unavailable', 'fetch is required');
@@ -96,10 +114,16 @@ function createPeerLinkAgent(options = {}) {
 
   async function connect() {
     const nonce = crypto.randomBytes(24).toString('base64url');
-    const result = await request('/v1/peers/register', {
+    const registration = {
       protocol_version: 1, peer_id: peerId, client_nonce: nonce,
       capabilities: ['inference.chat']
-    }, token);
+    };
+    if (pqIdentity) {
+      const proof = crypto.sign(null, registrationPayload(registration), pqIdentity.privateKey);
+      registration.pq_key_id = pqIdentity.keyId;
+      registration.pq_signature = proof.toString('base64url');
+    }
+    const result = await request('/v1/peers/register', registration, token);
     if (result.protocol_version !== 1 || result.peer_id !== peerId || result.client_nonce !== nonce ||
         typeof result.server_nonce !== 'string' || result.server_nonce.length < 22 ||
         typeof result.session_token !== 'string' || result.session_token.length < 32) {
