@@ -1,0 +1,171 @@
+{
+  "schema_version": "1.0.0",
+  "model_id": "azazel-disease-digital-twin",
+  "evidence_status": "PROPOSED",
+  "intended_use": "research_only",
+  "prohibited_uses": [
+    "diagnosis",
+    "prognosis",
+    "treatment_selection",
+    "patient_specific_dosing",
+    "clinical_decision_support"
+  ],
+  "data_policy": {
+    "allow_phi": false,
+    "allow_identifiable_genomic_data": false,
+    "synthetic_data_must_be_labelled": true,
+    "network_default": "deny"
+  },
+  "modules": [
+    {
+      "id": "pbpk",
+      "states": [
+        {
+          "name": "tissue_amount",
+          "unit": "mg"
+        },
+        {
+          "name": "plasma_concentration",
+          "unit": "mg/L"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "blood_flow",
+          "unit": "L/h"
+        },
+        {
+          "name": "permeability_surface_clearance",
+          "unit": "L/h"
+        },
+        {
+          "name": "clearance",
+          "unit": "L/h"
+        }
+      ]
+    },
+    {
+      "id": "tumor",
+      "states": [
+        {
+          "name": "burden_proxy",
+          "unit": "mm3"
+        },
+        {
+          "name": "tumor_interstitial_concentration",
+          "unit": "mg/L"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "growth_rate",
+          "unit": "1/h"
+        },
+        {
+          "name": "carrying_capacity",
+          "unit": "mm3"
+        },
+        {
+          "name": "exposure_effect",
+          "unit": "L/(mg*h)"
+        }
+      ]
+    },
+    {
+      "id": "hcv",
+      "states": [
+        {
+          "name": "target_cells",
+          "unit": "cells/mL"
+        },
+        {
+          "name": "infected_cells",
+          "unit": "cells/mL"
+        },
+        {
+          "name": "viral_load",
+          "unit": "viral_units/mL"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "target_cell_source",
+          "unit": "cells/(mL*h)"
+        },
+        {
+          "name": "infection_rate",
+          "unit": "(viral_units/mL)^-1/h"
+        },
+        {
+          "name": "infected_cell_loss",
+          "unit": "1/h"
+        },
+        {
+          "name": "viral_production",
+          "unit": "viral_units/(cell*h)"
+        },
+        {
+          "name": "viral_clearance",
+          "unit": "1/h"
+        }
+      ]
+    },
+    {
+      "id": "telomere",
+      "states": [
+        {
+          "name": "mean_telomere_length",
+          "unit": "bp"
+        },
+        {
+          "name": "cell_divisions",
+          "unit": "divisions"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "shortening_per_division",
+          "unit": "bp/division"
+        },
+        {
+          "name": "telomerase_extension_rate",
+          "unit": "bp/h"
+        }
+      ]
+    }
+  ],
+  "provenance_required": [
+    "source_id",
+    "source_version",
+    "license_or_permission",
+    "sha256",
+    "data_class",
+    "transformation_id"
+  ],
+  "data_classes": [
+    "measured",
+    "literature_derived",
+    "fitted",
+    "prior",
+    "assumed",
+    "synthetic"
+  ],
+  "experiment_required": [
+    "hypothesis",
+    "competing_explanation",
+    "primary_endpoint",
+    "acceptance_criterion",
+    "model_version",
+    "code_commit",
+    "parameter_set_id",
+    "solver",
+    "tolerances",
+    "random_seed",
+    "calibration_split",
+    "validation_split",
+    "environment",
+    "output_sha256"
+  ],
+  "uncertainty_required": true,
+  "independent_validation_required_for_predictive_claims": true
+}
