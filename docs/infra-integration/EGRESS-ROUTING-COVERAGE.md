@@ -1,0 +1,36 @@
+# W4 application egress routing inventory — 2026-12-14
+
+## Verified boundary
+
+`UnifiedField/EgressGateway/egress-gateway.cjs` is a request adapter with HTTPS-only destination validation, host allowlisting, DNS validation/pinning, redirect reauthorization, restrictive request-header handling and privacy-minimized audit events. It is not a transparent network proxy and does not intercept arbitrary Node, browser, native or OS traffic. It currently rejects request bodies and methods outside its narrow read-only contract; it is not suitable for inference POST requests.
+
+## Application routing inventory
+
+| Component | Observed outbound/network path | Classification | W4 mediated? |
+|---|---|---|---|
+| PeerLink client | Uses injected `fetchImpl` to submit/poll a configured PeerLink hub; non-loopback hub URLs require HTTPS and redirects are rejected | Control-plane request; bearer-authenticated; can be remote | No |
+| PeerLink agent | Uses configured local inference endpoint | Loopback inference | No remote route intended |
+| Local orchestrator | Calls local Gateway API at `127.0.0.1:18796`; provider gateway may make upstream calls | Local gateway hop; upstream implementation not proven here | Unknown / not proven |
+| Digital Brain | Calls local inference endpoint `127.0.0.1:11800` and local vision endpoint `127.0.0.1:11802` | Loopback model services | No remote route intended |
+| Digital Brain → Avatar Body | Proxies allowlisted API paths to loopback Avatar Body | Local-only service hop | No remote route intended |
+| Digital Brain → Voice | Proxies allowlisted API paths to loopback voice service `127.0.0.1:8793` | Local-only service hop | No remote route intended |
+| Whisper.cpp / Piper | Launches local binaries with constrained child-process environment | Local subprocess | No remote route intended |
+| Avatar Body | Binds loopback; simulates movement only | Local-only service | No remote route intended |
+
+## Required work before claiming full coverage
+
+1. Add an authenticated loopback forwarder with explicit per-application identity and host/path allowlists.
+2. Support bounded POST/JSON only where explicitly required; never write request bodies, prompt text, authorization headers or response payloads to audit logs.
+3. Preserve HTTPS certificate validation, DNS pinning, redirect reauthorization, strict timeouts, cancellation and bounded response sizes.
+4. Route PeerLink remote control-plane requests through the forwarder, or explicitly disallow remote hubs in strict local-only mode.
+5. Inspect the local Gateway API's upstream provider implementation and prove whether it uses W4; otherwise classify it as an unmediated external egress path and block it in strict mode.
+6. Add integration tests with a controlled local upstream proving allowed requests, denied hosts, DNS rebinding, redirects, POST body bounds, header stripping, cancellation and absence of body/secret logging.
+7. Add OS firewall policy as a separate defense-in-depth control; the request adapter alone cannot prevent another application from opening sockets directly.
+
+## Current security posture
+
+- W4 must not be described as zero-egress or application-wide.
+- The current local voice, Digital Brain inference/vision and Avatar Body paths are configured as loopback/local process routes.
+- PeerLink remote hub traffic is HTTPS-constrained but bypasses W4.
+- The local orchestrator's gateway upstream is not verified from the code inspected in this work and remains an explicit unresolved egress path.
+- No live packet capture, firewall audit, DNS pinning test across every application, or external network denial test has been performed on ZDH.
