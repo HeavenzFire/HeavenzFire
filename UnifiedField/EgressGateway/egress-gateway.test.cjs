@@ -125,3 +125,15 @@ test('validated DNS addresses are passed to the pinned transport with redirects 
     assert.equal(captured.maxResponseBytes, 1048576);
   } finally { f.cleanup(); }
 });
+
+test('known analytics and beacon hosts and paths are blocked even if allowlisted', async () => {
+  let calls = 0;
+  const f = fixture({ allowlist: ['api.example.org', 'analytics.example.org'],
+    transport: async () => { calls++; return { status: 200, headers: {} }; } });
+  try {
+    assert.equal((await f.gateway.request('https://analytics.example.org/collect')).reason, 'tracking_destination_denied');
+    assert.equal((await f.gateway.request('https://api.example.org/pixel.gif')).reason, 'tracking_destination_denied');
+    assert.equal(calls, 0);
+    assert.deepEqual(f.gateway.snapshot(), { attempted: 2, blocked: 2, allowed: 0 });
+  } finally { f.cleanup(); }
+});
