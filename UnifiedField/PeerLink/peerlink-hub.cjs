@@ -3,6 +3,7 @@
 const http = require('node:http');
 const https = require('node:https');
 const { configureServerTls } = require('./peerlink-pqc-tls.cjs');
+const { verifyRegistrationProof } = require('./peerlink-pqc-identity.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -28,6 +29,16 @@ function createPeerLinkHub(options = {}) {
         !validTlsMaterial(tls.key) || !validTlsMaterial(tls.cert)) {
       throw new Error('TLS requires non-empty key and certificate');
     }
+  }
+  const tlsProfile = tls ? (tls.profile || process.env.HF_PEERLINK_TLS_PROFILE || 'hybrid-required') : null;
+  let trustedPqKeys = options.trustedPqKeys || null;
+  const trustFile = options.pqTrustFile || process.env.HF_PEERLINK_PQ_TRUST_FILE;
+  if (!trustedPqKeys && trustFile) trustedPqKeys = JSON.parse(fs.readFileSync(path.resolve(trustFile), 'utf8'));
+  if (tls && tlsProfile === 'hybrid-required' &&
+      (!trustedPqKeys || typeof trustedPqKeys !== 'object' || Array.isArray(trustedPqKeys) || Object.keys(trustedPqKeys).length === 0)) {
+    const error = new Error('hybrid-required PeerLink TLS requires a pre-provisioned ML-DSA peer trust registry');
+    error.code = 'pq_identity_trust_required';
+    throw error;
   }
   if (host !== '127.0.0.1' && host !== '::1' && host !== 'localhost' && !tls) {
     throw new Error('non-loopback hub binds require TLS key and certificate');
@@ -127,12 +138,16 @@ function createPeerLinkHub(options = {}) {
             body.protocol_version !== PROTOCOL_VERSION) {
           return send(res, 400, { ok: false, error: 'invalid_handshake' });
         }
+        const capabilities = validateCapabilities(body.capabilities || []);
+        if (tls && tlsProfile === 'hybrid-required' &&
+            !verifyRegistrationProof(body, trustedPqKeys[body.peer_id])) {
+          return send(res, 401, { ok: false, error: 'pqc_identity_proof_required' });
+        }
         if (peers.has(body.peer_id)) {
           return send(res, 409, { ok: false, error: 'peer_id_already_registered' });
         }
-        const capabilities = validateCapabilities(body.capabilities || []);
         const peer = {
-          peer_id: body.peer_id, capabilities, registered_at: new Date().toISOString(),
+          peer_id: body.peer_id, capabilities, pq_key_id: body.pq_key_id || null, registered_at: new Date().toISOString(),
           last_seen: Date.now(), session_token: crypto.randomBytes(32).toString('hex')
         };
         peers.set(peer.peer_id, peer);
