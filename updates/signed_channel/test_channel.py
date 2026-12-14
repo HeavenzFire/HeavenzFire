@@ -59,6 +59,11 @@ class SignedChannelTests(unittest.TestCase):
         with self.assertRaises(ManifestError):
             self.verify(expected_target="iot")
 
+    def test_path_traversal_channel_rejected(self):
+        bad = dict(self.manifest, channel="../outside")
+        with self.assertRaises(ManifestError):
+            self.verify(manifest=bad)
+
     def test_path_traversal_name_rejected(self):
         bad = dict(self.manifest, artifact_name="../evil")
         with self.assertRaises(ManifestError):
