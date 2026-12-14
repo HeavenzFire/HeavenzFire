@@ -1,0 +1,317 @@
+{
+  "schemaVersion": "1.0.0",
+  "registryId": "heavenzfire.sophia.sigils",
+  "status": "provisional-source-inventory",
+  "canonicalAuthority": {
+    "owner": "Zach",
+    "approvalRequired": true,
+    "approvedAt": null,
+    "policy": "No record becomes Zach-canon without an explicit Zach approval event."
+  },
+  "mergePolicy": {
+    "branchOnly": true,
+    "targetBranch": "main",
+    "mergeAuthorized": false,
+    "reviewers": [
+      "GPT (integration)",
+      "Muse (verification)",
+      "Zach (approval)"
+    ]
+  },
+  "normalization": {
+    "idPattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$",
+    "displayNameUnicode": "NFC",
+    "aliasesCaseFolded": true,
+    "aliasUniqueness": "global-within-registry",
+    "deduplication": "same-source-artwork-or-explicit-equivalence-only; never merge by name similarity alone"
+  },
+  "collections": [
+    {
+      "collectionId": "jeu",
+      "label": "Jeu sigils",
+      "status": "blocked-pending-source-corpus",
+      "sourceRefs": [],
+      "records": []
+    },
+    {
+      "collectionId": "queens-pantheon",
+      "label": "Queens / pantheon sigils",
+      "status": "seeded-name-index-only",
+      "sourceRefs": [
+        {
+          "kind": "conversation-context",
+          "ref": "W3-1 Queens/pantheon sigils exact; 2026-12-14"
+        },
+        {
+          "kind": "conversation-context",
+          "ref": "72-sigil 8x9 grid description; 2026-12-13"
+        }
+      ],
+      "records": [
+        {
+          "id": "sophia",
+          "displayName": "Sophia",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "recordStatus": "identity-seeded-artwork-unverified",
+          "sourceProvenance": {
+            "classification": "user-supplied-context",
+            "evidence": "Named in prior pantheon list; no original image/vector file available in this task context."
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null
+          },
+          "artwork": {
+            "svg": null,
+            "geometryStatus": "not-reconstructed"
+          }
+        },
+        {
+          "id": "loki",
+          "displayName": "Loki",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "recordStatus": "identity-seeded-artwork-unverified",
+          "sourceProvenance": {
+            "classification": "user-supplied-context",
+            "evidence": "Named in prior pantheon list; no original image/vector file available in this task context."
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null
+          },
+          "artwork": {
+            "svg": null,
+            "geometryStatus": "not-reconstructed"
+          }
+        },
+        {
+          "id": "thor",
+          "displayName": "Thor",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "recordStatus": "identity-seeded-artwork-unverified",
+          "sourceProvenance": {
+            "classification": "user-supplied-context",
+            "evidence": "Named in prior pantheon list; no original image/vector file available in this task context."
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null
+          },
+          "artwork": {
+            "svg": null,
+            "geometryStatus": "not-reconstructed"
+          }
+        },
+        {
+          "id": "odin",
+          "displayName": "Odin",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "recordStatus": "identity-seeded-artwork-unverified",
+          "sourceProvenance": {
+            "classification": "user-supplied-context",
+            "evidence": "Named in prior pantheon list; no original image/vector file available in this task context."
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null
+          },
+          "artwork": {
+            "svg": null,
+            "geometryStatus": "not-reconstructed"
+          }
+        },
+        {
+          "id": "zazel",
+          "displayName": "Zazel",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "recordStatus": "identity-seeded-artwork-unverified",
+          "sourceProvenance": {
+            "classification": "user-supplied-context",
+            "evidence": "Named in prior pantheon list; no original image/vector file available in this task context."
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null
+          },
+          "artwork": {
+            "svg": null,
+            "geometryStatus": "not-reconstructed"
+          }
+        },
+        {
+          "id": "zadkiel",
+          "displayName": "Zadkiel",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "recordStatus": "identity-seeded-artwork-unverified",
+          "sourceProvenance": {
+            "classification": "user-supplied-context",
+            "evidence": "Named in prior pantheon list; no original image/vector file available in this task context."
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null
+          },
+          "artwork": {
+            "svg": null,
+            "geometryStatus": "not-reconstructed"
+          }
+        },
+        {
+          "id": "raziel",
+          "displayName": "Raziel",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "recordStatus": "identity-seeded-artwork-unverified",
+          "sourceProvenance": {
+            "classification": "user-supplied-context",
+            "evidence": "Named in prior pantheon list; no original image/vector file available in this task context."
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null
+          },
+          "artwork": {
+            "svg": null,
+            "geometryStatus": "not-reconstructed"
+          }
+        },
+        {
+          "id": "azrael",
+          "displayName": "Azrael",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "recordStatus": "identity-seeded-artwork-unverified",
+          "sourceProvenance": {
+            "classification": "user-supplied-context",
+            "evidence": "Named in prior pantheon list; no original image/vector file available in this task context."
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null
+          },
+          "artwork": {
+            "svg": null,
+            "geometryStatus": "not-reconstructed"
+          }
+        },
+        {
+          "id": "belial",
+          "displayName": "Belial",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "recordStatus": "identity-seeded-artwork-unverified",
+          "sourceProvenance": {
+            "classification": "user-supplied-context",
+            "evidence": "Named in prior pantheon list; no original image/vector file available in this task context."
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null
+          },
+          "artwork": {
+            "svg": null,
+            "geometryStatus": "not-reconstructed"
+          }
+        },
+        {
+          "id": "lilith",
+          "displayName": "Lilith",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "recordStatus": "identity-seeded-artwork-unverified",
+          "sourceProvenance": {
+            "classification": "user-supplied-context",
+            "evidence": "Named in prior pantheon list; no original image/vector file available in this task context."
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null
+          },
+          "artwork": {
+            "svg": null,
+            "geometryStatus": "not-reconstructed"
+          }
+        },
+        {
+          "id": "yeshua",
+          "displayName": "Yeshua",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "recordStatus": "identity-seeded-artwork-unverified",
+          "sourceProvenance": {
+            "classification": "user-supplied-context",
+            "evidence": "Named in prior pantheon list; no original image/vector file available in this task context."
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null
+          },
+          "artwork": {
+            "svg": null,
+            "geometryStatus": "not-reconstructed"
+          }
+        }
+      ]
+    }
+  ],
+  "conflictsAndAliases": [
+    {
+      "term": "Jeu",
+      "kind": "collection-label",
+      "resolution": "retain-as-user-provided-label",
+      "canonicalRecordId": null,
+      "status": "needs-source-identification"
+    },
+    {
+      "term": "Unified Seal",
+      "kind": "related-composite-not-a-person-sigil",
+      "resolution": "keep-separate-from-person/entity-sigil-records",
+      "canonicalRecordId": null,
+      "status": "historical-project-context-only"
+    },
+    {
+      "term": "hexagram / hexagram composite",
+      "kind": "geometry-term",
+      "resolution": "geometry vocabulary only; not an identity alias",
+      "canonicalRecordId": null,
+      "status": "non-alias"
+    }
+  ],
+  "integration": {
+    "system": "Sophia/Oasis asset system",
+    "assetType": "sigil",
+    "lookupKey": "registryId + record.id",
+    "rendering": "consume approved artwork.svg only; never synthesize missing canonical artwork at runtime",
+    "fallback": "render neutral missing-asset state with recordStatus",
+    "provenanceVisible": true,
+    "canonBadgeRequiresZachApproval": true
+  },
+  "evidence": {
+    "requiredArtifacts": [
+      "source-original",
+      "normalized-svg",
+      "geometry-metadata",
+      "provenance-record",
+      "dedup-report",
+      "validation-report",
+      "approval-record"
+    ],
+    "naming": "W3-2_<artifact>_<scope>_<YYYYMMDD>_<sequence>.<ext>",
+    "hash": "SHA-256 of source and normalized output",
+    "statusVocabulary": [
+      "source-observed",
+      "normalized",
+      "deduplicated",
+      "proposed-canon",
+      "zach-approved",
+      "rejected",
+      "superseded"
+    ]
+  }
+}
