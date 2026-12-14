@@ -20,7 +20,7 @@ class TestConsensus(unittest.TestCase):
                                 "a"*64, 1, 7, 0)
 
     def test_quorum_profiles(self):
-        self.assertEqual([quorum_size(n) for n in (4, 7, 13)], [3, 5, 9])
+        self.assertEqual([quorum_size(n) for n in (4, 7, 10, 13)], [3, 5, 9])
         with self.assertRaises(ValueError):
             quorum_size(10)
 
@@ -36,7 +36,7 @@ class TestConsensus(unittest.TestCase):
 
     def test_shared_root_descendants_count_once(self):
         ms = [Member("a","same"), Member("b","same"),
-              Member("c","c"), Member("d","d")]
+              Member("c","other"), Member("d","other")]
         self.assertIsNone(form_certificate(votes(ms,"PREPARE"), ms,
             "PREPARE", "a"*64, 1, 7, 0))
 
