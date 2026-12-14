@@ -5,21 +5,22 @@ from tools.q9_acceptance import Check, collect, is_loopback_url, probe
 
 class Q9PolicyTests(unittest.TestCase):
  def test_non_loopback_rejected_before_request(self):
-  with patch("urllib.request.urlopen", side_effect=AssertionError("network called")):
-   result = probe("https://example.com/health")
+  with patch("urllib.request.build_opener", side_effect=AssertionError("network path invoked")):
+   result = probe("https://203.0.113.7/health")
   self.assertEqual(result.status, "BLOCKED")
   self.assertIn("no request sent", result.detail)
 
- def test_loopback_ipv4_and_ipv6(self):
+ def test_literal_loopback_ipv4_and_ipv6(self):
   self.assertTrue(is_loopback_url("http://127.0.0.1:8765/health"))
   self.assertTrue(is_loopback_url("http://[::1]:8765/health"))
 
- def test_non_http_scheme_rejected(self):
+ def test_hostname_and_non_http_scheme_rejected(self):
+  self.assertFalse(is_loopback_url("http://localhost:8765/health"))
   self.assertFalse(is_loopback_url("file:///etc/passwd"))
   self.assertFalse(is_loopback_url("ftp://127.0.0.1/file"))
 
  def test_local_unavailable_is_blocker(self):
-  with patch("urllib.request.urlopen", side_effect=OSError("connection refused")):
+  with patch("urllib.request.build_opener", side_effect=OSError("connection refused")):
    self.assertEqual(probe("http://127.0.0.1:8765/health").status, "BLOCKED")
 
  def test_health_does_not_establish_quota_free_claim(self):
