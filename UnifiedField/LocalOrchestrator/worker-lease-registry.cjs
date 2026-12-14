@@ -53,7 +53,7 @@ function createWorkerLeaseRegistry({
 } = {}) {
   if (typeof eventLogPath !== 'string' || !eventLogPath) throw new TypeError('event_log_path_required');
   if (clock !== undefined && (!clock || typeof clock.now !== 'function')) throw new TypeError('logical_clock_invalid');
-  const readNow = clock ? () => clock.readNow() : (now === undefined ? Date.now : now);
+  const readNow = clock ? () => clock.now() : (now === undefined ? Date.now : now);
   if (typeof readNow !== 'function') throw new TypeError('clock_source_invalid');
   integer(leaseMs, 'lease_ms', 1000, 15 * 60 * 1000);
   integer(workerStaleMs, 'worker_stale_ms', leaseMs, 24 * 60 * 60 * 1000);
