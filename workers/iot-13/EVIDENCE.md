@@ -2,15 +2,15 @@
 
 - Repository: `HeavenzFire/HeavenzFire`
 - Branch: `worker/iot-13-vehicle-telematics-20261214`
-- Base: `main` (branch creation only; no main writes)
+- Base: `main`; branch diverges from main without changing main.
 - Scope: local-only, read-only OBD-II parsing/service, local SQLite diagnostics, opt-in ephemeral location consent, adversarial unit tests, branch-scoped GitHub Actions workflow.
 - Runtime: Python >=3.10; package runtime uses only the standard library; pytest is a development test dependency.
 - Local measured test command: `python -m pytest -q`
-- Local measured result: **8 passed, 0 failed** in 0.05s.
-- Local interpreter: Python 3.13.5.
+- Local measured result: **8 passed, 0 failed** in 0.05s (Python 3.13.5).
+- Hosted CI: GitHub Actions run **#3**, run ID `49405554157`, tested commit `2ed8142883c53ed91abc392c3850ef01e5d0ec54`; job conclusion **success**; **8 passed** in 0.03s using Python 3.12.16.
+- CI correction history: initial hosted run exposed an escaped-regex defect (3 failed); corrected in commit `2ed8142883c53ed91abc392c3850ef01e5d0ec54`; subsequent hosted run passed all 8 tests.
 - Physical hardware: NOT TESTED. No OBD adapter or vehicle was accessed.
 - Network/telemetry: implementation contains no network client or upload path; not a substitute for an OS-level egress firewall audit.
-- CI: workflow added; remote GitHub Actions result must be read after push and is not claimed here.
 - Merge: NOT PERFORMED. Muse verification: PENDING. Zach approval: PENDING.
 
 ## Test coverage
