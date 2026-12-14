@@ -4,6 +4,17 @@
 
 `UnifiedField/EgressGateway/egress-gateway.cjs` is a request adapter with HTTPS-only destination validation, host allowlisting, DNS validation/pinning, redirect reauthorization, restrictive request-header handling and privacy-minimized audit events. It is not a transparent network proxy and does not intercept arbitrary Node, browser, native or OS traffic. It currently rejects request bodies and methods outside its narrow read-only contract; it is not suitable for inference POST requests.
 
+## Strict local-only application gate
+
+Set `HF_EGRESS_STRICT_LOCAL_ONLY=true` to fail closed on known application egress routes:
+- W4 adapter denies remote requests.
+- PeerLink client and agent reject non-loopback hub URLs.
+- PeerLink hub refuses non-loopback bind addresses.
+- Local orchestrator rejects the external `heavenzfire-api` provider.
+- Local Ollama/llama.cpp and Digital Brain services remain loopback endpoints.
+
+This is application-level enforcement for the audited paths, not a system-wide firewall. It does not prove that unrelated processes, plugins or newly added code cannot open sockets directly.
+
 ## Application routing inventory
 
 | Component | Observed outbound/network path | Classification | W4 mediated? |
@@ -29,7 +40,7 @@
 
 ## Current security posture
 
-- W4 must not be described as zero-egress or application-wide.
+- W4 must not be described as zero-egress or application-wide. Strict mode blocks known remote routes but is not an OS firewall.
 - The current local voice, Digital Brain inference/vision and Avatar Body paths are configured as loopback/local process routes.
 - PeerLink remote hub traffic is HTTPS-constrained but bypasses W4.
 - The local orchestrator's gateway upstream is not verified from the code inspected in this work and remains an explicit unresolved egress path.
