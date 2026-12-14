@@ -128,8 +128,9 @@ function scoreRecord(record) {
   if (c.outcome === 'benefit') benefitUnits = gross;
   if (c.outcome === 'harm') harmUnits = gross;
   if (c.outcome === 'mixed') { benefitUnits = gross / 2; harmUnits = gross / 2; }
-  const verifiedRepairUnits = record.balancing.status === 'completed' && record.balancing.verified
+  const claimedRepairUnits = record.balancing.status === 'completed' && record.balancing.verified
     ? record.balancing.repairMagnitude * c.confidence : 0;
+  const verifiedRepairUnits = Math.min(harmUnits, claimedRepairUnits);
   const unresolvedHarmUnits = Math.max(0, harmUnits - verifiedRepairUnits);
   const repairCoverage = harmUnits === 0 ? null : Math.min(1, verifiedRepairUnits / harmUnits);
   return {
