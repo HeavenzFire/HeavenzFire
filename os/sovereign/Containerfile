@@ -22,6 +22,7 @@ RUN dnf -y install \
     && dnf clean all
 
 COPY systemd/90-heavenzfire.conf /etc/sysctl.d/90-heavenzfire.conf
+COPY systemd/firewalld.conf /etc/firewalld/firewalld.conf
 COPY systemd/heavenzfire-host-baseline.service /usr/lib/systemd/system/heavenzfire-host-baseline.service
 COPY systemd/heavenzfire-host-baseline.service.d/override.conf /etc/systemd/system/heavenzfire-host-baseline.service.d/override.conf
 
