@@ -75,9 +75,29 @@ class SignedOtaTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), MODEL_BYTES)
 
     def test_rejects_downgrade_before_install(self):
-        with self.assertRaises(ModelPackageError):
-            install_signed_model(MODEL_BYTES, {"version": 1}, b"", b"", "unused",
+        manifest = {"version": 1, "sha256": hashlib.sha256(MODEL_BYTES).hexdigest(),
+                    "format": "hf-int8-linear-json-v1"}
+        with self.assertRaisesRegex(ModelPackageError, "not newer"):
+            install_signed_model(MODEL_BYTES, manifest, b"", b"", "unused",
                                  current_version=1)
+
+    def test_rejects_invalid_signature_without_touching_existing_model(self):
+        try:
+            from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+            from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+        except ImportError:
+            self.skipTest("cryptography not installed")
+        private = Ed25519PrivateKey.generate()
+        public = private.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+        manifest = {"version": 2, "sha256": hashlib.sha256(MODEL_BYTES).hexdigest(),
+                    "format": "hf-int8-linear-json-v1"}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "model.json"
+            path.write_bytes(b"previous-good-model")
+            with self.assertRaisesRegex(ModelPackageError, "signature"):
+                install_signed_model(MODEL_BYTES, manifest, b"bad-signature", public, path,
+                                     current_version=1)
+            self.assertEqual(path.read_bytes(), b"previous-good-model")
 
 
 if __name__ == "__main__":
