@@ -52,6 +52,13 @@ class ObjectiveEngineTests(unittest.TestCase):
         with self.assertRaisesRegex(EvidenceError, "independent_verifier_required"):
             self.engine.verify_evidence(eid, "same-person", "accepted", "Self review", observed_sha256=row[0])
 
+    def test_objective_creator_cannot_verify_evidence(self):
+        self.create()
+        eid = self.evidence(submitter="builder")
+        row = self.engine.db.execute("SELECT artifact_sha256 FROM evidence WHERE evidence_id=?", (eid,)).fetchone()
+        with self.assertRaisesRegex(EvidenceError, "independent_verifier_required"):
+            self.engine.verify_evidence(eid, "owner", "accepted", "Creator self-approval", observed_sha256=row[0])
+
     def test_hash_mismatch_forces_rejection(self):
         self.create()
         eid = self.evidence()
