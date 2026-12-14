@@ -320,17 +320,31 @@ class InMemoryChainStore {
     this.maxSenders = maxSenders;
     this.heads = new Map();
   }
-  async accept(record) {
+  canAccept(record) {
+    if (!record || typeof record.chainId !== 'string' || !validId(record.chainId) ||
+        typeof record.senderId !== 'string' || !validId(record.senderId) ||
+        !Number.isSafeInteger(record.epoch) || record.epoch < 0 ||
+        !Number.isSafeInteger(record.seq) || record.seq < 1 ||
+        (record.prevHash !== null && (typeof record.prevHash !== 'string' || !HASH_RE.test(record.prevHash))) ||
+        typeof record.packetHash !== 'string' || !HASH_RE.test(record.packetHash)) return false;
     const key = JSON.stringify([record.chainId, record.senderId]);
     const current = this.heads.get(key);
-    if (!current) {
-      if (this.heads.size >= this.maxSenders || record.seq !== 1 || record.prevHash !== null) return false;
-      this.heads.set(key, { epoch: record.epoch, seq: record.seq, hash: record.packetHash });
-      return true;
-    }
-    const sameEpochNext = record.epoch === current.epoch && record.seq === current.seq + 1 && record.prevHash === current.hash;
-    const authorizedEpochAdvance = record.epoch === current.epoch + 1 && record.seq === 1 && record.prevHash === null;
-    if (!sameEpochNext && !authorizedEpochAdvance) return false;
+    if (!current) return this.heads.size < this.maxSenders && record.seq === 1 && record.prevHash === null;
+    return (record.epoch === current.epoch && record.seq === current.seq + 1 && record.prevHash === current.hash) ||
+      (record.epoch === current.epoch + 1 && record.seq === 1 && record.prevHash === null);
+  }
+  has(record) {
+    if (!record || typeof record.chainId !== 'string' || typeof record.senderId !== 'string' ||
+        !Number.isSafeInteger(record.epoch) || !Number.isSafeInteger(record.seq) ||
+        typeof record.packetHash !== 'string') return false;
+    const current = this.heads.get(JSON.stringify([record.chainId, record.senderId]));
+    if (!current) return false;
+    if (current.epoch > record.epoch || (current.epoch === record.epoch && current.seq > record.seq)) return true;
+    return current.epoch === record.epoch && current.seq === record.seq && current.hash === record.packetHash;
+  }
+  async accept(record) {
+    if (!this.canAccept(record)) return false;
+    const key = JSON.stringify([record.chainId, record.senderId]);
     this.heads.set(key, { epoch: record.epoch, seq: record.seq, hash: record.packetHash });
     return true;
   }
