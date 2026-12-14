@@ -22,6 +22,8 @@ function harness(overrides = {}) {
     service,
     getAuthenticatedPrincipal: async () => ({ subjectRef: "subject:session-01", userName: "member", displayName: "Member" }),
     resolveLoginPrincipal: async (_request, body) => ({ subjectRef: body.loginRef }),
+    verifyCsrfToken: async () => true,
+    expectedOrigin: "https://identity.example.test",
     ...overrides,
   });
   return { handle, calls };
@@ -84,4 +86,18 @@ test("rejects unsupported methods, content types, oversized bodies and unknown r
   }));
   assert.equal(tooLarge.status, 413);
   assert.equal((await h.handle(request("/unknown"))).status, 404);
+});
+
+test("rejects missing or invalid Origin and failed CSRF validation", async () => {
+  const h = harness({ verifyCsrfToken: async () => false });
+  const response = await h.handle(request("/identity/passkeys/registration/options"));
+  assert.equal(response.status, 403);
+  assert.equal(h.calls.length, 0);
+  const wrongOrigin = await h.handle(new Request(
+    "https://identity.example.test/identity/passkeys/registration/options",
+    { method: "POST", headers: {
+      "content-type": "application/json", origin: "https://attacker.example.test",
+    }, body: "{}" },
+  ));
+  assert.equal(wrongOrigin.status, 403);
 });
