@@ -6,9 +6,12 @@ from pathlib import Path
 POLICY_PATH = Path(__file__).with_name("network-policy.json")
 SHA256_RE = re.compile(r"^[a-fA-F0-9]{64}$")
 PROTOCOLS = {"tcp", "udp"}
+TRANSPORTS = {"tls", "dtls", "authenticated_local"}
 
 
 def validate_policy(policy):
+    if not isinstance(policy, dict):
+        return ["policy must be a JSON object"]
     errors = []
     for field in ("default_action", "inbound_default", "inter_zone_default",
                   "outbound_default", "wan_egress"):
@@ -22,9 +25,14 @@ def validate_policy(policy):
         errors.append("zones must be a non-empty list")
         zone_ids = set()
     else:
-        zone_ids = {z.get("id") for z in zones if isinstance(z, dict)}
-        if len(zone_ids) != len(zones) or None in zone_ids:
-            errors.append("zone IDs must be present and unique")
+        raw_ids = [z.get("id") for z in zones if isinstance(z, dict)]
+        if len(raw_ids) != len(zones) or any(not isinstance(z, str) or not z for z in raw_ids):
+            errors.append("zone IDs must be non-empty strings")
+            zone_ids = set()
+        else:
+            zone_ids = set(raw_ids)
+            if len(zone_ids) != len(raw_ids):
+                errors.append("zone IDs must be unique")
 
     flows = policy.get("allowed_flows", [])
     if not isinstance(flows, list):
@@ -40,16 +48,20 @@ def validate_policy(policy):
         if set(flow) != required:
             errors.append(prefix + " must contain exactly the required fields")
             continue
-        if flow["source_zone"] not in zone_ids or flow["destination_zone"] not in zone_ids:
+        source, destination = flow["source_zone"], flow["destination_zone"]
+        if not isinstance(source, str) or not isinstance(destination, str):
+            errors.append(prefix + " zone IDs must be strings")
+        elif source not in zone_ids or destination not in zone_ids:
             errors.append(prefix + " references an unknown zone")
-        if flow["source_zone"] == flow["destination_zone"]:
+        elif source == destination:
             errors.append(prefix + " must cross a zone boundary")
-        if flow["protocol"] not in PROTOCOLS:
+        if not isinstance(flow["protocol"], str) or flow["protocol"] not in PROTOCOLS:
             errors.append(prefix + " protocol must be tcp or udp")
         port = flow["destination_port"]
         if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
             errors.append(prefix + " destination_port must be one exact port")
-        if flow["transport_security"] not in {"tls", "dtls", "authenticated_local"}:
+        transport = flow["transport_security"]
+        if not isinstance(transport, str) or transport not in TRANSPORTS:
             errors.append(prefix + " requires authenticated transport")
         if not isinstance(flow["purpose"], str) or not flow["purpose"].strip():
             errors.append(prefix + " requires purpose")
@@ -63,11 +75,14 @@ def validate_policy(policy):
 
 
 def validate_firmware_manifest(manifest):
-    errors = []
     required = {"asset_alias", "vendor", "product", "hardware_revision", "version",
                 "sha256", "provenance", "signature", "rollback", "audit_status"}
     if not isinstance(manifest, dict) or set(manifest) != required:
         return ["manifest must contain exactly the required fields"]
+    errors = []
+    for field in ("asset_alias", "vendor", "product", "hardware_revision", "version"):
+        if not isinstance(manifest[field], str) or not manifest[field].strip():
+            errors.append(field + " must be a non-empty string")
     if not isinstance(manifest["sha256"], str) or not SHA256_RE.fullmatch(manifest["sha256"]):
         errors.append("sha256 must be 64 hexadecimal characters")
 
@@ -76,7 +91,8 @@ def validate_firmware_manifest(manifest):
     if not isinstance(provenance, dict) or set(provenance) != pfields:
         errors.append("provenance fields invalid")
     else:
-        if provenance["source_type"] not in {"vendor_official", "owner_archive"}:
+        source_type = provenance["source_type"]
+        if not isinstance(source_type, str) or source_type not in {"vendor_official", "owner_archive"}:
             errors.append("provenance source_type invalid")
         if not isinstance(provenance["source_reference"], str) or not provenance["source_reference"].strip():
             errors.append("provenance source_reference missing")
@@ -88,7 +104,8 @@ def validate_firmware_manifest(manifest):
     if not isinstance(signature, dict) or set(signature) != sfields:
         errors.append("signature fields invalid")
     else:
-        if signature["verification_result"] != "verified":
+        result = signature["verification_result"]
+        if not isinstance(result, str) or result != "verified":
             errors.append("firmware signature is not verified")
         for key in ("algorithm", "key_fingerprint", "verifier"):
             if not isinstance(signature[key], str) or not signature[key].strip():
@@ -101,10 +118,15 @@ def validate_firmware_manifest(manifest):
     else:
         if rollback["protection_supported"] is not True or rollback["verified"] is not True:
             errors.append("rollback protection must be supported and verified")
+        minimum = rollback["minimum_version"]
+        if minimum is not None and (not isinstance(minimum, str) or not minimum.strip()):
+            errors.append("rollback minimum_version must be a non-empty string or null")
 
-    if manifest["audit_status"] not in {"pending", "approved_for_owner_review", "quarantined", "rejected"}:
+    status = manifest["audit_status"]
+    statuses = {"pending", "approved_for_owner_review", "quarantined", "rejected"}
+    if not isinstance(status, str) or status not in statuses:
         errors.append("audit_status invalid")
-    if manifest["audit_status"] == "approved_for_owner_review" and errors:
+    if status == "approved_for_owner_review" and errors:
         errors.append("cannot approve a manifest with validation errors")
     return errors
 
