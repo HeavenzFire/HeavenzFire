@@ -1,6 +1,6 @@
 const SECRET_KEY = /(?:authorization|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|passwd|secret)/i;
 const BEARER = /\bBearer\s+[A-Za-z0-9._~+\/-]+=*/gi;
-const QUERY_SECRET = /([?&](?:key|token|secret|api_key|access_token)=)[^&#\s]*/gi;
+const QUERY_SECRET = /((?:^|[?&])(?:key|token|secret|api[_-]?key|access[_-]?token)=)[^&#\s]*/gi;
 const COMMON_KEYS = /\b(sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{20,})\b/g;
 
 export function redactText(input, extraSecrets = []) {
