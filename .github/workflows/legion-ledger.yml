@@ -1,0 +1,19 @@
+name: Legion ledger protocol tests
+on:
+  push:
+    branches:
+      - feat/legion-swarm-ledger-event-v1
+  pull_request:
+    paths:
+      - "packages/legion-ledger/**"
+      - ".github/workflows/legion-ledger.yml"
+jobs:
+  ledger-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Run ledger protocol tests
+        run: node --test packages/legion-ledger/test/secure-ledger.test.mjs
