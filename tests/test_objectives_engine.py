@@ -93,6 +93,12 @@ class ObjectiveEngineTests(unittest.TestCase):
         with self.assertRaisesRegex(ObjectiveError, "not_found"):
             self.engine.get("two", "a")
 
+    def test_objective_identifiers_are_room_scoped(self):
+        self.create("shared-id", room="alpha")
+        self.create("shared-id", room="beta")
+        self.assertEqual(self.engine.get("alpha", "shared-id")["room_id"], "alpha")
+        self.assertEqual(self.engine.get("beta", "shared-id")["room_id"], "beta")
+
     def test_duplicate_objective_rejected(self):
         self.create()
         with self.assertRaises(Exception):
