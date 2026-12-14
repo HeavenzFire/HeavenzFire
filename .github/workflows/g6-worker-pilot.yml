@@ -40,7 +40,7 @@ jobs:
           ref: feat/unified-field-atomic-contract-v3
       - uses: actions/setup-node@v4
         with:
-          node-version: \${{ matrix.node }}
+          node-version: ${{ matrix.node }}
       - name: Verify independently reviewed atomic contract
         run: |
           node --check src/unified-field/atomic-contract.cjs
