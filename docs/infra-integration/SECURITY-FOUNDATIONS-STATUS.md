@@ -38,10 +38,11 @@ These merge events were observed in repository metadata while this work was in p
 | PR | GitHub result | Merge commit | Recorded time |
 |---|---|---|---|
 | #327 W5 original audit | Closed/merged | `3c40a5aa96ba5d3ec54322ab803072590cb1c560` | 2026-12-14 01:39:43Z |
+| #330 W2 deterministic orchestrator | Closed/merged | `85095f6cd8dc95cb0cab7487f8b5cc5fc5df1859` | 2026-12-14 01:47:43Z |
 | #331 W5 audit follow-up | Closed/merged | `c80cebaffa97173c4ee117bd8bb3d8b01d4da5d2` | 2026-12-14 01:50:53Z |
 | #332 W3 local voice | Closed/merged | `09ff03faaa0ce58ffa65e756b92447a32289d3a6` | 2026-12-14 01:56:31Z |
 
-For PRs #331 and #332, merge-commit metadata lists `github-actions[bot]` as author and `web-flow` as committer. This metadata does not identify the human or automation configuration that initiated/authorized the merge. No revert, reset, or force-push was performed by this work.
+For PRs #330, #331 and #332, merge-commit metadata lists `github-actions[bot]` as author and `web-flow` as committer. This metadata does not identify the human or automation configuration that initiated/authorized the merge. No revert, reset, or force-push was performed by this work.
 
 ## Validation policy and current evidence
 
