@@ -181,3 +181,40 @@ The prior workstream PRs were independently checked:
 - **G7:** deterministic simulation gate denies physical actuation, but full Python/runtime parity and all-path integration are incomplete. The UI confirmation flag is not a cryptographically authenticated human gesture; same-user process spoofing remains possible.
 - **G8:** archive hash integrity, restore staging and Ed25519 local-key attestation exist. The CLI correctly reports `trustedTime=false`; no RFC 3161 trusted timestamp, identity PKI, TPM/HSM custody or independent disaster-recovery exercise is established.
 - **W5:** Addendum 7 adds Sarah FY2025 line-level classification and USM/UMMS internal research preselection evidence. Sarah FY2026 wind-down disposition, Maryland 2026 statutory report/ledger, Meeting #14 minutes, live eMMA addenda, and Parker FY2025 original Part IX/Schedule I/Schedule O remain open.
+
+
+## Addendum 3 — current integration state and replay-journal durability hardening
+
+**GitHub snapshot: 2026-12-14 03:xx UTC.** This addendum records the observed state of the integration branch; queued checks are not passes.
+
+### PR #334 branch reconciliation
+
+- Repository: `HeavenzFire/HeavenzFire`.
+- Branch: `integration/unified-field-infrastructure-final-20261214`.
+- Code-bearing head at this snapshot: `7f0fd5dbeab7a9d90b271d2f80a00c402f6cc4de`.
+- PR #334 remains open, draft, and unmerged; base is `main`, base SHA `09ff03faaa0ce58ffa65e756b92447a32289d3a6`.
+- GitHub compare reports 217 commits ahead, 6 behind, 77 changed paths, with a diverged history. The branch must not be described as clean or merge-ready.
+- A documentation-only W5 audit commit and the two W1 hardening commits are on this branch. No direct-to-main commit, merge, reset, or force-push was made.
+
+### W1 — uncertain append/fsync outcome
+
+Source review identified a durability ambiguity in `FileChainStore.accept()`: after a successful append followed by an `fsync` failure, the old implementation rolled back its in-memory chain head but left the store writable. The on-disk append outcome could be uncertain; retrying in the same process could create a duplicate or broken hash chain.
+
+The branch now:
+- marks the file-backed replay store poisoned after any append/fsync/close-path error;
+- rejects further acceptance while poisoned (`file_chain_store_poisoned`) and makes `canAccept()` return false;
+- requires closing and reopening the journal so startup replay, rather than stale in-memory state, determines whether the complete record persisted.
+
+A regression test injects an `fsync` failure after the append, asserts that the store refuses a retry, then reopens the journal and checks that a complete persisted record is recognized. The test is present in `UnifiedField/QuantumLab/signed-packet-auth.test.cjs`; **execution is pending CI**. This hardening does not prove power-loss durability on every filesystem or storage device.
+
+### Exact-head CI evidence
+
+For code-bearing commit `7f0fd5dbeab7a9d90b271d2f80a00c402f6cc4de`, the latest GitHub Actions query returned 20 PR workflow runs: **18 queued and 2 pending; zero completed successes and zero completed failures at the query time**. These are not test passes. The previous ten successful run IDs in the PR description were executed against obsolete commit `4854a54b6be60b2e2e099304c4868737c8ad90d6` and do not validate this head. The subsequent documentation-only commit does not change the code under test.
+
+### W5 — Maryland Pediatric Cancer Fund report requirement
+
+W5 Addendum 8 records the current statute's requirement for an annual §20-120 report by August 31, including a detailed accounting of Fund use, and distinguishes it from the separate §20-117 Maryland Cancer Fund report. The 2026 §20-120 report itself and the underlying appropriation/cash ledger remain unverified. No finding of diversion or noncompliance is made.
+
+### PR #335 automation exposure remains active
+
+The legacy workflow on `main` still has `contents: write` and `pull-requests: write`, runs every six hours, and contains `gh pr ready` and `gh pr merge`. Its run `49197233492` explicitly marked PR #335 ready and then skipped it because GitHub reported `UNSTABLE`; #335 does not change the workflow file and is not excluded by its self-protection rule. If #335 later becomes `CLEAN` while open, a future run may merge it without a new human action. The read-only replacement exists only in PR #334 until Zach authorizes integration. No changes were made to #335 or `main`; the automation risk is reported, not neutralized.
