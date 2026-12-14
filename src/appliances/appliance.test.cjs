@@ -50,5 +50,5 @@ test('no start/on action is exposed and malformed approval requests fail closed'
   const bridge = { async requestActuation() { throw new Error('should not be called'); } };
   assert.equal('stageStart' in require('./appliance.cjs'), false);
   await assert.rejects(stageSafeOff(bridge, registry, 'tv-01', {requestId:'../bad',reason:'Operator requested shutdown'}), /requestId/);
-  await assert.rejects(stageSafeOff(bridge, registry, 'tv-01', {requestId:'ok',reason:'no'}), /reason/);
+  await assert.rejects(stageSafeOff(bridge, registry, 'tv-01', {requestId:'valid-1234',reason:'no'}), /reason/);
 });
