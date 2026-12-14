@@ -130,7 +130,7 @@ function decodeSignature(value) {
   const bytes = Buffer.from(value, 'base64url');
   return bytes.length === 64 ? bytes : null;
 }
-function keyringEntry(keyring, senderId, keyId) {
+function keyringEntry(keyring, senderId, keyId, allowRevoked = false) {
   if (!keyring || typeof keyring !== 'object') return null;
   const descriptor = Object.getOwnPropertyDescriptor(keyring, JSON.stringify([senderId, keyId]));
   if (!descriptor || descriptor.get || descriptor.set) return null;
@@ -139,7 +139,7 @@ function keyringEntry(keyring, senderId, keyId) {
   const publicKeyDescriptor = Object.getOwnPropertyDescriptor(entry, 'publicKey');
   const revokedDescriptor = Object.getOwnPropertyDescriptor(entry, 'revoked');
   if (!publicKeyDescriptor || publicKeyDescriptor.get || publicKeyDescriptor.set ||
-      revokedDescriptor?.get || revokedDescriptor?.set || revokedDescriptor?.value === true ||
+      revokedDescriptor?.get || revokedDescriptor?.set || (revokedDescriptor?.value === true && !allowRevoked) ||
       !publicKeyDescriptor.value) return null;
   try { return { publicKey: crypto.createPublicKey(publicKeyDescriptor.value), entry }; }
   catch { return null; }
@@ -319,6 +319,7 @@ class InMemoryChainStore {
     if (!Number.isSafeInteger(maxSenders) || maxSenders < 1) fail('max_senders_invalid');
     this.maxSenders = maxSenders;
     this.heads = new Map();
+    this.acceptedRecords = new Map();
   }
   canAccept(record) {
     if (!record || typeof record.chainId !== 'string' || !validId(record.chainId) ||
@@ -337,27 +338,29 @@ class InMemoryChainStore {
     if (!record || typeof record.chainId !== 'string' || typeof record.senderId !== 'string' ||
         !Number.isSafeInteger(record.epoch) || !Number.isSafeInteger(record.seq) ||
         typeof record.packetHash !== 'string') return false;
-    const current = this.heads.get(JSON.stringify([record.chainId, record.senderId]));
-    if (!current) return false;
-    if (current.epoch > record.epoch || (current.epoch === record.epoch && current.seq > record.seq)) return true;
-    return current.epoch === record.epoch && current.seq === record.seq && current.hash === record.packetHash;
+    const key = JSON.stringify([record.chainId, record.senderId, record.epoch, record.seq]);
+    return this.acceptedRecords.get(key) === record.packetHash;
   }
   async accept(record) {
     if (!this.canAccept(record)) return false;
     const key = JSON.stringify([record.chainId, record.senderId]);
     this.heads.set(key, { epoch: record.epoch, seq: record.seq, hash: record.packetHash });
+    this.acceptedRecords.set(JSON.stringify([record.chainId, record.senderId, record.epoch, record.seq]), record.packetHash);
     return true;
   }
   snapshot() {
     return Array.from(this.heads.entries()).map(([key, value]) => ({ key, ...value }));
   }
 }
-async function verifySignedPacket({ packet, keyring, store, now = Date.now(), maxClockSkewMs = 300000, deferCommit = false }) {
+async function verifySignedPacket({ packet, keyring, store, now = Date.now(), maxClockSkewMs = 300000, deferCommit = false, skipSequenceCheck = false, allowRevokedKey = false }) {
   try {
     if (typeof packet === 'string') packet = parseStrictJson(packet);
     validatePacketShape(packet);
     if (packet.packet_hash !== packetHash(packet)) return { ok: false, reason: 'packet_hash_mismatch' };
-    const trusted = keyringEntry(keyring, packet.sender_id, packet.key_id);
+    if ((skipSequenceCheck && !deferCommit) || (allowRevokedKey && !skipSequenceCheck)) {
+      return { ok: false, reason: 'historical_verification_mode_invalid' };
+    }
+    const trusted = keyringEntry(keyring, packet.sender_id, packet.key_id, allowRevokedKey);
     if (!trusted) return { ok: false, reason: 'sender_key_untrusted_or_revoked' };
     const entry = trusted.entry;
     const chainScope = Object.getOwnPropertyDescriptor(entry, 'chainId');
@@ -379,7 +382,7 @@ async function verifySignedPacket({ packet, keyring, store, now = Date.now(), ma
       packetHash: packet.packet_hash
     };
     if (deferCommit) {
-      if (typeof store.canAccept !== 'function' || !store.canAccept(record)) {
+      if (!skipSequenceCheck && (typeof store.canAccept !== 'function' || !store.canAccept(record))) {
         return { ok: false, reason: 'replay_rollback_or_fork_detected' };
       }
       return { ok: true, packetId: packet.packet_id, packetHash: packet.packet_hash, seq: packet.seq, record };
@@ -404,6 +407,7 @@ class FileChainStore {
     this.lockPath = this.filePath + '.lock';
     this.maxSenders = maxSenders;
     this.heads = new Map();
+    this.acceptedRecords = new Map();
     this.lastRecordHash = '0'.repeat(64);
     this.closed = false;
     fs.mkdirSync(path.dirname(this.filePath), { recursive: true, mode: 0o700 });
@@ -436,6 +440,7 @@ class FileChainStore {
       }), 'utf8'));
       if (event.record_hash !== expected) fail('file_chain_hash_mismatch_line_' + (i + 1));
       if (!this.applyRecord(event.record)) fail('file_chain_sequence_invalid_line_' + (i + 1));
+      this.acceptedRecords.set(JSON.stringify([event.record.chainId, event.record.senderId, event.record.epoch, event.record.seq]), event.record.packetHash);
       this.lastRecordHash = event.record_hash;
     }
   }
@@ -476,10 +481,7 @@ class FileChainStore {
     if (!record || typeof record.chainId !== 'string' || typeof record.senderId !== 'string' ||
         !Number.isSafeInteger(record.epoch) || !Number.isSafeInteger(record.seq) ||
         typeof record.packetHash !== 'string') return false;
-    const current = this.heads.get(JSON.stringify([record.chainId, record.senderId]));
-    if (!current) return false;
-    if (current.epoch > record.epoch || (current.epoch === record.epoch && current.seq > record.seq)) return true;
-    return current.epoch === record.epoch && current.seq === record.seq && current.hash === record.packetHash;
+    return this.acceptedRecords.get(JSON.stringify([record.chainId, record.senderId, record.epoch, record.seq])) === record.packetHash;
   }
   accept(record) {
     if (this.closed) fail('file_chain_store_closed');
@@ -502,6 +504,7 @@ class FileChainStore {
       throw error;
     }
     this.heads.set(key, { epoch: candidate.epoch, seq: candidate.seq, hash: candidate.packetHash });
+    this.acceptedRecords.set(JSON.stringify([candidate.chainId, candidate.senderId, candidate.epoch, candidate.seq]), candidate.packetHash);
     this.lastRecordHash = recordHash;
     return true;
   }
