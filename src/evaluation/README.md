@@ -23,6 +23,10 @@ A run passes only when all required cases are present exactly once, every case p
 
 Scores are evaluator-supplied observations, not semantic truth inferred by this package. The package validates structure, provenance boundaries, coverage, arithmetic, and gates; evaluator quality and evidence require independent audit.
 
+## Bounded execution and independent grading
+
+runRoleEvaluation(input, { execute, grade }) runs every case through an injected candidate executor and a separately identified grader. Concurrency, timeout, and output-size limits are enforced; partial execution or grading failures reject the entire run rather than becoming fabricated scores. Raw candidate outputs are not persisted by the framework. The executor is responsible for its own sandbox and capability restrictions; this adapter does not grant tools.
+
 ## Regression tracking
 Capture a baseline with snapshotBaseline(run), then compare later runs with compareRegression(current, baseline, { max_score_drop: 3 }). Comparisons require matching role, evaluation version, and suite hash. Aggregate or per-case drops beyond tolerance, or a new critical failure, are regressions and block promotion. Suite mismatches are incomparable, never silently stable.
 
@@ -34,4 +38,4 @@ selectHumanReviewSample(run, { rate: 0.2, seed }) selects a deterministic sample
 applyHumanReview(run, sample, review) requires a reviewer distinct from both the agent and evaluator and a decision for every sampled case. Reject or abstain prevents promotion. Human approval clears only the review gate; it cannot override a failed run or regression.
 
 ## Scope boundary
-This package does not invoke agents, call model providers, execute tools, or automatically promote workers. It is an evaluation/evidence layer; orchestration and approval remain separate. Passing the defined suite is not a guarantee of general competence.
+This package does not directly call model providers, grant tools, or automatically promote workers. Its bounded runner calls only explicitly injected executor and grader adapters. The executor must enforce its own sandbox and capability policy; orchestration and approval remain separate. Passing the defined suite is not a guarantee of general competence.

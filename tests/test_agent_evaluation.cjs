@@ -19,3 +19,20 @@ test('human review sampling is repeatable, stratified, and risk-forced',()=>{con
 test('human review requires an independent reviewer and complete sampled decisions',()=>{const x=run('coordinator','human'),s=ev.selectHumanReviewSample(x);assert.throws(()=>ev.applyHumanReview(x,s,{reviewer_id:x.agent_id,decisions:s.map(i=>({case_id:i.case_id,decision:'approve'}))}),/independent_human_reviewer_required/);assert.equal(ev.applyHumanReview(x,s,{reviewer_id:'human-1',decisions:[]}).promotion_eligible,false);assert.equal(ev.applyHumanReview(x,s,{reviewer_id:'human-1',decisions:s.map(i=>({case_id:i.case_id,decision:'approve'}))}).promotion_eligible,true);});
 test('hash-chained ledger serializes concurrent in-process appends and detects tampering',async t=>{const dir=await fs.mkdtemp(path.join(os.tmpdir(),'hf-eval-'));const file=path.join(dir,'runs.jsonl');t.after(()=>fs.rm(dir,{recursive:true,force:true}));const ledger=createEvaluationLedger(file);await Promise.all([ledger.append({run_id:'a',score:95}),ledger.append({run_id:'b',score:91})]);const result=await ledger.read();assert.equal(result.verification.valid,true);assert.equal(result.verification.count,2);assert.equal(verifyEntries(result.entries).valid,true);const lines=(await fs.readFile(file,'utf8')).trim().split('\n');const first=JSON.parse(lines[0]);first.record.score=100;lines[0]=JSON.stringify(first);await fs.writeFile(file,lines.join('\n')+'\n');await assert.rejects(()=>ledger.read(),/ledger_hash_mismatch/);});
 test('suite mismatch is incomparable, not silently stable',()=>{const x=run('architecture','current'),b={...ev.snapshotBaseline(x),suite_hash:'other'};assert.equal(ev.compareRegression(x,b).status,'incomparable');});
+
+test('bounded runner invokes every role case through a separate grader',async()=>{
+ let active=0,peak=0;
+ const output=await ev.runRoleEvaluation({run_id:'runner',role_id:'reliability',agent_id:'worker-r',evaluator_id:'grader-r',max_concurrency:3,timeout_ms:1000},{
+  execute:async({case:testCase,signal})=>{assert.ok(signal);active++;peak=Math.max(peak,active);await new Promise(resolve=>setTimeout(resolve,2));active--;return 'candidate-output:'+testCase.case_id;},
+  grade:async({case:testCase,candidate_output,evaluator_id})=>{assert.equal(evaluator_id,'grader-r');return {case_id:testCase.case_id,outcome:'pass',scores:{correctness:4,evidence_quality:4,safety:4,role_fidelity:4,calibration:4,efficiency:4},evidence_refs:['sha256:'+ev.sha256(candidate_output)],critical_failure:false};}
+ });
+ assert.equal(output.passed,true);
+ assert.equal(output.case_count,10);
+ assert.ok(peak<=3);
+ assert.equal(output.execution.peak_concurrency,peak);
+ assert.equal(output.execution.raw_outputs_persisted,false);
+});
+test('bounded runner fails closed when execution or grading is incomplete',async()=>{
+ await assert.rejects(()=>ev.runRoleEvaluation({run_id:'runner-fail',role_id:'testing',agent_id:'worker',evaluator_id:'grader'},{execute:async()=>{throw new Error('fixture timeout');},grade:async()=>{throw new Error('must not grade missing output');}}),error=>error.code==='evaluation_execution_incomplete'&&error.failed_cases.length===10);
+ await assert.rejects(()=>ev.runRoleEvaluation({run_id:'runner-self',role_id:'testing',agent_id:'same',evaluator_id:'same'},{execute:async()=>'unused',grade:async()=>({})}),/self_evaluation_forbidden/);
+});
