@@ -9,7 +9,7 @@ function supportedGroups(tlsModule = tls) {
   try { return tlsModule.getGroups(); } catch { return []; }
 }
 
-function configureServerTls(material, options = {}) {
+function supportsGroup(group, tlsModule = tls) {\n  const groups = supportedGroups(tlsModule);\n  if (groups.length) return groups.includes(group);\n  if (typeof tlsModule.createSecureContext !== 'function') return false;\n  try {\n    tlsModule.createSecureContext({ ecdhCurve: group, minVersion: 'TLSv1.3', maxVersion: 'TLSv1.3' });\n    return true;\n  } catch { return false; }\n}\n\nfunction configureServerTls(material, options = {}) {
   const profile = options.profile || process.env.HF_PEERLINK_TLS_PROFILE || 'hybrid-required';
   if (profile !== 'hybrid-required' && profile !== 'classical-compat') {
     throw new Error('unsupported PeerLink TLS profile');
@@ -21,7 +21,7 @@ function configureServerTls(material, options = {}) {
     error.code = 'pqc_tls_group_unavailable';
     throw error;
   }
-  if (profile === 'classical-compat' && !groups.includes('X25519')) {
+  if (profile === 'classical-compat' && !supportsGroup('X25519', tlsModule)) {
     throw new Error('classical compatibility TLS requires X25519 support');
   }
   return {
@@ -55,4 +55,4 @@ function configureClientTls(url, options = {}) {
   return { profile, encrypted: true, group: required, minVersion: 'TLSv1.3' };
 }
 
-module.exports = { DEFAULT_HYBRID_GROUP, configureServerTls, configureClientTls };
+module.exports = { DEFAULT_HYBRID_GROUP, configureServerTls, configureClientTls, supportsGroup };
