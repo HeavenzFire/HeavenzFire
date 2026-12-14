@@ -1,0 +1,35 @@
+name: W3-10 Instagram Audit Tests
+
+on:
+  push:
+    branches:
+      - worker/W3-10-instagram-audit
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'src/heavenzfire_instagram_audit/**'
+      - 'tests/test_instagram_audit.py'
+      - 'docs/workers/W3-10-instagram-audit/**'
+      - '.github/workflows/w3-10-instagram-audit.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  audit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Python runtime
+        run: python3 --version
+      - name: Unit tests
+        env:
+          PYTHONPATH: src
+        run: python3 -m unittest discover -s tests -p 'test_instagram_audit.py' -v
+      - name: JSON syntax checks
+        run: |
+          python3 -m json.tool docs/workers/W3-10-instagram-audit/schemas/instagram-audit-event.schema.json >/dev/null
+          python3 -m json.tool docs/workers/W3-10-instagram-audit/evidence/manifest.template.json >/dev/null
