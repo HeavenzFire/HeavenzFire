@@ -83,7 +83,7 @@ export async function verifyChain(events, {expectedLedgerId} = {}) {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(event.event_id ?? "")) return {valid:false,index:sequence,reason:"event_id"};
     if (!Number.isSafeInteger(event.clock?.sequence) || !Number.isSafeInteger(event.clock?.lamport) || typeof event.clock?.writer_id !== "string" || !event.clock.writer_id) return {valid:false,index:sequence,reason:"clock"};
     if (!event.payload || typeof event.payload !== "object" || Array.isArray(event.payload)) return {valid:false,index:sequence,reason:"payload"};
-    if (!/^\\d{4}-\\d{2}-\\d{2}T/.test(event.occurred_at ?? "") || !Number.isFinite(Date.parse(event.occurred_at))) return {valid:false,index:sequence,reason:"occurred_at"};
+    if (!/^\d{4}-\d{2}-\d{2}T/.test(event.occurred_at ?? "") || !Number.isFinite(Date.parse(event.occurred_at))) return {valid:false,index:sequence,reason:"occurred_at"};
     if (!/^[a-f0-9]{64}$/.test(event.hash ?? "")) return {valid:false,index:sequence,reason:"hash_format"};
     if (expectedLedgerId && event.ledger_id !== expectedLedgerId) return {valid:false,index:sequence,reason:"ledger_id"};
     if (seen.has(event.event_id)) return {valid:false,index:sequence,reason:"duplicate_event_id"};
