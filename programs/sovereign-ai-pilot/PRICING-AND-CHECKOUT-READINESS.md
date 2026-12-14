@@ -24,7 +24,7 @@ A quote-first model is intentional until delivery capacity, boundaries, acceptan
 | Unpriced state | Yes | Null amount; never silently treated as $0 |
 | Quote draft | Yes | createQuoteDraft; explicit DRAFT_NOT_SENT |
 | Local store UI | Yes | store/index.html; local selections and JSON export |
-| Telemetry / tracking | Not present by design | CSP denies outbound connections; no third-party scripts/assets |
+| Telemetry / tracking | Not present by design | CSP connect-src none blocks script-initiated API calls; no third-party scripts/assets; no packet-capture egress test claimed |
 | Merchant integration | No | No provider selected or authorized |
 | Payment session / charge | No | Explicitly absent; evaluator does not call providers |
 | Tax / invoicing / refund operations | No | Policy and legal review outstanding |
