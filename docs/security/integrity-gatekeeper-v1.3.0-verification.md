@@ -110,8 +110,8 @@ Required evidence:
 - [ ] Main branch unchanged.
 - [ ] No critical/high defects.
 - [ ] No unexplained functional API blocks.
-- [ ] Kill switch verified on all test surfaces.
-- [ ] All harness tests pass, or environment-limited cases are explicitly evidenced.
+- [x] Kill switch verified in Chromium harness (disabled request reached route as HTTP 200; re-enabled request returned synthetic HTTP 204). Target-app surfaces remain pending.
+- [x] Chromium acceptance harness passed 24/24 on run 49412982703; artifact uploaded. Target-app/browser-manager verification remains pending.
 - [ ] Cross-origin and worker limitations documented accurately.
 - [ ] Muse signs verification.
 - [ ] Zach explicitly approves before merge.
@@ -124,3 +124,20 @@ Required evidence:
 - The userscript requests independent matching-frame injection with @allFrames true; this is manager-dependent and still requires browser verification.
 - A 2-second API identity monitor records replacement of the captured fetch/XHR/beacon/constructor hooks.
 - These additions do not provide browser-level network blocking. Extension declarative rules or equivalent browser controls remain necessary for robust enforcement, including worker traffic, stylesheet fetches, speculative networking, and APIs not exposed to page JavaScript.
+
+
+## 8. Measured CI execution — 2026-12-14
+
+- Tested commit: 0c6e6ef5662afe72ea3999f128f2729d28c61d76
+- Workflow run: https://github.com/HeavenzFire/HeavenzFire/actions/runs/49412982703
+- CI result: SUCCESS
+- Runner: Ubuntu 24.04; Node 22; Playwright 1.56.1; Chromium 141.0.7390.37
+- Browser harness: 24/24 PASS
+- Kill switch: PASS — disabled enforcement allowed the Playwright-intercepted request (HTTP 200); re-enabled enforcement returned synthetic HTTP 204.
+- Console errors: 0; uncaught page errors: 0; diagnostics lastError: null.
+- Same-origin frame observations: 1; cross-origin skipped count: 0.
+- Artifact: gatekeeper-v1.3.0-chromium-49412982703 (ID 16819506395), containing acceptance-results.json and acceptance-harness.png.
+- Artifact digest: sha256:8f8f00f2af8be3660dde2f6c70af3700076b57804ff07ae90dbb989eea49c389.
+- Detailed measurement record: evidence/integrity-gatekeeper/v1.3.0/CI-49412982703/measurement.md.
+
+The CI suite injects the userscript into a local Playwright page. It does not certify userscript-manager MAIN-world execution, live chatgpt.com/muse.ai compatibility, cross-origin iframe protection, or worker-internal networking. Those remain independent verification items for Muse.
