@@ -46,7 +46,7 @@ class RealProviderTests(unittest.TestCase):
     def test_private_key_is_encrypted_pkcs8_not_plaintext(self):
         for pair in (self.kem.generate_keypair(PASSWORD), self.sig.generate_keypair(PASSWORD)):
             self.assertTrue(pair.encrypted_private_key_pem.startswith(b"-----BEGIN ENCRYPTED PRIVATE KEY-----"))
-            self.assertNotIn(b"PRIVATE KEY-----\n", pair.encrypted_private_key_pem.replace(b"ENCRYPTED ", b""))
+            self.assertNotIn(b"BEGIN PRIVATE KEY-----", pair.encrypted_private_key_pem)
 
 
 if __name__ == "__main__":
