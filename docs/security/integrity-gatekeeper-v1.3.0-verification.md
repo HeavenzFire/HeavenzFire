@@ -68,7 +68,7 @@ The kill switch is in-memory only; a page reload returns to the configured defau
 - [ ] fetch: known pixel/telemetry route returns synthetic 204; normal API request reaches native fetch.
 - [ ] fetch inputs: Request, URL, relative URL, malformed URL.
 - [ ] XHR: blocked request emits readystatechange/load/loadend; allowed request uses native implementation.
-- [ ] sendBeacon: blocked route returns true; allowed route calls native implementation.
+- [ ] sendBeacon: blocked route returns false (explicit refusal); allowed route calls native implementation.
 - [ ] WebSocket: telemetry route returns inert closed stub; functional socket remains native.
 - [ ] EventSource: telemetry route returns inert closed stub; functional stream remains native.
 - [ ] Worker and SharedWorker: telemetry-shaped script URL blocked; ordinary worker remains native; worker-internal network requests are explicitly marked out of userscript scope.
