@@ -134,6 +134,7 @@ function createEgressGateway({ allowlist = [], auditLogPath, resolver = host => 
     try {
       current = new URL(input);
       if (current.protocol !== 'https:' || current.username || current.password || (current.port && current.port !== '443') || current.hash) return deny('url_policy_denied');
+      if (current.search) return deny('query_string_denied');
       if (isTrackingDestination(current)) return deny('tracking_destination_denied');
       if (options.body !== undefined && options.body !== null && options.body !== '') return deny('request_body_denied');
       const method = String(options.method || 'GET').toUpperCase();
@@ -164,6 +165,7 @@ function createEgressGateway({ allowlist = [], auditLogPath, resolver = host => 
           try {
             const next = new URL(location, current);
             if (next.protocol !== 'https:' || next.username || next.password || (next.port && next.port !== '443') || next.hash) return deny('redirect_url_policy_denied');
+            if (next.search) return deny('query_string_denied');
             if (isTrackingDestination(next)) return deny('tracking_destination_denied');
             current = next;
           } catch { return deny('redirect_url_invalid'); }
