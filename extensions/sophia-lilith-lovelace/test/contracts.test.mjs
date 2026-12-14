@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeEnvelope, validateEnvelope } from '../src/protocol.mjs';
-import { redactObject, assertSafeEndpoint } from '../src/redaction.mjs';
+import { redactObject, redactText, assertSafeEndpoint } from '../src/redaction.mjs';
 import { PersonaCoordinator } from '../src/persona-coordinator.mjs';
 
 test('protocol validates envelope and rejects unknown type', () => {
@@ -21,14 +21,14 @@ test('protocol rejects oversized message', () => {
   assert.equal(validateEnvelope(msg, { maxBytes: 1000 }).code, 'PAYLOAD_TOO_LARGE');
 });
 
-test('redaction removes secrets recursively and from text', () => {
+test('redaction removes credentials recursively, from query strings and user literals', () => {
   const safe = redactObject({
     Authorization: 'Bearer abcdefghijklmnop',
-    message: 'token=secretvalue sk-12345678901234567890'
+    message: 'token=secretvalue sk-12345678901234567890 private-runtime-key'
   }, ['private-runtime-key']);
   assert.equal(safe.Authorization, '[REDACTED]');
-  assert.doesNotMatch(safe.message, /secretvalue|sk-12345678901234567890/);
-  assert.doesNotMatch('private-runtime-key'.replace('private-runtime-key', '[REDACTED]'), /private-runtime-key/);
+  assert.doesNotMatch(safe.message, /secretvalue|sk-12345678901234567890|private-runtime-key/);
+  assert.equal(redactText('Bearer runtime-token-123', ['runtime-token-123']), 'Bearer [REDACTED]');
 });
 
 test('remote endpoint must be HTTPS and contain no embedded credentials', () => {
