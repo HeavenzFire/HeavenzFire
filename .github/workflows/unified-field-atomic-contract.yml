@@ -1,0 +1,28 @@
+name: Unified Field Atomic Contract
+on:
+  pull_request:
+    paths:
+      - 'src/unified-field/**'
+      - 'tests/unified-field-atomic-contract.test.cjs'
+      - '.github/workflows/unified-field-atomic-contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/unified-field/**'
+      - 'tests/unified-field-atomic-contract.test.cjs'
+      - '.github/workflows/unified-field-atomic-contract.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --check src/unified-field/atomic-contract.cjs
+      - run: node --test tests/unified-field-atomic-contract.test.cjs
