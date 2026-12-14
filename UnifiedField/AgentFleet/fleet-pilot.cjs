@@ -52,11 +52,12 @@ async function workerMain(args) {
     try {
       const payload = JSON.parse(task.goal);
       const output = runLocalHandler(payload);
+      const taskPayloadSha256 = sha(task.goal);
       const outputSha256 = sha(output);
       const record = {
         schema: 'heavenzfire.g6-pilot-evidence.v1', taskId: task.taskId,
         workerId, handler: payload.handler, iterations: payload.iterations,
-        output, outputSha256, status: 'local_handler_completed'
+        taskPayloadSha256, output, outputSha256, status: 'local_handler_completed'
       };
       await fs.promises.mkdir(outputDir, { recursive: true });
       const target = path.join(outputDir, task.taskId + '.json');
@@ -138,6 +139,7 @@ async function runPilot({ workers, tasks, iterations = 64, timeoutMs = 120000, r
   const evidenceIntegrity = evidenceRecords.length === tasks && evidenceRecords.every(record => {
     const task = taskById.get(record.taskId);
     return task && task.status === 'completed' && record.status === 'local_handler_completed' &&
+      record.taskPayloadSha256 === sha(task.goal) && record.handler === HANDLER &&
       record.outputSha256 === sha(record.output) && task.result && task.result.outputSha256 === record.outputSha256;
   });
   const startIds = measured.filter(event => event.type === 'handler_start').map(event => event.taskId);
