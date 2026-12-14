@@ -41,8 +41,10 @@ function quote(value) {
 // ECMAScript number serialization, UTF-16 code-unit key ordering, no NaN/Infinity,
 // and no Unicode normalization. This protocol rejects non-NFC text rather than
 // silently rewriting signed data, so every implementation sees one text form.
-function canonicalize(value, depth = 0, seen = new Set()) {
+function canonicalize(value, depth = 0, seen = new Set(), budget = { nodes: 0 }) {
   if (depth > MAX_DEPTH) fail('maximum_depth_exceeded');
+  budget.nodes += 1;
+  if (budget.nodes > MAX_NODES) fail('maximum_nodes_exceeded');
   if (value === null) return 'null';
   if (typeof value === 'string') return quote(value);
   if (typeof value === 'boolean') return value ? 'true' : 'false';
@@ -62,7 +64,7 @@ function canonicalize(value, depth = 0, seen = new Set()) {
     for (let i = 0; i < value.length; i += 1) {
       const descriptor = Object.getOwnPropertyDescriptor(value, String(i));
       if (!descriptor || descriptor.get || descriptor.set) fail('sparse_or_accessor_array');
-      parts.push(canonicalize(descriptor.value, depth + 1, seen));
+      parts.push(canonicalize(descriptor.value, depth + 1, seen, budget));
     }
     seen.delete(value);
     return '[' + parts.join(',') + ']';
@@ -86,7 +88,7 @@ function canonicalize(value, depth = 0, seen = new Set()) {
     if (item === undefined || typeof item === 'function' || typeof item === 'symbol' || typeof item === 'bigint') {
       fail('unsupported_object_value');
     }
-    parts.push(quote(key) + ':' + canonicalize(item, depth + 1, seen));
+    parts.push(quote(key) + ':' + canonicalize(item, depth + 1, seen, budget));
   }
   seen.delete(value);
   return '{' + parts.join(',') + '}';
@@ -183,7 +185,8 @@ function validateUnsigned(packet) {
   if (!validId(packet.packet_type)) fail('packet_type_invalid');
   if (!Number.isSafeInteger(packet.issued_at) || packet.issued_at < 0) fail('issued_at_invalid');
   if (!packet.payload || typeof packet.payload !== 'object' || Array.isArray(packet.payload)) fail('payload_must_be_object');
-  canonicalize(packet.payload);
+  const payloadJson = canonicalize(packet.payload);
+  if (Buffer.byteLength(payloadJson, 'utf8') > MAX_PACKET_BYTES) fail('payload_too_large');
 }
 function validatePacketShape(packet) {
   if (!packet || typeof packet !== 'object' || Array.isArray(packet) ||
