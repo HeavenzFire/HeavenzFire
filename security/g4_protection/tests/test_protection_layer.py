@@ -22,7 +22,7 @@ class Integrity(unittest.TestCase):
         self.assertEqual(verify_chain(x).code,"record_fields_invalid")
     def test_nan(self):
         with self.assertRaises(ValueError): seal_record(1,None,{"n":float("nan")})
-    def test_bool_sequence(self):
+    def test_boolean_sequence_in_record_rejected(self):\n        x=chain(); x[0]["sequence"]=True\n        self.assertEqual(verify_chain(x).code,"sequence_gap_or_reorder")\n    def test_bool_sequence(self):
         with self.assertRaises(ValueError): seal_record(True,None,{})
 
 class Omissions(unittest.TestCase):
@@ -34,7 +34,7 @@ class Omissions(unittest.TestCase):
     def test_empty_field(self):
         x=[seal_record(1,None,{"actor":""})]
         self.assertEqual(detect_omissions(x,[1],["actor"]).code,"required_field_omitted")
-    def test_invalid_expected(self):
+    def test_boolean_observed_sequence_rejected(self):\n        x=[seal_record(1,None,{"event":"login"})]; x[0]["sequence"]=True\n        self.assertEqual(detect_omissions(x,[1]).code,"omission_or_order_mismatch")\n    def test_invalid_expected(self):
         self.assertEqual(detect_omissions([], [True]).code,"expected_sequence_invalid")
 
 class Privacy(unittest.TestCase):
