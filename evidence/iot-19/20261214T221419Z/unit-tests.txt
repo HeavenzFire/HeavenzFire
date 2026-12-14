@@ -1,0 +1,14 @@
+IOT-19 unit-test evidence
+Repository: HeavenzFire/HeavenzFire
+Branch: fractal/iot-19-local-private-nvr-20261214
+Tested source commit: 003d49c25322c2404abeae124056e1c37f5dfb8d
+Workflow run: 49406218569
+Runner: GitHub Actions ubuntu-26.04
+Python: 3.12.16
+Command: python -m unittest iot.nvr.tests.test_core -v
+
+Observed result: Ran 14 tests in 0.003s; OK.
+Test breakdown: 14 passed, 0 failed, 0 skipped.
+The policy-tests step completed successfully. The workflow log also records a post-job cleanup warning because the repository has an existing malformed submodule entry: "No url found for submodule path 'planetary-mesh-global' in .gitmodules". This warning occurred after the test step; the workflow run conclusion was success.
+
+Scope: synthetic metadata and temporary files only. This does not verify real cameras, RTSP/ONVIF compatibility, firewall enforcement, packet-level egress denial, encryption at rest, backup retention, legal compliance, or production deployment.
