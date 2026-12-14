@@ -24,6 +24,6 @@ jobs:
         run: |
           node --test UnifiedField/LocalOrchestrator/worker-lease-registry.test.cjs UnifiedField/AgentFleet/fleet-pilot.test.cjs
       - name: Run 10-process measurement
-        run: node UnifiedField/AgentFleet/fleet-pilot.cjs 10 40 64
+        run: node UnifiedField/AgentFleet/fleet-pilot.cjs 10 40 2048
       - name: Run 100-process measurement
-        run: node UnifiedField/AgentFleet/fleet-pilot.cjs 100 400 64
+        run: node UnifiedField/AgentFleet/fleet-pilot.cjs 100 200 2048
