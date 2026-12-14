@@ -21,3 +21,12 @@ Research snapshot: **2026-12-14**. URLs are primary government sources unless no
 - COPPA nonprofit treatment is fact-sensitive. Do not treat it as permission to collect children's data without safeguards.
 - State-by-state fundraising and service licensing are separate workstreams.
 - Any legal conclusion must identify the relevant facts, authority, reviewer, date, and limitations.
+
+
+## Additional primary sources reviewed on 2026-12-14
+
+| Topic | Source | What it supports | Limit |
+|---|---|---|---|
+| Texas charitable tax exemptions | [Texas Comptroller — Charitable organizations](https://comptroller.texas.gov/taxes/exempt/charitable.php) and [Guidelines to Texas Tax Exemptions](https://comptroller.texas.gov/taxes/publications/96-1045.php) | Texas sales/franchise tax exemptions have separate eligibility rules and applications; not every nonprofit qualifies | Confirm actual activity, federal classification and current application requirements |
+| Public charity vs private foundation | [IRS — Determine your foundation classification](https://www.irs.gov/charities-non-profits/determine-your-foundation-classification) and [IRS — Private foundations](https://www.irs.gov/charities-non-profits/charitable-organizations/private-foundations) | 501(c)(3) classification depends on statutory public-charity categories/support; private foundations have 990-PF and additional restrictions/taxes | Classification must be determined from facts and current IRS rules |
+| COPPA 2025 amendments | [Federal Register — 2025 COPPA final rule](https://www.govinfo.gov/content/pkg/FR-2025-04-22/html/2025-05904.htm) | Amended rule effective June 23, 2025; general compliance date April 22, 2026, with earlier dates for specified safe-harbor provisions | Applies only if operator/activity falls within COPPA; assess nonprofit coverage and all rule provisions with counsel |
