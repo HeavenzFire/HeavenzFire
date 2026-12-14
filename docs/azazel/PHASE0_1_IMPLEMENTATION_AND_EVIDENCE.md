@@ -53,7 +53,7 @@ Tests cover eight partition presence, status vocabulary, invalid state, stale-wr
 | Shared state runtime | IMPLEMENTED_REFERENCE_RUNTIME | In-memory reference store only; no durable DB or distributed transaction |
 | Executable tests authored | IMPLEMENTED_IN_BRANCH | tests/azazel/test_contracts.py |
 | Local test execution | NOT_RUN_IN_THIS_ENVIRONMENT | GitHub connector can commit/read files but does not execute repository code |
-| CI test execution | PENDING_GITHUB_ACTIONS | Workflow added; result must be read from Actions after branch push |
+| CI test execution | MEASURED_PASS | GitHub Actions run 49413021142, commit c01cf3a5d409ea4718cf8f54312a638d6a5cbf6a; compileall passed; 12/12 unittest cases passed on Python 3.12.16. The first run 49412930975 exposed one exception-classification mismatch; it was fixed and the rerun passed. |
 | Existing ledger integration | NOT_IMPLEMENTED | Envelope compatibility shape only; no producer/consumer adapter |
 | Muse independent verification | PENDING | No Muse run/result attached |
 | Zach approval | PENDING | No approval asserted |
@@ -61,6 +61,6 @@ Tests cover eight partition presence, status vocabulary, invalid state, stale-wr
 
 Evidence ID: AZZ-W27-MACRO-INTEGRATION-SHARED-STATE-CONTRACT-20261214-001
 
-## Limitations and next gates
+## CI run record\n\n- Passing run: https://github.com/HeavenzFire/HeavenzFire/actions/runs/49413021142\n- Tested commit: c01cf3a5d409ea4718cf8f54312a638d6a5cbf6a\n- Environment: GitHub-hosted ubuntu-latest, CPython 3.12.16\n- Commands: python -m compileall -q src/azazel tests/azazel; PYTHONPATH=src python -m unittest discover -s tests/azazel -v\n- Result: 12 tests passed, 0 failures/errors.\n- The runner emitted a non-fatal checkout post-job warning because the existing repository has a submodule path planetary-mesh-global without a matching .gitmodules URL. This pre-existing repository issue did not change the successful job conclusion. No submodule or repository configuration was modified.\n\n## Limitations and next gates
 
 This is an executable reference contract, not a production persistence service, distributed event bus, anatomical renderer, physiological solver, sensor driver, perception model, affective model, motor controller, environment renderer, or research engine. It does not validate clinical models. Next work requires Phase 0 worker-by-worker branch inventory, durable storage adapter, existing ledger compatibility tests, and vertical-slice integration. Muse must independently execute the tests and inspect the branch before any Zach decision.
