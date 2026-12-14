@@ -311,3 +311,172 @@ All pages below were reviewed on 2026-12-13 unless a specific legislative date i
 - No private family records, bank statements, grant agreements, Form 990 schedules, board minutes, or hospital pass-through ledgers were available.
 - No allegation of diversion, fraud, misconduct, or unlawful conduct is made.
 - A lawyer and nonprofit/public-finance accountant should review governing instruments, donor restrictions, state charitable-solicitation rules, tax treatment, payment-provider terms, and privacy obligations before launch.
+
+
+---
+
+# W5 Addendum 1 — Expanded candidate and legislative cross-check
+
+**Research update:** 2026-12-13  
+**Method:** Additional searches of official organization pages, official bill text/status pages, and Texas 90th Legislature prefiling references. Findings remain documentary, not a bank-account forensic audit.
+
+## A. New high-relevance organization lead: Cancer Cartel
+
+Official sources:
+- Grant status: https://cancercartel.org/warriorgrantinfo
+- Care-team professional FAQ: https://cancercartel.org/faq-for-care-team-professionals
+- Warrior/family FAQ: https://cancercartel.org/please-read-cancer-warrior-faq
+- Mission/results: https://cancercartel.org/aboutus
+
+The official grant-status page says its national grant portal is closed after reaching its submission maximum and projects its next opening for **February 1, 2027 at 9:00 a.m. Pacific**. It does not say the organization has shut down. Its professional FAQ says only a hospital/cancer-treatment-center-employed social worker, case manager, or patient navigator may submit; one Warrior application per approved submitter per cycle; a physician diagnosis sheet or official documentation is required; the process may take up to 90 days. The family FAQ describes a one-time $1,000 unrestricted grant, paid directly to the Warrior, for everyday living expenses.
+
+The official mission/results page says donations are passed directly to cancer Warriors and operating costs are underwritten. These are organizational claims, not independently audited proof of every dollar's destination. No located official source says money has been redirected to hospitals.
+
+**Assessment:** Strong candidate for the *application bottleneck / closed intake* elements. Not a confirmed match for a permanent shutdown, a pediatric-only fund, a physical distribution center closure, or diversion to hospitals. The portal closure should not be described as foundation closure.
+
+## B. Maryland fund — precise legal clarification
+
+Official record:
+- HB672 / Chapter 220: https://mgaleg.maryland.gov/mgawebsite/Legislation/Details/hb0672?ys=2026RS
+- Revised fiscal and policy note: https://mgaleg.maryland.gov/2026RS/fnotes/bil_0002/hb0672.pdf
+- Current codified text (secondary legal publisher): https://govt.westlaw.com/mdc/Document/NC3235B00442C11F196FC874F87347529?needToInjectTerms=False&originationContext=document&ppcid=032742aaf3914e1da3e452a0833ba892&transitionType=StatuteNavigator&viewType=FullText
+
+HB672 was approved **2026-04-28** as Chapter 220. The fiscal note describes the fund's purpose as grants for pediatric-cancer research. The amended Health-General §20-120 states that, after the limited promotional/administrative amount (no more than 5%), the remainder is used only for grants to nonprofit hospitals, educational institutions, and other nonprofit organizations to conduct pediatric cancer research. Grant money cannot be used for institutional overhead, organizational expenses, or charges not directly related to pediatric cancer research or expenses arising from community-based support services. The statute also requires an annual report to the General Assembly with a detailed accounting of fund use.
+
+**Interpretation:** Hospital/nonprofit research grant recipients are expressly authorized and, for the remaining fund balance, restricted to those research grantees. That is not a transfer of an established household-assistance fund. The wording "expenses arising from community-based support services" is an exclusion from permitted grant use in the cited codified text; it should not be paraphrased as a prohibition on every independent family charity.
+
+**Audit opportunity:** Obtain the Maryland Department of Health's annual detailed fund accounting and Pediatric Cancer Research Commission records, then compare grant recipients, research deliverables, administrative/promotion amounts, and actual expenditures against the statute. This is the strongest statutory dollar-trace lead found in this scan.
+
+## C. New federal bill directly addressing family costs: H.R. 11039
+
+Official introduced text:
+https://www.govinfo.gov/content/pkg/BILLS-119hr11039ih/html/BILLS-119hr11039ih.htm
+
+- Short title: **Ahmad Butler Pediatric Cancer Hope for a Cure Act**.
+- Introduced **2026-11-17** by Representative Brendan Boyle.
+- Referred to House Energy and Commerce, and additionally Budget and Ways and Means.
+- Section 6 authorizes HHS grants to individuals participating in pediatric cancer clinical trials, including their caretakers and family members, and to entities conducting/supporting trials.
+- Individual grant uses include travel, lodging, meals, transportation, childcare, unpaid leave, and other trial-related costs as HHS determines appropriate.
+- Entities may receive grants to expand clinical-trial sites in medically underserved regions.
+- Section 7 requires annual reports to Congress, including funds allocated/expended, clinical-trial enrollment/equity gaps, and descriptions of trial-access grants.
+- Section 8 establishes a separate voluntary contribution fund, with annual GAO audits of contributions received/distributed under that section and restrictions on federal administrative expenses.
+- Section 10 proposes an appropriation of **$2,000,000,000 for FY2027–FY2036**, excluding Section 8.
+
+**Status:** Introduced bill only; not enacted. The text does not guarantee an individual family payment, specify a minimum percentage reserved for families, or exclude trial-supporting entities from receiving grants. Section 6 leaves application details to HHS. The $2 billion is proposed in the introduced bill and must not be represented as appropriated or available now.
+
+**Why it matters:** This is the most directly relevant new federal proposal found because it expressly names individuals, caregivers, and family members as potential grantees and lists common trial-related family costs. Advocacy should focus on simple applications, a family allocation floor or transparent family/entity award split, prompt direct payment, rural access, appeal rights, and public reporting of family recipients and award timing—if the bill advances.
+
+## D. Federal H.R. 10405 — status remains proposal
+
+Official text:
+https://www.govinfo.gov/content/pkg/BILLS-119hr10405ih/xhtml/BILLS-119hr10405ih.html
+
+H.R. 10405, Kylie’s Voices for Childhood Cancer Act, was introduced **2026-09-16** by Representatives Gottheimer and Lawler and referred to House Energy and Commerce. It proposes pediatric-cancer experts in state cancer coalitions and a caregiver-inclusive HHS advisory committee with recommendations concerning patient-support funds. It does not itself create a direct-family grant entitlement or a guaranteed family allocation. Do not conflate it with H.R. 11039.
+
+## E. Texas 90th Legislature prefiling scan
+
+The Texas 90th Regular Session is scheduled to convene **2027-01-12**. Prefiling began **2026-11-09**. The Texas prefiled bill scan located:
+
+- **HB386** (filed 2026-11-09): health benefit plan coverage for pediatric neuroinflammatory disorder treatment, including coverage and reporting provisions. It is not a pediatric oncology family grant bill.
+- **SB336** (filed 2026-11-10): companion/identical pediatric neuroinflammatory disorder insurance-coverage proposal. It is not a pediatric oncology family grant bill.
+
+References:
+- Texas Legislature Online bill lookup/official source: https://capitol.texas.gov/BillLookup/
+- HB386 research/text/status summary: https://txbills.org/bills/90R/hb-386
+- SB336 prefiled status: https://legiscan.com/TX/research/SB336
+- Session overview: https://perchtexas.com/legislation?session=90R&subject=Health
+
+**Finding:** This limited keyword/subject scan did not identify a prefiled Texas bill specifically creating direct pediatric-oncology family grants, a family-fund distribution center, or a family-versus-hospital allocation rule. This is not proof no such bill exists; bill captions and subject tags may not contain "pediatric cancer." Continue checking Texas Legislature Online as bills are filed and referred.
+
+## F. Texas family-assistance programs — comparators, not closure candidates
+
+### Project Joy & Hope — Family Assistance Grant
+
+Official page: https://joyandhope.org/programs/family-assistance-grant/
+
+The page describes support for Texas families whose children receive treatment for serious illness or pediatric palliative care. Eligibility is tied to active treatment at Texas Medical Center; priority includes pediatric cancer. Listed uses include parking, meals, rent/mortgage, utilities, transportation, and household needs. The page links a Family Grant or Housing Referral Form.
+
+**Assessment:** A live family-assistance comparator; no closure or hospital-diversion evidence found.
+
+### Adam's Angels Ministry
+
+Official application: https://adamsangelsministry.org/application
+
+The published guidelines describe support for families in specified Texas counties and hospitals. They require a complete caregiver application and a current bill; partial applications are not considered.
+
+**Assessment:** Direct family financial assistance with restrictive geography and documentary requirements; no shutdown/diversion evidence found. Useful as an example for testing whether the proposed simplified form can preserve necessary eligibility controls.
+
+### Heroes for Children
+
+Official financial assistance: https://www.heroesforchildren.org/finanacialassistance  
+Family resources: https://www.heroesforchildren.org/familyresources
+
+The organization describes direct financial assistance for household bills and basic needs, but its family resource page says applications must be completed by a hospital social worker on the family's behalf.
+
+**Assessment:** Illustrates hospital-social-worker gatekeeping; it does not prove funds are paid to hospitals instead of families.
+
+### Salood — correction to prior summary
+
+Official page: https://salood.org/financial-aid
+
+The page describes direct family support for rent/mortgage, utilities, travel, groceries, and essentials. It also explicitly says it does **not** accept unsolicited independent requests; families are referred by its caseworkers and it works with hospital partners, naming Children's Dallas, Cook Children's Fort Worth, Driscoll Children's, Rio Grande Valley, and Ochsner Health.
+
+**Correction:** The prior wording "no application barriers or restrictions" repeated a marketing claim without adequately explaining the referral gate. A more accurate description is: the public page claims no application barriers/restrictions but operational access is via caseworker referral/hospital partnerships; independent family self-application is not accepted. This is not a closure or diversion finding.
+
+## G. Revised candidate matrix
+
+| Organization/program | Closure/pause/intake status | Direct-family support | Hospital gatekeeping | Diversion to hospital evidenced? |
+|---|---|---|---|---|
+| Sarah's Fight for HOPE | Foundation closure announced effective 2026-09-30 | Family financial assistance until final intake date | Not established from cited page | No |
+| Pediatric Brain Tumor Foundation Butterfly Fund | Fund paused | Emergency family assistance program | Family connection route | No |
+| Parker Project | Program/waitlist closed | Assistance to enrolled families | Not established | No |
+| Kids Join the Fight | 2026 grants exhausted; reopen 2027 | Family grants | Professional letter required | No |
+| Cancer Cartel | Grant portal closed until projected 2027-02-01 | $1,000 unrestricted grant directly to Warrior per official FAQ | Only approved hospital-employed care professionals may submit | No |
+| Maryland Pediatric Cancer Fund | Not a family-assistance closure; statutory research-grant recipient rules changed | No household entitlement established | Research grants to nonprofit institutions including hospitals | Research allocation to eligible institutions is expressly confirmed; family-fund diversion is not |
+| Project Joy & Hope | No closure identified | Family Assistance Grant | Treatment at Texas Medical Center; form available | No |
+| Adam's Angels Ministry | No closure identified | Family financial assistance | Hospital/geography eligibility + complete application/current bill | No |
+| Heroes for Children | No closure identified | Direct financial assistance described | Hospital social worker must submit | No |
+| Salood | No closure identified | Direct family financial support described | Caseworker/hospital referral; no unsolicited self-application | No |
+
+## H. Design amendments recommended from this expanded audit
+
+1. **Separate intake from verification.** Let caregivers submit a minimum request without first obtaining a hospital employee's time. The fund can seek a minimal provider confirmation after receipt, with consent.
+2. **No once-a-month, minutes-long portal bottleneck.** Use continuous intake with published capacity and a visible waitlist/triage status. If capacity is limited, use a transparent, documented queue or need-based prioritization with human review—not a race to refresh a portal.
+3. **Do not make hospital referral the sole front door.** Accept caregiver requests directly, and offer optional care-team referrals as an alternate route.
+4. **Define processing clocks.** Separate time to acknowledge, verify, decide, and pay. Publish median and 90th percentile. A 90-day processing window is not appropriate for urgent rent, utilities, food, or transport support.
+5. **Use proportionate verification.** Replace a full diagnosis sheet and multi-paragraph social-work narrative with one provider attestation or consent-based confirmation of only the required eligibility fact. Permit caregiver attestation and human review where the provider is unavailable.
+6. **Report portal failures and unmet demand.** Publish attempted submissions, rejected technical submissions, queue capacity, wait time, awards, denial reasons, and unfunded eligible requests.
+7. **Distinguish program purpose in every report.** Research, clinical-trial access, hospital charity care, and household grants need separate fund codes and reporting lines. A research grant to a nonprofit hospital is not a family payment.
+8. **For H.R. 11039 advocacy:** request a transparent minimum family share or separate individual/family appropriation, simplified application regulations, direct payment options, rural/underserved access, clear appeals, and public reporting of amounts paid to individuals versus entities.
+
+## I. Additional open questions for Zach
+
+1. Does the phrase "distribution center" refer to a physical facility, a foundation's grant portal, a hospital social-work office, or a state fund administrator?
+2. Was Maryland's Pediatric Cancer Fund / HB672 the "money going to hospitals" reference, or is there another state/program?
+3. Is Cancer Cartel the intake bottleneck being described, or is it only a similar example?
+4. Is the reported family fund specifically pediatric oncology, or a general cancer fund that includes children?
+5. Can Zach provide one identifying detail (organization name, city/state, hospital, announcement, or news link) so the investigation can move from candidate comparison to actual fund-flow tracing?
+
+## J. Source register additions
+
+| Source | Date/status | Use |
+|---|---|---|
+| Cancer Cartel grant status — https://cancercartel.org/warriorgrantinfo | Portal closed; projected reopen 2027-02-01 | Intake cap, care-team submission, processing |
+| Cancer Cartel professional FAQ — https://cancercartel.org/faq-for-care-team-professionals | Current page reviewed 2026-12-13 | Required documentation and 90-day processing |
+| Cancer Cartel family FAQ — https://cancercartel.org/please-read-cancer-warrior-faq | Current page reviewed 2026-12-13 | $1,000 direct unrestricted grant |
+| Cancer Cartel mission — https://cancercartel.org/aboutus | Current page reviewed 2026-12-13 | Organization's claim about direct donations |
+| H.R. 11039 — https://www.govinfo.gov/content/pkg/BILLS-119hr11039ih/html/BILLS-119hr11039ih.htm | Introduced 2026-11-17; referred to three House committees | Proposed direct grants to clinical-trial participants/caregivers and entities |
+| Texas HB386 — https://txbills.org/bills/90R/hb-386 | Filed 2026-11-09 | Pediatric neuroinflammatory insurance coverage; not cancer family fund |
+| Texas SB336 — https://legiscan.com/TX/research/SB336 | Filed 2026-11-10 | Companion pediatric neuroinflammatory insurance coverage |
+| Project Joy & Hope — https://joyandhope.org/programs/family-assistance-grant/ | Current page reviewed 2026-12-13 | Texas family grant comparator |
+| Adam's Angels Ministry — https://adamsangelsministry.org/application | Current page reviewed 2026-12-13 | Complete application/current bill requirement comparator |
+| Heroes for Children — https://www.heroesforchildren.org/familyresources | Current page reviewed 2026-12-13 | Hospital social-worker-only application comparator |
+| Salood — https://salood.org/financial-aid | Current page reviewed 2026-12-13 | Caseworker/hospital referral qualification |
+
+## Updated limitations
+
+- This addendum does not identify the specific organization Zach described.
+- A program's public statements about direct assistance are not independently reconciled to bank records or Form 990 data.
+- H.R. 11039's introduced text is not law and the proposed $2 billion is not available funding.
+- The Texas 90th-session scan is limited and not a legal opinion or exhaustive bill-by-bill search.
+- No organization was contacted. No family or minor data was collected.
