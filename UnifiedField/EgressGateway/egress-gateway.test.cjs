@@ -174,3 +174,23 @@ test('known analytics and beacon hosts and paths are blocked even if allowlisted
     assert.deepEqual(f.gateway.snapshot(), { attempted: 2, blocked: 2, allowed: 0 });
   } finally { f.cleanup(); }
 });
+
+
+test('strict local-only mode denies every remote egress adapter request', async () => {
+  const previous = process.env.HF_EGRESS_STRICT_LOCAL_ONLY;
+  process.env.HF_EGRESS_STRICT_LOCAL_ONLY = 'true';
+  try {
+    const gateway = createEgressGateway({
+      allowlist: ['example.com'],
+      resolver: async () => [{ address: '93.184.216.34' }],
+      transport: async () => ({ status: 200, headers: {}, body: Buffer.from('should not run') })
+    });
+    const result = await gateway.request('https://example.com/resource');
+    assert.equal(result.ok, false);
+    assert.equal(result.reason, 'strict_local_only_remote_egress_denied');
+    assert.equal(gateway.stats().allowed, 0);
+  } finally {
+    if (previous === undefined) delete process.env.HF_EGRESS_STRICT_LOCAL_ONLY;
+    else process.env.HF_EGRESS_STRICT_LOCAL_ONLY = previous;
+  }
+});
