@@ -57,7 +57,8 @@ test('event and observation histories remain bounded', () => {
   const {engine} = make();
   for (let i=0;i<600;i++) engine.observe({modality:'vision',sensorId:'camera.front',value:{i},unit:'normalized_feature'});
   assert.equal(engine.getEvents().length,512);
-  assert.equal(engine.getObservations(999).length,200);\n  assert.equal(engine.getObservations(0).length,0);
+  assert.equal(engine.getObservations(999).length,200);
+  assert.equal(engine.getObservations(0).length,0);
 });
 test('rejects oversized observation payloads', () => {
   const {engine} = make();
