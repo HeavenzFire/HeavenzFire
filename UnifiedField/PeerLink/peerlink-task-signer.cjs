@@ -60,10 +60,11 @@ class PeerLinkTaskSigner {
     this.state = state;
     if (this.state.epoch !== key.epoch) {
       if (this.state.pending) fail('pending_packet_from_previous_epoch_requires_operator_resolution');
+      const previous = { ...this.state };
       this.state.epoch = key.epoch;
       this.state.seq = 0;
       this.state.hash = null;
-      this.persist();
+      try { this.persist(); } catch (error) { this.state = previous; throw error; }
     }
   }
 
@@ -113,6 +114,7 @@ class PeerLinkTaskSigner {
       senderId: this.senderId, chainId: this.chainId, seq, prevHash: this.state.hash,
       packetType: 'TASK_PROPOSAL', payload: { task }, issuedAt
     });
+    const previous = { ...this.state };
     this.state.seq = seq;
     this.state.hash = packet.packet_hash;
     this.state.pending = {
@@ -120,7 +122,7 @@ class PeerLinkTaskSigner {
       prev_hash: packet.prev_hash, issued_at: issuedAt,
       packet_hash: packet.packet_hash, packet_id: packet.packet_id
     };
-    this.persist();
+    try { this.persist(); } catch (error) { this.state = previous; throw error; }
     return packet;
   }
 
@@ -128,8 +130,9 @@ class PeerLinkTaskSigner {
     if (this.closed) fail('peerlink_task_signer_closed');
     const pending = this.state.pending;
     if (!pending || !packet || packet.packet_id !== pending.packet_id || packet.packet_hash !== pending.packet_hash) return false;
+    const previous = { ...this.state };
     this.state.pending = null;
-    this.persist();
+    try { this.persist(); } catch (error) { this.state = previous; throw error; }
     return true;
   }
 
