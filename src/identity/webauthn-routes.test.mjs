@@ -5,7 +5,7 @@ import { createWebAuthnRouter } from "./webauthn-routes.mjs";
 function request(path, body = {}, method = "POST", headers = {}) {
   return new Request("https://identity.example.test" + path, {
     method,
-    headers: { "content-type": "application/json", ...headers },
+    headers: { "content-type": "application/json", origin: "https://identity.example.test", ...headers },
     body: method === "GET" ? undefined : JSON.stringify(body),
   });
 }
