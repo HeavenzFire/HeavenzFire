@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HeavenzFire — Sophia / Lucifer</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header>
+    <div class="brand">HEAVENZFIRE <span>LOCAL / PRIVATE</span></div>
+    <div class="presence">
+      <section><strong>Sophia</strong><small id="sophia-state">CONNECTING</small></section>
+      <section><strong>Lucifer</strong><small>REVIEW ON REQUEST</small></section>
+    </div>
+  </header>
+  <main>
+    <div id="route" role="status">Connecting to local service worker…</div>
+    <ol id="transcript" aria-live="polite"></ol>
+  </main>
+  <form id="composer">
+    <label for="model">Local Ollama model</label>
+    <input id="model" name="model" maxlength="128" placeholder="Enter an installed model name" required>
+    <label for="prompt">Message</label>
+    <textarea id="prompt" name="prompt" rows="3" maxlength="16000" placeholder="Message Sophia…" required></textarea>
+    <div class="actions">
+      <button id="send" type="submit" disabled>Send locally</button>
+      <button id="cancel" type="button" disabled>Cancel</button>
+    </div>
+    <small>Only 127.0.0.1 Ollama is enabled. No remote route, analytics, or telemetry.</small>
+  </form>
+  <script type="module" src="sidepanel.mjs"></script>
+</body>
+</html>

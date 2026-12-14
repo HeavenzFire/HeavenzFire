@@ -37,7 +37,7 @@ export class ProviderRouter {
       if (!response.ok) return { ok: false, code: 'OLLAMA_HTTP_' + response.status };
       const body = await response.json();
       return { ok: Array.isArray(body.models), models: body.models || [], checkedAt: new Date().toISOString() };
-    } catch (error) {
+    } catch {
       return { ok: false, code: deadline.signal.aborted ? 'OLLAMA_TIMEOUT' : 'OLLAMA_UNAVAILABLE' };
     } finally {
       deadline.cleanup();
@@ -59,7 +59,7 @@ export class ProviderRouter {
         });
         if (!response.ok) throw new Error('LOCAL_HTTP_' + response.status);
         this.onState({ route: 'LOCAL', state: 'STREAMING' });
-        yield* this.#readNdjson(response, deadline);
+        yield* this.readNdjson(response, deadline);
         this.onState({ route: 'LOCAL', state: 'READY' });
         return;
       } catch (error) {
@@ -72,7 +72,8 @@ export class ProviderRouter {
 
     if (remote?.endpoint && remote?.model && remote?.apiKey) {
       const endpoint = assertSafeEndpoint(remote.endpoint);
-      const remoteOrigin = new URL(endpoint).origin;\n      if (!(await this.permissions(remoteOrigin))) {
+      const remoteOrigin = new URL(endpoint).origin;
+      if (!(await this.permissions(remoteOrigin))) {
         this.onState({ route: 'REMOTE', state: 'PERMISSION_REQUIRED' });
       } else {
         this.onState({ route: 'REMOTE', state: 'CONNECTING' });
@@ -89,7 +90,7 @@ export class ProviderRouter {
           });
           if (!response.ok) throw new Error('REMOTE_HTTP_' + response.status);
           this.onState({ route: 'REMOTE', state: 'STREAMING' });
-          yield* this.#readNdjson(response, deadline);
+          yield* this.readNdjson(response, deadline);
           this.onState({ route: 'REMOTE', state: 'READY' });
           return;
         } catch (error) {
@@ -104,7 +105,7 @@ export class ProviderRouter {
     yield { type: 'offline', text: 'Inference unavailable. Local ledger and offline tools remain available.' };
   }
 
-  async *#readNdjson(response, deadline) {
+  async *readNdjson(response, deadline) {
     if (!response.body?.getReader) throw new Error('STREAM_UNSUPPORTED');
     const reader = response.body.getReader();
     const decoder = new TextDecoder();

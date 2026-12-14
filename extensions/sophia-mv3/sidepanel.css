@@ -1,0 +1,16 @@
+:root{color-scheme:dark;font:14px/1.5 system-ui,sans-serif;background:#11151b;color:#e8edf2}
+*{box-sizing:border-box}body{margin:0;min-width:280px;display:flex;flex-direction:column;height:100vh}
+header{padding:14px 16px;border-bottom:1px solid #303b48;background:#1a222c}
+.brand{font-size:12px;letter-spacing:.12em;font-weight:700}.brand span{float:right;color:#8db9a2;letter-spacing:.04em}
+.presence{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.presence section{padding:8px;border:1px solid #303b48;border-radius:8px;background:#111820}
+.presence strong,.presence small{display:block}.presence small{color:#a7b2bf;font-size:10px;letter-spacing:.06em}
+main{flex:1;min-height:0;overflow:auto;padding:12px 16px}
+#route{color:#a7b2bf;font-size:12px;margin-bottom:12px}
+#transcript{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+#transcript li{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 12px;border:1px solid #303b48;border-radius:10px;background:#1a222c}
+#transcript li.user{border-color:#70583f}#transcript li.error{border-color:#8d4848;color:#f0b7b7}
+#composer{padding:14px 16px;border-top:1px solid #303b48;background:#1a222c;display:flex;flex-direction:column;gap:7px}
+label{font-size:11px;color:#a7b2bf}input,textarea{width:100%;padding:9px;border:1px solid #465362;border-radius:7px;background:#111820;color:#e8edf2;font:inherit}
+.actions{display:flex;gap:8px}button{padding:9px 14px;border:1px solid #8b6748;border-radius:7px;background:#6d4c32;color:white;font-weight:600}button:disabled{opacity:.45}
+#cancel{background:#293440;border-color:#465362}#composer small{font-size:10px;color:#a7b2bf}
