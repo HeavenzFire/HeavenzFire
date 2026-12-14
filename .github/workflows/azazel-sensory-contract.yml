@@ -1,0 +1,27 @@
+name: Azazel sensory contract
+on:
+  push:
+    branches:
+      - worker/azazel-99-fidelity-20261214
+    paths:
+      - "docs/azazel/**"
+      - "schemas/azazel-sensory-event-v1.schema.json"
+      - "tests/azazel/**"
+      - ".github/workflows/azazel-sensory-contract.yml"
+  pull_request:
+    paths:
+      - "docs/azazel/**"
+      - "schemas/azazel-sensory-event-v1.schema.json"
+      - "tests/azazel/**"
+jobs:
+  contract-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate JSON schema syntax
+        run: python -m json.tool schemas/azazel-sensory-event-v1.schema.json > /dev/null
+      - name: Run sensory contract tests
+        run: python -m unittest discover -s tests/azazel -p "test_*.py" -v
