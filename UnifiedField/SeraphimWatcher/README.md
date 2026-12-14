@@ -41,7 +41,7 @@ Example:
     verifyLedger(evidence);
     watcher.revoke();
 
-The in-memory hash chain detects edits but is not a digital signature or remote attestation.
+Local alert rules append chained alert entries to the same ledger: HTTP 5xx responses create high-severity upstream-server-error alerts; 401, 403, and 429 create medium-severity access-or-rate-limit alerts. Alerts remain local and contain origin/status metadata only; no notification is sent off-device. The browser worker itself does not inspect response status because it deliberately does not intercept or alter requests. The in-memory hash chain detects edits but is not a digital signature or remote attestation.
 
 ## Browser-origin worker
 
