@@ -24,7 +24,7 @@ Python 3.11+; standard library only. SQLite must be built with FTS5 enabled.
 ## Run
 
 ```powershell
-python -m unittest discover -s sovereign-search/tests -v
+cd sovereign-search`npython -m unittest discover -s tests -v
 ```
 
 ## Evidence model
