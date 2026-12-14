@@ -26,6 +26,7 @@ test('Extension permissions remain scoped to the active tab and loopback service
   assert.ok(!manifest.host_permissions.some(pattern =>
     pattern === '<all_urls>' || pattern.includes('://*/*')));
   assert.ok(manifest.host_permissions.includes('http://127.0.0.1:18795/*'));
+  assert.ok(manifest.host_permissions.includes('http://127.0.0.1:8765/*'));
   assert.ok(manifest.host_permissions.every(pattern =>
     /^http:\/\/127\.0\.0\.1:\d+\/\*$/.test(pattern)
   ), 'host permissions must remain loopback-only');
@@ -81,5 +82,6 @@ test('Background service worker limits page-worker inspection to the active-tab 
   assert.match(source, /127\.0\.0\.1:18795\/health/);
   assert.match(source, /127\.0\.0\.1:18995\/health/);
   assert.match(source, /127\.0\.0\.1:18995\/api\/devtools\/snapshot/);
+  assert.match(source, /127\.0\.0\.1:8765\/api\/v1\/extension\/handshake/);
   assert.doesNotMatch(source, /https:\/\//);
 });
