@@ -98,7 +98,7 @@ async function stageSafeOff(bridge, registry, applianceId, request) {
   if (!device.safeOff || !SAFE_OFF_CATEGORIES.has(device.category)) throw new Error('safe_off_not_permitted');
   if (!bridge || typeof bridge.requestActuation !== 'function') throw new TypeError('Home Bridge approval interface required');
   plainObject(request, 'request');
-  if (typeof request.requestId !== 'string' || !/^[a-zA-Z0-9._-]{1,48}$/.test(request.requestId)) throw new TypeError('invalid requestId');
+  if (typeof request.requestId !== 'string' || !/^[A-Za-z0-9._:-]{8,120}$/.test(request.requestId)) throw new TypeError('invalid requestId');
   if (typeof request.reason !== 'string' || request.reason.trim().length < 8 || request.reason.length > 240) {
     throw new TypeError('a bounded operator reason is required');
   }
@@ -107,10 +107,8 @@ async function stageSafeOff(bridge, registry, applianceId, request) {
     service: 'turn_off',
     serviceData: {},
     requestId: request.requestId,
-    reason: request.reason.trim(),
-    applianceId: device.id
   });
-  return Object.freeze({ staged: true, requiresHumanConfirmation: true, approval });
+  return Object.freeze({ staged: true, requiresHumanConfirmation: true, operatorReason: request.reason.trim(), approval });
 }
 
 module.exports = { normalizeRegistry, normalizeTelemetry, stageSafeOff, SAFE_OFF_CATEGORIES, CRITICAL_CATEGORIES };
