@@ -29,6 +29,14 @@ test("functional configuration route exempted", () => {
   const d = window.__HF_IGK__.classify("https://chatgpt.com/api/feature-flags/configuration");
   assert(!d.block, JSON.stringify(d));
 });
+test("Statsig telemetry registration route classified blocked", () => {
+  const d = window.__HF_IGK__.classify("https://api.statsig.com/v1/rgstr");
+  assert(d.block, JSON.stringify(d));
+});
+test("sendBeacon explicitly refuses blocked telemetry", () => {
+  const accepted = navigator.sendBeacon("https://www.facebook.com/tr/?id=gatekeeper-harness");
+  assert(accepted === false, "expected false refusal, got " + accepted);
+});
 test("unrelated application API allowed", () => {
   assert(!window.__HF_IGK__.classify("https://chatgpt.com/backend-api/conversation").block);
 });
