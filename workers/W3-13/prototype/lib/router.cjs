@@ -1,19 +1,19 @@
 'use strict';
 const http=require('node:http'),crypto=require('node:crypto');
-const {OllamaAdapter}=require('./ollama-adapter.cjs'),{EventLedger}=require('./event-ledger.cjs');
+const {OllamaAdapter}=require('./ollama-adapter.cjs'),{SignedLedger}=require('./signed-ledger.cjs');
 function send(res,status,data){const s=JSON.stringify(data);res.writeHead(status,{'content-type':'application/json; charset=utf-8','content-length':Buffer.byteLength(s),'cache-control':'no-store','x-content-type-options':'nosniff'});res.end(s);}
 function body(req,limit=1048576){return new Promise((ok,no)=>{let s='',n=0;req.on('data',c=>{n+=c.length;if(n>limit){no(Object.assign(Error('request_too_large'),{status:413}));req.destroy();}else s+=c;});req.on('end',()=>{try{ok(s?JSON.parse(s):{});}catch{no(Object.assign(Error('invalid_json'),{status:400}));}});req.on('error',no);});}
 function cosine(a,b){if(!Array.isArray(a)||!Array.isArray(b)||!a.length||a.length!==b.length)throw Error('embedding_dimension_mismatch');let d=0,x=0,y=0;for(let i=0;i<a.length;i++){d+=a[i]*b[i];x+=a[i]*a[i];y+=b[i]*b[i];}return x&&y?d/Math.sqrt(x*y):0;}
 function createRouter(o={}){
  const host=o.host||'127.0.0.1';if(!['127.0.0.1','::1','localhost'].includes(host))throw Error('router_must_bind_to_loopback');
  const adapter=o.adapter||new OllamaAdapter({baseUrl:o.ollamaUrl||process.env.OLLAMA_BASE_URL||'http://127.0.0.1:11434',timeoutMs:o.timeoutMs||30000});
- const ledger=o.ledger||new EventLedger(o.ledgerPath||process.env.HF_EVENT_LEDGER||'./.data/heavenzfire-events.jsonl');
+ const ledger=o.ledger||new SignedLedger(o.ledgerPath||process.env.HF_EVENT_LEDGER||'./.data/heavenzfire-events.jsonl',{privateKeyPath:process.env.HF_LEDGER_PRIVATE_KEY,publicKeyPath:process.env.HF_LEDGER_PUBLIC_KEY});
  const chatModel=o.chatModel||process.env.HF_CHAT_MODEL||'qwen2.5:3b';
  const reasoningModel=o.reasoningModel||process.env.HF_REASONING_MODEL||chatModel;
  const codeModel=o.codeModel||process.env.HF_CODE_MODEL||chatModel;
  const embedModel=o.embeddingModel||process.env.HF_EMBED_MODEL||'';
  const server=http.createServer(async(req,res)=>{const u=new URL(req.url,'http://127.0.0.1');try{
-  if(req.method==='GET'&&u.pathname==='/healthz')return send(res,200,{ok:true,service:'w3-13.1-router',bind:host});
+  if(req.method==='GET'&&u.pathname==='/healthz')return send(res,200,{ok:true,service:'w3-13.1-router',bind:host,ledger:'ed25519'});
   if(req.method==='GET'&&u.pathname==='/readyz'){try{const t=await adapter.listModels();return send(res,200,{ok:true,ollama:true,model_count:Array.isArray(t.models)?t.models.length:0,chat_model:chatModel,reasoning_model:reasoningModel,code_model:codeModel,embedding_model_configured:!!embedModel});}catch(e){return send(res,503,{ok:false,ollama:false,error:e.message});}}
   if(req.method==='GET'&&u.pathname==='/v1/models'){const t=await adapter.listModels();return send(res,200,{object:'list',data:(t.models||[]).map(m=>({id:m.name,object:'model',owned_by:'local-ollama'}))});}
   if(req.method==='POST'&&u.pathname==='/v1/tasks'){
