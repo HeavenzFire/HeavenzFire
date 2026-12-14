@@ -2,8 +2,26 @@
 from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
+from urllib.parse import urlsplit
 import hashlib, hmac, time
-from typing import Any, Iterable
+from typing import Iterable
+
+def _normalize_origin(origin: str) -> str:
+    value = origin.strip().rstrip("/")
+    try:
+        parsed = urlsplit(value)
+        host = (parsed.hostname or "").lower()
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("invalid origin") from exc
+    secure = parsed.scheme == "https" and bool(host)
+    loopback = parsed.scheme == "http" and host in {"localhost", "127.0.0.1", "::1"}
+    if (not value or "*" in value or not (secure or loopback) or parsed.username or parsed.password
+            or parsed.path not in ("", "/") or parsed.query or parsed.fragment):
+        raise ValueError("origin must be an exact HTTPS or loopback origin without path, credentials, query, or fragment")
+    if port is not None and not (1 <= port <= 65535):
+        raise ValueError("invalid port")
+    return value
 
 class HealthState(str, Enum):
     HEALTHY = "healthy"
@@ -23,26 +41,18 @@ class DeviceIdentity:
         for name, value in (("device_id", self.device_id), ("owner_id", self.owner_id), ("origin", self.origin), ("fingerprint", self.public_key_fingerprint)):
             if not value or not value.strip():
                 raise ValueError(f"{name} must be non-empty")
-        if not self.origin.startswith(("https://", "http://localhost", "http://127.0.0.1")):
-            raise ValueError("origin must be HTTPS or loopback")
+        _normalize_origin(self.origin)
         if any(p not in {"matter", "thread", "mqtt", "coap"} for p in self.protocols):
             raise ValueError("unsupported protocol")
 
 class EgressPolicy:
     """Exact allowlist; default-deny, no wildcard or implicit DNS allowance."""
     def __init__(self, allowed_origins: Iterable[str] = ()):
-        self._allowed = frozenset(self._normalize(x) for x in allowed_origins)
-
-    @staticmethod
-    def _normalize(origin: str) -> str:
-        value = origin.strip().rstrip("/")
-        if not value or "*" in value or not value.startswith(("https://", "http://localhost", "http://127.0.0.1")):
-            raise ValueError("only explicit HTTPS or loopback origins may be allowed")
-        return value
+        self._allowed = frozenset(_normalize_origin(x) for x in allowed_origins)
 
     def allows(self, destination: str) -> bool:
         try:
-            return self._normalize(destination) in self._allowed
+            return _normalize_origin(destination) in self._allowed
         except ValueError:
             return False
 
