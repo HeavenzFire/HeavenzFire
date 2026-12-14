@@ -237,3 +237,13 @@ test('packet verification catches malformed input and storage exceptions without
   assert.equal(result.ok, false);
   assert.equal(result.reason, 'disk unavailable');
 });
+
+
+test('bounds in-memory sender checkpoint cardinality instead of retaining every packet ID', async () => {
+  const store = new InMemoryChainStore({ maxSenders: 1 });
+  const first = fixture({ senderId: 'sender-one' });
+  assert.equal((await verifier(first, store)).ok, true);
+  const second = fixture({ senderId: 'sender-two' });
+  assert.equal((await verifier(second, store)).reason, 'replay_rollback_or_fork_detected');
+  assert.equal(store.snapshot().length, 1);
+});
