@@ -47,5 +47,15 @@ class BoundaryTests(unittest.TestCase):
     def test_poller_rejects_main(self):
         with self.assertRaises(ValueError): GitHubPoller("owner/repo","main","token",KEY)
         with self.assertRaises(ValueError): GitHubPoller("owner/repo","master","token",KEY)
+    def test_inbox_acknowledgement_is_durable(self):
+        with tempfile.TemporaryDirectory() as d:
+            state=Path(d)/"poller.sqlite3"
+            first=GitHubPoller("owner/repo","worker/test","token",KEY,state_path=state)
+            first.acknowledge("blob-123")
+            first.db.close()
+            second=GitHubPoller("owner/repo","worker/test","token",KEY,state_path=state)
+            found=second.db.execute("SELECT 1 FROM processed_blobs WHERE sha=?",("blob-123",)).fetchone()
+            self.assertIsNotNone(found)
+            second.db.close()
 
 if __name__ == "__main__": unittest.main()
