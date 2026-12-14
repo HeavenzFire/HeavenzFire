@@ -105,6 +105,19 @@ function validateConfig({ rpID, expectedOrigin, rpName }) {
     throw new TypeError("rp_name_invalid");
   }
 }
+function challengeFromResponse(response) {
+  const encoded = response?.response?.clientDataJSON;
+  if (typeof encoded !== "string" || encoded.length > 16384) {
+    throw new TypeError("webauthn_client_data_missing_or_oversized");
+  }
+  let data;
+  try { data = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")); }
+  catch { throw new TypeError("webauthn_client_data_invalid"); }
+  if (!data || typeof data.challenge !== "string" || !/^[A-Za-z0-9_-]{16,512}$/.test(data.challenge)) {
+    throw new TypeError("webauthn_challenge_invalid");
+  }
+  return data.challenge;
+}
 function safeUserId(userId) {
   if (typeof userId !== "string" || !USER_ID_RE.test(userId)) {
     throw new TypeError("subject_reference_invalid");
@@ -242,10 +255,11 @@ export class SovereignWebAuthnService {
     return this.exclusive(async () => {
       const subject = safeUserId(userId);
       if (!response || typeof response.id !== "string") throw new TypeError("registration_response_invalid");
-      const pending = this.state.challenges[Object.keys(this.state.challenges).find(
-        (key) => this.state.challenges[key].kind === "registration" &&
-          this.state.challenges[key].userId === subject,
-      )];
+      const challenge = challengeFromResponse(response);
+      const pending = this.state.challenges[challenge];
+      if (pending && (pending.kind !== "registration" || pending.userId !== subject)) {
+        throw new Error("registration_challenge_context_mismatch");
+      }
       if (!pending || pending.expiresAt < this.clock()) throw new Error("registration_challenge_missing_or_expired");
       delete this.state.challenges[pending.challenge];
       this.persist(); // Consume before verification: failures cannot replay a challenge.
@@ -304,10 +318,11 @@ export class SovereignWebAuthnService {
     return this.exclusive(async () => {
       const subject = safeUserId(userId);
       if (!response || typeof response.id !== "string") throw new TypeError("authentication_response_invalid");
-      const pending = this.state.challenges[Object.keys(this.state.challenges).find(
-        (key) => this.state.challenges[key].kind === "authentication" &&
-          this.state.challenges[key].userId === subject,
-      )];
+      const challenge = challengeFromResponse(response);
+      const pending = this.state.challenges[challenge];
+      if (pending && (pending.kind !== "authentication" || pending.userId !== subject)) {
+        throw new Error("authentication_challenge_context_mismatch");
+      }
       if (!pending || pending.expiresAt < this.clock()) throw new Error("authentication_challenge_missing_or_expired");
       delete this.state.challenges[pending.challenge];
       this.persist(); // One-shot even if verification rejects.
