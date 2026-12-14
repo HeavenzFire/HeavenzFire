@@ -8,7 +8,8 @@ test('accepts IPv4 and IPv6 loopback only', () => {
   assert.equal(isLoopback('127.0.0.1'), true);
   assert.equal(isLoopback('127.44.2.9'), true);
   assert.equal(isLoopback('::1'), true);
-  assert.equal(isLoopback('localhost'), true);
+  assert.equal(isLoopback('localhost'), false);
+  assert.equal(isLoopback('::'), false);
   assert.equal(isLoopback('192.168.1.5'), false);
   assert.equal(isLoopback('example.com'), false);
 });
