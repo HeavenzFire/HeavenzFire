@@ -134,7 +134,12 @@ class LocalComputeScheduler:
             raise ValueError("fractal_fanout_limit_exceeded")
         if parent["children"]:
             raise ValueError("children_already_spawned")
+        child_ids = [child.task_id for child in items]
+        if len(set(child_ids)) != len(child_ids):
+            raise ValueError("fractal_child_ids_not_unique")
         for child in items:
+            if child.task_id in self._events:
+                raise ValueError("fractal_child_task_already_submitted")
             if child.parent_id != parent_id or child.depth != self._task_depth(parent_id) + 1:
                 raise ValueError("child_lineage_invalid")
             if child.depth > self.max_fractal_depth:
