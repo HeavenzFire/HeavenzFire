@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.org/schemas/karma-record.v1.schema.json",
+  "title": "HeavenzFire Karma Record v1",
+  "description": "A privacy-minimized, consent-scoped record of an observable action and its evidenced consequences. Metaphysical framing is non-scoring user-authored context.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "recordId", "recordedAt", "action", "intent", "consequences", "balancing", "evidence", "consent", "framing"],
+  "properties": {
+    "schema": { "const": "heavenzfire.karma-record.v1" },
+    "recordId": { "type": "string", "format": "uuid" },
+    "recordedAt": { "type": "string", "format": "date-time" },
+    "action": {
+      "type": "object", "additionalProperties": false,
+      "required": ["category", "description", "actorRef", "occurredAt"],
+      "properties": {
+        "category": { "enum": ["care", "harm", "repair", "stewardship", "deception", "boundary", "other"] },
+        "description": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "actorRef": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Local pseudonymous reference; never require legal name." },
+        "occurredAt": { "type": "string", "format": "date-time" },
+        "contextRef": { "type": ["string", "null"], "maxLength": 128 }
+      }
+    },
+    "intent": {
+      "type": "object", "additionalProperties": false,
+      "required": ["declared", "source"],
+      "properties": {
+        "declared": { "type": "string", "maxLength": 500 },
+        "source": { "enum": ["self_report", "direct_quote_with_consent", "unknown"] },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "consequences": {
+      "type": "object", "additionalProperties": false,
+      "required": ["outcome", "impactMagnitude", "confidence", "affectedPartyRefs"],
+      "properties": {
+        "outcome": { "enum": ["benefit", "harm", "mixed", "none_observed", "unknown"] },
+        "impactMagnitude": { "type": "integer", "minimum": 0, "maximum": 4, "description": "0 none/unknown, 1 minor, 2 moderate, 3 major, 4 severe; use only supported observed impact." },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "affectedPartyRefs": { "type": "array", "maxItems": 20, "items": { "type": "string", "maxLength": 128 } },
+        "evidenceSummary": { "type": "string", "maxLength": 500 }
+      }
+    },
+    "balancing": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "repairMagnitude", "verified"],
+      "properties": {
+        "status": { "enum": ["not_applicable", "open", "offered", "in_progress", "completed", "disputed"] },
+        "repairMagnitude": { "type": "integer", "minimum": 0, "maximum": 4 },
+        "verified": { "type": "boolean" },
+        "note": { "type": "string", "maxLength": 500 },
+        "relatedRecordIds": { "type": "array", "maxItems": 50, "items": { "type": "string", "format": "uuid" } }
+      }
+    },
+    "evidence": {
+      "type": "array", "minItems": 1, "maxItems": 20,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["kind", "reference", "digest", "capturedAt"],
+        "properties": {
+          "kind": { "enum": ["first_party_observation", "consented_statement", "artifact", "independent_confirmation", "self_report"] },
+          "reference": { "type": "string", "minLength": 1, "maxLength": 300, "description": "Local reference or opaque URI; avoid names and raw private content." },
+          "digest": { "type": ["string", "null"], "pattern": "^[a-f0-9]{64}$" },
+          "capturedAt": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "consent": {
+      "type": "object", "additionalProperties": false,
+      "required": ["subjectConsent", "purpose", "scope", "retentionDays", "revocable"],
+      "properties": {
+        "subjectConsent": { "enum": ["granted", "self_only", "not_required_for_nonpersonal", "denied", "withdrawn"] },
+        "purpose": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "scope": { "enum": ["private_self", "named_participants", "aggregate_local"] },
+        "retentionDays": { "type": "integer", "minimum": 0, "maximum": 3650 },
+        "revocable": { "const": true },
+        "consentReceiptRef": { "type": ["string", "null"], "maxLength": 128 }
+      }
+    },
+    "framing": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mode", "statement", "scoringEffect"],
+      "properties": {
+        "mode": { "enum": ["metaphysical_belief", "cultural_or_spiritual_reflection", "secular_reflection", "none"] },
+        "statement": { "type": "string", "maxLength": 500 },
+        "scoringEffect": { "const": "none" }
+      }
+    }
+  }
+}
