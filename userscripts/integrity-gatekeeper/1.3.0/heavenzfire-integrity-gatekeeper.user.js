@@ -7,6 +7,9 @@
 // @match        https://*.chatgpt.com/*
 // @match        https://muse.ai/*
 // @match        https://*.muse.ai/*
+// Local-only harness origins; do not use a remotely hosted harness.
+// @match        http://localhost/*
+// @match        http://127.0.0.1/*
 // @allFrames    true
 // @run-at       document-start
 // @grant        none
