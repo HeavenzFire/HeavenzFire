@@ -1,5 +1,5 @@
 import unittest
-from heavenzfire_protection import (age_gate, detect_omissions, seal_record,
+from security.g4_protection import (age_gate, detect_omissions, seal_record,
     verify_chain, validate_cookie_free_headers, COOKIELESS_HEADERS)
 
 def chain():
