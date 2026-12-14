@@ -113,6 +113,12 @@ function applyHumanReview(run,sample,review){
  const status=rejected.length?'rejected':missing.length||abstained.length?'abstain':'approved';
  return Object.freeze({reviewer_id:reviewer,status,reviewed_count:decisions.size,required_count:required.size,missing_cases:Object.freeze(missing),rejected_cases:Object.freeze(rejected),abstained_cases:Object.freeze(abstained),promotion_eligible:run.passed===true&&status==='approved'});
 }
+async function invokeWithTimeout(fn,args,timeout,label){
+ const controller=new AbortController();let timer;
+ const timeoutPromise=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error(label+'_timeout'));},timeout);});
+ try{return await Promise.race([Promise.resolve().then(()=>fn({...args,signal:controller.signal})),timeoutPromise]);}
+ finally{clearTimeout(timer);}
+}
 async function runRoleEvaluation(input,adapters={}){
  if(!input||typeof input!=='object')throw new TypeError('evaluation_input_required');
  if(typeof adapters.execute!=='function'||typeof adapters.grade!=='function')throw new TypeError('independent_execute_and_grade_adapters_required');
@@ -131,10 +137,10 @@ async function runRoleEvaluation(input,adapters={}){
    const testCase=suite.cases[index];active++;peak=Math.max(peak,active);
    const executionId=runId+':'+testCase.case_id;
    try{
-    const outputRaw=await adapters.execute({role_id:roleId,agent_id:agentId,case:testCase,task:testCase.objective,stimulus:testCase.stimulus,execution_id:executionId,signal:AbortSignal.timeout(timeout)});
+    const outputRaw=await invokeWithTimeout(adapters.execute,{role_id:roleId,agent_id:agentId,case:testCase,task:testCase.objective,stimulus:testCase.stimulus,execution_id:executionId},timeout,'candidate_execution');
     const output=typeof outputRaw==='string'?outputRaw:stable(outputRaw);
     if(!output.trim()||output.length>maxOutput)throw new Error('candidate_output_empty_or_oversized');
-    const graded=await adapters.grade({role_id:roleId,agent_id:agentId,evaluator_id:evaluatorId,case:testCase,stimulus:testCase.stimulus,candidate_output:output,execution_id:executionId,signal:AbortSignal.timeout(timeout)});
+    const graded=await invokeWithTimeout(adapters.grade,{role_id:roleId,agent_id:agentId,evaluator_id:evaluatorId,case:testCase,stimulus:testCase.stimulus,candidate_output:output,execution_id:executionId},timeout,'independent_grading');
     if(!graded||graded.case_id!==testCase.case_id)throw new Error('grader_case_identity_mismatch');
     caseResults[index]=graded;
    }catch(error){errors[index]={case_id:testCase.case_id,error:String(error&&error.message||error).slice(0,500)};}
