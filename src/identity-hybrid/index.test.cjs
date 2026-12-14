@@ -16,7 +16,7 @@ test('passkey assertion verifies RP, origin, UV, signature, monotonic counter an
  const state={challengeStore:store,expectedOrigin:'https://login.example.test',expectedRpId:'login.example.test',credential:{publicKeyPem:pub,signCount:1}};
  const input={clientDataJSON:client.toString('base64url'),authenticatorData:auth.toString('base64url'),signature};
  assert.equal(verifyWebAuthnAssertion(input,state).ok,true);assert.equal(state.credential.signCount,2);
- assert.equal(verifyWebAuthnAssertion(input,state).reason,'webauthn_challenge_missing_expired_or_replayed');
+ assert.equal(verifyWebAuthnAssertion(input,state).reason,'webauthn_counter_replay');
 });
 test('hybrid signatures require both classical and PQ provider approvals',async()=>{
  const c={sign:async b=>crypto.createHash('sha256').update(b).digest(),verify:async(b,s)=>crypto.timingSafeEqual(crypto.createHash('sha256').update(b).digest(),s)};
