@@ -52,12 +52,22 @@ function hashEntry(e) { return createHash("sha256").update(JSON.stringify({seque
 export class SeraphimWatcher {
   #grant; #events=[]; #headHash=ZERO_HASH; #sequence=0; #enabled=true;
   constructor(consent,options={}) { this.#grant=validateConsent(consent,options.now??Date.now()); this.hierarchy=createWatcherHierarchy(consent,options); }
-  get status() { return Object.freeze({enabled:this.#enabled,watcherCount:this.hierarchy.watcherCount,processCount:1,originCount:this.#grant.origins.length,eventCount:this.#events.length,headHash:this.#headHash}); }
+  get status() { return Object.freeze({enabled:this.#enabled,watcherCount:this.hierarchy.watcherCount,processCount:1,originCount:this.#grant.origins.length,eventCount:this.#events.length,alertCount:this.#events.filter(e=>e.event.kind==="alert").length,headHash:this.#headHash}); }
   observe(input,now=Date.now()) {
     if(!this.#enabled) throw new Error("watcher is disabled");
     if(now>=this.#grant.expiresAt) { this.revoke(); throw new Error("consent expired; watcher revoked"); }
     if(this.#events.length>=MAX_LEDGER_EVENTS) throw new RangeError("local event ledger is full; export or clear it before continuing");
-    const entry={sequence:++this.#sequence,previousHash:this.#headHash,event:canonicalEvent(input,this.#grant.origins,now)};
+    const event=canonicalEvent(input,this.#grant.origins,now);
+    const entry=this.#append(event);
+    if(event.status!==null) {
+      const rule=event.status>=500?{ruleId:"upstream-server-error",severity:"high"}:
+        ([401,403,429].includes(event.status)?{ruleId:"access-or-rate-limit",severity:"medium"}:null);
+      if(rule) this.#append({schema:SCHEMA,origin:event.origin,kind:"alert",method:null,resourceType:"other",status:event.status,observedAt:event.observedAt,...rule,triggeringSequence:entry.sequence});
+    }
+    return entry;
+  }
+  #append(event) {
+    const entry={sequence:++this.#sequence,previousHash:this.#headHash,event};
     entry.entryHash=hashEntry(entry); this.#headHash=entry.entryHash; this.#events.push(Object.freeze(entry)); return entry;
   }
   exportLedger() { return Object.freeze({schema:"heavenzfire.seraphim.ledger.v1",count:this.#events.length,headHash:this.#headHash,entries:this.#events.map(e=>({...e,event:{...e.event}}))}); }
