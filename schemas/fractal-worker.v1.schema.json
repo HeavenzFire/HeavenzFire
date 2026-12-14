@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.org/schemas/fractal-worker.v1.json",
+  "title": "HeavenzFire Fractal Worker Identity",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "workerId", "incarnation", "fabricId", "tenantId", "missionId", "scale", "parentWorkerId", "lineagePath", "contractVersion", "capabilityManifestDigest", "policyDigest", "status", "publicKeyId", "leaseGeneration", "memoryHeads"],
+  "properties": {
+    "schema": {"const": "heavenzfire.fractal-worker.v1"},
+    "workerId": {"type": "string", "format": "uuid"},
+    "incarnation": {"type": "integer", "minimum": 1},
+    "fabricId": {"type": "string", "minLength": 1, "maxLength": 128},
+    "tenantId": {"type": "string", "minLength": 1, "maxLength": 128},
+    "missionId": {"type": "string", "minLength": 1, "maxLength": 128},
+    "parentWorkerId": {"type": ["string", "null"], "format": "uuid"},
+    "lineagePath": {"type": "array", "items": {"type": "string", "format": "uuid"}, "minItems": 1},
+    "scale": {"enum": ["quantum", "nano", "micro", "cell", "macro"]},
+    "contractVersion": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "capabilityManifestDigest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "policyDigest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "createdAt": {"type": "string", "format": "date-time"},
+    "expiresAt": {"type": ["string", "null"], "format": "date-time"},
+    "status": {"enum": ["proposed", "admission_pending", "admitted", "initializing", "ready", "active", "draining", "retired", "rejected", "quarantined", "expired", "failed"]},
+    "publicKeyId": {"type": "string", "minLength": 1, "maxLength": 128},
+    "leaseGeneration": {"type": "integer", "minimum": 0},
+    "memoryHeads": {"type": "object", "propertyNames": {"type": "string"}, "additionalProperties": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}
+  }
+}
