@@ -1,0 +1,104 @@
+{
+  "schema": "heavenzfire.packet.v1",
+  "packet_id": "HF-SWARM-HANDOFF-001",
+  "request_token": "HF-SOPHIA-ROOM-20261213-V1",
+  "repository": "HeavenzFire/HeavenzFire",
+  "branch": "feat/swarm-handoff-001",
+  "parent_commit": "f866d909df2b64c6200d2fe0f4998c571c4f556e",
+  "created_at": "2026-12-14",
+  "status": "handoff-ready-no-agent-runtime",
+  "runtime_truth": {
+    "verified_running_agent_instances": 0,
+    "verified_github_actions_runs_for_parent_commit": 0,
+    "logical_workers_in_local_orchestrator": 3,
+    "safe_local_qwen_inference_slots_last_measured": 0,
+    "note": "A branch, commit, workflow definition, or logical worker identity is not a running agent. No GitHub Actions dispatch capability was available in the connected GitHub tools."
+  },
+  "shared_state": {
+    "prior_verified_commit": "f866d909df2b64c6200d2fe0f4998c571c4f556e",
+    "prior_verified_work": [
+      "tools/resonance-swarm/swarm-orchestrator.mjs",
+      "tools/resonance-swarm/Invoke-ResonanceSwarm.ps1",
+      "tools/resonance-swarm/swarm-orchestrator.test.mjs",
+      "tools/resonance-swarm/README.md"
+    ],
+    "evidence_ledger": "ZDH local state: %LOCALAPPDATA%/HeavenzFire/ResonanceSwarm/evidence-ledger.jsonl",
+    "ledger_availability": "Local ledger has not been uploaded or verified from GitHub; next worker must import only validated, user-approved evidence and preserve provenance."
+  },
+  "connection_contract": {
+    "topology": "Coordinator -> shared packet/ledger -> assigned worker -> independent verifier -> branch commit -> next packet",
+    "worker_must_read_first": [
+      "this packet",
+      "prior commit diff",
+      "swarm README",
+      "ledger integrity and latest verified entries"
+    ],
+    "worker_must_claim_one_component_before_editing": true,
+    "worker_must_verify_another_workers_component": true,
+    "proposer_may_not_verify_own_change": true,
+    "branch_only": true,
+    "verify_target_branch_before_every_write": true,
+    "no_main_writes": true,
+    "no_merges_without_user_approval": true,
+    "commit_must_name_repository": true,
+    "next_handoff_packet_required": true
+  },
+  "next_component_assignments": [
+    {
+      "id": "W001",
+      "component": "GitHub-hosted runner topology and worker lease protocol",
+      "depends_on": "f866d909df2b64c6200d2fe0f4998c571c4f556e",
+      "deliverable": "design + runnable tests; do not claim agent execution until a runner actually starts"
+    },
+    {
+      "id": "W002",
+      "component": "Shared ledger replication and packet-chain verifier",
+      "depends_on": "W001",
+      "deliverable": "content-addressed packet chain, replay protection, provenance tests"
+    },
+    {
+      "id": "W003",
+      "component": "GitHub Actions/self-hosted runner bootstrap for ZDH",
+      "depends_on": "W001",
+      "deliverable": "opt-in workflow and runner readiness checks; no remote task execution by default"
+    },
+    {
+      "id": "W004",
+      "component": "Independent adversarial review of W001-W003",
+      "depends_on": [
+        "W001",
+        "W002",
+        "W003"
+      ],
+      "deliverable": "review report with evidence references and reject/accept decision"
+    }
+  ],
+  "growth_gate": {
+    "required": [
+      "two distinct reviewers excluding proposer",
+      "valid evidence references",
+      "ledger hash-chain validation",
+      "all tests pass",
+      "resource/runner capacity confirmed"
+    ],
+    "reject_on": [
+      "missing evidence",
+      "self-review",
+      "duplicate reviewer identity",
+      "branch head changed",
+      "test failure",
+      "runner unavailable",
+      "ledger integrity failure"
+    ],
+    "note": "Consensus indicates agreement under the specified protocol; it is not proof of objective truth."
+  },
+  "limits_to_measure": [
+    "GitHub Actions runner concurrency quota",
+    "organization/repository Actions policy",
+    "available hosted runner capacity",
+    "self-hosted ZDH runner online state",
+    "local Ollama RAM budget",
+    "control-plane health at 127.0.0.1:8765"
+  ],
+  "handoff_rule": "The next worker must append its result and evidence references to the shared ledger, commit only to its named feature branch after rechecking branch head, then emit the next heavenzfire.packet.v1."
+}
