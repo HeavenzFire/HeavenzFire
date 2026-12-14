@@ -9,8 +9,8 @@
 
 | Check | Command | Result |
 |---|---|---|
-| Unit tests | PYTHONPATH=. python -m unittest discover -s tests -v | PASS: 14 tests, 0 failures in local Linux tool container; not ZDH |
-| Compile | PYTHONPATH=. python -m compileall -q black_swan_edge tests | PASS in local Linux tool container |
+| Unit tests | python -m unittest discover -s tests -p 'test_black_swan_edge.py' -v | Pending branch CI; earlier prototype test run is not claimed as validation of this exact branch snapshot |
+| Compile | python -m compileall -q black_swan_edge tests | Pending branch CI |
 | Edge health | Invoke-RestMethod http://127.0.0.1:8766/health | Not run; no ZDH access |
 | Ollama | Invoke-RestMethod http://127.0.0.1:11434/api/tags | Not run; no ZDH access |
 | UnifiedField | Invoke-RestMethod http://127.0.0.1:8765/health | Not run; listener ownership must be checked |
@@ -23,7 +23,7 @@
 3. The UnifiedField task/event forwarding contract is not confirmed; this branch records its loopback origin but does not claim forwarding integration.
 4. Real provider quota values are unknown. Local admission limits are not vendor limits. Never retry, rotate credentials, create accounts, or route around provider limits.
 5. Provision device HMAC keys locally from the owner's secure store; no keys are committed.
-6. No CI result is claimed until a workflow run is observed.
+6. CI must pass on the worker branch before implementation validation is considered complete.
 
 ## PowerShell preflight
 
