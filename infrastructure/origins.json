@@ -1,0 +1,74 @@
+{
+  "schema_version": "heavenzfire.software-origin-registry.v1",
+  "registry_id": "w6-1-infrastructure-origin-registry",
+  "repository": {
+    "canonical": "https://github.com/HeavenzFire/HeavenzFire",
+    "default_branch": "main",
+    "delivery_branch": "worker/W6-1-sovereign-infrastructure",
+    "repository_steward": "HeavenzFire",
+    "legal_ownership_status": "NOT_ASSESSED",
+    "license_status": "VERIFY_REPOSITORY_LICENSE_BEFORE_REDISTRIBUTION"
+  },
+  "policy": {
+    "source_of_truth": "version-controlled repository",
+    "no_secret_material": true,
+    "no_telemetry": true,
+    "no_advertising": true,
+    "third_party_dependency_policy": "record immutable source, version, license, hash, and update owner before inclusion",
+    "deployment_requires_human_approval": true
+  },
+  "components": [
+    {
+      "component_id": "w6-1-control-plane",
+      "name": "Sovereign Infrastructure Control Plane",
+      "origin_path": "infrastructure/control-plane/control-plane.cjs",
+      "tests_path": "infrastructure/control-plane/control-plane.test.cjs",
+      "documentation_path": "infrastructure/README.md",
+      "deployment_path": "infrastructure/control-plane/DEPLOYMENT.md",
+      "version": "0.1.0",
+      "runtime": "Node.js built-in modules only",
+      "third_party_runtime_dependencies": [],
+      "human_owner": "UNASSIGNED",
+      "status": "BRANCH_PROTOTYPE_NOT_DEPLOYED",
+      "network_scope": "127.0.0.1 only",
+      "default_port": 8765,
+      "capability_boundary": "health, authenticated state, offline/online readiness gate, workload placement proposal; no execution"
+    },
+    {
+      "component_id": "peerlink-adapter-contract",
+      "name": "PeerLink integration boundary",
+      "origin_path": "existing service; no files modified by W6-1",
+      "human_owner": "EXISTING_SERVICE_OWNER",
+      "status": "REFERENCE_ONLY",
+      "endpoint": "127.0.0.1:18990"
+    },
+    {
+      "component_id": "orchestrator-adapter-contract",
+      "name": "Orchestrator integration boundary",
+      "origin_path": "existing service; no files modified by W6-1",
+      "human_owner": "EXISTING_SERVICE_OWNER",
+      "status": "REFERENCE_ONLY",
+      "endpoint": "127.0.0.1:18797"
+    },
+    {
+      "component_id": "inference-fabric-adapter-contract",
+      "name": "Inference Fabric integration boundary",
+      "origin_path": "existing service; no files modified by W6-1",
+      "human_owner": "EXISTING_SERVICE_OWNER",
+      "status": "REFERENCE_ONLY",
+      "endpoint": "127.0.0.1:11820"
+    }
+  ],
+  "release_evidence": {
+    "required": [
+      "source_commit",
+      "artifact_sha256_manifest",
+      "dependency_sbom",
+      "test_report",
+      "signature_and_provenance",
+      "named_human_approval",
+      "deployment_and_rollback_record"
+    ],
+    "current_release_state": "NOT_RELEASED"
+  }
+}
