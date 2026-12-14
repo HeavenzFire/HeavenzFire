@@ -27,10 +27,10 @@ jobs:
       - name: Verify release tag points to tested commit
         run: |
           git fetch origin main
-          git merge-base --is-ancestor "${GITHUB_SHA}" origin/main && {
-            echo "Release commit is already contained in main."
+          git merge-base --is-ancestor "${GITHUB_SHA}" origin/main || {
+            echo "Release commit must be contained in origin/main."
             exit 1
-          } || true
+          }
           python scripts/verify_worker_branch.py --allow-tag "${GITHUB_REF_NAME}"
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
