@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { strictLocalOnly } = require('./strict-local-policy.cjs');
 const dns = require('node:dns').promises;
 const net = require('node:net');
 const https = require('node:https');
@@ -130,6 +131,7 @@ function createEgressGateway({ allowlist = [], auditLogPath, resolver = host => 
   }
   async function request(input, options = {}) {
     counts.attempted++;
+    if (strictLocalOnly()) return deny('strict_local_only_remote_egress_denied');
     let current;
     try {
       current = new URL(input);
