@@ -36,7 +36,7 @@ Run:
 python docs/sigils/validate.py
 python -m unittest discover -s tests -p 'test_sigil_catalog.py' -v
 ```
-The workflow `.github/workflows/w3-2-sigil-validation.yml` ran successfully on commit `a74185348d5b87a49a799bae73074fdd9f2260c2` (run [49400771528](https://github.com/HeavenzFire/HeavenzFire/actions/runs/49400771528)): validator PASS, 11/11 source blob matches, SVG XML/geometry/security PASS, and OASIS catalog tests 5/5 PASS. SHA-256 hashes are recorded in `evidence/W3-2-source-reconciliation.md`. Visual rendering review is still pending.
+The latest W3-2 validation completed successfully on commit `24daec0bd465e4b96997a96f796da3f6af607bea` (run [49400907855](https://github.com/HeavenzFire/HeavenzFire/actions/runs/49400907855)): validator PASS, 11/11 source blob matches, SVG XML/geometry/security PASS, and OASIS catalog tests 5/5 PASS. The OASIS bridge suite also passed 12/12 tests (run [49400907979](https://github.com/HeavenzFire/HeavenzFire/actions/runs/49400907979)). SHA-256 hashes are recorded in `evidence/W3-2-source-reconciliation.md`. Visual rendering review is still pending.
 
 ## Governance exit gates
 - [x] Recover and preserve all W3-1 source SVGs.
