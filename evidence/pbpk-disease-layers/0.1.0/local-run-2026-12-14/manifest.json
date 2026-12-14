@@ -1,0 +1,49 @@
+{
+  "repository": "HeavenzFire/HeavenzFire",
+  "branch": "feat/w2-3-pbpk-disease-layers",
+  "source_code_commit": "2703a9cfa71edcca9dae8a75640a542e0ad7a8e4",
+  "model_version": "0.1.0",
+  "evidence_type": "local software verification",
+  "test_command": "python -m unittest discover -s tests -v",
+  "test_result": {
+    "passed": 11,
+    "failed": 0,
+    "exit_code": 0
+  },
+  "runtime": {
+    "python": "3.13.5",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0"
+  },
+  "measured": {
+    "mass_balance": {
+      "input_umol": 2,
+      "renal_umol": 1.6014889876990743,
+      "liver_metabolism_umol": 4.154359478124206,
+      "tumor_metabolism_umol": 0,
+      "delta_body_umol": -3.755846792777211,
+      "residual_umol": -0.000001673046069683437,
+      "normalized_residual": 1.673046069683437e-7,
+      "output_samples": 5001,
+      "horizon_days": 5
+    },
+    "solver_crosscheck": {
+      "methods": [
+        "BDF",
+        "Radau"
+      ],
+      "max_absolute_state_difference_umol": 1.07638692e-7,
+      "common_output_points": 301,
+      "horizon_days": 3
+    },
+    "bdf_work": {
+      "nfev": 1727,
+      "njev": 2,
+      "nlu": 125
+    }
+  },
+  "biological_validation": false,
+  "empirical_calibration": false,
+  "patient_data_used": false,
+  "clinical_use": false
+}
