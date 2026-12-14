@@ -33,6 +33,7 @@ function configuredPipeline() {
 }
 function createServer(options = {}) {
   const pipeline = options.pipeline || configuredPipeline();
+  const authorizeCapture = typeof options.authorizeCapture === 'function' ? options.authorizeCapture : async () => false;
   return http.createServer(async (req, res) => {
     if (req.method === 'GET' && req.url === '/health') return send(res, 200, {
       ok: true, service: 'heavenzfire-local-voice', host: HOST, port: PORT,
@@ -42,7 +43,8 @@ function createServer(options = {}) {
     if (req.method === 'GET' && req.url === '/api/voice/status') return send(res, 200, {
       ok: true, service: 'heavenzfire-local-voice', pipeline: pipeline.status(),
       catalog: { sourceDirectory: SOURCES, state: 'available_for_inventory' },
-      integrations: { digitalBrain: 'endpoint_available_not_wired', avatarBody: 'viseme_callback_seam_only' }
+      integrations: { digitalBrain: 'endpoint_available_not_wired', avatarBody: 'viseme_callback_seam_only',
+        microphoneConsent: options.authorizeCapture ? 'external_authorizer_injected' : 'fail_closed_no_authorizer' }
     });
     if (req.method === 'GET' && req.url === '/api/voice/catalog') {
       try {
@@ -61,6 +63,8 @@ function createServer(options = {}) {
       if (req.headers['x-hf-voice-consent'] !== 'capture') return send(res, 403, { ok: false, error: 'microphone_consent_required' });
       if (!/^audio\/wav(?:\s*;|$)/i.test(String(req.headers['content-type'] || ''))) return send(res, 415, { ok: false, error: 'Content-Type must be audio/wav' });
       try {
+        const authorized = await authorizeCapture(req, { scope: 'microphone_capture', localOnly: true });
+        if (authorized !== true) return send(res, 403, { ok: false, error: 'capture_consent_authorization_denied' });
         const audio = await readBody(req, MAX_AUDIO_BYTES);
         const result = await pipeline.transcribe(audio, true);
         return send(res, 200, result);
