@@ -12,22 +12,26 @@ const POWERSHELL = "$ErrorActionPreference='Stop'; Add-Type -AssemblyName System
   "$bytes=[Convert]::FromBase64String([string]$obj.data); " +
   "if($obj.action -eq 'protect'){ $result=[System.Security.Cryptography.ProtectedData]::Protect($bytes,$null,[System.Security.Cryptography.DataProtectionScope]::CurrentUser) } " +
   "elseif($obj.action -eq 'unprotect'){ $result=[System.Security.Cryptography.ProtectedData]::Unprotect($bytes,$null,[System.Security.Cryptography.DataProtectionScope]::CurrentUser) } " +
-  "else { throw 'unsupported_dpapi_operation' }; [Console]::Out.Write([Convert]::ToBase64String($result))";
+  "else { throw 'unsupported_dpapi_operation' }; [Console]::OpenStandardOutput().Write($result,0,$result.Length)";
 
 function fail(code) { const error = new Error(code); error.code = code; throw error; }
 function dpapi(action, bytes) {
   if (process.platform !== 'win32') fail('windows_dpapi_requires_windows');
   const encodedScript = Buffer.from(POWERSHELL, 'utf16le').toString('base64');
+  const input = Buffer.from(JSON.stringify({ action, data: bytes.toString('base64') }), 'utf8');
   const result = spawnSync('powershell.exe', [
     '-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encodedScript
   ], {
-    input: JSON.stringify({ action, data: Buffer.from(bytes).toString('base64') }),
-    encoding: 'utf8', windowsHide: true, maxBuffer: 1024 * 1024, timeout: 15000
+    input, encoding: null, windowsHide: true, maxBuffer: 1024 * 1024, timeout: 15000
   });
-  if (result.error || result.status !== 0) fail('windows_dpapi_operation_failed');
-  const output = String(result.stdout || '').trim();
-  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(output)) fail('windows_dpapi_invalid_output');
-  return Buffer.from(output, 'base64');
+  input.fill(0);
+  if (result.error || result.status !== 0 || !Buffer.isBuffer(result.stdout) || result.stdout.length === 0) {
+    if (Buffer.isBuffer(result.stdout)) result.stdout.fill(0);
+    fail('windows_dpapi_operation_failed');
+  }
+  const output = Buffer.from(result.stdout);
+  result.stdout.fill(0);
+  return output;
 }
 
 function createWindowsDpapiProvider({ keyDirectory } = {}) {
