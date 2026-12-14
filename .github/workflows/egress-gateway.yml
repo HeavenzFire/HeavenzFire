@@ -10,7 +10,7 @@ on:
       - 'UnifiedField/InferenceFabric/**'
       - 'UnifiedField/TermuxAgent/fabric.cjs'
       - 'services/heavenzfire-api/server.cjs'
-      - 'services/reliability-monitor/monitor.cjs'
+      - 'services/reliability-monitor/**'
       - 'tests/strict-local-egress-coverage.test.cjs'
       - '.github/workflows/egress-gateway.yml'
   push:
@@ -26,7 +26,7 @@ on:
       - 'UnifiedField/InferenceFabric/**'
       - 'UnifiedField/TermuxAgent/fabric.cjs'
       - 'services/heavenzfire-api/server.cjs'
-      - 'services/reliability-monitor/monitor.cjs'
+      - 'services/reliability-monitor/**'
       - 'tests/strict-local-egress-coverage.test.cjs'
       - '.github/workflows/egress-gateway.yml'
 permissions:
@@ -50,3 +50,4 @@ jobs:
           node --check UnifiedField/TermuxAgent/fabric.cjs
       - run: node --test UnifiedField/EgressGateway/egress-gateway.test.cjs
       - run: node --test tests/strict-local-egress-coverage.test.cjs
+      - run: node --test services/reliability-monitor/test/monitor.test.cjs
