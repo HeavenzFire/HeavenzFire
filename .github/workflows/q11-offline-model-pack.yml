@@ -1,0 +1,25 @@
+name: Q11 offline model pack
+on:
+  push:
+    branches:
+      - worker/q11-offline-model-pack-20261214
+    paths:
+      - "offline-model-pack/**"
+      - ".github/workflows/q11-offline-model-pack.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate catalog JSON
+        run: python -m json.tool offline-model-pack/models.json > /dev/null
+      - name: Compile Python
+        run: python -m py_compile offline-model-pack/pack.py offline-model-pack/tests/test_pack.py
+      - name: Run offline tests
+        run: python -m unittest discover -s offline-model-pack/tests -v
