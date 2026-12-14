@@ -1,0 +1,321 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.org/schemas/heavenzfire.event.v1.mineral-rights.schema.json",
+  "title": "HeavenzFire Event v1 — Mineral Rights Research",
+  "description": "Append-only evidence event envelope for mineral rights research. Not a title opinion or legal determination.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "event_id",
+    "event_type",
+    "event_version",
+    "occurred_at",
+    "recorded_at",
+    "case_id",
+    "actor",
+    "jurisdiction",
+    "subject",
+    "payload",
+    "evidence_refs",
+    "confidence",
+    "provenance",
+    "supersedes",
+    "integrity",
+    "review"
+  ],
+  "properties": {
+    "schema": {
+      "const": "heavenzfire.event.v1"
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event_type": {
+      "type": "string",
+      "pattern": "^mineral\\.[a-z0-9_.-]+$"
+    },
+    "event_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "case_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "worker_id",
+        "role",
+        "system"
+      ],
+      "properties": {
+        "worker_id": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "system": {
+          "type": "string"
+        }
+      }
+    },
+    "jurisdiction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "country",
+        "land_class"
+      ],
+      "properties": {
+        "country": {
+          "const": "US"
+        },
+        "state": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "county": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tribe": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "federal_agency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "land_class": {
+          "enum": [
+            "private",
+            "federal",
+            "state",
+            "tribal",
+            "mixed",
+            "unknown"
+          ]
+        },
+        "law_profile_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parcel_id"
+      ],
+      "properties": {
+        "parcel_id": {
+          "type": "string"
+        },
+        "legal_description_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "instrument_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "well_api": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mine_or_claim_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unit_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "interest_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "payload": {
+      "type": "object"
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "confidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "basis",
+        "limitations"
+      ],
+      "properties": {
+        "level": {
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "unknown",
+            "disputed"
+          ]
+        },
+        "basis": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_ids",
+        "method"
+      ],
+      "properties": {
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "method": {
+          "type": "string"
+        },
+        "tool_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "retrieved_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      }
+    },
+    "supersedes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "content_hash",
+        "previous_event_hash"
+      ],
+      "properties": {
+        "content_hash": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(sha256:)?[A-Fa-f0-9]{64}$|^$"
+        },
+        "previous_event_hash": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reviewer",
+        "reviewed_at"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "pending",
+            "verified_as_record",
+            "analyst_reviewed",
+            "legal_review_required",
+            "legally_reviewed",
+            "rejected"
+          ]
+        },
+        "reviewer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewed_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "review_notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}
