@@ -42,11 +42,22 @@ async function workerMain(args) {
     lockTimeoutMs: 20000
   });
   registry.registerWorker({ workerId, role: 'local-compute', backend: 'node-process', capabilities: [CAPABILITY], metadata: { pilot: 'g6-process-pilot-v1' } });
+  let idleBackoffMs = 5;
+  let lastCompletionCheckAt = 0;
   for (;;) {
-    const snapshot = registry.snapshot();
-    if (snapshot.counts.completedTasks + snapshot.counts.failedTasks >= taskCount) break;
     const claim = registry.claimTask({ workerId, leaseMs });
-    if (!claim.task) { await delay(20); continue; }
+    if (!claim.task) {
+      const now = Date.now();
+      if (now - lastCompletionCheckAt >= 500) {
+        const snapshot = registry.snapshot();
+        lastCompletionCheckAt = now;
+        if (snapshot.counts.completedTasks + snapshot.counts.failedTasks >= taskCount) break;
+      }
+      await delay(idleBackoffMs);
+      idleBackoffMs = Math.min(250, idleBackoffMs * 2);
+      continue;
+    }
+    idleBackoffMs = 5;
     const task = claim.task, token = claim.leaseToken;
     appendEvent(eventLog + '.measure', { type: 'handler_start', taskId: task.taskId, workerId });
     try {
