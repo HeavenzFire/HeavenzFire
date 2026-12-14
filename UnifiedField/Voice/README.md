@@ -27,7 +27,9 @@ The service checks that the configured model files exist. This is only a configu
 
 ## Local API
 
-- `GET /health` and `GET /api/voice/status` report local engine availability and whether text-only fallback is active.
+- `GET /health` and `GET /api/voice/status
+GET /api/voice/consent/challenge
+POST /api/voice/consent/authorize` report local engine availability and whether text-only fallback is active.
 - `GET /api/voice/catalog` inventories owned source recordings without modifying them.
 - `POST /api/voice/transcribe`: send `Content-Type: audio/wav` and `X-HF-Voice-Consent: capture`. Returns an editable transcript with `requiresUserReview: true` and `actionAuthorization: not_granted`.
 - `POST /api/voice/speak`: send JSON `{ "text": "..." }`. Returns base64 WAV audio and any timed viseme marks supplied by the selected TTS adapter.
