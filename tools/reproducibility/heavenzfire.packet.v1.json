@@ -6,7 +6,7 @@
   "repository": "HeavenzFire/HeavenzFire",
   "branch": "feat/legion8-reproducibility-20261214",
   "base_commit": "e14b7a4cc42938133d2fc24cf89f53ea89290454",
-  "commit": "PENDING_COMMIT_SHA",
+  "commit": "7cdc7e73201998bb881d1f5ce5e601a3cfc4dd81",
   "status": "implemented_locally_and_committed_branch_only",
   "artifacts": [
     "tools/reproducibility_snapshot.py",
@@ -53,12 +53,14 @@
     "local_test_command": "python -m unittest discover -s tests -v",
     "local_test_result": "9 tests passed",
     "runtime": "local Python test execution in isolated temporary directories",
-    "hosted_ci": "not yet observed for this commit"
+    "hosted_ci": "not yet observed for this commit",
+    "cli_smoke_test": "create and verify passed; post-manifest content modification was rejected with content_mismatch"
   },
   "governance": {
     "main_branch_modified": false,
     "merge_performed": false,
     "approval_required_from": "Zach",
     "handoff_rule": "next instance independently verifies commit and CI before relying on the artifact"
-  }
+  },
+  "packet_commit_note": "This packet is committed in the immediately following commit; the commit field identifies the complete implementation-and-documentation checkpoint preceding this packet."
 }
