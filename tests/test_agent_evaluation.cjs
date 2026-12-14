@@ -36,3 +36,7 @@ test('bounded runner fails closed when execution or grading is incomplete',async
  await assert.rejects(()=>ev.runRoleEvaluation({run_id:'runner-fail',role_id:'testing',agent_id:'worker',evaluator_id:'grader'},{execute:async()=>{throw new Error('fixture timeout');},grade:async()=>{throw new Error('must not grade missing output');}}),error=>error.code==='evaluation_execution_incomplete'&&error.failed_cases.length===10);
  await assert.rejects(()=>ev.runRoleEvaluation({run_id:'runner-self',role_id:'testing',agent_id:'same',evaluator_id:'same'},{execute:async()=>'unused',grade:async()=>({})}),/self_evaluation_forbidden/);
 });
+
+test('runner deadline rejects adapters that never settle',async()=>{
+ await assert.rejects(()=>ev.runRoleEvaluation({run_id:'deadline',role_id:'api',agent_id:'worker-api',evaluator_id:'grader-api',max_concurrency:10,timeout_ms:100},{execute:async()=>new Promise(()=>{}),grade:async()=>{throw new Error('unreachable');}}),error=>error.code==='evaluation_execution_incomplete'&&error.failed_cases.every(x=>/candidate_execution_timeout/.test(x.error)));
+});

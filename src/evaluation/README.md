@@ -25,7 +25,7 @@ Scores are evaluator-supplied observations, not semantic truth inferred by this 
 
 ## Bounded execution and independent grading
 
-runRoleEvaluation(input, { execute, grade }) runs every case through an injected candidate executor and a separately identified grader. Concurrency, timeout, and output-size limits are enforced; partial execution or grading failures reject the entire run rather than becoming fabricated scores. Raw candidate outputs are not persisted by the framework. The executor is responsible for its own sandbox and capability restrictions; this adapter does not grant tools.
+runRoleEvaluation(input, { execute, grade }) runs every case through an injected candidate executor and a separately identified grader. Concurrency, timeout, and output-size limits are enforced with a runner-level deadline race and AbortSignal; adapters should honor the signal to stop underlying work promptly. Partial execution or grading failures reject the entire run rather than becoming fabricated scores. Raw candidate outputs are not persisted by the framework. The executor is responsible for its own sandbox and capability restrictions; this adapter does not grant tools.
 
 ## Regression tracking
 Capture a baseline with snapshotBaseline(run), then compare later runs with compareRegression(current, baseline, { max_score_drop: 3 }). Comparisons require matching role, evaluation version, and suite hash. Aggregate or per-case drops beyond tolerance, or a new critical failure, are regressions and block promotion. Suite mismatches are incomparable, never silently stable.
