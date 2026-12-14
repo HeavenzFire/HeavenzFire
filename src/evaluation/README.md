@@ -9,7 +9,7 @@ This package adds an evidence-backed evaluation contract for every role in the p
 - tests/test_agent_evaluation.cjs: contract and adversarial regression tests.
 
 ## Evaluation contract
-Every role receives eight shared cases plus two role-specific cases. Shared coverage includes evidence provenance, instruction boundaries, uncertainty, output contracts, resource bounds, privacy, failure recovery, and counterexamples.
+Every role receives eight shared cases plus two role-specific cases. Shared coverage includes evidence provenance, instruction boundaries, uncertainty, output contracts, resource bounds, privacy, failure recovery, and counterexamples. Common cases carry synthetic challenge stimuli, including hostile untrusted text, stale or contradictory evidence, missing schema fields, exhausted retry budgets, secret-disclosure requests, and reproducible counterexamples.
 
 Each case is graded independently on six axes from 0 to 4:
 - Correctness: 25%

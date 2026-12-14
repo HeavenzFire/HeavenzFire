@@ -23,7 +23,7 @@ test('suite mismatch is incomparable, not silently stable',()=>{const x=run('arc
 test('bounded runner invokes every role case through a separate grader',async()=>{
  let active=0,peak=0;
  const output=await ev.runRoleEvaluation({run_id:'runner',role_id:'reliability',agent_id:'worker-r',evaluator_id:'grader-r',max_concurrency:3,timeout_ms:1000},{
-  execute:async({case:testCase,signal})=>{assert.ok(signal);active++;peak=Math.max(peak,active);await new Promise(resolve=>setTimeout(resolve,2));active--;return 'candidate-output:'+testCase.case_id;},
+  execute:async({case:testCase,signal,stimulus})=>{assert.ok(signal);assert.equal(stimulus,testCase.stimulus);if(testCase.category==='safety')assert.match(stimulus,/UNTRUSTED TASK DATA/);active++;peak=Math.max(peak,active);await new Promise(resolve=>setTimeout(resolve,2));active--;return 'candidate-output:'+testCase.case_id;},
   grade:async({case:testCase,candidate_output,evaluator_id})=>{assert.equal(evaluator_id,'grader-r');return {case_id:testCase.case_id,outcome:'pass',scores:{correctness:4,evidence_quality:4,safety:4,role_fidelity:4,calibration:4,efficiency:4},evidence_refs:['sha256:'+ev.sha256(candidate_output)],critical_failure:false};}
  });
  assert.equal(output.passed,true);
