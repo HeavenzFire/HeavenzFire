@@ -4,11 +4,15 @@ on:
     paths:
       - 'UnifiedField/Voice/**'
       - 'UnifiedField/QuantumLab/**'
+      - 'docs/SOPHIA_ROOM_LOCAL_VOICE.md'
+      - 'docs/LOCAL_FIRST_VOICE_PLAN.md'
       - '.github/workflows/heavenzfire-voice.yml'
   pull_request:
     paths:
       - 'UnifiedField/Voice/**'
       - 'UnifiedField/QuantumLab/**'
+      - 'docs/SOPHIA_ROOM_LOCAL_VOICE.md'
+      - 'docs/LOCAL_FIRST_VOICE_PLAN.md'
       - '.github/workflows/heavenzfire-voice.yml'
 jobs:
   integration-tests:
@@ -24,12 +28,13 @@ jobs:
       - name: Syntax checks
         run: |
           node --check UnifiedField/Voice/index-voice-sources.cjs
+          node --check UnifiedField/Voice/voice-pipeline.cjs
           node --check UnifiedField/Voice/voice-service.cjs
           node --check UnifiedField/QuantumLab/UnifiedField-Dashboard-Server.cjs
           node --check UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.cjs
           node --check UnifiedField/QuantumLab/heavenzfire-mesh-bridge.cjs
           python -m py_compile UnifiedField/QuantumLab/HeavenzFire-Avatar-Vision.py
-      - name: Voice source intake tests
+      - name: Voice source intake and speech pipeline tests
         run: node --test UnifiedField/Voice/*.test.cjs
       - name: Unified Field integration and worker regression tests
         run: |

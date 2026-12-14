@@ -1,10 +1,11 @@
 # Unified Field Infrastructure Consolidation — review boundary
 
-This integration branch assembles independently developed security, orchestration, worker, safety, and archive modules from the W1/W2/W4/G6/G7/G8 workstreams. It is a review bundle, not a claim that every module is already wired into every production path.
+This integration branch assembles independently developed security, orchestration, worker, safety, and archive modules from the W1/W2/W3/W4/G6/G7/G8 workstreams. It is a review bundle, not a claim that every module is already wired into every production path.
 
 ## Included
 - W1 Ed25519 signed packet envelope and strict parser/replay-chain reference implementation.
 - W2 deterministic RNG/logical-time scheduler and deterministic worker-lease changes are already on `main`; PR #330 is stale relative to current main and is not copied again.
+- **W3 local-first voice foundation:** local Whisper.cpp/Piper process adapters, loopback voice service, explicit per-capture consent contract, transcript review metadata, interruption hooks, and fake-engine tests. This is a foundation, not a completed microphone-to-avatar product.
 - W4 deny-by-default HTTPS egress policy module and adversarial tests.
 - G6 process-level worker pilot, using the W2 worker-lease registry; only the synthetic local SHA-256 handler is exercised.
 - G7 deterministic companion safety policy primitives and unit tests.
