@@ -668,4 +668,19 @@ test('signed task journal fsync before replay commit is recovered after simulate
   const recoveredTask = await request(recoveredBase, '/v1/tasks/' + task.task_id, TOKEN, undefined, 'GET');
   assert.equal(recoveredTask.status, 200);
   assert.equal((await recoveredTask.json()).task.task_id, task.task_id);
+
+  await recoveredHub.close();
+  recoveredHub = null;
+  replayStoreAfterRestart.close();
+  replayStoreAfterRestart = null;
+  const journalText = fs.readFileSync(journalPath, 'utf8');
+  fs.writeFileSync(journalPath, journalText.replace('recovery test', 'tampered recovery payload'));
+  const tamperedStore = new FileChainStore({ filePath: replayPath });
+  const tamperedHub = createPeerLinkHub({
+    token: TOKEN, host: '127.0.0.1', port: 0, journalPath, requireSignedPackets: true,
+    packetAuth: { keyring: () => trustStore.keyring(), store: tamperedStore, senderId, chainId }
+  });
+  await assert.rejects(tamperedHub.listen(), /signed_task_journal_signature_invalid/);
+  try { await tamperedHub.close(); } catch {}
+  tamperedStore.close();
 });
