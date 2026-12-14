@@ -1,0 +1,26 @@
+name: Azazel Motor Engine
+on:
+  push:
+    branches:
+      - agent/w4-7-azazel-motor-engine-20261214
+    paths:
+      - 'UnifiedField/AvatarBody/MotorEngine/**'
+      - '.github/workflows/azazel-motor-engine.yml'
+  pull_request:
+    paths:
+      - 'UnifiedField/AvatarBody/MotorEngine/**'
+      - '.github/workflows/azazel-motor-engine.yml'
+permissions:
+  contents: read
+jobs:
+  motor-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax check
+        run: node --check UnifiedField/AvatarBody/MotorEngine/motor-engine.cjs
+      - name: Motor engine test suite
+        run: node --test UnifiedField/AvatarBody/MotorEngine/motor-engine.test.cjs
