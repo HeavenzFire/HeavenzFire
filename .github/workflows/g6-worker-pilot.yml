@@ -27,3 +27,21 @@ jobs:
         run: node UnifiedField/AgentFleet/fleet-pilot.cjs 10 40 2048
       - name: Run 100-process measurement
         run: node UnifiedField/AgentFleet/fleet-pilot.cjs 100 200 2048
+
+  atomic-contract-cross-review:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/unified-field-atomic-contract-v3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: \${{ matrix.node }}
+      - name: Verify independently reviewed atomic contract
+        run: |
+          node --check src/unified-field/atomic-contract.cjs
+          node --test tests/unified-field-atomic-contract.test.cjs
