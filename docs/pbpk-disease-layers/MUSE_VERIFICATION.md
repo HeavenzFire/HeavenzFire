@@ -2,7 +2,7 @@
 
 **Repository:** `HeavenzFire/HeavenzFire`  
 **Branch:** `feat/w2-3-pbpk-disease-layers`  
-**Implementation:** `pbpk/models.py`  
+**Implementation:** `pbpk/models.py`, `pbpk/perfusion.py`  
 **Tests:** `tests/test_models.py`  
 **Evidence:** `evidence/pbpk-disease-layers/0.1.0/local-run-2026-12-14/`  
 **Verifier:** Muse (independent review not yet performed)  
@@ -11,19 +11,21 @@
 
 ## GPT implementation evidence (not Muse sign-off)
 
-- Executable shared PBPK + tumor + HCV + telomere model created.
-- Combined solver exposes 18 states: 7 PBPK amounts, 3 tumor, 3 HCV, 5 telomere/population.
+- Shared PBPK implementation: 7 amount states (central, liver vascular/ISF/cell, tumor vascular/ISF/cell).
+- Disease models: tumor viable/necrotic/resistance; HCV target/infected/RNA; telomere length/division/telomerase/proliferating/senescent populations.
+- Baseline hybrid: 18 ODE states.
+- Perfusion-enabled hybrid: 19 ODE states; tumor perfused fraction scales tumor flow and PS; measured perfusion fixture moved from 0.500000 to 0.190446547 over 5 days under its declared hypoxia fixture.
 - Local command: `python -m unittest discover -s tests -v`
-- Measured local result: 11 passed, 0 failed, exit code 0.
-- Measured normalized mass-balance residual: 1.67304607e-07 on the documented 5,001-point fixture.
-- Measured BDF/Radau max absolute difference: 1.07638692e-07 µmol on one 301-point PK fixture.
-- First GitHub Actions run failed before test execution because the repository's existing root `requirements.txt` requests the non-installable stdlib module `sqlite3`. Workflow was changed to use isolated `requirements-pbpk.txt`; remote rerun must be confirmed separately.
+- Measured local result: 12 passed, 0 failed, exit code 0.
+- Normalized PBPK mass-balance residual: 1.67304607e-07 on the 5,001-point fixture.
+- BDF/Radau max absolute difference: 1.07638692e-07 µmol on one 301-point PK fixture.
+- First GitHub Actions run 49401694886 failed before tests due the pre-existing root requirements file attempting to pip-install stdlib `sqlite3`. CI now uses isolated `requirements-pbpk.txt` and direct Git fetch. Corrected run 49402951633 was in progress at last evidence capture; remote success remains unconfirmed.
 - These results are software verification only. No empirical calibration or biological validation is claimed.
 
 ## Independent verification gates
 
 - [ ] G0 schema/unit/provenance audit — partial evidence only; automated dimensional analysis is missing.
-- [ ] G1 mass-balance, positivity, solver and reproducibility — local fixture tests pass; CI rerun and broader positivity/stiffness tests pending.
+- [ ] G1 mass-balance, positivity, solver and reproducibility — local fixtures pass; corrected remote CI completion and broader positivity/stiffness tests pending.
 - [ ] G2 structural limiting cases and coupling ablations — partial limiting-case tests; full ablation matrix pending.
 - [ ] G3 identifiability and parameter-correlation report — blocked: no traceable calibration dataset.
 - [ ] G4 prespecified held-out predictive validation — blocked: no independent empirical dataset.
