@@ -29,6 +29,8 @@ test('snapshot round-trip validates schema and counter bounds', () => {
   assert.deepEqual(LocalAggregateAnalytics.fromSnapshot(original.snapshot()).snapshot(), original.snapshot());
   const invalid = original.snapshot(); invalid.days['2026-12-14'].cache_hit = -1;
   assert.throws(() => LocalAggregateAnalytics.fromSnapshot(invalid), /non-negative/);
+  const invalidDay = original.snapshot(); invalidDay.days['2026-99-99'] = invalidDay.days['2026-12-14']; delete invalidDay.days['2026-12-14'];
+  assert.throws(() => LocalAggregateAnalytics.fromSnapshot(invalidDay), /invalid aggregate day/);
 });
 test('ledger projection drops task identifiers, actors, summaries, and unknown event kinds', () => {
   const projected = projectLedgerEntries([
@@ -38,6 +40,7 @@ test('ledger projection drops task identifiers, actors, summaries, and unknown e
   assert.equal(projected.totals.task_completed, 1);
   assert.equal(JSON.stringify(projected).includes('private'), false);
   assert.equal(Object.keys(projected.totals).length, EVENT_NAMES.length);
+  assert.throws(() => projectLedgerEntries([{ schema: 'heavenzfire.evidence-ledger.v1', event: { kind: 'task_completed' } }]), /require observedAt/);
 });
 test('file projection verifies the source hash chain before projecting', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-analytics-'));
