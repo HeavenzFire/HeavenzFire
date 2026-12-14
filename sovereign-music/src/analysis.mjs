@@ -56,8 +56,8 @@ export function estimateTempo(channels,sampleRate,{minBpm=60,maxBpm=180,confiden
   const centered=envelope.map(x=>x-mean);
   const variance=centered.reduce((a,b)=>a+b*b,0);
   if(variance<1e-12) return Object.freeze({bpm:null,confidence:0});
-  const minLag=Math.max(1,Math.floor(60/(maxBpm*hop/sampleRate*1000)));
-  const maxLag=Math.min(envelope.length-2,Math.ceil(60/(minBpm*hop/sampleRate*1000)));
+  const minLag=Math.max(1,Math.floor(60/(maxBpm*hop/sampleRate)));
+  const maxLag=Math.min(envelope.length-2,Math.ceil(60/(minBpm*hop/sampleRate)));
   let bestLag=0,best=-Infinity;
   for(let lag=minLag;lag<=maxLag;lag++){
     let corr=0; for(let i=0;i<centered.length-lag;i++) corr+=centered[i]*centered[i+lag];
