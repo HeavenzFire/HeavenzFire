@@ -38,6 +38,7 @@ function createSigilResolver(options = {}) {
   function readSvg(id) {
     const record = get(id);
     const file = path.join(assetRoot, id + '.svg');
+    if (fs.lstatSync(file).isSymbolicLink()) throw new Error('Symlinked sigil assets are prohibited');
     const svg = fs.readFileSync(file, 'utf8');
     if (!svg.startsWith('<svg ') || !svg.includes('viewBox="0 0 100 100"') ||
         /<script|href=|<image|foreignObject/i.test(svg)) {
