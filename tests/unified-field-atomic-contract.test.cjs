@@ -12,7 +12,7 @@ const keys = {
 function fixture(verdict = U.VERDICTS.ACCEPT, advVerdict = U.VERDICTS.CLEAR) {
   const clock = U.createLogicalClock(10);
   const packet = U.createPacket({ actorId: 'gen', taskId: 'task-1', sequence: 1, previousPacketHash: U.ZERO,
-    payload: { transition: 'READY', stateVersion: 7 }, evidenceRefs: ['ci://run/42', 'artifact://manifest'] }, { keys, clock });
+    payload: { fromState: 'UNINITIALIZED', toState: 'READY', stateVersion: 1 }, evidenceRefs: ['ci://run/42', 'artifact://manifest'] }, { keys, clock });
   const verifier = U.createAttestation(packet, { actorId: 'ver', role: U.ROLES.VERIFIER, verdict, evidenceRefs: ['review://independent'] }, { keys });
   const advInput = { actorId: 'adv', role: U.ROLES.ADVERSARY, verdict: advVerdict, evidenceRefs: ['challenge://scan'] };
   if (advVerdict === U.VERDICTS.CHALLENGE) advInput.challengeRef = 'counterexample://1';
@@ -28,7 +28,7 @@ test('packet is deterministic, payload-bound, and authenticated', () => {
   const f = fixture();
   assert.equal(U.verifyPacket(f.packet, keys), true);
   assert.equal(f.packet.logicalTime, 11);
-  assert.equal(U.verifyPacket({ ...f.packet, payload: { transition: 'CORRUPT' } }, keys), false);
+  assert.equal(U.verifyPacket({ ...f.packet, payload: { fromState: 'UNINITIALIZED', toState: 'CORRUPT', stateVersion: 1 } }, keys), false);
   assert.equal(U.verifyPacket({ ...f.packet, actorId: 'ver' }, keys), false);
 });
 test('generator cannot forge another role or omit evidence', () => {
@@ -80,4 +80,27 @@ test('ledger detects altered records and preserves append-only sequence', () => 
 });
 test('coordinator identity must have coordinator role and key', () => {
   assert.throws(() => U.createCoordinator({ keys, coordinatorId: 'gen' }), /ACTOR_KEY_OR_ROLE_INVALID/);
+});
+
+test('coordinator rejects stale packet replay and non-contiguous state transitions', () => {
+  const first = fixture(), c = U.createCoordinator({ keys, coordinatorId: 'coord' });
+  c.commit(first);
+  const badSequence = U.createPacket({ actorId: 'gen', taskId: 'task-1', sequence: 3, previousPacketHash: first.packet.packetHash,
+    payload: { fromState: 'READY', toState: 'DONE', stateVersion: 2 }, evidenceRefs: ['ci://run/43'] }, { keys, clock: U.createLogicalClock(11) });
+  const badVerifier = U.createAttestation(badSequence, { actorId: 'ver', role: U.ROLES.VERIFIER, verdict: U.VERDICTS.ACCEPT, evidenceRefs: ['review://2'] }, { keys });
+  const badAdversary = U.createAttestation(badSequence, { actorId: 'adv', role: U.ROLES.ADVERSARY, verdict: U.VERDICTS.CLEAR, evidenceRefs: ['scan://2'] }, { keys });
+  assert.throws(() => c.commit({ packet: badSequence, verifier: badVerifier, adversary: badAdversary }), /STALE_OR_ILLEGAL_TRANSITION/);
+  const goodNext = U.createPacket({ actorId: 'gen', taskId: 'task-1', sequence: 2, previousPacketHash: first.packet.packetHash,
+    payload: { fromState: 'READY', toState: 'DONE', stateVersion: 2 }, evidenceRefs: ['ci://run/44'] }, { keys, clock: U.createLogicalClock(11) });
+  const goodVerifier = U.createAttestation(goodNext, { actorId: 'ver', role: U.ROLES.VERIFIER, verdict: U.VERDICTS.ACCEPT, evidenceRefs: ['review://3'] }, { keys });
+  const goodAdversary = U.createAttestation(goodNext, { actorId: 'adv', role: U.ROLES.ADVERSARY, verdict: U.VERDICTS.CLEAR, evidenceRefs: ['scan://3'] }, { keys });
+  assert.equal(c.commit({ packet: goodNext, verifier: goodVerifier, adversary: goodAdversary }).sequence, 2);
+});
+test('first state transition must start from UNINITIALIZED at version one', () => {
+  const p = U.createPacket({ actorId: 'gen', taskId: 'fresh', sequence: 1, previousPacketHash: U.ZERO,
+    payload: { fromState: 'READY', toState: 'DONE', stateVersion: 2 }, evidenceRefs: ['ci://run/1'] }, { keys, clock: U.createLogicalClock() });
+  const v = U.createAttestation(p, { actorId: 'ver', role: U.ROLES.VERIFIER, verdict: U.VERDICTS.ACCEPT, evidenceRefs: ['review://1'] }, { keys });
+  const a = U.createAttestation(p, { actorId: 'adv', role: U.ROLES.ADVERSARY, verdict: U.VERDICTS.CLEAR, evidenceRefs: ['scan://1'] }, { keys });
+  const c = U.createCoordinator({ keys, coordinatorId: 'coord' });
+  assert.throws(() => c.commit({ packet: p, verifier: v, adversary: a }), /INITIAL_TRANSITION_INVALID/);
 });
