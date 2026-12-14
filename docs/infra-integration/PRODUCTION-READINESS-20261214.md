@@ -73,7 +73,8 @@ The W4 adapter currently does not forward POST bodies, so it cannot transparentl
 
 - Existing process-level synthetic worker pilot and 100-process validation remain the current measured evidence.
 - The PeerLink end-to-end signed-task test now covers one hub, one trust store, one durable signer and sequential signed task acceptance.
-- No real LLM throughput benchmark, model-serving capacity benchmark, multi-host consensus, network-partition recovery, 1,000-agent deployment, or ZDH hardware benchmark has been run in this environment. Synthetic worker completion is not equivalent to useful model work.
+- Added an opt-in real Ollama benchmark harness: `node UnifiedField/PeerLink/ollama-worker-benchmark.cjs`. It probes the already-installed local model, sends a synthetic prompt to loopback only, performs no model pull, stores no prompt/output, and reports latency percentiles, task throughput, generated tokens/sec, errors and process RSS. It is covered by mock transport tests; no real ZDH inference run has yet been executed.
+- No real LLM throughput benchmark result, model-serving capacity result, multi-host consensus, network-partition recovery, 1,000-agent deployment, or ZDH hardware measurement is currently verified. The harness enables that measurement but does not supply it. Synthetic worker completion is not equivalent to useful model work.
 
 ## G7 — companion safety runtime integration
 
