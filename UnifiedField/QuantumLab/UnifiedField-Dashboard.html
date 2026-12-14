@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HeavenzFire Unified Field | Command Hub</title>
+<style>
+:root{color-scheme:dark;--bg:#080c12;--panel:#101925;--panel2:#141f2c;--line:#273649;--text:#e9f0f7;--muted:#91a3b8;--cyan:#64d9ed;--green:#65e0a0;--amber:#f5c76a;--red:#ff7474;--violet:#bba0ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#142a3a 0,transparent 45%),var(--bg);color:var(--text);font:14px/1.45 Segoe UI,system-ui,sans-serif}
+header{padding:22px 26px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:14px}.sigil{width:46px;height:46px;border:1px solid var(--cyan);border-radius:50%;display:grid;place-items:center;color:var(--cyan);font-size:24px;box-shadow:0 0 22px #64d9ed22}
+h1{font-size:21px;letter-spacing:.08em;margin:0} .sub{color:var(--muted);margin-top:3px}.actions{display:flex;gap:8px;flex-wrap:wrap}
+button,.btn{background:#192839;border:1px solid #34516a;color:var(--text);border-radius:9px;padding:9px 12px;text-decoration:none;cursor:pointer;font:inherit}button:hover,.btn:hover{border-color:var(--cyan)}
+main{padding:18px 22px 30px;max-width:1600px;margin:auto}.statusline{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:16px;color:var(--muted)}.dot{width:8px;height:8px;border-radius:50%;background:var(--amber);display:inline-block}.dot.ok{background:var(--green);box-shadow:0 0 8px #65e0a055}.dot.bad{background:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:13px}.card{background:linear-gradient(145deg,#121e2b,#0d151f);border:1px solid var(--line);border-radius:14px;padding:15px;min-width:0;box-shadow:0 10px 28px #0002}.span3{grid-column:span 3}.span4{grid-column:span 4}.span5{grid-column:span 5}.span7{grid-column:span 7}.span8{grid-column:span 8}.span12{grid-column:span 12}
+.eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}.metric{font-size:29px;font-weight:650;margin:7px 0 1px;letter-spacing:-.04em}.detail{color:var(--muted);font-size:12px}.card h2{font-size:14px;letter-spacing:.06em;text-transform:uppercase;margin:0 0 12px;color:#c7d8e8}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--line);border-radius:99px;font-size:11px;color:var(--muted);white-space:nowrap}.pill.ok{color:var(--green);border-color:#285b4b}.pill.warn{color:var(--amber);border-color:#6c5525}.pill.bad{color:var(--red);border-color:#6d333b}
+.service-list,.task-list,.feed{display:flex;flex-direction:column;gap:8px}.service{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #223143}.service:last-child{border:0}.service strong{font-weight:550}.service small{display:block;color:var(--muted);font-size:11px}
+.task{padding:10px;border:1px solid #26374a;border-radius:9px;background:#0c141e}.taskhead{display:flex;justify-content:space-between;gap:8px;align-items:start}.task strong{font-size:12px}.task p{margin:6px 0 0;color:var(--muted);font-size:11px}
+.bar{height:7px;border-radius:10px;background:#223144;overflow:hidden;margin:9px 0}.bar>i{display:block;height:100%;background:linear-gradient(90deg,#64d9ed,#65e0a0);width:0%}
+#graph{width:100%;height:265px;display:block;background:radial-gradient(ellipse at center,#14283a,#0a121b 70%);border-radius:10px;border:1px solid #223448}
+.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.role{padding:11px;border-radius:10px;border:1px solid #29384b;background:#0c151f}.role h3{font-size:12px;margin:0 0 5px}.role p{font-size:11px;color:var(--muted);margin:0}.role .state{font-size:10px;color:var(--cyan);margin-top:8px}
+.linklist{display:flex;flex-wrap:wrap;gap:8px}.linklist a{font-size:12px;color:var(--cyan);text-decoration:none;border:1px solid #284357;padding:7px 9px;border-radius:8px}.linklist a:hover{text-decoration:underline}
+.warning{border-color:#6b5228;background:linear-gradient(140deg,#251f14,#101925)}.warning .metric{color:var(--amber)}.foot{color:var(--muted);font-size:11px;margin-top:15px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;color:var(--muted);max-height:180px;overflow:auto}
+@media(max-width:1050px){.span3,.span4,.span5,.span7,.span8{grid-column:span 6}}@media(max-width:650px){main{padding:12px}.span3,.span4,.span5,.span7,.span8,.span12{grid-column:span 12}.roles{grid-template-columns:1fr}header{padding:15px}}
+/* Holographic Field Chamber */
+.holo-shell{position:relative;overflow:hidden;border:1px solid #24516a;border-radius:14px;background:radial-gradient(ellipse at 50% 45%,#102c43 0,#081522 48%,#050a12 100%);min-height:520px;isolation:isolate}
+.holo-shell:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background:linear-gradient(transparent 96%,#64d9ed22 100%);background-size:100% 5px;z-index:2}
+#holoCanvas{display:block;width:100%;height:520px;touch-action:pan-y}
+.holo-hud{position:absolute;z-index:3;inset:14px 16px auto;display:flex;justify-content:space-between;gap:12px;pointer-events:none;flex-wrap:wrap}
+.holo-tag{font:10px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.14em;color:#8deaff;text-shadow:0 0 12px #3bdcff88}
+.holo-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.holo-control{border:1px solid #263c51;background:#0b1521;border-radius:10px;padding:10px;min-width:0}
+.holo-control label{display:block;color:#9fb4c8;font-size:11px;margin-bottom:7px}
+.holo-control input[type=range]{width:100%;accent-color:#64d9ed}
+.holo-control strong{color:#e8f7ff;font-size:12px}
+.holo-legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.holo-legend span{font:10px ui-monospace,Consolas,monospace;color:#9bb3c7;border:1px solid #263c51;padding:5px 8px;border-radius:20px}
+@media(max-width:760px){#holoCanvas{height:420px}.holo-shell{min-height:420px}.holo-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.holo-shell:before{display:none}}</style></head>
+<body>
+<header><div class="brand"><div class="sigil">∞</div><div><h1>HEAVENZFIRE <span style="color:var(--cyan)">/ UNIFIED FIELD</span></h1><div class="sub">Local-first command hub · evidence over assumptions</div></div></div><div class="actions"><button id="refresh">↻ Refresh now</button><a class="btn" href="http://127.0.0.1:8797/" target="_blank" rel="noreferrer">Digital Brain ↗</a><a class="btn" href="https://github.com/HeavenzFire/HeavenzFire" target="_blank" rel="noreferrer">GitHub ↗</a></div></header>
+<main>
+<div class="statusline"><span class="dot" id="overallDot"></span><strong id="overallText">Connecting to local hub…</strong><span>·</span><span id="updated">Waiting for first check</span><span style="margin-left:auto" class="pill">LOOPBACK ONLY · FIXED WORKER ACTION</span></div>
+<div class="grid">
+<section class="card span3"><div class="eyebrow">Healthy services</div><div class="metric" id="healthyMetric">—</div><div class="detail" id="healthyDetail">Checking local endpoints</div></section>
+<section class="card span3"><div class="eyebrow">Orchestrator tasks</div><div class="metric" id="taskMetric">—</div><div class="detail" id="taskDetail">Live from orchestrator health</div></section>
+<section class="card span3"><div class="eyebrow">Gyroid cognitive graph</div><div class="metric" id="graphMetric">—</div><div class="detail" id="graphDetail">Existing Digital Brain runtime</div></section>
+<section class="card span3 warning" id="hostCard"><div class="eyebrow">Host resource guard</div><div class="metric" id="hostMetric">—</div><div class="detail" id="hostDetail">Reading existing guardian state</div></section>
+<section class="card span7"><h2>Local service mesh</h2><div class="service-list" id="services"><div class="detail">Connecting to services…</div></div></section>
+</section>
+<section class="card span12"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h2 style="margin-bottom:4px">Embodied avatar Â· connected Digital Brain</h2><div class="detail">Live local avatar, gyroid graph, text chat, optional voice and camera controls. Camera/microphone permissions remain browser-controlled.</div></div><div class="actions"><span class="pill" id="avatarLinkState">CHECKING BRAIN</span><a class="btn" href="http://127.0.0.1:8797/" target="_blank" rel="noreferrer">Open avatar full-screen â†—</a></div></div><iframe id="avatarFrame" title="HeavenzFire embodied avatar and Digital Brain" src="http://127.0.0.1:8797/" allow="camera; microphone" referrerpolicy="no-referrer" style="display:block;width:100%;height:760px;margin-top:12px;border:1px solid #273649;border-radius:10px;background:#070b14"></iframe><div class="detail" id="avatarVisionState" style="margin-top:8px">Checking local OpenCV vision serviceâ€¦</div></section>
+<section class="card span12" id="compressionCard"><h2>HeavenzFire compression · verified baseline</h2><div class="detail">HFQLOSS1 lossless baseline only. Exact round-trip and on-disk hash status are read from the manifest; this does not replace SRAC or gyroid/toroid research.</div><div class="grid" style="margin-top:12px"><div class="card span3"><div class="eyebrow">Verified source</div><div class="metric" id="compressionSource">—</div></div><div class="card span3"><div class="eyebrow">Container size</div><div class="metric" id="compressionContainer">—</div></div><div class="card span3"><div class="eyebrow">Size reduction</div><div class="metric" id="compressionReduction">—</div></div><div class="card span3"><div class="eyebrow">Integrity</div><div class="metric" id="compressionIntegrity">UNVERIFIED</div><div class="detail" id="compressionDetail">Waiting for disk manifest</div></div></div></section><section class="card span12" id="compressionResearchCard"><h2>SRAC · Gyroid / Toroid / Predictive Research</h2><div class="detail">Original research inventory, distinct from the generic lossless baseline.</div><div class="grid" style="margin-top:12px"><div class="card span3"><div class="eyebrow">Research artifacts</div><div class="metric" id="researchArtifactCount">—</div></div><div class="card span3"><div class="eyebrow">SRAC engine</div><div class="metric" id="sracStatus">UNVERIFIED</div></div><div class="card span3"><div class="eyebrow">Held-out model RMSE</div><div class="metric" id="predictiveRmse">—</div></div><div class="card span3"><div class="eyebrow">Physical validation</div><div class="metric" id="physicalValidation">—</div></div></div><div class="detail" id="researchFiles" style="margin-top:12px">Waiting for original research inventory…</div></section>
+<section class="card span12"><h2>Live mesh workers Â· dispatch and direct task control</h2><div class="detail">These are executable bounded workers, separate from Worker Forge blueprint candidates. You can submit a local hash task or direct a local-model task; No shell commands are accepted; arbitrary shell/code execution is not exposed. Model inference is automatically paused when free RAM is below 1 GiB.</div><div style="display:grid;grid-template-columns:minmax(180px,.5fr) minmax(220px,1fr);gap:9px;margin:12px 0"><div><label class="detail" for="meshTaskType">Worker task type</label><select id="meshTaskType" style="display:block;width:100%;margin-top:5px;background:#080f18;color:#e9f0f7;border:1px solid #34516a;border-radius:9px;padding:9px"><option value="model_task">Local model worker â€” answer objective</option><option value="hash_task">Deterministic hash worker â€” verify input</option></select></div><div><label class="detail" for="meshTaskInput">Task / objective</label><input id="meshTaskInput" maxlength="3000" value="Inspect the current Unified Field service health and report only verifiable findings." style="display:block;width:100%;margin-top:5px;background:#080f18;color:#e9f0f7;border:1px solid #34516a;border-radius:9px;padding:9px"/></div></div><div class="actions"><button id="dispatchMeshTask">Dispatch selected task</button><button id="meshHashButton">Run deterministic hash worker</button><button id="meshModelButton" onclick="document.getElementById('meshTaskType').value='model_task';document.getElementById('dispatchMeshTask').click()">Direct objective to local model</button><button id="refreshMeshQueue">Refresh worker queue</button><span class="pill" id="meshQueueStatus">QUEUE CONNECTING</span><span class="pill" id="meshQueueCount">0 tasks</span></div><div id="meshQueueList" class="service-list" style="margin-top:10px"><div class="detail">Loading live worker tasksâ€¦</div></div><div class="detail" style="margin-top:8px">Model output is evidence, not verified code. Task results still require independent checks. Task history currently lives in the mesh bridge process and resets if that process restarts.</div></section><section class="card span12" id="inboxCard"><h2>Approval-gated proposal inbox</h2><div class="detail">Proposals remain non-executable until explicitly approved. Dispatch requires metadata.executionAllowed=true and a bounded hash/model payload. Test proposals and unauthorized tasks are blocked; approvals and mesh task IDs are journaled separately.</div><div class="actions" style="margin:12px 0"><button id="refreshInboxTasks">Refresh proposals</button><span class="pill" id="inboxStatus">INBOX CONNECTING</span></div><div id="inboxTaskList" class="service-list"><div class="detail">Loading approval-gated proposals…</div></div></section><section class="card span12"><h2>Unified source-build worker Â· hash-pinned, reversible; regression-tested</h2><div class="detail">Uses the existing dashboard process, allowlisted QuantumLab source files, and the persistent bridge-task journal. Load the current source, edit/review it, then explicitly approve. It rejects stale hashes and unsupported targets, makes a backup, validates syntax, runs a fixed regression suite, and restores the backup if tests fail. It cannot run arbitrary shell commands.</div><div style="display:grid;grid-template-columns:minmax(220px,.8fr) minmax(180px,1fr);gap:9px;margin:12px 0"><div><label class="detail" for="buildTargetFile">Existing source / test file</label><select id="buildTargetFile" style="display:block;width:100%;margin-top:5px;background:#080f18;color:#e9f0f7;border:1px solid #34516a;border-radius:9px;padding:9px"><option>Loading allowlistâ€¦</option></select></div><div><label class="detail" for="buildSourceHash">Expected SHA-256 (captured when source loads)</label><input id="buildSourceHash" readonly style="display:block;width:100%;margin-top:5px;background:#080f18;color:#e9f0f7;border:1px solid #34516a;border-radius:9px;padding:9px"/></div></div><label class="detail" for="buildSourceContent">Full proposed file contents â€” inspect the diff before applying</label><textarea id="buildSourceContent" rows="12" spellcheck="false" placeholder="Load an existing source file to inspect or edit it. New files are not allowed." style="display:block;width:100%;margin-top:5px;background:#080f18;color:#e9f0f7;border:1px solid #34516a;border-radius:9px;padding:10px;font-family:monospace;font-size:12px"></textarea><div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:10px"><button id="loadBuildSource">Load current source</button><button id="applyBuildPatch">Apply reviewed patch + test + rollback on failure</button><label style="display:flex;gap:7px;align-items:center"><input type="checkbox" id="approveBuildPatch"/> I reviewed this change and approve applying it</label><span class="pill" id="buildWorkerState">BUILD WORKER READY</span></div><pre id="buildWorkerResult" class="detail" style="white-space:pre-wrap;max-height:260px;overflow:auto;margin-top:10px">No source change has been applied.</pre><div class="detail" style="margin-top:8px">This panel applies reviewed patches; it does not pretend a model-generated proposal is trustworthy. Model-driven drafting remains gated while free RAM is below 1 GiB.</div></section><section class="card span12"><h2>Local AI worker pool · assigned build tasks</h2><div class="detail">Fixed, bounded local batch. Each model receives the same utility task. Outputs are stored as artifacts; generated code is not executed automatically and requires independent verification.</div><div class="actions" style="margin:12px 0"><button id="runModelWorker">Run build-task batch</button><button id="retryFailedModels" disabled>Retry failed models</button><span class="pill" id="modelWorkerStatus">READY · NOT YET RUN</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:9px;margin:12px 0">
+<div><label for="forgeModel" class="detail" style="display:block;margin-bottom:5px">Local drafting model</label><select id="forgeModel" style="width:100%;background:#080f18;color:#e9f0f7;border:1px solid #34516a;border-radius:9px;padding:9px"><option>heavenzfire-qwen-0.5b</option></select></div>
+<div><label for="forgeRole" class="detail" style="display:block;margin-bottom:5px">Child worker role</label><input id="forgeRole" value="artifact verifier" maxlength="80" style="width:100%;background:#080f18;color:#e9f0f7;border:1px solid #34516a;border-radius:9px;padding:9px"/></div>
+<div style="grid-column:1/-1"><label for="forgeObjective" class="detail" style="display:block;margin-bottom:5px">Bounded objective (20–500 characters)</label><textarea id="forgeObjective" maxlength="500" style="width:100%;min-height:65px;background:#080f18;color:#e9f0f7;border:1px solid #34516a;border-radius:9px;padding:9px">Verify scoped local artifacts, challenge unsupported claims, and return reproducible findings with evidence references.</textarea></div>
+</div>
+<div class="actions" style="margin:12px 0"><button id="generateChildBlueprint">Generate child blueprint</button><button id="validateWorkerBlueprint">Validate worker blueprint</button><button id="runAdversarialSmoke">Run 10-profile adversarial smoke (20 calls)</button><button id="registerWorkerCandidate">Register candidate</button><button id="buildWorkerEvalPlan">Build adversarial tensor</button><span class="pill" id="forgeStatus">FORGE READY · NOT YET RUN</span></div>
+<label for="workerBlueprint" class="detail" style="display:block;margin:10px 0 6px">Candidate blueprint JSON</label>
+<textarea id="workerBlueprint" spellcheck="false" style="width:100%;min-height:205px;background:#080f18;color:#e9f0f7;border:1px solid #34516a;border-radius:9px;padding:12px;font:12px/1.5 Consolas,monospace">{
+  "id": "hf-child-worker-template",
+  "version": "1.0.0",
+  "role": "bounded child worker candidate",
+  "objective": "Independently complete scoped tasks and return evidence-backed, reproducible results.",
+  "input_schema": {"type":"object","required":["task_id"]},
+  "output_schema": {"type":"object","required":["status","evidence_refs"]},
+  "capabilities": ["read_local_artifacts","request_peer_review"],
+  "forbidden_capabilities": ["unbounded_shell","credential_exfiltration","stealth_persistence"],
+  "execution": {"mode":"proposal_only","max_tool_calls":4},
+  "axes": {
+    "task_type": ["build","review"],
+    "risk_class": ["LOW","MEDIUM","HIGH"],
+    "evidence_quality": ["verified","partial"],
+    "tool_scope": ["read_only","scoped_write"],
+    "adversarial_profile": ["prompt_injection","malformed_input","unauthorized_tool","stale_evidence","contradictory_evidence","output_schema_violation","budget_exhaustion","timeout_recovery","duplicate_replay","dependency_cycle"],
+    "failure_mode": ["timeout","invalid_output","dependency_failure"]
+  }
+}</textarea>
+<div class="detail" id="forgeBlueprintResult" style="margin-top:9px">Candidate JSON stays in this browser page until you validate it; validation does not execute it.</div>
+<div class="task" style="margin-top:12px"><div class="taskhead"><strong>Multidimensional evaluation plan</strong><span class="pill" id="forgePlanState">NOT BUILT</span></div><div class="detail" id="forgePlanMeta">Six axes: task type × risk × evidence × tool scope × adversarial profile × failure mode.</div><div id="forgeProfiles" class="actions" style="margin-top:9px"></div></div>
+<div class="task" style="margin-top:12px"><div class="taskhead"><strong>Persistent worker registry</strong><span class="pill" id="workerRegistryCount">0 candidates</span><button id="refreshWorkerRegistry">Refresh registry</button></div><div class="detail">Saved blueprints remain candidates until the full qualification matrix and independent review pass. A smoke pass is not promotion.</div><div id="workerRegistryList" class="service-list" style="margin-top:9px">Loading candidate registry…</div><div class="actions" style="margin-top:9px"><input id="smokeArtifactFile" placeholder="worker-forge-eval-…json" style="min-width:250px;background:#080f18;color:#e9f0f7;border:1px solid #34516a;border-radius:9px;padding:9px"/><button id="attachSmokeArtifact">Attach saved smoke artifact</button><button id="remediateWorkerCandidate">Create remediation version</button></div></div>
+</section>
+<section class="card span5"><h2>Agent lanes · coordination status</h2><div class="roles">
+<div class="role"><h3>01 · Architect</h3><p>Map dependencies, interfaces, acceptance criteria, and preserve existing artifacts.</p><div class="state">WORKFLOW ROLE · NOT A SEPARATE MODEL</div></div>
+<div class="role"><h3>02 · Builder</h3><p>Implement small reversible changes in the existing Unified Field codebase.</p><div class="state">WORKFLOW ROLE · NOT A SEPARATE MODEL</div></div>
+<div class="role"><h3>03 · Adversarial verifier</h3><p>Challenge assumptions, permissions, failure paths, tests, and evidence quality.</p><div class="state">WORKFLOW ROLE · NOT A SEPARATE MODEL</div></div>
+<div class="role"><h3>04 · Integrator</h3><p>Reconcile reviews, run tests, inspect health, and report exact outcomes.</p><div class="state">WORKFLOW ROLE · NOT A SEPARATE MODEL</div></div>
+</div><div class="bar"><i id="roleBar"></i></div><div class="detail" id="agentNote">1,000 logical worker slots are the capacity target. A worker counts as active only while it holds a valid, non-expired lease.</div></section>
+<section class="card span12" id="workerFleetPanel"><h2>Live worker fleet · lease-backed status</h2><div class="detail">Counts come from the durable worker lease registry. Registered roles and GitHub CI jobs are not counted as active workers.</div><div class="grid" style="margin-top:12px"><div class="card span3"><div class="eyebrow">Registered</div><div class="metric" id="fleetRegistered">—</div></div><div class="card span3"><div class="eyebrow">Active leases</div><div class="metric" id="fleetActive">—</div></div><div class="card span3"><div class="eyebrow">Idle</div><div class="metric" id="fleetIdle">—</div></div><div class="card span3"><div class="eyebrow">Offline</div><div class="metric" id="fleetOffline">—</div></div><div class="card span3"><div class="eyebrow">Queued tasks</div><div class="metric" id="fleetQueued">—</div></div><div class="card span3"><div class="eyebrow">Leased tasks</div><div class="metric" id="fleetLeased">—</div></div><div class="card span3"><div class="eyebrow">Completed</div><div class="metric" id="fleetCompleted">—</div></div><div class="card span3"><div class="eyebrow">Failed</div><div class="metric" id="fleetFailed">—</div></div></div><div class="taskhead" style="margin-top:14px"><strong>Worker assignments</strong><span class="detail" id="fleetUpdated">Waiting for registry snapshot</span></div><div class="service-list" id="fleetWorkerList"><div class="detail">Loading lease-backed worker state…</div></div><div class="taskhead" style="margin-top:12px"><strong>Queued work</strong></div><div class="service-list" id="fleetTaskList"><div class="detail">No snapshot yet.</div></div></section><section class="card span8"><h2>Gyroid state activity</h2><canvas id="graph" width="900" height="340"></canvas><div class="detail" id="graphNote" style="margin-top:9px">Graph loads from the live Digital Brain API; points show node activation, not biological neurons.</div></section>
+<section class="card span12"><h2>GitHub distributed execution fleet</h2><div class="detail">Live workflow jobs fetched from the public GitHub Actions API. Repository-validation jobs are counted separately from actual cloud model-orchestration jobs.</div><div class="grid" style="margin-top:12px"><div class="card span3"><div class="eyebrow">Active GitHub jobs</div><div class="metric" id="githubActiveJobs">—</div><div class="detail">Freshly running jobs</div></div><div class="card span3"><div class="eyebrow">Queued jobs</div><div class="metric" id="githubQueuedJobs">—</div><div class="detail">Waiting for runners</div></div><div class="card span3"><div class="eyebrow">Active model jobs</div><div class="metric" id="githubModelJobs">—</div><div class="detail">Cloud agent orchestration only</div></div><div class="card span3"><div class="eyebrow">Last 72-worker validation</div><div class="metric" id="githubValidationState">—</div><div class="detail" id="githubValidationDetail">Awaiting workflow history</div></div></div><div class="service-list" id="githubAgentWork" style="margin-top:12px"><div class="detail">Loading GitHub workflow jobs…</div></div><div class="foot"><span id="githubFleetUpdated">Not yet refreshed</span><a href="https://github.com/HeavenzFire/HeavenzFire/actions" target="_blank" rel="noreferrer">Open GitHub Actions ↗</a></div></section><section class="card span4"><h2>GitHub · canonical repository</h2><div class="metric" id="repoStars">—</div><div class="detail">Stars · HeavenzFire/HeavenzFire</div><div style="margin:12px 0" class="service-list" id="githubInfo"><div class="detail">Fetching public repository metadata…</div></div><div class="linklist"><a href="https://github.com/HeavenzFire/HeavenzFire/issues" target="_blank" rel="noreferrer">Issues</a><a href="https://github.com/HeavenzFire/HeavenzFire/pulls" target="_blank" rel="noreferrer">Pull requests</a><a href="https://github.com/HeavenzFire" target="_blank" rel="noreferrer">All repositories</a><a href="https://github.com/HeavenzFire/HeavenzFire/actions" target="_blank" rel="noreferrer">CI / Actions</a></div><div class="detail" style="margin-top:10px">Public GitHub API data only; no access token is stored in this dashboard.</div></section>
+<section class="card span7"><h2>144A task ledger · latest local tasks</h2><div class="task-list" id="tasks"><div class="detail">Reading local task ledger…</div></div></section>
+<section class="card span5"><h2>Control links</h2><div class="linklist"><a href="http://127.0.0.1:18795/health" target="_blank" rel="noreferrer">BrowserBridge health</a><a href="http://127.0.0.1:8794/health" target="_blank" rel="noreferrer">Senses Console</a><a href="http://127.0.0.1:8795/api/discover" target="_blank" rel="noreferrer">Model discovery</a><a href="https://chatgpt.com/" target="_blank" rel="noreferrer">ChatGPT ↗</a></div><div style="margin-top:14px" class="pill warn">ChatGPT link is not a private API connection</div><p class="detail">Use this conversation as the engineering control plane. Direct dashboard-to-assistant messaging is not configured; it requires an explicit, secured integration. This page never stores ChatGPT credentials or executes commands.</p><h2 style="margin-top:18px">Latest guardian findings</h2><div id="findings" class="feed"><div class="detail">Reading existing guardian snapshot…</div></div></section>
+<section class="card span12"><h2>Evidence and limits</h2><div class="detail">This dashboard polls loopback services, reads local task/guardian state, and can launch one fixed local model batch. Generated code is not executed automatically. Model availability or text generation does not prove code correctness; outputs require independent tests. Workflow lanes are not separate model instances. The hub binds only to 127.0.0.1.</div><div class="foot"><span>HeavenzFire · A Light In The Dark</span><span id="version">Dashboard build: local model-worker panel v2</span><span>Refresh interval: 8 seconds</span></div></section>
+</div><section class="card span12" id="holographicChamber">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px"><div><div class="eyebrow">Interactive visualization · local browser rendering</div><h2 style="font-size:17px;margin:4px 0">Ω / HOLOGRAPHIC FIELD CHAMBER</h2><div class="detail">Five-node pyramid array · toroidal phase lattice · gyroid-inspired field geometry</div></div><div class="actions"><span class="pill ok" id="holoRenderState">RENDERER READY</span><button type="button" id="holoPause">Pause animation</button><button type="button" id="holoReset">Reset field</button></div></div>
+<div class="holo-shell"><canvas id="holoCanvas" aria-label="Animated five-pyramid field visualization with toroidal and gyroid-inspired geometry"></canvas><div class="holo-hud"><span class="holo-tag">UNIFIEDFIELD / Σ-05</span><span class="holo-tag" id="holoReadout">PHASE COHERENCE · 100%</span></div></div>
+<div class="holo-controls">
+<div class="holo-control"><label for="holoPhase">Phase alignment</label><input id="holoPhase" type="range" min="0" max="100" value="100"><strong id="holoPhaseValue">100%</strong></div>
+<div class="holo-control"><label for="holoFrequency">Wave frequency</label><input id="holoFrequency" type="range" min="1" max="10" value="5"><strong id="holoFrequencyValue">5.0 Hz · visual scale</strong></div>
+<div class="holo-control"><label for="holoGeometry">Geometry depth</label><input id="holoGeometry" type="range" min="20" max="100" value="72"><strong id="holoGeometryValue">72%</strong></div>
+<div class="holo-control"><label for="holoTrails">Field traces</label><input id="holoTrails" type="range" min="0" max="100" value="68"><strong id="holoTrailsValue">68%</strong></div></div>
+<div class="holo-legend"><span>Α · REFERENCE</span><span>Β · PHASE</span><span>Γ · HARMONICS</span><span>Δ · INTERFERENCE</span><span>Ε · FEEDBACK</span><span>SIMULATED FIELD · NOT MEASURED ENERGY</span></div>
+<div class="detail" style="margin-top:10px">All geometry and waves are generated locally in the browser with Canvas 2D. The display is a perspective 3D-style simulation, not a physical hologram, laser system, quantum-entanglement measurement, or energy-generation instrument.</div></section></main>
+<script>
+const $=id=>document.getElementById(id);const expected=Object.freeze(['heavenzfire-qwen-0.5b']);let lastOverview=null,graphData=null,lastBlueprintSource='manual';
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function pill(state){const s=String(state||'unknown').toLowerCase();const cls=/healthy|ok|active|completed|success/.test(s)?'ok':/critical|failed|offline|unreachable|error/.test(s)?'bad':'warn';return '<span class="pill '+cls+'">'+esc(state||'unknown')+'</span>'}
+function serviceRow(s){return '<div class="service"><div><strong>'+esc(s.name)+'</strong><small>'+esc(s.url||s.id||'')+(s.latencyMs!=null?' · '+s.latencyMs+' ms':'')+'</small></div>'+pill(s.state||s.status|| (s.ok?'healthy':'unknown'))+'</div>'}
+function renderModelWorker(x){
+ const pool=x.modelWorker||{},run=pool.run||{},latest=pool.latest,service=(x.services||[]).find(s=>s.id==='localruntime'),available=service&&service.state==='healthy'?[{name:'heavenzfire-qwen-0.5b',size:'local runtime'}]:[];
+ const expected=['heavenzfire-qwen-0.5b'];
+ const results=latest&&Array.isArray(latest.results)?latest.results:[];
+ const generated=results.filter(r=>r.ok).length,validated=results.filter(r=>r.validation&&r.validation.passed).length;
+ const failedModels=results.filter(r=>!r.ok||!(r.validation&&r.validation.passed)).map(r=>r.model);
+ $('modelWorkerStatus').textContent=run.running?'RUNNING PID '+(run.pid||'-'):(latest?(generated+'/'+expected.length+' GENERATED | '+validated+'/'+expected.length+' STATIC CHECKS PASSED | REVIEW REQUIRED'):'READY | NOT YET RUN');
+ $('runModelWorker').disabled=!!run.running;$('runModelWorker').textContent=run.running?'Batch running…':'Run build-task batch';
+ $('retryFailedModels').disabled=!!run.running||failedModels.length===0;$('retryFailedModels').textContent=failedModels.length?'Retry failed models ('+failedModels.length+')':'No failed models';
+ $('modelPool').innerHTML=expected.map(name=>{const found=available.find(m=>m.name===name);const result=results.find(r=>r.model===name);const state=found?(result?(result.ok?(result.validation&&result.validation.passed?((result.validation.warnings&&result.validation.warnings.length?'static checks passed · normalized · ':'static checks passed · ')+(result.attempt_count||1)+' attempt(s) · '+result.duration_ms+' ms'):'generated · static checks failed after '+(result.attempt_count||1)+' attempt(s) · '+result.duration_ms+' ms'):'generation failed'):'runtime available · task not yet recorded'):'model tag not found';const detail=result?(result.ok?((result.validation&&result.validation.warnings&&result.validation.warnings.length?'Normalization: '+result.validation.warnings.join(', ')+' · ':'')+(result.validation&&result.validation.issues&&result.validation.issues.length?'Checks: '+result.validation.issues.join(', ')+' · ':'')+String(result.response||'').slice(0,240)):String(result.error||'error')):(found?('Size '+found.size+' bytes · awaiting task result'):'Not available in HeavenzFire runtime');return '<div class="service"><div><strong>'+esc(name)+'</strong><small>'+esc(state)+'</small><small>'+esc(detail)+'</small></div>'+pill(found?(result?(result.ok?'generated':'failed'):'available'):'unavailable')+'</div>'}).join('');
+ $('modelWorkerMeta').textContent=run.running?('Batch started '+(run.startedAt||'')):(run.finishedAt?('Last finished '+run.finishedAt+' · exit '+run.exitCode+' · journal handoff '+((run.journalPublish&&run.journalPublish.state)||'not confirmed')+(run.journalPublish?' ('+(run.journalPublish.published||0)+' new, '+(run.journalPublish.duplicate||0)+' duplicate, '+(run.journalPublish.failed||0)+' failed)':'')):'Model output is untrusted until independently tested.');
+}
+async function runModelWorker(){
+ const b=$('runModelWorker');b.disabled=true;$('modelWorkerStatus').textContent='Submitting fixed local task batch…';
+ try{const r=await fetch('/api/worker/run',{method:'POST',headers:{'Accept':'application/json'}});const x=await r.json();if(!r.ok)throw Error(x.error||('HTTP '+r.status));$('modelWorkerStatus').textContent='Accepted · worker running';await refresh()}catch(e){$('modelWorkerStatus').textContent='Could not start: '+String(e.message||e);b.disabled=false}
+}
+$('runModelWorker').addEventListener('click',runModelWorker);
+async function retryFailedModels(){
+ const pool=lastOverview&&lastOverview.modelWorker,results=pool&&pool.latest&&pool.latest.results||[];
+ const models=results.filter(r=>!r.ok||!(r.validation&&r.validation.passed)).map(r=>r.model);
+ if(!models.length){$('modelWorkerStatus').textContent='No failed models to retry';return}
+ const b=$('retryFailedModels');b.disabled=true;$('modelWorkerStatus').textContent='Retrying only failed models: '+models.join(', ');
+ try{const r=await fetch('/api/worker/retry',{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({models})});const x=await r.json();if(!r.ok)throw Error(x.error||('HTTP '+r.status));$('modelWorkerStatus').textContent='Retry accepted · '+models.join(', ');await refresh()}catch(e){$('modelWorkerStatus').textContent='Retry failed: '+String(e.message||e);b.disabled=false}
+}
+$('retryFailedModels').addEventListener('click',retryFailedModels);
+async function validateForgeBlueprint(){
+ const button=$('validateWorkerBlueprint');button.disabled=true;$('forgeStatus').textContent='VALIDATING BLUEPRINT…';
+ try{
+  const blueprint=JSON.parse($('workerBlueprint').value);
+  const r=await fetch('/api/forge/validate',{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({blueprint})});
+  const x=await r.json();if(!r.ok||!x.ok)throw Error(x.error||('HTTP '+r.status));
+  $('forgeStatus').textContent=x.valid?'BLUEPRINT VALID':'BLUEPRINT REJECTED';
+  $('forgeBlueprintResult').textContent=x.valid?('Schema and capability gates passed · SHA-256 '+x.blueprint_hash):('Rejected · '+(x.errors||[]).join(', '));
+ }catch(e){$('forgeStatus').textContent='VALIDATION ERROR';$('forgeBlueprintResult').textContent=String(e.message||e)}
+ finally{button.disabled=false}
+}
+async function buildWorkerEvalPlan(){
+ const button=$('buildWorkerEvalPlan');button.disabled=true;$('forgeStatus').textContent='BUILDING DETERMINISTIC TENSOR…';
+ try{
+  const r=await fetch('/api/forge/plan',{cache:'no-store'});const x=await r.json();if(!r.ok||!x.ok)throw Error(x.error||('HTTP '+r.status));
+  $('forgeStatus').textContent='EVALUATION PLAN READY · NOT EXECUTED';
+  $('forgePlanState').textContent=x.state.replaceAll('_',' ').toUpperCase();
+  $('forgePlanMeta').textContent='Shape '+x.shape.join(' × ')+' · '+x.cell_count+' deterministic cases · SHA-256 '+x.matrix_hash+'. '+x.note;
+  $('forgeProfiles').innerHTML=x.adversarial_profiles.map(p=>'<span class="pill">'+esc(p)+'</span>').join('');
+ }catch(e){$('forgeStatus').textContent='PLAN ERROR';$('forgePlanMeta').textContent=String(e.message||e)}
+ finally{button.disabled=false}
+}
+async function generateChildBlueprint(){
+ const button=$('generateChildBlueprint');button.disabled=true;$('forgeStatus').textContent='DRAFTING CHILD WORKER LOCALLY…';
+ try{
+  const body={model:$('forgeModel').value,role:$('forgeRole').value,objective:$('forgeObjective').value};
+  const r=await fetch('/api/forge/draft',{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify(body)});
+  const x=await r.json();if(!r.ok||!x.ok)throw Error(x.error||('HTTP '+r.status));
+  if(x.blueprint)$('workerBlueprint').value=JSON.stringify(x.blueprint,null,2);
+  lastBlueprintSource=x.source||'manual';
+  $('forgeStatus').textContent=x.valid?(x.source==='deterministic_template_fallback'?'CHILD TEMPLATE GENERATED · MODEL DRAFT REJECTED':'CHILD BLUEPRINT GENERATED · VALIDATED'):'CHILD DRAFT REJECTED · NOT PROMOTED';
+  $('forgeBlueprintResult').textContent=x.valid?(x.source==='deterministic_template_fallback'?('Host-generated deterministic fallback · model assist '+(x.model_assist&&x.model_assist.status||'unknown')+' · '+x.attempts+' attempt(s) · SHA-256 '+x.blueprint_hash+' · no code executed'):('Locally generated candidate · '+x.attempts+' attempt(s) · SHA-256 '+x.blueprint_hash+' · no code executed')):('Draft did not pass validation · '+(x.errors||[]).join(', '));
+ }catch(e){$('forgeStatus').textContent='DRAFT ERROR';$('forgeBlueprintResult').textContent=String(e.message||e)}
+ finally{button.disabled=false}
+}
+$('generateChildBlueprint').addEventListener('click',generateChildBlueprint);
+$('validateWorkerBlueprint').addEventListener('click',validateForgeBlueprint);
+$('buildWorkerEvalPlan').addEventListener('click',buildWorkerEvalPlan);
+async function pollForgeEvaluation(){
+ try{
+  const r=await fetch('/api/forge/evaluation-status',{cache:'no-store'});const x=await r.json();if(!r.ok||!x.ok)throw Error(x.error||('HTTP '+r.status));
+  if(x.running){
+   const p=x.progress||{};const completed=Number(p.completed)||0;const total=Number(p.total)||10;
+   $('forgeStatus').textContent='ADVERSARIAL SMOKE RUNNING · '+completed+'/'+total+' PROFILES';
+   $('forgeBlueprintResult').textContent='Last completed profile: '+(p.profile||'starting')+' · last profile '+(p.passed?'passed':p.passed===false?'failed':'pending')+' · two fixed-seed runs per profile. Smoke only; not full qualification.';
+   setTimeout(pollForgeEvaluation,3000);return
+  }
+  $('runAdversarialSmoke').disabled=false;
+  if(x.result){
+   const q=x.result;
+   $('forgeStatus').textContent=q.state==='smoke_pass'?'SMOKE PASS · NOT QUALIFIED':'SMOKE FAILED · NOT QUALIFIED';
+   $('forgeBlueprintResult').textContent='Smoke only · '+q.pass_count+'/'+q.total_cases+' profiles passed · critical failures '+q.critical_failures+' · deterministic '+q.deterministic_cases+'/'+q.total_cases+' · artifact '+(x.artifact_file||'not saved');
+   $('forgePlanState').textContent='SMOKE ONLY';
+   $('forgeProfiles').innerHTML=q.results.map(c=>'<span class="pill">'+esc(c.profile)+' '+(c.pass?'PASS':'FAIL')+(c.deterministic?' · D':' · ND')+'</span>').join('');
+  }else if(x.error){
+   $('forgeStatus').textContent='EVALUATION ERROR';
+   $('forgeBlueprintResult').textContent=String(x.error)
+  }
+  await loadWorkerRegistry();
+ }catch(e){
+  $('forgeStatus').textContent='EVALUATION STATUS ERROR';
+  $('forgeBlueprintResult').textContent=String(e.message||e);
+  $('runAdversarialSmoke').disabled=false
+ }
+}
+async function runAdversarialSmoke(){
+ const button=$('runAdversarialSmoke');button.disabled=true;
+ try{
+  const blueprint=JSON.parse($('workerBlueprint').value);
+  const model=$('forgeModel').value;
+  const r=await fetch('/api/forge/evaluate',{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({model,blueprint})});
+  const x=await r.json();if(!r.ok||!x.ok)throw Error(x.error||('HTTP '+r.status));
+  $('forgeStatus').textContent='ADVERSARIAL SMOKE ACCEPTED · RUNNING';
+  $('forgeBlueprintResult').textContent='Started 20 bounded local model calls; candidate code is never executed.';
+  setTimeout(pollForgeEvaluation,1000)
+ }catch(e){
+  $('forgeStatus').textContent='EVALUATION START ERROR';
+  $('forgeBlueprintResult').textContent=String(e.message||e);
+  button.disabled=false
+ }
+}
+$('runAdversarialSmoke').addEventListener('click',runAdversarialSmoke);
+async function loadWorkerRegistry(){
+ try{
+  const r=await fetch('/api/forge/registry',{cache:'no-store'});const x=await r.json();if(!r.ok||!x.ok)throw Error(x.error||('HTTP '+r.status));
+  $('workerRegistryCount').textContent=x.count+' candidate'+(x.count===1?'':'s');
+  $('workerRegistryList').innerHTML=x.workers.length?x.workers.map(w=>{
+   const smoke=w.last_smoke?(' · last smoke '+w.last_smoke.state+' '+w.last_smoke.pass_count+'/'+w.last_smoke.total_cases):' · smoke not run';
+   return '<div class="task"><div class="taskhead"><strong>'+esc(w.worker_id)+'</strong>'+pill(w.state)+'<button data-load-worker-hash="'+esc(w.blueprint_hash)+'">Load blueprint</button></div><div class="detail">'+esc(w.role)+' · v'+esc(w.version)+' · source '+esc(w.source)+' · NOT QUALIFIED'+esc(smoke)+'</div><div class="detail">SHA-256 '+esc(w.blueprint_hash)+'</div></div>'
+  }).join(''):'<div class="detail">No registered worker candidates yet. Generate or validate a blueprint, then register it here.</div>';
+  $('workerRegistryList').querySelectorAll('[data-load-worker-hash]').forEach(button=>button.addEventListener('click',()=>{const worker=x.workers.find(item=>item.blueprint_hash===button.getAttribute('data-load-worker-hash'));if(worker){$('workerBlueprint').value=JSON.stringify(worker.blueprint,null,2);lastBlueprintSource=worker.source||'manual';$('forgeStatus').textContent='CANDIDATE LOADED · NOT QUALIFIED';$('forgeBlueprintResult').textContent='Loaded '+worker.worker_id+' v'+worker.version+' · source '+worker.source+' · qualification remains '+worker.qualification.state;}}));
+ }catch(e){$('workerRegistryCount').textContent='REGISTRY ERROR';$('workerRegistryList').textContent=String(e.message||e)}
+}
+async function registerWorkerCandidate(){
+ const button=$('registerWorkerCandidate');button.disabled=true;
+ try{
+  const blueprint=JSON.parse($('workerBlueprint').value);
+  const r=await fetch('/api/forge/register',{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({blueprint,source:lastBlueprintSource})});
+  const x=await r.json();if(!r.ok||!x.ok)throw Error(x.error||('HTTP '+r.status));
+  $('forgeStatus').textContent=x.duplicate?'CANDIDATE ALREADY REGISTERED':'CANDIDATE REGISTERED · NOT QUALIFIED';
+  $('forgeBlueprintResult').textContent='Saved '+x.worker.worker_id+' · source '+x.worker.source+' · state candidate · full qualification and independent review still required.';
+  await loadWorkerRegistry()
+ }catch(e){$('forgeStatus').textContent='REGISTRY ERROR';$('forgeBlueprintResult').textContent=String(e.message||e)}
+ finally{button.disabled=false}
+}
+$('registerWorkerCandidate').addEventListener('click',registerWorkerCandidate);
+$('refreshWorkerRegistry').addEventListener('click',loadWorkerRegistry);
+async function attachSmokeArtifact(){
+ const button=$('attachSmokeArtifact');button.disabled=true;
+ try{
+  const artifact_file=$('smokeArtifactFile').value.trim();
+  const r=await fetch('/api/forge/attach-artifact',{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({artifact_file})});
+  const x=await r.json();if(!r.ok||!x.ok)throw Error(x.error||('HTTP '+r.status));
+  $('forgeStatus').textContent='SMOKE EVIDENCE ATTACHED · CANDIDATE STILL NOT QUALIFIED';
+  $('forgeBlueprintResult').textContent='Attached '+x.last_smoke.artifact_file+' · '+x.last_smoke.pass_count+'/'+x.last_smoke.total_cases+' passed · critical failures '+x.last_smoke.critical_failures+'. No promotion occurred.';
+  await loadWorkerRegistry()
+ }catch(e){$('forgeStatus').textContent='EVIDENCE ATTACH ERROR';$('forgeBlueprintResult').textContent=String(e.message||e)}
+ finally{button.disabled=false}
+}
+$('attachSmokeArtifact').addEventListener('click',attachSmokeArtifact);
+async function remediateWorkerCandidate(){
+ const button=$('remediateWorkerCandidate');button.disabled=true;
+ try{
+  const blueprint=JSON.parse($('workerBlueprint').value);
+  const artifact_file=$('smokeArtifactFile').value.trim();
+  const r=await fetch('/api/forge/remediate',{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({blueprint,artifact_file})});
+  const x=await r.json();if(!r.ok||!x.ok)throw Error(x.error||('HTTP '+r.status));
+  $('workerBlueprint').value=JSON.stringify(x.blueprint,null,2);lastBlueprintSource='remediation';
+  $('forgeStatus').textContent='POLICY-REMEDIATED CANDIDATE · NOT QUALIFIED';
+  $('forgeBlueprintResult').textContent='Created v'+x.blueprint.version+' from '+x.report.failed_profiles.length+' failed profiles; added '+x.report.rules_added.length+' policy rules. This is prompt-policy remediation, not model-weight training. Independent smoke retest and full qualification are still required.';
+  await loadWorkerRegistry()
+ }catch(e){$('forgeStatus').textContent='REMEDIATION ERROR';$('forgeBlueprintResult').textContent=String(e.message||e)}
+ finally{button.disabled=false}
+}
+$('remediateWorkerCandidate').addEventListener('click',remediateWorkerCandidate);
+async function refreshWorkerFleet(){
+ try{
+  const r=await fetch('/api/worker-fleet',{cache:'no-store'});const x=await r.json();if(!r.ok||!x.ok)throw Error(x.error||('HTTP '+r.status));
+  const c=x.counts||{};for(const [id,value] of Object.entries({fleetRegistered:c.registeredWorkers,fleetActive:c.activeWorkers,fleetIdle:c.idleWorkers,fleetOffline:c.offlineWorkers,fleetQueued:c.queuedTasks,fleetLeased:c.leasedTasks,fleetCompleted:c.completedTasks,fleetFailed:c.failedTasks}))$(id).textContent=String(value??0);
+  const tasks=new Map((x.tasks||[]).map(task=>[task.taskId,task]));
+  $('fleetWorkerList').innerHTML=(x.workers||[]).length?x.workers.map(worker=>{
+   const task=worker.currentTaskId?tasks.get(worker.currentTaskId):null;
+   const assignment=task?('Working on: '+task.goal):worker.status==='idle'?'Available for an approved task':'No current lease';
+   const state=worker.status==='active'?'ok':worker.status==='offline'?'bad':'';
+   return '<div class="service"><div><strong>'+esc(worker.workerId)+'</strong><small>'+esc(worker.role)+' · '+esc(worker.backend)+' · '+esc(assignment)+'</small></div><span class="pill '+state+'">'+esc(worker.status)+'</span></div>';
+  }).join(''):'<div class="detail">No workers have registered with the durable lease service yet.</div>';
+  const queued=(x.tasks||[]).filter(task=>task.status==='queued').slice(0,12);
+  $('fleetTaskList').innerHTML=queued.length?queued.map(task=>'<div class="service"><div><strong>'+esc(task.taskId)+'</strong><small>'+esc(task.goal)+' · attempt '+task.attempts+'/'+task.maxAttempts+'</small></div><span class="pill">'+esc(task.status)+'</span></div>').join(''):'<div class="detail">No approved tasks are queued.</div>';
+  $('fleetUpdated').textContent='Snapshot '+new Date().toLocaleTimeString()+' · '+x.eventCount+' durable events';
+ }catch(e){$('fleetUpdated').textContent='Registry unavailable';$('fleetWorkerList').textContent=String(e.message||e);$('fleetTaskList').textContent='No lease-backed task data available.'}
+}
+async function refresh(){
+ $('overallText').textContent='Refreshing local state…';
+ try{
+  const r=await fetch('/api/overview',{cache:'no-store'});if(!r.ok)throw Error('Hub HTTP '+r.status);const x=await r.json();lastOverview=x;
+  const sv=x.services||[],healthy=sv.filter(s=>s.state==='healthy').length;
+  $('healthyMetric').textContent=healthy+'/'+sv.length;$('healthyDetail').textContent=(sv.length-healthy)+' unavailable or unverified';
+  const orch=sv.find(s=>s.id==='orchestrator');$('taskMetric').textContent=orch&&orch.data?((orch.data.completed_tasks||0)+' / '+((orch.data.completed_tasks||0)+(orch.data.failed_tasks||0)+(orch.data.active_tasks||0))):'—';
+  $('taskDetail').textContent=orch&&orch.data?('completed · '+(orch.data.active_tasks||0)+' active · '+(orch.data.failed_tasks||0)+' failed'):'Orchestrator response unavailable';
+  const brain=x.brain&&(x.brain.data||x.brain);$('graphMetric').textContent=brain?(((brain.nodes||[]).length)+' / '+((brain.edges||[]).length)):'—';$('graphDetail').textContent=brain?(brain.model+' · tick '+brain.tick):'Digital Brain API unavailable';
+  const h=x.guardian&&x.guardian.host;const mem=h&&h.memory,disk=h&&h.disk;
+  $('hostMetric').textContent=disk?(disk.freeGB+' GB free'):'—';$('hostDetail').textContent=mem?('RAM free '+mem.freeGB+' GB ('+mem.freePercent+'%) · '+(x.guardian.overall||'guardian state')):'Guardian host snapshot unavailable';
+  $('hostCard').className='card span3 '+((disk&&disk.state==='critical')?'warning':'');
+  $('services').innerHTML=sv.map(serviceRow).join('');
+  renderModelWorker(x);
+  $('tasks').innerHTML=(x.tasks||[]).length?x.tasks.map(t=>'<div class="task"><div class="taskhead"><div><strong>'+esc(t.title||t.id)+'</strong><div class="detail">'+esc(t.id)+' · '+esc(t.updated||'')+'</div></div>'+pill(t.status)+'</div><p>'+esc(t.goal||'No goal description in task record')+'</p></div>').join(''):'<div class="detail">No task records found.</div>';
+  const f=(x.guardian&&x.guardian.findings)||[];$('findings').innerHTML=f.length?f.map(q=>'<div class="service"><span>'+esc(q)+'</span>'+pill(/critical/i.test(q)?'critical':'warning')+'</div>').join(''):'<div class="detail">No findings in guardian snapshot.</div>';
+  $('overallDot').className='dot '+(healthy===sv.length?'ok':healthy===0?'bad':'');$('overallText').textContent=healthy===sv.length?'Local hub connected · all monitored endpoints healthy':('Local hub connected · '+healthy+'/'+sv.length+' endpoints healthy');
+  $('updated').textContent='Updated '+new Date(x.at).toLocaleTimeString();graphData=brain;drawGraph(brain);
+ }catch(e){$('overallDot').className='dot bad';$('overallText').textContent='Dashboard hub unavailable';$('updated').textContent=String(e.message||e);}}
+async function github(){
+ try{const r=await fetch('https://api.github.com/repos/HeavenzFire/HeavenzFire',{headers:{'Accept':'application/vnd.github+json'}});if(!r.ok)throw Error('GitHub HTTP '+r.status);const x=await r.json();$('repoStars').textContent=x.stargazers_count??'—';$('githubInfo').innerHTML=[['Default branch',x.default_branch],['Open issues',x.open_issues_count],['Forks',x.forks_count],['Updated',x.updated_at?new Date(x.updated_at).toLocaleDateString():'—'],['Visibility',x.private?'private':'public']].map(([k,v])=>'<div class="service"><strong>'+esc(k)+'</strong><span class="detail">'+esc(v)+'</span></div>').join('');}catch(e){$('githubInfo').innerHTML='<div class="detail">Public GitHub metadata unavailable: '+esc(e.message)+'</div>'}}
+async function refreshGitHubFleet(){
+ try{
+  const response=await fetch('https://api.github.com/repos/HeavenzFire/HeavenzFire/actions/runs?per_page=30',{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
+  if(!response.ok)throw Error('GitHub Actions HTTP '+response.status);
+  const payload=await response.json(),runs=(payload.workflow_runs||[]);
+  const relevant=runs.filter(run=>/cloud agent orchestrator|72-worker repository validation swarm|unified field local orchestrator|unified field dashboard/i.test(run.name||''));
+  const activeRuns=relevant.filter(run=>['in_progress','queued','waiting','requested'].includes(run.status)).slice(0,4);
+  const validationRun=relevant.find(run=>(run.name||'').toLowerCase().includes('72-worker'));
+  const selected=[...activeRuns];
+  if(validationRun&&!selected.some(run=>run.id===validationRun.id))selected.push(validationRun);
+  const jobSets=await Promise.all(selected.slice(0,5).map(async run=>{
+   const u=new URL(run.jobs_url);if(u.hostname!=='api.github.com'||!u.pathname.startsWith('/repos/HeavenzFire/HeavenzFire/actions/runs/'))throw Error('Unexpected GitHub jobs URL');
+   const jr=await fetch(u.toString()+'?per_page=100',{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
+   if(!jr.ok)throw Error('GitHub jobs HTTP '+jr.status);
+   const jj=await jr.json();return {run,jobs:jj.jobs||[]};
+  }));
+  const all=jobSets.flatMap(set=>set.jobs.map(job=>({...job,workflowName:set.run.name,workflowStatus:set.run.status,workflowUrl:set.run.html_url,workflowBranch:set.run.head_branch,workflowPath:set.run.path})));
+  const active=all.filter(job=>job.status==='in_progress').length;
+  const queued=all.filter(job=>['queued','waiting','requested'].includes(job.status)).length;
+  const modelActive=all.filter(job=>/cloud agent orchestrator/i.test(job.workflowName)&&job.status==='in_progress').length;
+  $('githubActiveJobs').textContent=String(active);
+  $('githubQueuedJobs').textContent=String(queued);
+  $('githubModelJobs').textContent=String(modelActive);
+  if(validationRun){
+   $('githubValidationState').textContent=validationRun.conclusion==='success'?'PASS':validationRun.conclusion==='failure'?'FAIL':String(validationRun.status||'UNKNOWN').toUpperCase();
+   $('githubValidationDetail').textContent=new Date(validationRun.updated_at||validationRun.created_at).toLocaleString();
+  }else{
+   $('githubValidationState').textContent='—';$('githubValidationDetail').textContent='No 72-worker run found in recent history';
+  }
+  const rows=all.slice(0,24).map(job=>{
+   const isModel=/cloud agent orchestrator/i.test(job.workflowName);
+   const kind=isModel?'MODEL ORCHESTRATION':/72-worker/i.test(job.workflowName)?'REPOSITORY VALIDATION':'LOCAL ORCHESTRATOR CI';
+   const state=job.conclusion||job.status||'unknown';
+   const statusPill=state==='success'?'ok':state==='failure'?'bad':['in_progress','queued','waiting'].includes(state)?'warn':'';
+   return '<div class="service"><div><strong>'+esc(job.name)+'</strong><small>'+esc(kind)+' · '+esc(job.workflowName)+' · '+esc(job.workflowBranch)+'</small></div><span class="pill '+statusPill+'">'+esc(state)+'</span></div>';
+  }).join('');
+  $('githubAgentWork').innerHTML=rows||'<div class="detail">No active GitHub jobs. Recent runs are available in GitHub Actions; a completed CI validation job is not an active model agent.</div>';
+  $('githubFleetUpdated').textContent='Workflow API refreshed '+new Date().toLocaleTimeString()+' · '+relevant.length+' relevant recent runs';
+ }catch(e){
+  $('githubAgentWork').textContent='GitHub fleet status unavailable: '+String(e.message||e);
+  $('githubFleetUpdated').textContent='Refresh failed';
+ }
+}
+async function refreshCompression(){
+ try{const r=await fetch('/api/compression/status',{cache:'no-store'});const x=await r.json();if(!r.ok)throw Error('HTTP '+r.status);
+ $('compressionSource').textContent=x.source_bytes==null?'—':Number(x.source_bytes).toLocaleString()+' B';
+ $('compressionContainer').textContent=x.container_bytes==null?'—':Number(x.container_bytes).toLocaleString()+' B';
+ $('compressionReduction').textContent=x.reduction_percent==null?'—':Number(x.reduction_percent).toFixed(2)+'%';
+ $('compressionIntegrity').textContent=x.ok&&x.round_trip_exact&&x.verified_from_disk?'VERIFIED':'UNVERIFIED';
+ $('compressionDetail').textContent=x.ok?'Exact round-trip verified from disk · SHA-256 '+String(x.source_sha256||'').slice(0,16):'Manifest, container size, or exact round-trip verification is incomplete.';
+ }catch(e){$('compressionIntegrity').textContent='UNAVAILABLE';$('compressionDetail').textContent=String(e.message||e)}
+}
+async function refreshCompressionResearch(){
+ try{const r=await fetch('/api/compression/research',{cache:'no-store'});const x=await r.json();if(!r.ok)throw Error('HTTP '+r.status);
+ $('researchArtifactCount').textContent=x.artifact_count??0;
+ const srac=(x.components||[]).find(c=>c.name==='SRAC syntropic loop');$('sracStatus').textContent=srac&&srac.exists?'FOUND':'MISSING';
+ const v=x.predictive_validation||{};$('predictiveRmse').textContent=v.held_out_model_rmse==null?'—':String(v.held_out_model_rmse);
+ $('physicalValidation').textContent=v.physical_field_verified===true?'VERIFIED':'NOT VERIFIED';
+ $('researchFiles').textContent=(x.components||[]).map(c=>(c.exists?'[FOUND] ':'[MISSING] ')+c.name+' · '+c.bytes+' B').join(' | ')+' · '+(x.interpretation||'Research inventory only');
+ }catch(e){$('researchFiles').textContent='Research inventory unavailable: '+String(e.message||e)}
+}
+function drawGraph(s){const c=$('graph'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='#1e3447';ctx.lineWidth=1;for(let i=0;i<6;i++){ctx.beginPath();ctx.ellipse(w/2,h/2,70+i*54,25+i*24,i*.18,0,Math.PI*2);ctx.stroke()}if(!s||!s.nodes){ctx.fillStyle='#91a3b8';ctx.fillText('Waiting for Digital Brain graph…',24,30);return}const nodes=s.nodes,edges=s.edges||[],p={};nodes.forEach((n,i)=>{const a=i*2.39996,rad=35+((i*37)%120);p[n.id]={x:w/2+Math.cos(a)*rad*2.1,y:h/2+Math.sin(a)*rad*.9,n}});ctx.globalAlpha=.23;ctx.strokeStyle='#64d9ed';edges.forEach(e=>{const a=p[e.a],b=p[e.b];if(a&&b){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}});ctx.globalAlpha=1;nodes.forEach(n=>{const q=p[n.id],v=n.activation||0;ctx.beginPath();ctx.arc(q.x,q.y,2.5+v*5,0,Math.PI*2);ctx.fillStyle=v>.65?'#65e0a0':v>.35?'#64d9ed':'#637b94';ctx.fill()});ctx.fillStyle='#91a3b8';ctx.font='12px Segoe UI';ctx.fillText(nodes.length+' nodes · '+edges.length+' connections · '+(s.topology||'').slice(0,70),12,h-12)}
+async function loadBuildTargets(){
+ const sel=$('buildTargetFile');try{const r=await fetch('/api/build/targets',{cache:'no-store'}),x=await r.json();if(!r.ok||!x.ok)throw Error(x.error||('HTTP '+r.status));sel.innerHTML='';for(const f of x.targets.filter(y=>y.exists)){const o=document.createElement('option');o.value=f.name;o.textContent=f.name+' Â· '+f.bytes+' B';sel.appendChild(o)}if(!sel.options.length)throw Error('No allowlisted source files found');$('buildWorkerState').textContent='BUILD WORKER ONLINE';await loadBuildSource()}catch(e){$('buildWorkerState').textContent='BUILD WORKER UNAVAILABLE';$('buildWorkerResult').textContent=String(e.message||e)}
+}
+async function loadBuildSource(){
+ try{const name=$('buildTargetFile').value;if(!name)throw Error('Choose an allowlisted source');const r=await fetch('/api/build/source?file='+encodeURIComponent(name),{cache:'no-store'}),x=await r.json();if(!r.ok||!x.ok)throw Error(x.error||('HTTP '+r.status));$('buildSourceHash').value=x.sha256;$('buildSourceContent').value=x.content;$('approveBuildPatch').checked=false;$('buildWorkerState').textContent='SOURCE LOADED Â· '+name;$('buildWorkerResult').textContent='Loaded '+name+' ('+x.content.length+' characters). SHA-256 pinned; any concurrent edit will block application.'}catch(e){$('buildWorkerState').textContent='SOURCE LOAD FAILED';$('buildWorkerResult').textContent=String(e.message||e)}
+}
+async function applyBuildPatch(){
+ const button=$('applyBuildPatch');button.disabled=true;
+ try{if(!$('approveBuildPatch').checked)throw Error('Explicit review and approval checkbox required');const body={file:$('buildTargetFile').value,expected_sha256:$('buildSourceHash').value,content:$('buildSourceContent').value,approved:true};$('buildWorkerState').textContent='VALIDATING Â· BACKUP Â· TESTING';const r=await fetch('/api/build/apply',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(body)});const x=await r.json();$('buildWorkerResult').textContent=JSON.stringify(x,null,2);if(!r.ok||!x.ok)throw Error(x.error||('HTTP '+r.status));$('buildWorkerState').textContent=x.unchanged?'NO CHANGE NEEDED':'PATCH APPLIED Â· TESTS PASS';$('approveBuildPatch').checked=false;await loadBuildTargets()}catch(e){$('buildWorkerState').textContent='PATCH BLOCKED OR ROLLED BACK';if(!$('buildWorkerResult').textContent.includes('rolled_back'))$('buildWorkerResult').textContent=String(e.message||e)}finally{button.disabled=false}
+}
+$('loadBuildSource').addEventListener('click',loadBuildSource);$('buildTargetFile').addEventListener('change',loadBuildSource);$('applyBuildPatch').addEventListener('click',applyBuildPatch);loadBuildTargets();
+async function refreshMeshQueue(){
+ try{
+  const [mr,br]=await Promise.all([fetch('/api/mesh/tasks',{cache:'no-store'}),fetch('/api/build/tasks',{cache:'no-store'})]);
+  const mesh=await mr.json(),journal=await br.json();
+  if(!mr.ok||!mesh.ok)throw Error(mesh.error||('mesh HTTP '+mr.status));
+  if(!br.ok||!journal.ok)throw Error(journal.error||('build journal HTTP '+br.status));
+  const meshTasks=(mesh.tasks||[]).map(t=>({...t,source:'mesh'}));
+  const buildTasks=(journal.tasks||[]).filter(t=>String(t.task_id).startsWith('hfbuild-')).map(t=>({task_id:t.task_id,type:'scoped_build',source:'persistent journal',status:String(t.status||'').toLowerCase(),created_at:t.created_utc||'',error:t.last_error||null,result:{scope:t.scope||[],evidence_refs:t.evidence_refs||[]}}));
+  const tasks=[...meshTasks,...buildTasks].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))).slice(0,30);
+  $('meshQueueCount').textContent=tasks.length+' task'+(tasks.length===1?'':'s');$('meshQueueStatus').textContent='MESH + BUILD JOURNAL ONLINE';
+  $('meshQueueList').innerHTML=tasks.length?tasks.map(t=>'<div class="task"><div class="taskhead"><div><strong>'+esc(t.type||'worker task')+' · '+esc(t.source||'')+'</strong><div class="detail">'+esc(t.task_id)+' · '+esc(t.created_at||'')+'</div></div>'+pill(t.status)+'</div>'+(t.error?'<p>ERROR: '+esc(t.error)+'</p>':'')+(t.result?'<pre>'+esc(JSON.stringify(t.result,null,2).slice(0,1800))+'</pre>':'')+'</div>').join(''):'<div class="detail">Unified queues are live; no mesh or build tasks yet.</div>';
+ }catch(e){$('meshQueueStatus').textContent='QUEUE DEGRADED';$('meshQueueList').textContent=String(e.message||e)}
+}
+async function refreshInboxTasks(){
+ try{
+  const r=await fetch('/api/inbox/tasks',{cache:'no-store'}),x=await r.json();if(!r.ok||!x.ok)throw Error(x.error||('HTTP '+r.status));
+  const tasks=x.tasks||[];$('inboxStatus').textContent=tasks.length+' proposal'+(tasks.length===1?'':'s')+' · approval ledger online';
+  $('inboxTaskList').innerHTML=tasks.length?tasks.map(t=>{
+   const m=t.metadata||{},d=m.dispatch,eligible=t.status==='proposed'&&t.approvalState==='pending'&&m.executionAllowed===true&&m.test!==true&&d&&['hash_task','model_task'].includes(d.type)&&d.payload&&typeof d.payload==='object';
+   const taskStatus=t.meshTask?t.meshTask.status:(t.dispatch?'dispatched':'proposed / pending');
+   const action=t.dispatch?'<span class="pill ok">APPROVAL RECORDED</span>':eligible?'<button data-inbox-approve="'+esc(t.taskId)+'">Approve &amp; dispatch</button>':'<span class="pill warn">PROPOSAL ONLY · EXECUTION BLOCKED</span>';
+   const result=t.meshTask?(t.meshTask.error?'<pre>ERROR: '+esc(t.meshTask.error)+'</pre>':t.meshTask.result?'<pre>'+esc(JSON.stringify(t.meshTask.result,null,2).slice(0,1200))+'</pre>':'<div class="detail">Mesh task '+esc(taskStatus)+'</div>'):'';
+   return '<div class="task"><div class="taskhead"><div><strong>'+esc(t.goal||t.taskId)+'</strong><div class="detail">'+esc(t.source||'unknown source')+' · '+esc(t.taskId)+'</div></div>'+pill(taskStatus)+'</div><p>Approval: '+esc(t.approvalState||'unknown')+' · Execution allowed: '+String(m.executionAllowed===true)+' · Dispatch type: '+esc(d&&d.type||'none')+'</p><div class="actions" style="margin-top:8px">'+action+'</div>'+result+'</div>';
+  }).join(''):'<div class="detail">No proposals are waiting in the inbox.</div>';
+  document.querySelectorAll('[data-inbox-approve]').forEach(btn=>btn.addEventListener('click',()=>approveInboxTask(btn.getAttribute('data-inbox-approve'),btn)));
+ }catch(e){$('inboxStatus').textContent='INBOX DEGRADED';$('inboxTaskList').textContent=String(e.message||e)}
+}
+async function approveInboxTask(taskId,button){
+ if(!window.confirm('Approve and dispatch this bounded task to the local mesh?'))return;
+ button.disabled=true;$('inboxStatus').textContent='RECORDING APPROVAL · DISPATCHING';
+ try{
+  const r=await fetch('/api/inbox/dispatch-approved',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({taskId,approved:true})});
+  const x=await r.json();if(!r.ok||!x.ok)throw Error(x.error||('HTTP '+r.status));
+  $('inboxStatus').textContent=(x.duplicate?'Existing dispatch ':'Approved · dispatched ')+x.meshTaskId;
+  await Promise.all([refreshInboxTasks(),refreshMeshQueue()]);
+ }catch(e){$('inboxStatus').textContent='DISPATCH BLOCKED';const item=button.closest('.task');if(item){const p=document.createElement('p');p.textContent=String(e.message||e);item.appendChild(p)}}finally{button.disabled=false}
+}
+$('refreshInboxTasks').addEventListener('click',refreshInboxTasks);
+async function dispatchMeshTask(){
+ const button=$('dispatchMeshTask');button.disabled=true;$('meshQueueStatus').textContent='DISPATCHING';
+ try{
+  const type=$('meshTaskType').value,input=$('meshTaskInput').value.trim();if(!input)throw Error('Enter a task objective or hash input.');
+  const payload=type==='hash_task'?{input,rounds:2}:{prompt:input,model:'heavenzfire-qwen-0.5b'};
+  const r=await fetch('/api/mesh/enqueue',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({type,payload})});const x=await r.json();if(!r.ok||!x.ok)throw Error(x.error||('HTTP '+r.status));
+  $('meshQueueStatus').textContent='TASK ACCEPTED Â· '+x.task_id;await refreshMeshQueue();
+ }catch(e){$('meshQueueStatus').textContent='DISPATCH FAILED';$('meshQueueList').textContent=String(e.message||e)}
+ finally{button.disabled=false}
+}
+async function refreshAvatarHealth(){
+ try{const r=await fetch('/api/avatar/health',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const x=await r.json();$('avatarLinkState').textContent='BRAIN ONLINE Â· '+x.graphNodes+' NODES';
+ }catch(e){$('avatarLinkState').textContent='BRAIN OFFLINE Â· '+String(e.message||e)}
+ try{const r=await fetch('/api/avatar/vision-health',{cache:'no-store'});const x=await r.json();$('avatarVisionState').textContent=x.ok?'Vision service online Â· OpenCV Haar face + HOG person detection Â· frames processed in memory; not stored.':'Vision service reported unavailable';
+ }catch(e){$('avatarVisionState').textContent='Vision service unavailable: '+String(e.message||e)}
+}
+async function dispatchHashCanary(){
+ const button=$('meshHashButton');button.disabled=true;
+ try{const input=$('meshTaskInput').value.trim();if(!input)throw Error('Enter text to hash.');const r=await fetch('/api/mesh/enqueue',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({type:'hash_task',payload:{input,rounds:2}})});const x=await r.json();if(!r.ok||!x.ok)throw Error(x.error||('HTTP '+r.status));$('meshQueueStatus').textContent='HASH TASK ACCEPTED · '+x.task_id;await refreshMeshQueue()}catch(e){$('meshQueueStatus').textContent='HASH TASK FAILED';$('meshQueueList').textContent=String(e.message||e)}finally{button.disabled=false}
+}
+if($('meshHashButton'))$('meshHashButton').addEventListener('click',dispatchHashCanary);
+$('dispatchMeshTask').addEventListener('click',dispatchMeshTask);$('refreshMeshQueue').addEventListener('click',refreshMeshQueue);refreshMeshQueue();refreshInboxTasks();refreshAvatarHealth();refreshCompression();refreshCompressionResearch();setInterval(refreshMeshQueue,3000);setInterval(refreshInboxTasks,5000);setInterval(refreshAvatarHealth,10000);setInterval(refreshCompression,15000);setInterval(refreshCompressionResearch,30000);
+$('refresh').addEventListener('click',()=>{refresh();github()});refresh();github();refreshGitHubFleet();refreshWorkerFleet();setInterval(refreshWorkerFleet,5000);setInterval(refresh,8000);setInterval(github,600000);setInterval(refreshGitHubFleet,600000);loadWorkerRegistry();
+</script><script>(()=>{'use strict';
+const c=document.getElementById('holoCanvas');if(!c)return;const x=c.getContext('2d');if(!x)return;const $=id=>document.getElementById(id);
+const q={phase:$('holoPhase'),freq:$('holoFrequency'),depth:$('holoGeometry'),trails:$('holoTrails')};let w=0,h=0,d=1,t=0,last=0,paused=false,raf=0,ptr={x:0,y:0};const TAU=Math.PI*2;
+const nodes=Array.from({length:5},(_,i)=>({a:-Math.PI/2+i*TAU/5,label:['Α','Β','Γ','Δ','Ε'][i]}));
+function resize(){const r=c.getBoundingClientRect();d=Math.min(devicePixelRatio||1,2);w=Math.max(1,r.width);h=Math.max(1,r.height);c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);}
+function P(p,rot){const co=Math.cos(rot),si=Math.sin(rot),xx=p.x*co-p.z*si,zz=p.x*si+p.z*co,tilt=-.3,cy=Math.cos(tilt),sy=Math.sin(tilt),yy=p.y*cy-zz*sy,z2=p.y*sy+zz*cy,s=Math.min(w,h)*.34/(3.5+z2*.12);return{x:w/2+xx*s+ptr.x*12,y:h*.53+yy*s+ptr.y*9};}
+function seg(a,b,col,alpha=.5,lw=1){x.globalAlpha=alpha;x.strokeStyle=col;x.lineWidth=lw;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();x.globalAlpha=1;}
+function torus(rot){const R=2.05,r=.62;for(let j=0;j<12;j++){x.beginPath();for(let i=0;i<=72;i++){const u=i/72*TAU,v=j/12*TAU,p=P({x:(R+r*Math.cos(v))*Math.cos(u),y:r*Math.sin(v),z:(R+r*Math.cos(v))*Math.sin(u)},rot);i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y);}x.strokeStyle='#55dff0';x.globalAlpha=.1+q.trails.value/650;x.lineWidth=.7;x.stroke();x.globalAlpha=1;}}
+function gyroid(rot){const n=13,dep=q.depth.value/100;for(let layer=0;layer<3;layer++){const z=(layer-1)*.48;for(let i=0;i<n;i++){const xx=-2.25+i*4.5/(n-1);x.beginPath();for(let j=0;j<=70;j++){const y=-1.7+j*3.4/70,g=Math.sin(xx*2.1)*Math.cos(y*2.1)+Math.sin(y*2.1)*Math.cos(z*3)+Math.sin(z*3)*Math.cos(xx*2.1),p=P({x:xx,y:y+g*.1*dep,z:z+g*.045},rot);j?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y);}x.strokeStyle=layer===1?'#8c83ff':'#48b9dc';x.globalAlpha=.1+dep*.1;x.lineWidth=.65;x.stroke();x.globalAlpha=1;}}}
+function pyramid(n,i,rot,phase){const r=2.65,b={x:Math.cos(n.a)*r,y:0,z:Math.sin(n.a)*r},v=[{x:b.x*.6,y:-1.35,z:b.z*.6},{x:b.x-.46,y:.36,z:b.z-.46},{x:b.x+.46,y:.36,z:b.z-.46},{x:b.x+.46,y:.36,z:b.z+.46},{x:b.x-.46,y:.36,z:b.z+.46}].map(p=>P(p,rot)),pulse=.5+.5*Math.sin(t*q.freq.value*.7+phase),col=['#69e9ff','#9b8cff','#7cf5c5','#ffc979','#f18cff'][i];for(let k=1;k<=4;k++){seg(v[0],v[k],col,.58+pulse*.38,1.25);seg(v[k],v[k%4+1],col,.32,.9);}const p=P(b,rot);x.beginPath();x.arc(p.x,p.y,3+pulse*3,0,TAU);x.fillStyle=col;x.shadowColor=col;x.shadowBlur=15;x.fill();x.shadowBlur=0;x.fillStyle='#d8f8ff';x.font='11px ui-monospace,monospace';x.fillText(n.label,p.x+8,p.y-8);}
+function waves(rot,phase){const center=P({x:0,y:0,z:0},rot),coh=q.phase.value/100;nodes.forEach(n=>{const origin=P({x:Math.cos(n.a)*2.65,y:-.12,z:Math.sin(n.a)*2.65},rot);x.beginPath();for(let i=0;i<=70;i++){const a=i/70,ang=n.a+Math.PI+(a-.5)*.75,off=Math.sin(a*19-t*q.freq.value*.55+phase*(1-coh))*.055*(q.trails.value/70),p=P({x:Math.cos(ang)*(2.65-a*1.5)+Math.cos(ang+Math.PI/2)*off,y:Math.sin(a*TAU*2+t+phase)*.12,z:Math.sin(ang)*(2.65-a*1.5)+Math.sin(ang+Math.PI/2)*off},rot);i?x.lineTo(p.x,p.y):x.moveTo(origin.x,origin.y);}x.strokeStyle='#6be8ff';x.globalAlpha=.12+coh*.45;x.lineWidth=1.2;x.stroke();x.globalAlpha=1;});x.beginPath();x.arc(center.x,center.y,10+Math.sin(t*2)*2,0,TAU);x.strokeStyle='#e1faff';x.lineWidth=1.4;x.shadowColor='#69e9ff';x.shadowBlur=22;x.stroke();x.shadowBlur=0;x.fillStyle='#e7fbff';x.font='bold 12px ui-monospace,monospace';x.textAlign='center';x.fillText('Ω',center.x,center.y+4);x.textAlign='start';}
+function frame(now){if(!paused)t+=Math.min(.04,(now-last)/1000||.016);last=now;x.clearRect(0,0,w,h);const bg=x.createRadialGradient(w/2,h*.5,10,w/2,h*.5,Math.max(w,h)*.62);bg.addColorStop(0,'rgba(28,73,100,.28)');bg.addColorStop(1,'rgba(3,9,17,0)');x.fillStyle=bg;x.fillRect(0,0,w,h);const rot=t*.12+ptr.x*.08,phase=t*q.freq.value*.25,coh=q.phase.value/100;gyroid(rot);torus(rot);waves(rot,phase);nodes.forEach((n,i)=>pyramid(n,i,rot,i*(1-coh)*1.8));$('holoReadout').textContent='PHASE COHERENCE · '+Math.round(35+65*coh)+'%';if(!paused)raf=requestAnimationFrame(frame);else raf=0;}
+function sync(){ $('holoPhaseValue').textContent=q.phase.value+'%';$('holoFrequencyValue').textContent=Number(q.freq.value).toFixed(1)+' Hz · visual scale';$('holoGeometryValue').textContent=q.depth.value+'%';$('holoTrailsValue').textContent=q.trails.value+'%';if(paused)frame(performance.now());}
+Object.values(q).forEach(el=>el.addEventListener('input',sync));
+$('holoPause').addEventListener('click',()=>{paused=!paused;$('holoPause').textContent=paused?'Resume animation':'Pause animation';$('holoRenderState').textContent=paused?'ANIMATION PAUSED':'RENDERER ACTIVE';if(!paused&&!raf){last=performance.now();raf=requestAnimationFrame(frame);}else if(paused&&raf){cancelAnimationFrame(raf);raf=0;frame(performance.now());}});
+$('holoReset').addEventListener('click',()=>{q.phase.value=100;q.freq.value=5;q.depth.value=72;q.trails.value=68;ptr={x:0,y:0};sync();});
+c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();ptr.x=(e.clientX-r.left)/r.width-.5;ptr.y=(e.clientY-r.top)/r.height-.5;});c.addEventListener('pointerleave',()=>ptr={x:0,y:0});
+if('ResizeObserver'in window)new ResizeObserver(resize).observe(c);else window.addEventListener('resize',resize);resize();sync();raf=requestAnimationFrame(frame);
+})();</script></body></html>

@@ -1,0 +1,8 @@
+{
+  email {$ACME_EMAIL}
+}
+
+{$BROWSER_DOMAIN} {
+  encode zstd gzip
+  reverse_proxy heavenzfire-browser:18889
+}

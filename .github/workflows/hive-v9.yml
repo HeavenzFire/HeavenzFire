@@ -1,0 +1,35 @@
+name: Aligned Hive v9
+on:
+  pull_request:
+    paths:
+      - 'UnifiedField/QuantumLab/hive-v9-engine.cjs'
+      - 'UnifiedField/QuantumLab/hive-v9-engine.test.cjs'
+      - 'UnifiedField/QuantumLab/hive-v9-paired-sim.cjs'
+      - '.github/workflows/hive-v9.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'UnifiedField/QuantumLab/hive-v9-engine.cjs'
+      - 'UnifiedField/QuantumLab/hive-v9-engine.test.cjs'
+      - 'UnifiedField/QuantumLab/hive-v9-paired-sim.cjs'
+      - '.github/workflows/hive-v9.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  v9:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node --check UnifiedField/QuantumLab/hive-v9-engine.cjs
+      - run: node --test UnifiedField/QuantumLab/hive-v9-engine.test.cjs
+      - run: node UnifiedField/QuantumLab/hive-v9-paired-sim.cjs > hive-v9-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hive-v9-paired-sim-${{ github.sha }}
+          path: hive-v9-results.json
+          if-no-files-found: error
+          retention-days: 90
