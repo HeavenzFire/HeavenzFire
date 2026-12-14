@@ -155,12 +155,14 @@ function createPeerLinkHub(options = {}) {
     try {
       const url = new URL(req.url, 'http://127.0.0.1');
       if (req.method === 'GET' && url.pathname === '/health') {
-        return send(res, 200, {
-          ok: true, service: 'heavenzfire-peerlink-hub', protocol_version: PROTOCOL_VERSION,
+        const replayPending = pendingReplayRecords.length > 0;
+        return send(res, replayPending ? 503 : 200, {
+          ok: !replayPending, service: 'heavenzfire-peerlink-hub', protocol_version: PROTOCOL_VERSION,
           host, port, peers_online: [...peers.values()].filter(p => Date.now() - p.last_seen < 45000).length,
           queued_tasks: [...tasks.values()].filter(t => t.status === 'QUEUED').length,
           active_leases: [...tasks.values()].filter(t => t.status === 'LEASED').length,
           persistence: 'append-only-jsonl',
+          signed_task_replay_reconciliation_pending: replayPending,
           worker_isolation_attested: workerIsolationAttested,
           signed_packets: requireSignedPackets ? 'required' : (packetAuth ? 'optional' : 'disabled')
         });
