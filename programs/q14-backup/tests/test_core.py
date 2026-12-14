@@ -17,6 +17,7 @@ PASSWORD = "correct horse battery staple"
 
 
 def make_source(root):
+    root.mkdir(parents=True, exist_ok=True)
     (root / "nested").mkdir()
     (root / "alpha.txt").write_text("local-only fixture", encoding="utf-8")
     (root / "nested" / "beta.bin").write_bytes(b"\x00\x01\x02")
