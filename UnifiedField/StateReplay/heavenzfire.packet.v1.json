@@ -25,9 +25,9 @@
     "artifact_refs": "SHA-256 digests; optional resolver fails closed"
   },
   "validation": {
-    "tests_authored": 15,
+    "tests_authored": 16,
     "local_execution": false,
-    "github_actions": "pending",
+    "github_actions": "queued",
     "independent_adversarial_review": "pending"
   },
   "constraints": [
