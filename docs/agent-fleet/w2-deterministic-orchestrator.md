@@ -4,6 +4,15 @@
 
 This change adds a deterministic scheduling/replay kernel for logical worker slots. It is not a claim that 1,000 autonomous model processes are deployed. The kernel is a reference scheduler and scale harness; production integration remains bounded by the existing worker registry and transport.
 
+## Source audit findings
+
+The inspected production path was `UnifiedField/LocalOrchestrator/worker-lease-registry.cjs`, alongside `UnifiedField/AgentHive/hive.cjs` and `UnifiedField/QuantumLab/deterministic-agent-fleet.cjs`.
+
+- No `Math.random` call was found in those three orchestration modules. Fleet planning uses stable backend ordering and load ratios; Hive dispatch walks the validated role DAG in its declared order; registry claims sort by priority, enqueue timestamp, and task ID.
+- The registry's nondeterministic operational inputs were wall-clock reads, random event IDs, filesystem lock ownership UUIDs, and lease capability tokens. This PR moves registry time behind an injectable logical clock and derives event IDs from canonical event identity. The filesystem lock UUID and lease capability tokens remain cryptographically random by design.
+- The 1,000-worker document is a capacity plan. The observed model-dispatch Hive remains capped at 16 concurrent role calls; the durable local registry is single-host filesystem coordination. This PR does not represent 1,000 live model agents or distributed multi-host execution.
+- The new seeded scheduler is a deterministic replay/scale kernel, not a claim that all existing model-provider dispatch is now driven by seeded randomness. The audited production planner already uses deterministic ordering; no random tie-break was needed in that planner.
+
 ## RNG contract
 
 - Algorithm identifier: `xoshiro128**-sha256-seed-v1`.
