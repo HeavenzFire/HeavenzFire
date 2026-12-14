@@ -97,8 +97,10 @@ def register_migration(source,target,transform):
     _MIGRATIONS[(source,target)]=transform
 
 def migrate_document(document,target=SCHEMA_VERSION):
+    if not isinstance(document,dict): raise TypeError("migration document must be an object")
+    if not isinstance(target,str) or not target: raise ValueError("target schema version required")
     current=dict(document); source=current.get("schema_version"); seen={source}
-    if not isinstance(source,str) or not isinstance(target,str): raise ValueError("schema versions required")
+    if not isinstance(source,str) or not source: raise ValueError("source schema version required")
     while source!=target:
         edges=[(dst,fn) for (src,dst),fn in _MIGRATIONS.items() if src==source]
         if len(edges)!=1: raise ValueError("no unique migration path from "+source+" to "+target)
@@ -107,9 +109,15 @@ def migrate_document(document,target=SCHEMA_VERSION):
         nxt=fn(current)
         if not isinstance(nxt,dict) or nxt.get("schema_version")!=dst: raise ValueError("migration target mismatch")
         current=nxt; source=dst; seen.add(dst)
+    # A no-op migration to the current production schema must not bypass validation.
+    if target==SCHEMA_VERSION:
+        verify_archive(canonical_json(current))
     return current
 
 def _migrate_1_0(old):
+    required={"format_id","format_version","schema_version","serialization","payload_encoding","created_at","records"}
+    if set(old)!=required: raise ValueError("v1.0 archive fields do not match schema")
+    if old.get("schema_version")!="1.0.0": raise ValueError("unsupported v1.0 schema")
     if old.get("format_id")!=FORMAT_ID or old.get("format_version")!=FORMAT_VERSION: raise ValueError("unsupported v1.0 format")
     if old.get("serialization")!=SERIALIZATION or old.get("payload_encoding")!=PAYLOAD_ENCODING: raise ValueError("unsupported v1.0 encoding")
     rows=old.get("records")

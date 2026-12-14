@@ -56,4 +56,15 @@ class LongevityTests(unittest.TestCase):
   old={"format_id":FORMAT_ID,"format_version":"1","schema_version":"1.0.0","serialization":SERIALIZATION,"payload_encoding":PAYLOAD_ENCODING,"created_at":"t","records":[row,row]}
   with self.assertRaisesRegex(ValueError,"duplicate v1.0 record_id"): migrate_document(old)
 
+ def test_v1_unknown_top_level_fields_rejected(self):
+  old={"format_id":FORMAT_ID,"format_version":"1","schema_version":"1.0.0","serialization":SERIALIZATION,"payload_encoding":PAYLOAD_ENCODING,"created_at":"t","records":[],"unreviewed_metadata":"must not be silently discarded"}
+  with self.assertRaisesRegex(ValueError,"fields do not match schema"): migrate_document(old)
+
+ def test_current_schema_noop_still_validates_archive(self):
+  malformed={"schema_version":SCHEMA_VERSION,"records":[]}
+  with self.assertRaisesRegex(ValueError,"fields do not match schema"): migrate_document(malformed)
+
+ def test_migration_requires_object_input(self):
+  with self.assertRaisesRegex(TypeError,"must be an object"): migrate_document([("schema_version","1.0.0")])
+
 if __name__=="__main__": unittest.main()

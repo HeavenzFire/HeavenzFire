@@ -13,3 +13,7 @@ Digests detect changes relative to the manifest. They do not prove authorship, t
 No file format guarantees readability for a thousand years. Long-term custody still requires redundant copies, media refresh, independent restore drills, preserved specifications, algorithm agility, and periodic migration review. CI success is code-level evidence, not an independent security audit or a durability guarantee.
 
 Run: python -m unittest discover -s tests -p "test_archive_longevity.py" -v
+
+## Independent G8 review addendum
+
+The independent review identified two migration-contract hazards: a v1.0 document could contain unrecognized top-level fields that the adapter silently discarded, and a no-op migration to schema 1.1.0 returned a document without validating it. The hardening patch rejects unknown v1.0 fields and validates the current schema even when no migration edge is traversed. These are regression-tested; CI results remain the acceptance authority.
