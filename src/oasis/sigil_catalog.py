@@ -71,6 +71,6 @@ class SigilCatalog:
             raise SigilCatalogError("expected one SVG path")
         if root[0].attrib.get("d") != record.get("artwork", {}).get("geometry", {}).get("path_d"):
             raise SigilCatalogError("SVG path differs from registry geometry")
-        if re.search(r"<script|href=|<image|foreignObject|on[a-z]+\\s*=", svg, re.I):
+        if re.search(r"<script|href=|<image|foreignObject|on[a-z]+\s*=", svg, re.I):
             raise SigilCatalogError("active or external SVG content is prohibited")
         return svg
