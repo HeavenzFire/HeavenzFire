@@ -2,6 +2,8 @@ import base64
 import hashlib
 import json
 import unittest
+import os
+import tempfile
 
 from tools.archive_longevity import *
 
@@ -159,3 +161,35 @@ class LongevityTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RestoreDrillTests(unittest.TestCase):
+    def test_restore_to_directory_round_trip(self):
+        source = {"alpha": b"one", "beta": b"two\\x00three"}
+        archive = build_archive(source, created_at="explicit-test-time")
+        with tempfile.TemporaryDirectory() as parent:
+            destination = os.path.join(parent, "restored")
+            result = restore_archive_to_directory(archive, destination)
+            self.assertEqual(result["restored_records"], 2)
+            self.assertEqual(result["payload_bytes"], sum(map(len, source.values())))
+            self.assertEqual(open(os.path.join(destination, "alpha.bin"), "rb").read(), source["alpha"])
+            self.assertEqual(open(os.path.join(destination, "beta.bin"), "rb").read(), source["beta"])
+
+    def test_restore_verifies_before_creating_destination(self):
+        archive = json.loads(build_archive({"alpha": b"safe"}, created_at="t"))
+        archive["records"][0]["payload_b64"] = base64.b64encode(b"tampered").decode()
+        bad = canonical_json(archive)
+        with tempfile.TemporaryDirectory() as parent:
+            destination = os.path.join(parent, "restored")
+            with self.assertRaisesRegex(ValueError, "sha256 mismatch"):
+                restore_archive_to_directory(bad, destination)
+            self.assertFalse(os.path.exists(destination))
+
+    def test_restore_never_overwrites_existing_destination(self):
+        archive = build_archive({"alpha": b"safe"}, created_at="t")
+        with tempfile.TemporaryDirectory() as parent:
+            destination = os.path.join(parent, "existing")
+            os.mkdir(destination)
+            with self.assertRaises(FileExistsError):
+                restore_archive_to_directory(archive, destination)
+            self.assertEqual(os.listdir(destination), [])
