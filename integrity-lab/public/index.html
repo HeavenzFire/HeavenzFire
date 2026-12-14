@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HeavenzFire Integrity Lab</title>
+  <style>
+    body{font:16px system-ui;max-width:900px;margin:3rem auto;padding:0 1rem}
+    button{padding:.65rem 1rem;margin:.25rem}pre{white-space:pre-wrap;background:#eee;padding:1rem}
+    .muted{color:#555}
+  </style>
+</head>
+<body>
+  <h1>Integrity Lab</h1>
+  <p class="muted">Owned-origin test fixture. This does not test ChatGPT or Muse origin isolation.</p>
+  <p id="sw">Service worker: checking…</p>
+  <button id="run">Run browser checks</button>
+  <button id="reset">Reset collector</button>
+  <pre id="output">Ready.</pre>
+  <script type="module">
+    const output = document.querySelector("#output");
+    const print = value => output.textContent = JSON.stringify(value, null, 2);
+
+    if ("serviceWorker" in navigator) {
+      try {
+        const registration = await navigator.serviceWorker.register("/sw.js");
+        await navigator.serviceWorker.ready;
+        document.querySelector("#sw").textContent =
+          "Service worker registered: " + registration.scope;
+      } catch (error) {
+        document.querySelector("#sw").textContent = "Service worker error: " + error;
+      }
+    }
+
+    document.querySelector("#reset").onclick = async () => {
+      await fetch("/__test/reset", { method: "POST" });
+      print({ reset: true });
+    };
+
+    document.querySelector("#run").onclick = async () => {
+      const results = [];
+      const check = (name, pass, detail) => results.push({
+        name, status: pass ? "PASS" : "FAIL", detail
+      });
+      const resources = [];
+      const observer = new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) resources.push({
+          name: entry.name, type: entry.initiatorType,
+          transferSize: entry.transferSize
+        });
+      });
+      observer.observe({ type: "resource", buffered: true });
+
+      for (const path of ["/telemetry/rgstr", "/telemetry/flush", "/telemetry/vitals"]) {
+        try {
+          const response = await fetch(path, { method: "POST", body: "test" });
+          const marker = response.headers.get("X-Integrity-Lab");
+          check("SW fetch " + path,
+            response.status === 204 && marker === "integrity-lab-v1",
+            { status: response.status, marker });
+        } catch (error) {
+          check("SW fetch " + path, false, String(error));
+        }
+      }
+
+      try {
+        const response = await fetch("/api/health");
+        const body = await response.json();
+        check("legitimate fetch", response.ok && body.ok, body);
+      } catch (error) {
+        check("legitimate fetch", false, String(error));
+      }
+
+      try {
+        const response = await fetch("/api/echo", {
+          method: "POST", body: "real-api-control"
+        });
+        const body = await response.json();
+        check("legitimate POST", response.ok &&
+          body.received === "real-api-control", body);
+      } catch (error) {
+        check("legitimate POST", false, String(error));
+      }
+
+      try {
+        const worker = new Worker("/test-worker.js");
+        const workerResult = await new Promise((resolve, reject) => {
+          const timeout = setTimeout(() => reject(new Error("worker timeout")), 2000);
+          worker.onmessage = event => { clearTimeout(timeout); resolve(event.data); };
+          worker.onerror = event => { clearTimeout(timeout); reject(event); };
+          worker.postMessage({ type: "telemetry-test" });
+        });
+        check("worker same-origin SW interception",
+          workerResult.marker === "integrity-lab-v1", workerResult);
+        worker.terminate();
+      } catch (error) {
+        check("worker same-origin SW interception", false, String(error));
+      }
+
+      await new Promise(resolve => setTimeout(resolve, 250));
+      observer.disconnect();
+      const arrivals = await (await fetch("/__test/arrivals")).json();
+      const blockedPaths = ["/telemetry/rgstr", "/telemetry/flush", "/telemetry/vitals"];
+      check("collector saw no SW-intercepted telemetry",
+        !arrivals.some(item => blockedPaths.includes(item.path)), arrivals);
+
+      const report = {
+        timestamp: new Date().toISOString(),
+        origin: location.origin,
+        results, resources, arrivals,
+        summary: {
+          passed: results.filter(item => item.status === "PASS").length,
+          failed: results.filter(item => item.status === "FAIL").length
+        },
+        scope: "Owned-origin service-worker fixture only; not proof of userscript behavior on third-party origins."
+      };
+      window.__integrityLabReport = report;
+      print(report);
+    };
+  </script>
+</body>
+</html>
