@@ -29,7 +29,7 @@ const context = await browser.newContext();
 let externalRouteHits = 0;
 await context.route("https://www.facebook.com/tr/**", async route => {
   externalRouteHits++;
-  await route.fulfill({ status: 200, contentType: "text/plain", body: "route-intercepted" });
+  await route.fulfill({ status: 200, contentType: "text/plain", headers: { "access-control-allow-origin": "*" }, body: "route-intercepted" });
 });
 const page = await context.newPage();
 const consoleErrors = [];
