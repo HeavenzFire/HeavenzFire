@@ -5,7 +5,7 @@
 
 ## 0. Integration boundary
 
-This package is an additive adapter layer. Preserve the Muse-built MV3 v0.1 scaffold (Manifest V3, side panel, service-worker handshake, local ledger, zero telemetry) and its existing identifiers and storage format. The repository also has `UnifiedField/BrowserBridge/` (an existing MV3/DevTools integration); do not overwrite it or assume it is the Sophia scaffold. During integration, inspect and map the actual Muse scaffold files first, then mount these modules behind its existing service-worker entry point. No parallel manifest is required if the scaffold already owns one.
+This package is an additive adapter layer. The target branch initially contained the Sophia audio module under `extensions/sophia-mv3/audio/`, but no MV3 manifest, side panel, or service-worker entry point. A branch-local MV3 shell has now been added under `extensions/sophia-mv3/`: `manifest.json`, `service-worker.mjs`, `sidepanel.html`, `sidepanel.mjs`, `sidepanel.css`, and `src/service-worker-core.mjs`. It imports the provider, ledger, and persona adapters from `extensions/sophia-lilith-lovelace/`; the existing audio module and its notes remain untouched. This is a newly wired local-first shell, not evidence that an unavailable Muse scaffold was preserved or independently verified. The shell currently implements the validated panel handshake, local Ollama chat streaming, cancellation, persona turn leasing, and ledger append. Tool approval UI, context capture, remote endpoints, RAG, voice, and independent verification remain unimplemented. The repository also has `UnifiedField/BrowserBridge/` (an existing MV3/DevTools integration); do not overwrite it or treat it as this Sophia shell.
 
 ## 1. Ability-parity matrix
 
@@ -205,37 +205,49 @@ Side panel header has two equal, labeled agent panes: **Sophia — synthesis / u
 - Ledger append p95 ≤ 50ms for metadata events; transcript virtualization above 500 messages.
 - Memory budget ≤ 100MB extension process at idle target; cap page context at 64KB per capture by default.
 
-## 7. Proposed file tree and implementation order
+## 7. Current file tree and remaining implementation order
 
 ```text
 extensions/sophia-lilith-lovelace/
   INTEGRATION.md
-  protocol/
-    message.schema.json
+  OPEN_SOURCE_CONSOLIDATION.md
+  PERSONA_ASSET_SPEC.md
+  assets/asset-manifest.json
+  protocol/message.schema.json
   src/
-    protocol.mjs             # envelope validation + message constants
-    provider-router.mjs      # local → user endpoint → offline policy
-    redaction.mjs            # secret scrubbing before persistence
-    persona-coordinator.mjs  # turn leases + conflict policy
-    ledger-adapter.mjs       # adapter interface to scaffold's existing ledger
+    protocol.mjs
+    provider-router.mjs
+    redaction.mjs
+    persona-coordinator.mjs
+    ledger-adapter.mjs
+    tool-registry.mjs
+    conversation-adapter.mjs
+    context-adapter.mjs
   test/
-    protocol.test.mjs
+    contracts.test.mjs
     provider-router.test.mjs
-    redaction.test.mjs
-    security-contract.test.mjs
-  assets/
-    sophia-portrait.webp     # add only after Zach approves/chooses asset
+
+extensions/sophia-mv3/
+  manifest.json
+  service-worker.mjs
+  sidepanel.html
+  sidepanel.mjs
+  sidepanel.css
+  src/service-worker-core.mjs
+  test/
+    manifest.test.mjs
+    service-worker-core.test.mjs
+  audio/                         # pre-existing; preserved
 ```
 
-Order:
-1. Muse maps existing v0.1 scaffold files, manifest permissions, ledger schema and handshake; preserve their names and behavior.
-2. Add protocol constants/schema and compatibility tests; no UI changes yet.
-3. Add provider router and redaction unit tests; Ollama localhost only.
-4. Add ledger adapter in dual-write shadow mode (read legacy, write v1 event); verify replay and hash chain before switching canonical reads.
-5. Add persona coordinator; ensure deterministic one-speaker turn lease.
-6. Add side-panel layout and accessible states; use local placeholder portrait until approved asset is supplied.
-7. Add optional remote endpoint flow behind exact-origin permission prompt and session-only key handling.
-8. Run all existing BrowserBridge tests plus this package's tests; run manual Chrome MV3 checks. Muse signs off with evidence; Zach reviews branch diff and explicitly decides whether to merge.
+Remaining order:
+1. Complete the service-worker boundary with the existing tool registry, exact-proposal approval, and redacted tool receipts; no privileged tool executes without a user gesture and approval.
+2. Add explicit bounded context attachment and local retrieval adapters; do not add broad filesystem or page access.
+3. Add a real Lucifer review lane backed by a distinct verifier adapter; until then Lucifer is a UI role only, not an independent verifier.
+4. Add optional voice only after local asset/model licensing and explicit microphone consent are verified.
+5. Load the unpacked extension in an isolated Chrome profile, inspect service-worker errors, run the panel handshake and a real chat through the extension UI. Do not modify Zach's primary Chrome profile during this test.
+6. Muse performs independent review against the checklist below and records reproducible evidence. Current Muse verification remains pending.
+7. Zach reviews the final branch diff and explicitly decides whether to approve any later merge.
 
 ## 8. Muse verification checklist / acceptance criteria
 
@@ -268,3 +280,19 @@ Order:
 - **Roles:** GPT combines infrastructure; Muse independently verifies; Zach approves.
 - **Hard gate:** **NO merge to main without Zach.**
 - **Scope exclusions:** no send, spend, contact, release, production deployment, or change to `main`.
+
+
+## 10. Measured implementation status (2026-12-14)
+
+- **Branch head:** `e1e8613a19f875d18b0f2aa212011fea983c6409` at the time of this record; branch-only.
+- **Repository comparison at this head:** 28 commits ahead of `main`, 0 behind; 30 changed files.
+- **Adapter tests:** `cd extensions/sophia-lilith-lovelace && npm test` — 8 passed, 0 failed.
+- **MV3 shell tests:** `cd extensions/sophia-mv3 && npm test` — 6 passed, 0 failed.
+- **Static checks:** `node --check` over all package `.mjs` files, manifest JSON parse, and `git diff --check` — passed.
+- **Local Ollama health:** `GET http://127.0.0.1:11434/api/tags` — HTTP success; 7 models reported.
+- **Live local inference:** ProviderRouter chat through `qwen2.5:0.5b` — returned `READY`.
+- **Chrome UI smoke test:** not yet run; extension not installed into the primary Chrome profile. Load-unpacked instructions are in `extensions/sophia-mv3/README.md`.
+- **GitHub Actions:** no push-event workflow runs or status checks were returned for the measured branch head.
+- **Muse verification:** 0/10 independently verified; Muse review remains outstanding. GPT's tests are not a substitute.
+- **Canonical portrait:** no approved master image is bundled; the asset manifest remains an approval template.
+- **Release gate:** branch-only. No merge to `main`; Zach approval remains required after Muse verification.
