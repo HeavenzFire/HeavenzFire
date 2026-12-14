@@ -1152,3 +1152,52 @@ These queued runs are not passes. The cancelled run is not a pass. CodeRabbit su
 - No messages, posts, payments, purchases, or spending.
 - No PR merge, revert, reset, or force-push.
 - Re-check workflow outcomes after the new commit; do not carry forward old queued/cancelled statuses as if they applied to a new commit.
+
+
+## Addendum 5 — primary RFA document obtained; deadline conflict resolved (2026-12-14)
+
+### Maryland Pediatric Cancer Fund: controlling RFA details
+
+A 54-page copy of the final MDH RFA, hosted by the University of Maryland Greenebaum Comprehensive Cancer Center, was located and read. Its cover and key-information sheet identify PHPA 4126 / BPM059686, issue date November 9, 2026, and the deadline **January 29, 2027 at 2:00 p.m. Eastern**. The one-page Notice of Availability independently repeats that date and identifies eMMA as the procurement portal. This resolves the previously observed third-party deadline conflict: HigherGov's February 19 date is inconsistent with the actual RFA and Notice of Availability; use January 29 unless MDH posts a formal addendum.
+
+Primary document links:
+- RFA PDF: https://research.umgccc.org/sites/default/files/2026-11/Pediatric_Cancer_Research_Scientific_Grant_RFA_Final_Nov_9__2027.pdf
+- Notice of Availability: https://research.umgccc.org/sites/default/files/2026-11/Notice%20of%20Availability_PHPA%204126.docx.pdf
+- Official eMMA public procurement search landing page: https://emma.maryland.gov/page.aspx/en/rfp/request_browse_public
+
+RFA provisions verified from the 54-page document:
+- Up to 12 awards, each capped at $200,000 per year for two years; anticipated start July 1, 2027.
+- Applications are for pediatric cancer research focused on cancers affecting children and adolescents up to age 20; the Contact PI must conduct the funded research in Maryland.
+- Eligible applicants include nonprofit hospitals, educational institutions, and other nonprofit organizations conducting pediatric cancer research in Maryland; the RFA's mandatory applicant section requires 501(c)(3) status for nonprofit organizations.
+- Each applicant organization is limited to nine applications. The RFA treats specified multi-campus university/health-system groupings as one applicant organization.
+- Institutional indirect/facilities-and-administration costs are not allowed. Community-based support services and individual-level prevention, cure, screening, diagnosis, or treatment unrelated to an eligible research project are unallowable. This is a research grant, not a family-relief program.
+- Interim progress report due at the end of year one; approval is required before the second-year grant payment. A final report is due at the end of year two.
+- Grantees must keep a separate account, maintain transaction-level documentation, submit invoices, file a final financial expenditure report signed by a financial officer, refund unexpended funds, and retain records for three years. MDH may audit grant accounts during that three-year period.
+- On termination, unexpended funds must be returned within 60 calendar days.
+- The Conditions of Award attachment still contains blank placeholders for quarterly progress report dates, dates by which funds must be obligated/spent, and final fiscal-report due date. Those dates must be completed in each executed award; the blanks are not evidence that no reporting conditions exist.
+
+Evidence:
+- The RFA cover/key information and deadline: pages 1–2.
+- Eligibility and Maryland-based research: pages 6–7 and 17.
+- Award count, amount and duration: page 2.
+- Indirect-cost restriction: pages 17 and 20–21.
+- Post-award reporting: pages 9–10.
+- Conditions of Award placeholders and fiscal requirements: pages 29–30.
+- Unallowable uses, fund rules and grant oversight: pages 47–50.
+- Separate account, final financial report, refunds and audit retention: pages 50–51.
+- Termination and 60-day return: page 52.
+
+### Parker Project: official transparency page cross-check
+
+Parker Project's own website now exposes a Financial Transparency section listing a fiscal-year-2025 IRS Form 990 alongside FY2022–FY2024 filings. ProPublica's IRS-derived record independently identifies the FY2025 Form 990 filed May 22, 2026 and the same high-level financial totals already recorded above. The full-filing viewer still renders a loading shell in the accessible text view, and its XML download endpoint remains inaccessible through the current retrieval path. Thus the original Part IX, Schedule I, and Schedule O remain uninspected; this is a document-access limitation, not evidence that the organization failed to publish the return.
+
+### Maryland reporting gap and current status
+
+The MDH Commission meeting index still exposes Meeting #13 (October 15, 2026) as the latest linked meeting record in the checked snapshot; no Meeting #14 minutes or 2026 annual report to the General Assembly were located. The statutory annual report remains an unresolved publication/retrieval gap. The newly obtained RFA confirms the grant solicitation and its post-award controls, but does not replace the statutory annual fund-administration report or a Treasury-to-fund ledger reconciliation.
+
+### Evidence status after Addendum 5
+
+- **Resolved:** RFA deadline conflict; the controlling document states January 29, 2027, 2:00 p.m. Eastern.
+- **Resolved:** core RFA award ceiling, term, age scope, Maryland research requirement, eligible applicant categories, research-only restrictions, and required post-award reporting/accounting controls.
+- **Still open:** official eMMA addenda/version history and any later deadline changes; Meeting #14 minutes; 2026 statutory annual report; actual Fund cash/budget ledger and appropriations; eventual award register, signed agreements, invoices and disbursements (none should be inferred before awards); Parker Project original FY2025 Part IX/Schedule I/Schedule O inspection; Sarah's Fight for HOPE FY2026 final wind-down accounts and distribution evidence; direct assistance funnel data across programs.
+- No organization, hospital, agency, public official or individual was contacted. No personal applicant records were sought or collected.
