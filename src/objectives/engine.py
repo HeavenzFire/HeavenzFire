@@ -46,9 +46,9 @@ class ObjectiveEngine:
         self.db.execute("PRAGMA busy_timeout=10000")
         self.db.executescript("""
         CREATE TABLE IF NOT EXISTS objectives (
-          objective_id TEXT PRIMARY KEY, room_id TEXT NOT NULL, title TEXT NOT NULL,
+          objective_id TEXT NOT NULL, room_id TEXT NOT NULL, title TEXT NOT NULL,
           description TEXT NOT NULL, created_by TEXT NOT NULL, created_at REAL NOT NULL,
-          UNIQUE(room_id, objective_id));
+          PRIMARY KEY(room_id, objective_id));
         CREATE INDEX IF NOT EXISTS objectives_room ON objectives(room_id);
         CREATE TABLE IF NOT EXISTS dependencies (
           room_id TEXT NOT NULL, objective_id TEXT NOT NULL, depends_on TEXT NOT NULL,
