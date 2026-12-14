@@ -1,0 +1,31 @@
+name: IOT-22 appliance policy tests
+
+on:
+  pull_request:
+    paths:
+      - "src/appliances/**"
+      - ".github/workflows/iot-22-appliances.yml"
+  push:
+    branches:
+      - "fractal/iot-22-local-appliances-20261214"
+    paths:
+      - "src/appliances/**"
+      - ".github/workflows/iot-22-appliances.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  appliance-policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run appliance policy tests
+        working-directory: src/appliances
+        run: npm test
