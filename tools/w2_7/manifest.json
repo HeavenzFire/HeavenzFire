@@ -42,7 +42,7 @@
       "id": "D04",
       "name": "Verification harness",
       "source_ref": "tools/w2_7/verify.py",
-      "status": "IMPLEMENTED_NOT_EXECUTED",
+      "status": "SELF_TESTED_GPT_NOT_MUSE_VERIFIED",
       "tests": [
         "D04-Q01",
         "D04-N01",
