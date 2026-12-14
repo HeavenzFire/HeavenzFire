@@ -1,0 +1,31 @@
+# W6-5 reference image. Release builds MUST override the base with a reviewed digest.
+ARG FEDORA_BOOTC_IMAGE=quay.io/fedora/fedora-bootc:latest
+FROM ${FEDORA_BOOTC_IMAGE}
+
+LABEL org.opencontainers.image.title="HeavenzFire Sovereign OS"
+LABEL org.opencontainers.image.description="Minimal immutable bootc host baseline; not a certified release."
+LABEL org.opencontainers.image.source="https://github.com/HeavenzFire/HeavenzFire"
+
+# Keep the host small. Application runtimes belong in rootless workloads, not the host image.
+RUN dnf -y install \
+      ca-certificates \
+      firewalld \
+      policycoreutils \
+      selinux-policy-targeted \
+      podman \
+      containernetworking-plugins \
+      cryptsetup \
+      clevis \
+      tpm2-tools \
+      jq \
+      openssh-clients \
+    && dnf clean all
+
+COPY systemd/90-heavenzfire.conf /etc/sysctl.d/90-heavenzfire.conf
+COPY systemd/heavenzfire-host-baseline.service /usr/lib/systemd/system/heavenzfire-host-baseline.service
+COPY systemd/heavenzfire-host-baseline.service.d/override.conf /etc/systemd/system/heavenzfire-host-baseline.service.d/override.conf
+
+RUN systemctl enable firewalld.service \
+    && systemctl enable heavenzfire-host-baseline.service
+
+# No user credentials, private keys, runtime state, or application data are baked into this image.
