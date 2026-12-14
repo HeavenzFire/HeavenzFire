@@ -1,6 +1,7 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto');
-const {didKeyFromEd25519,resolveDidKey,ChallengeStore,verifyWebAuthnAssertion,createHybridSigner,exportPortableMemory,importPortableMemory}=require('./index.cjs');
+const test=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {IdentityKeyring}=require('../identity/index.cjs');
+const {didKeyFromEd25519,resolveDidKey,ChallengeStore,verifyWebAuthnAssertion,createHybridSigner,exportPortableMemory,importPortableMemory,createKeyringMemorySigner,createKeyringMemoryVerifier}=require('./index.cjs');
 test('did:key round trips an Ed25519 public key without private material',()=>{
  const pair=crypto.generateKeyPairSync('ed25519'),pub=pair.publicKey.export({type:'spki',format:'pem'}).toString();
  const did=didKeyFromEd25519(pub),resolved=resolveDidKey(did);
@@ -26,11 +27,14 @@ test('hybrid signatures require both classical and PQ provider approvals',async(
  assert.throws(()=>createHybridSigner({classical:c,postQuantum:{...p,algorithm:'Ed25519'}}),/provider_contract/);
 });
 test('portable memory export signs encrypted records and imports only with identity verification',async()=>{
- const pair=crypto.generateKeyPairSync('ed25519'),signer={algorithm:'Ed25519',sign:async b=>crypto.sign(null,b,pair.privateKey)},verifier={verify:async(b,s)=>crypto.verify(null,b,pair.publicKey,s)};
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hf-w6-10-')),file=path.join(dir,'identity.keyring.json');
+ const ring=IdentityKeyring.create(file,'correct horse battery staple',{identityId:'zach-local'});
+ const signer=createKeyringMemorySigner(ring),verifier=createKeyringMemoryVerifier(ring.publicManifest());
  const bundle=await exportPortableMemory({identityId:'zach-local',records:[{id:'r1',value:'offline note'}],signer,passphrase:'a sufficiently long portable secret'});
+ ring.close();
  const payload=await importPortableMemory(bundle,{passphrase:'a sufficiently long portable secret',verifier});
  assert.equal(payload.records[0].value,'offline note');
  await assert.rejects(()=>importPortableMemory(bundle,{passphrase:'incorrect sufficiently long secret',verifier}));
  const tampered={...bundle,ciphertext:Buffer.from('tampered').toString('base64url')}; await assert.rejects(()=>importPortableMemory(tampered,{passphrase:'a sufficiently long portable secret',verifier}),/signature_invalid/);
- assert.equal(bundle.ciphertext.includes('offline note'),false);
+ assert.equal(bundle.ciphertext.includes('offline note'),false); fs.rmSync(dir,{recursive:true,force:true});
 });
