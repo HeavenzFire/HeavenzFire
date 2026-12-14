@@ -7,7 +7,11 @@ const os = require('node:os');
 const path = require('node:path');
 const net = require('node:net');
 const { createPeerLinkHub } = require('./peerlink-hub.cjs');
-const { createPeerLinkAgent, validateBaseUrl } = require('./peerlink-agent.cjs');\nconst { generateEd25519KeyPair, createSignedPacket, InMemoryChainStore } = require('../QuantumLab/signed-packet-auth.cjs');
+const crypto = require('node:crypto');
+const { createPeerLinkAgent, validateBaseUrl } = require('./peerlink-agent.cjs');
+const { generateEd25519KeyPair, createSignedPacket, InMemoryChainStore, FileChainStore } = require('../QuantumLab/signed-packet-auth.cjs');
+const { PeerLinkKeyRegistry, PeerLinkTrustStore } = require('./peerlink-key-registry.cjs');
+const { PeerLinkTaskSigner } = require('./peerlink-task-signer.cjs');
 
 const TOKEN = 'peerlink-test-token-' + 'x'.repeat(40);
 const PEER = 'arm64-test-node';
@@ -494,4 +498,71 @@ test('PeerLink client includes an injected signed packet with its exact submitte
   assert.equal(submitted.signed_packet.packet_type, 'TASK_PROPOSAL');
   assert.deepEqual(submitted.signed_packet.payload.task, submitted.task);
   assert.equal(result.output, 'signed forwarding works');
+});
+
+
+test('PeerLink hub, durable trust store and task signer complete signed retry/ack sequence', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-peerlink-e2e-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const keys = new Map();
+  const custody = {
+    async createKeyPair() {
+      const pair = generateEd25519KeyPair(), handle = crypto.randomUUID();
+      keys.set(handle, crypto.createPrivateKey(pair.privateKey));
+      return { publicKey: pair.publicKey, keyHandle: handle };
+    },
+    sign(handle, bytes) {
+      const key = keys.get(handle);
+      if (!key) throw new Error('custody_key_handle_not_found');
+      return crypto.sign(null, bytes, key);
+    },
+    async destroy(handle) { keys.delete(handle); }
+  };
+  const registryPath = path.join(dir, 'trusted-keys.json');
+  const registry = new PeerLinkKeyRegistry({ filePath: registryPath, custodyProvider: custody });
+  await registry.rotate({ senderId: 'unified-field-orchestrator', chainId: 'heavenzfire-peerlink-controller' });
+  const trustStore = new PeerLinkTrustStore({ filePath: registryPath });
+  const replayStore = new FileChainStore({ filePath: path.join(dir, 'replay.jsonl') });
+  const { base } = await setup(t, {
+    requireSignedPackets: true,
+    packetAuth: {
+      keyring: () => trustStore.keyring(), store: replayStore,
+      senderId: 'unified-field-orchestrator', chainId: 'heavenzfire-peerlink-controller'
+    }
+  });
+  const statePath = path.join(dir, 'outbound.json');
+  let signer = new PeerLinkTaskSigner({
+    registry, senderId: 'unified-field-orchestrator',
+    chainId: 'heavenzfire-peerlink-controller', statePath
+  });
+  const task = {
+    task_id: 'e2e-task-1', idempotency_key: 'e2e-idempotency-0001', type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'end-to-end signed packet' }], max_tokens: 32, temperature: 0.2 }
+  };
+  const packet = signer.signTaskPacket(task);
+  const accepted = await request(base, '/v1/tasks', TOKEN, { task, signed_packet: packet });
+  assert.equal(accepted.status, 202);
+  signer.close();
+
+  signer = new PeerLinkTaskSigner({
+    registry, senderId: 'unified-field-orchestrator',
+    chainId: 'heavenzfire-peerlink-controller', statePath
+  });
+  const retry = signer.signTaskPacket(task);
+  assert.equal(retry.packet_hash, packet.packet_hash);
+  const duplicate = await request(base, '/v1/tasks', TOKEN, { task, signed_packet: retry });
+  assert.equal(duplicate.status, 200);
+  assert.equal((await duplicate.json()).duplicate, true);
+  assert.equal(signer.acknowledge(retry), true);
+
+  const nextTask = { ...task, task_id: 'e2e-task-2', idempotency_key: 'e2e-idempotency-0002' };
+  const nextPacket = signer.signTaskPacket(nextTask);
+  assert.equal(nextPacket.seq, 2);
+  assert.equal(nextPacket.prev_hash, packet.packet_hash);
+  const next = await request(base, '/v1/tasks', TOKEN, { task: nextTask, signed_packet: nextPacket });
+  assert.equal(next.status, 202);
+  assert.equal(signer.acknowledge(nextPacket), true);
+  signer.close();
+  replayStore.close();
+  registry.close();
 });
