@@ -1,0 +1,36 @@
+name: W3-13 sovereign inference prototype
+on:
+  push:
+    branches: [worker/W3-13-sovereign-open-weight-moe]
+    paths:
+      - 'workers/W3-13/prototype/**'
+      - '.github/workflows/w3-13-sovereign.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'workers/W3-13/prototype/**'
+      - '.github/workflows/w3-13-sovereign.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  node-mock-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit and adapter contract tests
+        working-directory: workers/W3-13/prototype
+        run: npm test
+      - name: Synthetic router benchmark
+        working-directory: workers/W3-13/prototype
+        run: node bench/bench.cjs | tee benchmark.json
+      - name: Upload measured mock benchmark
+        uses: actions/upload-artifact@v4
+        with:
+          name: w3-13-mock-benchmark
+          path: workers/W3-13/prototype/benchmark.json
+          if-no-files-found: error
