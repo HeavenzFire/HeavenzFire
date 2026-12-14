@@ -47,7 +47,7 @@ export function validateSensorSample(sample) {
   if (!boundedString(sample.timestamp, 64) || Number.isNaN(Date.parse(sample.timestamp))) errors.push("INVALID_TIMESTAMP");
   if (!["measured", "derived", "estimated", "simulated", "unknown"].includes(sample.source_kind)) errors.push("INVALID_SOURCE_KIND");
   if (sample.confidence !== undefined && (!finite(sample.confidence) || sample.confidence < 0 || sample.confidence > 1)) errors.push("INVALID_CONFIDENCE");
-  if (sample.value !== undefined && sample.value !== null && typeof sample.value !== "boolean" && typeof sample.value !== "string" && !finite(sample.value)) errors.push("INVALID_SENSOR_VALUE");
+  if (sample.value !== undefined && sample.value !== null && typeof sample.value !== "boolean" && typeof sample.value !== "string" && !finite(sample.value) && !(isRecord(sample.value) && Object.keys(sample.value).length <= 16 && Object.values(sample.value).every(v => finite(v)))) errors.push("INVALID_SENSOR_VALUE");
   if (sample.source_kind === "unknown" && sample.value !== null && sample.value !== undefined) errors.push("UNKNOWN_VALUE_MUST_BE_NULL");
   if (sample.unit !== undefined && (typeof sample.unit !== "string" || sample.unit.length > 32)) errors.push("INVALID_UNIT");
   return { valid: errors.length === 0, errors };
