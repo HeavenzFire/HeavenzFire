@@ -6,10 +6,29 @@ const STATE_SCHEMA = 'heavenzfire.unified-field.state.v1';
 const EVENT_SCHEMA = 'heavenzfire.event.v1';
 const DECISIONS = Object.freeze({ DENY: 0, ABSTAIN: 1, ALLOW: 2 });
 
-function canonical(value) {
-  if (value === null || typeof value !== 'object') return JSON.stringify(value);
-  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
-  return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + canonical(value[k])).join(',') + '}';
+function canonical(value, seen = new Set()) {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return JSON.stringify(value);
+  if (typeof value === 'number') {
+    assert(Number.isFinite(value), 'CANONICAL_NUMBER_INVALID');
+    return JSON.stringify(value);
+  }
+  assert(typeof value === 'object', 'CANONICAL_TYPE_INVALID');
+  assert(!seen.has(value), 'CANONICAL_CYCLE');
+  seen.add(value);
+  let result;
+  if (Array.isArray(value)) {
+    result = '[' + value.map(v => canonical(v, seen)).join(',') + ']';
+  } else {
+    const proto = Object.getPrototypeOf(value);
+    assert(proto === Object.prototype || proto === null, 'CANONICAL_OBJECT_INVALID');
+    const keys = Object.keys(value).sort();
+    result = '{' + keys.map(k => {
+      assert(value[k] !== undefined, 'CANONICAL_UNDEFINED');
+      return JSON.stringify(k) + ':' + canonical(value[k], seen);
+    }).join(',') + '}';
+  }
+  seen.delete(value);
+  return result;
 }
 function digest(value) { return crypto.createHash('sha256').update(canonical(value)).digest('hex'); }
 function assert(condition, code) { if (!condition) { const e = new Error(code); e.code = code; throw e; } }
@@ -71,9 +90,17 @@ function calculateMetrics(nodes, expectedNodeIds) {
   });
 }
 
+function stateDigest(state) {
+  const copy = structuredClone(state);
+  if (copy.integrity) copy.integrity.stateDigest = '0'.repeat(64);
+  return digest(copy);
+}
+
 function createFieldReducer(initialState) {
   assert(initialState && initialState.schema === STATE_SCHEMA, 'STATE_SCHEMA_UNSUPPORTED');
   let state = structuredClone(initialState);
+  assert(state.integrity && typeof state.integrity === 'object', 'STATE_INTEGRITY_REQUIRED');
+  state.integrity.stateDigest = stateDigest(state);
   const seen = new Map();
   let nextSequence = 1;
 
@@ -106,6 +133,7 @@ function createFieldReducer(initialState) {
         assert(false, 'EVENT_TYPE_UNSUPPORTED');
       }
       state.revision += 1;
+      state.integrity.stateDigest = stateDigest(state);
       seen.set(event.idempotencyKey, eventHash);
       nextSequence += 1;
       return { applied: true, duplicate: false, state: structuredClone(state) };
@@ -113,4 +141,4 @@ function createFieldReducer(initialState) {
   });
 }
 
-module.exports = { STATE_SCHEMA, EVENT_SCHEMA, canonical, digest, validateEvent, resolveDecision, calculateMetrics, createFieldReducer };
+module.exports = { STATE_SCHEMA, EVENT_SCHEMA, canonical, digest, stateDigest, validateEvent, resolveDecision, calculateMetrics, createFieldReducer };
