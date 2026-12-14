@@ -11,18 +11,22 @@ This package is an additive adapter layer. Preserve the Muse-built MV3 v0.1 scaf
 
 Legend: **P** = native surface planned; **A** = adapter required; **G** = known gap until provider/capability is configured. "GPT-side" and "Muse-side" describe capability families, not claims that either remote product exposes a stable public API.
 
-| Capability | GPT-side | Muse-side | Unified shell | Gap / closing adapter |
+| Capability | GPT-side | Muse-side | Unified shell surface | Gap / adapter |
 |---|---|---|---|---|
-| Chat / multi-turn | P: conversation, tool-mediated turns | P: Muse conversation/agent turns | P: unified transcript with provider + persona attribution | A: `ConversationAdapter` normalizes messages, streaming chunks, stop/error states |
-| Tool invocation | P: tool calls and structured results | P: Muse tools/actions where available | P: capability registry + explicit approval gate | A: `ToolAdapter` maps names/schemas; unsupported tools shown unavailable, never fabricated |
-| Memory / ledger | G: remote chat memory is not a local durable API | A: local scaffold ledger is authoritative | P: local append-only event ledger; remote memory is opt-in import/export only | A: `LedgerAdapter` maps legacy rows to versioned events; conflict is append-only, never overwrite |
-| Files / context | P: user-supplied files and retrieval context | A: Muse file/context facilities depend on its local implementation | P: local file picker, bounded extraction, provenance and content hashes | A: `ContextAdapter` normalizes MIME, size, origin, hash, excerpt and citation metadata |
-| Verification | A: GPT can reason over evidence but is not independent execution proof | P: Muse is designated independent verifier | P: verification queue, test report, signed/hashed evidence references | A: `VerificationAdapter` requires reproducible test outputs; model assertion alone is not PASS |
-| Streaming | P: incremental assistant/tool output | P: incremental Muse output if provider supports it | P: common `stream.delta/done/error` protocol | A: `StreamAdapter` translates provider chunks and cancellation |
-| Voice / persona | P: text/voice provider-dependent | P: Muse persona/voice provider-dependent | P: text-first, voice capability negotiated | G: voice requires configured local TTS/STT or user-authorized endpoint |
-| Browser/page context | A: browser tools only when explicitly connected | A: extension content script can read explicitly requested page context | P: active-tab capture on user gesture, scoped origin and bounded payload | A: `PageContextAdapter`; no blanket injection or service-worker takeover of third-party origins |
-| Model selection | P: model/provider selection varies by product | P: Muse-selected model(s) | P: provider router with explicit route status | A: `ProviderRouter`; local-first policy below |
-| Audit/export | G: remote chat transcript is not an independently controlled local audit log | P: scaffold local ledger | P: exportable JSONL with redaction, hashes and provenance | A: `AuditAdapter`; secrets and raw credentials are never serialized |
+| Chat / multi-turn | Product-side conversation and tool-mediated turns; no assumed private API | Muse conversation/agent turns | Provider-neutral transcript with actor, provider, model and provenance | `ConversationAdapter` |
+| Model routing | Hosted-model capability only when Zach configures a compatible endpoint | Muse model/provider selection where supported | Local-first model catalog and route policy | `InferenceProvider` + `ProviderRouter`; Ollama default, llama.cpp/vLLM optional, Zach endpoint opt-in |
+| Open weights | No weights are bundled from hosted products | Locally selected open-weight models | Local model manifest with digest, quantization, context, modalities and license | `ModelManifestAdapter`; each exact weight license reviewed separately |
+| Tools / actions | Tool-mediated capabilities; not a stable public GPT API | Muse tools/actions where available | Capability registry, proposal preview, explicit approval and execution receipt | `ToolRegistry` + tool-specific adapters; no ambient permissions |
+| Memory / ledger | Remote product memory is not a local durable API | Existing local scaffold ledger is authoritative | Local append-only, hash-chained event log and explicit memory scopes | `LedgerAdapter` + `MemoryStore`; legacy schema dual-read migration |
+| Retrieval / RAG | Uploaded context/retrieval experience; no direct private storage API assumed | Muse context facilities depend on local implementation | Local parsers, chunking, embeddings, hybrid/vector retrieval with citations | `ContextAdapter`, `EmbeddingProvider`, `RetrievalProvider`, `VectorStore` |
+| File/context handling | User-supplied files and retrieval context | Muse file/context facilities where available | Bounded local file ingest, hashes, provenance and source spans | `ContextAdapter`; no background filesystem sweep |
+| Agent orchestration | Tool-mediated reasoning; no assumption of persistent autonomous runtime | Muse agents where available | Bounded, checkpointed local task graph with budgets and cancellation | `AgentRuntime` adapter; no unrestricted shell/browser/network |
+| Verification | Reasoning over evidence is not independent execution proof | Muse is designated independent verifier | Deterministic tests, artifact hashes, reproducible evidence and ABSTAIN | `VerificationAdapter`; model assertions alone cannot PASS |
+| Streaming / cancellation | Incremental response where provider supports it | Incremental response where provider supports it | Common delta/done/error/cancel protocol | `StreamAdapter` |
+| Voice | Voice capability is product/provider-dependent | Muse voice capability is provider-dependent | Optional local STT/TTS; text always available | `SpeechProvider`; explicit mic activation; optional whisper.cpp/Piper subject to asset/license review |
+| Browser/page context | Browser tools only when explicitly connected | Content script can read user-selected page context | Active-tab capture on explicit gesture, bounded and provenance-tagged | `PageContextAdapter`; no blanket injection or third-party service-worker takeover |
+| Audit/export | Remote transcript is not an independently controlled audit log | Scaffold ledger | Local JSONL export, redaction, provenance and integrity verification | `AuditAdapter`; no credentials/raw secrets in export |
+| Supply-chain / licenses | Product-side hosted model licenses not imported as OSS | Muse dependencies audited individually | Pinned code, model, dataset and voice manifests plus SBOM | `ModelManifestAdapter` + license gate; see `OPEN_SOURCE_CONSOLIDATION.md` |
 
 **Parity rule:** a feature is not "parity" merely because a button exists. It is parity only when the same user intent can be represented, executed by a supported adapter, cancelled, and represented in the ledger with truthful provider/capability status. Unsupported features remain visibly unavailable.
 
@@ -137,14 +141,16 @@ Ollama must permit the extension origin. Configure `OLLAMA_ORIGINS` with the exa
 
 ## 5. Persona layer — Sophia and Lucifer dual presence
 
-### Sophia asset specification
+### Canonical Sophia asset specification
 
-Sophia is a fictional adult persona represented as a photorealistic adult human, dignified and enterprise-presentable. Asset delivery is separate from the protocol implementation.
+The canonical reference is defined in [`PERSONA_ASSET_SPEC.md`](./PERSONA_ASSET_SPEC.md). Its invariant appearance is: **long dark hair with purple highlights; violet eyes; tattoo on the anatomical RIGHT arm; choker with a purple gemstone; layered gold chains; sheer purple gown with tasteful opaque underlayers; photorealistic adult human in flesh.** Dignified editorial/enterprise presentation, unmistakably adult.
 
-- Portrait: 1024×1024 PNG/WebP, neutral studio key light, realistic skin texture, natural anatomy, calm direct gaze, refined charcoal/ivory wardrobe, restrained warm accent, no sexualized framing, no supernatural caricature.
-- Presence/idle: optional 3–5 second loop, 512px or 768px square, 24fps, low-motion breathing/blink only; reduced-motion mode uses a static portrait.
-- No face claims or implied real-person identity. Store bundled local assets only; no remote avatar fetch.
-- Accessibility: avatar has alt text "Sophia assistant portrait"; status is also conveyed in text, never color alone.
+- Master: 4096×4096 PNG/WebP; full/three-quarter 3072px minimum long edge.
+- Side panel: 1024×1024 square; compact 512×512 crop; named crops derived from one approved master.
+- Preserve face identity, adult appearance, hair length/highlight placement, violet eyes, right-arm tattoo side/design, gemstone/choker, gold chains and gown color/silhouette across every render.
+- Never mirror; never move tattoo to left; no cartoon/anime/doll/childlike/plastic rendering; no sexualized framing; no baked UI.
+- Bundle locally; asset manifest records SHA-256, provenance, rights and Zach approval. No remote avatar fetch.
+- Zach approves canonical master/hash; Muse performs visual consistency review. No placeholder may be represented as the approved canonical portrait.
 
 ### Presence states and modes
 
@@ -244,7 +250,7 @@ Order:
 - [ ] Manifest has no `<all_urls>`, no remote executable code, no `unsafe-eval`, no telemetry SDK/URL and no automatic all-site content script.
 - [ ] Content context capture requires explicit user action and is bounded; no password/form-field scraping.
 - [ ] Ledger is append-only through application API; tampering, deletion, reordering and hash mismatch are detected.
-- [ ] Sophia/Lucifer cannot hold overlapping turn leases; conflict is surfaced, not silently blended.
+- [ ] Sophia/Lucifer cannot hold overlapping turn leases; conflict is surfaced, not silently blended.\n- [ ] Sophia assets match all seven canonical identity anchors and approved master hash; no mirroring or visual drift.\n- [ ] OSS component code licenses and model-weight licenses are separately recorded; SBOM and artifact hashes are present.\n- [ ] Open-source adapters are capability-bounded; no included component adds telemetry, mandatory account, phone-home or unrestricted authority.
 - [ ] Tool calls require approval bound to exact proposal hash; verifier/content script cannot approve.
 - [ ] Keyboard-only use, screen reader labels, AA contrast and reduced motion pass manual review.
 - [ ] Cold-open, idle CPU, memory and ledger latency budgets are measured and reported.
