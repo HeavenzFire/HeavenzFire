@@ -130,6 +130,41 @@ def solve_tumor(y0=(1.0,0.0,0.05),t_span=(0,100),*,p=TumorParameters(),
     return solve_ivp(lambda t,y:tumor_rhs(t,y,p,exposure),t_span,np.asarray(y0,float),
                      method=method,rtol=rtol,atol=atol,t_eval=t_eval)
 
+@dataclass(frozen=True)
+class HCVParameters:
+    target_supply: float = 1.0e7       # cells/day
+    target_death: float = 0.01         # 1/day
+    infection_beta: float = 2.0e-8     # mL/(copy day)
+    infected_loss: float = 0.15        # 1/day
+    production: float = 100.0          # copies/(mL cell day)
+    viral_clearance: float = 6.0      # 1/day
+    ec50_production: float = 1.0      # umol/L
+    ec50_infection: float = 1.0       # umol/L
+    hill: float = 1.0
+    max_efficacy_production: float = 0.99
+    max_efficacy_infection: float = 0.99
+
+    def validate(self):
+        if min(self.target_supply,self.target_death,self.infection_beta,
+               self.infected_loss,self.production,self.viral_clearance,
+               self.ec50_production,self.ec50_infection,self.hill) <= 0:
+            raise ValueError("HCV rate/scale parameters must be positive")
+        if not 0 <= self.max_efficacy_production <= 1 or not 0 <= self.max_efficacy_infection <= 1:
+            raise ValueError("HCV maximum efficacy must be in [0,1]")
+
+def hcv_rhs(t,y,p:HCVParameters,exposure):
+    # T [cells], I [cells], V [copies/mL]
+    T,I,V=y
+    concentration=max(float(exposure(t)),0.0)
+    efficacy_production=(p.max_efficacy_production*concentration**p.hill/
+        (p.ec50_production**p.hill+concentration**p.hill)) if concentration else 0.0
+    efficacy_infection=(p.max_efficacy_infection*concentration**p.hill/
+        (p.ec50_infection**p.hill+concentration**p.hill)) if concentration else 0.0
+    infection=p.infection_beta*(1-efficacy_infection)*V*T
+    return [p.target_supply-p.target_death*T-infection,
+            infection-p.infected_loss*I,
+            p.production*(1-efficacy_production)*I-p.viral_clearance*V]
+
 def solve_hcv(y0,t_span=(0,30),*,p=None,exposure=lambda t:0.0,
               method="BDF",rtol=1e-8,atol=1e-8,t_eval=None):
     if p is None: p=HCVParameters()
