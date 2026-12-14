@@ -1,23 +1,26 @@
 # Q7 evidence packet
 
 - Worker branch: worker/q7-black-swan-edge-runtime
+- Pull request: https://github.com/HeavenzFire/HeavenzFire/pull/365 (draft)
 - Repository: HeavenzFire/HeavenzFire
 - Base commit: 66180596f89f7fa2cdbfd37a0504a210920c09c4
-- CI-tested commit: 45bf4872b9de1a2ea1947534bc17118089ad08a2
+- CI-tested source commit: 17be0d2835a73c8f60e3a90d17df4edcf08bc202
 - Scope: local-only runtime, quota scheduler, hierarchy watchers, Ollama routing, owner-authorized IoT event ingestion, local ledger.
 
 ## Validation
 
 | Check | Command | Result |
 |---|---|---|
-| Unit tests | python -m unittest discover -s tests -p 'test_black_swan_edge.py' -v | PASS: 12 tests, 0 failures; GitHub Actions run 49403780088; Python 3.14.4 |
-| Compile | python -m compileall -q black_swan_edge tests | PASS in GitHub Actions run 49403780088 |
+| Unit tests | python -m unittest discover -s tests -p 'test_black_swan_edge.py' -v | PASS: 12 tests, 0 failures; push run 49403933734 and PR run 49403966531; Python 3.14.4 |
+| Compile | python -m compileall -q black_swan_edge tests | PASS in both Q7 runs |
 | Edge health | Invoke-RestMethod http://127.0.0.1:8766/health | Not run; no ZDH access |
 | Ollama | Invoke-RestMethod http://127.0.0.1:11434/api/tags | Not run; no ZDH access |
 | UnifiedField | Invoke-RestMethod http://127.0.0.1:8765/health | Not run; listener ownership must be checked |
 | Physical IoT | Owner-authorized device test | Not run; no devices accessed |
 
-CI run: https://github.com/HeavenzFire/HeavenzFire/actions/runs/49403780088
+CI:
+- Push: https://github.com/HeavenzFire/HeavenzFire/actions/runs/49403933734
+- Pull request: https://github.com/HeavenzFire/HeavenzFire/actions/runs/49403966531
 
 ## Desktop blockers
 
@@ -26,7 +29,7 @@ CI run: https://github.com/HeavenzFire/HeavenzFire/actions/runs/49403780088
 3. The UnifiedField task/event forwarding contract is not confirmed; this branch records its loopback origin but does not claim forwarding integration.
 4. Real provider quota values are unknown. Local admission limits are not vendor limits. Never retry, rotate credentials, create accounts, or route around provider limits.
 5. Provision device HMAC keys locally from the owner's secure store; no keys are committed.
-6. The successful CI run was on commit 45bf487; a pull-request event run should validate the final PR head as well.
+6. CI validates the source on GitHub-hosted Linux, not the owner's Windows desktop or physical IoT devices.
 
 ## PowerShell preflight
 
