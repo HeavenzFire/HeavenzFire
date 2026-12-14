@@ -23,7 +23,7 @@ test('strict local-only policy is wired to audited remote egress call sites', ()
     ['UnifiedField/LocalOrchestrator/cloud-runner.cjs', /provider: 'peerlink'/],
     ['UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs', /endpoint must use HTTP\(S\) loopback only/],
     ['UnifiedField/QuantumLab/heavenzfire-mesh-bridge.cjs', /const RUNTIME='http:\/\/127\.0\.0\.1:11801'/],
-    ['UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.cjs', /127\.0\.0\.1:/, /HEAVENZFIRE_VOICE_PORT/],
+    ['UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.cjs', /loopback_host_required/, /origin_not_allowed/, /HEAVENZFIRE_VOICE_PORT/],
   ];
   for (const [path, ...patterns] of checks) {
     const text = source(path);
