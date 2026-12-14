@@ -7,7 +7,7 @@ const MAX_INVITES = 256, MAX_PARTICIPANTS = 64, MAX_EVENTS = 500;
 const ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,79}$/;
 const CAPABILITIES = Object.freeze({
   owner: Object.freeze(['room:read','invite:create','participant:remove','participant:mute','role:assign','recording:control','room:close']),
-  moderator: Object.freeze(['room:read','invite:create','participant:remove','participant:mute']),
+  moderator: Object.freeze(['room:read','invite:create','participant:remove','participant:mute','recording:stop']),
   presenter: Object.freeze(['room:read','media:publish:audio','media:publish:video','screen:share']),
   guest: Object.freeze(['room:read','media:publish:audio','media:publish:video']),
   observer: Object.freeze(['room:read'])
@@ -164,7 +164,7 @@ function createGuestPresence(options = {}) {
   }
   function endRecording(actorId) {
     const actor = requireParticipant(actorId);
-    if (actor.role !== 'owner' && actor.role !== 'moderator') throw new Error('permission_denied');
+    if (!CAPABILITIES[actor.role].includes('recording:control') && !CAPABILITIES[actor.role].includes('recording:stop')) throw new Error('permission_denied');
     stopRecording('operator_stopped', actor.participantId); return recordingStatus();
   }
   function leave(participantId) {
