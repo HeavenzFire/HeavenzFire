@@ -162,3 +162,44 @@ def hybrid_verify(
         and pq_signer.verify(pq_public, payload, signature.pq_signature)
         and classical_signer.verify(classical_public, payload, signature.classical_signature)
     )
+
+
+_MAX_ENVELOPE_FIELD = 8192
+_ENVELOPE_MAGIC = b"HFH1"
+_PROFILE_IDS = {"X25519+ML-KEM-768": 1}
+_PROFILE_NAMES = {value: key for key, value in _PROFILE_IDS.items()}
+
+
+def encode_envelope(envelope: HybridCiphertext) -> bytes:
+    """Canonical bounded binary encoding for a hybrid KEM envelope."""
+    if envelope.version != 1 or envelope.profile not in _PROFILE_IDS:
+        raise ValueError("unsupported hybrid envelope")
+    if not envelope.kem_ciphertext or not envelope.classical_ephemeral_public:
+        raise ValueError("empty hybrid envelope field")
+    if len(envelope.kem_ciphertext) > _MAX_ENVELOPE_FIELD or len(envelope.classical_ephemeral_public) > _MAX_ENVELOPE_FIELD:
+        raise ValueError("hybrid envelope field too large")
+    return (
+        _ENVELOPE_MAGIC + bytes([envelope.version, _PROFILE_IDS[envelope.profile]])
+        + len(envelope.kem_ciphertext).to_bytes(2, "big")
+        + len(envelope.classical_ephemeral_public).to_bytes(2, "big")
+        + envelope.kem_ciphertext + envelope.classical_ephemeral_public
+    )
+
+
+def decode_envelope(data: bytes) -> HybridCiphertext:
+    """Strict parser: rejects unknown versions, profiles, truncation and trailing bytes."""
+    if not isinstance(data, bytes) or len(data) < 10 or len(data) > 2 * _MAX_ENVELOPE_FIELD + 10:
+        raise ValueError("invalid hybrid envelope size")
+    if data[:4] != _ENVELOPE_MAGIC:
+        raise ValueError("invalid hybrid envelope magic")
+    version, profile_id = data[4], data[5]
+    if version != 1 or profile_id not in _PROFILE_NAMES:
+        raise ValueError("unsupported hybrid envelope version or profile")
+    kem_len = int.from_bytes(data[6:8], "big")
+    classical_len = int.from_bytes(data[8:10], "big")
+    if not 1 <= kem_len <= _MAX_ENVELOPE_FIELD or not 1 <= classical_len <= _MAX_ENVELOPE_FIELD:
+        raise ValueError("invalid hybrid envelope field length")
+    expected = 10 + kem_len + classical_len
+    if len(data) != expected:
+        raise ValueError("hybrid envelope length mismatch")
+    return HybridCiphertext(version, _PROFILE_NAMES[profile_id], data[10:10 + kem_len], data[10 + kem_len:])
