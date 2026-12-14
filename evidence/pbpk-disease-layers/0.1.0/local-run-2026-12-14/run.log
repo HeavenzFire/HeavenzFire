@@ -1,8 +1,12 @@
 Local command: python -m unittest discover -s tests -v
 Local result: exit 0; 12 tests passed; 0 failed.
+Local compile check: python -m compileall -q pbpk tests/test_models.py — exit 0.
+Editable package check: python -m pip install -e . --no-build-isolation --no-deps — exit 0.
 PBPK normalized mass-balance residual: 1.67304607e-07 (5,001 output samples).
 BDF/Radau maximum absolute difference: 1.07638692e-07 umol (301 output samples).
 Dynamic tumor perfusion: f_v 0.5 -> 0.190446547 over 5 days under declared hypoxic fixture; BDF nfev=1505.
-GitHub Actions initial run 49401694886 failed at dependency install due sqlite3 in existing root requirements.txt; tests were skipped.
-Corrected run 49402951633 for test commit 26a6050323ea72b7f4951a4485cba2d728fe9a94 was in progress at evidence capture.
-No empirical or clinical validation performed.
+GitHub Actions run 49401694886 failed during install because root requirements.txt requests pip-install of sqlite3.
+GitHub Actions run 49402951633 failed at tests: malformed delimiter in baseline solve_hybrid plus broad discovery of unrelated repo tests.
+Fixes: syntax correction b0e0427956ef9fd109b5fd71ba5c079355c28e63; test scope narrowed in workflow commit 9581fd4f64fe3a3ae4a985b610e4aa28abec8368.
+A successful remote CI rerun after these fixes has not been observed.
+No empirical, biological, or clinical validation performed.
