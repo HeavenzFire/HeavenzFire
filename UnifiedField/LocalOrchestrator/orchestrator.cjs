@@ -878,25 +878,67 @@ function createOrchestrator(options = {}) {
 }
 
 if (require.main === module) {
-  if (!process.env.HF_ORCHESTRATOR_BEARER_TOKEN) throw new Error('HF_ORCHESTRATOR_BEARER_TOKEN_required_for_production_start');
-  if (!process.env.HF_APPROVAL_HMAC_KEY) throw new Error('HF_APPROVAL_HMAC_KEY_required_for_production_start');
-  const host = process.env.HF_ORCHESTRATOR_HOST || DEFAULT_HOST;
-  const port = Number(process.env.HF_ORCHESTRATOR_PORT || DEFAULT_PORT);
-  const provider = process.env.HF_ORCHESTRATOR_PROVIDER || DEFAULT_PROVIDER;
-  const model = provider === 'heavenzfire-api'
-    ? process.env.HF_GATEWAY_MODEL || process.env.OPENAI_MODEL || 'gpt-4.1-mini'
-    : provider === 'llama-cpp'
-      ? process.env.HF_LLAMA_CPP_MODEL || process.env.HF_LOCAL_MODEL || 'qwen2.5-0.5b-instruct-q4_k_m.gguf'
-      : provider === 'peerlink' ? process.env.HF_PEERLINK_MODEL || 'heavenzfire-runtime:latest'
-        : process.env.HF_LOCAL_MODEL || DEFAULT_MODEL;
-  const ollamaUrl = process.env.HF_OLLAMA_URL || DEFAULT_OLLAMA;
-  const llamaCppUrl = process.env.HF_LLAMA_CPP_URL || DEFAULT_LLAMA_CPP;
-  const executionModel = process.env.HF_ORCHESTRATOR_EXECUTION_MODEL || undefined;
-  const topologyBridge = createQuantumOrchestratorBridge({ roles: ROLES });
-  const app = createOrchestrator({ host, port, model, ollamaUrl, llamaCppUrl, provider, executionModel, topologyBridge });
-  app.server.listen(port, host, () => {
-    process.stdout.write(JSON.stringify({ event: 'listening', host, port, roles: app.manifest.agents.length, maxParallel: app.maxParallel, modelAssignments: Object.keys(app.roleModels).length, provider, model }) + '\n');
+  (async () => {
+    if (!process.env.HF_ORCHESTRATOR_BEARER_TOKEN) throw new Error('HF_ORCHESTRATOR_BEARER_TOKEN_required_for_production_start');
+    if (!process.env.HF_APPROVAL_HMAC_KEY) throw new Error('HF_APPROVAL_HMAC_KEY_required_for_production_start');
+    const host = process.env.HF_ORCHESTRATOR_HOST || DEFAULT_HOST;
+    const port = Number(process.env.HF_ORCHESTRATOR_PORT || DEFAULT_PORT);
+    const provider = process.env.HF_ORCHESTRATOR_PROVIDER || DEFAULT_PROVIDER;
+    const model = provider === 'heavenzfire-api'
+      ? process.env.HF_GATEWAY_MODEL || process.env.OPENAI_MODEL || 'gpt-4.1-mini'
+      : provider === 'llama-cpp'
+        ? process.env.HF_LLAMA_CPP_MODEL || process.env.HF_LOCAL_MODEL || 'qwen2.5-0.5b-instruct-q4_k_m.gguf'
+        : provider === 'peerlink' ? process.env.HF_PEERLINK_MODEL || 'heavenzfire-runtime:latest'
+          : process.env.HF_LOCAL_MODEL || DEFAULT_MODEL;
+    const ollamaUrl = process.env.HF_OLLAMA_URL || DEFAULT_OLLAMA;
+    const llamaCppUrl = process.env.HF_LLAMA_CPP_URL || DEFAULT_LLAMA_CPP;
+    const executionModel = process.env.HF_ORCHESTRATOR_EXECUTION_MODEL || undefined;
+    const topologyBridge = createQuantumOrchestratorBridge({ roles: ROLES });
+    const requireSignedPackets = process.env.HF_PEERLINK_REQUIRE_SIGNED_PACKETS === 'true';
+    let keyRegistry = null, taskSigner = null;
+    let peerLinkSignTaskPacket = null, peerLinkAcknowledgeTaskPacket = null;
+    if (provider === 'peerlink' && requireSignedPackets) {
+      if (process.platform !== 'win32') throw new Error('signed_peerlink_requires_configured_os_key_custody_provider');
+      const { createWindowsDpapiProvider } = require('../PeerLink/windows-dpapi-provider.cjs');
+      const { PeerLinkKeyRegistry } = require('../PeerLink/peerlink-key-registry.cjs');
+      const { PeerLinkTaskSigner } = require('../PeerLink/peerlink-task-signer.cjs');
+      const dataRoot = process.env.LOCALAPPDATA || process.cwd();
+      const registryPath = process.env.HF_PEERLINK_KEY_REGISTRY_PATH ||
+        path.join(dataRoot, 'HeavenzFire', 'PeerLink', 'trusted-keys.json');
+      const signerStatePath = process.env.HF_PEERLINK_SIGNER_STATE_PATH ||
+        path.join(dataRoot, 'HeavenzFire', 'PeerLink', 'outbound-state.json');
+      keyRegistry = new PeerLinkKeyRegistry({
+        filePath: registryPath,
+        custodyProvider: createWindowsDpapiProvider()
+      });
+      const senderId = process.env.HF_PEERLINK_SENDER_ID || 'unified-field-orchestrator';
+      const chainId = process.env.HF_PEERLINK_CHAIN_ID || 'heavenzfire-peerlink-controller';
+      if (!keyRegistry.getActiveKey({ senderId, chainId })) await keyRegistry.rotate({ senderId, chainId });
+      taskSigner = new PeerLinkTaskSigner({ registry: keyRegistry, senderId, chainId, statePath: signerStatePath });
+      peerLinkSignTaskPacket = task => taskSigner.signTaskPacket(task);
+      peerLinkAcknowledgeTaskPacket = packet => taskSigner.acknowledge(packet);
+    }
+    const app = createOrchestrator({
+      host, port, model, ollamaUrl, llamaCppUrl, provider, executionModel, topologyBridge,
+      peerLinkSignTaskPacket, peerLinkAcknowledgeTaskPacket, peerLinkRequireSignedPackets: requireSignedPackets
+    });
+    app.server.listen(port, host, () => {
+      process.stdout.write(JSON.stringify({
+        event: 'listening', host, port, roles: app.manifest.agents.length,
+        maxParallel: app.maxParallel, modelAssignments: Object.keys(app.roleModels).length,
+        provider, model, signed_peerlink_packets: provider === 'peerlink' && requireSignedPackets
+      }) + '\n');
+    });
+    const shutdown = () => app.server.close(() => {
+      if (taskSigner) taskSigner.close();
+      if (keyRegistry) keyRegistry.close();
+      process.exitCode = 0;
+    });
+    process.once('SIGINT', shutdown);
+    process.once('SIGTERM', shutdown);
+  })().catch(error => {
+    process.stderr.write(JSON.stringify({ event: 'orchestrator_start_failed', code: error.code || 'startup_error', message: error.message }) + '\n');
+    process.exitCode = 1;
   });
 }
-
 module.exports = { createOrchestrator, readManifest, runBounded, invokeLocalRuntime, invokeGatewayRuntime, invokeLlamaCppRuntime };
