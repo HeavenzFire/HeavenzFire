@@ -14,7 +14,6 @@ import os
 import re
 import tempfile
 from pathlib import Path
-from typing import Iterable
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -105,7 +104,6 @@ class SovereignObjectStore:
         object_id = self._object_id(plaintext)
         path = self._path_for(object_id)
         if path.exists():
-            # Verify an existing object rather than trusting its filename.
             if self._decode(object_id, path.read_bytes()) != plaintext:
                 raise IntegrityError("existing object failed verification")
             return object_id
@@ -129,7 +127,6 @@ class SovereignObjectStore:
             path.unlink()
         except FileNotFoundError:
             return False
-        # Remove empty two-character shard directory.
         try:
             path.parent.rmdir()
         except OSError:
@@ -154,7 +151,6 @@ class SovereignObjectStore:
         objects: dict[str, str] = {}
         for object_id in self.list_ids():
             blob = self._path_for(object_id).read_bytes()
-            # Refuse to back up corrupt or foreign files.
             self._decode(object_id, blob)
             objects[object_id] = base64.b64encode(blob).decode("ascii")
         payload = json.dumps(
@@ -172,12 +168,14 @@ class SovereignObjectStore:
     def restore_backup(
         cls, source: str | Path, destination: str | Path, key: bytes
     ) -> "SovereignObjectStore":
-        """Restore and verify into an empty destination; never overwrite data."""
+        """Validate the complete backup, then restore into an empty destination."""
         if not isinstance(key, bytes) or len(key) != 32:
             raise ValueError("key must be exactly 32 bytes")
         destination = Path(destination)
-        if destination.exists() and any(destination.iterdir()):
-            raise StorageError("restore destination must be empty")
+        if destination.exists() and (
+            not destination.is_dir() or any(destination.iterdir())
+        ):
+            raise StorageError("restore destination must be an empty directory")
         raw = Path(source).read_bytes()
         if len(raw) < len(_BACKUP_MAGIC) + 12 + 16 or not raw.startswith(_BACKUP_MAGIC):
             raise BackupFormatError("invalid or truncated backup")
@@ -198,7 +196,11 @@ class SovereignObjectStore:
         except (UnicodeDecodeError, json.JSONDecodeError, KeyError, AttributeError) as exc:
             raise BackupFormatError("malformed backup payload") from exc
 
-        store = cls(destination, key)
+        # Validate every object before creating or writing into the destination.
+        validated: list[tuple[str, bytes]] = []
+        verifier = cls.__new__(cls)
+        verifier._key = key
+        verifier._aead = AESGCM(key)
         for object_id, encoded_blob in objects.items():
             if not isinstance(object_id, str) or not _OBJECT_ID_RE.fullmatch(object_id):
                 raise BackupFormatError("invalid object id in backup")
@@ -206,7 +208,11 @@ class SovereignObjectStore:
                 blob = base64.b64decode(encoded_blob, validate=True)
             except (ValueError, TypeError) as exc:
                 raise BackupFormatError("invalid object encoding") from exc
-            store._decode(object_id, blob)
+            verifier._decode(object_id, blob)
+            validated.append((object_id, blob))
+
+        store = cls(destination, key)
+        for object_id, blob in validated:
             _atomic_write(store._path_for(object_id), blob)
         if store.list_ids() != sorted(objects):
             raise IntegrityError("restored object inventory mismatch")

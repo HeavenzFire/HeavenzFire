@@ -3,8 +3,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from cryptography.exceptions import InvalidTag
-
 from storage.sovereign_object_store import (
     IntegrityError,
     SovereignObjectStore,
