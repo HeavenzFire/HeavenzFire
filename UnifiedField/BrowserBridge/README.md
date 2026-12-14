@@ -106,3 +106,49 @@ A current-user Startup-folder command file, HeavenzFire-144A-BrowserBridge.cmd, 
 
 
 The bridge serves %USERPROFILE%\HeavenzFire\HeavenzFire-144A-Tasker.html when present; otherwise it serves the repository-local HeavenzFire-144A-Tasker.html. The included tasker uses the persistent Chrome job endpoint and displays live worker status.
+## HeavenzFire panel inside Chrome DevTools (F12)
+
+The Manifest V3 extension now adds a **HeavenzFire** panel to Chrome DevTools. Load this folder as an unpacked extension, click its toolbar action once on the target tab to grant the user-gesture-scoped `activeTab` permission, then open F12 and select **HeavenzFire**.
+
+### Panel capabilities
+
+- **Elements:** inspect a CSS selector and read a bounded DOM summary (no page mutation).
+- **Sources:** enumerate loaded page resources, read source content, open a resource in native Sources, and apply a live DevTools resource edit.
+- **Network:** observe requests while the panel is open. It records method, status, MIME type, duration and a URL with query strings redacted. It does not capture headers or request/response bodies.
+- **Service Workers:** inspect registrations visible to the current page, including scope and installing/waiting/active worker state. The extension's own background service worker is a separate execution context.
+- **Local bridge:** check the loopback-only 144A BrowserBridge health endpoint at `127.0.0.1:18795`.
+- **Workspace / Overrides:** provide the native Chrome steps. Chrome does not expose a public extension API to silently add Workspace folders or configure persistent Local Overrides, so the user confirms those actions in DevTools.
+
+### Privacy and permission boundary
+
+The extension requests no broad website host access. It uses `activeTab` and `scripting` only after the user invokes the extension on the inspected tab. Network observation stays in the DevTools panel's memory. The only background network request is a fixed health check to `http://127.0.0.1:18795/health`; no analytics, remote logging, or page-content upload is implemented. Query strings are redacted in the panel display. Do not treat a visible request as proof of exfiltration; inspect the destination and request purpose.
+
+### Source editing boundary
+
+The Sources view's **Apply live resource change** action edits the current DevTools resource. To make an edit survive reloads, first configure Chrome **Sources → Overrides** and save the resource for overrides. Workspace folder mapping is likewise performed in native DevTools after you choose and authorize the local folder.
+
+### Tests
+
+Run `npm test` from this directory. The DevTools extension tests validate Manifest V3 registration, least-privilege host permissions, JavaScript syntax, metadata-only network observation, and the scoped service-worker inspection path.
+
+
+### Local assistant handoff
+
+The panel can send an explicitly requested snapshot to the loopback-only `127.0.0.1:18995/api/devtools/snapshot` endpoint. Metadata sharing excludes request headers and bodies and redacts URL query strings. Source code is sent only through the separate **Share selected source** action after a confirmation prompt. The local store bounds source text, records a SHA-256 digest, and writes atomically. The local assistant reads the latest snapshot with `GET http://127.0.0.1:18995/api/devtools/snapshot`; this endpoint is not exposed to remote origins. Native Workspace/Overrides mappings remain user-configured because Chrome does not expose those settings through the public DevTools extension API.
+
+
+Workspace and Overrides folders can be selected separately from the panel. The picker reads only approved text/code extensions, up to 30 files and 300 KB per selected folder (100 KB per file), and never writes to the selected directory. Folder contents are included only after the user explicitly shares the snapshot and confirms the prompt.
+
+
+The BrowserBridge HTTP server now treats optional FieldCore integrations as optional at startup. If a checkout omits those modules, the core browser task API still starts, health reports capability availability, and the affected FieldCore endpoints return explicit HTTP 503 responses instead of crashing the entire bridge.
+
+
+### Install in the user's Chrome profile
+
+Chrome requires a user-visible confirmation to load an unpacked extension. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the deployed folder containing `manifest.json`:
+
+```text
+C:\\Users\\rucke\\HeavenzFire\\UnifiedField\\BrowserBridge\\extension
+```
+
+Pin HeavenzFire, open the target page, click the extension action once to grant the tab-scoped permission, then open F12 and select **HeavenzFire**. The local BrowserBridge service uses port 18795; the local snapshot bridge is started separately with `Start-DevToolsSnapshotBridge.ps1` on port 18995. No cloud account or remote telemetry endpoint is involved.
