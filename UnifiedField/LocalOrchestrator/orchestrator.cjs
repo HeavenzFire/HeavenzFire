@@ -705,7 +705,10 @@ function createOrchestrator(options = {}) {
                 const result = await invokePeerLinkRuntime({
                   agent, goal: task.goal, model: request.model, prompt: request.prompt,
                   systemPrompt: request.systemPrompt, maxTokens: request.maxTokens, temperature: request.temperature,
-                  peerLinkUrl, peerLinkToken, timeoutMs: peerLinkTimeoutMs, fetchImpl: peerLinkFetch,\n                  signTaskPacket: peerLinkSignTaskPacket, requireSignedPackets: peerLinkRequireSignedPackets
+                  peerLinkUrl, peerLinkToken, timeoutMs: peerLinkTimeoutMs, fetchImpl: peerLinkFetch,
+                  signTaskPacket: peerLinkSignTaskPacket,
+                  onTaskPacketAccepted: peerLinkAcknowledgeTaskPacket,
+                  requireSignedPackets: peerLinkRequireSignedPackets
                 });
                 return {
                   response: result.state === 'completed' ? result.output : '',
