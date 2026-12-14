@@ -2,7 +2,7 @@ import json
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = json.loads((ROOT / "schemas/azazel-sensory-event-v1.schema.json").read_text())
 CHANNELS = set(SCHEMA["properties"]["channel"]["enum"])
 REQUIRED = set(SCHEMA["required"])
