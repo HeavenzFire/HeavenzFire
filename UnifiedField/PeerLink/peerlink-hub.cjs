@@ -40,10 +40,13 @@ function createPeerLinkHub(options = {}) {
   const workerIsolationAttested = options.workerIsolationAttested === true || process.env.HF_PEERLINK_WORKER_ISOLATION_ATTESTED === 'true';
   const packetAuth = options.packetAuth || null;
   const requireSignedPackets = options.requireSignedPackets === true || process.env.HF_PEERLINK_REQUIRE_SIGNED_PACKETS === 'true';
-  if (requireSignedPackets && (!packetAuth || !packetAuth.keyring || !packetAuth.store || typeof packetAuth.store.accept !== 'function')) {
+  if (requireSignedPackets && (!packetAuth || !packetAuth.keyring || !packetAuth.store ||
+      typeof packetAuth.store.accept !== 'function' || typeof packetAuth.store.canAccept !== 'function' ||
+      typeof packetAuth.store.has !== 'function')) {
     throw new Error('signed_packet_auth_configuration_required');
   }
-  if (packetAuth && (!packetAuth.keyring || !packetAuth.store || typeof packetAuth.store.accept !== 'function')) {
+  if (packetAuth && (!packetAuth.keyring || !packetAuth.store || typeof packetAuth.store.accept !== 'function' ||
+      typeof packetAuth.store.canAccept !== 'function' || typeof packetAuth.store.has !== 'function')) {
     throw new Error('invalid_signed_packet_auth_configuration');
   }
   const peers = new Map();
@@ -259,6 +262,10 @@ function createPeerLinkHub(options = {}) {
         const task = validateTask(body.task);
         const existingId = idempotency.get(task.idempotency_key);
         if (existingId) return send(res, 200, { ok: true, duplicate: true, task: taskView(tasks.get(existingId)) });
+        if (pendingReplayRecords.length && !await reconcilePendingReplay()) {
+          return send(res, 503, { ok: false, error: 'signed_task_replay_reconciliation_pending' });
+        }
+        let verifiedPacketRecord = null;
         if (requireSignedPackets || body.signed_packet !== undefined) {
           if (!packetAuth || !body.signed_packet || typeof body.signed_packet !== 'object' || Array.isArray(body.signed_packet)) {
             return send(res, 401, { ok: false, error: 'signed_task_packet_required' });
@@ -275,14 +282,11 @@ function createPeerLinkHub(options = {}) {
           } catch { bindingValid = false; }
           if (!bindingValid) return send(res, 401, { ok: false, error: 'signed_task_packet_binding_invalid' });
           const keyring = typeof packetAuth.keyring === 'function' ? packetAuth.keyring() : packetAuth.keyring;
-          if (!await reconcilePendingReplay()) {
-            return send(res, 503, { ok: false, error: 'signed_task_replay_reconciliation_pending' });
-          }
           const verified = await verifySignedPacket({ packet, keyring, store: packetAuth.store,
             now: Date.now(), maxClockSkewMs: packetAuth.maxClockSkewMs === undefined ? 300000 : packetAuth.maxClockSkewMs,
             deferCommit: true });
           if (!verified.ok) return send(res, 401, { ok: false, error: 'signed_task_packet_' + verified.reason });
-          var verifiedPacketRecord = verified.record;
+          verifiedPacketRecord = verified.record;
         }
         if (tasks.size >= 5000) return send(res, 503, { ok: false, error: 'task_capacity_reached' });
         if (tasks.has(task.task_id)) return send(res, 409, { ok: false, error: 'task_id_conflict' });
