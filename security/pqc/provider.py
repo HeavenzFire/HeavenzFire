@@ -11,7 +11,7 @@ from typing import Any
 
 from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import mlkem, mldsa
+from cryptography.hazmat.primitives.asymmetric import mlkem, mldsa, x25519
 
 KEM_NAME = "ML-KEM-768"
 SIGNATURE_NAME = "ML-DSA-65"
@@ -104,3 +104,49 @@ class CryptographyMLDSA65:
             return True
         except (InvalidSignature, ValueError, TypeError, UnsupportedAlgorithm):
             return False
+
+
+class CryptographyX25519:
+    """Classical component for the versioned X25519 + ML-KEM-768 hybrid."""
+    def generate_keypair(self, password: bytes) -> tuple[bytes, bytes]:
+        private = x25519.X25519PrivateKey.generate()
+        public = private.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+        return public, _private_pem(private, password)
+
+    def exchange(self, encrypted_private_key_pem: bytes, peer_public_key: bytes, password: bytes) -> bytes:
+        private = _load_private(encrypted_private_key_pem, password)
+        if not isinstance(private, x25519.X25519PrivateKey):
+            raise ValueError("wrong private-key algorithm; expected X25519")
+        public = x25519.X25519PublicKey.from_public_bytes(peer_public_key)
+        secret = private.exchange(public)
+        if not any(secret):
+            raise ValueError("X25519 produced an all-zero shared secret")
+        return secret
+
+
+class MLKEM768KEMAdapter:
+    """Adapter matching hybrid.py KEM protocol; password remains local."""
+    def __init__(self, password: bytes):
+        _password(password)
+        self.password = password
+        self.backend = CryptographyMLKEM768()
+
+    def encapsulate(self, public_key: bytes) -> tuple[bytes, bytes]:
+        return self.backend.encapsulate(public_key)
+
+    def decapsulate(self, ciphertext: bytes, encrypted_private_key_pem: bytes) -> bytes:
+        return self.backend.decapsulate(ciphertext, encrypted_private_key_pem, self.password)
+
+
+class MLDSA65SignerAdapter:
+    """Adapter matching hybrid.py Signer protocol; password remains local."""
+    def __init__(self, password: bytes):
+        _password(password)
+        self.password = password
+        self.backend = CryptographyMLDSA65()
+
+    def sign(self, encrypted_private_key_pem: bytes, message: bytes) -> bytes:
+        return self.backend.sign(encrypted_private_key_pem, self.password, message)
+
+    def verify(self, public_key: bytes, message: bytes, signature: bytes) -> bool:
+        return self.backend.verify(public_key, message, signature)
