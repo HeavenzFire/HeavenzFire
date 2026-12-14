@@ -37,6 +37,8 @@ test('safe-off only stages a human approval for explicitly eligible noncritical 
   const result = await stageSafeOff(bridge, registry, 'tv-01', {requestId:'iot22-test', reason:'Operator requested shutdown'});
   assert.equal(result.staged, true);
   assert.equal(result.requiresHumanConfirmation, true);
+  assert.equal(result.operatorReason, 'Operator requested shutdown');
+  assert.deepEqual(Object.keys(calls[0]).sort(), ['entityId','requestId','service','serviceData']);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].service, 'turn_off');
   assert.equal(calls[0].entityId, 'switch.tv_power');
