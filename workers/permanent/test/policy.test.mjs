@@ -11,7 +11,7 @@ test('only explicitly allowlisted owned origins connect', () => {
 });
 test('control plane must remain on loopback port 8765', () => {
   assert.equal(assertLoopbackControlPlane(DEFAULT_CONTROL_PLANE), DEFAULT_CONTROL_PLANE);
-  for (const url of ['https://127.0.0.1:8765','http://0.0.0.0:8765','http://192.168.1.4:8765','http://127.0.0.1:9000','http://user:pass@127.0.0.1:8765']) assert.throws(() => assertLoopbackControlPlane(url));
+  for (const url of ['https://127.0.0.1:8765','http://0.0.0.0:8765','http://192.168.1.4:8765','http://127.0.0.1:9000','http://127.0.0.1','http://127.0.0.1:8765/admin','http://user:pass@127.0.0.1:8765']) assert.throws(() => assertLoopbackControlPlane(url));
 });
 test('task requires target, valid time, approved grant and typed payload', () => {
   assert.equal(validateTaskEnvelope(makeTask(), { workerId: 'worker-1', now, approvedGrantIds: ['grant-1'] }).taskId, 'task-1');
