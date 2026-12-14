@@ -180,6 +180,7 @@ class LocalComputeScheduler:
             worker.active_gpu_slots += r.gpu_slots
             worker.energy_used_mwh += r.energy_mwh  # reserve before execution
             self.tasks[task_id].update(status="leased", worker_id=worker.worker_id)
+            self._claimed[task_id] = task
             return {"task_id": task_id, "worker_id": worker.worker_id,
                     "reserved_energy_mwh": r.energy_mwh}
         return None
