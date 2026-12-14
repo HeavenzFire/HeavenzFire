@@ -130,6 +130,8 @@ class LocalComputeScheduler:
         if len(items) > self.max_children:
             raise ValueError("fractal_fanout_limit_exceeded")
         parent = self.tasks[parent_id]
+        if len(parent["children"]) + len(items) > self.max_children:
+            raise ValueError("fractal_fanout_limit_exceeded")
         if parent["children"]:
             raise ValueError("children_already_spawned")
         for child in items:
