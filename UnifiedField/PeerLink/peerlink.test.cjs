@@ -467,3 +467,37 @@ test('hybrid TLS hub refuses to start without pre-enrolled PQ identity trust', (
     tls: { key: 'test-key', cert: 'test-cert', profile: 'hybrid-required' }
   }), { code: 'pq_identity_trust_required' });
 });
+
+
+test('remote PeerLink agent signs its registration with the configured ML-DSA-65 identity', async () => {
+  const crypto = require('node:crypto');
+  const { verifyRegistrationProof } = require('./peerlink-pqc-identity.cjs');
+  const pair = crypto.generateKeyPairSync('ml-dsa-65');
+  const keyId = 'remote-agent-key-01';
+  const trusted = {
+    key_id: keyId,
+    public_key_pem: pair.publicKey.export({ type: 'spki', format: 'pem' })
+  };
+  let captured;
+  const agent = createPeerLinkAgent({
+    hubUrl: 'https://peer.example/',
+    token: TOKEN,
+    peerId: 'remote-agent-pq',
+    inferenceUrl: 'http://127.0.0.1:11800',
+    pqIdentity: { privateKey: pair.privateKey, keyId },
+    fetchImpl: async (_url, init) => {
+      captured = JSON.parse(init.body);
+      return Response.json({
+        ok: true,
+        protocol_version: 1,
+        peer_id: captured.peer_id,
+        client_nonce: captured.client_nonce,
+        server_nonce: 'S'.repeat(32),
+        session_token: 'T'.repeat(48)
+      });
+    }
+  });
+  const connected = await agent.connect();
+  assert.equal(connected.peer_id, 'remote-agent-pq');
+  assert.equal(verifyRegistrationProof(captured, trusted), true);
+});
