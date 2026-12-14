@@ -1,0 +1,37 @@
+name: Q16 Runbook Validation
+
+on:
+  push:
+    branches:
+      - worker/q16-iot-desktop-runbooks
+    paths:
+      - "docs/runbooks/**"
+      - "scripts/validate_runbooks.py"
+      - "tests/test_runbooks_validation.py"
+      - ".github/workflows/q16-runbook-validation.yml"
+  pull_request:
+    paths:
+      - "docs/runbooks/**"
+      - "scripts/validate_runbooks.py"
+      - "tests/test_runbooks_validation.py"
+      - ".github/workflows/q16-runbook-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Run validator unit tests
+        run: python -m unittest tests.test_runbooks_validation -v
+      - name: Validate Q16 runbooks
+        run: python scripts/validate_runbooks.py
