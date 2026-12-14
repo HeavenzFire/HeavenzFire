@@ -6,8 +6,8 @@ PBPK normalized mass-balance residual: 1.67304607e-07 (5,001 output samples).
 BDF/Radau maximum absolute difference: 1.07638692e-07 umol (301 output samples).
 Dynamic tumor perfusion: f_v 0.5 -> 0.190446547 over 5 days under declared hypoxic fixture; BDF nfev=1505.
 GitHub Actions 49401694886: failed dependency install (root requirements asks pip to install sqlite3).
-GitHub Actions 49402951633: failed test discovery (malformed hybrid delimiter plus unrelated repo tests); corrected syntax and test scope.
-GitHub Actions 49403712309: PBPK test module import failed because solve_hcv evaluated HCVParameters() before its class definition.
-Fix: defer HCVParameters() default construction until solve_hcv is invoked; commit 7de9cda23dd9502dde2f14bd1a0858ed1621568c.
-A successful remote CI rerun after the HCV fix has not yet been observed.
+GitHub Actions 49402951633: failed broad discovery plus malformed hybrid delimiter; corrected.
+GitHub Actions 49403712309 / 49403936441 / 49403949955: import failures exposed HCV class/default ordering; corrected by adding HCVParameters/hcv_rhs and deferring HCV default construction.
+GitHub Actions 49404067130 (run #41): SUCCESS. Python 3.11.18, NumPy 2.4.6, SciPy 1.17.1; 12 PBPK tests passed, 0 failed; test command completed in 0.400 seconds.
+Successful remote test commit: 42951d30cd61fdad4348c20640f50e8d65c8353f.
 No empirical, biological, or clinical validation performed.
