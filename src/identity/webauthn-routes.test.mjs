@@ -81,7 +81,7 @@ test("rejects unsupported methods, content types, oversized bodies and unknown r
     method: "POST", headers: { "content-type": "text/plain", origin: "https://identity.example.test" }, body: "{}",
   }))).status, 415);
   const tooLarge = await h.handle(new Request("https://identity.example.test/identity/passkeys/registration/options", {
-    method: "POST", headers: { "content-type": "application/json" },
+    method: "POST", headers: { "content-type": "application/json", origin: "https://identity.example.test" },
     body: JSON.stringify({ pad: "x".repeat(70 * 1024) }),
   }));
   assert.equal(tooLarge.status, 413);
