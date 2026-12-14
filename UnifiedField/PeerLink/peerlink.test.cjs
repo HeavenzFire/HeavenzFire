@@ -12,6 +12,7 @@ const { createPeerLinkAgent, validateBaseUrl } = require('./peerlink-agent.cjs')
 const { generateEd25519KeyPair, createSignedPacket, InMemoryChainStore, FileChainStore } = require('../QuantumLab/signed-packet-auth.cjs');
 const { PeerLinkKeyRegistry, PeerLinkTrustStore } = require('./peerlink-key-registry.cjs');
 const { PeerLinkTaskSigner } = require('./peerlink-task-signer.cjs');
+const { validatePeerLinkUrl } = require('./peerlink-client.cjs');
 
 const TOKEN = 'peerlink-test-token-' + 'x'.repeat(40);
 const PEER = 'arm64-test-node';
@@ -565,4 +566,18 @@ test('PeerLink hub, durable trust store and task signer complete signed retry/ac
   signer.close();
   replayStore.close();
   registry.close();
+});
+
+
+test('strict local-only mode blocks remote PeerLink client and hub endpoints', () => {
+  const previous = process.env.HF_EGRESS_STRICT_LOCAL_ONLY;
+  process.env.HF_EGRESS_STRICT_LOCAL_ONLY = 'true';
+  try {
+    assert.equal(validatePeerLinkUrl('http://127.0.0.1:18990/').hostname, '127.0.0.1');
+    assert.throws(() => validatePeerLinkUrl('https://peer.example.org/'), /must_be_loopback/);
+    assert.throws(() => createPeerLinkHub({ token: TOKEN, host: '0.0.0.0' }), /must_be_loopback/);
+  } finally {
+    if (previous === undefined) delete process.env.HF_EGRESS_STRICT_LOCAL_ONLY;
+    else process.env.HF_EGRESS_STRICT_LOCAL_ONLY = previous;
+  }
 });
