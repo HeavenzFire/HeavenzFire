@@ -3,6 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
+const { PeerLinkKeyRegistry } = require('../PeerLink/peerlink-key-registry.cjs');
+const { generateEd25519KeyPair } = require('./signed-packet-auth.cjs');
 const { createArchiveAttestation, verifyArchiveAttestation } = require('./archive-attestation.cjs');
 
 test('archive attestation verifies authorship with an explicitly trusted Ed25519 key', () => {
@@ -56,4 +58,38 @@ test('trusted time is never inferred from created_at; external timestamp verifie
   });
   assert.equal(verified.ok, true);
   assert.equal(verified.trustedTimeVerified, true);
+});
+
+
+test('archive attestations can use the same opaque key-custody provider as PeerLink', async () => {
+  const keys = new Map();
+  const custody = {
+    async createKeyPair() {
+      const pair = generateEd25519KeyPair(), handle = crypto.randomUUID();
+      keys.set(handle, crypto.createPrivateKey(pair.privateKey));
+      return { publicKey: pair.publicKey, keyHandle: handle };
+    },
+    sign(handle, bytes) { return crypto.sign(null, bytes, keys.get(handle)); },
+    async destroy(handle) { keys.delete(handle); }
+  };
+  const registry = new PeerLinkKeyRegistry({
+    filePath: require('node:path').join(require('node:os').tmpdir(), 'hf-attestation-' + crypto.randomUUID() + '.json'),
+    custodyProvider: custody
+  });
+  try {
+    const senderId = 'archive-owner', chainId = 'archive-attestation';
+    const key = await registry.rotate({ senderId, chainId });
+    const archiveBytes = Buffer.from('archive signed through the DPAPI-compatible provider contract');
+    const attestation = createArchiveAttestation({
+      archiveBytes, signerId: senderId, keyId: key.keyId, createdAt: 'explicit-test-time',
+      sign: bytes => registry.signDetached({ senderId, chainId, keyId: key.keyId, bytes }).signature
+    });
+    assert.equal(verifyArchiveAttestation({ archiveBytes, attestation, keyring: registry.keyring() }).ok, true);
+    await registry.revoke({ senderId, keyId: key.keyId });
+    assert.equal(verifyArchiveAttestation({ archiveBytes, attestation, keyring: registry.keyring() }).reason,
+      'signing_key_untrusted_or_revoked');
+  } finally {
+    registry.close();
+    for (const file of [registry.filePath, registry.lockPath]) { try { require('node:fs').unlinkSync(file); } catch {} }
+  }
 });
