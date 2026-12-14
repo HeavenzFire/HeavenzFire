@@ -39,6 +39,22 @@ const server=http.createServer(async(req,res)=>{
  if(req.method==='GET'&&req.url==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return fs.createReadStream(path.join(ROOT,'HeavenzFire-DigitalBrain.html')).pipe(res)}
  if(req.method==='GET'&&req.url==='/api/health')return send(res,200,{ok:true,service:'HeavenzFire Cognitive Runtime',model:MODEL,inference:'http://127.0.0.1:11800/v1',memoryFile:MEMORY,requests,graphNodes:nodes.length,graphEdges:edges.length});
  if(req.method==='GET'&&req.url==='/api/state')return send(res,200,state());
+ if(req.url.startsWith('/api/voice/')){
+  const voicePath=new URL(req.url,'http://127.0.0.1').pathname;
+  const allowedVoicePaths=new Set(['/api/voice/status','/api/voice/catalog','/api/voice/consent/challenge','/api/voice/consent/authorize','/api/voice/transcribe','/api/voice/speak','/api/voice/interrupt']);
+  if(!allowedVoicePaths.has(voicePath)||!['GET','POST'].includes(req.method))return send(res,404,{ok:false,error:'Voice route not allowed'});
+  try{
+   const chunks=[];let size=0;
+   for await(const chunk of req){size+=chunk.length;if(size>12582912)return send(res,413,{ok:false,error:'Voice request too large'});chunks.push(chunk)}
+   const headers={};
+   if(req.headers['content-type'])headers['content-type']=req.headers['content-type'];
+   if(req.headers['x-hf-voice-consent'])headers['x-hf-voice-consent']=req.headers['x-hf-voice-consent'];
+   const upstream=await fetch('http://127.0.0.1:8788'+req.url,{method:req.method,headers,body:req.method==='POST'?Buffer.concat(chunks):undefined,redirect:'error',signal:AbortSignal.timeout(35000)});
+   const payload=Buffer.from(await upstream.arrayBuffer());
+   res.writeHead(upstream.status,{'Content-Type':upstream.headers.get('content-type')||'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+   return res.end(payload);
+  }catch(error){return send(res,503,{ok:false,error:'Local voice service unavailable: '+String(error.message||error).slice(0,160)})}
+ }
  if(req.method==='GET'&&(/^\/api\/body\/(state|events|observations)(\?.*)?$/.test(req.url))){
   try{const br=await fetch('http://127.0.0.1:8799'+req.url.replace(/^\/api\/body/,'/api'),{signal:AbortSignal.timeout(1800)});let bd;try{bd=await br.json()}catch{bd={ok:false,error:'invalid_body_response'}};return send(res,br.status,{...bd,via:'digital-brain-body-proxy'})}
   catch(e){return send(res,503,{ok:false,error:'avatar_body_unavailable: '+String(e.message||e).slice(0,120)})}
