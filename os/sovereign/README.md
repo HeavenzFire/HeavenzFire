@@ -18,7 +18,7 @@ A local-first Linux host with an immutable operating-system image, transactional
 | Confinement | SELinux enforcing, seccomp, dropped Linux capabilities, read-only mounts, resource limits |
 | Secrets | TPM2-backed key sealing where available; otherwise encrypted local secret store with recovery procedure |
 | Data | Separate persistent data mount; system rollback must not silently roll back user data |
-| Networking | Default-deny host firewall; loopback control plane; explicit allow-list for PeerLink |
+| Networking | Default-drop inbound firewall baseline; loopback control plane; outbound allow-list enforcement remains a release blocker |
 | Management | Local control plane at 127.0.0.1:8765; no cloud account required for boot, login, update verification, or recovery |
 | Telemetry | Disabled by default; no third-party analytics, advertising, tracking, or outbound reporting |
 
