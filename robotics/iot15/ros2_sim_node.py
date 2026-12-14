@@ -1,4 +1,4 @@
-"""ROS 2 simulation-only command gate; never connects to physical hardware."""
+""""ROS 2 simulation-only command gate; never connects to physical hardware."""
 try:
     import rclpy
     from rclpy.node import Node
@@ -15,9 +15,13 @@ class IOT15SimulationNode(Node):
         self.declare_parameter("operator_authorized", False)
         self.declare_parameter("joint_names", ["joint_1", "joint_2", "joint_3", "joint_4", "joint_5", "joint_6"])
         self.declare_parameter("limits_json", "{}")
-        self.declare_parameter("state_topic", "/joint_states")
-        self.declare_parameter("command_topic", "/joint_trajectory_controller/joint_trajectory")
+        self.declare_parameter("state_topic", "/simulation/joint_states")
+        self.declare_parameter("command_topic", "/simulation/joint_trajectory_controller/joint_trajectory")
         if not bool(self.get_parameter("simulation_only").value): raise RuntimeError("physical actuation is disabled by IOT-15 policy")
+        state_topic = str(self.get_parameter("state_topic").value)
+        command_topic = str(self.get_parameter("command_topic").value)
+        if not state_topic.startswith("/simulation/") or not command_topic.startswith("/simulation/"):
+            raise RuntimeError("IOT-15 ROS topics must remain under the /simulation/ namespace")
         import json
         names = list(self.get_parameter("joint_names").value)
         raw = json.loads(str(self.get_parameter("limits_json").value))
@@ -28,9 +32,9 @@ class IOT15SimulationNode(Node):
             limits.append(JointLimit(name, float(item["lower"]), float(item["upper"]), float(item["max_velocity"]), float(item["max_effort"])))
         self._names = names
         self._gate = SafetyGate(limits)
-        self._sub = self.create_subscription(JointState, str(self.get_parameter("state_topic").value), self._on_state, 10)
-        self._pub = self.create_publisher(JointTrajectory, str(self.get_parameter("command_topic").value), 10)
-        self.get_logger().warning("SIMULATION ONLY: physical robot output is disabled")
+        self._sub = self.create_subscription(JointState, state_topic, self._on_state, 10)
+        self._pub = self.create_publisher(JointTrajectory, command_topic, 10)
+        self.get_logger().warning("SIMULATION ONLY: topics are restricted to /simulation/")
     def _on_state(self, msg):
         index = {name: i for i, name in enumerate(msg.name)}
         if any(name not in index for name in self._names): self._gate.emergency_stop("joint_name_mismatch"); return
