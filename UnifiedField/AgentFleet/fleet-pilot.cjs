@@ -149,7 +149,7 @@ async function runPilot({ workers, tasks, iterations = 64, timeoutMs = 120000, r
     schema: 'heavenzfire.g6-pilot-result.v1', workers, tasks, handler: HANDLER, iterationsPerTask: iterations,
     elapsedMs: Number(elapsedMs.toFixed(3)), throughputTasksPerSecond: Number((snapshot.counts.completedTasks / (elapsedMs / 1000)).toFixed(3)),
     peakConcurrentHandlers: peakConcurrency, queueWaitMs: { p50: percentile(queueWaits, 0.50), p95: percentile(queueWaits, 0.95) },
-    handlerDurationMs: { p50: percentile(durations, 0.50), p95: percentile(durations, 0.95) },
+    workerServiceDurationMs: { p50: percentile(durations, 0.50), p95: percentile(durations, 0.95) },
     counts: snapshot.counts, eventCount: snapshot.eventCount, evidenceFiles: evidenceNames.length,
     registeredWorkers: snapshot.counts.registeredWorkers, evidenceIntegrity, measurementIntegrity,
     integrity: registry.verify().ok, processCount: children.length
