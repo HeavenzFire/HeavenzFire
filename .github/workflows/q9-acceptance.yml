@@ -1,0 +1,35 @@
+name: Q9 acceptance harness
+on:
+  push:
+    branches:
+      - worker/q9-quota-free-verification-harness-20261214
+  pull_request:
+    paths:
+      - tools/q9_acceptance.py
+      - tests/test_q9_acceptance.py
+      - docs/Q9-QUOTA-FREE-VERIFICATION.md
+      - .github/workflows/q9-acceptance.yml
+permissions:
+  contents: read
+jobs:
+  q9-unit-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run deterministic local-only contract tests
+        run: python -m unittest tests.test_q9_acceptance -v
+      - name: Verify report remains fail-closed without host evidence
+        run: |
+          python tools/q9_acceptance.py > q9-report.json
+          python -c "import json; r=json.load(open('q9-report.json')); assert r['overall']=='BLOCKED'; assert r['quota_free_claim']=='NOT_ESTABLISHED'"
+      - name: Upload harness report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: q9-contract-report
+          path: q9-report.json
+          if-no-files-found: ignore
