@@ -62,9 +62,10 @@ test('TTS returns local audio and timing, and exposes viseme hooks', async () =>
   assert.equal(ends[0].status, 'completed');
 });
 
-test('interrupt cancels active synthesis and a later utterance can proceed', async () => {
+test('interrupt cancels active synthesis and emits one terminal lifecycle event', async () => {
   let finish;
-  const pipeline = createVoicePipeline({ tts: { async synthesize(_text, { signal }) {
+  const ends = [];
+  const pipeline = createVoicePipeline({ onSpeechEnd: event => ends.push(event), tts: { async synthesize(_text, { signal }) {
     if (_text === 'slow') return await new Promise((resolve, reject) => {
       finish = resolve;
       signal.addEventListener('abort', () => reject(new Error('voice_operation_interrupted')), { once: true });
@@ -77,12 +78,15 @@ test('interrupt cancels active synthesis and a later utterance can proceed', asy
   assert.equal(interrupted.interrupted, true);
   assert.equal(interrupted.stopPlayback, true);
   await assert.rejects(pending, /voice_operation_interrupted/);
+  assert.equal(ends.length, 1);
+  assert.equal(ends[0].status, 'interrupted');
   assert.equal((await pipeline.speak('next')).ok, true);
   assert.equal(typeof finish, 'function');
 });
 
-test('a new utterance interrupts the previous synthesis', async () => {
-  const pipeline = createVoicePipeline({ tts: { async synthesize(text, { signal }) {
+test('a new utterance interrupts the previous synthesis once', async () => {
+  const ends = [];
+  const pipeline = createVoicePipeline({ onSpeechEnd: event => ends.push(event), tts: { async synthesize(text, { signal }) {
     if (text === 'first') return await new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(new Error('voice_operation_interrupted')), { once: true }));
     return { audio: wav() };
   } } });
@@ -91,6 +95,11 @@ test('a new utterance interrupts the previous synthesis', async () => {
   const second = await pipeline.speak('second');
   assert.equal(second.ok, true);
   await assert.rejects(first, /voice_operation_interrupted/);
+  assert.equal(ends.length, 1);
+  assert.equal(ends[0].status, 'interrupted');
+  pipeline.complete(second.speechId);
+  assert.equal(ends.length, 2);
+  assert.equal(ends[1].status, 'completed');
 });
 
 test('Whisper and Piper adapters report unavailable when models are not configured', () => {
