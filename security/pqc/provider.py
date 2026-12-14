@@ -150,3 +150,17 @@ class MLDSA65SignerAdapter:
 
     def verify(self, public_key: bytes, message: bytes, signature: bytes) -> bool:
         return self.backend.verify(public_key, message, signature)
+
+
+class X25519KEXAdapter:
+    """Password-bound adapter matching hybrid.py ClassicalKEX protocol."""
+    def __init__(self, password: bytes):
+        _password(password)
+        self.password = password
+        self.backend = CryptographyX25519()
+
+    def generate_keypair(self) -> tuple[bytes, bytes]:
+        return self.backend.generate_keypair(self.password)
+
+    def exchange(self, private_key: bytes, peer_public_key: bytes) -> bytes:
+        return self.backend.exchange(private_key, peer_public_key, self.password)
