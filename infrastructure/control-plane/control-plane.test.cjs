@@ -98,3 +98,16 @@ test('unknown route and unsupported mode are rejected', async () => {
     assert.equal(response.status, 400);
   });
 });
+
+test('online readiness expires back to OFFLINE on the next request', async () => {
+  await withServer({ onlineVerifier: async () => ({ verified: true, checked_at: new Date().toISOString(), expires_at: Date.now() + 25 }) }, async base => {
+    const headers = { authorization: 'Bearer test-token', 'content-type': 'application/json' };
+    const enabled = await fetch(base + '/v1/mode', { method: 'POST', headers, body: JSON.stringify({ mode: 'ONLINE' }) });
+    assert.equal(enabled.status, 200);
+    await new Promise(resolve => setTimeout(resolve, 40));
+    const stateResponse = await fetch(base + '/v1/state', { headers: { authorization: 'Bearer test-token' } });
+    const state = (await stateResponse.json()).state;
+    assert.equal(state.mode, 'OFFLINE');
+    assert.equal(state.online_evidence, null);
+  });
+});
