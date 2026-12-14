@@ -15,6 +15,7 @@ function isLoopbackHost(hostname) {
 function assertLoopbackUrl(value, label = 'endpoint') {
   let url;
   try { url = new URL(value); } catch { throw new Error(label + '_url_invalid'); }
+  if (url.username || url.password || url.hash) throw new Error(label + '_credentials_or_fragment_denied');
   if (!['http:', 'https:'].includes(url.protocol) || !isLoopbackHost(url.hostname)) {
     const error = new Error(label + '_must_be_loopback_in_strict_local_only_mode');
     error.code = 'strict_local_only_remote_endpoint_denied';
