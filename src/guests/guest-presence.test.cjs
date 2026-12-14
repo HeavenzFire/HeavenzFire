@@ -116,3 +116,14 @@ test('a new guest joining during recording immediately stops the recording state
   assert.equal(f.room.snapshot().recording.active, false);
   assert.ok(f.room.readEvents('host').some(event => event.type === 'recording.stopped' && event.detail.reason === 'participant_joined'));
 });
+
+test('moderators may stop an active recording as a safety action but cannot start one', () => {
+  const f = fixture();
+  f.join('guest', 'host', 'mod-1');
+  f.room.assignRole('host', 'mod-1', 'moderator');
+  f.join('guest', 'host', 'guest-1');
+  for (const id of ['host', 'mod-1', 'guest-1']) f.room.setConsent(id, { recording: true });
+  assert.throws(() => f.room.startRecording('mod-1'), /permission_denied/);
+  f.room.startRecording('host');
+  assert.equal(f.room.endRecording('mod-1').active, false);
+});
