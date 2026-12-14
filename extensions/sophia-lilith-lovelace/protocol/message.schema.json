@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "heavenzfire.sophia.bus.v1",
+  "title": "Sophia Shell Message Envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol", "id", "type", "source", "target", "sessionId", "createdAt", "payload"],
+  "properties": {
+    "protocol": { "const": "heavenzfire.sophia.bus.v1" },
+    "id": { "type": "string", "minLength": 8, "maxLength": 128 },
+    "type": {
+      "enum": ["HELLO", "HELLO_ACK", "CHAT_SEND", "CHAT_DELTA", "CHAT_DONE", "CHAT_ERROR", "TOOL_PROPOSE", "TOOL_APPROVE", "TOOL_RESULT", "CONTEXT_ATTACH", "LEDGER_APPEND", "VERIFY_REQUEST", "VERIFY_RESULT", "PRESENCE_SET", "CANCEL"]
+    },
+    "source": { "enum": ["sidepanel", "service-worker", "content-script", "muse-adapter", "gpt-adapter", "provider", "verifier"] },
+    "target": { "enum": ["sidepanel", "service-worker", "content-script", "provider", "verifier", "muse-adapter", "gpt-adapter"] },
+    "sessionId": { "type": "string", "maxLength": 128 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "payload": { "type": "object" }
+  }
+}
