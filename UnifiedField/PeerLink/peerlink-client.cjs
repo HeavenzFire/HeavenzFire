@@ -1,8 +1,10 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const { assertLoopbackUrl, strictLocalOnly } = require('../EgressGateway/strict-local-policy.cjs');
 
 function validatePeerLinkUrl(value) {
+  if (strictLocalOnly()) assertLoopbackUrl(value, 'peerlink_hub');
   let url;
   try { url = new URL(value); } catch { throw new Error('peerlink_url_invalid'); }
   const loopback = ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(url.hostname.toLowerCase());
