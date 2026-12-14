@@ -4,9 +4,10 @@
   "private": true,
   "main": "index.cjs",
   "scripts": {
-    "test": "node --test index.test.cjs webauthn-service.test.mjs webauthn-routes.test.mjs"
+    "test": "node --test index.test.cjs webauthn-service.test.mjs webauthn-routes.test.mjs webauthn-client.test.mjs"
   },
   "dependencies": {
-    "@simplewebauthn/server": "14.2.0"
+    "@simplewebauthn/server": "14.2.0",
+    "@simplewebauthn/browser": "14.2.0"
   }
 }
