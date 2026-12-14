@@ -121,6 +121,17 @@ class ObjectiveEngineTests(unittest.TestCase):
         with self.assertRaises(EvidenceError):
             self.engine.verify_audit_chain()
 
+    def test_direct_evidence_row_tampering_cannot_complete_objective(self):
+        self.create()
+        eid = self.evidence()
+        self.engine.db.execute(
+            "UPDATE evidence SET verified_by='forged-reviewer', verdict='accepted', verification_note='forged', verified_at=1001 WHERE evidence_id=?",
+            (eid,)
+        )
+        result = self.engine.get("room", "a")
+        self.assertEqual(result["state"], "in_progress")
+        self.assertFalse(result["evidence"][0]["audit_verified"])
+
     def test_room_rollup_is_derived(self):
         self.create("a")
         self.create("b")
