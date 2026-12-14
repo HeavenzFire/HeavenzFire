@@ -32,3 +32,26 @@ jobs:
         run: |
           node -e "JSON.parse(require('fs').readFileSync('migration/quota-free/profile.json','utf8'))"
           node -e "JSON.parse(require('fs').readFileSync('migration/quota-free/sophia-extension/manifest.json','utf8'))"
+
+  windows-script-parse:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse Windows PowerShell scripts
+        shell: pwsh
+        run: |
+          $scripts = @(
+            'migration/quota-free/Install-BlackSwan.ps1',
+            'migration/quota-free/Start-BlackSwan.ps1',
+            'migration/quota-free/Import-IdentityMemory.ps1'
+          )
+          foreach ($script in $scripts) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $script), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error ($script + ': ' + $_.Message) }
+              exit 1
+            }
+          }
