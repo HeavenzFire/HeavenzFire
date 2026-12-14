@@ -38,6 +38,12 @@ export class LedgerAdapter {
     });
   }
 
+  async #hash(base) {
+    const bytes = new TextEncoder().encode(DOMAIN + canonical(base));
+    const digest = await this.crypto.subtle.digest('SHA-256', bytes);
+    return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+
   append(event) {
     const operation = this.#tail.then(() => this.#appendOne(event));
     this.#tail = operation.catch(() => {});
@@ -54,9 +60,7 @@ export class LedgerAdapter {
     const previousHash = head?.hash || '0'.repeat(64);
     const base = { ...event, seq, previousHash };
     delete base.hash;
-    const bytes = new TextEncoder().encode(DOMAIN + canonical(base));
-    const digest = await this.crypto.subtle.digest('SHA-256', bytes);
-    const hash = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+    const hash = await this.#hash(base);
     const record = { ...base, hash };
 
     const tx = db.transaction(['events', 'meta'], 'readwrite');
@@ -73,15 +77,33 @@ export class LedgerAdapter {
   async list({ afterSeq = 0, limit = 500 } = {}) {
     const db = await this.#dbPromise;
     const tx = db.transaction('events', 'readonly');
-    const store = tx.objectStore('events');
     const range = IDBKeyRange.lowerBound(afterSeq, true);
-    const rows = await requestResult(store.getAll(range, Math.max(1, Math.min(limit, 2000))));
-    return rows;
+    return requestResult(tx.objectStore('events').getAll(range, Math.max(1, Math.min(limit, 2000))));
   }
 
   async head() {
     const db = await this.#dbPromise;
     const tx = db.transaction('meta', 'readonly');
     return (await requestResult(tx.objectStore('meta').get('head'))) || { seq: 0, hash: '0'.repeat(64) };
+  }
+
+  async verify() {
+    const rows = await this.list({ afterSeq: 0, limit: 2000 });
+    let previousHash = '0'.repeat(64);
+    for (let index = 0; index < rows.length; index += 1) {
+      const { hash, ...base } = rows[index];
+      if (base.seq !== index + 1 || base.previousHash !== previousHash) {
+        return { valid: false, entries: index, failedAt: index + 1, code: 'CHAIN_ORDER_OR_LINK_MISMATCH' };
+      }
+      if (await this.#hash(base) !== hash) {
+        return { valid: false, entries: index, failedAt: index + 1, code: 'EVENT_HASH_MISMATCH' };
+      }
+      previousHash = hash;
+    }
+    const currentHead = await this.head();
+    if (currentHead.seq !== rows.length || currentHead.hash !== previousHash) {
+      return { valid: false, entries: rows.length, code: 'HEAD_MISMATCH' };
+    }
+    return { valid: true, entries: rows.length, head: previousHash };
   }
 }
