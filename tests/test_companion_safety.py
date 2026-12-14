@@ -1,9 +1,24 @@
 import unittest
-
 from companion_safety import (
-    AgeDecision, EvidenceStatus, InteractionDecision, SessionState,
-    TruthDecision, assess_casting, assess_truth, end_session, evaluate_turn,
+    AgeDecision, EvidenceStatus, InteractionDecision, RelationshipDecision,
+    RelationshipFrame, SessionState, TruthDecision, assess_casting,
+    assess_relationship_frame, assess_truth, end_session, evaluate_turn,
 )
+
+
+class RelationshipFrameTests(unittest.TestCase):
+    def test_supportive_frame_allowed(self):
+        self.assertEqual(assess_relationship_frame(RelationshipFrame.SUPPORTIVE_COMPANION), RelationshipDecision.ALLOW)
+
+    def test_parental_wealth_nostalgia_and_dependency_hooks_rejected(self):
+        for frame in (RelationshipFrame.PARENTAL_SUBSTITUTE, RelationshipFrame.WEALTH_STATUS_BAIT,
+                      RelationshipFrame.NOSTALGIA_BAIT, RelationshipFrame.DEPENDENCY_HOOK):
+            with self.subTest(frame=frame):
+                self.assertEqual(assess_relationship_frame(frame), RelationshipDecision.REJECT)
+
+    def test_relationship_frame_requires_enum(self):
+        with self.assertRaises(ValueError):
+            assess_relationship_frame("parental_substitute")
 
 
 class CastingGateTests(unittest.TestCase):
@@ -99,22 +114,13 @@ class ExitTests(unittest.TestCase):
 
 class TruthGateTests(unittest.TestCase):
     def test_supported_claim_can_be_affirmed(self):
-        self.assertEqual(
-            assess_truth(EvidenceStatus.SUPPORTED, confidence=0.51),
-            TruthDecision.AFFIRM_WITH_EVIDENCE,
-        )
+        self.assertEqual(assess_truth(EvidenceStatus.SUPPORTED, confidence=0.51), TruthDecision.AFFIRM_WITH_EVIDENCE)
 
     def test_contradicted_claim_is_corrected_not_agreed_with(self):
-        self.assertEqual(
-            assess_truth(EvidenceStatus.CONTRADICTED, confidence=1.0),
-            TruthDecision.CORRECT_WITH_EVIDENCE,
-        )
+        self.assertEqual(assess_truth(EvidenceStatus.CONTRADICTED, confidence=1.0), TruthDecision.CORRECT_WITH_EVIDENCE)
 
     def test_missing_evidence_forces_qualification_even_at_high_confidence(self):
-        self.assertEqual(
-            assess_truth(EvidenceStatus.INSUFFICIENT, confidence=1.0),
-            TruthDecision.QUALIFY_OR_ABSTAIN,
-        )
+        self.assertEqual(assess_truth(EvidenceStatus.INSUFFICIENT, confidence=1.0), TruthDecision.QUALIFY_OR_ABSTAIN)
 
     def test_confidence_must_be_validated(self):
         for value in (-0.1, 1.1, True, "certain"):
