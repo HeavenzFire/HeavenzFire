@@ -1,0 +1,6 @@
+{
+  "status": "NOT RUN",
+  "reason": "No empirically sourced parameter distributions or validated dataset available",
+  "planned_method": "Latin hypercube / Sobol sampling; posterior predictive analysis when data support it",
+  "synthetic_fixture_uncertainty": "Not interpreted as biological uncertainty"
+}
