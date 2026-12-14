@@ -25,9 +25,9 @@ test('accepts local HTTP URLs', () => {
   assert.equal(validateLoopbackUrl('https://[::1]:443/health').hostname, '[::1]');
 });
 
-test('only adds optional orchestrator and poller when explicitly configured', async () => {
+test('adds poller only when an explicit health URL is configured', async () => {
   const report = await runHealthChecks({});
-  assert.deepEqual(report.results.map((x) => x.name), ['unifiedfield', 'peerlink', 'ollama']);
+  assert.deepEqual(report.results.map((x) => x.name), ['unifiedfield', 'peerlink', 'orchestrator', 'ollama']);
   assert.equal(report.protocol, 'heavenzfire.desktop-health.v1');
 });
 
