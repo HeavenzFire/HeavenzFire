@@ -123,10 +123,61 @@ Snapshot at 2026-12-14T03:03Z:
 This is a point-in-time inventory, not a permanent guarantee. Recheck the live open-PR set, merge state, changed-file list and branch protection immediately before any release decision. The replacement read-only auditor exists on the #334 branch but does not replace the active workflow on `main` until an authorized change reaches the default branch. No merge or direct write to `main` was performed.
 
 
-## PR #334 claim reconciliation — 2026-12-14T03:08Z
+## PR #334 claim reconciliation — historical snapshot 2026-12-14T03:08Z (superseded by Addendum 2)
 
 - Live PR metadata: #334 is open and unmerged; head `e3ed1354e7ec33b29ac267529fb9b087c3be5b61`; base SHA `09ff03faaa0ce58ffa65e756b92447a32289d3a6`; 190 commits; 77 changed files; +5,312 / -228. GitHub reports `mergeable=true` but `mergeable_state=unstable`. The branch compare is diverged: 190 ahead, 6 behind `main`. The six commits on `main` since the PR base are add/revert history whose net tree diff from the base is zero files; this explains history divergence but does not turn pending checks into passes.
 - The PR description's “3 commits / 24 paths / clean” and head `4854a54b6be60b2e2e099304c4868737c8ad90d6` are stale.
 - Independently queried the ten workflow run IDs listed in that PR description. All ten did conclude `success`, but every one ran against the **old** SHA `4854a54b6be60b2e2e099304c4868737c8ad90d6`. They are valid historical results, not evidence for the current head.
 - The current code-bearing head `e3ed1354e7ec33b29ac267529fb9b087c3be5b61` has 20 pull-request workflow runs: 19 `queued` and one `pending` at the last poll; zero current-head runs had concluded `success` or `failure`. The subsequent documentation-only commits did not create new code-test runs.
 - Therefore the PR description's statement that all ten “current-head” runs passed and that no queued/cancelled jobs remain is false for the present head. Treat the PR body as stale release metadata. It was not edited because this workstream was constrained against unapproved posts/updates to PR discussion content.
+
+## Addendum 2 — independent PR, workflow, fragment and automation-risk reconciliation
+
+**GitHub state rechecked 2026-12-14 03:19 UTC**
+- PR #334 is open and unmerged; current head is `e5b3c98c9886cbbd110af433ecb2d70a50a03d9c`; branch is `integration/unified-field-infrastructure-final-20261214`.
+- PR #334 is currently **draft**. GitHub's boolean mergeability field is `true`, but the authoritative merge-state string is `unstable`; do not describe it as clean or ready.
+- Compare against `main`: 201 commits ahead, 6 behind, 77 changed files. The diff includes W1 signed packet/key-registry/DPAPI/task-signer and PeerLink/LocalOrchestrator integration; W4 adapter plus strict-local-only gates and route tests; W3 local voice/UI/service tests; G6 fleet pilot and Ollama benchmark harness; G7 runtime gate and policy tests; G8 archive format, restore tests, attestation CLI; W5 audit addenda; and the read-only auditor workflow replacing the old merge worker in the PR diff.
+- The PR description remains stale: it says head `4854a54b6be60b2e2e099304c4868737c8ad90d6`, 3 commits/24 paths, clean, and all ten runs are current-head. The body was not edited.
+
+### The ten named historical workflow runs
+
+Each of the ten run IDs listed in the PR description was independently fetched from GitHub's Actions API and its job list was checked. **All ten concluded success**, but all ten ran against the same old head `4854a54b6be60b2e2e099304c4868737c8ad90d6`, not the current PR head:
+
+| Run ID | Workflow | Conclusion |
+|---|---|---|
+| 49196146704 | Unified Field integration (including Windows PowerShell parse) | success |
+| 49196146745 | CodeQL Security Analysis | success |
+| 49196146739 | G6 process-level worker pilot | success |
+| 49196146742 | Egress Gateway Tests | success |
+| 49196146714 | Signed Packet Authentication | success |
+| 49196146680 | G7 companion safety | success |
+| 49196146755 | Archive Longevity (six OS/Python matrix jobs) | success |
+| 49196146686 | Unified Field task inbox | success |
+| 49196146678 | Dashboard and local worker checks | success |
+| 49196146700 | Read-only PR status auditor | success |
+
+This resolves the **historical run conclusions**, not current-head verification. For current head `e5b3c98c9886cbbd110af433ecb2d70a50a03d9c`, GitHub reports 20 PR workflow runs: 19 queued and one pending at the last poll; no current-head run had completed. The Windows DPAPI CLI test was newly added to the Windows job and is awaiting that run. Queued/pending are not passes.
+
+### Fragment cleanup cross-check
+
+The prior workstream PRs were independently checked:
+- Closed without merge: #317 (G6 pilot), #318 (G8 archive), #319 (G7 safety), #322 (alternate packet-clock contract), #328 (W4 gateway), #329 (Ed25519 packet authentication), and #333 (earlier consolidated infrastructure attempt).
+- Merged: #327 (original W5 audit), #330 (W2 deterministic orchestration), #331 (W5 follow-up), and #332 (W3 local voice).
+- Current #334's 77-file diff contains the concrete W1/W4/G6/G7/G8 implementations and their tests/workflows; W2 and W3 foundations are already in `main`, with W3 changes also extended in this diff. Thus the old fragment PRs are not left open, but the consolidated package is **not yet verified merge-ready** because the current head is draft/unstable and its CI is queued.
+
+### PR #335 scheduled auto-merge exposure
+
+- PR #335 remains open, unmerged, ready for review, and GitHub currently reports `mergeable_state=clean`; native `auto_merge` is null.
+- It does not change `.github/workflows/heavenzfire-autonomous-worker.yml`, so it is not protected by the workflow's “skip PRs touching this workflow” guard.
+- The legacy workflow run `49197233492` was fetched with its full job log. It has `contents: write` and `pull-requests: write`, runs every six hours, marked #335 ready for review, then skipped it only because its live state was `UNSTABLE` at that time. It did not merge #335.
+- Because #335 is now clean, a later scheduled run can select and merge it if it remains open and eligible. No native auto-merge is enabled, but the repository automation can merge it without a new human action. No change was made to #335 or to `main`; #334's workflow-file change remains in its diff.
+
+### Production limits still binding
+
+- **W1:** DPAPI CurrentUser custody, key rotation/revocation, signed task outbox and hub replay checks are implemented. DPAPI protects key material at rest, not against same-user malware. Current-head Windows tests are still queued; production multi-host key enrollment, operational recovery and independent restore of the key registry are not demonstrated.
+- **W3:** local voice UI, one-use consent, local STT/TTS route and browser/cloud speech fallback removal are implemented. Whisper.cpp/Piper models and binaries are not verified installed on ZDH; no device/browser/audio acceptance run is evidenced.
+- **W4:** strict-local-only is an opt-in deny gate on inspected code paths, not an application-wide proxy or OS firewall. The adapter still does not forward POST bodies. The actual network egress coverage matrix remains partial.
+- **G6:** the 100-process synthetic pilot and mock-tested Ollama benchmark harness exist; no real ZDH inference benchmark, multi-host/network partition test, or production-scale LLM worker result exists.
+- **G7:** deterministic simulation gate denies physical actuation, but full Python/runtime parity and all-path integration are incomplete. The UI confirmation flag is not a cryptographically authenticated human gesture; same-user process spoofing remains possible.
+- **G8:** archive hash integrity, restore staging and Ed25519 local-key attestation exist. The CLI correctly reports `trustedTime=false`; no RFC 3161 trusted timestamp, identity PKI, TPM/HSM custody or independent disaster-recovery exercise is established.
+- **W5:** Addendum 7 adds Sarah FY2025 line-level classification and USM/UMMS internal research preselection evidence. Sarah FY2026 wind-down disposition, Maryland 2026 statutory report/ledger, Meeting #14 minutes, live eMMA addenda, and Parker FY2025 original Part IX/Schedule I/Schedule O remain open.
