@@ -1,0 +1,79 @@
+{
+  "schema_version": "heavenzfire.security-baseline.v1",
+  "status": "design-baseline",
+  "decision_model": {
+    "deny": -1,
+    "abstain": 0,
+    "allow": 1,
+    "default_decision": -1,
+    "model_may_authorize": false
+  },
+  "control_plane": {
+    "host": "127.0.0.1",
+    "port": 8765,
+    "default_bind_all_interfaces": false,
+    "require_client_auth": true,
+    "require_origin_validation_for_browser": true,
+    "cors_wildcard": false
+  },
+  "identity": {
+    "per_request_authentication": true,
+    "per_action_authorization": true,
+    "workload_identity": true,
+    "short_lived_credentials": true,
+    "revocation_supported": true
+  },
+  "capabilities": [
+    "read",
+    "write",
+    "execute",
+    "network",
+    "secrets",
+    "admin"
+  ],
+  "worker_sandbox": {
+    "rootless": true,
+    "read_only_root": true,
+    "ephemeral_scratch": true,
+    "host_network": false,
+    "host_pid": false,
+    "docker_socket": false,
+    "host_mounts": false,
+    "outbound_network_default": "deny",
+    "cpu_memory_process_disk_time_quotas": true,
+    "secrets_in_general_worker": false
+  },
+  "approvals": {
+    "destructive_actions": "human_required",
+    "production_deploy": "two_person_or_independent_control",
+    "approval_bound_to_digest": true,
+    "one_time_nonce": true
+  },
+  "supply_chain": {
+    "dependency_pinning": true,
+    "actions_pinned_to_full_sha": true,
+    "sbom_required_for_release": true,
+    "artifact_signature_required": true,
+    "hash_verification_required": true,
+    "offline_mirror_supported": true,
+    "secret_scan_required": true
+  },
+  "telemetry": {
+    "default_enabled": false,
+    "external_egress_default": "deny",
+    "secrets_in_logs": false,
+    "sensitive_payloads_in_audit": false
+  },
+  "hybrid_compute": {
+    "quantum_provider_is_external_trust_zone": true,
+    "validate_result_schema_and_freshness": true,
+    "classical_verification_for_critical_outputs": true,
+    "post_quantum_status": "crypto_agility_only_not_claimed_deployed"
+  },
+  "incident_response": {
+    "identity_revocation": true,
+    "worker_isolation": true,
+    "immutable_evidence_bundle": true,
+    "restore_drill_required": true
+  }
+}
