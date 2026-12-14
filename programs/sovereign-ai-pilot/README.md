@@ -24,7 +24,7 @@ These are draft product definitions derived from the currently documented projec
 
 The checkout readiness evaluator never calls a merchant API or creates a payment session. Even its all-gates-satisfied result is READY_FOR_MANUAL_INTEGRATION_REVIEW, not permission to charge. A production integration would still need an explicit owner-approved provider, signed/traceable approval, server-side price verification, idempotency, webhook signature validation, refund/cancellation handling, tax/legal review, secret management, and a tested reconciliation process.
 
-The static store sets connect-src none and form-action none, uses no third-party assets, analytics, tracking pixels, or network-backed submit controls. The GitHub source link is ordinary navigation and is followed only when clicked. Selections exist only in the current browser tab. The export action creates a local JSON draft; it does not transmit it. These are source-level controls and tests, not packet-capture proof of zero egress.
+The static store sets connect-src none and form-action none in its meta CSP, uses no third-party assets, analytics, tracking pixels, or network-backed submit controls. Frame-ancestor protection cannot be set through a meta CSP and therefore remains a hosting-header requirement; see store/SECURITY-HEADERS.md. The GitHub source link is ordinary navigation and is followed only when clicked. Selections exist only in the current browser tab. The export action creates a local JSON draft; it does not transmit it. These are source-level controls and tests, not packet-capture proof of zero egress.
 
 ## Run and test
 

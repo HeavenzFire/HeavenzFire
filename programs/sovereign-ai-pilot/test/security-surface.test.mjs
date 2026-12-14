@@ -42,3 +42,11 @@ test('quote export is explicitly local and never initiates a payment', () => {
 test('store quote quantities are capped at the pricing engine limit', () => {
   assert.match(js, /current>=99/);
 });
+
+
+test('meta CSP does not pretend to enforce frame-ancestors', async () => {
+  const policy = await readFile(new URL('../store/SECURITY-HEADERS.md', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /frame-ancestors/);
+  assert.match(policy, /frame-ancestors 'none'/);
+  assert.match(policy, /HTTP response header/i);
+});
