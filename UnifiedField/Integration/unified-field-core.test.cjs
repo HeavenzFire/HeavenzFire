@@ -70,6 +70,17 @@ test('unknown event type is rejected', () => {
 test('canonical digest is independent of object insertion order', () => {
   assert.equal(digest({ b: 2, a: 1 }), digest({ a: 1, b: 2 }));
 });
+test('canonical hashing rejects cycles and non-finite values', () => {
+  const cycle = {}; cycle.self = cycle;
+  assert.throws(() => digest(cycle), { code: 'CANONICAL_CYCLE' });
+  assert.throws(() => digest({ value: Number.NaN }), { code: 'CANONICAL_NUMBER_INVALID' });
+});
+test('materialized state digest changes after a committed state transition', () => {
+  const r = createFieldReducer(state()), before = r.snapshot().integrity.stateDigest;
+  const after = r.apply(event(1, 0, { nodeId: 'pbpk:micro', status: 'ACTIVE' })).state.integrity.stateDigest;
+  assert.notEqual(after, before);
+  assert.match(after, /^[a-f0-9]{64}$/);
+});
 test('missing node and malformed state digest fail closed', () => {
   const r = createFieldReducer(state());
   assert.throws(() => r.apply(event(1, 0, { nodeId: 'missing', status: 'ACTIVE' })), { code: 'NODE_NOT_FOUND' });
