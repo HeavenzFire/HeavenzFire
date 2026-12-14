@@ -25,7 +25,7 @@ Use parseStrictJson for wire bytes. It checks size, nesting, node count, JSON gr
 
 - Ed25519 signatures cover the canonical unsigned envelope with the fixed HEAVENZFIRE\0PACKET-SIGNATURE\0V1\0 prefix.
 - Packet hashes and packet IDs use distinct domain prefixes; signatures cannot be replayed as hashes or IDs.
-- The trust registry key is the exact tuple [sender_id, key_id], not an ambiguous delimiter-concatenated name. A trusted entry may pin chainId and epoch; revoked or absent keys fail closed.
+- The trust registry key is the exact tuple [sender_id, key_id], not an ambiguous delimiter-concatenated name. A trusted entry must pin the exact chainId and epoch; revoked, unpinned, or absent keys fail closed.
 - chain_id, epoch, sender_id, key_id, sequence, previous hash, packet type, payload, and issue time are all signed.
 
 ## Replay, rollback, and fork rules
