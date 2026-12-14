@@ -5,6 +5,9 @@ from math import isfinite, sqrt
 class AccountingError(ValueError):
     pass
 
+def _finite_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value)
+
 @dataclass(frozen=True)
 class EnergyLedger:
     electrical_in_wh: float = 0.0
@@ -26,8 +29,8 @@ class EnergyLedger:
         for key, value in asdict(self).items():
             if key == "boundary_complete":
                 continue
-            if not isinstance(value, (int, float)) or not isfinite(value) or value < 0:
-                raise AccountingError(f"{key} must be finite and non-negative")
+            if not _finite_number(value) or value < 0:
+                raise AccountingError(f"{key} must be a finite non-negative number")
         if not isinstance(self.boundary_complete, bool):
             raise AccountingError("boundary_complete must be boolean")
 
@@ -58,10 +61,8 @@ def integrate_active_power_wh(samples):
     total = 0.0
     prev_t = prev_p = None
     for t, p in points:
-        if not isinstance(t, (int, float)) or not isinstance(p, (int, float)):
-            raise AccountingError("samples must be numeric")
-        if not isfinite(t) or not isfinite(p) or p < 0:
-            raise AccountingError("time and active power must be finite; power non-negative")
+        if not _finite_number(t) or not _finite_number(p) or p < 0:
+            raise AccountingError("time and active power must be finite numbers; power non-negative")
         if prev_t is not None:
             if t <= prev_t:
                 raise AccountingError("timestamps must be strictly increasing")
@@ -72,8 +73,10 @@ def integrate_active_power_wh(samples):
 def combined_standard_uncertainty(standard_terms_wh, covariance_terms_wh2=()):
     terms = list(standard_terms_wh)
     covs = list(covariance_terms_wh2)
-    if not terms or any(not isfinite(x) or x < 0 for x in terms):
-        raise AccountingError("standard uncertainty terms must be non-empty, finite and non-negative")
+    if not terms or any(not _finite_number(x) or x < 0 for x in terms):
+        raise AccountingError("standard uncertainty terms must be finite non-negative numbers")
+    if any(not _finite_number(x) for x in covs):
+        raise AccountingError("covariance terms must be finite numbers")
     variance = sum(x*x for x in terms) + 2.0 * sum(covs)
     if not isfinite(variance) or variance < -1e-15:
         raise AccountingError("combined variance invalid; review covariance terms")
@@ -85,9 +88,9 @@ def adjudicate(ledger, standard_uncertainty_wh, coverage_factor=2.0):
     if not ledger.boundary_complete:
         return {"status":"ABSTAIN", "net_wh":net, "expanded_uncertainty_wh":None,
                 "lower_wh":None, "upper_wh":None, "reason":"system boundary incomplete"}
-    if not isfinite(standard_uncertainty_wh) or standard_uncertainty_wh < 0:
+    if not _finite_number(standard_uncertainty_wh) or standard_uncertainty_wh < 0:
         raise AccountingError("standard uncertainty must be finite and non-negative")
-    if not isfinite(coverage_factor) or coverage_factor <= 0:
+    if not _finite_number(coverage_factor) or coverage_factor <= 0:
         raise AccountingError("coverage factor must be finite and positive")
     expanded = standard_uncertainty_wh * coverage_factor
     lower, upper = net - expanded, net + expanded

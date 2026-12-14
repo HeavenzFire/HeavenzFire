@@ -21,6 +21,8 @@ class EnergyTests(unittest.TestCase):
         with self.assertRaises(AccountingError): integrate_active_power_wh([(0,1),(1,math.nan)])
     def test_single_sample_rejected(self):
         with self.assertRaises(AccountingError): integrate_active_power_wh([(0,10)])
+    def test_boolean_power_rejected(self):
+        with self.assertRaises(AccountingError): integrate_active_power_wh([(0,True),(1,1)])
     def test_storage_depletion_is_input(self):
         self.assertEqual(EnergyLedger(electrical_out_wh=12,stored_energy_decrease_wh=15).net_wh,-3)
     def test_storage_increase_accounted(self):
@@ -31,6 +33,8 @@ class EnergyTests(unittest.TestCase):
         self.assertEqual(x.net_wh,0)
     def test_negative_energy_rejected(self):
         with self.assertRaises(AccountingError): EnergyLedger(electrical_in_wh=-1).validate()
+    def test_boolean_energy_rejected(self):
+        with self.assertRaises(AccountingError): EnergyLedger(electrical_in_wh=True).validate()
     def test_incomplete_boundary_abstains(self):
         self.assertEqual(adjudicate(EnergyLedger(electrical_out_wh=100,boundary_complete=False),0.01)["status"],"ABSTAIN")
     def test_positive_requires_lower_bound_above_zero(self):
@@ -44,8 +48,12 @@ class EnergyTests(unittest.TestCase):
         self.assertAlmostEqual(combined_standard_uncertainty([3,4],[1]),math.sqrt(27))
     def test_invalid_covariance_variance_rejected(self):
         with self.assertRaises(AccountingError): combined_standard_uncertainty([1],[-1])
+    def test_nonfinite_covariance_rejected(self):
+        with self.assertRaises(AccountingError): combined_standard_uncertainty([1],[math.nan])
     def test_zero_coverage_rejected(self):
         with self.assertRaises(AccountingError): adjudicate(EnergyLedger(),1,0)
+    def test_boolean_uncertainty_rejected(self):
+        with self.assertRaises(AccountingError): adjudicate(EnergyLedger(),True)
     def test_infinite_uncertainty_rejected(self):
         with self.assertRaises(AccountingError): adjudicate(EnergyLedger(),math.inf)
 
