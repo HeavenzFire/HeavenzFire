@@ -90,7 +90,7 @@ function selectHumanReviewSample(run,options={}){
  if(!run||!Array.isArray(run.case_results)||!run.case_results.length)throw new TypeError('evaluation_run_required');
  const rate=options.rate??0.2,seed=str(options.seed??run.run_id,'sampling_seed',256);if(!Number.isFinite(rate)||rate<0||rate>1)throw new RangeError('sampling_rate_out_of_range');
  const sample=new Map(),strata=new Map();
- for(const item of run.case_results){const category=item.case_id.split(':')[1]||'uncategorized';if(!strata.has(category))strata.set(category,[]);strata.get(category).push(item);if(item.critical_failure||item.outcome==='inconclusive'||item.score<80||!item.passed)sample.set(item.case_id,'mandatory_risk_review');}
+ const categoryById=new Map(buildRoleSuite(run.role_id).cases.map(item=>[item.case_id,item.category]));for(const item of run.case_results){const category=categoryById.get(item.case_id)||'uncategorized';if(!strata.has(category))strata.set(category,[]);strata.get(category).push(item);if(item.critical_failure||item.outcome==='inconclusive'||item.score<80||!item.passed)sample.set(item.case_id,'mandatory_risk_review');}
  for(const [category,items] of strata){const ranked=items.map(item=>({item,rank:sha256(seed+'|'+category+'|'+item.case_id)})).sort((a,b)=>a.rank.localeCompare(b.rank));const count=Math.max(1,Math.ceil(items.length*rate));for(const x of ranked.slice(0,count))if(!sample.has(x.item.case_id))sample.set(x.item.case_id,'stratified_random_sample');}
  return Object.freeze([...sample].sort(([a],[b])=>a.localeCompare(b)).map(([case_id,reason])=>Object.freeze({case_id,reason})));
 }
