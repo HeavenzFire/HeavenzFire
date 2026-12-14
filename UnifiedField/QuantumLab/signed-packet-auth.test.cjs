@@ -23,7 +23,7 @@ function fixture(options = {}) {
     privateKey: pair.privateKey
   });
   const keyring = {
-    [packet.sender_id + ':' + packet.key_id]: {
+    [JSON.stringify([packet.sender_id, packet.key_id])]: {
       publicKey: pair.publicKey, chainId: packet.chain_id, epoch: packet.epoch
     }
   };
@@ -231,6 +231,7 @@ test('chain identifiers do not alias when sender and chain contain separators', 
 test('packet verification catches malformed input and storage exceptions without crashing', async () => {
   const f = fixture();
   assert.equal((await verifySignedPacket({ packet: '{bad', keyring: f.keyring, store: new InMemoryChainStore(), now: f.now })).ok, false);
+  assert.equal((await verifySignedPacket({ packet: '{"sender_id":"worker-a","sender\\u005fid":"worker-b"}', keyring: f.keyring, store: new InMemoryChainStore(), now: f.now })).reason, 'duplicate_json_key');
   const brokenStore = { async accept() { throw new Error('disk unavailable'); } };
   const result = await verifier(f, brokenStore);
   assert.equal(result.ok, false);
