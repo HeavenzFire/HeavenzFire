@@ -37,7 +37,9 @@ async function main() {
     let hub;
     try { hub = createPeerLinkHub({ tls, packetAuth, requireSignedPackets }); }
     catch (error) { if (replayStore) replayStore.close(); throw error; }
-    const address = await hub.listen();
+    let address;
+    try { address = await hub.listen(); }
+    catch (error) { await hub.close(); if (replayStore) replayStore.close(); throw error; }
     process.stdout.write(JSON.stringify({
       event: 'peerlink_hub_ready', host: address.address, port: address.port,
       protocol_version: 1, signed_packets: requireSignedPackets ? 'required' : 'disabled',
