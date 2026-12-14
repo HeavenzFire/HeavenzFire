@@ -1,0 +1,19 @@
+name: IOT-19 local NVR privacy policy
+on:
+  pull_request:
+    paths: ['iot/nvr/**', 'evidence/iot-19/**', '.github/workflows/iot-19-nvr-policy.yml']
+  push:
+    branches: ['fractal/iot-19-local-private-nvr-20261214']
+    paths: ['iot/nvr/**', 'evidence/iot-19/**', '.github/workflows/iot-19-nvr-policy.yml']
+permissions:
+  contents: read
+jobs:
+  policy-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Run local-only NVR policy tests
+        run: python -m unittest iot.nvr.tests.test_core -v
