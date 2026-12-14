@@ -10,7 +10,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping
 
-DOMAIN = b"heavenzfire.protection.record.v1\\x00"
+DOMAIN = b"heavenzfire.protection.record.v1\x00"
 
 def canonical_json(value: Any) -> bytes:
     return json.dumps(value, sort_keys=True, separators=(",", ":"),
