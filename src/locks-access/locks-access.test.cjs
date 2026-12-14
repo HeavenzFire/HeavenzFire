@@ -57,6 +57,13 @@ test('unknown/offline device state blocks all requests', async () => {
   const f = await fixture(); f.adapter.setOnline(false);
   await assert.rejects(f.system.request({ deviceId: 'front-door', action: 'unlock', principal: 'zach-local', requestId: 'r-5' }), /state_unknown_or_offline/);
 });
+test('concurrent duplicate request IDs cannot both stage approvals', async () => {
+  const f = await fixture();
+  const input = { deviceId: 'front-door', action: 'unlock', principal: 'zach-local', requestId: 'r-concurrent' };
+  const results = await Promise.allSettled([f.system.request(input), f.system.request(input)]);
+  assert.equal(results.filter(x => x.status === 'fulfilled').length, 1);
+  assert.equal(results.filter(x => x.status === 'rejected' && /request_replay/.test(x.reason.message)).length, 1);
+});
 test('replayed request IDs are denied', async () => {
   const f = await fixture();
   await f.system.request({ deviceId: 'front-door', action: 'lock', principal: 'zach-local', requestId: 'r-6' });
