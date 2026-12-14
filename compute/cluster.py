@@ -212,6 +212,7 @@ class LocalComputeScheduler:
         worker.energy_used_mwh += actual_energy_mwh - reserved
         record["status"] = "completed" if success else "failed"
         record["actual_energy_mwh"] = actual_energy_mwh
+        del self._claimed[task_id]
         return dict(record)
 
     def _find_reserved(self, task_id: str) -> int:
