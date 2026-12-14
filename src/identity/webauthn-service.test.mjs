@@ -140,7 +140,7 @@ test("registration challenge is consumed on failed verification and cannot be re
     await f.service.beginRegistration({ userId: "subject:test-01", userName: "test-user" });
     f.service.webauthn.verifyRegistrationResponse = async () => ({ verified: false });
     const response = {
-      id: "failed",
+      id: "failed-credential-0001",
       response: { clientDataJSON: clientData("registration-challenge", "webauthn.create") },
     };
     await assert.rejects(f.service.finishRegistration({ userId: "subject:test-01", response }), /not_verified/);
