@@ -16,13 +16,17 @@ class LocalAlertQueue:
     def __init__(self, max_items: int = 256) -> None:
         if max_items < 1:
             raise ValueError("max_items must be positive")
-        self._items: Deque[LocalAlert] = deque(maxlen=max_items)
+        self._capacity = max_items
+        self._items: Deque[LocalAlert] = deque()
         self._last_seen: set[tuple[str, str]] = set()
 
     def push(self, alert: LocalAlert) -> bool:
         key = (alert.device_id, alert.code)
         if key in self._last_seen:
             return False
+        if len(self._items) >= self._capacity:
+            evicted = self._items.popleft()
+            self._last_seen.discard((evicted.device_id, evicted.code))
         self._items.append(alert)
         self._last_seen.add(key)
         return True
