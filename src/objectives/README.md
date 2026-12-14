@@ -53,4 +53,4 @@ From the repository root:
 - The audit chain is tamper-evident, not tamper-proof against an administrator who can rewrite the database and recompute every hash. Export or externally anchor the head hash for stronger non-repudiation.
 - SQLite is a single-host persistence layer, not distributed consensus or multi-host coordination.
 - Artifact URIs are references only. No network fetch, shell execution, or automatic tool dispatch occurs.
-- Room objective IDs are globally unique in the current v1 schema; dependencies remain room-scoped.
+- Objective identifiers are scoped to each room; the same identifier may be reused in another room.
