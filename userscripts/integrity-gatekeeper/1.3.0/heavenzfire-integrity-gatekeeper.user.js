@@ -231,7 +231,7 @@
   function classifyImageValue(value) {
     const raw = String(value);
     // srcset is a comma-separated candidate list; inspect each URL token, not the whole string.
-    const candidates = raw.split(",").map(part => part.trim().split(/\\s+/)[0]).filter(Boolean);
+    const candidates = raw.split(",").map(part => part.trim().split(/\s+/)[0]).filter(Boolean);
     for (const candidate of candidates) {
       if (/^data:/i.test(candidate)) continue;
       const d = classify(candidate, "image");
