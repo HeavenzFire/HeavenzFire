@@ -50,6 +50,7 @@ function createPeerLinkHub(options = {}) {
   const tasks = new Map();
   const idempotency = new Map();
   const queue = [];
+  let pendingReplayRecords = [];
   let closed = false;
 
   fs.mkdirSync(path.dirname(journalPath), { recursive: true });
@@ -60,7 +61,7 @@ function createPeerLinkHub(options = {}) {
       fs.fsyncSync(fd);
     } finally { fs.closeSync(fd); }
   }
-  function restore() {
+  async function restore() {
     if (!fs.existsSync(journalPath)) return;
     const raw = fs.readFileSync(journalPath, 'utf8');
     const lines = raw.split(/\r?\n/).filter(Boolean);
@@ -69,6 +70,30 @@ function createPeerLinkHub(options = {}) {
       try { event = JSON.parse(lines[i]); }
       catch { throw new Error('PeerLink journal is corrupt at line ' + (i + 1) + '; refusing unsafe replay'); }
       if (event.kind === 'task_queued' && event.task) {
+        if (event.signed_packet && packetAuth) {
+          const packet = {
+            ...event.signed_packet,
+            payload: { task: {
+              task_id: event.task.task_id, idempotency_key: event.task.idempotency_key,
+              type: event.task.type, payload: event.task.payload
+            } }
+          };
+          const record = {
+            chainId: packet.chain_id, epoch: packet.epoch, senderId: packet.sender_id,
+            seq: packet.seq, prevHash: packet.prev_hash, packetId: packet.packet_id,
+            packetHash: packet.packet_hash
+          };
+          if (!packetAuth.store.has(record)) {
+            const keyring = typeof packetAuth.keyring === 'function' ? packetAuth.keyring() : packetAuth.keyring;
+            const verified = await verifySignedPacket({
+              packet, keyring, store: packetAuth.store,
+              now: packet.issued_at, maxClockSkewMs: 0, deferCommit: true
+            });
+            if (!verified.ok || !await packetAuth.store.accept(verified.record)) {
+              throw new Error('signed_task_journal_replay_reconciliation_failed');
+            }
+          }
+        }
         tasks.set(event.task.task_id, { ...event.task, status: 'QUEUED', peer_id: null, lease_until: null, result: null });
         idempotency.set(event.task.idempotency_key, event.task.task_id);
       } else if (event.kind === 'task_claimed' && tasks.has(event.task_id)) {
@@ -87,7 +112,18 @@ function createPeerLinkHub(options = {}) {
     }
     for (const task of tasks.values()) if (task.status === 'QUEUED') queue.push(task.task_id);
   }
-  restore();
+  const restorePromise = restore();
+
+  async function reconcilePendingReplay() {
+    if (!pendingReplayRecords.length) return true;
+    try {
+      for (const record of pendingReplayRecords) {
+        if (!packetAuth.store.has(record) && !await packetAuth.store.accept(record)) return false;
+      }
+      pendingReplayRecords = [];
+      return true;
+    } catch { return false; }
+  }
 
   function authenticate(req, res) {
     const supplied = String(req.headers.authorization || '').match(/^Bearer ([^\s]+)$/)?.[1] || '';
@@ -231,17 +267,47 @@ function createPeerLinkHub(options = {}) {
           } catch { bindingValid = false; }
           if (!bindingValid) return send(res, 401, { ok: false, error: 'signed_task_packet_binding_invalid' });
           const keyring = typeof packetAuth.keyring === 'function' ? packetAuth.keyring() : packetAuth.keyring;
+          if (!await reconcilePendingReplay()) {
+            return send(res, 503, { ok: false, error: 'signed_task_replay_reconciliation_pending' });
+          }
           const verified = await verifySignedPacket({ packet, keyring, store: packetAuth.store,
-            now: Date.now(), maxClockSkewMs: packetAuth.maxClockSkewMs === undefined ? 300000 : packetAuth.maxClockSkewMs });
+            now: Date.now(), maxClockSkewMs: packetAuth.maxClockSkewMs === undefined ? 300000 : packetAuth.maxClockSkewMs,
+            deferCommit: true });
           if (!verified.ok) return send(res, 401, { ok: false, error: 'signed_task_packet_' + verified.reason });
+          var verifiedPacketRecord = verified.record;
         }
         if (tasks.size >= 5000) return send(res, 503, { ok: false, error: 'task_capacity_reached' });
         if (tasks.has(task.task_id)) return send(res, 409, { ok: false, error: 'task_id_conflict' });
         const stored = { ...task, status: 'QUEUED', peer_id: null, lease_until: null, result: null, error: null };
-        append({ kind: 'task_queued', task: { task_id: task.task_id, idempotency_key: task.idempotency_key, type: task.type, payload: task.payload, created_at: task.created_at } });
+        const event = { kind: 'task_queued', task: {
+          task_id: task.task_id, idempotency_key: task.idempotency_key,
+          type: task.type, payload: task.payload, created_at: task.created_at
+        } };
+        if (verifiedPacketRecord) {
+          event.signed_packet = {
+            packet_type: body.signed_packet.packet_type, version: body.signed_packet.version,
+            sender_id: body.signed_packet.sender_id, chain_id: body.signed_packet.chain_id,
+            key_id: body.signed_packet.key_id, epoch: body.signed_packet.epoch,
+            seq: body.signed_packet.seq, prev_hash: body.signed_packet.prev_hash,
+            packet_id: body.signed_packet.packet_id, issued_at: body.signed_packet.issued_at,
+            packet_hash: body.signed_packet.packet_hash, signature: body.signed_packet.signature
+          };
+        }
+        append(event);
         tasks.set(task.task_id, stored);
         idempotency.set(task.idempotency_key, task.task_id);
         queue.push(task.task_id);
+        if (verifiedPacketRecord) {
+          try {
+            if (!await packetAuth.store.accept(verifiedPacketRecord)) {
+              pendingReplayRecords.push(verifiedPacketRecord);
+              return send(res, 202, { ok: true, duplicate: false, replay_reconciliation_pending: true, task: taskView(stored) });
+            }
+          } catch {
+            pendingReplayRecords.push(verifiedPacketRecord);
+            return send(res, 202, { ok: true, duplicate: false, replay_reconciliation_pending: true, task: taskView(stored) });
+          }
+        }
         return send(res, 202, { ok: true, duplicate: false, task: taskView(stored) });
       }
 
@@ -271,7 +337,8 @@ function createPeerLinkHub(options = {}) {
 
   return Object.freeze({
     server,
-    listen() {
+    async listen() {
+      await restorePromise;
       return new Promise((resolve, reject) => {
         const onError = error => { server.off('listening', onListening); reject(error); };
         const onListening = () => { server.off('error', onError); resolve(server.address()); };
