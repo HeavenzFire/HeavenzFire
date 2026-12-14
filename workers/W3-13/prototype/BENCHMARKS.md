@@ -1,0 +1,3 @@
+# W3-13.1 benchmark contract
+
+The CI benchmark runs 100 sequential loopback HTTP requests against a deterministic fake Ollama endpoint and reports p50/p95/p99/min/max request latency and derived throughput. It is a router + JSON + hash-ledger harness measurement, not model tokens/sec, hardware inference speed, GPU/VRAM, thermal, concurrent-user capacity, or a live UnifiedField benchmark. Values are generated at CI runtime and uploaded as the `w3-13-mock-benchmark` artifact; do not hardcode or present estimates as measured results.\n\nLive benchmark requires the target Windows machine, installed models, and separately collected fabric/Ollama timing.\n
