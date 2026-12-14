@@ -36,6 +36,9 @@ class NetworkPolicyTests(unittest.TestCase):
         self.assertEqual(validate_policy(BASE), [])
         self.assertEqual(BASE["allowed_flows"], [])
 
+    def test_non_object_policy_rejected(self):
+        self.assertTrue(validate_policy([]))
+
     def test_every_default_deny_is_required(self):
         for field in ("default_action", "inbound_default", "inter_zone_default",
                       "outbound_default", "wan_egress"):
@@ -49,10 +52,20 @@ class NetworkPolicyTests(unittest.TestCase):
         policy["wildcard_destinations"] = True
         self.assertTrue(validate_policy(policy))
 
+    def test_malformed_zone_id_rejected_without_crash(self):
+        policy = json.loads(json.dumps(BASE))
+        policy["zones"][0]["id"] = []
+        self.assertTrue(validate_policy(policy))
+
     def test_unknown_zone_rejected(self):
         policy = json.loads(json.dumps(BASE))
         policy["allowed_flows"] = [flow(destination_zone="Z-UNKNOWN")]
         self.assertTrue(any("unknown zone" in e for e in validate_policy(policy)))
+
+    def test_unhashable_protocol_rejected_without_crash(self):
+        policy = json.loads(json.dumps(BASE))
+        policy["allowed_flows"] = [flow(protocol=[])]
+        self.assertTrue(validate_policy(policy))
 
     def test_owner_approval_required(self):
         policy = json.loads(json.dumps(BASE))
@@ -79,6 +92,9 @@ class FirmwareManifestTests(unittest.TestCase):
     def test_valid_manifest(self):
         self.assertEqual(validate_firmware_manifest(manifest()), [])
 
+    def test_non_object_manifest_rejected(self):
+        self.assertTrue(validate_firmware_manifest([]))
+
     def test_invalid_hash_rejected(self):
         item = manifest()
         item["sha256"] = "not-a-hash"
@@ -98,6 +114,16 @@ class FirmwareManifestTests(unittest.TestCase):
         item = manifest()
         item["rollback"]["verified"] = False
         self.assertTrue(any("rollback protection" in e for e in validate_firmware_manifest(item)))
+
+    def test_unhashable_enum_rejected_without_crash(self):
+        item = manifest()
+        item["provenance"]["source_type"] = []
+        self.assertTrue(validate_firmware_manifest(item))
+
+    def test_empty_asset_field_rejected(self):
+        item = manifest()
+        item["vendor"] = ""
+        self.assertTrue(any("vendor" in e for e in validate_firmware_manifest(item)))
 
     def test_extra_secret_field_rejected(self):
         item = manifest()
