@@ -44,19 +44,22 @@ test('transcription endpoint enforces consent and audio content type', async () 
     assert.equal(denied.status, 403);
     const wrongType = await fetch(base + '/api/voice/transcribe', { method: 'POST', headers: { 'X-HF-Voice-Consent': 'capture', 'Content-Type': 'application/octet-stream' }, body: wav() });
     assert.equal(wrongType.status, 415);
-  });
-  await withServer(pipeline, async base => {
-    const denied = await fetch(base + '/api/voice/transcribe', { method: 'POST', headers: { 'X-HF-Voice-Consent': 'capture', 'Content-Type': 'audio/wav' }, body: wav() });
-    assert.equal(denied.status, 403);
-  }, { authorizeCapture: async () => false });
-  await withServer(pipeline, async base => {
-    const accepted = await fetch(base + '/api/voice/transcribe', { method: 'POST', headers: { 'X-HF-Voice-Consent': 'capture', 'Content-Type': 'audio/wav' }, body: wav() });
+    const challengeResponse = await fetch(base + '/api/voice/consent/challenge');
+    const challenge = await challengeResponse.json();
+    const unauthorized = await fetch(base + '/api/voice/consent/authorize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ challenge: challenge.challenge, confirmed: false }) });
+    assert.equal(unauthorized.status, 403);
+    const authorization = await fetch(base + '/api/voice/consent/authorize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ challenge: challenge.challenge, confirmed: true }) });
+    const grant = await authorization.json();
+    assert.equal(authorization.status, 200);
+    const accepted = await fetch(base + '/api/voice/transcribe', { method: 'POST', headers: { 'X-HF-Voice-Consent': grant.token, 'Content-Type': 'audio/wav' }, body: wav() });
     const result = await accepted.json();
     assert.equal(accepted.status, 200);
     assert.equal(result.transcript, 'recognized words');
     assert.equal(result.actionAuthorization, 'not_granted');
+    const replay = await fetch(base + '/api/voice/transcribe', { method: 'POST', headers: { 'X-HF-Voice-Consent': grant.token, 'Content-Type': 'audio/wav' }, body: wav() });
+    assert.equal(replay.status, 403);
     assert.equal(calls, 1);
-  }, { authorizeCapture: async (_req, context) => context.scope === 'microphone_capture' && context.localOnly === true });
+  });
 });
 
 test('speech endpoint returns local WAV; interrupt endpoint is safe when idle', async () => {
