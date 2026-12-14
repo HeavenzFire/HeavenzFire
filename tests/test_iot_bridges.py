@@ -97,9 +97,18 @@ class BridgeTests(unittest.TestCase):
     def test_expired_events_are_dropped(self):
         bridge, sink = self.make(event_ttl_seconds=2)
         bridge.ingest("zdh-sensor-01", "sample", {}, observed_at=1)
-        bridge.set_online(True)
+        # Keep the adapter offline until flush so reconnect does not pre-flush it.
+        bridge.state = BridgeState.ONLINE
         self.assertEqual(bridge.flush(now=9999999999), 0)
         self.assertEqual(sink.events, [])
+
+    def test_identical_event_is_deduplicated(self):
+        bridge, sink = self.make()
+        bridge.set_online(True)
+        first = bridge.ingest("zdh-sensor-01", "telemetry", {"temp_c": 21}, observed_at=7)
+        second = bridge.ingest("zdh-sensor-01", "telemetry", {"temp_c": 21}, observed_at=7)
+        self.assertEqual(first.event_id, second.event_id)
+        self.assertEqual(len(sink.events), 1)
 
     def test_mqtt_and_coap_are_explicitly_configured(self):
         with self.assertRaises(ValueError):
