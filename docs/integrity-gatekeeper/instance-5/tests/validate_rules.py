@@ -27,7 +27,7 @@ def main():
             errors.append(f"$important forbidden: {line}")
         if any(token in line for token in ("||chatgpt.com^", "||muse.ai^", "||*/")):
             errors.append(f"broad application/path rule active: {line}")
-        if not re.search(r"\\^[^$]*\\$domain=chatgpt\\.com\\|muse\\.ai$", line):
+        if not re.search(r"\^[^$]*\$domain=chatgpt\.com\|muse\.ai$", line):
             errors.append(f"unexpected filter shape (manual uBO review still required): {line}")
 
     for marker in fx["required_safety_markers"]:
