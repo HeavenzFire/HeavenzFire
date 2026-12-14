@@ -1,0 +1,27 @@
+name: IOT-10 rules engine tests
+
+on:
+  push:
+    branches:
+      - "worker/iot-10-home-automation-rules-engine-*"
+  pull_request:
+    paths:
+      - "hearth/**"
+      - "tests/test_hearth_rules_engine.py"
+      - "docs/home-automation-rules-engine.md"
+      - ".github/workflows/iot-10-rules-engine.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run deterministic unit tests
+        run: python -m unittest discover -s tests -p 'test_hearth_rules_engine.py' -v
