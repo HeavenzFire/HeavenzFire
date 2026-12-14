@@ -12,9 +12,9 @@ A local health response is not proof of quota-free operation. The probe emits qu
     python -m unittest tests.test_q9_acceptance -v
     python tools/q9_acceptance.py
 
-Default loopback targets: Unified Field 127.0.0.1:8765/health; PeerLink 127.0.0.1:18990/health; Orchestrator 127.0.0.1:18797/health; Ollama 127.0.0..1:11434/api/tags.
+Default loopback targets: Unified Field 127.0.0.1:8765/health; PeerLink 127.0.0.1:18990/health; Orchestrator 127.0.0.1:18797/health; Ollama 127.0.0.1:11434/api/tags.
 
-Each URL may be overridden with HF_Q9_<NAME>_URL. Non-loopback URLs are rejected before a request is sent.
+Each URL may be overridden with HF_Q9_<NAME>_URL. Non-literal-loopback URLs and redirects are rejected before a request is sent.
 
 ## Acceptance matrix
 - Offline desktop: WAN disconnected; UI, local model route, ledger, and task processing operate. Any hosted auth/inference/API dependency blocks.
