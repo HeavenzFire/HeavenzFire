@@ -1,0 +1,32 @@
+name: Desktop Connection Tests
+
+on:
+  push:
+    paths:
+      - 'UnifiedField/DesktopConnection/**'
+      - '.github/workflows/desktop-connection-tests.yml'
+  pull_request:
+    paths:
+      - 'UnifiedField/DesktopConnection/**'
+      - '.github/workflows/desktop-connection-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check UnifiedField/DesktopConnection/desktop-connection.cjs
+          node --check UnifiedField/DesktopConnection/desktop-connection.test.cjs
+      - name: Unit tests
+        run: node --test UnifiedField/DesktopConnection/desktop-connection.test.cjs
