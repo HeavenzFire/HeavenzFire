@@ -5,6 +5,7 @@ const path = require('node:path');
 const { createArchiveAttestation, verifyArchiveAttestation } = require('../UnifiedField/QuantumLab/archive-attestation.cjs');
 const { PeerLinkKeyRegistry, PeerLinkTrustStore } = require('../UnifiedField/PeerLink/peerlink-key-registry.cjs');
 const { createWindowsDpapiProvider } = require('../UnifiedField/PeerLink/windows-dpapi-provider.cjs');
+const { parseStrictJson } = require('../UnifiedField/QuantumLab/signed-packet-auth.cjs');
 
 function readRegularFile(filePath, maxBytes = 1024 * 1024 * 1024) {
   const absolute = path.resolve(filePath);
@@ -22,7 +23,7 @@ async function signArchiveFile(archivePath, options = {}) {
     path.join(process.env.LOCALAPPDATA || process.cwd(), 'HeavenzFire', 'PeerLink', 'trusted-keys.json');
   const registry = new PeerLinkKeyRegistry({ filePath: registryPath, custodyProvider: createWindowsDpapiProvider() });
   try {
-    let key = registry.getActiveKey(senderId, chainId);
+    let key = registry.getActiveKey({ senderId, chainId });
     if (!key) key = await registry.rotate({ senderId, chainId });
     const attestation = createArchiveAttestation({
       archiveBytes: bytes, signerId: senderId, keyId: key.keyId,
@@ -40,7 +41,7 @@ async function signArchiveFile(archivePath, options = {}) {
 function verifyArchiveFile(archivePath, attestationPath, options = {}) {
   const { absolute, bytes } = readRegularFile(archivePath);
   const attestationFile = readRegularFile(attestationPath || absolute + '.attestation.json', 1024 * 1024);
-  const attestation = JSON.parse(attestationFile.bytes.toString('utf8'));
+  const attestation = parseStrictJson(attestationFile.bytes.toString('utf8'));
   const registryPath = options.registryPath || process.env.HF_PEERLINK_KEY_REGISTRY_PATH ||
     path.join(process.env.LOCALAPPDATA || process.cwd(), 'HeavenzFire', 'PeerLink', 'trusted-keys.json');
   const trustStore = new PeerLinkTrustStore({ filePath: registryPath });
