@@ -1,0 +1,26 @@
+name: IOT-15 Robotics Simulation Safety Tests
+
+on:
+  push:
+    branches: ["feat/iot-15-ros2-robotics-sim-first-20261214"]
+    paths:
+      - "robotics/iot15/**"
+      - ".github/workflows/iot15-robotics-sim.yml"
+  pull_request:
+    paths:
+      - "robotics/iot15/**"
+      - ".github/workflows/iot15-robotics-sim.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  python-safety-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run deterministic safety-gate tests (no hardware)
+        run: python -m unittest robotics.iot15.test_safety -v
