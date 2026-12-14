@@ -7,7 +7,7 @@ function send(res,status,value){res.writeHead(status,{'Content-Type':'applicatio
 async function readJson(req,max=16384){let raw='';for await(const chunk of req){raw+=chunk.toString('utf8');if(Buffer.byteLength(raw,'utf8')>max){const e=new Error('request_body_too_large');e.statusCode=413;throw e;}}try{return JSON.parse(raw||'{}');}catch{const e=new Error('invalid_json');e.statusCode=400;throw e;}}
 const server=http.createServer(async(req,res)=>{
  const host=String(req.headers.host||'').toLowerCase();
- if(!/^(127\\.0\\.0\\.1|localhost)(?::[0-9]{1,5})?$/.test(host))return send(res,403,{ok:false,error:'loopback_host_required'});
+ if(!/^(127\.0\.0\.1|localhost)(?::[0-9]{1,5})?$/.test(host))return send(res,403,{ok:false,error:'loopback_host_required'});
  const origin=req.headers.origin;
  if(origin&&!ORIGINS.has(origin))return send(res,403,{ok:false,error:'origin_not_allowed'});
  if(origin){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');}
