@@ -1,0 +1,24 @@
+name: Egress Gateway Tests
+on:
+  pull_request:
+    paths:
+      - 'UnifiedField/EgressGateway/**'
+      - '.github/workflows/egress-gateway.yml'
+  push:
+    branches:
+      - main
+      - 'agent/w4-zero-telemetry-egress-20261213'
+    paths:
+      - 'UnifiedField/EgressGateway/**'
+      - '.github/workflows/egress-gateway.yml'
+permissions:
+  contents: read
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test UnifiedField/EgressGateway/egress-gateway.test.cjs

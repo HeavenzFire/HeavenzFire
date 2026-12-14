@@ -4,6 +4,8 @@ on:
   push:
     branches: [main, "hf-agent/continuity-archive-core"]
     paths:
+      - "tools/archive_longevity.py"
+      - "tests/test_archive_longevity.py"
       - "tools/continuity_archive.py"
       - "tools/impact_ledger.py"
       - "tools/policy_gate.py"
@@ -46,6 +48,8 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install pinned archive dependency
         run: python -m pip install --disable-pip-version-check -r requirements-continuity.txt
+      - name: Run archive longevity tests
+        run: python -m unittest -v tests.test_archive_longevity
       - name: Run continuity and impact tests
         run: python -m unittest -v tests.test_continuity_impact
       - name: Run existing consent policy tests
