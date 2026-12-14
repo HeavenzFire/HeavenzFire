@@ -15,14 +15,14 @@ stored in rule or scene documents.
 
 ## Rule schema
 
-A rule has a stable \`id\`, integer \`priority\`, event \`trigger\`, optional \`conditions\`,
-and one or more \`actions\`. Supported condition operators are \`eq\`, \`ne\`, \`gt\`,
-\`gte\`, \`lt\`, \`lte\`, and \`in\`. Rules are ordered by descending priority then stable
+A rule has a stable `id`, integer `priority`, event `trigger`, optional `conditions`,
+and one or more `actions`. Supported condition operators are `eq`, `ne`, `gt`,
+`gte`, `lt`, `lte`, and `in`. Rules are ordered by descending priority then stable
 rule ID. Missing state keys do not match. Invalid operators fail closed.
 
 Example:
 
-\`\`\`json
+```json
 {
   "id": "hall-motion-light",
   "enabled": true,
@@ -32,9 +32,9 @@ Example:
   "cooldown_seconds": 30,
   "actions": [{"device_id": "hall-lamp", "command": "turn_on", "value": true}]
 }
-\`\`\`
+```
 
-Devices and commands are allowlisted at engine construction. \`set_level\` is
+Devices and commands are allowlisted at engine construction. `set_level` is
 bounded to 0–100. Scenes are validated as a whole and blocked atomically if any
 interlock is active.
 
@@ -56,7 +56,7 @@ emergency stop for any life-safety-relevant installation.
 
 Scene planning is atomic: all actions are either present in the accepted plan or
 none are. Schedule evaluation requires timezone-aware local time and supports a
-daily \`HH:MM\` trigger. Persist the last-fired local date to avoid duplicate firing
+daily `HH:MM` trigger. Persist the last-fired local date to avoid duplicate firing
 during a repeated daylight-saving hour. A missing schedule tick while offline is
 not replayed automatically; replay policy must be explicit and safe for the
 specific action.
@@ -85,16 +85,16 @@ location, timezone, and offline behavior are specified.
 
 Store generated test and runtime evidence under:
 
-\`evidence/iot-10/YYYYMMDDTHHMMSSZ/\`
+`evidence/iot-10/YYYYMMDDTHHMMSSZ/`
 
 Required files:
-- \`manifest.json\`: repository, branch, commit, runner, timestamp, test command,
+- `manifest.json`: repository, branch, commit, runner, timestamp, test command,
   test result, and hashes of evidence files.
-- \`unit-tests.txt\`: complete test output.
-- \`policy-checks.json\`: allowlist, egress-default-deny, and telemetry checks.
-- \`device-inventory-redacted.json\`: device IDs and ownership proof references;
+- `unit-tests.txt`: complete test output.
+- `policy-checks.json`: allowlist, egress-default-deny, and telemetry checks.
+- `device-inventory-redacted.json`: device IDs and ownership proof references;
   never include secrets, tokens, Wi-Fi keys, or private addresses.
-- \`actuation-status.json\`: must state \`physical_actuation_performed: false\`
+- `actuation-status.json`: must state `physical_actuation_performed: false`
   for this planning-only implementation.
 
 Do not claim hardware, offline, network-egress, or physical-device tests unless
