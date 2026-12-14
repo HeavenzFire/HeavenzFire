@@ -12,9 +12,7 @@ Branch: worker/W3-13-sovereign-open-weight-moe
 
 ## Added implementation (branch readback; runtime verification pending)
 
-Latest observed branch commit: 9b791c9cadff4a3377b0e33d774cceacc7383571. GitHub compare reports this worker branch 31 commits ahead of main and 0 behind at the time of comparison. The branch has not been merged.
-
-The Actions run lookup for the latest implementation commit returned no workflow runs. Therefore CI execution, pass/fail totals, and benchmark artifact are NOT VERIFIED. The workflow is committed, but a successful run is not claimed.
+Verification checkpoint before this evidence amendment: commit c23da82de5a2af9310a261a73b7544bd98ed3657. GitHub compare reported the worker branch 34 commits ahead of main and 0 behind. The Actions run lookup for that checkpoint commit returned no workflow runs. The branch has not been merged. Therefore CI execution, pass/fail totals, and benchmark artifact are NOT VERIFIED. The workflow is committed, but a successful run is not claimed.
 
 - FabricAdapter: loopback-only client for fabric /health, /v1/models, and /v1/chat/completions.
 - PeerLinkAdapter: HTTPS-or-loopback controller client with hub health preflight, bearer-authenticated task submission and polling using the existing PeerLink task schema.
