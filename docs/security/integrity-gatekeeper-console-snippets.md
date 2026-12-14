@@ -44,7 +44,7 @@
 
 ```js
 (() => {
-  const registry = window.__INTEGRITY_GATEKEEPER_DIAGNOSTICS__;
+  const registry = window.__INTEGRITY_GATEKEEPER__;
   if (!registry || typeof registry.snapshot !== "function") {
     return {
       available: false,
@@ -165,7 +165,7 @@ Repeat for fbq, sendBeacon, xhrOpen, and xhrSend using the exact installed wrapp
       })),
       caches: await caches.keys()
     },
-    hooks: window.__INTEGRITY_GATEKEEPER_DIAGNOSTICS__?.snapshot?.() ?? null,
+    hooks: window.__INTEGRITY_GATEKEEPER__?.snapshot?.() ?? null,
     telemetryGlobals: Object.getOwnPropertyNames(window)
       .filter(x => /fbq|gtag|analytics|statsig|sentry|amplitude|mixpanel/i.test(x)),
     observedResourcePaths: performance.getEntriesByType("resource").flatMap(e => {
