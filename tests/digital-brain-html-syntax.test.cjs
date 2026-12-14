@@ -21,6 +21,9 @@ test('local voice controls and consent flow are present in the dashboard', () =>
   assert.match(html, /\/api\/voice\/consent\/authorize/);
   assert.match(html, /X-HF-Voice-Consent/);
   assert.match(html, /resampleMono/);
+  assert.match(html, /Browser speech input disabled/);
+  assert.doesNotMatch(html, /SpeechRecognition|speechSynthesis/);
+  assert.match(html, /browser\\/cloud speech fallback is disabled/);
   assert.match(html, /localVoice\.token=null/);
   assert.match(html, /localVoice\.stream\.getTracks\(\)\.forEach/);
   assert.match(html, /ctx\.close\(\)/);
