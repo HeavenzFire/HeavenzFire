@@ -1,6 +1,6 @@
 """Local-only UnifiedField control plane; stdlib-only reference implementation."""
 from __future__ import annotations
-import base64, hashlib, hmac, json, os, secrets, threading, time, urllib.error, urllib.request
+import base64, hashlib, hmac, json, os, secrets, sqlite3, threading, time, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, urlparse
@@ -85,11 +85,25 @@ class FractalRouter:
 
 class GitHubPoller:
     """GitHub Contents API adapter. All reads/writes are pinned to a non-main branch."""
-    def __init__(self, repo, branch, token, signing_key, api="https://api.github.com"):
-        if not repo or "/" not in repo or not branch or branch in ("main", "master"):
+    def __init__(self, repo, branch, token, signing_key, api="https://api.github.com",
+                 state_path="./state/github-poller.sqlite3"):
+        if not repo or "/" not in repo or repo.count("/") != 1 or not branch or branch in ("main", "master"):
             raise ValueError("poller requires owner/repo and an explicit non-main branch")
         self.repo, self.branch, self.token, self.key, self.api = repo, branch, token, signing_key, api.rstrip("/")
-        self.seen = set()
+        self.state_path = Path(state_path)
+        self.state_path.parent.mkdir(parents=True, exist_ok=True)
+        self.db = sqlite3.connect(self.state_path, timeout=10)
+        self.db.execute("CREATE TABLE IF NOT EXISTS processed_blobs (sha TEXT PRIMARY KEY, acknowledged_at REAL NOT NULL)")
+        self.db.commit()
+        self.lock = threading.Lock()
+
+    def acknowledge(self, blob_sha):
+        """Persist completion only after the caller has anchored the event in the local ledger."""
+        if not isinstance(blob_sha, str) or not blob_sha:
+            raise ValueError("blob_sha must be non-empty")
+        with self.lock, self.db:
+            self.db.execute("INSERT OR IGNORE INTO processed_blobs(sha, acknowledged_at) VALUES(?, ?)",
+                            (blob_sha, time.time()))
 
     def _request(self, method, path, payload=None):
         url = self.api + path
@@ -111,7 +125,9 @@ class GitHubPoller:
         for item in items:
             if item.get("type") != "file" or not item.get("name", "").endswith(".json"):
                 continue
-            if item.get("sha") in self.seen: continue
+            with self.lock:
+                done = self.db.execute("SELECT 1 FROM processed_blobs WHERE sha=?", (item.get("sha"),)).fetchone()
+            if done: continue
             blob = self._request("GET", f"/repos/{self.repo}/git/blobs/{item['sha']}")
             raw = base64.b64decode(blob["content"])
             envelope = json.loads(raw)
@@ -120,7 +136,6 @@ class GitHubPoller:
             if not hmac.compare_digest(signature, expected):
                 raise ValueError("inbox signature invalid: " + item["name"])
             accepted.append({"name":item["name"], "sha":item["sha"], "envelope":envelope})
-            self.seen.add(item["sha"])
         return accepted
 
     def write_outbox(self, name, envelope):
