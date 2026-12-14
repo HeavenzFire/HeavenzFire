@@ -14,7 +14,8 @@
     "secure_boot": "required_for_release_profiles",
     "telemetry": "disabled",
     "advertising": "prohibited",
-    "unsolicited_egress": "deny"
+    "ingress_default": "drop",
+    "egress_default": "not_yet_enforced_requires_nftables_policy"
   },
   "workloads": {
     "default_uid": "non-root",
