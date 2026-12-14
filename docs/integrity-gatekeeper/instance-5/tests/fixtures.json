@@ -1,0 +1,22 @@
+{
+  "valid_filters": [
+    "||statsig.com/v1/rgstr^$domain=chatgpt.com|muse.ai",
+    "||api.segment.io/v1/batch^$domain=chatgpt.com|muse.ai",
+    "||www.clarity.ms/collect^$domain=chatgpt.com|muse.ai"
+  ],
+  "invalid_filters": [
+    "||chatgpt.com^",
+    "||muse.ai^",
+    "||*/flush^$domain=chatgpt.com|muse.ai"
+  ],
+  "required_safety_markers": [
+    "Intentionally disabled",
+    "No broad third-party host blocks",
+    "no generic fetch/XHR/WebSocket blocks"
+  ],
+  "forbidden_active_tokens": [
+    "$important",
+    "||chatgpt.com^",
+    "||muse.ai^"
+  ]
+}
