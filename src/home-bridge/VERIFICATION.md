@@ -3,7 +3,7 @@
 ## Observed local run
 
 - Runtime: Node.js v24.22.1 on Windows (ZDH).
-- Commands: node --check agent59-home-bridge.cjs; node --test agent59-home-bridge.test.cjs.
+- Commands: node --check home-bridge.cjs; npm test.
 - Result: 18 tests passed, 0 failed, 0 skipped.
 - No third-party runtime dependencies.
 

@@ -42,8 +42,8 @@ The confirmation callback must display the exact entity, service, and service da
 
 Run:
 
-\`\`\`sh
+```sh
 node --test src/home-bridge/home-bridge.test.cjs
-\`\`\`
+```
 
 The tests use a mock Home Assistant transport. They verify the policy boundary and audit behavior, not live-device interoperability or physical safety.

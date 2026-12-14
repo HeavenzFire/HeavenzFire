@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { createHomeBridge, isLocalAddress, validateBaseUrl, normalizeAllowlist } = require('./agent59-home-bridge.cjs');
+const { createHomeBridge, isLocalAddress, validateBaseUrl, normalizeAllowlist } = require('./home-bridge.cjs');
 const TOKEN = 'test-token-that-is-long-enough-for-validation';
 const DEVICE = { entityId: 'light.office', read: true, readAttributes: ['brightness'], operations: [
   { service: 'turn_on', fields: { brightness: { type: 'integer', min: 1, max: 255 }, transition: { type: 'number', min: 0, max: 30 } } },
