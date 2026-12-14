@@ -1,0 +1,28 @@
+name: State Replay
+
+on:
+  push:
+    branches:
+      - feat/state-replay-003-20261214
+    paths:
+      - 'UnifiedField/StateReplay/**'
+      - '.github/workflows/state-replay.yml'
+  pull_request:
+    paths:
+      - 'UnifiedField/StateReplay/**'
+      - '.github/workflows/state-replay.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  state-replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run state replay tests
+        run: node --test UnifiedField/StateReplay/state-replay.test.cjs
