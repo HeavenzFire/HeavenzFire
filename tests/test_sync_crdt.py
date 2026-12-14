@@ -61,7 +61,9 @@ class SyncCRDTTests(unittest.TestCase):
         self.assertNotIn("never plaintext", token)
         self.b.import_encrypted(token, self.key)
         self.assertEqual(self.b.get("secret"), "never plaintext in envelope")
-        altered = token[:-4] + ("AAAA" if token[-4:] != "AAAA" else "BBBB") + token[-0:]
+        raw = bytearray(__import__("base64").urlsafe_b64decode(token.encode("ascii")))
+        raw[-1] ^= 1
+        altered = __import__("base64").urlsafe_b64encode(raw).decode("ascii")
         with self.assertRaises(AuthenticationError):
             EncryptedEnvelope.open(altered, self.key)
 
