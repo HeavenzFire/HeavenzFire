@@ -585,12 +585,14 @@ test('strict local-only mode blocks remote PeerLink client and hub endpoints', (
 
 test('signed task journal fsync before replay commit is recovered after simulated crash', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-peerlink-reconcile-'));
-  let registry, replayStore, replayStoreAfterRestart, hub, recoveredHub;
+  let registry, replayStore, replayStoreAfterRestart, hub, recoveredHub, tamperedStore, tamperedHub;
   t.after(async () => {
     try { if (hub) await hub.close(); } catch {}
     try { if (recoveredHub) await recoveredHub.close(); } catch {}
+    try { if (tamperedHub) await tamperedHub.close(); } catch {}
     try { if (replayStore) replayStore.close(); } catch {}
     try { if (replayStoreAfterRestart) replayStoreAfterRestart.close(); } catch {}
+    try { if (tamperedStore) tamperedStore.close(); } catch {}
     try { if (registry) registry.close(); } catch {}
     fs.rmSync(dir, { recursive: true, force: true });
   });
@@ -675,12 +677,14 @@ test('signed task journal fsync before replay commit is recovered after simulate
   replayStoreAfterRestart = null;
   const journalText = fs.readFileSync(journalPath, 'utf8');
   fs.writeFileSync(journalPath, journalText.replace('recovery test', 'tampered recovery payload'));
-  const tamperedStore = new FileChainStore({ filePath: replayPath });
-  const tamperedHub = createPeerLinkHub({
+  tamperedStore = new FileChainStore({ filePath: replayPath });
+  tamperedHub = createPeerLinkHub({
     token: TOKEN, host: '127.0.0.1', port: 0, journalPath, requireSignedPackets: true,
     packetAuth: { keyring: () => trustStore.keyring(), store: tamperedStore, senderId, chainId }
   });
   await assert.rejects(tamperedHub.listen(), /signed_task_journal_signature_invalid/);
   try { await tamperedHub.close(); } catch {}
+  tamperedHub = null;
   tamperedStore.close();
+  tamperedStore = null;
 });
