@@ -46,6 +46,9 @@ test('coordinator alone appends one complete atomic commit record', () => {
   const r = c.commit(f);
   assert.equal(r.sequence, 1); assert.equal(r.event, U.STATES.COMMITTED);
   assert.equal(c.verify().valid, true); assert.equal(c.verify().count, 1);
+  assert.equal(typeof r.coordinatorSignature, 'string');
+  assert.equal(U.verifyLedger(c.inspect(), keys).valid, true);
+  assert.equal(U.verifyLedger(c.inspect(), { ...keys, coord: { role: U.ROLES.COORDINATOR, secret: 'z'.repeat(48) } }).reason, 'COORDINATOR_SIGNATURE_INVALID');
   assert.equal(c.commit(f).recordHash, r.recordHash);
   assert.equal(c.inspect().length, 1);
 });
