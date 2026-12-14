@@ -52,3 +52,13 @@
 - BDF/Radau agreement is one numerical cross-check, not proof of global convergence.
 - No patient data, clinical outcomes, external validation cohort, or identifiability study was used.
 - No diagnosis, treatment selection, dosing, or patient-specific prediction is supported.
+
+
+## Successful remote CI evidence
+
+- GitHub Actions run: 49404067130 (run #41), conclusion SUCCESS.
+- Tested source commit: `42951d30cd61fdad4348c20640f50e8d65c8353f`.
+- Runner: Python 3.11.18, NumPy 2.4.6, SciPy 1.17.1.
+- Command: `python -m unittest discover -s tests -p 'test_models.py' -v`.
+- Result: 12 tests passed, 0 failures; test execution 0.400 seconds.
+- Both dependency installation and the targeted PBPK suite completed successfully.
