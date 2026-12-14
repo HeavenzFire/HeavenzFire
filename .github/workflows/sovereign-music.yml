@@ -21,4 +21,5 @@ jobs:
       - run: node --check sovereign-music/src/generation.mjs
       - run: node --check sovereign-music/src/rights.mjs
       - run: node --check sovereign-music/web/audio-analysis.mjs
+      - run: node --check sovereign-music/integration/sophia-hearing.mjs
       - run: node --test sovereign-music/test/*.test.mjs
