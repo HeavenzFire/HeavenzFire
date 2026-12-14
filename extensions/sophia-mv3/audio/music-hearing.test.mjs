@@ -10,6 +10,13 @@ test("key estimator rejects malformed chroma",()=>{
   assert.throws(()=>estimateKey([1,2]),/twelve/);
   assert.throws(()=>estimateKey(Array(12).fill(-1)),/non-negative/);
 });
+test("key estimator identifies a clean C major chroma profile",()=>{
+  const profile=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+  const result=estimateKey(profile);
+  assert.equal(result.key,"C");
+  assert.equal(result.mode,"major");
+  assert.ok(result.confidence>.3);
+});
 test("tempo estimator recovers a stable 120 BPM onset train",()=>{
   const times=Array.from({length:12},(_,i)=>i*500);
   const result=estimateTempoFromOnsets(times);
