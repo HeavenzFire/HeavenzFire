@@ -29,7 +29,7 @@ test("tampering and reordering are detected",async()=>{
 test("secret-like keys are redacted recursively",()=>{const x=redact({safe:"ok",api_key:"abc",nested:{Authorization:"Bearer x"}});assert.equal(x.api_key,"[REDACTED]");assert.equal(x.nested.Authorization,"[REDACTED]");});
 test("duplicate event ids are rejected",async()=>{
  const a=await buildEvent({...base,type:"worker.spawn",payload:{child_worker_id:child.worker_id,requested_scope:["ledger:append"]}},{writerId:"writer-a"});
- const b=await buildEvent({...base,event_id:a.event_id,type:"task.start"},{prevHash:a.hash,sequence:2,lamport:2,writerId:"writer-a"});
+ const b=await buildEvent({...base,event_id:a.event_id,type:"task.start",payload:{task_id:"T-duplicate"}},{prevHash:a.hash,sequence:2,lamport:2,writerId:"writer-a"});
  assert.equal((await verifyChain([a,b])).reason,"duplicate_event_id");
 });
 test("bad fractal lineage address is rejected",async()=>{
