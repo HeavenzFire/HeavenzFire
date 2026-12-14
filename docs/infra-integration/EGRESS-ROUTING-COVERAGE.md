@@ -50,3 +50,28 @@ This is application-level enforcement for the audited paths, not a system-wide f
 **Activation requirement:** strict local-only mode is currently opt-in, not the default. Unless every relevant process is launched with `HF_EGRESS_STRICT_LOCAL_ONLY=true`, its external-provider paths remain available according to their individual configuration. A production deployment that promises zero external egress must set and verify this flag for every process/service; this repository change alone does not enforce that deployment setting.
 
 **Out-of-scope egress boundary:** this source audit does not prove that every static HTML/CSS asset, browser extension, service-worker-forwarded fetch, third-party library, plugin, or unrelated operating-system process is offline. A separate resource-origin inventory and live packet-capture/firewall test on ZDH are still required before claiming zero network egress.
+
+## Second-pass outbound-call-site coverage
+
+A repository code search for `fetch(`, `https.request`, `http.request`, `WebSocket` and `axios` identified the following additional call sites. The guards below are application-level controls and only activate when `HF_EGRESS_STRICT_LOCAL_ONLY=true`.
+
+| Component | Remote-capable path | Strict-mode behavior |
+|---|---|---|
+| `services/heavenzfire-api/server.cjs` | Gemini API; OpenAI-compatible provider; local Ollama option | Gemini denied; configured OpenAI-compatible and Ollama endpoints must be loopback |
+| `UnifiedField/BrowserBridge/bridge-server.cjs` | Bing RSS web research; configurable inference endpoint | Bing research denied; inference endpoint must be loopback |
+| `services/reliability-monitor/monitor.cjs` | User-configured public HTTPS probes | Public monitoring denied |
+| `UnifiedField/QuantumLab/heavenzfire-ai-gateway.cjs` | Configurable Ollama/OpenAI-compatible endpoints | Both configured endpoints must be loopback |
+| `UnifiedField/InferenceFabric/heavenzfire-ai-gateway.cjs` | Configurable Ollama/OpenAI-compatible endpoints | Both configured endpoints must be loopback |
+| `UnifiedField/InferenceFabric/heavenzfire-inference-fabric.cjs` | Ollama and llama.cpp model endpoints | Both configured endpoints must be loopback |
+| `UnifiedField/TermuxAgent/fabric.cjs` | Local HTTP and allowlisted remote HTTPS backends | Remote HTTPS allowlist disabled; loopback only |
+| `UnifiedField/AgentHive/cloud-hive-runner.cjs` | Configurable PeerLink hub | Shared PeerLink client URL validator enforces loopback |
+| `UnifiedField/LocalOrchestrator/cloud-runner.cjs` | PeerLink runtime | Shared PeerLink client validator enforces loopback |
+| `UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs` | Model endpoint | Always restricted to loopback |
+| `UnifiedField/QuantumLab/heavenzfire-mesh-bridge.cjs` | Local runtime endpoint | Fixed loopback endpoint |
+| Digital Brain / Avatar Body servers | Local browser-to-service APIs | Reject non-loopback Host and unapproved Origin; Avatar Body CORS allowlist includes local UI ports 8797, 8799 and 8800 |
+
+A source-level regression test checks these call-site guards: `tests/strict-local-egress-coverage.test.cjs`. Runtime regressions also exist for the W4 adapter, PeerLink, orchestrator, reliability monitor, Avatar Body Host/CORS protection and Digital Brain Host/Origin protection. These tests are configured in the PR workflows but remain unverified until GitHub Actions completes them.
+
+**Activation requirement:** strict local-only mode is currently opt-in, not the default. Unless every relevant process is launched with `HF_EGRESS_STRICT_LOCAL_ONLY=true`, its external-provider paths remain available according to their individual configuration. A production deployment that promises zero external egress must set and verify this flag for every process/service; this repository change alone does not enforce that deployment setting.
+
+**Out-of-scope egress boundary:** this source audit does not prove that every static HTML/CSS asset, browser extension, service-worker-forwarded fetch, third-party library, plugin, or unrelated operating-system process is offline. A separate resource-origin inventory and live packet-capture/firewall test on ZDH are still required before claiming zero network egress.
