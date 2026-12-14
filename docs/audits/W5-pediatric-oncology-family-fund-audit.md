@@ -1230,3 +1230,31 @@ The MDH Commission meeting index still exposes Meeting #13 (October 15, 2026) as
 - This discovery narrows the prior gap: the official Meeting #14 agenda is public, but the minutes remain an unresolved publication/retrieval gap. It does not resolve the statutory annual report due August 31, 2026, the live eMMA addenda/version history, or the Fund cash/appropriation ledger.
 
 **Evidence classification:** primary official agenda located; meeting minutes not located; annual report not located. No MDH, Commission member, procurement officer, hospital, family, or nonprofit was contacted.
+
+## Addendum 7 — FY2025 Sarah filing and institutional research-submission gate
+
+### Sarah's Fight for HOPE — FY2025 classification nuance
+
+An independently indexed copy of the FY2025 Form 990-EZ (EIN 82-1733225; filed April 25, 2026) exposes the line-level amounts:
+- Revenue: **$20,815** (contributions $17,688; investment/other income $3,127).
+- Total expenses: **$137,916**.
+- Part I, line 10 “Grants and similar amounts paid”: **$129,190**.
+- Part I, line 14 occupancy: $5,398; line 15 printing/postage: $178; line 16 other: $3,150.
+- Part III, line 32 “Total program service expenses”: **$482**.
+- Ending cash/savings/investments and net assets: **$93,951**; liabilities: $0.
+
+The filing's Part I line 10 and Part III line 32 are materially different classifications. It is misleading to read the $482 Part III figure alone as proof that only $482 of the year's spending supported the charitable mission: $129,190 was separately reported as grants and similar amounts paid. The filing-derived record identifies the grants as including financial assistance, special grants and funeral expenses, but the public summary does not identify each recipient, restriction, payment date or use. The correct audit question is the recipient-level grant ledger and tie-out to bank records, not a simplistic “0.3% program spending” conclusion.
+
+The FY2025 balance sheet is dated December 31, 2025, nine months before the organization's stated September 30, 2026 program closure. It is not the closure balance sheet. The FY2026 final bank/GL, donor restrictions, commitments, creditors, board wind-down resolution, final distributions and final return remain outstanding. The FY2025 figures therefore narrow the historical baseline but do not resolve the disposition of the $93,951 year-end assets at closure.
+
+Source: [FY2025 990-EZ line-level filing view](https://philanthropy.org/990/report/821733225/sarahs-fight-for-hope-foundation), including Part I lines 9–21, Part II lines 22–27, Part III line 32 and filing history. The source states the data is reproduced from IRS Form 990 e-file records. A separately opened ProPublica cached page snapshot did not yet show this filing, so the filing date and figures are anchored to the current line-level IRS-derived record rather than that stale snapshot.
+
+### Maryland Pediatric Cancer Fund — institutional pre-submission gate
+
+The University of Maryland Greenebaum Comprehensive Cancer Center's limited-submission notice for the same 2027 MDH RFA says USM/UMMS is limited to nine applications and required a one-page abstract plus NIH biosketch for internal review by **December 4, 2026**, before the statewide RFA deadline of **January 29, 2027**. The statewide RFA independently limits each applicant organization to nine applications.
+
+This is evidence of an institutional preselection step at USM/UMMS, not evidence that every Maryland applicant faces the same internal deadline or that the State has restricted applications to those institutions. It is relevant to access measurement: record institutional eligibility, internal selection cutoffs, number of internal expressions of interest, number selected, and whether unselected investigators can apply through another eligible organization. No university or agency was contacted.
+
+Source: [UMGCCC limited-submission notice and attached MDH RFA](https://research.umgccc.org/funding-opportunities/2027-maryland-pediatric-cancer-fund-research-grants-rfa).
+
+**Updated W5 boundary:** the historical FY2025 grant-paid amount is now line-level verified; the 2026 wind-down disposition is still unverified. The USM/UMMS internal preselection process is evidenced for that institution only; it must not be generalized statewide.
