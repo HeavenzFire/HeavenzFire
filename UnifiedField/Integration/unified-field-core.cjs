@@ -96,10 +96,34 @@ function stateDigest(state) {
   return digest(copy);
 }
 
-function createFieldReducer(initialState) {
-  assert(initialState && initialState.schema === STATE_SCHEMA, 'STATE_SCHEMA_UNSUPPORTED');
-  let state = structuredClone(initialState);
+function validateState(state) {
+  assert(state && state.schema === STATE_SCHEMA, 'STATE_SCHEMA_UNSUPPORTED');
+  assert(typeof state.fieldId === 'string' && state.fieldId.length > 0, 'STATE_FIELD_ID_INVALID');
+  assert(Number.isSafeInteger(state.revision) && state.revision >= 0, 'STATE_REVISION_INVALID');
+  assert(Array.isArray(state.nodes) && Array.isArray(state.edges), 'STATE_GRAPH_INVALID');
   assert(state.integrity && typeof state.integrity === 'object', 'STATE_INTEGRITY_REQUIRED');
+  const ids = new Set();
+  for (const node of state.nodes) {
+    assert(node && typeof node.nodeId === 'string' && node.nodeId.length > 0, 'NODE_ID_INVALID');
+    assert(!ids.has(node.nodeId), 'NODE_ID_DUPLICATE');
+    ids.add(node.nodeId);
+    assert(/^[a-f0-9]{64}$/.test(node.stateDigest), 'NODE_STATE_DIGEST_INVALID');
+    assert(['ACTIVE', 'DEGRADED', 'BLOCKED', 'OFFLINE', 'REVIEW_REQUIRED'].includes(node.status), 'NODE_STATUS_INVALID');
+  }
+  for (const node of state.nodes) {
+    if (node.parentNodeId != null) assert(ids.has(node.parentNodeId), 'PARENT_NODE_NOT_FOUND');
+  }
+  for (const edge of state.edges) {
+    assert(edge && ids.has(edge.from) && ids.has(edge.to), 'EDGE_ENDPOINT_NOT_FOUND');
+  }
+  assert(state.policy && state.policy.clinicalUseAllowed === false && state.policy.physicalActuationAllowed === false, 'SAFETY_POLICY_INVALID');
+  assert(state.policy.defaultDecision === 'ABSTAIN', 'POLICY_DEFAULT_NOT_FAIL_CLOSED');
+  return true;
+}
+
+function createFieldReducer(initialState) {
+  validateState(initialState);
+  let state = structuredClone(initialState);
   state.integrity.stateDigest = stateDigest(state);
   const seen = new Map();
   let nextSequence = 1;
@@ -141,4 +165,4 @@ function createFieldReducer(initialState) {
   });
 }
 
-module.exports = { STATE_SCHEMA, EVENT_SCHEMA, canonical, digest, stateDigest, validateEvent, resolveDecision, calculateMetrics, createFieldReducer };
+module.exports = { STATE_SCHEMA, EVENT_SCHEMA, canonical, digest, stateDigest, validateState, validateEvent, resolveDecision, calculateMetrics, createFieldReducer };
