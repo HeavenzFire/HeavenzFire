@@ -1004,7 +1004,7 @@ The FY2025 Form 990-EZ (filed April 25, 2026) reports:
 - Total liabilities: $0.
 - Three officers listed with $0 reportable compensation.
 
-The $129,190 in grants paid and the $482 Part III program-service figure require a classification/description review; the difference is not proof of misappropriation. The 2025 filing predates the September 2026 closure and cannot establish final cash or asset disposition. The 2025 net assets are not necessarily restricted, liquid, or still held in September 2026.
+The $129,190 in grants paid and the $482 Part III program-service figure require a classification/description review; the difference is not proof of misappropriation. The FY2025 balance sheet's Part II, line 22 identifies $93,951 in cash, savings, and investments at December 31, 2025. The filing predates the September 2026 closure and does not establish whether those assets were donor-restricted, how much remained at closure, or how the final balance was distributed.
 
 No public final dissolution/termination return, final balance sheet, board wind-down resolution, restricted-fund schedule, final grant commitment register, or successor-organization transfer schedule was located.
 
