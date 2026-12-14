@@ -91,9 +91,9 @@ test('creates an Ed25519 packet with domain-separated signature and content hash
 
 test('packet identity cryptographically binds chain, epoch, sender and sequence', () => {
   const f = fixture();
-  const altered = { ...f.packet, sender_id: 'worker-b' };
-  assert.notEqual(altered.packet_id, f.packet.packet_id);
-  assert.notEqual(packetHash(altered), f.packet.packet_hash);
+  const otherSender = fixture({ senderId: 'worker-b', pair: f.pair });
+  assert.notEqual(otherSender.packet.packet_id, f.packet.packet_id);
+  assert.notEqual(otherSender.packet.packet_hash, f.packet.packet_hash);
   const otherChain = fixture({ chainId: 'chain-other', pair: f.pair });
   const otherEpoch = fixture({ epoch: 8, pair: f.pair });
   const otherSequence = createSignedPacket({
