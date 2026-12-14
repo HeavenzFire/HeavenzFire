@@ -27,13 +27,13 @@
 | Browser console errors | 0 |
 | Uncaught page errors | 0 |
 | Same-origin frames observed | 1 |
-| Cross-origin frames skipped | 0 |
+| Cross-origin frame test | Not exercised (no cross-origin fixture) |
 | Diagnostic lastError | null |
 | Artifact upload | SUCCESS |
 
 The Playwright runner asserted that the disabled request reached the intercepted network route and returned 200, while the re-enabled request was intercepted by Gatekeeper and returned synthetic 204. The test run therefore measured actual kill-switch behavior, not merely the API's boolean state.
 
-The 24 browser cases exercised:
+The 24 browser cases exercised (items below are limited to assertions actually present in the harness):
 - diagnostic registry/version and privacy-safe path recording
 - Facebook pixel and Statsig telemetry URL classification
 - functional configuration and ordinary application API allow behavior
@@ -42,7 +42,7 @@ The 24 browser cases exercised:
 - synthetic XHR status and readystatechange/load/loadend lifecycle
 - descriptor hardening and deceptive-host rejection
 - kill-switch enable/disable API
-- same-origin iframe observation
+- same-origin iframe observation (counter monotonicity only; no cross-origin fixture)
 - synthetic fetch response marker
 - WebSocket/EventSource/Worker/SharedWorker blocked stubs and instanceof
 - image src, CSS setProperty, preconnect href/rel in both assignment orders
