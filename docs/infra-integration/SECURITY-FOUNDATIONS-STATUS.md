@@ -52,3 +52,16 @@ For PRs #330, #331 and #332, merge-commit metadata lists `github-actions[bot]` a
 - The latest confirmed integrated run before that correction passed voice, signed packet, egress, worker-registry/process, 100-process pilot, G7, and G8 tests. Continuity tests failed with `ModuleNotFoundError: cryptography`; integration regression tests were skipped after the failure.
 - A fresh run after the dependency-install correction is required before marking this package merge-ready.
 - No external contact, messages, posts, spending, or merge is authorized by this branch.
+
+## Default-branch write incident — 2026-12-14
+
+Two file-creation calls for the archive-attestation module omitted the explicit feature-branch argument and therefore wrote to `main`. This was an execution error. The files were immediately removed with two follow-up commits; no force-push or history rewrite was performed.
+
+| Action | Commit | File | Result |
+|---|---|---|---|
+| Accidental add | `c2fe8aecf5b4312acad5a2873e16a811243598be` | `UnifiedField/QuantumLab/archive-attestation.cjs` | Added 93 lines to main |
+| Accidental add | `8a5535b9959817669c17cb72490e98f96db23c0d` | `UnifiedField/QuantumLab/archive-attestation.test.cjs` | Added 59 lines to main |
+| Revert | `3ed17fe841ec57b8f0d3913389ca04a7a15234e9` | `archive-attestation.cjs` | Removed |
+| Revert | `01542f46c3385b8a9ba45974d01d54e576d44d4e` | `archive-attestation.test.cjs` | Removed |
+
+GitHub commit metadata records the authenticated account identity (Zachary Dakota Hulse / HeavenzFire) for all four commits. The current `main` content API returns 404 for both paths, independently confirming neither file remains in the default-branch tree. The commits remain in main history; no history rewrite was attempted. These four commits explain why the feature branch is currently four commits behind main even though the resulting tree changes were reverted. The intended archive-attestation files and tests were subsequently created explicitly on the consolidated feature branch.
