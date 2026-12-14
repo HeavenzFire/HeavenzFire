@@ -4,6 +4,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { strictLocalOnly } = require('../EgressGateway/strict-local-policy.cjs');
 const { createTaskLedger } = require('./task-ledger.cjs');
 const { createWorkerLeaseRegistry } = require('./worker-lease-registry.cjs');
 const { evaluate: evaluateUfTcp } = require('../QuantumLab/uf-tcp-policy.cjs');
@@ -208,6 +209,9 @@ function createOrchestrator(options = {}) {
   }
   const port = options.port ?? DEFAULT_PORT;
   const provider = options.provider || DEFAULT_PROVIDER;
+  if (strictLocalOnly() && provider === 'heavenzfire-api') {
+    throw new Error('remote_gateway_provider_disabled_in_strict_local_only_mode');
+  }
   const useDependencyDag = provider === 'ollama' || provider === 'peerlink' || options.executionModel === 'dependency-dag' || process.env.HF_ORCHESTRATOR_EXECUTION_MODEL === 'dependency-dag';
   const executionProvider = provider === 'ollama' ? 'ollama' : provider === 'llama-cpp' ? 'llama.cpp' : provider === 'peerlink' ? 'peerlink' : 'openai';
   if (!['ollama', 'llama-cpp', 'heavenzfire-api', 'peerlink'].includes(provider)) throw new Error('orchestrator_provider_unsupported');
