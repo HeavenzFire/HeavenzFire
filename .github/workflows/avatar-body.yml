@@ -8,6 +8,7 @@ on:
   pull_request:
     paths:
       - 'UnifiedField/AvatarBody/**'
+      - 'companion_safety/runtime_gate.cjs'
       - '.github/workflows/avatar-body.yml'
 jobs:
   test:
