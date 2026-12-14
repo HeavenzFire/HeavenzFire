@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Accessible operations dashboard sample</title>
+  <link rel="stylesheet" href="tokens.css">
+  <style>
+    body { max-width: 72rem; margin: auto; padding: 1rem; font: 1rem/1.55 system-ui, sans-serif; }
+    header, nav, main, footer { padding-block: 1rem; }
+    nav ul { display: flex; flex-wrap: wrap; gap: 1rem; padding: 0; list-style: none; }
+    .panel { border: 1px solid var(--a11y-border); border-radius: var(--a11y-radius); padding: 1rem; margin-block: 1rem; }
+    button { padding: .6rem .9rem; }
+    table { border-collapse: collapse; inline-size: 100%; }
+    th, td { text-align: start; border: 1px solid var(--a11y-border); padding: .6rem; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: .75rem; }
+  </style>
+</head>
+<body>
+  <a class="a11y-skip-link" href="#main">Skip to main content</a>
+  <header>
+    <p>HeavenzFire · Sophia / OASIS / IoT</p>
+    <h1>Operations overview</h1>
+    <p>Local dashboard sample. No network requests or telemetry are performed.</p>
+  </header>
+  <nav aria-label="Primary">
+    <ul><li><a href="#systems">Systems</a></li><li><a href="#alerts">Alerts</a></li><li><a href="#preferences">Accessibility preferences</a></li></ul>
+  </nav>
+  <main id="main" tabindex="-1">
+    <section id="systems" aria-labelledby="systems-heading">
+      <h2 id="systems-heading">System status</h2>
+      <div class="panel">
+        <p><strong>Water sensor gateway:</strong> Online</p>
+        <p><strong>Last local reading:</strong> 14:05 (device time)</p>
+        <p>Chart alternative: gateway is online; no active sensor faults are reported in this sample.</p>
+      </div>
+    </section>
+    <section id="alerts" aria-labelledby="alerts-heading">
+      <h2 id="alerts-heading">Alerts</h2>
+      <div class="panel a11y-status" data-severity="warning" role="status" aria-live="polite" aria-atomic="true" id="status">
+        Sample alert: irrigation flow is below its configured threshold.
+      </div>
+      <table>
+        <caption>Recent device events</caption>
+        <thead><tr><th scope="col">Device</th><th scope="col">Event</th><th scope="col">Severity</th></tr></thead>
+        <tbody><tr><th scope="row">North field sensor</th><td>Low flow detected</td><td>Warning</td></tr></tbody>
+      </table>
+    </section>
+    <section id="preferences" aria-labelledby="preferences-heading">
+      <h2 id="preferences-heading">Accessibility preferences</h2>
+      <div class="panel">
+        <div class="toolbar">
+          <button type="button" id="speak">Read alert aloud</button>
+          <button type="button" id="stop-speech">Stop speech</button>
+        </div>
+        <p id="speech-note">Speech output is optional and starts only when requested.</p>
+        <p><strong>Voice input:</strong> Not enabled in this sample. Do not use remote speech recognition in a local-only deployment.</p>
+      </div>
+    </section>
+  </main>
+  <footer><p>Keyboard: Tab / Shift+Tab to move, Enter or Space to activate controls.</p></footer>
+  <script>
+    const alertText = document.getElementById('status').textContent.trim();
+    const note = document.getElementById('speech-note');
+    document.getElementById('speak').addEventListener('click', () => {
+      if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+        note.textContent = 'Speech output is not supported by this browser. All information remains available as text.';
+        return;
+      }
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(new SpeechSynthesisUtterance(alertText));
+      note.textContent = 'Speaking the alert. Use Stop speech to stop playback.';
+    });
+    document.getElementById('stop-speech').addEventListener('click', () => {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      note.textContent = 'Speech stopped.';
+    });
+  </script>
+</body>
+</html>
