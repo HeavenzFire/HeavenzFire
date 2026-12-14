@@ -76,3 +76,16 @@ test('speech endpoint returns local WAV; interrupt endpoint is safe when idle', 
     assert.equal(interrupted.interrupted, false);
   });
 });
+
+
+test('voice service rejects DNS-rebinding Host headers and remote browser Origins', async () => {
+  const pipeline = createVoicePipeline();
+  await withServer(pipeline, async base => {
+    const badHost = await fetch(base + '/health', { headers: { Host: 'attacker.example' } });
+    assert.equal(badHost.status, 403);
+    const badOrigin = await fetch(base + '/health', { headers: { Origin: 'https://attacker.example' } });
+    assert.equal(badOrigin.status, 403);
+    const localOrigin = await fetch(base + '/health', { headers: { Origin: 'http://127.0.0.1:8797' } });
+    assert.equal(localOrigin.status, 200);
+  });
+});
