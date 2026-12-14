@@ -140,9 +140,16 @@ class PeerLinkKeyRegistry {
     const record = this.records.find(item => item.senderId === senderId && item.keyId === keyId);
     if (!record) return false;
     if (record.revoked) return true;
+    const previousRevokedAt = record.revokedAt;
     record.revoked = true;
     record.revokedAt = this.now();
-    this.persist();
+    try { this.persist(); }
+    catch (error) {
+      record.revoked = false;
+      if (previousRevokedAt === undefined) delete record.revokedAt;
+      else record.revokedAt = previousRevokedAt;
+      throw error;
+    }
     await this.custody.destroy(record.keyHandle);
     return true;
   }
