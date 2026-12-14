@@ -318,6 +318,43 @@ test('file chain store fails closed on a corrupt or truncated journal', () => {
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('file chain store is poisoned after an append fsync failure until journal replay', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-file-chain-fsync-failure-'));
+  const filePath = path.join(dir, 'replay-chain.jsonl');
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const store = new FileChainStore({ filePath });
+  const f = fixture();
+  const verified = await verifier(f, store, { deferCommit: true });
+  assert.equal(verified.ok, true);
+
+  const originalFsync = fs.fsyncSync;
+  let injected = false;
+  fs.fsyncSync = fd => {
+    if (!injected) {
+      injected = true;
+      throw new Error('simulated fsync failure after append');
+    }
+    return originalFsync(fd);
+  };
+  try {
+    assert.throws(() => store.accept(verified.record), /simulated fsync failure after append/);
+  } finally {
+    fs.fsyncSync = originalFsync;
+  }
+
+  assert.equal(injected, true);
+  assert.equal(store.canAccept(verified.record), false);
+  assert.throws(() => store.accept(verified.record), /file_chain_store_poisoned/);
+  assert.equal(store.has(verified.record), false);
+  assert.ok(fs.readFileSync(filePath, 'utf8').endsWith('\n'));
+
+  store.close();
+  const restored = new FileChainStore({ filePath });
+  assert.equal(restored.has(verified.record), true);
+  assert.equal(restored.canAccept(verified.record), false);
+  restored.close();
+});
+
 test('deferred packet verification validates sequence without committing and replay store can reconcile persisted acceptance', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-deferred-chain-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
