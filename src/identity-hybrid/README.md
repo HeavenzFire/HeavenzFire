@@ -10,10 +10,10 @@
 
 ## Explicit security boundaries
 - This module does not implement WebAuthn attestation/registration ceremony or CBOR/COSE credential enrollment. A trusted registration verifier must validate attestation policy and provide the credential public key. The assertion verifier must be called with a credential record persisted by the relying party.
-- The challenge store is process-local. Production deployment must inject a durable atomic consume-once store shared by all verifier instances; otherwise multi-process replay protection is not provided.
+- The challenge store is process-local and prunes expired entries. Production deployment must inject a durable atomic consume-once store shared by all verifier instances; otherwise multi-process replay protection is not provided.
 - The DID method here is did:key for Ed25519 only. It is not a DID resolver network, DID:web implementation, VC issuer, status-list service or universal identity interoperability claim.
 - ML-DSA-65 is an injected cryptographic provider contract, not implemented by this package. Production must use a validated implementation conforming to FIPS 204 and publish provider/version/key-format test vectors. This branch does not claim PQ security until such a provider is installed and independently tested.
-- Portable memory export now requires a signer and attaches a signature over the envelope metadata and ciphertext. Import requires a verifier and rejects unsigned or modified bundles before decryption. The caller must bind the signer/verifier to the existing IdentityKeyring or another pinned identity trust anchor; never trust a self-asserted signer identity.
+- Portable memory export now requires a signer and attaches a signature over the envelope metadata and ciphertext. `createKeyringMemorySigner()` binds that digest to an Agent 37 `portable-memory` attestation; `createKeyringMemoryVerifier()` verifies it against a pinned public manifest. Import rejects unsigned or modified bundles before decryption. Never trust a self-asserted signer identity.
 - Passkeys authenticate a relying-party credential; they do not automatically become DID keys or authorize memory decryption.
 - No telemetry, network calls, cloud escrow, phone-home, or third-party identity service is used.
 
