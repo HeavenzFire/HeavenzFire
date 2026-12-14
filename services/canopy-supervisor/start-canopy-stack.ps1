@@ -2,12 +2,15 @@
 param()
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$stateRoot = Join-Path $env:LOCALAPPDATA 'HeavenzFire\Canopy'
+$localAppData = $env:LOCALAPPDATA
+if (-not $localAppData) { $localAppData = Join-Path $env:USERPROFILE 'AppData\Local' }
+$stateRoot = Join-Path $localAppData 'HeavenzFire\Canopy'
 $secretRoot = Join-Path $stateRoot 'secrets'
 $logRoot = Join-Path $stateRoot 'logs'
 $node = (Get-Command node.exe -ErrorAction Stop).Source
 $ollama = Join-Path $env:LOCALAPPDATA 'Programs\Ollama\ollama.exe'
 New-Item -ItemType Directory -Force -Path $secretRoot,$logRoot | Out-Null
+Start-Transcript -Path (Join-Path $logRoot 'stack-launch.transcript.log') -Append | Out-Null
 Add-Type -AssemblyName System.Security
 
 function Get-OrCreateDpapiSecret([string]$Name) {
@@ -60,20 +63,20 @@ function Start-NodeService([int]$Port,[string]$ScriptPath,[string]$Name) {
   $leaf = Split-Path $ScriptPath -Leaf
   if ($existing) {
     $owner = Get-CimInstance Win32_Process -Filter "ProcessId=$($existing.OwningProcess)"
-    if ($owner.Name -ne 'node.exe' -or ($owner.CommandLine -notlike "*$ScriptPath*" -and $owner.CommandLine -notlike "*$leaf*")) {
-      throw "port_$Port_owned_by_unrecognized_process"
+    if (-not $owner -or $owner.Name -ne 'node.exe' -or ($owner.ExecutablePath -and $owner.ExecutablePath -ne $node) -or ($owner.CommandLine -and $owner.CommandLine -notlike "*$ScriptPath*" -and $owner.CommandLine -notlike "*$leaf*")) {
+      throw "port_$($Port)_owned_by_unrecognized_process"
     }
     return [int]$existing.OwningProcess
   }
   $stdout = Join-Path $logRoot ($Name + '.out.log')
   $stderr = Join-Path $logRoot ($Name + '.err.log')
   $arguments = @($ScriptPath)
-  if ($Name -eq 'canopy') { $arguments += '--serve' }
+  if ($Name -in @('canopy','rootkeeper')) { $arguments += '--serve' }
   $p = Start-Process -FilePath $node -ArgumentList $arguments -WorkingDirectory $repoRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
   $listener = Wait-Listener $Port
   if ([int]$listener.OwningProcess -ne $p.Id) {
     $owner = Get-CimInstance Win32_Process -Filter "ProcessId=$($listener.OwningProcess)"
-    if ($owner.CommandLine -notlike "*$ScriptPath*" -and $owner.CommandLine -notlike "*$leaf*") { throw "port_$Port_changed_owner_during_start" }
+    if (-not $owner -or $owner.Name -ne 'node.exe' -or ($owner.ExecutablePath -and $owner.ExecutablePath -ne $node) -or ($owner.CommandLine -and $owner.CommandLine -notlike "*$ScriptPath*" -and $owner.CommandLine -notlike "*$leaf*")) { throw "port_$($Port)_changed_owner_during_start" }
   }
   return [int]$listener.OwningProcess
 }
@@ -112,14 +115,17 @@ if (-not (Get-Listener 11434)) {
 
 $peerlinkScript = Join-Path $PSScriptRoot 'peerlink-launch.cjs'
 $orchestratorScript = Join-Path $repoRoot 'UnifiedField\LocalOrchestrator\orchestrator.cjs'
+$rootkeeperScript = Join-Path $PSScriptRoot 'rootkeeper.cjs'
 $canopyScript = Join-Path $PSScriptRoot 'supervisor.cjs'
 $peerlinkPid = Start-NodeService 18990 $peerlinkScript 'peerlink'
 $orchestratorPid = Start-NodeService 18797 $orchestratorScript 'orchestrator'
+$rootkeeperPid = Start-NodeService 18993 $rootkeeperScript 'rootkeeper'
 $canopyPid = Start-NodeService 18992 $canopyScript 'canopy'
 
 $ollamaHealth = Invoke-RestMethod 'http://127.0.0.1:11434/api/tags' -TimeoutSec 8
 $peerlinkHealth = Invoke-RestMethod 'http://127.0.0.1:18990/health' -TimeoutSec 5
 $orchestratorHealth = Invoke-RestMethod 'http://127.0.0.1:18797/health' -TimeoutSec 8
+$rootkeeperHealth = Invoke-RestMethod 'http://127.0.0.1:18993/health' -TimeoutSec 5
 $canopyHealth = Invoke-RestMethod 'http://127.0.0.1:18992/health' -TimeoutSec 5
 [pscustomobject]@{
   localOnly = $true
@@ -127,5 +133,7 @@ $canopyHealth = Invoke-RestMethod 'http://127.0.0.1:18992/health' -TimeoutSec 5
   ollama = [pscustomobject]@{ state='UP'; modelCount=@($ollamaHealth.models).Count }
   peerlink = [pscustomobject]@{ state=if($peerlinkHealth.ok){'UP'}else{'DOWN'}; pid=$peerlinkPid; peers=$peerlinkHealth.peers_online; queued=$peerlinkHealth.queued_tasks }
   orchestrator = [pscustomobject]@{ state=if($orchestratorHealth.ok){'UP'}else{'DOWN'}; pid=$orchestratorPid; agents=$orchestratorHealth.agentRoles; activeRuns=$orchestratorHealth.activeRuns }
+  rootkeeper = [pscustomobject]@{ state=if($rootkeeperHealth.ok){'UP'}else{'DOWN'}; pid=$rootkeeperPid; objects=$rootkeeperHealth.objects; manifestValid=$rootkeeperHealth.manifestValid }
   canopy = [pscustomobject]@{ state=if($canopyHealth.ok){'UP'}else{'DOWN'}; pid=$canopyPid; checkedAt=$canopyHealth.checkedAt; ledgerValid=$canopyHealth.ledgerValid }
 } | ConvertTo-Json -Depth 5
+Stop-Transcript | Out-Null
