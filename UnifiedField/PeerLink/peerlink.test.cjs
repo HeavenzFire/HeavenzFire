@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const net = require('node:net');
 const { createPeerLinkHub } = require('./peerlink-hub.cjs');
-const { createPeerLinkAgent, validateBaseUrl } = require('./peerlink-agent.cjs');
+const { createPeerLinkAgent, validateBaseUrl } = require('./peerlink-agent.cjs');\nconst { generateEd25519KeyPair, createSignedPacket, InMemoryChainStore } = require('../QuantumLab/signed-packet-auth.cjs');
 
 const TOKEN = 'peerlink-test-token-' + 'x'.repeat(40);
 const PEER = 'arm64-test-node';
@@ -394,4 +394,95 @@ test('PeerLink health exposes explicit operator worker isolation attestation', a
   const response = await fetch(new URL('/health', base));
   const health = await response.json();
   assert.equal(health.worker_isolation_attested, true);
+});
+
+
+test('PeerLink can require signed task proposals and rejects missing, altered and replayed packets', async t => {
+  const pair = generateEd25519KeyPair();
+  const keyId = 'controller-key-1';
+  const senderId = 'controller-main';
+  const chainId = 'peerlink-controller';
+  const store = new InMemoryChainStore();
+  const keyring = {
+    [JSON.stringify([senderId, keyId])]: { publicKey: pair.publicKey, chainId, epoch: 1 }
+  };
+  const { base } = await setup(t, {
+    requireSignedPackets: true,
+    packetAuth: { keyring, store, senderId, chainId }
+  });
+  const task = {
+    task_id: 'signed-peerlink-task-1',
+    idempotency_key: 'signed-peerlink-idem-001',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'signed task' }], max_tokens: 32, temperature: 0.2 }
+  };
+  const missing = await request(base, '/v1/tasks', TOKEN, { task });
+  assert.equal(missing.status, 401);
+  assert.equal((await missing.json()).error, 'signed_task_packet_required');
+
+  const packet = createSignedPacket({
+    chainId, epoch: 1, senderId, keyId, seq: 1, prevHash: null,
+    packetType: 'TASK_PROPOSAL', payload: { task }, issuedAt: Date.now(), privateKey: pair.privateKey
+  });
+  const altered = { ...packet, payload: { task: { ...task, task_id: 'forged-task' } } };
+  const tampered = await request(base, '/v1/tasks', TOKEN, { task, signed_packet: altered });
+  assert.equal(tampered.status, 401);
+  assert.equal((await tampered.json()).error, 'signed_task_packet_binding_invalid');
+
+  const accepted = await request(base, '/v1/tasks', TOKEN, { task, signed_packet: packet });
+  assert.equal(accepted.status, 202);
+  const replay = await request(base, '/v1/tasks', TOKEN, { task, signed_packet: packet });
+  assert.equal(replay.status, 401);
+  assert.match((await replay.json()).error, /replay_rollback_or_fork_detected/);
+
+  const nextTask = { ...task, task_id: 'signed-peerlink-task-2', idempotency_key: 'signed-peerlink-idem-002' };
+  const nextPacket = createSignedPacket({
+    chainId, epoch: 1, senderId, keyId, seq: 2, prevHash: packet.packet_hash,
+    packetType: 'TASK_PROPOSAL', payload: { task: nextTask }, issuedAt: Date.now(), privateKey: pair.privateKey
+  });
+  const next = await request(base, '/v1/tasks', TOKEN, { task: nextTask, signed_packet: nextPacket });
+  assert.equal(next.status, 202);
+});
+
+test('PeerLink refuses signed-packet-required mode without a trust store', () => {
+  assert.throws(() => createPeerLinkHub({
+    token: TOKEN, requireSignedPackets: true
+  }), /signed_packet_auth_configuration_required/);
+});
+
+test('PeerLink client fails closed without a signer when signed packets are required', async () => {
+  const { invokePeerLinkRuntime } = require('./peerlink-client.cjs');
+  await assert.rejects(() => invokePeerLinkRuntime({
+    agent: { id: 'signed-reviewer', objective: 'Review authenticated task transport.' },
+    goal: 'Test fail-closed signer requirement.',
+    model: 'model-x', peerLinkUrl: 'http://127.0.0.1:18990',
+    peerLinkToken: TOKEN, requireSignedPackets: true,
+    fetchImpl: async () => { throw new Error('network_should_not_be_called'); }
+  }), /peerlink_signed_packet_signer_required/);
+});
+
+test('PeerLink client includes an injected signed packet with its exact submitted task', async () => {
+  const { invokePeerLinkRuntime } = require('./peerlink-client.cjs');
+  let submitted;
+  const result = await invokePeerLinkRuntime({
+    agent: { id: 'signed-reviewer', objective: 'Review authenticated task transport.' },
+    goal: 'Test signed packet forwarding.',
+    model: 'model-x', peerLinkUrl: 'http://127.0.0.1:18990',
+    peerLinkToken: TOKEN, requireSignedPackets: true,
+    signTaskPacket: async task => ({ packet_type: 'TASK_PROPOSAL', payload: { task }, signature: 'test-only' }),
+    timeoutMs: 5000, pollIntervalMs: 1,
+    fetchImpl: async (url, init) => {
+      const parsed = new URL(url);
+      if (parsed.pathname === '/v1/tasks') {
+        submitted = JSON.parse(init.body);
+        return Response.json({ ok: true, task: { task_id: submitted.task.task_id } }, { status: 202 });
+      }
+      return Response.json({ ok: true, task: {
+        status: 'COMPLETED', result: { model: 'model-x', response: 'signed forwarding works' }
+      } });
+    }
+  });
+  assert.equal(submitted.signed_packet.packet_type, 'TASK_PROPOSAL');
+  assert.deepEqual(submitted.signed_packet.payload.task, submitted.task);
+  assert.equal(result.output, 'signed forwarding works');
 });
