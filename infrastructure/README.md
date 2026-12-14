@@ -6,6 +6,8 @@
 
 ## 1. Design intent
 
+The machine-readable origin and ownership register is [origins.json](origins.json). It distinguishes repository stewardship from legally assessed ownership and records each component's source path, status, runtime, and capability boundary.
+
 Provide a durable, locally owned infrastructure layer that remains useful without internet access. Online services are adapters, never authorities over local data or a prerequisite for core operation. The control plane is a small loopback-only policy and status service; it does not execute shell commands, deploy workloads, merge code, or grant agent capabilities.
 
 ## 2. Topology
