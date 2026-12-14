@@ -51,6 +51,7 @@ function canonicalize(value, depth = 0, seen = new Set(), budget = { nodes: 0 })
   if (typeof value === 'boolean') return value ? 'true' : 'false';
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) fail('non_finite_number');
+    if (Number.isInteger(value) && !Number.isSafeInteger(value)) fail('unsafe_integer');
     return JSON.stringify(value);
   }
   if (Array.isArray(value)) {
@@ -78,7 +79,10 @@ function canonicalize(value, depth = 0, seen = new Set(), budget = { nodes: 0 })
   seen.add(value);
   if (Object.getOwnPropertySymbols(value).length) fail('symbol_key_not_supported');
   const descriptors = Object.getOwnPropertyDescriptors(value);
-  const keys = Object.keys(value).sort(); // JS sort is UTF-16 code-unit order (JCS).
+  const ownKeys = Reflect.ownKeys(value);
+  if (ownKeys.some(key => typeof key !== 'string')) fail('symbol_key_not_supported');
+  if (ownKeys.some(key => !descriptors[key].enumerable)) fail('non_enumerable_property');
+  const keys = ownKeys.sort(); // JS sort is UTF-16 code-unit order (JCS).
   const parts = [];
   for (const key of keys) {
     assertNfc(key, 'object_key');
