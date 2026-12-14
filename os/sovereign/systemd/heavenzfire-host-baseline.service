@@ -1,0 +1,21 @@
+[Unit]
+Description=HeavenzFire immutable host baseline validation
+Documentation=https://github.com/HeavenzFire/HeavenzFire/tree/worker/W6-5-sovereign-os/os/sovereign
+After=local-fs.target
+Before=multi-user.target
+ConditionPathExists=/etc/hostname
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sysctl --system
+ExecStart=/usr/bin/sh -c 'test "$(getenforce)" = Enforcing'
+RemainAfterExit=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=no
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
