@@ -46,7 +46,8 @@ test('store quote quantities are capped at the pricing engine limit', () => {
 
 test('meta CSP does not pretend to enforce frame-ancestors', async () => {
   const policy = await readFile(new URL('../store/SECURITY-HEADERS.md', import.meta.url), 'utf8');
-  assert.doesNotMatch(html, /frame-ancestors/);
+  const metaCsp = html.match(/<meta http-equiv="Content-Security-Policy"[^>]+>/i)?.[0] ?? '';
+  assert.doesNotMatch(metaCsp, /frame-ancestors/);
   assert.match(policy, /frame-ancestors 'none'/);
   assert.match(policy, /HTTP response header/i);
 });
