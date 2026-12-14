@@ -92,3 +92,17 @@ G6 adopted a local mitigation: completion snapshots are no longer taken
 before every worker claim. Workers now use bounded exponential idle backoff
 and check global completion at most twice per second while idle. This is
 traffic reduction only; the global lock remains a known bottleneck.
+
+
+### F4 reproducer
+
+The normalization collision can be demonstrated directly:
+
+\`\`\`js
+const sparse = Array(1);
+canonical(sparse) === canonical([null]); // true: both serialize as "[null]"
+\`\`\`
+
+This is a canonicalization ambiguity, not by itself proof of an exploitable
+authorization bypass. Reject sparse arrays and unexpected enumerable array
+properties before relying on canonical bytes as a protocol security boundary.
