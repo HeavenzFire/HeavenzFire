@@ -54,7 +54,7 @@ export function validateSensorSample(sample) {
 }
 
 export function makeEvent({ eventId, eventType, occurredAt, actorId, source, traceId, consent, payload, sequence }) {
-  if (!boundedString(eventId) || !boundedString(eventType, 96) ||
+  if (!boundedString(eventId) || !boundedString(eventType, 96) || !/^[a-z][a-z0-9_.-]{1,95}$/.test(eventType) ||
       !boundedString(occurredAt, 64) || Number.isNaN(Date.parse(occurredAt)) ||
       !["sophia", "lucifer", "room", "system"].includes(actorId) ||
       !boundedString(source, 96) || !boundedString(traceId) ||
@@ -66,10 +66,19 @@ export function makeEvent({ eventId, eventType, occurredAt, actorId, source, tra
   for (const key of ["camera", "microphone", "sensor_processing"]) {
     if (!states.includes(consent[key])) throw new TypeError("INVALID_CONSENT:" + key);
   }
+  const allowedPayload = new Set(["gesture", "clip", "status", "reason_code", "errors", "sensor_channel", "values", "confidence", "unit", "source_kind", "frame_time_ms", "active_clip", "intensity", "duration_ms", "bone_count", "morph_target_count", "animation_count", "sample_count"]);
   const forbidden = new Set(["frame", "image", "video", "audio", "transcript", "raw_media", "biometric"]);
   for (const key of Object.keys(payload)) {
     if (forbidden.has(key.toLowerCase())) throw new TypeError("RAW_MEDIA_FORBIDDEN:" + key);
+    if (!allowedPayload.has(key)) throw new TypeError("UNKNOWN_EVENT_PAYLOAD_FIELD:" + key);
   }
+  if (payload.values !== undefined) {
+    if (!isRecord(payload.values) || Object.keys(payload.values).length > 32) throw new TypeError("INVALID_EVENT_VALUES");
+    for (const [key, value] of Object.entries(payload.values)) {
+      if (!boundedString(key, 64) || !(value === null || typeof value === "boolean" || boundedString(value, 128) || finite(value))) throw new TypeError("INVALID_EVENT_VALUE:" + key);
+    }
+  }
+  if (payload.errors !== undefined && (!Array.isArray(payload.errors) || payload.errors.length > 32 || !payload.errors.every(v => boundedString(v, 128)))) throw new TypeError("INVALID_EVENT_ERRORS");
   const event = {
     schema_version: "heavenzfire.event.v1", event_id: eventId, event_type: eventType,
     occurred_at: occurredAt, actor_id: actorId, source, trace_id: traceId,
