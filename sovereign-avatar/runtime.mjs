@@ -3,7 +3,7 @@
  * Three.js and GLTFLoader are injected by the host application so this
  * contract does not silently fetch a CDN dependency or own global state.
  */
-import { validateGestureCommand, GESTURES } from "./contracts.mjs";
+import { validateGestureCommand } from "./contracts.mjs";
 
 const CLIP_BY_GESTURE = Object.freeze({
   wave: "Gesture_Wave", greet: "Gesture_Greet", nod: "Gesture_Nod",
@@ -104,7 +104,8 @@ export class SovereignAvatarRuntime {
       this.emit(command.actor, "avatar.gesture.rejected", { errors }, command.trace_id);
       return { accepted: false, errors };
     }
-    if (command.target && options.targetResolver) {
+    if (command.target) {
+      if (typeof options.targetResolver !== "function") return { accepted: false, errors: ["TARGET_RESOLVER_UNAVAILABLE"] };
       const target = options.targetResolver(command.target);
       if (!target) return { accepted: false, errors: ["TARGET_UNAVAILABLE"] };
       const ik = state.manifest.gestureIK?.[command.gesture];
@@ -113,6 +114,7 @@ export class SovereignAvatarRuntime {
     }
     const action = state.mixer.clipAction(clip);
     action.reset();
+    action.setDuration(command.duration_ms / 1000);
     action.setEffectiveWeight(command.intensity);
     action.setLoop(this.THREE.LoopOnce, 1);
     action.clampWhenFinished = true;
