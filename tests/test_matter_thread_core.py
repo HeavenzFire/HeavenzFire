@@ -13,8 +13,15 @@ class PolicyTests(unittest.TestCase):
         self.assertFalse(EgressPolicy().allows("https://home.zach.invalid"))
         self.assertFalse(policy.allows("https://home.zach.invalid.evil"))
 
-    def test_reject_wildcard(self):
-        with self.assertRaises(ValueError): EgressPolicy(["https://*.invalid"])
+    def test_reject_wildcard_and_path(self):
+        for origin in ("https://*.invalid", "https://home.invalid/path", "http://localhost.evil", "http://127.0.0.1.attacker"):
+            with self.subTest(origin=origin), self.assertRaises(ValueError):
+                EgressPolicy([origin])
+
+    def test_loopback_allowed_only_exact_host(self):
+        policy = EgressPolicy(["http://localhost:8765"])
+        self.assertTrue(policy.allows("http://localhost:8765"))
+        self.assertFalse(policy.allows("http://localhost.evil:8765"))
 
     def test_owner_scope(self):
         with self.assertRaises(PermissionError): SovereignRuntime("zach").commission(self.identity("other"))
