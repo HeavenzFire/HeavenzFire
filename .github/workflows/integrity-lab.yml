@@ -1,0 +1,22 @@
+name: Integrity Lab
+on:
+  push:
+    branches:
+      - worker/instance4-integrity-verification-20261214
+    paths:
+      - "integrity-lab/**"
+      - ".github/workflows/integrity-lab.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run local HTTP fixture tests
+        working-directory: integrity-lab
+        run: npm test
