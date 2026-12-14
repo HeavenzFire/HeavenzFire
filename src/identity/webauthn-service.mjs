@@ -64,6 +64,9 @@ function decryptState(envelope, key) {
       !state.users || !state.credentials || !state.challenges) {
     throw new Error("identity_vault_state_invalid");
   }
+  state.users = Object.assign(Object.create(null), state.users);
+  state.credentials = Object.assign(Object.create(null), state.credentials);
+  state.challenges = Object.assign(Object.create(null), state.challenges);
   return state;
 }
 function persistAtomic(filePath, value) {
@@ -119,7 +122,7 @@ function challengeFromResponse(response) {
   return data.challenge;
 }
 function safeUserId(userId) {
-  if (typeof userId !== "string" || !USER_ID_RE.test(userId)) {
+  if (typeof userId !== "string" || !USER_ID_RE.test(userId) || ["__proto__", "constructor", "prototype"].includes(userId)) {
     throw new TypeError("subject_reference_invalid");
   }
   return userId;
@@ -216,6 +219,9 @@ export class SovereignWebAuthnService {
   async beginRegistration({ userId, userName, displayName }) {
     return this.exclusive(async () => {
       const subject = safeUserId(userId);
+      for (const [id, item] of Object.entries(this.state.challenges)) {
+        if (item.expiresAt <= this.clock()) delete this.state.challenges[id];
+      }
       if (typeof userName !== "string" || !userName.trim() || userName.length > 128) {
         throw new TypeError("username_invalid");
       }
@@ -254,13 +260,13 @@ export class SovereignWebAuthnService {
   async finishRegistration({ userId, response }) {
     return this.exclusive(async () => {
       const subject = safeUserId(userId);
-      if (!response || typeof response.id !== "string") throw new TypeError("registration_response_invalid");
+      if (!response || typeof response.id !== "string" || !/^[A-Za-z0-9_-]{16,1024}$/.test(response.id)) throw new TypeError("registration_response_invalid");
       const challenge = challengeFromResponse(response);
       const pending = this.state.challenges[challenge];
       if (pending && (pending.kind !== "registration" || pending.userId !== subject)) {
         throw new Error("registration_challenge_context_mismatch");
       }
-      if (!pending || pending.expiresAt < this.clock()) throw new Error("registration_challenge_missing_or_expired");
+      if (!pending || pending.expiresAt <= this.clock()) throw new Error("registration_challenge_missing_or_expired");
       delete this.state.challenges[pending.challenge];
       this.persist(); // Consume before verification: failures cannot replay a challenge.
       const verification = await this.webauthn.verifyRegistrationResponse({
@@ -275,7 +281,7 @@ export class SovereignWebAuthnService {
       }
       const c = verification.registrationInfo.credential;
       const id = c.id;
-      if (typeof id !== "string" || !id || !c.publicKey) throw new Error("webauthn_registration_credential_invalid");
+      if (typeof id !== "string" || !/^[A-Za-z0-9_-]{16,1024}$/.test(id) || id !== response.id || !c.publicKey) throw new Error("webauthn_registration_credential_invalid");
       if (this.state.credentials[id]?.status === "active") throw new Error("webauthn_credential_already_registered");
       this.state.credentials[id] = {
         id, userId: subject,
@@ -295,6 +301,9 @@ export class SovereignWebAuthnService {
   async beginAuthentication({ userId }) {
     return this.exclusive(async () => {
       const subject = safeUserId(userId);
+      for (const [id, item] of Object.entries(this.state.challenges)) {
+        if (item.expiresAt <= this.clock()) delete this.state.challenges[id];
+      }
       const credentials = Object.values(this.state.credentials)
         .filter((c) => c.userId === subject && c.status === "active");
       if (!credentials.length) throw new Error("no_active_passkeys_for_subject");
@@ -317,13 +326,13 @@ export class SovereignWebAuthnService {
   async finishAuthentication({ userId, response }) {
     return this.exclusive(async () => {
       const subject = safeUserId(userId);
-      if (!response || typeof response.id !== "string") throw new TypeError("authentication_response_invalid");
+      if (!response || typeof response.id !== "string" || !/^[A-Za-z0-9_-]{16,1024}$/.test(response.id)) throw new TypeError("authentication_response_invalid");
       const challenge = challengeFromResponse(response);
       const pending = this.state.challenges[challenge];
       if (pending && (pending.kind !== "authentication" || pending.userId !== subject)) {
         throw new Error("authentication_challenge_context_mismatch");
       }
-      if (!pending || pending.expiresAt < this.clock()) throw new Error("authentication_challenge_missing_or_expired");
+      if (!pending || pending.expiresAt <= this.clock()) throw new Error("authentication_challenge_missing_or_expired");
       delete this.state.challenges[pending.challenge];
       this.persist(); // One-shot even if verification rejects.
       const credential = this.state.credentials[response.id];
