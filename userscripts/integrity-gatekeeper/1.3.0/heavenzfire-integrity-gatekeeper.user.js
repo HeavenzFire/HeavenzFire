@@ -4,7 +4,10 @@
 // @version      1.3.0
 // @description  Document-start, in-memory telemetry gate with diagnostics and reversible kill switch.
 // @match        https://chatgpt.com/*
+// @match        https://*.chatgpt.com/*
 // @match        https://muse.ai/*
+// @match        https://*.muse.ai/*
+// @allFrames    true
 // @run-at       document-start
 // @grant        none
 // ==/UserScript==
@@ -43,7 +46,12 @@
     beacon: Navigator.prototype.sendBeacon,
     ws: window.WebSocket, es: window.EventSource,
     worker: window.Worker, sharedWorker: window.SharedWorker,
-    imageSetAttribute: window.Element?.prototype.setAttribute
+    imageSetAttribute: window.Element?.prototype.setAttribute,
+    xhrSetHeader: window.XMLHttpRequest?.prototype.setRequestHeader,
+    cssSetProperty: window.CSSStyleDeclaration?.prototype.setProperty,
+    cssTextDescriptor: window.CSSStyleDeclaration && Object.getOwnPropertyDescriptor(window.CSSStyleDeclaration.prototype, "cssText"),
+    linkHrefDescriptor: window.HTMLLinkElement && Object.getOwnPropertyDescriptor(window.HTMLLinkElement.prototype, "href"),
+    anchorPingDescriptor: window.HTMLAnchorElement && Object.getOwnPropertyDescriptor(window.HTMLAnchorElement.prototype, "ping")
   };
   const state = {
     active: true, installedAt: Date.now(), framesVisited: 0, framesSkipped: 0,
@@ -85,6 +93,13 @@
       host: p.host, path: p.path, kind };
   }
   const active = () => state.active;
+  const telemetryURL = value => classify(value, "resource").block;
+  function classifyCSS(value) {
+    const text = String(value || "");
+    const urls = [...text.matchAll(/url\(\s*(['"]?)(.*?)\1\s*\)/gi)].map(m => m[2]);
+    for (const u of urls) { const d = classify(u, "css"); if (d.block) return d; }
+    return { block: false, reason: "allow" };
+  }
   const syntheticFetchResponse = () => new Response(null, {
     status: 204, statusText: "No Content", headers: { "X-HeavenzFire-Gatekeeper": VERSION }
   });
@@ -167,36 +182,35 @@
   }, "navigator.sendBeacon");
 
   if (Native.ws) {
-    const FakeWebSocket = function(url) {
-      const d = classify(url, "websocket");
-      if (!active() || !d.block) return Reflect.construct(Native.ws, arguments, new.target || Native.ws);
-      record("websocket", url, "blocked", d.reason);
-      const t = new EventTarget();
-      Object.defineProperties(t, { url: { value: String(url), enumerable: true },
-        readyState: { value: 3, enumerable: true }, bufferedAmount: { value: 0 },
-        extensions: { value: "" }, protocol: { value: "" } });
-      t.send = noop; t.close = noop; return t;
-    };
-    FakeWebSocket.prototype = Native.ws.prototype; Object.setPrototypeOf(FakeWebSocket, Native.ws);
-    for (const k of ["CONNECTING", "OPEN", "CLOSING", "CLOSED"])
-      try { Object.defineProperty(FakeWebSocket, k, { value: Native.ws[k] }); } catch (_) {}
-    defineGlobal("WebSocket", FakeWebSocket, "WebSocket");
+    const WrappedWebSocket = new Proxy(Native.ws, { construct(target, args, newTarget) {
+      const d = classify(args[0], "websocket");
+      if (active() && d.block) {
+        record("websocket", args[0], "blocked", d.reason);
+        const t = new EventTarget(); Object.setPrototypeOf(t, target.prototype);
+        Object.defineProperties(t, { url: { value: String(args[0]), enumerable: true }, readyState: { value: 3, enumerable: true }, bufferedAmount: { value: 0 }, extensions: { value: "" }, protocol: { value: "" } });
+        for (const k of ["onopen", "onmessage", "onerror", "onclose"]) Object.defineProperty(t, k, { value: null, writable: true });
+        t.send = noop; t.close = noop; return t;
+      }
+      if (active()) record("websocket", args[0], "allowed", d.reason);
+      return Reflect.construct(target, args, newTarget);
+    }});
+    defineGlobal("WebSocket", WrappedWebSocket, "WebSocket");
   }
 
   if (Native.es) {
-    const FakeEventSource = function(url, init) {
-      const d = classify(url, "eventsource");
-      if (!active() || !d.block) return Reflect.construct(Native.es, arguments, new.target || Native.es);
-      record("eventsource", url, "blocked", d.reason);
-      const t = new EventTarget();
-      Object.defineProperties(t, { url: { value: String(url), enumerable: true },
-        readyState: { value: 2, enumerable: true }, withCredentials: { value: !!init?.withCredentials } });
-      t.close = noop; return t;
-    };
-    FakeEventSource.prototype = Native.es.prototype; Object.setPrototypeOf(FakeEventSource, Native.es);
-    for (const k of ["CONNECTING", "OPEN", "CLOSED"])
-      try { Object.defineProperty(FakeEventSource, k, { value: Native.es[k] }); } catch (_) {}
-    defineGlobal("EventSource", FakeEventSource, "EventSource");
+    const WrappedEventSource = new Proxy(Native.es, { construct(target, args, newTarget) {
+      const d = classify(args[0], "eventsource");
+      if (active() && d.block) {
+        record("eventsource", args[0], "blocked", d.reason);
+        const t = new EventTarget(); Object.setPrototypeOf(t, target.prototype);
+        Object.defineProperties(t, { url: { value: String(args[0]), enumerable: true }, readyState: { value: 2, enumerable: true }, withCredentials: { value: !!args[1]?.withCredentials } });
+        for (const k of ["onopen", "onmessage", "onerror"]) Object.defineProperty(t, k, { value: null, writable: true });
+        t.close = noop; return t;
+      }
+      if (active()) record("eventsource", args[0], "allowed", d.reason);
+      return Reflect.construct(target, args, newTarget);
+    }});
+    defineGlobal("EventSource", WrappedEventSource, "EventSource");
   }
 
   function fakeWorker(label) {
@@ -211,21 +225,21 @@
     return t;
   }
   if (Native.worker) {
-    const W = function(url) {
-      const d = classify(url, "worker");
-      if (active() && d.block) { record("worker", url, "blocked", d.reason); return fakeWorker("Worker"); }
-      return Reflect.construct(Native.worker, arguments, new.target || Native.worker);
-    };
-    W.prototype = Native.worker.prototype; Object.setPrototypeOf(W, Native.worker);
+    const W = new Proxy(Native.worker, { construct(target, args, newTarget) {
+      const d = classify(args[0], "worker");
+      if (active() && d.block) { record("worker", args[0], "blocked", d.reason); const t = fakeWorker("Worker"); Object.setPrototypeOf(t, target.prototype); return t; }
+      if (active()) record("worker", args[0], "allowed", d.reason);
+      return Reflect.construct(target, args, newTarget);
+    }});
     defineGlobal("Worker", W, "Worker");
   }
   if (Native.sharedWorker) {
-    const SW = function(url) {
-      const d = classify(url, "sharedworker");
-      if (active() && d.block) { record("sharedworker", url, "blocked", d.reason); return fakeWorker("SharedWorker"); }
-      return Reflect.construct(Native.sharedWorker, arguments, new.target || Native.sharedWorker);
-    };
-    SW.prototype = Native.sharedWorker.prototype; Object.setPrototypeOf(SW, Native.sharedWorker);
+    const SW = new Proxy(Native.sharedWorker, { construct(target, args, newTarget) {
+      const d = classify(args[0], "sharedworker");
+      if (active() && d.block) { record("sharedworker", args[0], "blocked", d.reason); const t = fakeWorker("SharedWorker"); Object.setPrototypeOf(t, target.prototype); return t; }
+      if (active()) record("sharedworker", args[0], "allowed", d.reason);
+      return Reflect.construct(target, args, newTarget);
+    }});
     defineGlobal("SharedWorker", SW, "SharedWorker");
   }
 
@@ -265,8 +279,42 @@
       const d = n === "srcset" ? classifyImageValue(value) : classify(value, "image");
       if (d.block) { record("image.setAttribute", value, "blocked", d.reason); return; }
     }
+    if (active() && this instanceof HTMLLinkElement && n === "href" && /(?:preconnect|dns-prefetch|prefetch)/i.test(this.rel || "")) {
+      const d = classify(value, "resource-hint"); if (d.block) { record("resource-hint", value, "blocked", d.reason); return; }
+    }
+    if (active() && this instanceof HTMLAnchorElement && n === "ping") {
+      const d = classifyImageValue(value); if (d.block) { record("anchor.ping", value, "blocked", d.reason); return; }
+    }
     return Reflect.apply(Native.imageSetAttribute, this, arguments);
   }, "Element.setAttribute");
+
+  if (Native.linkHrefDescriptor?.set && Native.linkHrefDescriptor.configurable) {
+    const d = Native.linkHrefDescriptor;
+    try { Object.defineProperty(HTMLLinkElement.prototype, "href", { ...d, set(value) {
+      if (active() && /(?:preconnect|dns-prefetch|prefetch)/i.test(this.rel || "")) {
+        const x = classify(value, "resource-hint"); if (x.block) { record("resource-hint", value, "blocked", x.reason); return; }
+      }
+      return Reflect.apply(d.set, this, [value]);
+    }, configurable: !HARDEN_DESCRIPTORS }); state.wrappers["link.href"] = true; } catch (e) { state.lastError = "link.href: " + String(e); }
+  }
+  if (Native.anchorPingDescriptor?.set && Native.anchorPingDescriptor.configurable) {
+    const d = Native.anchorPingDescriptor;
+    try { Object.defineProperty(HTMLAnchorElement.prototype, "ping", { ...d, set(value) {
+      if (active()) { const x = classifyImageValue(value); if (x.block) { record("anchor.ping", value, "blocked", x.reason); return; } }
+      return Reflect.apply(d.set, this, [value]);
+    }, configurable: !HARDEN_DESCRIPTORS }); state.wrappers["anchor.ping"] = true; } catch (e) { state.lastError = "anchor.ping: " + String(e); }
+  }
+  if (Native.cssSetProperty) defineMethod(CSSStyleDeclaration.prototype, "setProperty", function(name, value) {
+    if (active()) { const d = classifyCSS(value); if (d.block) { record("css.setProperty", value, "blocked", d.reason); return; } }
+    return Reflect.apply(Native.cssSetProperty, this, arguments);
+  }, "CSSStyleDeclaration.setProperty");
+  if (Native.cssTextDescriptor?.set && Native.cssTextDescriptor.configurable) {
+    const d = Native.cssTextDescriptor;
+    try { Object.defineProperty(CSSStyleDeclaration.prototype, "cssText", { ...d, set(value) {
+      if (active()) { const x = classifyCSS(value); if (x.block) { record("css.cssText", value, "blocked", x.reason); return; } }
+      return Reflect.apply(d.set, this, [value]);
+    }, configurable: !HARDEN_DESCRIPTORS }); state.wrappers["CSSStyleDeclaration.cssText"] = true; } catch (e) { state.lastError = "cssText: " + String(e); }
+  }
 
   try {
     const old = Object.getOwnPropertyDescriptor(window, "fbq");
@@ -277,62 +325,57 @@
     state.wrappers.fbq = true;
   } catch (e) { state.lastError = "fbq: " + String(e); }
 
+  // @allFrames asks compatible userscript managers to execute this complete bootstrap
+  // in each matching frame at document-start. Cross-origin frames on unrelated origins
+  // remain outside userscript match permissions and cannot be inspected by the parent.
   const visited = new WeakSet();
-  function childBootstrap() {
-    try {
-      if (window.__HF_IGK_CHILD__) return;
-      Object.defineProperty(window, "__HF_IGK_CHILD__", { value: true, configurable: false });
-      const blocked = u => {
-        try {
-          const x = new URL(u instanceof Request ? u.url : String(u), location.href);
-          const h = x.hostname.toLowerCase(), p = x.pathname.toLowerCase();
-          return /(^|\.)facebook\.com$/.test(h) && /\/tr\/?$/.test(p) ||
-            /(^|\.)connect\.facebook\.net$/.test(h) ||
-            /\/(rgstr|flush|vitals?|telemetry|collect)(\/|$)/.test(p);
-        } catch (_) { return false; }
-      };
-      const f = window.fetch;
-      if (f) Object.defineProperty(window, "fetch", { configurable: true, writable: true,
-        value: function(u) { return blocked(u) ? Promise.resolve(new Response(null, {status:204})) : Reflect.apply(f,this,arguments); }});
-      const b = Navigator.prototype.sendBeacon;
-      if (b) Object.defineProperty(Navigator.prototype, "sendBeacon", { configurable: true,
-        value: function(u) { return blocked(u) ? true : Reflect.apply(b,this,arguments); }});
-    } catch (_) {}
-  }
-  function installFrame(frame) {
+  function noteFrame(frame) {
     try {
       const child = frame.contentWindow;
-      if (!child || child === window || visited.has(child)) return;
+      if (!child || visited.has(child)) return;
       void child.document; visited.add(child); state.framesVisited++;
-      const doc = child.document, s = doc.createElement("script");
-      s.textContent = "(" + childBootstrap.toString() + ")();";
-      (doc.documentElement || doc).appendChild(s); s.remove();
     } catch (_) { state.framesSkipped++; }
   }
   try {
     const scan = root => {
       if (!root?.querySelectorAll) return;
-      root.querySelectorAll("iframe").forEach(installFrame);
+      root.querySelectorAll("iframe").forEach(noteFrame);
     };
-    const start = () => {
+    const startFrames = () => {
       scan(document);
       const observer = new MutationObserver(records => {
         for (const r of records) for (const n of r.addedNodes) {
           if (n.nodeType !== 1) continue;
-          if (n.tagName === "IFRAME") installFrame(n);
+          if (n.tagName === "IFRAME") noteFrame(n);
           scan(n);
         }
       });
       observer.observe(document.documentElement || document, { childList: true, subtree: true });
       document.addEventListener("load", e => {
-        if (e.target instanceof HTMLIFrameElement) installFrame(e.target);
+        if (e.target instanceof HTMLIFrameElement) noteFrame(e.target);
       }, true);
     };
-    if (document.documentElement) start();
+    if (document.documentElement) startFrames();
     else new MutationObserver((_, ob) => {
-      if (document.documentElement) { ob.disconnect(); start(); }
+      if (document.documentElement) { ob.disconnect(); startFrames(); }
     }).observe(document, { childList: true, subtree: true });
   } catch (e) { state.lastError = "iframe-observer: " + String(e); }
+
+  // Detect replacement attempts after bootstrap. This is diagnostic, not a sandbox:
+  // another isolated realm or a privileged extension can still change browser behavior.
+  const expected = { fetch: window.fetch, sendBeacon: Navigator.prototype.sendBeacon,
+    xhrOpen: XMLHttpRequest?.prototype.open, xhrSend: XMLHttpRequest?.prototype.send,
+    WebSocket: window.WebSocket, EventSource: window.EventSource, Worker: window.Worker,
+    SharedWorker: window.SharedWorker };
+  const integrityCheck = () => {
+    for (const [name, fn] of Object.entries(expected)) {
+      const current = name === "sendBeacon" ? Navigator.prototype.sendBeacon :
+        name === "xhrOpen" ? XMLHttpRequest?.prototype.open : name === "xhrSend" ? XMLHttpRequest?.prototype.send : window[name];
+      if (current !== fn) { record("integrity", name, "tampered", "wrapped API identity changed"); state.lastError = "API replaced: " + name; }
+    }
+  };
+  const integrityTimer = window.setInterval(integrityCheck, 2000);
+  state.wrappers.integrityMonitor = !!integrityTimer;
 
   const api = Object.freeze({
     version: VERSION,
@@ -343,6 +386,7 @@
     diagnostics() {
       return Object.freeze({ version: VERSION, active: state.active, installedAt: state.installedAt,
         framesVisited: state.framesVisited, framesSkipped: state.framesSkipped,
+        limitations: ["No browser-network enforcement; pair with extension DNR rules", "No inspection of worker internals", "Only frames matching userscript metadata receive full bootstrap", "CSS stylesheet/network loads and browser-managed requests may bypass page hooks", "API integrity monitoring is diagnostic, not a security boundary"],
         wrappers: { ...state.wrappers }, counts: { ...state.counts },
         lastError: state.lastError, events: state.events.slice() });
     },
@@ -358,5 +402,5 @@
       api.toggle(); e.preventDefault(); e.stopImmediatePropagation();
     }
   }, true);
-  record("boot", location.href, "installed", "document-start; verify MAIN-world execution");
+  record("boot", location.href, "installed", "document-start; verify MAIN-world execution and allFrames support");
 })();
