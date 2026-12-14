@@ -5,6 +5,8 @@ on:
     paths:
       - 'UnifiedField/PeerLink/**'
       - 'UnifiedField/LocalOrchestrator/**'
+      - 'MIGRATION/**'
+      - 'tests/migration-packet-inventory.test.cjs'
       - 'UnifiedField/EgressGateway/**'
       - 'UnifiedField/BrowserBridge/bridge-server.cjs'
       - 'UnifiedField/QuantumLab/heavenzfire-ai-gateway.cjs'
@@ -80,6 +82,7 @@ jobs:
           node --test services/reliability-monitor/test/monitor.test.cjs
           node --test UnifiedField/QuantumLab/archive-attestation.test.cjs
           python -m unittest discover -s tests -p test_archive_longevity.py
+          node --test tests/migration-packet-inventory.test.cjs
           node --test UnifiedField/PeerLink/peerlink.test.cjs
           node --test UnifiedField/PeerLink/peerlink-key-registry.test.cjs
           node --test UnifiedField/PeerLink/peerlink-task-signer.test.cjs
