@@ -8,7 +8,7 @@
   "branch": "feat/state-replay-003-20261214",
   "base_branch": "migration/unified-field-state-2026-12-13",
   "base_commit": "a4abbcb8fb59ab99892005cf579748c47ec2999a",
-  "status": "implemented_hardened_ci_pending",
+  "status": "implementation_hardened_ci_retest_pending",
   "files": [
     "UnifiedField/StateReplay/state-replay.cjs",
     "UnifiedField/StateReplay/state-replay.test.cjs",
@@ -28,13 +28,24 @@
   "validation": {
     "tests_authored": 19,
     "local_execution": false,
-    "github_actions": "queued",
-    "independent_adversarial_review": "self-review completed; independent sibling review pending"
+    "github_actions": "initial run failed 15/16 due to a malformed nested-array snapshot fixture; fixture corrected in commit 9f87399710e36f5a1f70d9d04a4cd23f429c117f; retest pending",
+    "independent_adversarial_review": "self-review completed; independent reviewer not yet available"
   },
   "constraints": [
     "branch-only",
     "no merge without Zach",
     "sibling connectivity not assumed"
   ],
-  "handoff": "Next instance: independently review the event parser, snapshot divergence checks, migration handling, and signature verification; run the CI workflow; update this packet only with observed evidence."
+  "handoff": "Next instance: independently review the event parser, snapshot divergence checks, migration handling, and signature verification; run the CI workflow; update this packet only with observed evidence.",
+  "ci_history": [
+    {
+      "run_id": 49241440958,
+      "commit": "cb79f3019b25e5da236876b63f700f772dc707f1",
+      "result": "failure",
+      "passed": 15,
+      "failed": 1,
+      "root_cause": "foreign snapshot test wrapped an event array in an extra array; corrected to pass the event array directly",
+      "fix_commit": "9f87399710e36f5a1f70d9d04a4cd23f429c117f"
+    }
+  ]
 }
