@@ -45,9 +45,8 @@ async function workerMain(args) {
   for (;;) {
     const snapshot = registry.snapshot();
     if (snapshot.counts.completedTasks + snapshot.counts.failedTasks >= taskCount) break;
-    registry.heartbeatWorker({ workerId });
     const claim = registry.claimTask({ workerId, leaseMs });
-    if (!claim.task) { await delay(5); continue; }
+    if (!claim.task) { await delay(20); continue; }
     const task = claim.task, token = claim.leaseToken;
     appendEvent(eventLog + '.measure', { type: 'handler_start', taskId: task.taskId, workerId });
     try {
