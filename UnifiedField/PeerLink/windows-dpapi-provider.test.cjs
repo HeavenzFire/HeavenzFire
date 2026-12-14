@@ -9,6 +9,7 @@ const crypto = require('node:crypto');
 const { createWindowsDpapiProvider } = require('./windows-dpapi-provider.cjs');
 const { PeerLinkKeyRegistry } = require('./peerlink-key-registry.cjs');
 const { PeerLinkTaskSigner } = require('./peerlink-task-signer.cjs');
+const { signArchiveFile, verifyArchiveFile } = require('../../tools/archive-attestation-cli.cjs');
 const { verifySignedPacket, FileChainStore } = require('../QuantumLab/signed-packet-auth.cjs');
 
 test('Windows DPAPI CurrentUser protects durable Ed25519 key custody and rotation', {
