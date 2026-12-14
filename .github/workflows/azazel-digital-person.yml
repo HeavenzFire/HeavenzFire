@@ -1,0 +1,21 @@
+name: Azazel digital-person tests
+on:
+  push:
+    paths:
+      - "UnifiedField/AzazelDigitalPerson/**"
+      - ".github/workflows/azazel-digital-person.yml"
+  pull_request:
+    paths:
+      - "UnifiedField/AzazelDigitalPerson/**"
+      - ".github/workflows/azazel-digital-person.yml"
+jobs:
+  unittest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run unit tests
+        working-directory: UnifiedField/AzazelDigitalPerson
+        run: python -m unittest -v
