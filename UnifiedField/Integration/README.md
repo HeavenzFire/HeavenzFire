@@ -12,7 +12,7 @@ The layer is deliberately an adapter boundary. It does not silently replace subs
 
 ## 2. Shared state model
 
-Canonical schema: [contracts/unified-field-state-v1.schema.json](../../contracts/unified-field-state-v1.schema.json).
+Canonical schemas: [state snapshot](../../contracts/unified-field-state-v1.schema.json) and [event envelope](../../contracts/event-v1.schema.json).
 
 | Field | Meaning | Authority |
 |---|---|---|
