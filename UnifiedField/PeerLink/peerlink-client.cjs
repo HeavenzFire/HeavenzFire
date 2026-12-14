@@ -17,7 +17,9 @@ function validatePeerLinkUrl(value) {
 async function invokePeerLinkRuntime({
   agent, goal, model, peerLinkUrl, peerLinkToken, prompt, systemPrompt,
   maxTokens = 256, temperature = 0.2, timeoutMs = 180000,
-  pollIntervalMs = 500, taskId: requestedTaskId, idempotencyKey: requestedIdempotencyKey, fetchImpl = fetch
+  pollIntervalMs = 500, taskId: requestedTaskId, idempotencyKey: requestedIdempotencyKey,
+  signTaskPacket, onTaskPacketAccepted, requireSignedPackets = process.env.HF_PEERLINK_REQUIRE_SIGNED_PACKETS === 'true',
+  fetchImpl = fetch
 }) {
   const base = validatePeerLinkUrl(peerLinkUrl);
   if (typeof peerLinkToken !== 'string' || peerLinkToken.length < 32) {
@@ -55,18 +57,16 @@ async function invokePeerLinkRuntime({
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), Math.max(1000, deadline - Date.now()));
   try {
-    await request('/v1/tasks', {
-      method: 'POST',
-      signal: controller.signal,
-      body: {
-        task: {
-          task_id: taskId,
-          idempotency_key: idempotencyKey,
-          type: 'inference.chat',
-          payload: { model, messages, max_tokens: Math.max(16, Math.min(Number(maxTokens) || 256, 512)), temperature }
-        }
-      }
+    const task = {
+      task_id: taskId, idempotency_key: idempotencyKey, type: 'inference.chat',
+      payload: { model, messages, max_tokens: Math.max(16, Math.min(Number(maxTokens) || 256, 512)), temperature }
+    };
+    const signedPacket = typeof signTaskPacket === 'function' ? await signTaskPacket(task) : undefined;
+    if (requireSignedPackets && (!signedPacket || typeof signedPacket !== 'object')) throw new Error('peerlink_signed_packet_missing');
+    await request('/v1/tasks', { method: 'POST', signal: controller.signal,
+      body: { task, ...(signedPacket ? { signed_packet: signedPacket } : {}) }
     });
+    if (signedPacket && typeof onTaskPacketAccepted === 'function') await onTaskPacketAccepted(signedPacket);
 
     while (Date.now() < deadline) {
       const current = await request('/v1/tasks/' + encodeURIComponent(taskId), { signal: controller.signal });
