@@ -1,4 +1,4 @@
-name: Offline-first continuity tests # W6-9 CRDT + AES-GCM verification
+name: Offline-first continuity tests # W6-9 CRDT + AES-GCM verification (echo-ack fix)
 
 on:
   pull_request:
