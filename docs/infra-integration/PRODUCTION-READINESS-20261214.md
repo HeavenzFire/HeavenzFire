@@ -1,0 +1,100 @@
+# Production readiness and evidence boundaries — 2026-12-14
+
+This document records what is now implemented on the consolidated infrastructure branch, what CI can establish, and what remains unverified. It is intentionally not a claim of full production deployment.
+
+## W1 — signed PeerLink task path and key lifecycle
+
+### Implemented
+- PeerLink hub validates a `TASK_PROPOSAL` Ed25519 envelope and binds the signed payload to the exact normalized task (task ID, idempotency key, type and payload).
+- PeerLink client accepts an injected signer and acknowledges the signed packet only after the hub returns accepted/duplicate.
+- Local orchestrator passes the signing and acknowledgement callbacks into the PeerLink client.
+- `PeerLinkTaskSigner` persists outbound sequence, previous hash and a single pending packet descriptor. It stores only task ID and SHA-256 of the task, not prompt contents. A retry reconstructs the same deterministic Ed25519 packet; another task is blocked until acknowledgement.
+- Hub `FileChainStore` durably fsyncs replay-chain records, hash-chains its journal, enforces one writer and fails closed on corruption/truncation.
+- `PeerLinkKeyRegistry` stores public trust metadata and opaque OS key handles, supports rotation/revocation, and never persists private key bytes.
+- `PeerLinkTrustStore` is read-only and reloads the trust registry on each packet verification so a running hub sees rotations/revocations.
+- Windows `DPAPI CurrentUser` provider encrypts PKCS#8 Ed25519 private-key blobs at rest. Private key bytes are decrypted only in process memory for signing; DPAPI protects at rest, not against malware already running as the same Windows user.
+- Dedicated Windows CI test covers DPAPI creation, signing, rotation and revocation; PeerLink tests cover hub ingress, outbox retry, idempotent retry and replay rejection.
+
+### Enablement contract
+Set these on both the PeerLink hub and the local orchestrator:
+- `HF_PEERLINK_REQUIRE_SIGNED_PACKETS=true`
+- `HF_PEERLINK_KEY_REGISTRY_PATH=%LOCALAPPDATA%\\HeavenzFire\\PeerLink\\trusted-keys.json`
+- `HF_PEERLINK_SENDER_ID=unified-field-orchestrator`
+- `HF_PEERLINK_CHAIN_ID=heavenzfire-peerlink-controller`
+
+On the orchestrator set `HF_ORCHESTRATOR_PROVIDER=peerlink`. The orchestrator creates the initial key if none exists and persists its outbound state at `%LOCALAPPDATA%\\HeavenzFire\\PeerLink\\outbound-state.json`. The hub stores inbound replay state at `%LOCALAPPDATA%\\HeavenzFire\\PeerLink\\replay-chain.jsonl` unless overridden by `HF_PEERLINK_REPLAY_STORE_PATH`.
+
+Start the orchestrator once to provision the key registry before starting the hub in signed-required mode. The hub fails closed if the registry or replay store cannot be opened. A stale single-writer lock is not auto-broken; confirm the owning process is stopped before operator recovery.
+
+### Still required
+- Run the new Windows DPAPI workflow on a real ZDH/Windows installation and verify its LocalAppData ACLs under the intended account.
+- The DPAPI provider is software-based CurrentUser protection, not TPM/HSM-backed attestation. Malware under the same user can invoke the provider.
+- Root trust for the registry file still depends on local filesystem/user integrity. The checksum detects corruption, not a malicious rewrite by the same user.
+- Key rotation is immediate revocation of the prior epoch; drain pending packets first. A pending packet from an old epoch intentionally blocks signer startup/use pending operator resolution.
+- Multi-host trust distribution, certificate enrollment, recovery escrow, backup/restore of private-key material, and key compromise response procedures remain unimplemented.
+
+## W3 — local voice consent and Digital Brain UI
+
+### Implemented
+- Digital Brain server proxies a strict allowlist of voice-service endpoints to loopback `127.0.0.1:8788`; it does not proxy arbitrary URLs.
+- UI includes a local microphone button, browser confirmation prompt, challenge/authorization exchange, MediaRecorder capture, mono 16 kHz WAV conversion, local transcription, and Piper TTS playback when configured.
+- Voice service issues a 60-second one-use challenge and a 30-second one-use capture token. Header-only consent is rejected. The token is consumed on a successful authorization check.
+- Voice transcription output remains non-authorizing: `actionAuthorization: not_granted`. Avatar movement from voice requires separate transcript review and explicit action confirmation.
+- No network fallback is configured for Whisper.cpp/Piper adapters.
+
+### Still required
+- Install and pin Whisper.cpp/Piper binaries and model files on ZDH; verify model hashes, license, model provenance, offline behavior, latency and audio quality.
+- Verify browser MediaRecorder/OfflineAudioContext behavior across supported browsers and Windows audio devices.
+- Test the microphone permission lifecycle, tab close, cancellation, token expiry, device loss, and service restart.
+- The UI's confirmation prompt is the user gesture; the loopback service cannot cryptographically prove a human was physically present. A same-user malware process remains outside this control.
+- Phoneme-accurate lip sync, avatar viseme scheduling and full Digital Brain/Avatar Body conversational routing remain incomplete.
+
+## W4 — egress routing coverage (explicitly incomplete)
+
+The W4 module is a deny-by-default HTTPS request adapter with allowlist/DNS/redirect checks and privacy-minimized audit events. It is not yet an application-wide proxy or OS firewall.
+
+| Application path | Current route | W4 coverage |
+|---|---|---|
+| PeerLink client to remote hub | Direct `fetch`; non-loopback URL requires HTTPS and redirects are rejected | **Not routed through W4** |
+| PeerLink agent to local inference | Loopback inference endpoint | Local-only; no remote egress intended |
+| Local orchestrator to gateway runtime | POST to local Gateway API at `127.0.0.1:18796`; upstream provider behavior is owned by that gateway | **Not proven to traverse W4** |
+| Digital Brain inference | `127.0.0.1:11800` | Local-only |
+| Digital Brain vision | `127.0.0.1:11802` | Local-only |
+| Digital Brain Avatar Body | Loopback proxy to Avatar Body | Local-only |
+| Digital Brain voice | Loopback proxy to `127.0.0.1:8788` | Local-only |
+| Whisper.cpp/Piper | Local child processes with constrained environment | Local-only; no network fallback |
+
+The W4 adapter currently does not forward POST bodies, so it cannot transparently proxy inference requests. Do not claim all application egress is mediated. Remaining work: authenticated loopback forwarder, explicit per-app/per-host policy, bounded POST body handling without body logging, request/response limits, DNS pinning, redirect reauthorization, TLS validation, cancellation/timeouts, and integration tests proving every actual network call site is routed or explicitly classified local-only. OS firewall enforcement remains separate.
+
+## G6 — worker scale
+
+- Existing process-level synthetic worker pilot and 100-process validation remain the current measured evidence.
+- The PeerLink end-to-end signed-task test now covers one hub, one trust store, one durable signer and sequential signed task acceptance.
+- No real LLM throughput benchmark, model-serving capacity benchmark, multi-host consensus, network-partition recovery, 1,000-agent deployment, or ZDH hardware benchmark has been run in this environment. Synthetic worker completion is not equivalent to useful model work.
+
+## G7 — companion safety runtime integration
+
+- Avatar Body movement now passes through a deterministic runtime gate. Physical actuation is always denied; simulated movement requires explicit user confirmation; voice-originated movement additionally requires transcript review; ended sessions and unknown actions are denied.
+- Dashboard pointer/keyboard/home input grants a short five-second movement-confirmation window. Background animation does not create confirmation.
+- Voice capture has a separate one-use consent token, and transcription does not authorize actions.
+
+Still incomplete: full G7 Python policy parity/integration into every conversation, tool, agent and avatar path; identity/age policy; session termination propagation; adversarial multi-turn testing; real actuator safety interlocks. No physical device is connected or authorized.
+
+## G8 — archive integrity, authorship, trusted time and restore
+
+- Archive v1.1 can now verify an archive before restoring files into a new destination. Restore uses a staging directory, exclusive file creation, owner-only permissions where supported, fsync, and an atomic directory rename; existing destinations are not overwritten.
+- Detached archive attestations bind SHA-256, SHA-512 and byte length to an Ed25519 signer/key ID. Verification requires an explicitly trusted, non-revoked public key.
+- A timestamp-token verifier callback is supported. Without a trusted timestamp authority verifier, `created_at` remains self-asserted and trusted time is reported false. The current test token is test-only, not an RFC 3161 authority.
+- Local archive restore tests are not proof of an offsite backup or disaster-recovery exercise. Still required: real independent restore to a separate machine, backup key escrow/recovery, trusted public-key distribution, a real RFC 3161/TSA or equivalent timestamp authority and verification, retention policy, and tamper-evident external anchoring.
+
+## W5 — pediatric oncology fund audit evidence
+
+- Addendum 5 now cites the 54-page PHPA 4126/BPM059686 RFA and Notice of Availability. The controlling document states January 29, 2027, 2:00 p.m. Eastern; the third-party February 19 listing conflicts with the RFA.
+- RFA primary controls include separate grantee accounts, transaction-level records, invoices, signed final financial expenditure reports, refunds of unspent funds, three-year audit/record retention, and a 60-day unspent-fund return after termination.
+- The RFA prohibits using this research fund for community-based support services or unrelated individual treatment; it is not a family-relief fund.
+- Still unresolved: MDH annual statutory report, Commission Meeting #14 minutes, final eMMA addenda/version history, actual Fund cash/appropriation ledger, award register and executed agreements once issued, Parker Project FY2025 original Part IX/Schedule I/Schedule O inspection, Sarah's Fight for HOPE FY2026 final wind-down/distribution records, and direct assistance funnel data.
+- No organization, hospital, agency, official or individual was contacted. No applicant-level or patient data was collected.
+
+## Outcome measurement boundary
+
+Software tests measure code behavior, not patient outcomes. No evidence currently supports a claim that children are safer, families are happier, treatment access improved, or financial burden fell. Future measures must be independently collected, privacy-minimized and reported with denominators, baseline, timeframe, missingness and adverse outcomes.
