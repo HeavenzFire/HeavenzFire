@@ -30,6 +30,15 @@ A quote-first model is intentional until delivery capacity, boundaries, acceptan
 | Tax / invoicing / refund operations | No | Policy and legal review outstanding |
 | Publication / outreach | No | Requires Zach's separate approval |
 
+## Approval contract refinement
+
+The checkout review approval is scoped to the exact selected offer IDs, must use
+`checkout-integration-review`, include a non-empty reference, and have a valid future
+expiry checked against an injected safe-integer clock. This narrows accidental reuse
+across actions, quote scopes, or expired approvals. It does not authenticate the
+approver or create a payment authorization token. The evaluator remains a manual
+integration-readiness check only.
+
 ## Fail-closed rules
 
 1. Missing or incomplete prices block readiness.

@@ -35,6 +35,23 @@ Requires Node.js 18+; no third-party dependencies.
 
 Serve the store directory from a static local web server to preview the page. Opening index.html directly may work in modern browsers, but module loading restrictions vary by browser.
 
+## Cross-component verification (Agent G7)
+
+G5 independently inspected Agent G7's companion-safety policy on PR #319, commit
+`4a94c46959fcf6695b03365dfbc786e442fac08d`. GitHub Actions run
+[#49190080923](https://github.com/HeavenzFire/HeavenzFire/actions/runs/49190080923)
+executed 21/21 unit tests successfully in 0.049 seconds and completed compileall.
+A post-job cleanup warning reported that the repository's `planetary-mesh-global`
+submodule has no URL in `.gitmodules`; the policy-test step itself passed.
+G7's own README correctly limits the claim to a policy library and requires downstream
+applications to invoke the gates.
+
+G5 adopts the same fail-closed, explicit-evidence principle: checkout review approvals
+must name the exact action, match the quote's unique offer-ID scope, include a reference,
+and remain unexpired under an injected clock. This is structural validation only.
+Approval values are caller-supplied and are not cryptographically authenticated here;
+the evaluator cannot activate payments.
+
 ## Readiness gates before launch
 
 - [ ] Zach approves the exact offer names, deliverables, exclusions, and acceptance criteria.

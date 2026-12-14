@@ -139,7 +139,7 @@ test('checkout requires explicit merchant config and Zach approval', () => {
     humanApproval: { approved: false }
   });
   assert.equal(result.status, 'BLOCKED');
-  assert.ok(result.blockers.includes('Zach approval for payment activation is absent'));
+  assert.ok(result.blockers.includes('Zach approval for checkout integration review is absent'));
 });
 
 test('fully configured state reports readiness only; no payment action occurs', () => {
@@ -147,7 +147,13 @@ test('fully configured state reports readiness only; no payment action occurs', 
     items: [{ offerId: catalog[0].id, quantity: 1 }], offers: catalog,
     priceSchedule: approvedSchedule,
     merchantConfig: { enabled: true, provider: 'example' },
-    humanApproval: { approved: true, approvalReference: 'ZACH-EXPLICIT-APPROVAL' }
+    humanApproval: {
+      approved: true, action: 'checkout-integration-review',
+      approvalReference: 'ZACH-EXPLICIT-APPROVAL',
+      offerIds: [catalog[0].id],
+      expiresAt: '2026-12-14T00:00:00.000Z'
+    },
+    now: Date.parse('2026-12-13T00:00:00.000Z')
   });
   assert.equal(result.status, 'READY_FOR_MANUAL_INTEGRATION_REVIEW');
   assert.equal(result.sideEffectsPerformed, false);
@@ -165,4 +171,65 @@ test('quote draft is explicitly unsent and collects no customer data', () => {
 
 test('quote requires at least one item', () => {
   assert.throws(() => calculateQuote([], catalog, approvedSchedule), RangeError);
+});
+
+
+test('checkout approval must bind the exact selected offer scope', () => {
+  const result = evaluateCheckout({
+    items: [{ offerId: catalog[0].id, quantity: 1 }], offers: catalog,
+    priceSchedule: approvedSchedule,
+    merchantConfig: { enabled: true, provider: 'example' },
+    humanApproval: { approved: true, action: 'checkout-integration-review', approvalReference: 'ZACH-SCOPE-TEST', offerIds: [catalog[1].id], expiresAt: '2026-12-14T00:00:00.000Z' },
+    now: Date.parse('2026-12-13T00:00:00.000Z')
+  });
+  assert.equal(result.status, 'BLOCKED');
+  assert.ok(result.blockers.includes('approval offer scope does not match quote'));
+});
+
+test('checkout approval with wrong action is rejected', () => {
+  const result = evaluateCheckout({
+    items: [{ offerId: catalog[0].id, quantity: 1 }], offers: catalog,
+    priceSchedule: approvedSchedule,
+    merchantConfig: { enabled: true, provider: 'example' },
+    humanApproval: { approved: true, action: 'publish-store', approvalReference: 'ZACH-WRONG-ACTION', offerIds: [catalog[0].id], expiresAt: '2026-12-14T00:00:00.000Z' },
+    now: Date.parse('2026-12-13T00:00:00.000Z')
+  });
+  assert.equal(result.status, 'BLOCKED');
+  assert.ok(result.blockers.includes('approval action must be checkout-integration-review'));
+});
+
+test('expired checkout approval fails closed', () => {
+  const result = evaluateCheckout({
+    items: [{ offerId: catalog[0].id, quantity: 1 }], offers: catalog,
+    priceSchedule: approvedSchedule,
+    merchantConfig: { enabled: true, provider: 'example' },
+    humanApproval: { approved: true, action: 'checkout-integration-review', approvalReference: 'ZACH-EXPIRED', offerIds: [catalog[0].id], expiresAt: '2026-12-12T00:00:00.000Z' },
+    now: Date.parse('2026-12-13T00:00:00.000Z')
+  });
+  assert.equal(result.status, 'BLOCKED');
+  assert.ok(result.blockers.includes('approval is expired or has invalid expiry'));
+});
+
+test('checkout approval rejects duplicate offer IDs', () => {
+  const result = evaluateCheckout({
+    items: [{ offerId: catalog[0].id, quantity: 1 }], offers: catalog,
+    priceSchedule: approvedSchedule,
+    merchantConfig: { enabled: true, provider: 'example' },
+    humanApproval: { approved: true, action: 'checkout-integration-review', approvalReference: 'ZACH-DUPLICATE-SCOPE', offerIds: [catalog[0].id, catalog[0].id], expiresAt: '2026-12-14T00:00:00.000Z' },
+    now: Date.parse('2026-12-13T00:00:00.000Z')
+  });
+  assert.equal(result.status, 'BLOCKED');
+  assert.ok(result.blockers.includes('approval offer scope must contain unique string IDs'));
+});
+
+test('checkout approval requires a valid injected clock', () => {
+  const result = evaluateCheckout({
+    items: [{ offerId: catalog[0].id, quantity: 1 }], offers: catalog,
+    priceSchedule: approvedSchedule,
+    merchantConfig: { enabled: true, provider: 'example' },
+    humanApproval: { approved: true, action: 'checkout-integration-review', approvalReference: 'ZACH-CLOCK-TEST', offerIds: [catalog[0].id], expiresAt: '2026-12-14T00:00:00.000Z' },
+    now: NaN
+  });
+  assert.equal(result.status, 'BLOCKED');
+  assert.ok(result.blockers.includes('approval clock must be a safe integer timestamp'));
 });
