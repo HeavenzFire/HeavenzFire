@@ -1258,3 +1258,45 @@ This is evidence of an institutional preselection step at USM/UMMS, not evidence
 Source: [UMGCCC limited-submission notice and attached MDH RFA](https://research.umgccc.org/funding-opportunities/2027-maryland-pediatric-cancer-fund-research-grants-rfa).
 
 **Updated W5 boundary:** the historical FY2025 grant-paid amount is now line-level verified; the 2026 wind-down disposition is still unverified. The USM/UMMS internal preselection process is evidenced for that institution only; it must not be generalized statewide.
+
+
+## Addendum 8 — statutory annual-report obligation and publication-index distinction
+
+**Public-source recheck: 2026-12-13. No agency, Commission member, nonprofit, hospital, family, or procurement contact was made.**
+
+### Statutory reporting requirement confirmed
+
+The current Maryland General Assembly text of Health-General §20-120(d) requires the Secretary of Health, **on or before August 31 each year**, to submit a report to the General Assembly on administration of the Maryland Pediatric Cancer Fund. The required report must include (1) a description of promotional efforts funded by the Fund and (2) a **detailed accounting of the Fund's use**.
+
+Primary source: https://www.mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=ghg&enactments=false&section=20-120
+
+This is a statutory reporting duty for the Maryland Pediatric Cancer Fund under §20-120. It is separate from the Maryland Cancer Fund under §20-117; the two must not be conflated.
+
+### Publication-index cross-check — gap, not proof of noncompliance
+
+The Maryland State Archives' Department of Health mandated-reports index lists an annual report for the **Maryland Cancer Fund** under Health-General §20-117, with linked reports through 2025. The index entry does not identify a corresponding Maryland Pediatric Cancer Fund report under §20-120. Targeted searches did not locate a publicly indexed 2026 §20-120 report.
+
+Index: https://www.msa.maryland.gov/msa/mdmanual/16dhmh/html/dhmhr.html
+
+**Evidence classification:** the statutory duty and required report contents are confirmed from the current statute. A corresponding 2026 Pediatric Cancer Fund report was not located in the targeted public index/search. This does **not** establish that the report was not submitted, that it is legally overdue, or that funds were misused; it establishes a document-retrieval and public-index reconciliation gap. Obtain the report from the General Assembly/Department public records before drawing a compliance conclusion.
+
+### Implementing regulation
+
+Maryland's official Register notice states that the Secretary adopted new COMAR 10.14.09 regulations for the Maryland Pediatric Cancer Fund on October 20, 2026, effective November 9, 2026. The regulations establish the Fund's grant program and administrative framework. The statutory §20-120(d) reporting obligation remains independently stated in the statute.
+
+Official Register notice: https://dsd.maryland.gov/MDRIssues/5322/Assembled.aspx
+
+### Audit follow-through
+
+For the §20-120 annual report, reconcile:
+- report year and submission date;
+- opening and closing Fund balance;
+- state appropriations, donations and other receipts;
+- promotional-account transfers and administrative costs, tested against the statutory 5% ceiling;
+- each grant award, grantee, award amount, payment and expenditure period;
+- unspent balances, refunds and carry-forward;
+- report totals to the State budget, appropriation ledger, grant register and executed agreements.
+
+Keep the §20-117 Maryland Cancer Fund report as a separate comparator only. Do not substitute it for the §20-120 Pediatric Cancer Fund report.
+
+**Updated W5 conclusion:** the reporting obligation and its detailed-accounting content are now directly anchored to the current statute. The 2026 Pediatric Cancer Fund report itself, underlying cash/appropriation ledger, award register and executed agreements remain unverified. No finding of diversion, noncompliance or wrongdoing is made.
