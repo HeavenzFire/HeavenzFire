@@ -157,7 +157,7 @@ Use immutable evidence names under `evidence/unified-field/w2-4/`:
 - `W2-4-MUSE-001-independent-verification.md`
 - `W2-4-ZACH-001-approval-record.md`
 
-Each evidence record must include branch, commit SHA, exact command, runtime/tool versions, UTC timestamp, exit status, artifact SHA-256, reviewer identity, and scope/limitations. Never label an unexecuted test PASS. Status vocabulary follows `UnifiedField/RESEARCH-ENGAGEMENT-CHARTER.md`; current implementation status is IMPLEMENTED, not UNIT_TESTED until the exact suite runs.
+Each evidence record must include branch, commit SHA, exact command, runtime/tool versions, UTC timestamp, exit status, artifact SHA-256, reviewer identity, and scope/limitations. Never label an unexecuted test PASS. Status vocabulary follows `UnifiedField/RESEARCH-ENGAGEMENT-CHARTER.md`. At head `306fda711e94cfbb08402da2177ef6d069de5a75`, the dedicated Node 20 workflow executed the exact syntax and unit commands successfully: 13 tests passed, 0 failed. This supports UNIT_TESTED for that code revision only; adapter integration and independent verification remain pending.
 
 ## 9. Muse independent verification checklist
 
@@ -179,4 +179,4 @@ Each evidence record must include branch, commit SHA, exact command, runtime/too
 
 ## 10. Delivery gate
 
-This branch is a proposed integration layer, not a completed live integration. The schema, reducer, deterministic test suite and adapter map are authored here. Exact test execution, production adapter wiring, independent Muse verification, and Zach approval remain outstanding. Do not merge to `main` or mark the overall Unified Field integration release-ready before those gates pass.
+This branch is a proposed integration layer, not a completed live integration. The schema, reducer, deterministic test suite and adapter map are authored here. The dedicated unit suite passed 13/13 at code revision `306fda711e94cfbb08402da2177ef6d069de5a75`. Production adapter wiring, independent Muse verification, and Zach approval remain outstanding. A documentation-only follow-up may trigger a fresh CI run; do not merge to `main` or mark the overall Unified Field integration release-ready before the remaining gates pass.
