@@ -146,6 +146,20 @@ PQC: known-answer vectors for selected FIPS implementations; algorithm negotiati
 Authorization/ledger: DENY/ABSTAIN/ALLOW truth table; least-privilege scope; token expiry/revocation; event schema validation; signature/digest tamper detection; PII/secret redaction.
 Operational: offline mode; no telemetry/egress; dependency/license scan; reproducible test command; security review.
 
-## 12. Delivery status
+
+## 13. Normative and primary references
+
+- W3C Web Authentication Level 3 Recommendation (25 August 2026): https://www.w3.org/TR/webauthn-3/
+- W3C Decentralized Identifiers (DID) Core: https://www.w3.org/TR/did-core/
+- W3C Verifiable Credentials Data Model 2.0 Recommendation (15 May 2025): https://www.w3.org/TR/vc-data-model/
+- W3C Verifiable Credential Data Integrity 1.0 Recommendation: https://www.w3.org/TR/vc-data-integrity/
+- NIST FIPS 203 (ML-KEM): https://csrc.nist.gov/pubs/fips/203/final
+- NIST FIPS 204 (ML-DSA): https://csrc.nist.gov/pubs/fips/204/final
+- NIST FIPS 205 (SLH-DSA): https://csrc.nist.gov/pubs/fips/205/final
+- NIST IR 8547, Transition to Post-Quantum Cryptography Standards (October 2026): https://csrc.nist.gov/pubs/ir/8547/final
+
+Standards define technical formats and algorithms; they do not certify this implementation or establish that a credential issuer is legally authorized. Re-check current revisions, errata, jurisdictional requirements, and cryptographic module validation before production.
+
+## 14. Delivery status
 
 This document defines the target architecture and acceptance criteria. It does not claim that WebAuthn ceremonies, DID resolution, VC issuance, secure storage, PQ cryptography, regulatory review, or production hardening have been implemented or tested. Those remain explicit gates for a later implementation and Muse verification.
