@@ -146,6 +146,7 @@ function generateEd25519KeyPair() {
 }
 function createSignedPacket(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) fail('packet_input_invalid');
+  const safePayload = JSON.parse(canonicalize(input.payload));
   const packet = {
     protocol: PROTOCOL,
     chain_id: input.chainId,
@@ -156,7 +157,7 @@ function createSignedPacket(input) {
     prev_hash: input.prevHash === undefined ? null : input.prevHash,
     packet_id: '',
     packet_type: input.packetType,
-    payload: input.payload,
+    payload: safePayload,
     issued_at: input.issuedAt,
     signature: '',
     packet_hash: ''
@@ -165,6 +166,7 @@ function createSignedPacket(input) {
   packet.packet_id = packetIdFor(packet);
   packet.signature = crypto.sign(null, signingBytes(packet), crypto.createPrivateKey(input.privateKey)).toString('base64url');
   packet.packet_hash = packetHash(packet);
+  Object.freeze(packet.payload);
   return Object.freeze(packet);
 }
 function validateUnsigned(packet) {
@@ -184,6 +186,14 @@ function validateUnsigned(packet) {
   canonicalize(packet.payload);
 }
 function validatePacketShape(packet) {
+  if (!packet || typeof packet !== 'object' || Array.isArray(packet) ||
+      (Object.getPrototypeOf(packet) !== Object.prototype && Object.getPrototypeOf(packet) !== null) ||
+      Object.getOwnPropertySymbols(packet).length) fail('packet_object_shape_invalid');
+  const ownDescriptors = Object.getOwnPropertyDescriptors(packet);
+  for (const field of REQUIRED) {
+    const descriptor = ownDescriptors[field];
+    if (!descriptor || descriptor.get || descriptor.set) fail('packet_field_accessor_or_missing');
+  }
   validateUnsigned(packet);
   const keys = Object.keys(packet).sort();
   const expected = REQUIRED.slice().sort();
@@ -311,8 +321,12 @@ async function verifySignedPacket({ packet, keyring, store, now = Date.now(), ma
     const trusted = keyringEntry(keyring, packet.sender_id, packet.key_id);
     if (!trusted) return { ok: false, reason: 'sender_key_untrusted_or_revoked' };
     const entry = trusted.entry;
-    if ((entry.chainId !== undefined && entry.chainId !== packet.chain_id) ||
-        (entry.epoch !== undefined && entry.epoch !== packet.epoch)) return { ok: false, reason: 'sender_key_scope_mismatch' };
+    const chainScope = Object.getOwnPropertyDescriptor(entry, 'chainId');
+    const epochScope = Object.getOwnPropertyDescriptor(entry, 'epoch');
+    if (!chainScope || chainScope.get || chainScope.set || !epochScope || epochScope.get || epochScope.set ||
+        chainScope.value !== packet.chain_id || epochScope.value !== packet.epoch) {
+      return { ok: false, reason: 'sender_key_scope_mismatch' };
+    }
     const signature = decodeSignature(packet.signature);
     if (!crypto.verify(null, signingBytes(packet), trusted.publicKey, signature)) return { ok: false, reason: 'signature_invalid' };
     if (!Number.isSafeInteger(now) || !Number.isSafeInteger(maxClockSkewMs) || maxClockSkewMs < 0 ||
