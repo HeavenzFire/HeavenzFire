@@ -39,7 +39,7 @@ Stop the orchestrator first so its registry writer lock is released. On Windows,
 ## W3 — local voice consent and Digital Brain UI
 
 ### Implemented
-- Digital Brain server proxies a strict allowlist of voice-service endpoints to loopback `127.0.0.1:8788`; it does not proxy arbitrary URLs.
+- Digital Brain server proxies a strict allowlist of voice-service endpoints to loopback `127.0.0.1:8793`; it does not proxy arbitrary URLs.
 - UI includes a local microphone button, browser confirmation prompt, challenge/authorization exchange, MediaRecorder capture, mono 16 kHz WAV conversion, local transcription, and Piper TTS playback when configured.
 - Voice service issues a 60-second one-use challenge and a 30-second one-use capture token. Header-only consent is rejected. The token is consumed on a successful authorization check.
 - Voice transcription output remains non-authorizing: `actionAuthorization: not_granted`. Avatar movement from voice requires separate transcript review and explicit action confirmation.
@@ -64,7 +64,7 @@ The W4 module is a deny-by-default HTTPS request adapter with allowlist/DNS/redi
 | Digital Brain inference | `127.0.0.1:11800` | Local-only |
 | Digital Brain vision | `127.0.0.1:11802` | Local-only |
 | Digital Brain Avatar Body | Loopback proxy to Avatar Body | Local-only |
-| Digital Brain voice | Loopback proxy to `127.0.0.1:8788` | Local-only |
+| Digital Brain voice | Loopback proxy to `127.0.0.1:8793` | Local-only |
 | Whisper.cpp/Piper | Local child processes with constrained environment | Local-only; no network fallback |
 
 The W4 adapter currently does not forward POST bodies, so it cannot transparently proxy inference requests. Do not claim all application egress is mediated. Remaining work: authenticated loopback forwarder, explicit per-app/per-host policy, bounded POST body handling without body logging, request/response limits, DNS pinning, redirect reauthorization, TLS validation, cancellation/timeouts, and integration tests proving every actual network call site is routed or explicitly classified local-only. OS firewall enforcement remains separate.
