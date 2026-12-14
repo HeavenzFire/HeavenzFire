@@ -17,6 +17,9 @@ test('10 independent worker processes drain durable queue and persist evidence',
   assert.equal(result.counts.failedTasks, 0);
   assert.equal(result.evidenceFiles, 40);
   assert.equal(result.integrity, true);
+  assert.equal(result.registeredWorkers, 10);
+  assert.equal(result.evidenceIntegrity, true);
+  assert.equal(result.measurementIntegrity, true);
   assert.ok(result.peakConcurrentHandlers >= 1);
   assert.ok(result.throughputTasksPerSecond > 0);
 });
