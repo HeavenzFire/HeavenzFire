@@ -16,7 +16,7 @@
 ## Claimed vs measured
 - Implemented in branch: curriculum loading/validation, lesson retrieval, deterministic quiz scoring, local atomic progress persistence, and three curriculum tracks.
 - Test cases authored: seven.
-- Test execution: NOT RUN in this GitHub connector session. Do not report a pass until a runner executes `python -m unittest discover -s education/tests -v` and retains raw output, Python version, and commit SHA.
+- Test execution: GitHub Actions run 49405881179 completed successfully on Python 3.12. Curriculum JSON validation passed; `python -m unittest discover -s education/tests -v` step passed. Seven test methods are present in the committed suite. Raw job log was not downloaded in this verification pass.
 - Offline desktop installation, accessibility audit, real learner usability, medical expert review, IoT/OT expert review, and hardware validation: NOT VERIFIED.
 - Muse independent verification: PENDING.
 - Zach approval: PENDING.
