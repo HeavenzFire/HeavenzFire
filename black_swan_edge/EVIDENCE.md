@@ -3,18 +3,21 @@
 - Worker branch: worker/q7-black-swan-edge-runtime
 - Repository: HeavenzFire/HeavenzFire
 - Base commit: 66180596f89f7fa2cdbfd37a0504a210920c09c4
+- CI-tested commit: 45bf4872b9de1a2ea1947534bc17118089ad08a2
 - Scope: local-only runtime, quota scheduler, hierarchy watchers, Ollama routing, owner-authorized IoT event ingestion, local ledger.
 
 ## Validation
 
 | Check | Command | Result |
 |---|---|---|
-| Unit tests | python -m unittest discover -s tests -p 'test_black_swan_edge.py' -v | Pending branch CI; earlier prototype test run is not claimed as validation of this exact branch snapshot |
-| Compile | python -m compileall -q black_swan_edge tests | Pending branch CI |
+| Unit tests | python -m unittest discover -s tests -p 'test_black_swan_edge.py' -v | PASS: 12 tests, 0 failures; GitHub Actions run 49403780088; Python 3.14.4 |
+| Compile | python -m compileall -q black_swan_edge tests | PASS in GitHub Actions run 49403780088 |
 | Edge health | Invoke-RestMethod http://127.0.0.1:8766/health | Not run; no ZDH access |
 | Ollama | Invoke-RestMethod http://127.0.0.1:11434/api/tags | Not run; no ZDH access |
 | UnifiedField | Invoke-RestMethod http://127.0.0.1:8765/health | Not run; listener ownership must be checked |
 | Physical IoT | Owner-authorized device test | Not run; no devices accessed |
+
+CI run: https://github.com/HeavenzFire/HeavenzFire/actions/runs/49403780088
 
 ## Desktop blockers
 
@@ -23,7 +26,7 @@
 3. The UnifiedField task/event forwarding contract is not confirmed; this branch records its loopback origin but does not claim forwarding integration.
 4. Real provider quota values are unknown. Local admission limits are not vendor limits. Never retry, rotate credentials, create accounts, or route around provider limits.
 5. Provision device HMAC keys locally from the owner's secure store; no keys are committed.
-6. CI must pass on the worker branch before implementation validation is considered complete.
+6. The successful CI run was on commit 45bf487; a pull-request event run should validate the final PR head as well.
 
 ## PowerShell preflight
 
