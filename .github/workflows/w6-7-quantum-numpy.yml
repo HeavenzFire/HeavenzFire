@@ -1,0 +1,30 @@
+name: W6-7 Pure NumPy Quantum Lab
+
+on:
+  push:
+    branches: ["worker/W6-7-quantum-numpy-lab"]
+    paths:
+      - "labs/quantum_numpy/**"
+      - ".github/workflows/w6-7-quantum-numpy.yml"
+  pull_request:
+    paths:
+      - "labs/quantum_numpy/**"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install numpy pytest
+      - run: python -m pytest labs/quantum_numpy/tests -q
