@@ -4,43 +4,40 @@ Date: 2026-12-14
 Repository: HeavenzFire/HeavenzFire
 Branch: worker/W3-13-sovereign-open-weight-moe
 
-## Measured local test run
+## Previous local baseline (measured)
 
-Environment: Node.js v22.16.0, npm, dependency-free Node test runner.
-Command: cd /tmp/w3-13.1 && npm test
+- Node.js v22.16.0, local working tree, command: cd /tmp/w3-13.1 && npm test.
+- 7 tests passed, 0 failed, 0 skipped; node:test duration 217.601879 ms.
+- Those tests used deterministic fake Ollama HTTP responses, not real model inference.
 
-Result from the local working-tree prototype:
-- Tests: 7
-- Passed: 7
-- Failed: 0
-- Skipped: 0
-- Duration: 217.601879 ms (reported by node:test)
-- Cases: health/readiness; Ollama chat invocation and event-chain verification; embedding response; cosine rerank ordering; configured code-specialist routing; invalid task rejection; ledger tamper detection.
+## Added implementation (branch readback; runtime verification pending)
 
-The first invocation was mistakenly run from the filesystem root and failed because package.json was not found. The corrected command above ran from the project directory and passed.
+- FabricAdapter: loopback-only client for fabric /health, /v1/models, and /v1/chat/completions.
+- PeerLinkAdapter: HTTPS-or-loopback controller client with hub health preflight, bearer-authenticated task submission and polling using the existing PeerLink task schema.
+- SophiaAdapter: in-process adapter for SophiaRoom.snapshot() and verify(). It checks heavenzfire.sophia-room.v1, verifies the local evidence ledger, and rejects any state that enables physical actuation. This is not a network handshake because Sophia Room currently exposes a runtime module rather than an HTTP handshake API.
+- Router now instantiates SignedLedger: Ed25519 signatures plus SHA-256 previous-event chaining. Private key is generated locally with mode 0600; keys are not committed.
+- New mock contract tests cover fabric chat, PeerLink controller handshake/task round-trip, Sophia in-process handshake, signature verification, trusted-key mismatch, and tamper rejection.
+- GitHub Actions workflow added for Node 22 mock tests and a synthetic 100-request router benchmark. CI run result and artifact metrics must be read back after workflow execution; not yet claimed here.
 
-## What this evidence proves
+## Claims vs measured
 
-- The local Node.js prototype modules execute and pass deterministic fake-Ollama tests.
-- The adapter uses the Ollama tags, chat, and embedding API contracts.
-- Task-type routing selects a configured code specialist.
-- Embedding cosine ranking returns the expected deterministic ordering for fixture vectors.
-- The ledger hash chain verifies and detects a modified event record.
+| Claim | Evidence state |
+|---|---|
+| Earlier 7/7 prototype tests | Measured locally on prior working tree |
+| Fabric adapter uses actual documented routes | Code inspected against repository fabric source; mock contract test authored, run pending |
+| PeerLink adapter follows existing task schema | Code inspected against repository PeerLink source; mock contract test authored, run pending |
+| Sophia handshake | In-process schema/ledger contract only; no network endpoint exists |
+| Ed25519 ledger | Implementation added; new tests and CI run pending |
+| Benchmark | Deterministic fake provider only; CI execution pending |
+| Live Ollama/11820/PeerLink | Not measured in this environment |
+| Zero egress | Not measured; no packet capture/firewall audit |
+| Muse verification / Zach approval | Not received |
+| Merge to main | Not performed; prohibited for this task |
 
-## What it does not prove
+## Runtime blockers and safe next checks
 
-- No live Ollama model was invoked; fake HTTP servers supplied deterministic responses.
-- No hardware, VRAM, or thermal benchmark was performed.
-- No real listener was started on port 8765; existing repository evidence identifies a protected listener there.
-- No live UnifiedField fabric, PeerLink, orchestrator, or Sophia extension integration was performed.
-- No packet capture or OS firewall test proves zero egress.
-- Hash chaining is not a digital signature; Ed25519 signing and key custody are not implemented.
-- No Muse verification or Zach approval has been performed.
-
-## Required next verification
-
-1. Run the checked-out branch on the target Windows machine with installed Ollama and an explicitly configured embedding model.
-2. Use an unused loopback port for isolated validation; do not disturb the existing 8765 listener.
-3. Integrate behind the existing 11820 fabric through a reviewed adapter.
-4. Capture live health, chat, embeddings, rerank, ledger verification, and network-egress evidence.
-5. Obtain Muse verification and Zach approval. Do not merge to main.
+- On target Windows desktop, verify installed Ollama models and perform live generation using the existing fabric; do not kill/rebind 11820, 11800, 11434, 11801, 18990, or protected 8765 listeners.
+- Configure the existing PeerLink hub token through its secret store; do not put it in repo or logs. Verify a real connected peer before claiming a successful task round trip.
+- Sophia's runtime can be injected locally; a remote/network handshake requires an explicit HTTP API to be added to Sophia Room and reviewed separately.
+- Run CI and record exact commit, run URL, test totals, and benchmark artifact output.
+- Muse must independently verify and Zach must approve before any merge. No merge to main.
