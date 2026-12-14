@@ -120,3 +120,12 @@ Snapshot at 2026-12-14T03:03Z:
 - PR #334 also changes the worker workflow file, so the old worker's self-protection excludes #334 while that path remains in its diff.
 
 This is a point-in-time inventory, not a permanent guarantee. Recheck the live open-PR set, merge state, changed-file list and branch protection immediately before any release decision. The replacement read-only auditor exists on the #334 branch but does not replace the active workflow on `main` until an authorized change reaches the default branch. No merge or direct write to `main` was performed.
+
+
+## PR #334 claim reconciliation — 2026-12-14T03:08Z
+
+- Live PR metadata: #334 is open and unmerged; head `e3ed1354e7ec33b29ac267529fb9b087c3be5b61`; base SHA `09ff03faaa0ce58ffa65e756b92447a32289d3a6`; 190 commits; 77 changed files; +5,312 / -228. GitHub reports `mergeable=true` but `mergeable_state=unstable`. The branch compare is diverged: 190 ahead, 6 behind `main`. The six commits on `main` since the PR base are add/revert history whose net tree diff from the base is zero files; this explains history divergence but does not turn pending checks into passes.
+- The PR description's “3 commits / 24 paths / clean” and head `4854a54b6be60b2e2e099304c4868737c8ad90d6` are stale.
+- Independently queried the ten workflow run IDs listed in that PR description. All ten did conclude `success`, but every one ran against the **old** SHA `4854a54b6be60b2e2e099304c4868737c8ad90d6`. They are valid historical results, not evidence for the current head.
+- The current code-bearing head `e3ed1354e7ec33b29ac267529fb9b087c3be5b61` has 20 pull-request workflow runs: 19 `queued` and one `pending` at the last poll; zero current-head runs had concluded `success` or `failure`. The subsequent documentation-only commits did not create new code-test runs.
+- Therefore the PR description's statement that all ten “current-head” runs passed and that no queued/cancelled jobs remain is false for the present head. Treat the PR body as stale release metadata. It was not edited because this workstream was constrained against unapproved posts/updates to PR discussion content.
