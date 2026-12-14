@@ -79,6 +79,8 @@ test('creates an Ed25519 packet with domain-separated signature and content hash
   assert.match(f.packet.packet_id, /^sha256:[a-f0-9]{64}$/);
   assert.match(f.packet.packet_hash, /^sha256:[a-f0-9]{64}$/);
   assert.equal(f.packet.packet_hash, packetHash(f.packet));
+  assert.equal(Object.isFrozen(f.packet.payload), true);
+  assert.equal(Object.isFrozen(f.packet.payload), true);
   assert.equal((await verifier(f)).ok, true);
 });
 
@@ -100,6 +102,9 @@ test('rejects signature tampering and payload substitution', async () => {
   const badPayload = { ...f.packet, payload: { answer: 43, label: 'café' } };
   assert.equal((await verifySignedPacket({ packet: badSignature, keyring: f.keyring, store: new InMemoryChainStore(), now: f.now })).reason, 'packet_hash_mismatch');
   assert.equal((await verifySignedPacket({ packet: badPayload, keyring: f.keyring, store: new InMemoryChainStore(), now: f.now })).reason, 'packet_hash_mismatch');
+  const resignedHashOnly = { ...badSignature };
+  resignedHashOnly.packet_hash = packetHash(resignedHashOnly);
+  assert.equal((await verifySignedPacket({ packet: resignedHashOnly, keyring: f.keyring, store: new InMemoryChainStore(), now: f.now })).reason, 'signature_invalid');
 });
 
 test('rejects unknown, revoked and cross-chain or cross-epoch sender keys', async () => {
