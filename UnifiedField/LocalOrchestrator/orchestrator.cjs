@@ -897,26 +897,33 @@ if (require.main === module) {
     const requireSignedPackets = process.env.HF_PEERLINK_REQUIRE_SIGNED_PACKETS === 'true';
     let keyRegistry = null, taskSigner = null;
     let peerLinkSignTaskPacket = null, peerLinkAcknowledgeTaskPacket = null;
-    if (provider === 'peerlink' && requireSignedPackets) {
-      if (process.platform !== 'win32') throw new Error('signed_peerlink_requires_configured_os_key_custody_provider');
-      const { createWindowsDpapiProvider } = require('../PeerLink/windows-dpapi-provider.cjs');
-      const { PeerLinkKeyRegistry } = require('../PeerLink/peerlink-key-registry.cjs');
-      const { PeerLinkTaskSigner } = require('../PeerLink/peerlink-task-signer.cjs');
-      const dataRoot = process.env.LOCALAPPDATA || process.cwd();
-      const registryPath = process.env.HF_PEERLINK_KEY_REGISTRY_PATH ||
-        path.join(dataRoot, 'HeavenzFire', 'PeerLink', 'trusted-keys.json');
-      const signerStatePath = process.env.HF_PEERLINK_SIGNER_STATE_PATH ||
-        path.join(dataRoot, 'HeavenzFire', 'PeerLink', 'outbound-state.json');
-      keyRegistry = new PeerLinkKeyRegistry({
-        filePath: registryPath,
-        custodyProvider: createWindowsDpapiProvider()
-      });
-      const senderId = process.env.HF_PEERLINK_SENDER_ID || 'unified-field-orchestrator';
-      const chainId = process.env.HF_PEERLINK_CHAIN_ID || 'heavenzfire-peerlink-controller';
-      if (!keyRegistry.getActiveKey({ senderId, chainId })) await keyRegistry.rotate({ senderId, chainId });
-      taskSigner = new PeerLinkTaskSigner({ registry: keyRegistry, senderId, chainId, statePath: signerStatePath });
-      peerLinkSignTaskPacket = task => taskSigner.signTaskPacket(task);
-      peerLinkAcknowledgeTaskPacket = packet => taskSigner.acknowledge(packet);
+    try {
+      if (provider === 'peerlink' && requireSignedPackets) {
+        if (process.platform !== 'win32') throw new Error('signed_peerlink_requires_configured_os_key_custody_provider');
+        const { createWindowsDpapiProvider } = require('../PeerLink/windows-dpapi-provider.cjs');
+        const { PeerLinkKeyRegistry } = require('../PeerLink/peerlink-key-registry.cjs');
+        const { PeerLinkTaskSigner } = require('../PeerLink/peerlink-task-signer.cjs');
+        const dataRoot = process.env.LOCALAPPDATA || process.cwd();
+        const registryPath = process.env.HF_PEERLINK_KEY_REGISTRY_PATH ||
+          path.join(dataRoot, 'HeavenzFire', 'PeerLink', 'trusted-keys.json');
+        const signerStatePath = process.env.HF_PEERLINK_SIGNER_STATE_PATH ||
+          path.join(dataRoot, 'HeavenzFire', 'PeerLink', 'outbound-state.json');
+        keyRegistry = new PeerLinkKeyRegistry({
+          filePath: registryPath,
+          custodyProvider: createWindowsDpapiProvider()
+        });
+        const senderId = process.env.HF_PEERLINK_SENDER_ID || 'unified-field-orchestrator';
+        const chainId = process.env.HF_PEERLINK_CHAIN_ID || 'heavenzfire-peerlink-controller';
+        if (!keyRegistry.getActiveKey({ senderId, chainId })) await keyRegistry.rotate({ senderId, chainId });
+        taskSigner = new PeerLinkTaskSigner({ registry: keyRegistry, senderId, chainId, statePath: signerStatePath });
+        peerLinkSignTaskPacket = task => taskSigner.signTaskPacket(task);
+        peerLinkAcknowledgeTaskPacket = packet => taskSigner.acknowledge(packet);
+      }
+  
+    } catch (error) {
+      if (taskSigner) taskSigner.close();
+      if (keyRegistry) keyRegistry.close();
+      throw error;
     }
     const app = createOrchestrator({
       host, port, model, ollamaUrl, llamaCppUrl, provider, executionModel, topologyBridge,
