@@ -5,11 +5,11 @@ Status: operator documentation; not proof that any device or service is currentl
 Security posture: default-deny egress, least privilege, explicit consent, no telemetry, no cloud dependency for local-safe work.
 
 ## Start here
-1. Read OPERATING_MODEL.md.
-2. Select DESKTOP_RUNBOOK.md or IOT_RUNBOOK.md.
-3. Use TROUBLESHOOTING.md when a check fails.
-4. Complete BLOCKER_CHECKLIST.md before onboarding or changing a device.
-5. Record outcomes using EVIDENCE_STANDARD.md.
+1. Read [the operating model and safety rules](OPERATING_MODEL.md).
+2. Select the [desktop runbook](DESKTOP_RUNBOOK.md) or [IoT runbook](IOT_RUNBOOK.md).
+3. Use the [troubleshooting guide](TROUBLESHOOTING.md) when a check fails.
+4. Complete the [blocker checklist](BLOCKER_CHECKLIST.md) before onboarding or changing a device.
+5. Record outcomes using the [evidence naming and handoff standard](EVIDENCE_STANDARD.md).
 
 ## Non-negotiable rules
 - Operate only devices, networks, accounts, and repositories for which the operator has authority.
