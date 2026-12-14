@@ -56,6 +56,7 @@ test('rejects non-NFC strings and object keys rather than silently normalizing s
   assert.throws(() => canonicalize({ value: 'e\u0301' }), /not_nfc/);
   assert.throws(() => canonicalize({ 'e\u0301': 1 }), /not_nfc/);
   assert.equal(canonicalize({ value: 'é' }), '{"value":"é"}');
+  assert.throws(() => canonicalize({ value: String.fromCharCode(0xD800) }), /invalid_unicode_scalar/);
 });
 
 test('strict JSON parser rejects duplicate keys including escaped-equivalent keys', () => {
@@ -119,9 +120,10 @@ test('rejects unknown, revoked and cross-chain or cross-epoch sender keys', asyn
   const f = fixture();
   const empty = await verifySignedPacket({ packet: f.packet, keyring: {}, store: new InMemoryChainStore(), now: f.now });
   assert.equal(empty.reason, 'sender_key_untrusted_or_revoked');
-  const revoked = { ...f.keyring, 'worker-a:key-a': { ...f.keyring['worker-a:key-a'], revoked: true } };
+  const composite = JSON.stringify([f.packet.sender_id, f.packet.key_id]);
+  const revoked = { ...f.keyring, [composite]: { ...f.keyring[composite], revoked: true } };
   assert.equal((await verifySignedPacket({ packet: f.packet, keyring: revoked, store: new InMemoryChainStore(), now: f.now })).reason, 'sender_key_untrusted_or_revoked');
-  const wrongScope = { ...f.keyring, 'worker-a:key-a': { ...f.keyring['worker-a:key-a'], chainId: 'other' } };
+  const wrongScope = { ...f.keyring, [composite]: { ...f.keyring[composite], chainId: 'other' } };
   assert.equal((await verifySignedPacket({ packet: f.packet, keyring: wrongScope, store: new InMemoryChainStore(), now: f.now })).reason, 'sender_key_scope_mismatch');
 });
 
