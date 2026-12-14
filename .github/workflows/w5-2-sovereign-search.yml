@@ -1,0 +1,30 @@
+name: W5-2 Sovereign Search Tests
+
+on:
+  push:
+    branches:
+      - feature/w5-2-sovereign-search
+    paths:
+      - "sovereign-search/**"
+      - ".github/workflows/w5-2-sovereign-search.yml"
+  pull_request:
+    paths:
+      - "sovereign-search/**"
+      - ".github/workflows/w5-2-sovereign-search.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sovereign-search
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
