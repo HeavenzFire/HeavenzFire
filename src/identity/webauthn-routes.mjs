@@ -1,5 +1,3 @@
-import { pathToFileURL } from "node:url";
-
 const MAX_BODY_BYTES = 64 * 1024;
 const ROUTES = new Map([
   ["/identity/passkeys/registration/options", "registrationOptions"],
