@@ -18,7 +18,7 @@ function fixture(options = {}) {
     seq: options.seq === undefined ? 1 : options.seq,
     prevHash: options.prevHash === undefined ? null : options.prevHash,
     packetType: options.packetType || 'TASK_RESULT',
-    payload: options.payload || { answer: 42, label: 'café' },
+    payload: options.payload || { answer: 42, label: 'café', nested: { ok: true } },
     issuedAt: options.issuedAt === undefined ? now : options.issuedAt,
     privateKey: pair.privateKey
   });
@@ -80,7 +80,7 @@ test('creates an Ed25519 packet with domain-separated signature and content hash
   assert.match(f.packet.packet_hash, /^sha256:[a-f0-9]{64}$/);
   assert.equal(f.packet.packet_hash, packetHash(f.packet));
   assert.equal(Object.isFrozen(f.packet.payload), true);
-  assert.equal(Object.isFrozen(f.packet.payload), true);
+  assert.equal(Object.isFrozen(f.packet.payload.nested), true);
   assert.equal((await verifier(f)).ok, true);
 });
 
