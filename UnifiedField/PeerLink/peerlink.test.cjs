@@ -419,3 +419,9 @@ test('PeerLink loopback development remains explicitly unencrypted', () => {
     profile: 'loopback-development', encrypted: false
   });
 });
+
+
+test('runtime OpenSSL can construct the strict hybrid TLS group', () => {
+  const { supportsGroup } = require('./peerlink-pqc-tls.cjs');
+  assert.equal(supportsGroup('X25519MLKEM768'), true);
+});
