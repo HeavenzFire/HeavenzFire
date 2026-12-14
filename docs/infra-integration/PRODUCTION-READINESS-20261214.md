@@ -40,7 +40,7 @@ Stop the orchestrator first so its registry writer lock is released. On Windows,
 
 ### Implemented
 - Digital Brain server proxies a strict allowlist of voice-service endpoints to loopback `127.0.0.1:8793`; it does not proxy arbitrary URLs.
-- UI includes a local microphone button, browser confirmation prompt, challenge/authorization exchange, MediaRecorder capture, mono 16 kHz WAV conversion, local transcription, and Piper TTS playback when configured.
+- UI includes a local microphone button, browser confirmation prompt, challenge/authorization exchange, MediaRecorder capture, mono 16 kHz WAV conversion, local transcription, and Piper TTS playback when configured. Browser SpeechRecognition and speechSynthesis are disabled; there is no browser/platform speech fallback. If Piper is unavailable, spoken replies remain disabled.
 - Voice service issues a 60-second one-use challenge and a 30-second one-use capture token. Header-only consent is rejected. The token is consumed on a successful authorization check.
 - Voice transcription output remains non-authorizing: `actionAuthorization: not_granted`. Avatar movement from voice requires separate transcript review and explicit action confirmation.
 - No network fallback is configured for Whisper.cpp/Piper adapters.
