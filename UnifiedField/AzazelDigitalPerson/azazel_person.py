@@ -50,8 +50,7 @@ class MemoryEvent:
 
 class EventMemory:
     """Append-only, hash-chained local state. Encryption-at-rest is a deployment adapter."""
-    def __init__(self):
-        self.events: list[MemoryEvent] = []
+    def __init__(self): self.events: list[MemoryEvent] = []
     def append(self, kind: str, payload: dict[str, Any]) -> MemoryEvent:
         previous = self.events[-1].event_hash if self.events else "GENESIS"
         created = time.time()
@@ -75,7 +74,8 @@ class Physiology:
     def update_load(self, exertion: float, duration_min: float) -> BodyState:
         if not all(isfinite(x) for x in (exertion,duration_min)) or not 0 <= exertion <= 1 or duration_min < 0: raise ValueError("invalid exertion input")
         s=self.state
-        s.fatigue=min(1.0,max(0.0,s.fatigue + exertion*duration_min/120 - 0.015*duration_min))
+        # Synthetic fatigue accrual and recovery; coefficients are illustrative, not physiological calibration.
+        s.fatigue=min(1.0,max(0.0,s.fatigue + exertion*duration_min/120 - 0.002*duration_min))
         s.energy=max(0.0,min(1.0,1-s.fatigue))
         s.heart_rate_bpm=72+exertion*90
         s.respiration_per_min=14+exertion*24
@@ -90,11 +90,8 @@ class PBPKModel:
     def step(self, dt: float, input_rate: float=0.0) -> dict[str,float]:
         if not isfinite(dt) or not isfinite(input_rate) or dt<=0 or input_rate<0: raise ValueError("dt must be positive and input_rate non-negative")
         c,t,e=(self.amounts[k] for k in ("central","tissue","eliminated"))
-        # Explicit Euler with positivity guard; use small dt and validate convergence externally.
         dc=input_rate-self.k_ct*c+self.k_tc*t-self.k_el*c
-        transfer=self.k_ct*c
-        back=self.k_tc*t
-        elim=self.k_el*c
+        transfer=self.k_ct*c; back=self.k_tc*t; elim=self.k_el*c
         nc=c+dt*dc; nt=t+dt*(transfer-back); ne=e+dt*elim
         if min(nc,nt,ne)<-1e-12: raise ValueError("unstable step; reduce dt")
         self.amounts={"central":max(0,nc),"tissue":max(0,nt),"eliminated":max(0,ne)}
@@ -110,13 +107,8 @@ class CommanderPolicy:
 
 class AzazelDigitalPerson:
     def __init__(self, identity: Identity | None=None):
-        self.identity=identity or Identity()
-        self.body=Physiology()
-        self.affect=AffectState()
-        self.memory=EventMemory()
-        self.policy=CommanderPolicy()
-        self.senses: list[SensoryFrame]=[]
-        self.mode="rest"
+        self.identity=identity or Identity(); self.body=Physiology(); self.affect=AffectState()
+        self.memory=EventMemory(); self.policy=CommanderPolicy(); self.senses: list[SensoryFrame]=[]; self.mode="rest"
     def perceive(self, frame: SensoryFrame) -> None:
         if not 0<=frame.confidence<=1: raise ValueError("confidence must be in [0,1]")
         if frame.modality not in {"text","audio","image","video","proprioception","environment"}: raise ValueError("unsupported modality")
@@ -129,8 +121,6 @@ class AzazelDigitalPerson:
         return self.affect
     def set_mode(self, mode: str) -> str:
         if mode not in {"rest","available","working","research"}: raise ValueError("invalid lifecycle mode")
-        self.mode=mode
-        self.memory.append("lifecycle.mode",{"mode":mode})
-        return mode
+        self.mode=mode; self.memory.append("lifecycle.mode",{"mode":mode}); return mode
     def snapshot(self) -> dict[str,Any]:
         return {"identity":asdict(self.identity),"body":asdict(self.body.state),"affect":asdict(self.affect),"mode":self.mode,"memory_events":len(self.memory.events),"memory_valid":self.memory.verify(),"ontology":"emulation_not_biological_human"}
