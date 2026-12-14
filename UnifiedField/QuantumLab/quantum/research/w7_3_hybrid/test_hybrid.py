@@ -20,7 +20,10 @@ class SurfaceCodeTests(unittest.TestCase):
             z_residual, _ = self.code.correct_z([qubit])
             self.assertEqual(sum(q in x_residual for q in self.code.logical_z) % 2, 0)
             self.assertEqual(sum(q in z_residual for q in self.code.logical_x) % 2, 0)
-            self.assertEqual(sum(q in x_residual for q in self.code.z_checks[0]) % 2, 0) if False else None
+            for check in self.code.z_checks:
+                self.assertEqual(sum(q in x_residual for q in check) % 2, 0)
+            for check in self.code.x_checks:
+                self.assertEqual(sum(q in z_residual for q in check) % 2, 0)
 
     def test_no_error_and_deterministic_monte_carlo(self):
         result = self.code.run_monte_carlo(0.0, trials=100, seed=5)
