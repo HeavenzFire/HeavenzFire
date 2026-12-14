@@ -42,8 +42,9 @@ def decode_pid(pid: str, payload: str | Iterable[int]) -> Reading:
     if len(data) != count:
         raise OBDParseError(f"PID {pid} requires {count} data byte(s), got {len(data)}")
     value = float(decoder(data))
-    if not (value >= 0 and value < float("inf")):
-        raise OBDParseError("decoded value is not finite and non-negative")
+    minimum = -40.0 if pid == "05" else 0.0
+    if not (value >= minimum and value < float("inf")):
+        raise OBDParseError("decoded value is outside the supported finite range")
     return Reading(pid, name, round(value, 4), unit)
 
 def parse_obd_response(response: str, expected_mode: str, expected_pid: str) -> Reading:
