@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto, randomUUID } from "node:crypto";
@@ -33,4 +34,12 @@ test("duplicate event ids are rejected",async()=>{
 });
 test("bad fractal lineage address is rejected",async()=>{
  await assert.rejects(()=>buildEvent({...base,worker:{...child,address:["nano:01","macro:legion"]},type:"worker.spawn"},{writerId:"writer-a"}));
+});
+
+test("published deterministic lifecycle vectors verify against fixed SHA-256 chain",async()=>{
+ const raw=await readFile(new URL("./test-vectors/lifecycle.jsonl",import.meta.url),"utf8");
+ const events=raw.trim().split(/\\r?\\n/).map(line=>JSON.parse(line));
+ const result=await verifyChain(events,{expectedLedgerId:"legion-demo-v1"});
+ assert.equal(result.valid,true);
+ assert.equal(result.head_hash,"7f8e90cf1dbdad7672959190ff2fc933218f45c30f57534d6244971b7dda1f1a");
 });
