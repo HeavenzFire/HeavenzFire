@@ -113,3 +113,15 @@ test('audit records exclude destinations and payload data and form a verifiable 
     assert.deepEqual(f.gateway.snapshot(), { attempted: 2, blocked: 1, allowed: 1 });
   } finally { f.cleanup(); }
 });
+
+test('validated DNS addresses are passed to the pinned transport with redirects disabled', async () => {
+  let captured;
+  const f = fixture({ transport: async options => { captured = options; return { status: 200, headers: {}, body: 'ok' }; } });
+  try {
+    await f.gateway.request('https://api.example.org/health');
+    assert.deepEqual(captured.pinnedAddresses, ['93.184.216.34']);
+    assert.equal(captured.servername, 'api.example.org');
+    assert.equal(captured.automaticRedirects, false);
+    assert.equal(captured.maxResponseBytes, 1048576);
+  } finally { f.cleanup(); }
+});
