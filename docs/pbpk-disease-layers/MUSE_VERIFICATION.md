@@ -19,13 +19,13 @@
 - Measured local result: 12 passed, 0 failed, exit code 0.
 - Normalized PBPK mass-balance residual: 1.67304607e-07 on the 5,001-point fixture.
 - BDF/Radau max absolute difference: 1.07638692e-07 µmol on one 301-point PK fixture.
-- First GitHub Actions run 49401694886 failed before tests due the pre-existing root requirements file attempting to pip-install stdlib `sqlite3`. CI now uses isolated `requirements-pbpk.txt` and direct Git fetch. Corrected run 49402951633 failed at test stage: malformed delimiter in baseline hybrid solver and unrelated repository-wide tests were imported. Fixes committed: syntax correction b0e0427956ef9fd109b5fd71ba5c079355c28e63; workflow now scopes to test_models.py in 9581fd4f64fe3a3ae4a985b610e4aa28abec8368. Run 49403712309 failed at import because solve_hcv evaluated HCVParameters() before the class declaration. Fixed in 7de9cda23dd9502dde2f14bd1a0858ed1621568c by deferring default construction. Fresh remote rerun pending.
+- First GitHub Actions run 49401694886 failed before tests due the pre-existing root requirements file attempting to pip-install stdlib `sqlite3`. CI now uses isolated `requirements-pbpk.txt` and direct Git fetch. Corrected run 49402951633 failed at test stage: malformed delimiter in baseline hybrid solver and unrelated repository-wide tests were imported. Fixes committed: syntax correction b0e0427956ef9fd109b5fd71ba5c079355c28e63; workflow now scopes to test_models.py in 9581fd4f64fe3a3ae4a985b610e4aa28abec8368. Run 49403712309 failed at import because solve_hcv evaluated HCVParameters() before the class declaration. Fixed in 7de9cda23dd9502dde2f14bd1a0858ed1621568c by deferring default construction. Successful remote CI run 49404067130 (run #41) tested commit 42951d30cd61fdad4348c20640f50e8d65c8353f: 12/12 PBPK tests passed on Python 3.11.18, NumPy 2.4.6, SciPy 1.17.1. Independent Muse scientific review and Zach approval remain pending.
 - These results are software verification only. No empirical calibration or biological validation is claimed.
 
 ## Independent verification gates
 
 - [ ] G0 schema/unit/provenance audit — partial evidence only; automated dimensional analysis is missing.
-- [ ] G1 mass-balance, positivity, solver and reproducibility — local 12-test suite passes; post-fix remote CI completion and broader positivity/stiffness tests pending.
+- [ ] G1 mass-balance, positivity, solver and reproducibility — local and remote 12-test suites pass; broader positivity/stiffness tests and independent scientific review remain pending.
 - [ ] G2 structural limiting cases and coupling ablations — partial limiting-case tests; full ablation matrix pending.
 - [ ] G3 identifiability and parameter-correlation report — blocked: no traceable calibration dataset.
 - [ ] G4 prespecified held-out predictive validation — blocked: no independent empirical dataset.
