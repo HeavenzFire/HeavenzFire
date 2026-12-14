@@ -39,3 +39,21 @@ The index records source root identity, relative path, filename, file size, mtim
 ## Privacy and operations
 
 No network code, analytics, external URL fetches, or telemetry are present. The SQLite index and content cache live under `state_dir`; protect that folder with operating-system local account permissions. The index is rebuildable from source roots. Cache repair never overwrites a source image or accepts a changed source as the same content identity.
+
+
+## HeavenzFire sigil catalog integration (W3-1)
+
+OASIS exposes `SigilCatalog` as a separate read-only local asset resolver:
+
+    from src.oasis import SigilCatalog
+    catalog = SigilCatalog()
+    sophia = catalog.get("sophia")
+    svg_text = catalog.read_svg("sophia")
+
+The catalog reads the canonical registry manifest and returns provenance-aware metadata plus the exact local SVG master. It performs no network requests and does not ingest SVGs into the raster image index. Asset IDs are canonical slugs; unknown IDs, unsafe asset mappings, external references, active SVG content, and symlinked asset files are rejected.
+
+Run its tests with:
+
+    python -m unittest tests.test_sigil_catalog -v
+
+The OASIS catalog is a consumer adapter, not an SVG sanitizer or renderer. Rendering is performed by the isolated validation workflow; any user-supplied SVG still requires a separate sandboxed decoder and policy.
