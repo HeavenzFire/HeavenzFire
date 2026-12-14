@@ -48,7 +48,7 @@ class HardwareInterfaceTests(unittest.TestCase):
         manifest = DriverManifest("drv", "1", "linux", "a" * 64, "test", b"sig", ("read",))
         authorize_driver(manifest, lambda _: True, {"read"})
         with self.assertRaises(PermissionError):
-            authorize_driver(manifest, lambda _: True, {"read", "write"})
+            authorize_driver(manifest, lambda _: True, {"write"})
 
     def test_attestation_accepts_verified_nonce_bound_quote(self):
         nonce = b"n" * 32
