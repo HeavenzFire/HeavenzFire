@@ -13,11 +13,31 @@ supported baseline for this profile).
   mode. Configure a separate, explicitly named compatibility profile only
   after a documented exception and time limit.
 
-This provides hybrid key establishment for the TLS connection. It does not
-make the TLS certificate signature post-quantum: PeerLink certificate
-authentication remains classical until a separately deployed ML-DSA
-certificate/identity scheme is implemented and interoperably verified.
-The Python ML-DSA adapter in security/pqc is a primitive adapter, not yet a
-PeerLink authentication protocol.
+This provides hybrid key establishment for the TLS connection. TLS certificate
+signatures remain classical. PeerLink additionally requires a separate ML-DSA-65
+proof-of-possession at peer registration, checked against a pre-provisioned
+trust registry. This protects the application enrollment handshake with a PQ
+signature without pretending the X.509 certificate itself is PQ-signed.
+
+## ML-DSA peer enrollment
+
+- Hub: set `HF_PEERLINK_PQ_TRUST_FILE` to a local JSON file mapping peer IDs to
+  `{ "key_id": "...", "public_key_pem": "-----BEGIN PUBLIC KEY-----..." }`.
+  This registry is pre-provisioned out-of-band; a peer cannot enroll its own
+  untrusted key merely by presenting a bearer token.
+- Agent: set `HF_PEERLINK_MLDSA_PRIVATE_KEY` to an encrypted PKCS8 PEM file,
+  `HF_PEERLINK_MLDSA_PASSPHRASE` from a local secret store, and
+  `HF_PEERLINK_MLDSA_KEY_ID` to the registry key ID.
+- Registration proof signs the canonical domain-separated transcript:
+  protocol version, peer ID, client nonce and sorted capability list.
+- Hybrid-required hubs refuse to start without a non-empty trust registry and
+  reject registrations with missing, altered, untrusted or invalid ML-DSA-65
+  proofs. No signature downgrade is permitted.
+- Private key bytes and passphrases are never sent to the hub or written to the
+  PeerLink event journal.
+
+The Python provider adapter remains available for other UnifiedField services;
+PeerLink uses Node/OpenSSL's native ML-DSA-65 implementation for the registration
+proof so its transport and identity gate share the same runtime.
 
 For the hybrid group semantics, see Node TLS documentation and RFC 10024.
