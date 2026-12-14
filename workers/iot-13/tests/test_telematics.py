@@ -15,6 +15,7 @@ def test_pid_decoders():
     assert decode_pid("0C", "1A F8").value == 1726.0
     assert decode_pid("0D", "28").value == 40.0
     assert decode_pid("05", "5A").value == 50.0
+    assert decode_pid("05", "00").value == -40.0
     assert decode_pid("04", "FF").value == 100.0
 
 def test_pid_rejects_bad_lengths_and_unknown_ids():
@@ -62,4 +63,11 @@ def test_location_and_identifiers_rejected_from_persistent_events():
 def test_json_nan_rejected():
     store = LocalEventStore()
     with pytest.raises(ValueError): store.append("event", {"engine_rpm": math.nan})
+    store.close()
+
+def test_service_accepts_headered_ecu_response():
+    store = LocalEventStore()
+    adapter = FakeAdapter({"010C": "7E8 41 0C 1A F8"})
+    svc = TelematicsService(store, adapter)
+    assert svc.read_pid("010C")["value"] == 1726.0
     store.close()
