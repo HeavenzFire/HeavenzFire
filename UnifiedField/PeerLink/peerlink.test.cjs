@@ -425,3 +425,45 @@ test('runtime OpenSSL can construct the strict hybrid TLS group', () => {
   const { supportsGroup } = require('./peerlink-pqc-tls.cjs');
   assert.equal(supportsGroup('X25519MLKEM768'), true);
 });
+
+
+test('ML-DSA-65 PeerLink enrollment proof is bound to a pre-enrolled key and transcript', () => {
+  const crypto = require('node:crypto');
+  const { registrationPayload, verifyRegistrationProof } = require('./peerlink-pqc-identity.cjs');
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ml-dsa-65');
+  const registration = {
+    protocol_version: 1,
+    peer_id: 'pqc-peer-01',
+    client_nonce: 'N'.repeat(32),
+    capabilities: ['inference.chat']
+  };
+  const proof = crypto.sign(null, registrationPayload(registration), privateKey).toString('base64url');
+  const trusted = {
+    key_id: 'pqc-peer-key-01',
+    public_key_pem: publicKey.export({ type: 'spki', format: 'pem' })
+  };
+  const signed = { ...registration, key_id: 'pqc-peer-key-01', signature: proof };
+  assert.equal(verifyRegistrationProof(signed, trusted), true);
+  assert.equal(verifyRegistrationProof({ ...signed, client_nonce: 'M'.repeat(32) }, trusted), false);
+  assert.equal(verifyRegistrationProof({ ...signed, key_id: 'untrusted-key' }, trusted), false);
+  assert.equal(verifyRegistrationProof({ ...signed, signature: 'not-a-signature' }, trusted), false);
+});
+
+test('hybrid remote agent refuses to connect without ML-DSA-65 identity custody', () => {
+  assert.throws(() => createPeerLinkAgent({
+    hubUrl: 'https://peer.example/',
+    token: TOKEN,
+    peerId: 'remote-pq-peer',
+    inferenceUrl: 'http://127.0.0.1:11800'
+  }), { code: 'pqc_identity_key_required' });
+});
+
+test('hybrid TLS hub refuses to start without pre-enrolled PQ identity trust', () => {
+  assert.throws(() => createPeerLinkHub({
+    token: TOKEN,
+    host: '127.0.0.1',
+    port: 0,
+    journalPath: path.join(os.tmpdir(), 'peerlink-pqc-trust-required.jsonl'),
+    tls: { key: 'test-key', cert: 'test-cert', profile: 'hybrid-required' }
+  }), { code: 'pq_identity_trust_required' });
+});
