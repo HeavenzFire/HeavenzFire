@@ -100,7 +100,7 @@ function createControlPlaneServer(options = {}) {
   const server = http.createServer(async (req, res) => {
     try {
       const requestHost = String(req.headers.host || '').toLowerCase();
-      if (!/^127\\.0\\.0\\.1(?::\\d+)?$/.test(requestHost) && !/^localhost(?::\\d+)?$/.test(requestHost)) {
+      if (!/^127\.0\.0\.1(?::\\d+)?$/.test(requestHost) && !/^localhost(?::\\d+)?$/.test(requestHost)) {
         return send(res, 400, { ok: false, error: 'invalid_host' });
       }
       if (state.mode === 'ONLINE' && state.online_evidence && state.online_evidence.expires_at <= Date.now()) {
@@ -190,14 +190,14 @@ function createControlPlaneServer(options = {}) {
 if (require.main === module) {
   const token = process.env.HEAVENZFIRE_CONTROL_TOKEN || '';
   if (!token) {
-    process.stderr.write('HEAVENZFIRE_CONTROL_TOKEN is required; refusing to start.\\n');
+    process.stderr.write('HEAVENZFIRE_CONTROL_TOKEN is required; refusing to start.\n');
     process.exitCode = 2;
   } else {
     const app = createControlPlaneServer();
     app.listen().then(address => {
-      process.stdout.write('control-plane listening at http://' + address.address + ':' + address.port + '\\n');
+      process.stdout.write('control-plane listening at http://' + address.address + ':' + address.port + '\n');
     }).catch(error => {
-      process.stderr.write('control-plane startup failed: ' + error.message + '\\n');
+      process.stderr.write('control-plane startup failed: ' + error.message + '\n');
       process.exitCode = 1;
     });
   }
