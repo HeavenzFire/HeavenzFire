@@ -24,7 +24,7 @@ def validate_manifest(data):
         did=draft.get("id")
         if not did or did in ids: errors.append(f"missing or duplicate draft id: {did!r}")
         ids.add(did)
-        if draft.get("status") not in {"BLOCKED","IMPLEMENTED_NOT_EXECUTED","READY"}:
+        if draft.get("status") not in {"BLOCKED","IMPLEMENTED_NOT_EXECUTED","SELF_TESTED_GPT_NOT_MUSE_VERIFIED","READY"}:
             errors.append(f"{did}: invalid inventory status")
         if not isinstance(draft.get("tests"), list) or not draft["tests"]:
             errors.append(f"{did}: tests must be a non-empty array")
