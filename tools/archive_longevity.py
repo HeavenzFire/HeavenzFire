@@ -39,12 +39,12 @@ class DeterministicRNG:
     def __init__(self,seed):
         if isinstance(seed,str): seed=seed.encode()
         if not isinstance(seed,bytes) or not seed: raise ValueError("seed must be non-empty bytes or text")
-        self.key=hashlib.sha256(b"HF-REPLAY-SEED-v1\\0"+seed).digest()
+        self.key=hashlib.sha256(b"HF-REPLAY-SEED-v1\0"+seed).digest()
         self.counter=0; self.buffer=bytearray()
     def randbytes(self,n):
         if not isinstance(n,int) or isinstance(n,bool) or n<0: raise ValueError("length must be non-negative integer")
         while len(self.buffer)<n:
-            self.buffer.extend(hmac.new(self.key,b"HF-REPLAY-BLOCK-v1\\0"+self.counter.to_bytes(16,"big"),hashlib.sha256).digest())
+            self.buffer.extend(hmac.new(self.key,b"HF-REPLAY-BLOCK-v1\0"+self.counter.to_bytes(16,"big"),hashlib.sha256).digest())
             self.counter+=1
         out=bytes(self.buffer[:n]); del self.buffer[:n]; return out
 
@@ -72,7 +72,7 @@ def verify_archive(data):
     if a["schema_version"]!=SCHEMA_VERSION: raise ValueError("unsupported schema version: "+repr(a["schema_version"]))
     if a["serialization"]!=SERIALIZATION or a["payload_encoding"]!=PAYLOAD_ENCODING: raise ValueError("unsupported encoding")
     if a["hash_algorithms"]!=list(HASH_ALGORITHMS): raise ValueError("hash algorithm declaration mismatch or unsupported algorithm")
-    if not isinstance(a["deterministic_rng"],dict) or a["deterministic_rng"].get("algorithm")!=RNG_ALGORITHM: raise ValueError("unknown RNG contract")
+    if a["deterministic_rng"]!={"algorithm":RNG_ALGORITHM,"purpose":"replay-only; never cryptographic material"}: raise ValueError("unknown RNG contract")
     if not isinstance(a["created_at"],str) or not a["created_at"] or not isinstance(a["records"],list): raise ValueError("invalid archive metadata")
     seen=set(); total=0
     for r in a["records"]:
@@ -116,7 +116,7 @@ def _migrate_1_0(old):
     if not isinstance(rows,list): raise ValueError("v1.0 records must be a list")
     payloads={}; types={}
     for r in rows:
-        if not isinstance(r,dict) or set(r)!={"record_id","media_type","payload_b64","sha256"}: raise ValueError("invalid v1.0 record")
+        if not isinstance(r,dict) or set(r)!={"record_id","media_type","payload_b64","sha256"}: raise ValueError("invalid v1.0 record")\n        if r["record_id"] in payloads: raise ValueError("duplicate v1.0 record_id")
         try: p=base64.b64decode(r["payload_b64"],validate=True)
         except (ValueError,TypeError) as e: raise ValueError("invalid v1.0 base64") from e
         if not hmac.compare_digest(hashlib.sha256(p).hexdigest(),r["sha256"]): raise ValueError("v1.0 sha256 mismatch")
