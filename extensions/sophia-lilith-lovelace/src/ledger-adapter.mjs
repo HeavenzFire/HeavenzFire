@@ -1,6 +1,8 @@
+import { redactObject } from './redaction.mjs';
+
 const DB_NAME = 'hf-sophia-ledger';
 const DB_VERSION = 1;
-const DOMAIN = 'HF-SOPHIA-LEDGER-v1\n';
+const DOMAIN = 'HF-SOPHIA-LEDGER-v1\\n';
 
 function stable(value) {
   if (Array.isArray(value)) return value.map(stable);
@@ -9,9 +11,7 @@ function stable(value) {
   }
   return value;
 }
-
 function canonical(value) { return JSON.stringify(stable(value)); }
-
 function requestResult(request) {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
@@ -23,9 +23,10 @@ export class LedgerAdapter {
   #dbPromise;
   #tail = Promise.resolve();
 
-  constructor({ indexedDBImpl = indexedDB, cryptoImpl = crypto } = {}) {
+  constructor({ indexedDBImpl = indexedDB, cryptoImpl = crypto, extraSecrets = [] } = {}) {
     this.indexedDB = indexedDBImpl;
     this.crypto = cryptoImpl;
+    this.extraSecrets = extraSecrets;
     this.#dbPromise = new Promise((resolve, reject) => {
       const request = this.indexedDB.open(DB_NAME, DB_VERSION);
       request.onupgradeneeded = () => {
@@ -58,7 +59,8 @@ export class LedgerAdapter {
     const head = await requestResult(readTx.objectStore('meta').get('head'));
     const seq = (head?.seq || 0) + 1;
     const previousHash = head?.hash || '0'.repeat(64);
-    const sanitized = redactObject(event, this.extraSecrets);\n    const base = { ...sanitized, seq, previousHash };
+    const sanitized = redactObject(event, this.extraSecrets);
+    const base = { ...sanitized, seq, previousHash };
     delete base.hash;
     const hash = await this.#hash(base);
     const record = { ...base, hash };
@@ -88,22 +90,29 @@ export class LedgerAdapter {
   }
 
   async verify() {
-    const rows = await this.list({ afterSeq: 0, limit: 2000 });
     let previousHash = '0'.repeat(64);
-    for (let index = 0; index < rows.length; index += 1) {
-      const { hash, ...base } = rows[index];
-      if (base.seq !== index + 1 || base.previousHash !== previousHash) {
-        return { valid: false, entries: index, failedAt: index + 1, code: 'CHAIN_ORDER_OR_LINK_MISMATCH' };
+    let expectedSeq = 1;
+    while (true) {
+      const rows = await this.list({ afterSeq: expectedSeq - 1, limit: 2000 });
+      if (!rows.length) break;
+      for (const row of rows) {
+        const { hash, ...base } = row;
+        if (base.seq !== expectedSeq || base.previousHash !== previousHash) {
+          return { valid: false, entries: expectedSeq - 1, failedAt: expectedSeq, code: 'CHAIN_ORDER_OR_LINK_MISMATCH' };
+        }
+        if (await this.#hash(base) !== hash) {
+          return { valid: false, entries: expectedSeq - 1, failedAt: expectedSeq, code: 'EVENT_HASH_MISMATCH' };
+        }
+        previousHash = hash;
+        expectedSeq += 1;
       }
-      if (await this.#hash(base) !== hash) {
-        return { valid: false, entries: index, failedAt: index + 1, code: 'EVENT_HASH_MISMATCH' };
-      }
-      previousHash = hash;
+      if (rows.length < 2000) break;
     }
+    const entries = expectedSeq - 1;
     const currentHead = await this.head();
-    if (currentHead.seq !== rows.length || currentHead.hash !== previousHash) {
-      return { valid: false, entries: rows.length, code: 'HEAD_MISMATCH' };
+    if (currentHead.seq !== entries || currentHead.hash !== previousHash) {
+      return { valid: false, entries, code: 'HEAD_MISMATCH' };
     }
-    return { valid: true, entries: rows.length, head: previousHash };
+    return { valid: true, entries, head: previousHash };
   }
 }
