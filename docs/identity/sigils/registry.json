@@ -1,0 +1,359 @@
+{
+  "registry_id": "HF-SIGIL-REGISTRY-W3-1",
+  "schema_version": "1.0.0",
+  "status": "draft_for_verification_zach_approval_required",
+  "branch": "feat/w3-1-queens-pantheon-sigil-registry",
+  "coordinate_system": {
+    "viewBox": "0 0 100 100",
+    "origin": "top-left",
+    "grid_minor": 4,
+    "grid_major": 8,
+    "optical_center": [
+      50,
+      50
+    ],
+    "safe_area": {
+      "x": [
+        8,
+        92
+      ],
+      "y": [
+        8,
+        92
+      ]
+    },
+    "stroke": {
+      "primary": 4,
+      "secondary": 2.5,
+      "linecap": "round",
+      "linejoin": "round",
+      "fill": "none"
+    }
+  },
+  "provenance_policy": {
+    "geometry": "hf-original",
+    "historical_claims": "separately sourced; never infer from name",
+    "canon_approval": "proposed_until_zach_explicitly_approves"
+  },
+  "sigils": [
+    {
+      "id": "sophia",
+      "name": "Sophia",
+      "class": "queen",
+      "meaning_tag": "wisdom",
+      "asset": "assets/sophia.svg",
+      "geometry": {
+        "path_d": "M50 12 L56 39 L82 32 L61 50 L82 68 L56 61 L50 88 L44 61 L18 68 L39 50 L18 32 L44 39 Z M50 12 C75 15 89 34 87 55 C85 75 69 88 50 88",
+        "fill": "none",
+        "stroke": "currentColor",
+        "stroke_width": 4,
+        "stroke_linecap": "round",
+        "stroke_linejoin": "round",
+        "viewBox": "0 0 100 100"
+      },
+      "variants": [
+        "primary",
+        "compact",
+        "light",
+        "dark",
+        "accent",
+        "silhouette"
+      ],
+      "provenance": {
+        "status": "hf-original",
+        "historical_reference": "name/tradition only; this geometry is not historical",
+        "approval": "proposed"
+      }
+    },
+    {
+      "id": "lilith",
+      "name": "Lilith",
+      "class": "queen",
+      "meaning_tag": "sovereignty",
+      "asset": "assets/lilith.svg",
+      "geometry": {
+        "path_d": "M67 14 C43 19 30 38 33 57 C36 76 53 87 72 82 C51 84 38 69 39 51 C40 34 51 21 67 14 Z M40 48 C54 42 66 42 82 34 M42 57 C57 53 68 56 84 51 M48 66 C61 65 71 70 80 69",
+        "fill": "none",
+        "stroke": "currentColor",
+        "stroke_width": 4,
+        "stroke_linecap": "round",
+        "stroke_linejoin": "round",
+        "viewBox": "0 0 100 100"
+      },
+      "variants": [
+        "primary",
+        "compact",
+        "light",
+        "dark",
+        "accent",
+        "silhouette"
+      ],
+      "provenance": {
+        "status": "hf-original",
+        "historical_reference": "name/tradition only; this geometry is not historical",
+        "approval": "proposed"
+      }
+    },
+    {
+      "id": "odin",
+      "name": "Odin",
+      "class": "pantheon",
+      "meaning_tag": "vision",
+      "asset": "assets/odin.svg",
+      "geometry": {
+        "path_d": "M50 18 C39 18 32 25 32 34 C32 43 40 49 50 49 C60 49 68 43 68 34 C68 25 61 18 50 18 Z M50 49 L50 88 M42 64 L50 75 L58 64 M18 30 C22 21 29 16 37 14 M82 30 C78 21 71 16 63 14",
+        "fill": "none",
+        "stroke": "currentColor",
+        "stroke_width": 4,
+        "stroke_linecap": "round",
+        "stroke_linejoin": "round",
+        "viewBox": "0 0 100 100"
+      },
+      "variants": [
+        "primary",
+        "compact",
+        "light",
+        "dark",
+        "accent",
+        "silhouette"
+      ],
+      "provenance": {
+        "status": "hf-original",
+        "historical_reference": "name/tradition only; this geometry is not historical",
+        "approval": "proposed"
+      }
+    },
+    {
+      "id": "thor",
+      "name": "Thor",
+      "class": "pantheon",
+      "meaning_tag": "strength",
+      "asset": "assets/thor.svg",
+      "geometry": {
+        "path_d": "M30 18 L70 18 L70 42 L30 42 Z M50 42 L50 88 M39 54 L50 64 L61 54 M18 28 C12 43 15 57 25 66 M82 28 C88 43 85 57 75 66",
+        "fill": "none",
+        "stroke": "currentColor",
+        "stroke_width": 4,
+        "stroke_linecap": "round",
+        "stroke_linejoin": "round",
+        "viewBox": "0 0 100 100"
+      },
+      "variants": [
+        "primary",
+        "compact",
+        "light",
+        "dark",
+        "accent",
+        "silhouette"
+      ],
+      "provenance": {
+        "status": "hf-original",
+        "historical_reference": "name/tradition only; this geometry is not historical",
+        "approval": "proposed"
+      }
+    },
+    {
+      "id": "loki",
+      "name": "Loki",
+      "class": "pantheon",
+      "meaning_tag": "adaptability",
+      "asset": "assets/loki.svg",
+      "geometry": {
+        "path_d": "M22 30 L42 18 L61 30 L78 20 L78 42 L58 54 L78 66 L58 82 L39 69 L22 82 L22 58 L42 46 L22 30 Z M42 18 L42 46 L58 54 L58 82",
+        "fill": "none",
+        "stroke": "currentColor",
+        "stroke_width": 4,
+        "stroke_linecap": "round",
+        "stroke_linejoin": "round",
+        "viewBox": "0 0 100 100"
+      },
+      "variants": [
+        "primary",
+        "compact",
+        "light",
+        "dark",
+        "accent",
+        "silhouette"
+      ],
+      "provenance": {
+        "status": "hf-original",
+        "historical_reference": "name/tradition only; this geometry is not historical",
+        "approval": "proposed"
+      }
+    },
+    {
+      "id": "zazel",
+      "name": "Zazel",
+      "class": "pantheon-esoteric",
+      "meaning_tag": "threshold",
+      "asset": "assets/zazel.svg",
+      "geometry": {
+        "path_d": "M50 18 L68 38 L50 58 L32 38 Z M50 58 L50 84 M50 38 L18 38 M50 38 L82 38 M32 38 L22 22 M68 38 L78 22 M42 84 L50 92 L58 84",
+        "fill": "none",
+        "stroke": "currentColor",
+        "stroke_width": 4,
+        "stroke_linecap": "round",
+        "stroke_linejoin": "round",
+        "viewBox": "0 0 100 100"
+      },
+      "variants": [
+        "primary",
+        "compact",
+        "light",
+        "dark",
+        "accent",
+        "silhouette"
+      ],
+      "provenance": {
+        "status": "hf-original",
+        "historical_reference": "name/tradition only; this geometry is not historical",
+        "approval": "proposed"
+      }
+    },
+    {
+      "id": "zadkiel",
+      "name": "Zadkiel",
+      "class": "pantheon-angelic",
+      "meaning_tag": "mercy",
+      "asset": "assets/zadkiel.svg",
+      "geometry": {
+        "path_d": "M50 42 C42 29 32 20 18 18 C20 36 29 48 43 54 M50 42 C58 29 68 20 82 18 C80 36 71 48 57 54 M50 42 C39 54 39 68 50 86 C61 68 61 54 50 42 Z",
+        "fill": "none",
+        "stroke": "currentColor",
+        "stroke_width": 4,
+        "stroke_linecap": "round",
+        "stroke_linejoin": "round",
+        "viewBox": "0 0 100 100"
+      },
+      "variants": [
+        "primary",
+        "compact",
+        "light",
+        "dark",
+        "accent",
+        "silhouette"
+      ],
+      "provenance": {
+        "status": "hf-original",
+        "historical_reference": "name/tradition only; this geometry is not historical",
+        "approval": "proposed"
+      }
+    },
+    {
+      "id": "raziel",
+      "name": "Raziel",
+      "class": "pantheon-angelic",
+      "meaning_tag": "mystery",
+      "asset": "assets/raziel.svg",
+      "geometry": {
+        "path_d": "M50 50 m-28 0 a28 28 0 1 0 56 0 a28 28 0 1 0 -56 0 M50 50 m-15 0 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 M50 22 L50 10 M37 25 L29 14 M63 25 L71 14",
+        "fill": "none",
+        "stroke": "currentColor",
+        "stroke_width": 4,
+        "stroke_linecap": "round",
+        "stroke_linejoin": "round",
+        "viewBox": "0 0 100 100"
+      },
+      "variants": [
+        "primary",
+        "compact",
+        "light",
+        "dark",
+        "accent",
+        "silhouette"
+      ],
+      "provenance": {
+        "status": "hf-original",
+        "historical_reference": "name/tradition only; this geometry is not historical",
+        "approval": "proposed"
+      }
+    },
+    {
+      "id": "azrael",
+      "name": "Azrael",
+      "class": "pantheon-angelic",
+      "meaning_tag": "transition",
+      "asset": "assets/azrael.svg",
+      "geometry": {
+        "path_d": "M50 12 C40 26 38 40 50 54 C62 40 60 26 50 12 Z M50 54 C43 65 37 74 25 82 M50 54 C57 65 63 74 75 82 M20 86 Q50 72 80 86",
+        "fill": "none",
+        "stroke": "currentColor",
+        "stroke_width": 4,
+        "stroke_linecap": "round",
+        "stroke_linejoin": "round",
+        "viewBox": "0 0 100 100"
+      },
+      "variants": [
+        "primary",
+        "compact",
+        "light",
+        "dark",
+        "accent",
+        "silhouette"
+      ],
+      "provenance": {
+        "status": "hf-original",
+        "historical_reference": "name/tradition only; this geometry is not historical",
+        "approval": "proposed"
+      }
+    },
+    {
+      "id": "belial",
+      "name": "Belial",
+      "class": "pantheon-adversarial",
+      "meaning_tag": "discernment",
+      "asset": "assets/belial.svg",
+      "geometry": {
+        "path_d": "M50 18 L34 36 L18 20 M50 18 L66 36 L82 20 M34 36 L50 52 L66 36 M18 74 A34 34 0 0 0 38 84 M62 84 A34 34 0 0 0 82 74 M50 52 L50 70",
+        "fill": "none",
+        "stroke": "currentColor",
+        "stroke_width": 4,
+        "stroke_linecap": "round",
+        "stroke_linejoin": "round",
+        "viewBox": "0 0 100 100"
+      },
+      "variants": [
+        "primary",
+        "compact",
+        "light",
+        "dark",
+        "accent",
+        "silhouette"
+      ],
+      "provenance": {
+        "status": "hf-original",
+        "historical_reference": "name/tradition only; this geometry is not historical",
+        "approval": "proposed"
+      }
+    },
+    {
+      "id": "yeshua",
+      "name": "Yeshua",
+      "class": "pantheon-sacred-figure",
+      "meaning_tag": "compassion",
+      "asset": "assets/yeshua.svg",
+      "geometry": {
+        "path_d": "M50 82 C36 69 31 52 39 34 C45 42 50 50 50 60 C53 44 61 32 72 24 C73 48 67 68 50 82 Z M50 60 L27 45 M50 60 L72 47 M23 29 Q50 9 77 29",
+        "fill": "none",
+        "stroke": "currentColor",
+        "stroke_width": 4,
+        "stroke_linecap": "round",
+        "stroke_linejoin": "round",
+        "viewBox": "0 0 100 100"
+      },
+      "variants": [
+        "primary",
+        "compact",
+        "light",
+        "dark",
+        "accent",
+        "silhouette"
+      ],
+      "provenance": {
+        "status": "hf-original",
+        "historical_reference": "name/tradition only; this geometry is not historical",
+        "approval": "proposed"
+      }
+    }
+  ]
+}
