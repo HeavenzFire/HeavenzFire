@@ -72,7 +72,7 @@ export class ProviderRouter {
 
     if (remote?.endpoint && remote?.model && remote?.apiKey) {
       const endpoint = assertSafeEndpoint(remote.endpoint);
-      if (!(await this.permissions(endpoint))) {
+      const remoteOrigin = new URL(endpoint).origin;\n      if (!(await this.permissions(remoteOrigin))) {
         this.onState({ route: 'REMOTE', state: 'PERMISSION_REQUIRED' });
       } else {
         this.onState({ route: 'REMOTE', state: 'CONNECTING' });
