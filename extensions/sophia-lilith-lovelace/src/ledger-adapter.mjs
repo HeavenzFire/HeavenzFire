@@ -2,7 +2,7 @@ import { redactObject } from './redaction.mjs';
 
 const DB_NAME = 'hf-sophia-ledger';
 const DB_VERSION = 1;
-const DOMAIN = 'HF-SOPHIA-LEDGER-v1\\n';
+const DOMAIN = 'HF-SOPHIA-LEDGER-v1\n';
 
 function stable(value) {
   if (Array.isArray(value)) return value.map(stable);
