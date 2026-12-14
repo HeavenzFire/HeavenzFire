@@ -2,18 +2,18 @@
 'use strict';
 const VERSION='hf-ig-sw-1.0.0', PREFIX='hf-ig-sw-';
 const CACHE_NAMES={precache:`${PREFIX}${VERSION}-precache`,pages:`${PREFIX}${VERSION}-pages`,assets:`${PREFIX}${VERSION}-assets`};
-const PRECACHE_URLS=['/','/offline.html'], MAX_RUNTIME_ENTRIES=80;
+const PRECACHE_URLS=['/offline.html'], MAX_RUNTIME_ENTRIES=80;
 const TELEMETRY_ROUTES=[
-{name:'rgstr',pattern:/(?:^|\\/)rgstr(?:\\/|$)/i,status:204,body:null},
-{name:'flush',pattern:/(?:^|\\/)flush(?:\\/|$)/i,status:204,body:null},
-{name:'vitals',pattern:/(?:^|\\/)vitals(?:\\/|$)/i,status:204,body:null},
-{name:'statsig',pattern:/(?:^|\\/)statsig(?:\\/|$)/i,status:200,body:{success:true,synthetic:true,policy:'local-telemetry-denial'}},
-{name:'beacon',pattern:/(?:^|\\/)beacon(?:\\/|$)/i,status:204,body:null}
+{name:'rgstr',pattern:/(?:^|\/)rgstr(?:\/|$)/i,status:204,body:null},
+{name:'flush',pattern:/(?:^|\/)flush(?:\/|$)/i,status:204,body:null},
+{name:'vitals',pattern:/(?:^|\/)vitals(?:\/|$)/i,status:204,body:null},
+{name:'statsig',pattern:/(?:^|\/)statsig(?:\/|$)/i,status:200,body:{success:true,synthetic:true,policy:'local-telemetry-denial'}},
+{name:'beacon',pattern:/(?:^|\/)beacon(?:\/|$)/i,status:204,body:null}
 ];
 function matchTelemetry(inputUrl,origin){const url=inputUrl instanceof URL?inputUrl:new URL(inputUrl,origin);if(url.origin!==origin)return null;return TELEMETRY_ROUTES.find(r=>r.pattern.test(url.pathname))||null;}
 function syntheticResponse(route){const headers=new Headers({'Cache-Control':'no-store','X-HF-Synthetic':'1'});if(route.body===null)return new Response(null,{status:route.status,headers});headers.set('Content-Type','application/json; charset=utf-8');return new Response(JSON.stringify(route.body),{status:route.status,headers});}
-function isCacheable(response){if(!response||!response.ok||response.type!=='basic')return false;const cc=response.headers.get('Cache-Control')||'',vary=response.headers.get('Vary')||'';return !/(?:^|,)\\s*(?:private|no-store)\\b/i.test(cc)&&vary.trim()!=='*'&&!response.headers.has('Set-Cookie');}
-function isStaticAsset(request){return ['script','style','font'].includes(request.destination)||/\\.(?:js|mjs|css|woff2?|ttf|otf)$/i.test(new URL(request.url).pathname);}
+function isCacheable(response){if(!response||!response.ok||response.type!=='basic')return false;const cc=response.headers.get('Cache-Control')||'',vary=response.headers.get('Vary')||'';return !/(?:^|,)\s*(?:private|no-store)\b/i.test(cc)&&vary.trim()!=='*'&&!response.headers.has('Set-Cookie');}
+function isStaticAsset(request){return ['script','style','font'].includes(request.destination)||/\.(?:js|mjs|css|woff2?|ttf|otf)$/i.test(new URL(request.url).pathname);}
 async function trimCache(name){const c=await caches.open(name),keys=await c.keys();if(keys.length>MAX_RUNTIME_ENTRIES)await Promise.all(keys.slice(0,keys.length-MAX_RUNTIME_ENTRIES).map(k=>c.delete(k)));}
 async function cacheFirst(req){const c=await caches.open(CACHE_NAMES.assets),hit=await c.match(req);if(hit)return hit;const res=await fetch(req);if(isCacheable(res)){await c.put(req,res.clone());await trimCache(CACHE_NAMES.assets);}return res;}
 async function networkFirst(req){const c=await caches.open(CACHE_NAMES.pages);try{const res=await fetch(req);if(isCacheable(res)){await c.put(req,res.clone());await trimCache(CACHE_NAMES.pages);}return res;}catch(_e){return(await c.match(req))||(await caches.match('/offline.html'))||new Response('Offline',{status:503,headers:{'Content-Type':'text/plain'}});}}
