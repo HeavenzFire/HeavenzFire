@@ -23,6 +23,14 @@ function assertId(value, field) { if (!validId(value)) fail(field + '_invalid');
 function sha256Bytes(bytes) { return 'sha256:' + crypto.createHash('sha256').update(bytes).digest('hex'); }
 function assertNfc(value, field) {
   if (value.normalize('NFC') !== value) fail(field + '_not_nfc');
+  for (let i = 0; i < value.length; i += 1) {
+    const unit = value.charCodeAt(i);
+    if (unit >= 0xD800 && unit <= 0xDBFF) {
+      const next = value.charCodeAt(i + 1);
+      if (!(next >= 0xDC00 && next <= 0xDFFF)) fail(field + '_invalid_unicode_scalar');
+      i += 1;
+    } else if (unit >= 0xDC00 && unit <= 0xDFFF) fail(field + '_invalid_unicode_scalar');
+  }
 }
 function quote(value) {
   assertNfc(value, 'string');
@@ -117,7 +125,7 @@ function decodeSignature(value) {
 }
 function keyringEntry(keyring, senderId, keyId) {
   if (!keyring || typeof keyring !== 'object') return null;
-  const descriptor = Object.getOwnPropertyDescriptor(keyring, senderId + ':' + keyId);
+  const descriptor = Object.getOwnPropertyDescriptor(keyring, JSON.stringify([senderId, keyId]));
   if (!descriptor || descriptor.get || descriptor.set) return null;
   const entry = descriptor.value;
   if (!entry || typeof entry !== 'object') return null;
@@ -126,9 +134,6 @@ function keyringEntry(keyring, senderId, keyId) {
   if (!publicKeyDescriptor || publicKeyDescriptor.get || publicKeyDescriptor.set ||
       revokedDescriptor?.get || revokedDescriptor?.set || revokedDescriptor?.value === true ||
       !publicKeyDescriptor.value) return null;
-  if (entry.chainId !== undefined && entry.chainId !== undefined) {
-    // Both values are checked by the caller; key material lookup stays side-effect free.
-  }
   try { return { publicKey: crypto.createPublicKey(publicKeyDescriptor.value), entry }; }
   catch { return null; }
 }
@@ -277,14 +282,16 @@ function encodePacket(packet) {
 class InMemoryChainStore {
   constructor() { this.heads = new Map(); }
   async accept(record) {
-    const key = record.chainId + ':' + record.senderId;
+    const key = JSON.stringify([record.chainId, record.senderId]);
     const current = this.heads.get(key);
     if (!current) {
       if (record.seq !== 1 || record.prevHash !== null) return false;
       this.heads.set(key, { epoch: record.epoch, seq: record.seq, hash: record.packetHash });
       return true;
     }
-    if (record.epoch !== current.epoch || record.seq !== current.seq + 1 || record.prevHash !== current.hash) return false;
+    const sameEpochNext = record.epoch === current.epoch && record.seq === current.seq + 1 && record.prevHash === current.hash;
+    const authorizedEpochAdvance = record.epoch === current.epoch + 1 && record.seq === 1 && record.prevHash === null;
+    if (!sameEpochNext && !authorizedEpochAdvance) return false;
     this.heads.set(key, { epoch: record.epoch, seq: record.seq, hash: record.packetHash });
     return true;
   }
@@ -294,6 +301,7 @@ class InMemoryChainStore {
 }
 async function verifySignedPacket({ packet, keyring, store, now = Date.now(), maxClockSkewMs = 300000 }) {
   try {
+    if (typeof packet === 'string') packet = parseStrictJson(packet);
     validatePacketShape(packet);
     if (packet.packet_hash !== packetHash(packet)) return { ok: false, reason: 'packet_hash_mismatch' };
     const trusted = keyringEntry(keyring, packet.sender_id, packet.key_id);
