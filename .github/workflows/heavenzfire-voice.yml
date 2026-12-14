@@ -17,6 +17,7 @@ on:
 jobs:
   integration-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -36,6 +37,22 @@ jobs:
           python -m py_compile UnifiedField/QuantumLab/HeavenzFire-Avatar-Vision.py
       - name: Voice source intake and speech pipeline tests
         run: node --test UnifiedField/Voice/*.test.cjs
+      - name: Signed packet authentication tests
+        run: node --test UnifiedField/QuantumLab/signed-packet-auth.test.cjs
+      - name: Zero-telemetry egress gateway tests
+        run: node --test UnifiedField/EgressGateway/egress-gateway.test.cjs
+      - name: Deterministic worker registry and process pilot tests
+        run: node --test UnifiedField/LocalOrchestrator/worker-lease-registry.test.cjs UnifiedField/AgentFleet/fleet-pilot.test.cjs
+      - name: 100-process worker capacity pilot
+        run: node UnifiedField/AgentFleet/fleet-pilot.cjs 100 200 2048
+      - name: Companion safety policy tests
+        run: python -m unittest tests.test_companion_safety -v
+      - name: Dual-hash archive longevity tests
+        run: python -m unittest discover -s tests -p "test_archive_longevity.py" -v
+      - name: Install pinned continuity dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements-continuity.txt
+      - name: Continuity archive and policy regression tests
+        run: python -m unittest -v tests.test_continuity_impact tests.test_policy_gate
       - name: Unified Field integration and worker regression tests
         run: |
           node --test UnifiedField/AvatarBody/avatar-body.test.cjs UnifiedField/QuantumLab/unified-field-dashboard.test.cjs UnifiedField/QuantumLab/embodied-avatar.integration.test.cjs UnifiedField/QuantumLab/worker-forge.test.cjs UnifiedField/QuantumLab/worker-result-store.test.cjs UnifiedField/QuantumLab/worker-forge-drafter.test.cjs UnifiedField/QuantumLab/worker-forge-adversarial.test.cjs UnifiedField/QuantumLab/worker-registry.test.cjs UnifiedField/QuantumLab/uf-model-worker-journal-publisher.test.cjs UnifiedField/QuantumLab/worker-forge-remediation.test.cjs UnifiedField/QuantumLab/Get-UnifiedFieldHostDiagnostics.test.cjs
