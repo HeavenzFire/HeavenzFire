@@ -66,6 +66,7 @@ export function makeEvent({ eventId, eventType, occurredAt, actorId, source, tra
   for (const key of ["camera", "microphone", "sensor_processing"]) {
     if (!states.includes(consent[key])) throw new TypeError("INVALID_CONSENT:" + key);
   }
+  if (Object.keys(consent).some(key => !["camera", "microphone", "sensor_processing"].includes(key))) throw new TypeError("UNKNOWN_CONSENT_FIELD");
   const allowedPayload = new Set(["gesture", "clip", "status", "reason_code", "errors", "sensor_channel", "values", "confidence", "unit", "source_kind", "frame_time_ms", "active_clip", "intensity", "duration_ms", "bone_count", "morph_target_count", "animation_count", "sample_count"]);
   const forbidden = new Set(["frame", "image", "video", "audio", "transcript", "raw_media", "biometric"]);
   for (const key of Object.keys(payload)) {
@@ -79,6 +80,9 @@ export function makeEvent({ eventId, eventType, occurredAt, actorId, source, tra
     }
   }
   if (payload.errors !== undefined && (!Array.isArray(payload.errors) || payload.errors.length > 32 || !payload.errors.every(v => boundedString(v, 128)))) throw new TypeError("INVALID_EVENT_ERRORS");
+  if (payload.status !== undefined && !["accepted", "rejected", "started", "completed", "interrupted", "failed", "observed", "stopped"].includes(payload.status)) throw new TypeError("INVALID_EVENT_STATUS");
+  for (const key of ["intensity", "confidence"]) if (payload[key] !== undefined && (!finite(payload[key]) || payload[key] < 0 || payload[key] > 1)) throw new TypeError("INVALID_EVENT_RANGE:" + key);
+  for (const key of ["duration_ms", "bone_count", "morph_target_count", "animation_count", "sample_count"]) if (payload[key] !== undefined && (!Number.isInteger(payload[key]) || payload[key] < 0)) throw new TypeError("INVALID_EVENT_INTEGER:" + key);
   const event = {
     schema_version: "heavenzfire.event.v1", event_id: eventId, event_type: eventType,
     occurred_at: occurredAt, actor_id: actorId, source, trace_id: traceId,
