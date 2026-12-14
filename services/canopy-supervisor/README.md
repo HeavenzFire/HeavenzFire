@@ -22,9 +22,21 @@ The launcher:
 - Creates three random local secrets and stores them as Windows DPAPI CurrentUser-encrypted files under %LOCALAPPDATA%\HeavenzFire\Canopy\secrets.
 - Keeps secret plaintext out of files, command-line arguments, and repository history.
 - Refuses to take over a monitored port owned by an unrecognized process.
-- Does not register a logon task, create remote peers, dispatch tasks, or execute agent work.
+- Does not create remote peers, dispatch tasks, or execute agent work.
 
-The orchestrator starts with the qwen2.5:0.5b local model. No peer workers are registered by default.
+## Install the continuity task (optional, user-session only)
+
+To start the stack at sign-in and check for stopped processes every five minutes:
+
+```powershell
+.\services\canopy-supervisor\install-canopy-task.ps1
+```
+
+This registers a current-user, limited-privilege Scheduled Task. It runs at sign-in and repeats every five minutes for one year, including on battery power. It does not run while the user is logged out, does not elevate, and does not expose services to the network. Remove the scheduled task without stopping running services with:
+
+```powershell
+.\services\canopy-supervisor\remove-canopy-task.ps1
+```
 
 ## Manual monitor commands
 
@@ -46,4 +58,4 @@ node --check .\services\canopy-supervisor\supervisor.cjs
 node --test .\services\canopy-supervisor\supervisor.test.cjs
 ```
 
-A successful probe proves only that the configured local endpoint responded. It does not prove worker correctness, independent consensus, reboot persistence, or disaster recovery. Automatic restart policy, Windows service/logon registration, remote peers, and disaster-recovery restore drills remain separate acceptance gates.
+A successful probe proves only that the configured local endpoint responded. It does not prove worker correctness, independent consensus, reboot persistence, or disaster recovery. The five-minute launcher repairs process-exit outages, not a process that remains alive but is internally hung. Remote peers and disaster-recovery restore drills remain separate acceptance gates.
