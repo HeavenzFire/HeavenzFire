@@ -150,6 +150,24 @@ class Q12AdversarialTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             q12.inspect_archive(raw)
 
+    def test_zip_lies_about_uncompressed_size_rejected(self):
+        manifest = {
+            "format": "heavenzfire.identity-portability", "version": 2,
+            "categories": list(q12.CATEGORIES),
+            "entries": [{"path": "memory/claimed-small", "size": 1, "sha256": q12.digest(b"A")}]
+        }
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("manifest.json", json.dumps(manifest))
+            archive.writestr("memory/claimed-small", b"A" * 100000)
+        raw = bytearray(out.getvalue())
+        central = raw.find(b"PK\x01\x02")
+        self.assertGreaterEqual(central, 0)
+        import struct
+        struct.pack_into("<I", raw, central + 24, 1)  # lie in central directory
+        with self.assertRaises((ValueError, zipfile.BadZipFile)):
+            q12.inspect_archive(bytes(raw))
+
     def test_zip_symlink_member_rejected(self):
         info = zipfile.ZipInfo("memory/link")
         info.create_system = 3
