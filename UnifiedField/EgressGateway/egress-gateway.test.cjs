@@ -126,7 +126,7 @@ test('DNS errors, empty answers, transport errors and malformed safe headers fai
 test('audit records exclude destinations and payload data and form a verifiable hash chain', async () => {
   const f = fixture();
   try {
-    await f.gateway.request('https://api.example.org/private?email=person@example.org', { headers: { Accept: 'application/json' } });
+    await f.gateway.request('https://api.example.org/private', { headers: { Accept: 'application/json' } });
     await f.gateway.request('https://not-allowed.example.net/pixel');
     const raw = f.log();
     for (const secret of ['person@example.org', 'private', 'application/json', 'not-allowed.example.net']) assert.equal(raw.includes(secret), false);
@@ -153,6 +153,16 @@ test('validated DNS addresses are passed to the pinned transport with redirects 
   } finally { f.cleanup(); }
 });
 
+test('query strings are denied before egress to prevent URL-based data exfiltration', async () => {
+  let calls = 0;
+  const f = fixture({ transport: async () => { calls++; return { status: 200, headers: {} }; } });
+  try {
+    assert.equal((await f.gateway.request('https://api.example.org/status?email=person@example.org')).reason, 'query_string_denied');
+    assert.equal(calls, 0);
+    assert.deepEqual(f.gateway.snapshot(), { attempted: 1, blocked: 1, allowed: 0 });
+    assert.equal(f.log().includes('person@example.org'), false);
+  } finally { f.cleanup(); }
+});
 test('known analytics and beacon hosts and paths are blocked even if allowlisted', async () => {
   let calls = 0;
   const f = fixture({ allowlist: ['api.example.org', 'analytics.example.org'],
