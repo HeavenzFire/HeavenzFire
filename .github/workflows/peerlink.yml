@@ -68,6 +68,7 @@ jobs:
           node --check UnifiedField/PeerLink/ollama-worker-benchmark.cjs
           node --check UnifiedField/PeerLink/ollama-worker-benchmark.test.cjs
           node --check UnifiedField/PeerLink/peerlink-task-signer.cjs
+          node --check tools/archive-attestation-cli.cjs
           node --check UnifiedField/PeerLink/peerlink-task-signer.test.cjs
           node --check UnifiedField/PeerLink/windows-dpapi-provider.cjs
           node --check UnifiedField/PeerLink/windows-dpapi-provider.test.cjs
