@@ -222,6 +222,8 @@ class SyncStore:
             return {"online": False, "pulled": 0, "pushed": 0}
         pulled = transport.pull()
         merged = self.merge(pulled)
+        # The peer already has the operations it just supplied; do not echo them back.
+        self.acknowledge(peer_name, {op.op_id for op in pulled})
         outgoing = self.pending(peer_name)
         acked = transport.push(outgoing) if outgoing else set()
         self.acknowledge(peer_name, acked)
