@@ -141,7 +141,7 @@ function createCoordinator({ keys, coordinatorId }) {
       if (committed.has(key)) return structuredClone(committed.get(key));
       const taskHead = taskHeads.get(packet.taskId);
       if (!taskHead && (packet.sequence !== 1 || packet.previousPacketHash !== ZERO || packet.payload.stateVersion !== 1 || packet.payload.fromState !== 'UNINITIALIZED')) throw new Error('INITIAL_TRANSITION_INVALID');
-      if (taskHead && (packet.sequence !== taskHead.sequence + 1 || packet.previousPacketHash !== taskHead.packetHash || packet.payload.stateVersion !== taskHead.stateVersion + 1 || packet.payload.fromState !== taskHead.toState)) throw new Error('STALE_OR_ILLEGAL_TRANSITION');
+      if (taskHead && (packet.sequence !== taskHead.sequence + 1 || packet.previousPacketHash !== taskHead.packetHash || packet.payload.stateVersion !== taskHead.stateVersion + 1 || packet.payload.fromState !== taskHead.toState || packet.logicalTime <= taskHead.logicalTime)) throw new Error('STALE_OR_ILLEGAL_TRANSITION');
       const previousHash = records.length ? records[records.length - 1].recordHash : ZERO;
       const body = {
         sequence: records.length + 1, previousHash, event: STATES.COMMITTED,
@@ -153,7 +153,7 @@ function createCoordinator({ keys, coordinatorId }) {
       const record = Object.freeze({ ...signedBody, recordHash: hash(signedBody) });
       // Synchronous single-process append: validation completes before this one mutation.
       records.push(record);
-      taskHeads.set(packet.taskId, { sequence: packet.sequence, packetHash: packet.packetHash, stateVersion: packet.payload.stateVersion, toState: packet.payload.toState });
+      taskHeads.set(packet.taskId, { sequence: packet.sequence, packetHash: packet.packetHash, stateVersion: packet.payload.stateVersion, toState: packet.payload.toState, logicalTime: packet.logicalTime });
       committed.set(key, record);
       return structuredClone(record);
     },
