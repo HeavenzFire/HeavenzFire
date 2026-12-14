@@ -93,6 +93,11 @@ test('coordinator rejects stale packet replay and non-contiguous state transitio
   const badVerifier = U.createAttestation(badSequence, { actorId: 'ver', role: U.ROLES.VERIFIER, verdict: U.VERDICTS.ACCEPT, evidenceRefs: ['review://2'] }, { keys });
   const badAdversary = U.createAttestation(badSequence, { actorId: 'adv', role: U.ROLES.ADVERSARY, verdict: U.VERDICTS.CLEAR, evidenceRefs: ['scan://2'] }, { keys });
   assert.throws(() => c.commit({ packet: badSequence, verifier: badVerifier, adversary: badAdversary }), /STALE_OR_ILLEGAL_TRANSITION/);
+  const staleClock = U.createPacket({ actorId: 'gen', taskId: 'task-1', sequence: 2, previousPacketHash: first.packet.packetHash,
+    payload: { fromState: 'READY', toState: 'DONE', stateVersion: 2 }, evidenceRefs: ['ci://run/stale'] }, { keys, clock: U.createLogicalClock(10) });
+  const staleVerifier = U.createAttestation(staleClock, { actorId: 'ver', role: U.ROLES.VERIFIER, verdict: U.VERDICTS.ACCEPT, evidenceRefs: ['review://stale'] }, { keys });
+  const staleAdversary = U.createAttestation(staleClock, { actorId: 'adv', role: U.ROLES.ADVERSARY, verdict: U.VERDICTS.CLEAR, evidenceRefs: ['scan://stale'] }, { keys });
+  assert.throws(() => c.commit({ packet: staleClock, verifier: staleVerifier, adversary: staleAdversary }), /STALE_OR_ILLEGAL_TRANSITION/);
   const goodNext = U.createPacket({ actorId: 'gen', taskId: 'task-1', sequence: 2, previousPacketHash: first.packet.packetHash,
     payload: { fromState: 'READY', toState: 'DONE', stateVersion: 2 }, evidenceRefs: ['ci://run/44'] }, { keys, clock: U.createLogicalClock(11) });
   const goodVerifier = U.createAttestation(goodNext, { actorId: 'ver', role: U.ROLES.VERIFIER, verdict: U.VERDICTS.ACCEPT, evidenceRefs: ['review://3'] }, { keys });
