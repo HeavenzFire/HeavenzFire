@@ -6,8 +6,9 @@ const https = require('node:https');
 const { isIP } = require('node:net');
 
 const DEFAULTS = Object.freeze({
-  unifiedfield: { kind: 'http', url: 'http://127.0.0.1:8765/' },
-  peerlink: { kind: 'tcp', host: '127.0.0.1', port: 18990 },
+  unifiedfield: { kind: 'http', url: 'http://127.0.0.1:8765/health' },
+  peerlink: { kind: 'http', url: 'http://127.0.0.1:18990/health' },
+  orchestrator: { kind: 'http', url: 'http://127.0.0.1:18797/health' },
   ollama: { kind: 'http', url: 'http://127.0.0.1:11434/api/tags' }
 });
 
