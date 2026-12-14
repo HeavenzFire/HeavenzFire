@@ -17,7 +17,7 @@ test('strict local-only policy is wired to audited remote egress call sites', ()
     ['UnifiedField/TermuxAgent/fabric.cjs', /if\(strictLocalOnly\(\)\)assertLoopbackUrl\(value,'termux_backend'\)/],
     ['UnifiedField/PeerLink/peerlink-client.cjs', /assertLoopbackUrl\(value, 'peerlink_hub'\)/],
     ['UnifiedField/PeerLink/peerlink-agent.cjs', /assertLoopbackUrl\(value, 'peerlink_hub'\)/],
-    ['UnifiedField/LocalOrchestrator/orchestrator.cjs', /remote_gateway_provider_disabled_in_strict_local_only_mode/],
+    ['UnifiedField/LocalOrchestrator/orchestrator.cjs', /remote_gateway_provider_disabled_in_strict_local_only_mode/, /assertLoopbackUrl\(ollamaUrl/, /assertLoopbackUrl\(llamaCppUrl/],
     ['UnifiedField/PeerLink/peerlink-hub.cjs', /peerlink_hub_bind_must_be_loopback_in_strict_local_only_mode/],
     ['UnifiedField/AgentHive/cloud-hive-runner.cjs', /validatePeerLinkUrl\(peerLinkUrl\)/],
     ['UnifiedField/LocalOrchestrator/cloud-runner.cjs', /provider: 'peerlink'/],
