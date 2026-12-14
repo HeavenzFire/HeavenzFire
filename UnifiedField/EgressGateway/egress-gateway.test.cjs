@@ -61,7 +61,7 @@ test('redirect destinations are re-authorized and unknown tracking hosts blocked
 });
 test('redirect loops, excess hops, insecure redirects and missing locations fail closed', async () => {
   const cases = [
-    { maxRedirects: 2, location: 'https://api.example.org/next', calls: 3, reason: 'redirect_denied' },
+    { maxRedirects: 2, location: 'https://api.example.org/next', calls: 2, reason: 'redirect_loop' },
     { maxRedirects: 3, location: 'http://api.example.org/next', calls: 1, reason: 'redirect_url_policy_denied' },
     { maxRedirects: 3, location: null, calls: 1, reason: 'redirect_denied' }
   ];
@@ -74,6 +74,17 @@ test('redirect loops, excess hops, insecure redirects and missing locations fail
   let calls = 0; const f = fixture({ transport: async () => { calls++; return { status: 302, headers: { location: '/start' } }; } });
   try { assert.equal((await f.gateway.request('https://api.example.org/start')).reason, 'redirect_loop'); assert.equal(calls, 1); }
   finally { f.cleanup(); }
+});
+test('distinct redirect hops stop at the configured maximum', async () => {
+  let calls = 0;
+  const f = fixture({ maxRedirects: 2, transport: async () => {
+    calls++;
+    return { status: 302, headers: { location: 'https://api.example.org/hop-' + calls } };
+  } });
+  try {
+    assert.equal((await f.gateway.request('https://api.example.org/start')).reason, 'redirect_denied');
+    assert.equal(calls, 3);
+  } finally { f.cleanup(); }
 });
 test('HTTP, credentials, IP literals, custom ports and unsafe methods are denied', async () => {
   const f = fixture();
