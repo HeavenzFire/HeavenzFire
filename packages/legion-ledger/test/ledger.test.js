@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto, randomUUID } from "node:crypto";
-globalThis.crypto = webcrypto;
+globalThis.crypto ??= webcrypto;
 import {buildEvent,verifyChain,projectLedger,exportJSONL,importJSONL,redact,canonicalize} from "../src/ledger.js";
 
 const worker={worker_id:"legion.root",address:["macro:legion"],parent_worker_id:null,level:"macro",capabilities_digest:"a".repeat(64),incarnation:1};
