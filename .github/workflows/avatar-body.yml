@@ -30,3 +30,4 @@ jobs:
       - run: node --test UnifiedField/Voice/voice-pipeline.test.cjs
       - run: node --test UnifiedField/Voice/voice-service.test.cjs
       - run: node --test tests/digital-brain-html-syntax.test.cjs
+      - run: node --test UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.security.test.cjs
