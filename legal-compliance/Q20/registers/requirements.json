@@ -46,7 +46,7 @@
       "owner": "TBD",
       "evidence": [],
       "review_cycle": "Before tax representations; annual",
-      "notes": "Do not represent that SOS nonprofit formation or IRS exemption automatically grants every Texas tax exemption."
+      "notes": "Texas sales, franchise and hotel occupancy tax exemptions are separate eligibility determinations. Some categories qualify for sales and franchise tax; others may qualify only for franchise tax. Certain charities must meet activity/funding tests. Review Comptroller guidance and current forms; do not assume automatic exemption from SOS or IRS status."
     },
     {
       "id": "FED-501C3-001",
@@ -130,7 +130,7 @@
       "owner": "TBD",
       "evidence": [],
       "review_cycle": "Before collection; annual and on product change",
-      "notes": "FTC describes a general nonprofit exclusion where the nonprofit is not subject to FTC Act Section 5; do not assume every nonprofit/affiliate is exempt."
+      "notes": "FTC guidance describes a general nonprofit exclusion where the nonprofit is not subject to FTC Act Section 5; assess affiliates/commercial operations and applicability with counsel. 2025 COPPA amendments effective June 23, 2025; general compliance date April 22, 2026, with earlier dates for specified safe-harbor provisions. Confirm current amended rule."
     },
     {
       "id": "PRIV-HIPAA-001",
