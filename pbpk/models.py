@@ -130,8 +130,9 @@ def solve_tumor(y0=(1.0,0.0,0.05),t_span=(0,100),*,p=TumorParameters(),
     return solve_ivp(lambda t,y:tumor_rhs(t,y,p,exposure),t_span,np.asarray(y0,float),
                      method=method,rtol=rtol,atol=atol,t_eval=t_eval)
 
-def solve_hcv(y0,t_span=(0,30),*,p=HCVParameters(),exposure=lambda t:0.0,
+def solve_hcv(y0,t_span=(0,30),*,p=None,exposure=lambda t:0.0,
               method="BDF",rtol=1e-8,atol=1e-8,t_eval=None):
+    if p is None: p=HCVParameters()
     p.validate()
     if method not in ("BDF","Radau"): raise ValueError("method must be BDF or Radau")
     if len(y0)!=3 or any(x<0 for x in y0): raise ValueError("HCV state must be three nonnegative values")
