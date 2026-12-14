@@ -1,20 +1,15 @@
 # W3-13.1 — Sovereign Inference Prototype
 
-Dependency-free Node.js prototype for local Ollama chat, per-task model routing, local embeddings, embedding-cosine reranking, and a hash-chained heavenzfire.event.v1 JSONL ledger.
+Dependency-free Node.js prototype for local Ollama chat/routing, embeddings, cosine reranking, Ed25519-signed hash-chained events, and adapters for the existing UnifiedField fabric, PeerLink controller API, and Sophia Room runtime.
 
-- Loopback-only bind; default port 8765, override with HF_ROUTER_PORT.
-- Ollama endpoint constrained to loopback HTTP; default 127.0.0.1:11434.
-- No model pulls, cloud APIs, remote fallback, model-output execution, or telemetry.
-- HF_CHAT_MODEL defaults to qwen2.5:3b; HF_REASONING_MODEL and HF_CODE_MODEL may select specialist routes.
-- Set HF_EMBED_MODEL to an installed Ollama embedding model to enable embeddings and rerank.
-- Ledger stores model/task IDs, status, metrics, and output hashes—not prompt or output text.
-- Ledger is SHA-256 hash-chained, not digitally signed; Ed25519 signing/key custody remain.
-- Reranking is embedding cosine similarity, not a cross-encoder.
-- Standalone prototype; PeerLink/Sophia integration and live UnifiedField integration are not implemented.
-- Existing repository evidence says port 8765 is occupied by a protected research listener. Do not kill/replace it. Test on an ephemeral/free port and integrate through existing fabric 127.0.0.1:11820 after approval.
+- Loopback-only router; default port 8765, override with HF_ROUTER_PORT. Existing protected listener on 8765 must not be disturbed; use an ephemeral port for tests.
+- Ollama endpoint constrained to loopback HTTP; default 127.0.0.1:11434. No model pulls, cloud fallback, model-output execution, or telemetry.
+- UnifiedField adapter targets the documented OpenAI-compatible API at 127.0.0.1:11820; it is a client adapter and does not bind, replace, or reconfigure the fabric.
+- PeerLink adapter uses the existing bearer-authenticated controller task API at 127.0.0.1:18990. The hub's health preflight plus authenticated submit/poll contract are tested with mocks; live peer availability is not implied.
+- Sophia adapter accepts the existing in-process Sophia Room runtime, checks its schema and evidence ledger, and requires physical actuation to remain disabled. The repository Sophia Room module has no HTTP handshake endpoint; this is explicitly an in-process contract handshake, not a network handshake.
+- Router task ledger is Ed25519 signed and SHA-256 hash chained. Private key is generated locally and stored mode 0600 outside source control; HF_LEDGER_PRIVATE_KEY and HF_LEDGER_PUBLIC_KEY can override key paths. The public key is embedded in records; pin key_id out of band when a trusted identity is required. Key loss means a new ledger identity; never commit private keys.
+- Embedding rerank is cosine similarity, not a cross-encoder.
 
-Run: npm test; then HF_CHAT_MODEL=qwen2.5:3b HF_CODE_MODEL=<coder-model> HF_EMBED_MODEL=<embedding-model> node index.cjs
+Run: npm test; synthetic mock benchmark: npm run benchmark; start only on a free loopback port, e.g. HF_ROUTER_PORT=0 node index.cjs (port 0 requests OS allocation).
 
-API: GET /healthz, GET /readyz, GET /v1/models, POST /v1/tasks, POST /v1/embeddings, POST /v1/rerank.
-
-Tests use deterministic fake Ollama HTTP servers. They validate adapter calls, endpoint behavior, specialist routing, embeddings, rerank ordering, and ledger tamper detection. They do not prove real model execution, hardware fit, port availability, live UnifiedField, PeerLink, Sophia, or zero-egress packet capture.
+Tests use deterministic mock Ollama, fabric, PeerLink, and Sophia contracts. They do not prove live model inference, live fabric routing, live PeerLink peer registration/task execution, network Sophia handshake, hardware fit, VRAM, thermal performance, or zero-egress packet capture. CI benchmark is synthetic HTTP/router overhead only; see BENCHMARKS.md.
