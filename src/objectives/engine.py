@@ -173,9 +173,9 @@ class ObjectiveEngine:
             raise EvidenceError("observed_sha256_must_be_lowercase_sha256")
         self.db.execute("BEGIN IMMEDIATE")
         try:
-            row = self.db.execute("SELECT * FROM evidence WHERE evidence_id=?", (eid,)).fetchone()
+            row = self.db.execute("SELECT evidence.*, objectives.created_by AS objective_creator FROM evidence JOIN objectives USING(room_id, objective_id) WHERE evidence_id=?", (eid,)).fetchone()
             if not row: raise EvidenceError("evidence_not_found")
-            if row["submitted_by"] == verifier: raise EvidenceError("independent_verifier_required")
+            if verifier in {row["submitted_by"], row["objective_creator"]}: raise EvidenceError("independent_verifier_required")
             if row["verdict"] is not None: raise EvidenceError("evidence_verification_is_immutable")
             if observed_sha256 != row["artifact_sha256"]: verdict = "rejected"
             now = float(self._clock())
