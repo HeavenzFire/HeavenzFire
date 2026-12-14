@@ -15,7 +15,15 @@ class TelematicsService:
             raise PermissionError("request is not in the read-only OBD allowlist")
         mode, pid = READ_ONLY_REQUESTS[request]
         response = self.adapter.query(request)
-        if isinstance(response, str) and response.strip().upper().startswith(f"{int(mode,16)+0x40:02X} {pid}"):
+        has_full_frame = False
+        if isinstance(response, str):
+            tokens = response.replace(">", " ").split()
+            positive_mode = f"{int(mode, 16) + 0x40:02X}"
+            has_full_frame = any(
+                tokens[i].upper() == positive_mode and tokens[i + 1].upper() == pid
+                for i in range(len(tokens) - 1)
+            )
+        if has_full_frame:
             from .obd import parse_obd_response
             reading = parse_obd_response(response, mode, pid)
         else:
