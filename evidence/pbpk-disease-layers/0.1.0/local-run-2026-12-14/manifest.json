@@ -2,10 +2,11 @@
   "repository": "HeavenzFire/HeavenzFire",
   "branch": "feat/w2-3-pbpk-disease-layers",
   "source_code_commit": "2703a9cfa71edcca9dae8a75640a542e0ad7a8e4",
+  "latest_workflow_commit": "cb3593ceab9d8cecdfdd6f5a6932fbdac6885c7d",
   "model_version": "0.1.0",
   "evidence_type": "local software verification",
   "test_command": "python -m unittest discover -s tests -v",
-  "test_result": {
+  "local_test_result": {
     "passed": 11,
     "failed": 0,
     "exit_code": 0
@@ -42,8 +43,15 @@
       "nlu": 125
     }
   },
-  "biological_validation": false,
+  "github_actions": {
+    "run_id": 49401694886,
+    "initial_conclusion": "failure",
+    "failure": "dependency install: root requirements.txt requests sqlite3; tests skipped",
+    "correction": "isolated requirements-pbpk.txt and direct git fetch to avoid malformed submodule cleanup",
+    "successful_rerun": "not observed"
+  },
   "empirical_calibration": false,
+  "biological_validation": false,
   "patient_data_used": false,
   "clinical_use": false
 }
