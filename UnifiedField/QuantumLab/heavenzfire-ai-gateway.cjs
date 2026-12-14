@@ -1,9 +1,11 @@
 'use strict';
 const http=require('node:http');const {URL}=require('node:url');
+const { assertLoopbackUrl, strictLocalOnly } = require('../EgressGateway/strict-local-policy.cjs');
 const HOST='127.0.0.1';const PORT=Number(process.env.HEAVENZFIRE_AI_PORT||11800);
 const BACKEND=String(process.env.HEAVENZFIRE_AI_BACKEND||'openai-compatible').toLowerCase();
 const OLLAMA=(process.env.OLLAMA_HOST||'http://127.0.0.1:11434').replace(/\/$/,'');
 const OPENAI_BASE=(process.env.HEAVENZFIRE_OPENAI_BASE_URL||'http://127.0.0.1:11801').replace(/\/$/,'');
+if(strictLocalOnly()){assertLoopbackUrl(OLLAMA,'ollama_backend');assertLoopbackUrl(OPENAI_BASE,'openai_compatible_backend')}
 const MAX_BODY=1024*1024;const TIMEOUT_MS=Math.max(1000,Math.min(Number(process.env.HEAVENZFIRE_AI_TIMEOUT_MS||120000),300000));
 if(!['ollama','openai-compatible'].includes(BACKEND)){console.error('HEAVENZFIRE_AI_BACKEND must be ollama or openai-compatible');process.exit(2)}
 function send(res,status,body){res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','access-control-allow-origin':'http://127.0.0.1:8800','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,authorization'});res.end(JSON.stringify(body));}
