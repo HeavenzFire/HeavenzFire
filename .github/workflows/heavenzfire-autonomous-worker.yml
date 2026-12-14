@@ -1,3 +1,4 @@
+# Agent 62 PR #313 intentionally touches this workflow so the autonomous merge worker skips it; human review/commit is required.
 # This draft PR intentionally touches the worker workflow so it remains review-gated and is skipped by the auto-merge worker.
 # HeavenzFire Autonomous Worker
 #
