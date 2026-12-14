@@ -10,7 +10,7 @@
 - docs/security/integrity-gatekeeper-v1.3.0-verification.md
 
 ## Implemented
-- document-start wrappers for fetch, XMLHttpRequest, sendBeacon, WebSocket, EventSource, Worker, SharedWorker, image src/srcset, source srcset, image setAttribute, CSSStyleDeclaration.setProperty/cssText, link preconnect/dns-prefetch/prefetch href, and anchor ping.
+- document-start wrappers for fetch, XMLHttpRequest, sendBeacon, WebSocket, EventSource, Worker, SharedWorker, image src/srcset, source srcset, image setAttribute, CSSStyleDeclaration.setProperty/cssText, link preconnect/dns-prefetch/prefetch href and rel, and anchor ping.
 - WebSocket, EventSource, Worker, and SharedWorker use Proxy construct traps to retain native new-only semantics and instanceof prototype relationships.
 - @allFrames true plus matching host patterns requests independent document-start userscript execution in each eligible matching frame. This depends on userscript-manager support and MAIN-world execution; parent-frame inspection is not a substitute.
 - In-memory diagnostic ring buffer capped at 500 events; diagnostics exclude query strings, fragments, request bodies, and headers.
@@ -72,7 +72,7 @@ The kill switch is in-memory only; a page reload returns to the configured defau
 - [ ] WebSocket: telemetry route returns inert closed stub; functional socket remains native.
 - [ ] EventSource: telemetry route returns inert closed stub; functional stream remains native.
 - [ ] Worker and SharedWorker: telemetry-shaped script URL blocked; ordinary worker remains native; worker-internal network requests are explicitly marked out of userscript scope.
-- [ ] Image src, srcset, source srcset, setAttribute(src), setAttribute(srcset), CSSStyleDeclaration.setProperty/cssText, preconnect/dns-prefetch/prefetch href, and anchor ping.
+- [ ] Image src, srcset, source srcset, setAttribute(src), setAttribute(srcset), CSSStyleDeclaration.setProperty/cssText, preconnect/dns-prefetch/prefetch href/rel in both assignment orders, and anchor ping.
 - [ ] fbq assignment remains no-op and is counted in diagnostics.
 
 ## 3. Realm and race tests

@@ -51,6 +51,7 @@
     cssSetProperty: window.CSSStyleDeclaration?.prototype.setProperty,
     cssTextDescriptor: window.CSSStyleDeclaration && Object.getOwnPropertyDescriptor(window.CSSStyleDeclaration.prototype, "cssText"),
     linkHrefDescriptor: window.HTMLLinkElement && Object.getOwnPropertyDescriptor(window.HTMLLinkElement.prototype, "href"),
+    linkRelDescriptor: window.HTMLLinkElement && Object.getOwnPropertyDescriptor(window.HTMLLinkElement.prototype, "rel"),
     anchorPingDescriptor: window.HTMLAnchorElement && Object.getOwnPropertyDescriptor(window.HTMLAnchorElement.prototype, "ping")
   };
   const state = {
@@ -282,6 +283,9 @@
     if (active() && this instanceof HTMLLinkElement && n === "href" && /(?:preconnect|dns-prefetch|prefetch)/i.test(this.rel || "")) {
       const d = classify(value, "resource-hint"); if (d.block) { record("resource-hint", value, "blocked", d.reason); return; }
     }
+    if (active() && this instanceof HTMLLinkElement && n === "rel" && /(?:preconnect|dns-prefetch|prefetch)/i.test(String(value))) {
+      const d = classify(this.href, "resource-hint"); if (d.block) { record("resource-hint.rel", this.href, "blocked", d.reason); return; }
+    }
     if (active() && this instanceof HTMLAnchorElement && n === "ping") {
       const d = classifyImageValue(value); if (d.block) { record("anchor.ping", value, "blocked", d.reason); return; }
     }
@@ -296,6 +300,15 @@
       }
       return Reflect.apply(d.set, this, [value]);
     }, configurable: !HARDEN_DESCRIPTORS }); state.wrappers["link.href"] = true; } catch (e) { state.lastError = "link.href: " + String(e); }
+  }
+  if (Native.linkRelDescriptor?.set && Native.linkRelDescriptor.configurable) {
+    const d = Native.linkRelDescriptor;
+    try { Object.defineProperty(HTMLLinkElement.prototype, "rel", { ...d, set(value) {
+      if (active() && /(?:preconnect|dns-prefetch|prefetch)/i.test(String(value))) {
+        const x = classify(this.href, "resource-hint"); if (x.block) { record("resource-hint.rel", this.href, "blocked", x.reason); return; }
+      }
+      return Reflect.apply(d.set, this, [value]);
+    }, configurable: !HARDEN_DESCRIPTORS }); state.wrappers["link.rel"] = true; } catch (e) { state.lastError = "link.rel: " + String(e); }
   }
   if (Native.anchorPingDescriptor?.set && Native.anchorPingDescriptor.configurable) {
     const d = Native.anchorPingDescriptor;

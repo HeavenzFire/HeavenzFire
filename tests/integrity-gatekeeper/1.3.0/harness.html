@@ -99,6 +99,18 @@ test("preconnect resource hint to telemetry endpoint is refused", () => {
   link.href = "https://api.statsig.com/v1/pixel";
   assert(!link.getAttribute("href"), "blocked resource hint was retained");
 });
+test("resource hint rel is refused when href was assigned first", () => {
+  const link = document.createElement("link");
+  link.href = "https://api.statsig.com/v1/pixel";
+  link.rel = "preconnect";
+  assert(!/preconnect/i.test(link.rel), "blocked rel token was retained");
+});
+test("resource hint setAttribute rel is refused when href was assigned first", () => {
+  const link = document.createElement("link");
+  link.setAttribute("href", "https://api.statsig.com/v1/pixel");
+  link.setAttribute("rel", "preconnect");
+  assert(!/preconnect/i.test(link.getAttribute("rel") || ""), "blocked rel attribute was retained");
+});
 test("diagnostics expose coverage limitations and integrity monitor", () => {
   const d = window.__HF_IGK__.diagnostics();
   assert(d.wrappers.integrityMonitor === true, "integrity monitor missing");
