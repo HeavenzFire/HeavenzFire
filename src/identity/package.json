@@ -4,6 +4,9 @@
   "private": true,
   "main": "index.cjs",
   "scripts": {
-    "test": "node --test index.test.cjs"
+    "test": "node --test index.test.cjs webauthn-service.test.mjs"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "14.2.0"
   }
 }
