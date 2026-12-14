@@ -25,14 +25,14 @@ export class ToolRegistry {
     const canonical = JSON.stringify({ name, args: safeArgs });
     const digest = await this.crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
     const proposalHash = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
-    return { proposalId: crypto.randomUUID(), name, args: safeArgs, proposalHash, requiresApproval: tool.requiresApproval, state: 'PROPOSED' };
+    return { proposalId: this.crypto.randomUUID(), name, args: safeArgs, proposalHash, requiresApproval: tool.requiresApproval, state: 'PROPOSED' };
   }
 
   async execute(proposal, approval) {
     const tool = this.#tools.get(proposal?.name);
     if (!tool) throw new Error('TOOL_NOT_FOUND');
     if (tool.requiresApproval) {
-      if (approval?.userInitiated !== true || approval?.proposalHash !== proposal.proposalHash) {
+      if (approval?.source !== 'sidepanel' || approval?.userInitiated !== true || approval?.proposalHash !== proposal.proposalHash) {
         throw new Error('EXPLICIT_APPROVAL_REQUIRED');
       }
     }
