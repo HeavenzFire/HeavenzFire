@@ -582,3 +582,87 @@ test('strict local-only mode blocks remote PeerLink client and hub endpoints', (
     else process.env.HF_EGRESS_STRICT_LOCAL_ONLY = previous;
   }
 });
+
+test('signed task journal fsync before replay commit is recovered after simulated crash', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-peerlink-reconcile-'));
+  let registry, replayStore, replayStoreAfterRestart, hub, recoveredHub;
+  t.after(async () => {
+    try { if (hub) await hub.close(); } catch {}
+    try { if (recoveredHub) await recoveredHub.close(); } catch {}
+    try { if (replayStore) replayStore.close(); } catch {}
+    try { if (replayStoreAfterRestart) replayStoreAfterRestart.close(); } catch {}
+    try { if (registry) registry.close(); } catch {}
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  const keys = new Map();
+  const custody = {
+    async createKeyPair() {
+      const pair = generateEd25519KeyPair(), handle = crypto.randomUUID();
+      keys.set(handle, crypto.createPrivateKey(pair.privateKey));
+      return { publicKey: pair.publicKey, keyHandle: handle };
+    },
+    sign(handle, bytes) {
+      const key = keys.get(handle);
+      if (!key) throw new Error('custody_key_handle_not_found');
+      return crypto.sign(null, bytes, key);
+    },
+    async destroy(handle) { keys.delete(handle); }
+  };
+  const senderId = 'recovery-controller', chainId = 'recovery-chain';
+  const registryPath = path.join(dir, 'trusted-keys.json');
+  const replayPath = path.join(dir, 'replay.jsonl');
+  const journalPath = path.join(dir, 'tasks.jsonl');
+  registry = new PeerLinkKeyRegistry({ filePath: registryPath, custodyProvider: custody });
+  await registry.rotate({ senderId, chainId });
+  const trustStore = new PeerLinkTrustStore({ filePath: registryPath });
+  replayStore = new FileChainStore({ filePath: replayPath });
+
+  let failOnce = true;
+  const accept = replayStore.accept.bind(replayStore);
+  replayStore.accept = async record => {
+    if (failOnce) {
+      failOnce = false;
+      throw new Error('simulated replay-store disk failure after task journal fsync');
+    }
+    return accept(record);
+  };
+
+  hub = createPeerLinkHub({
+    token: TOKEN, host: '127.0.0.1', port: 0, journalPath, requireSignedPackets: true,
+    packetAuth: { keyring: () => trustStore.keyring(), store: replayStore, senderId, chainId }
+  });
+  const address = await hub.listen();
+  const base = 'http://127.0.0.1:' + address.port + '/';
+  const task = {
+    task_id: 'recovery-task-1', idempotency_key: 'recovery-idempotency-0001',
+    type: 'inference.chat', payload: { model: 'local-model', messages: [{ role: 'user', content: 'recovery test' }] }
+  };
+  const packet = registry.signPacket({
+    senderId, chainId, seq: 1, prevHash: null,
+    payload: { task: { task_id: task.task_id, idempotency_key: task.idempotency_key, type: task.type, payload: task.payload } },
+    issuedAt: Date.now()
+  });
+  const accepted = await request(base, '/v1/tasks', TOKEN, { task, signed_packet: packet });
+  const body = await accepted.json();
+  assert.equal(accepted.status, 202);
+  assert.equal(body.replay_reconciliation_pending, true);
+  assert.equal(replayStore.snapshot().length, 0);
+  assert.match(fs.readFileSync(journalPath, 'utf8'), /signed_packet/);
+
+  await hub.close();
+  hub = null;
+  replayStore.close();
+  replayStore = null;
+  replayStoreAfterRestart = new FileChainStore({ filePath: replayPath });
+  recoveredHub = createPeerLinkHub({
+    token: TOKEN, host: '127.0.0.1', port: 0, journalPath, requireSignedPackets: true,
+    packetAuth: { keyring: () => trustStore.keyring(), store: replayStoreAfterRestart, senderId, chainId }
+  });
+  const recoveredAddress = await recoveredHub.listen();
+  const recoveredBase = 'http://127.0.0.1:' + recoveredAddress.port + '/';
+  assert.equal(replayStoreAfterRestart.snapshot()[0].seq, 1);
+  const recoveredTask = await request(recoveredBase, '/v1/tasks/' + task.task_id, TOKEN, undefined, 'GET');
+  assert.equal(recoveredTask.status, 200);
+  assert.equal((await recoveredTask.json()).task.task_id, task.task_id);
+});
