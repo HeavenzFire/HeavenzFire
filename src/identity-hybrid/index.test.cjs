@@ -20,7 +20,7 @@ test('passkey assertion verifies RP, origin, UV, signature, monotonic counter an
  assert.equal(verifyWebAuthnAssertion(input,state).reason,'webauthn_counter_replay');
 });
 test('hybrid signatures require both classical and PQ provider approvals',async()=>{
- const c={sign:async b=>crypto.createHash('sha256').update(b).digest(),verify:async(b,s)=>crypto.timingSafeEqual(crypto.createHash('sha256').update(b).digest(),s)};
+ const c={algorithm:'Ed25519',sign:async b=>crypto.createHash('sha256').update(b).digest(),verify:async(b,s)=>crypto.timingSafeEqual(crypto.createHash('sha256').update(b).digest(),s)};
  const p={algorithm:'ML-DSA-65',sign:async b=>crypto.createHash('sha512').update(b).digest(),verify:async(b,s)=>crypto.timingSafeEqual(crypto.createHash('sha512').update(b).digest(),s)};
  const h=createHybridSigner({classical:c,postQuantum:p}),sig=await h.sign(Buffer.from('test'));
  assert.equal(await h.verify(Buffer.from('test'),sig),true);p.verify=async()=>false;assert.equal(await h.verify(Buffer.from('test'),sig),false);
