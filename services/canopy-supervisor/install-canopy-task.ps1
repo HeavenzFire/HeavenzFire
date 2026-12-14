@@ -16,6 +16,6 @@ $atLogon = New-ScheduledTaskTrigger -AtLogOn -User $user
 $repeat = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(5) -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Days 365)
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -DontStopOnIdleEnd -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 2) -RestartCount 2 -RestartInterval (New-TimeSpan -Minutes 1)
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
-Register-ScheduledTask -TaskName $taskName -Action $action -Trigger @($atLogon,$repeat) -Settings $settings -Principal $principal -Description 'Starts and checks the local-only HeavenzFire Ollama, PeerLink, orchestrator, and CANOPY stack. User-context DPAPI secrets; no network exposure.' | Out-Null
+Register-ScheduledTask -TaskName $taskName -Action $action -Trigger @($atLogon,$repeat) -Settings $settings -Principal $principal -Description 'Starts and checks the local-only HeavenzFire Ollama and Guardian-supervised PeerLink, orchestrator, Rootkeeper, and CANOPY stack. User-context DPAPI secrets; no network exposure.' | Out-Null
 Start-ScheduledTask -TaskName $taskName
 [pscustomobject]@{ task=$taskName; user=$user; logonTrigger=$true; periodicCheck='5 minutes'; runLevel='Limited'; state=(Get-ScheduledTask -TaskName $taskName).State } | ConvertTo-Json -Compress
