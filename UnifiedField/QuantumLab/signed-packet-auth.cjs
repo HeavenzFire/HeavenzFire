@@ -361,8 +361,115 @@ async function verifySignedPacket({ packet, keyring, store, now = Date.now(), ma
   }
 }
 
+const fs = require('node:fs');
+const path = require('node:path');
+const FILE_CHAIN_DOMAIN = 'HEAVENZFIRE\\0FILE-CHAIN-RECORD\\0V1\\0';
+
+class FileChainStore {
+  constructor({ filePath, maxSenders = 10000 } = {}) {
+    if (typeof filePath !== 'string' || !filePath.trim()) fail('file_chain_path_required');
+    if (!Number.isSafeInteger(maxSenders) || maxSenders < 1) fail('max_senders_invalid');
+    this.filePath = path.resolve(filePath);
+    this.lockPath = this.filePath + '.lock';
+    this.maxSenders = maxSenders;
+    this.heads = new Map();
+    this.lastRecordHash = '0'.repeat(64);
+    this.closed = false;
+    fs.mkdirSync(path.dirname(this.filePath), { recursive: true, mode: 0o700 });
+    const lockFd = fs.openSync(this.lockPath, 'wx', 0o600);
+    this.lockFd = lockFd;
+    try {
+      fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, opened_at: new Date().toISOString() }) + '\\n');
+      fs.fsyncSync(lockFd);
+      this.replay();
+    } catch (error) {
+      this.close();
+      throw error;
+    }
+  }
+  replay() {
+    if (!fs.existsSync(this.filePath)) return;
+    const stat = fs.lstatSync(this.filePath);
+    if (!stat.isFile() || stat.isSymbolicLink()) fail('file_chain_not_regular_file');
+    const raw = fs.readFileSync(this.filePath, 'utf8');
+    if (raw && !raw.endsWith('\\n')) fail('file_chain_incomplete_tail');
+    const lines = raw.split(/\\r?\\n/).filter(Boolean);
+    for (let i = 0; i < lines.length; i += 1) {
+      let event;
+      try { event = parseStrictJson(lines[i]); } catch { fail('file_chain_corrupt_line_' + (i + 1)); }
+      if (!event || event.version !== 1 || event.previous_record_hash !== this.lastRecordHash ||
+          !event.record || typeof event.record !== 'object' || Array.isArray(event.record) ||
+          typeof event.record_hash !== 'string') fail('file_chain_integrity_failure_line_' + (i + 1));
+      const expected = sha256Bytes(Buffer.from(FILE_CHAIN_DOMAIN + canonicalize({
+        previous_record_hash: event.previous_record_hash, record: event.record
+      }), 'utf8'));
+      if (event.record_hash !== expected) fail('file_chain_hash_mismatch_line_' + (i + 1));
+      if (!this.applyRecord(event.record)) fail('file_chain_sequence_invalid_line_' + (i + 1));
+      this.lastRecordHash = event.record_hash;
+    }
+  }
+  applyRecord(record) {
+    if (!record || typeof record.chainId !== 'string' || !validId(record.chainId) ||
+        typeof record.senderId !== 'string' || !validId(record.senderId) ||
+        !Number.isSafeInteger(record.epoch) || record.epoch < 0 ||
+        !Number.isSafeInteger(record.seq) || record.seq < 1 ||
+        (record.prevHash !== null && (typeof record.prevHash !== 'string' || !HASH_RE.test(record.prevHash))) ||
+        typeof record.packetHash !== 'string' || !HASH_RE.test(record.packetHash)) return false;
+    const key = JSON.stringify([record.chainId, record.senderId]);
+    const current = this.heads.get(key);
+    if (!current) {
+      if (this.heads.size >= this.maxSenders || record.seq !== 1 || record.prevHash !== null) return false;
+    } else {
+      const next = record.epoch === current.epoch && record.seq === current.seq + 1 && record.prevHash === current.hash;
+      const advance = record.epoch === current.epoch + 1 && record.seq === 1 && record.prevHash === null;
+      if (!next && !advance) return false;
+    }
+    this.heads.set(key, { epoch: record.epoch, seq: record.seq, hash: record.packetHash });
+    return true;
+  }
+  accept(record) {
+    if (this.closed) fail('file_chain_store_closed');
+    const key = record && JSON.stringify([record.chainId, record.senderId]);
+    const current = key && this.heads.get(key);
+    if (!current && this.heads.size >= this.maxSenders) return false;
+    const next = !current ? record.seq === 1 && record.prevHash === null :
+      (record.epoch === current.epoch && record.seq === current.seq + 1 && record.prevHash === current.hash) ||
+      (record.epoch === current.epoch + 1 && record.seq === 1 && record.prevHash === null);
+    if (!next) return false;
+    const candidate = { chainId: record.chainId, senderId: record.senderId, epoch: record.epoch,
+      seq: record.seq, prevHash: record.prevHash, packetHash: record.packetHash };
+    if (!this.applyRecord(candidate)) return false;
+    const event = { version: 1, previous_record_hash: this.lastRecordHash, record: candidate };
+    const recordHash = sha256Bytes(Buffer.from(FILE_CHAIN_DOMAIN + canonicalize(event), 'utf8'));
+    const line = canonicalize({ ...event, record_hash: recordHash }) + '\\n';
+    try {
+      const fd = fs.openSync(this.filePath, 'a', 0o600);
+      try { fs.writeFileSync(fd, line, { encoding: 'utf8' }); fs.fsyncSync(fd); }
+      finally { fs.closeSync(fd); }
+      try { fs.chmodSync(this.filePath, 0o600); } catch { /* platform ACLs may govern permissions */ }
+    } catch (error) {
+      this.heads.delete(JSON.stringify([candidate.chainId, candidate.senderId]));
+      if (current) this.heads.set(key, current);
+      throw error;
+    }
+    this.lastRecordHash = recordHash;
+    return true;
+  }
+  snapshot() {
+    return Array.from(this.heads.entries()).map(([key, value]) => ({ key, ...value }));
+  }
+  close() {
+    if (this.closed) return;
+    this.closed = true;
+    if (Number.isInteger(this.lockFd)) {
+      try { fs.closeSync(this.lockFd); } finally { this.lockFd = null; }
+    }
+    try { fs.unlinkSync(this.lockPath); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  }
+}
+
 module.exports = {
   PROTOCOL, PACKET_TYPES, MAX_PACKET_BYTES, canonicalize, parseStrictJson, generateEd25519KeyPair,
   createSignedPacket, validatePacketShape, encodePacket, packetHash, verifySignedPacket,
-  InMemoryChainStore
+  InMemoryChainStore, FileChainStore
 };
