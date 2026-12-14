@@ -23,10 +23,9 @@ function isLocalAddress(host) {
   if (version === 4) {
     const p = value.split('.').map(Number);
     return p[0] === 10 || (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
-      (p[0] === 192 && p[1] === 168) || (p[0] === 169 && p[1] === 254) || p[0] === 127;
+      (p[0] === 192 && p[1] === 168) || p[0] === 127;
   }
-  if (version === 6) return value === '::1' || value.startsWith('fc') || value.startsWith('fd') ||
-    /^fe[89ab]/.test(value) || (value.startsWith('::ffff:') && isLocalAddress(value.slice(7)));
+  if (version === 6) return value === '::1' || value.startsWith('fc') || value.startsWith('fd') || (value.startsWith('::ffff:') && isLocalAddress(value.slice(7)));
   return false;
 }
 
@@ -225,23 +224,49 @@ async function createHomeBridge(options = {}) {
   }
 
   async function requestActuation(input = {}) {
-    plainObject(input, 'actuation request');
-    const entityId = input.entityId; const service = input.service;
-    const device = getDevice(entityId); const operation = device.operations.get(service);
-    if (!operation) throw new Error('operation_not_allowlisted');
-    if (pending.size >= maxPending) throw new Error('pending_approval_capacity_reached');
-    const requestId = input.requestId == null ? crypto.randomUUID() : input.requestId;
-    if (typeof requestId !== 'string' || !/^[A-Za-z0-9._:-]{8,120}$/.test(requestId)) throw new TypeError('requestId must be 8-120 safe characters');
-    if (usedRequestIds.has(requestId)) throw new Error('request_replay_detected');
-    if (usedRequestIds.size >= 10000) throw new Error('request_id_capacity_reached');
-    const serviceData = validateServiceData(input.serviceData === undefined ? {} : input.serviceData, operation);
-    const approvalId = crypto.randomBytes(32).toString('base64url');
-    const expiresAt = now() + approvalTtlMs;
-    const detail = Object.freeze({ entityId, service, serviceData: Object.freeze({ ...serviceData }) });
-    usedRequestIds.add(requestId);
+    let entityId = null;
+    let service = null;
+    let requestId = null;
+    let serviceData;
+    let approvalId;
+    let expiresAt;
+    let detail;
+    try {
+      plainObject(input, 'actuation request');
+      entityId = input.entityId;
+      service = input.service;
+      const device = getDevice(entityId);
+      const operation = device.operations.get(service);
+      if (!operation) throw new Error('operation_not_allowlisted');
+      if (pending.size >= maxPending) throw new Error('pending_approval_capacity_reached');
+      requestId = input.requestId == null ? crypto.randomUUID() : input.requestId;
+      if (typeof requestId !== 'string' || !/^[A-Za-z0-9._:-]{8,120}$/.test(requestId)) throw new TypeError('requestId must be 8-120 safe characters');
+      if (usedRequestIds.has(requestId)) throw new Error('request_replay_detected');
+      if (usedRequestIds.size >= 10000) throw new Error('request_id_capacity_reached');
+      serviceData = validateServiceData(input.serviceData === undefined ? {} : input.serviceData, operation);
+      approvalId = crypto.randomBytes(32).toString('base64url');
+      expiresAt = now() + approvalTtlMs;
+      detail = Object.freeze({ entityId, service, serviceData: Object.freeze({ ...serviceData }) });
+      // Reserve synchronously before the first await to close concurrent replay races.
+      usedRequestIds.add(requestId);
+    } catch (error) {
+      const safeEntityId = typeof entityId === 'string' && ENTITY_ID.test(entityId) ? entityId : null;
+      const safeService = typeof service === 'string' && /^[a-z][a-z0-9_]*$/.test(service) ? service : null;
+      await audit.append('actuation.rejected', {
+        entityId: safeEntityId,
+        service: safeService,
+        reason: String(error && error.message || 'request_rejected').slice(0, 120)
+      });
+      throw error;
+    }
     await audit.append('actuation.requested', { requestId, approvalId, entityId, service, serviceData });
     pending.set(approvalId, { detail, expiresAt, requestId });
-    return Object.freeze({ approvalId, expiresAt: new Date(expiresAt).toISOString(), summary: detail, requiresHumanConfirmation: true });
+    return Object.freeze({
+      approvalId,
+      expiresAt: new Date(expiresAt).toISOString(),
+      summary: detail,
+      requiresHumanConfirmation: true
+    });
   }
 
   async function confirmAndExecute(approvalId) {
@@ -288,5 +313,4 @@ async function createHomeBridge(options = {}) {
   });
 }
 
-module.exports = { SCHEMA, SAFE_SERVICES, isLocalAddress, validateBaseUrl, normalizeAllowlist, validateServiceData, createHomeBridge };
-
+module.exports = { SCHEMA, isLocalAddress, validateBaseUrl, normalizeAllowlist, validateServiceData, createHomeBridge };

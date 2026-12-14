@@ -28,8 +28,9 @@ async function fixture(options = {}) {
 
 test('local network policy rejects public, DNS, and non-HTTP destinations', () => {
   for (const host of ['127.0.0.1', '192.168.1.20', '10.0.0.5', '172.20.0.4', '::1', 'fd00::10']) assert.equal(isLocalAddress(host), true);
-  for (const host of ['8.8.8.8', 'home-assistant.example.com']) assert.equal(isLocalAddress(host), false);
+  for (const host of ['8.8.8.8', '169.254.169.254', 'fe80::1', 'home-assistant.example.com']) assert.equal(isLocalAddress(host), false);
   assert.throws(() => validateBaseUrl('https://8.8.8.8'), /private\/loopback/);
+  assert.throws(() => validateBaseUrl('https://169.254.169.254'), /private\/loopback/);
   assert.throws(() => validateBaseUrl('http://ha.example.com:8123'), /private\/loopback/);
   assert.throws(() => validateBaseUrl('ftp://127.0.0.1'), /HTTP\(S\)/);
   assert.throws(() => validateBaseUrl('http://192.168.1.20:8123'), /private\/loopback/);
@@ -145,4 +146,16 @@ test('null service data is rejected rather than treated as an empty payload', as
   await assert.rejects(f.bridge.requestActuation({
     entityId: 'light.office', service: 'turn_on', serviceData: null, requestId: 'agent59-null-001'
   }), /plain object/);
+});
+
+test('rejected capability requests are recorded without exposing arbitrary input', async t => {
+  const f = await fixture(); t.after(() => f.bridge.close());
+  await assert.rejects(f.bridge.requestActuation({
+    entityId: 'switch.not-registered', service: 'turn_on', requestId: 'agent59-reject-001'
+  }), /device_not_allowlisted/);
+  const auditPath = path.join(f.dir, 'audit.jsonl');
+  const rows = (await fs.readFile(auditPath, 'utf8')).trim().split('\n').map(JSON.parse);
+  assert.equal(rows[0].type, 'actuation.rejected');
+  assert.equal(rows[0].details.reason, 'device_not_allowlisted');
+  assert.equal(rows[0].details.entityId, null);
 });

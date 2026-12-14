@@ -3,26 +3,27 @@
 ## Observed local run
 
 - Runtime: Node.js v24.22.1 on Windows (ZDH).
-- Command: node --test agent59-home-bridge.test.cjs
-- Result: 17 tests passed, 0 failed, 0 skipped.
-- Syntax: node --check agent59-home-bridge.cjs completed successfully in the same validation run.
+- Commands: node --check agent59-home-bridge.cjs; node --test agent59-home-bridge.test.cjs.
+- Result: 18 tests passed, 0 failed, 0 skipped.
+- No third-party runtime dependencies.
 
 ## Test coverage
 
-- Local address and transport policy (including HTTPS requirement for private-LAN hosts).
-- Duplicate allowlist entries and unsupported service rejection.
-- Explicit read and attribute filtering.
-- No network call before approval.
-- Declined, missing, expired, and consumed approvals.
-- Allowlisted service execution and service-data validation.
-- Request-ID replay prevention, including concurrent requests and process restart.
-- Hash-chain verification, tamper detection, truncated-log startup refusal.
-- Bearer token absence from audit records.
+- Local address policy rejects public addresses, DNS names, and link-local metadata ranges.
+- Plain HTTP is restricted to loopback; private-LAN Home Assistant requires HTTPS.
+- Duplicate allowlist entries and unsupported services are rejected.
+- Read access and returned attributes are separately allowlisted.
+- No actuation call occurs before explicit confirmation.
+- Declined, missing, expired, replayed, and consumed approvals do not execute.
+- Service data rejects entity injection, unapproved fields, wrong types, and out-of-range values.
+- Request-ID replay prevention survives process restart and concurrent duplicate submissions.
+- Rejected capability requests are audited.
+- Hash-chain verification, tamper detection, truncated-log startup refusal, and bearer-token exclusion.
 
 ## Evidence boundaries
 
-- The transport is mocked. No live Home Assistant instance was contacted.
+- The Home Assistant transport is mocked. No live Home Assistant instance was contacted.
 - No physical device was actuated.
-- The host-provided confirmation callback was tested as an injected decision function; a production authenticated local confirmation UI is still required.
+- The confirmation callback was tested as an injected decision function; a production authenticated local confirmation UI is still required.
 - The GitHub Actions workflow is included for CI; its run result must be checked after the branch/PR is pushed.
-- Hash chaining detects accidental or partial tampering; it does not defeat an attacker able to rewrite the entire audit file and recompute all hashes.
+- Hash chaining detects partial or accidental tampering; it does not defeat an attacker able to rewrite the entire audit file and recompute every hash.

@@ -4,7 +4,7 @@ Local-only Home Assistant adapter for HeavenzFire. This package separates device
 
 ## Security contract
 
-- The Home Assistant base URL must use a literal loopback, RFC1918, IPv4 link-local, IPv6 loopback, IPv6 ULA, or IPv6 link-local address. DNS names and public addresses are rejected to prevent cloud routing and DNS rebinding.
+- The Home Assistant base URL must use a literal loopback, RFC1918, IPv6 loopback or IPv6 ULA address. DNS names and public addresses are rejected to prevent cloud routing and DNS rebinding.
 - Plain HTTP is accepted only for loopback. A private-LAN Home Assistant host must use HTTPS so the bearer token is not sent in cleartext across the LAN.
 - The bearer token is supplied in memory by the host process. It is never written to configuration, returned by the API, or included in audit records.
 - Every entity must be explicitly present in the capability allowlist. Read attributes are separately allowlisted.
