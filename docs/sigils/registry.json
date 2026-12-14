@@ -592,6 +592,78 @@
       "aliases": [],
       "status": "normalized-exact-match",
       "resolution": "displayName Lilith; stable ID lilith; no additional aliases asserted"
+    },
+    {
+      "term": "Odin / odin",
+      "kind": "display-name-and-stable-id",
+      "canonicalRecordId": "odin",
+      "aliases": [],
+      "status": "normalized-exact-match",
+      "resolution": "displayName Odin; stable ID odin; no additional aliases asserted"
+    },
+    {
+      "term": "Thor / thor",
+      "kind": "display-name-and-stable-id",
+      "canonicalRecordId": "thor",
+      "aliases": [],
+      "status": "normalized-exact-match",
+      "resolution": "displayName Thor; stable ID thor; no additional aliases asserted"
+    },
+    {
+      "term": "Loki / loki",
+      "kind": "display-name-and-stable-id",
+      "canonicalRecordId": "loki",
+      "aliases": [],
+      "status": "normalized-exact-match",
+      "resolution": "displayName Loki; stable ID loki; no additional aliases asserted"
+    },
+    {
+      "term": "Zazel / zazel",
+      "kind": "display-name-and-stable-id",
+      "canonicalRecordId": "zazel",
+      "aliases": [],
+      "status": "normalized-exact-match",
+      "resolution": "displayName Zazel; stable ID zazel; no additional aliases asserted"
+    },
+    {
+      "term": "Zadkiel / zadkiel",
+      "kind": "display-name-and-stable-id",
+      "canonicalRecordId": "zadkiel",
+      "aliases": [],
+      "status": "normalized-exact-match",
+      "resolution": "displayName Zadkiel; stable ID zadkiel; no additional aliases asserted"
+    },
+    {
+      "term": "Raziel / raziel",
+      "kind": "display-name-and-stable-id",
+      "canonicalRecordId": "raziel",
+      "aliases": [],
+      "status": "normalized-exact-match",
+      "resolution": "displayName Raziel; stable ID raziel; no additional aliases asserted"
+    },
+    {
+      "term": "Azrael / azrael",
+      "kind": "display-name-and-stable-id",
+      "canonicalRecordId": "azrael",
+      "aliases": [],
+      "status": "normalized-exact-match",
+      "resolution": "displayName Azrael; stable ID azrael; no additional aliases asserted"
+    },
+    {
+      "term": "Belial / belial",
+      "kind": "display-name-and-stable-id",
+      "canonicalRecordId": "belial",
+      "aliases": [],
+      "status": "normalized-exact-match",
+      "resolution": "displayName Belial; stable ID belial; no additional aliases asserted"
+    },
+    {
+      "term": "Yeshua / yeshua",
+      "kind": "display-name-and-stable-id",
+      "canonicalRecordId": "yeshua",
+      "aliases": [],
+      "status": "normalized-exact-match",
+      "resolution": "displayName Yeshua; stable ID yeshua; no additional aliases asserted"
     }
   ],
   "integration": {
