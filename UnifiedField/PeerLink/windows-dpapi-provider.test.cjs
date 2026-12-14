@@ -8,6 +8,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { createWindowsDpapiProvider } = require('./windows-dpapi-provider.cjs');
 const { PeerLinkKeyRegistry } = require('./peerlink-key-registry.cjs');
+const { PeerLinkTaskSigner } = require('./peerlink-task-signer.cjs');
 const { verifySignedPacket, InMemoryChainStore } = require('../QuantumLab/signed-packet-auth.cjs');
 
 test('Windows DPAPI CurrentUser protects durable Ed25519 key custody and rotation', {
@@ -28,6 +29,16 @@ test('Windows DPAPI CurrentUser protects durable Ed25519 key custody and rotatio
   assert.equal(keyFiles.length, 1);
   const encrypted = fs.readFileSync(path.join(dir, 'os-keys', keyFiles[0]));
   assert.equal(encrypted.includes(Buffer.from('PRIVATE KEY')), false);
+  const signer = new PeerLinkTaskSigner({
+    registry, senderId: 'controller', chainId: 'peerlink',
+    statePath: path.join(dir, 'outbound-state.json')
+  });
+  const task = { task_id: 'dpapi-task-1', idempotency_key: 'dpapi-idempotency-01',
+    type: 'inference.chat', payload: { messages: [{ role: 'user', content: 'DPAPI signed task' }] } };
+  const signedTask = signer.signTaskPacket(task);
+  assert.equal((await verifySignedPacket({ packet: signedTask, keyring: registry.keyring(), store: new InMemoryChainStore() })).ok, true);
+  assert.equal(signer.acknowledge(signedTask), true);
+  signer.close();
   const second = await registry.rotate({ senderId: 'controller', chainId: 'peerlink' });
   assert.equal(second.epoch, first.epoch + 1);
   assert.equal(fs.readdirSync(path.join(dir, 'os-keys')).length, 1);
