@@ -1,0 +1,100 @@
+{
+  "schema": "heavenzfire.species-continuity.tabletop.v0.1",
+  "scenario_id": "synthetic-multi-domain-recovery-demo",
+  "synthetic": true,
+  "steps": 12,
+  "domains": {
+    "safe-water": {
+      "initial_level": 72,
+      "baseline_level": 90,
+      "recovery_per_step": 6,
+      "shocks": [
+        {
+          "step": 1,
+          "delta": -35
+        }
+      ]
+    },
+    "food-systems": {
+      "initial_level": 80,
+      "baseline_level": 95,
+      "recovery_per_step": 4,
+      "shocks": [
+        {
+          "step": 2,
+          "delta": -25
+        }
+      ]
+    },
+    "energy-access": {
+      "initial_level": 88,
+      "baseline_level": 95,
+      "recovery_per_step": 5,
+      "shocks": [
+        {
+          "step": 1,
+          "delta": -45
+        },
+        {
+          "step": 4,
+          "delta": -15
+        }
+      ]
+    },
+    "shelter-environment": {
+      "initial_level": 90,
+      "baseline_level": 95,
+      "recovery_per_step": 3,
+      "shocks": [
+        {
+          "step": 3,
+          "delta": -20
+        }
+      ]
+    },
+    "health-service-continuity": {
+      "initial_level": 76,
+      "baseline_level": 90,
+      "recovery_per_step": 5,
+      "shocks": [
+        {
+          "step": 2,
+          "delta": -30
+        }
+      ]
+    },
+    "communications-information": {
+      "initial_level": 92,
+      "baseline_level": 95,
+      "recovery_per_step": 8,
+      "shocks": [
+        {
+          "step": 1,
+          "delta": -18
+        }
+      ]
+    },
+    "ecological-integrity": {
+      "initial_level": 68,
+      "baseline_level": 85,
+      "recovery_per_step": 2,
+      "shocks": [
+        {
+          "step": 0,
+          "delta": -10
+        }
+      ]
+    },
+    "knowledge-cultural-continuity": {
+      "initial_level": 85,
+      "baseline_level": 95,
+      "recovery_per_step": 3,
+      "shocks": [
+        {
+          "step": 4,
+          "delta": -12
+        }
+      ]
+    }
+  }
+}

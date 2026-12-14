@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "description": "Local multi-model inference pool. Model outputs are untrusted analysis and require evidence-based review.",
+  "gateway": {
+    "provider": "llama.cpp-openai-compatible",
+    "baseUrl": "http://127.0.0.1:11800",
+    "upstream": "http://127.0.0.1:11800",
+    "loopbackOnly": true,
+    "activeModel": "heavenzfire-qwen-0.5b"
+  },
+  "resourcePolicy": {
+    "maxParallel": 1,
+    "contextTokens": 2048,
+    "keepAliveSeconds": 0,
+    "maxTokens": 512,
+    "oneLoadedModelAtATime": true
+  },
+  "models": [
+    {
+      "id": "gemma3:1b",
+      "family": "gemma3",
+      "parameters": "~1B",
+      "sizeMiB": 769,
+      "role": "structured analysis and review",
+      "status": "endpoint_response_observed",
+      "quality": "not independently quality-validated"
+    },
+    {
+      "id": "qwen2.5:0.5b",
+      "family": "qwen2",
+      "parameters": "494M",
+      "sizeMiB": 379,
+      "role": "planning and concise task decomposition",
+      "status": "endpoint_response_observed",
+      "quality": "not independently quality-validated"
+    },
+    {
+      "id": "llama3.2:1b",
+      "family": "llama",
+      "parameters": "1.2B",
+      "sizeMiB": 1260,
+      "role": "independent challenge and evidence review",
+      "status": "installed_but_not_loadable_under_current_memory",
+      "quality": "smoke response included an unsolicited refusal; monitor",
+      "reason": "Observed local inference OOM: llama-server failed to allocate a 4 GiB CPU buffer. Excluded from active role routing pending a lower-memory quantization or additional RAM."
+    },
+    {
+      "id": "heavenzfire-runtime:latest",
+      "family": "llama",
+      "parameters": "1.2B Q8_0",
+      "sizeMiB": 1260,
+      "role": "HeavenzFire customized runtime perspective and synthesis",
+      "status": "installed_but_not_loadable_under_current_memory",
+      "quality": "same underlying model family as Llama 3.2; not an independent architecture",
+      "reason": "Observed local inference OOM: llama-server failed to allocate a 4 GiB CPU buffer. Excluded from active role routing pending a lower-memory quantization or additional RAM."
+    },
+    {
+      "id": "gemma3:latest",
+      "family": "gemma3",
+      "parameters": "3.9B",
+      "sizeMiB": 3195,
+      "role": "higher-capacity optional model",
+      "status": "installed_but_not_loadable_under_current_memory",
+      "reason": "Ollama log reported CPU_REPACK allocation failure for a 1,529,118,720-byte buffer"
+    }
+  ],
+  "roleAssignments": {
+    "adversarial-verifier": "qwen2.5:0.5b",
+    "architect": "gemma3:1b",
+    "builder": "qwen2.5:0.5b",
+    "data-integrity": "gemma3:1b",
+    "documentation": "gemma3:1b",
+    "designer": "gemma3:1b",
+    "planner": "gemma3:1b",
+    "researcher": "gemma3:1b",
+    "implementer": "qwen2.5:0.5b",
+    "integrator": "gemma3:1b",
+    "runtime-integrator": "gemma3:1b",
+    "reliability-engineer": "gemma3:1b",
+    "release-manager": "qwen2.5:0.5b",
+    "synthesizer": "gemma3:1b",
+    "windows-operator": "qwen2.5:0.5b",
+    "browser-integration": "qwen2.5:0.5b",
+    "test-engineer": "qwen2.5:0.5b",
+    "privacy-reviewer": "gemma3:1b",
+    "evidence-auditor": "gemma3:1b",
+    "requirements": "qwen2.5:0.5b",
+    "independent-verifier": "gemma3:1b",
+    "security-reviewer": "gemma3:1b",
+    "network-reviewer": "gemma3:1b",
+    "adversarial-reviewer": "qwen2.5:0.5b",
+    "synthesis": "gemma3:1b",
+    "performance-analyst": "qwen2.5:0.5b"
+  }
+}

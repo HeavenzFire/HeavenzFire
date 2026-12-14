@@ -1,0 +1,41 @@
+name: BrowserBridge DevTools Panel
+
+on:
+  push:
+    paths:
+      - 'UnifiedField/BrowserBridge/**'
+      - '.github/workflows/browserbridge-devtools.yml'
+  pull_request:
+    paths:
+      - 'UnifiedField/BrowserBridge/**'
+      - '.github/workflows/browserbridge-devtools.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  devtools-panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: UnifiedField/BrowserBridge/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: UnifiedField/BrowserBridge
+      - name: Run DevTools extension and local snapshot bridge tests
+        run: npm run test:devtools
+        working-directory: UnifiedField/BrowserBridge
+      - name: Validate runtime JavaScript syntax
+        run: |
+          node --check background.js
+          node --check devtools.js
+          node --check panel.js
+          node --check devtools-snapshot-server.cjs
+          node --check devtools-snapshot-store.cjs
+        working-directory: UnifiedField/BrowserBridge

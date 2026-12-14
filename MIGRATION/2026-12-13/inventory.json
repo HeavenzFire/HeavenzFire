@@ -1,0 +1,254 @@
+{
+  "schema": "heavenzfire.migration-intake.v1",
+  "packet": "HF-UNIFIED-FIELD-20261213-V3",
+  "prepared_under_direction": "Zach",
+  "target_repository": "HeavenzFire/HeavenzFire",
+  "target_base": "main",
+  "source_workspace_export_available": false,
+  "migration_status": "intake_only_source_packet_required",
+  "claims_are_not_verifications": true,
+  "items": [
+    {
+      "id": "unified-field-registry30",
+      "requested_state": "unified-field registry30",
+      "reported_metric": "30",
+      "status": "existing_related_code",
+      "target_candidates": [
+        "UnifiedField/FieldCore/capability-registry-v1.json",
+        "UnifiedField/FieldCore/capability-registry-validator.cjs",
+        "UnifiedField/FieldCore/capability-registry-validator.test.cjs"
+      ],
+      "metric_verified": false,
+      "source_packet_required": [
+        "exact registry snapshot",
+        "full test output",
+        "CI run URL",
+        "source branch and full commit SHA"
+      ]
+    },
+    {
+      "id": "orchestrator",
+      "requested_state": "orchestrator",
+      "status": "existing_related_code",
+      "target_candidates": [
+        "UnifiedField/LocalOrchestrator/orchestrator.cjs",
+        "UnifiedField/LocalOrchestrator/orchestrator.test.cjs",
+        "UnifiedField/LocalOrchestrator/task-ledger.cjs",
+        "UnifiedField/LocalOrchestrator/worker-lease-registry.cjs"
+      ],
+      "source_packet_required": [
+        "exact tonight-build source tree",
+        "dependency lockfiles",
+        "runtime versions",
+        "full test output",
+        "source branch and full commit SHA"
+      ]
+    },
+    {
+      "id": "record-integrity-packet42-ledger-seq11",
+      "requested_state": "record-integrity packet42/42, ledger seq11",
+      "reported_metric": "42/42; ledger sequence 11",
+      "status": "existing_related_code",
+      "target_candidates": [
+        "UnifiedField/FieldCore/evidence-ledger.cjs",
+        "UnifiedField/FieldCore/evidence-ledger.test.cjs"
+      ],
+      "metric_verified": false,
+      "source_packet_required": [
+        "42 packet records with hashes",
+        "ledger entries 1 through 11 or signed snapshot",
+        "expected head hash",
+        "raw 42/42 test output",
+        "CI run URL"
+      ]
+    },
+    {
+      "id": "sophia-room",
+      "requested_state": "sophia-room",
+      "status": "existing_related_code",
+      "target_candidates": [
+        "UnifiedField/SophiaRoom/README.md",
+        "UnifiedField/SophiaRoom/sophia-room.cjs",
+        "UnifiedField/SophiaRoom/sophia-room.test.cjs"
+      ],
+      "external_source_candidate": {
+        "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+        "branch": "feature/sophia-room-m001",
+        "commit": "040969c3ce9756d7786d591a5e648b4b063a39a1",
+        "note": "Candidate source branch located; not copied. Compare exact source and licence/provenance before adopting."
+      },
+      "source_packet_required": [
+        "explicit source-of-truth selection",
+        "complete source tree",
+        "asset files",
+        "licence/provenance",
+        "full test output"
+      ]
+    },
+    {
+      "id": "cookieless11",
+      "requested_state": "cookieless11/11",
+      "reported_metric": "11/11",
+      "status": "existing_related_code",
+      "target_candidates": [
+        "security/g4_protection/README.md"
+      ],
+      "metric_verified": false,
+      "source_packet_required": [
+        "implementation files",
+        "11 test cases and raw results",
+        "before/after network evidence",
+        "CI run URL"
+      ]
+    },
+    {
+      "id": "thousand-year",
+      "requested_state": "thousand-year",
+      "status": "reported_only",
+      "target_candidates": [],
+      "source_packet_required": [
+        "complete source tree",
+        "archive/schema specification",
+        "migration fixtures",
+        "deterministic RNG and hash algorithm definitions",
+        "test output"
+      ]
+    },
+    {
+      "id": "swarm",
+      "requested_state": "swarm",
+      "status": "existing_related_code",
+      "target_candidates": [
+        "services/heavenzfire-api/agent-swarm.cjs",
+        "services/heavenzfire-api/test/agent-swarm.test.cjs",
+        "services/heavenzfire-api/test/swarm-route.test.cjs"
+      ],
+      "source_packet_required": [
+        "exact tonight-build source tree",
+        "worker manifest",
+        "runtime/dependency versions",
+        "test output",
+        "CI run URL"
+      ]
+    },
+    {
+      "id": "cumulative236-519",
+      "requested_state": "cumulative236/519",
+      "reported_metric": "236 repositories / 519 merged",
+      "status": "reported_only",
+      "metric_verified": false,
+      "source_packet_required": [
+        "complete repository list",
+        "all relevant PR URLs and merge SHAs",
+        "as-of timestamp",
+        "deduplication rules",
+        "definition of repository and merged unit"
+      ]
+    },
+    {
+      "id": "time-dilation",
+      "requested_state": "time-dilation",
+      "status": "external_source_candidate",
+      "external_source_candidate": {
+        "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+        "branch": "feature/sophia-room-m001",
+        "commit": "040969c3ce9756d7786d591a5e648b4b063a39a1",
+        "paths": [
+          "README_QUANTUM_TIME_DILATION.md",
+          "enhanced_quantum_time_dilation.py",
+          "quantum_time_dilation.py",
+          "test_enhanced_quantum_time_dilation.py",
+          "test_quantum_time_dilation.py"
+        ],
+        "note": "Files located in a separate repository branch; equivalence to the requested tonight build is unverified."
+      },
+      "source_packet_required": [
+        "confirm exact source version",
+        "full files and fixtures",
+        "runtime/dependency versions",
+        "test output"
+      ]
+    },
+    {
+      "id": "impossible7",
+      "requested_state": "impossible7/7",
+      "reported_metric": "7/7",
+      "status": "existing_related_code",
+      "target_candidates": [
+        "UnifiedField/QuantumLab/uf-completeness-registry.cjs",
+        "UnifiedField/QuantumLab/uf-completeness-registry.test.cjs"
+      ],
+      "metric_verified": false,
+      "source_packet_required": [
+        "exact seven cases",
+        "raw test output",
+        "CI run URL",
+        "source branch and full commit SHA"
+      ]
+    },
+    {
+      "id": "swarmgenic-legion",
+      "requested_state": "swarmgenic-legion",
+      "status": "reported_only",
+      "target_candidates": [],
+      "source_packet_required": [
+        "complete source tree",
+        "worker/agent manifest",
+        "orchestration contracts",
+        "resource limits",
+        "safety tests and raw output"
+      ]
+    },
+    {
+      "id": "consolidation12-threads",
+      "requested_state": "consolidation12 threads",
+      "reported_metric": "12 threads",
+      "status": "reported_only",
+      "metric_verified": false,
+      "source_packet_required": [
+        "all 12 thread exports",
+        "message ordering and timestamps",
+        "attachment exports",
+        "deduplication rules",
+        "consent/licence review",
+        "content hashes"
+      ]
+    },
+    {
+      "id": "gemini-canvas-review",
+      "requested_state": "Gemini Canvas review adopted, tested",
+      "status": "reported_only",
+      "target_candidates": [],
+      "source_packet_required": [
+        "review export",
+        "adopted change list",
+        "resulting source files",
+        "test commands and raw output",
+        "reviewer identity and evidence references"
+      ]
+    },
+    {
+      "id": "google-integrations-april-2025",
+      "requested_state": "Google integrations verified April 2025",
+      "requested_as_of": "2025-04",
+      "status": "external_source_candidate",
+      "external_source_candidate": {
+        "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+        "branch": "feature/sophia-room-m001",
+        "commit": "040969c3ce9756d7786d591a5e648b4b063a39a1",
+        "paths": [
+          "src/core/gemini_integration.py",
+          "tests/test_gemini_integration.py"
+        ],
+        "note": "Candidate Gemini integration source located; April 2025 verification evidence and parity scope are not established."
+      },
+      "source_packet_required": [
+        "exact integration source and configuration schema",
+        "April 2025 verification records",
+        "test output",
+        "provider/API versions",
+        "redacted credential configuration"
+      ]
+    }
+  ]
+}
