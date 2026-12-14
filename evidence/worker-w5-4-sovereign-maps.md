@@ -15,4 +15,4 @@
 - Verification: results must be recorded from actual tests/CI; file creation is not a pass.
 
 ## Verification results
-Pending execution and independent Muse verification.
+GitHub Actions run #2 (`49394069416`) completed with conclusion `success` on 2026-12-14. Job `unit-tests` ran all 10 tests; output: `Ran 10 tests ... OK`. The checkout post-job cleanup emitted a warning about the pre-existing `.gitmodules` entry for `planetary-mesh-global` having no URL; this occurred after the test step and did not change the successful workflow conclusion. Independent Muse verification remains pending.
