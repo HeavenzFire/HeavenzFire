@@ -10,7 +10,7 @@ The heavenzfire.signed-packet.v1 envelope contains exactly:
 - sender_id and key_id: trust-registry identity and key selector.
 - seq and prev_hash: one-based sender sequence and preceding signed packet hash.
 - packet_id: SHA-256 identity over a domain tag and canonical {chain_id, epoch, sender_id, seq}. A packet ID cannot be moved between senders or sequence positions.
-- packet_type and payload: typed content.
+- packet_type and payload: typed content. packet_type is restricted to TASK_PROPOSAL, TASK_RESULT, HEARTBEAT, AUDIT_EVENT, or CONTROL.
 - issued_at: Unix milliseconds.
 - signature: Ed25519 signature encoded as unpadded base64url.
 - packet_hash: SHA-256 over a separate hash-domain tag and the canonical signed envelope excluding only packet_hash.
