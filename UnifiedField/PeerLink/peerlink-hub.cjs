@@ -10,6 +10,7 @@ const {
   validateCapabilities, validateTask, isLoopback
 } = require('./peerlink-protocol.cjs');
 const { canonicalize, verifySignedPacket } = require('../QuantumLab/signed-packet-auth.cjs');
+const { isLoopbackHost, strictLocalOnly } = require('../EgressGateway/strict-local-policy.cjs');
 
 function createPeerLinkHub(options = {}) {
   const token = options.token || process.env.HF_PEERLINK_TOKEN;
@@ -17,6 +18,7 @@ function createPeerLinkHub(options = {}) {
     throw new Error('HF_PEERLINK_TOKEN must contain at least 32 characters');
   }
   const host = options.host || process.env.HF_PEERLINK_HOST || '127.0.0.1';
+  if (strictLocalOnly() && !isLoopbackHost(host)) throw new Error('peerlink_hub_bind_must_be_loopback_in_strict_local_only_mode');
   const port = Number(options.port ?? process.env.HF_PEERLINK_PORT ?? 18990);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('port must be 0..65535');
   const tls = options.tls || null;
