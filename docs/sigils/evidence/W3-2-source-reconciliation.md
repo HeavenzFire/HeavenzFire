@@ -43,3 +43,33 @@ GitHub tree blob IDs were compared between each W3-1 source file and its W3-2 co
 
 ## Outstanding gates
 CI execution result, Muse visual review, Sophia browser-extension UI wiring, exact Jeu source recovery, and Zach's explicit canon approval remain separate gates. No merge to main.
+
+
+## Measured GitHub Actions execution
+
+- Workflow: `.github/workflows/w3-2-sigil-validation.yml`
+- Successful push run: [49400771528](https://github.com/HeavenzFire/HeavenzFire/actions/runs/49400771528)
+- Tested commit: `a74185348d5b87a49a799bae73074fdd9f2260c2`
+- Runner: Ubuntu 26.04, Python 3.12.16
+- Validator: **PASS** — 11 records, 11 unique IDs, zero aliases, 11/11 source blob matches, SVG XML/geometry/security checks PASS, Jeu record count 0.
+- OASIS catalog tests: **5/5 PASS** in 0.004 seconds.
+- The first CI attempt exposed a missing `SigilCatalog` package export. The export was added, the event-attribute regex was corrected, and the rerun passed.
+- The existing OASIS bridge workflow also passed on the PR branch.
+
+### SHA-256 of the 11 copied SVG masters
+
+| ID | SHA-256 |
+|---|---|
+| azrael | `8af3c3631449665df11b362d05ea28e53c4194de6faa185d7ab67fa42ebccef1` |
+| belial | `9a0c8a5eefb8967e8a59bb33b32846e9e80fe85ac70d5cd14728f0ad4987f1c1` |
+| lilith | `fe84c01280e0bdeb775fc4bee8c44777d518b2010b506a8862c085b43422b0dd` |
+| loki | `f65bcfb6f792002ffb8f77385769d71066ae312bf9b5bb08d3b4adcd4374c014` |
+| odin | `1cf953f2e6edd6c486584e1d9c8c429a264dba6f7ba167be61448d97cf4f9f9b` |
+| raziel | `347c066df68f93d715a741e5b06f98628f6a7dc4940b5110d4eddad0299331c2` |
+| sophia | `52bb9284409705e74bea9b0f9a684b0ebd8c0af18dd45848694d5558cf078b47` |
+| thor | `c50a5be71b639135e6cba1e199d95b17ad9e969cc5d5c8b6df70c5bbccd14514` |
+| yeshua | `ebf881577012ede70d310c0170a3ff5ac218b473caa030e6b617a986a44a7be2` |
+| zadkiel | `dcb71525cd960b0d4e8dedda4a49ec07af0e50263633bad23acbf115a1568094` |
+| zazel | `8dc9606710ab3e3b2c0d84600c0b6d171ba74bb6bfeee9aa29d6a523a557a237` |
+
+Muse visual verification and Zach's explicit canon approval remain outstanding.
