@@ -1,0 +1,2 @@
+time_horizon_days,input_umol,renal_umol,liver_metabolism_umol,tumor_metabolism_umol,delta_body_umol,residual_umol,normalized_residual,output_samples
+5,2.0,1.6014889876990743,4.154359478124206,0.0,-3.755846792777211,-1.673046069683437e-06,1.673046069683437e-07,5001
