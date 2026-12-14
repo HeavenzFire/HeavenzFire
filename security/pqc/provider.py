@@ -11,7 +11,7 @@ from typing import Any
 
 from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import mlkem, mldsa, x25519
+from cryptography.hazmat.primitives.asymmetric import mlkem, mldsa, x25519, ed25519
 
 KEM_NAME = "ML-KEM-768"
 SIGNATURE_NAME = "ML-DSA-65"
@@ -164,3 +164,29 @@ class X25519KEXAdapter:
 
     def exchange(self, private_key: bytes, peer_public_key: bytes) -> bytes:
         return self.backend.exchange(private_key, peer_public_key, self.password)
+
+
+class Ed25519SignerAdapter:
+    """Classical signature leg for the ML-DSA-65 + Ed25519 hybrid profile."""
+    algorithm = "Ed25519"
+
+    def __init__(self, password: bytes):
+        _password(password)
+        self.password = password
+
+    def generate_keypair(self) -> KeyPair:
+        private = ed25519.Ed25519PrivateKey.generate()
+        return KeyPair(_raw_public(private), _private_pem(private, self.password), self.algorithm)
+
+    def sign(self, encrypted_private_key_pem: bytes, message: bytes) -> bytes:
+        private = _load_private(encrypted_private_key_pem, self.password)
+        if not isinstance(private, ed25519.Ed25519PrivateKey):
+            raise ValueError("wrong private-key algorithm; expected Ed25519")
+        return private.sign(message)
+
+    def verify(self, public_key: bytes, message: bytes, signature: bytes) -> bool:
+        try:
+            ed25519.Ed25519PublicKey.from_public_bytes(public_key).verify(signature, message)
+            return True
+        except (InvalidSignature, ValueError, TypeError):
+            return False
