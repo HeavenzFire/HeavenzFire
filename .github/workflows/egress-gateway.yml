@@ -23,5 +23,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Syntax-check audited egress clients
+        run: |
+          node --check services/heavenzfire-api/server.cjs
+          node --check UnifiedField/BrowserBridge/bridge-server.cjs
+          node --check services/reliability-monitor/monitor.cjs
+          node --check UnifiedField/QuantumLab/heavenzfire-ai-gateway.cjs
+          node --check UnifiedField/InferenceFabric/heavenzfire-ai-gateway.cjs
+          node --check UnifiedField/InferenceFabric/heavenzfire-inference-fabric.cjs
+          node --check UnifiedField/TermuxAgent/fabric.cjs
       - run: node --test UnifiedField/EgressGateway/egress-gateway.test.cjs
       - run: node --test tests/strict-local-egress-coverage.test.cjs
