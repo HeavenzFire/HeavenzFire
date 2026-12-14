@@ -575,6 +575,7 @@ test('strict local-only mode blocks remote PeerLink client and hub endpoints', (
   try {
     assert.equal(validatePeerLinkUrl('http://127.0.0.1:18990/').hostname, '127.0.0.1');
     assert.throws(() => validatePeerLinkUrl('https://peer.example.org/'), /must_be_loopback/);
+    assert.throws(() => validateBaseUrl('https://peer.example.org/'), /must_be_loopback/);
     assert.throws(() => createPeerLinkHub({ token: TOKEN, host: '0.0.0.0' }), /must_be_loopback/);
   } finally {
     if (previous === undefined) delete process.env.HF_EGRESS_STRICT_LOCAL_ONLY;
