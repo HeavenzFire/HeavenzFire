@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install pinned WebAuthn verifier
+      - name: Install pinned SimpleWebAuthn browser and server adapters
         run: npm install --prefix src/identity --ignore-scripts --no-audit --no-fund
       - name: Run authorization tests
         run: node --experimental-strip-types --test packages/identity-core/test/authorization.test.ts
