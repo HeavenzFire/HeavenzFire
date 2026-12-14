@@ -1,37 +1,23 @@
-# SVG Geometry Specification — Sigil Registry
+# SVG Geometry Specification — W3-2 Consolidated Registry
 
-## 1. Coordinate system and document profile
-- SVG 1.1-compatible XML; UTF-8; no scripts, event attributes, foreignObject, external references, embedded raster data, filters, or network-loaded resources.
-- Canonical viewBox: `0 0 1000 1000`; center: `(500, 500)`.
-- Preserve source aspect ratio. Do not stretch non-square source artwork to fit.
-- Use explicit `width="1000"`, `height="1000"`, and `viewBox="0 0 1000 1000"`.
-- Geometry is expressed in user units. Store source-to-normalized transform in sidecar metadata.
+## Source authority
+For the 11 recovered queens/pantheon assets, use W3-1's exact source contract and artwork. Source branch: `feat/w3-1-queens-pantheon-sigil-registry`; source commit: `b8c290a8b0d80c7d034b7e5ed6d25abb561b55b4`. The W3-1 registry declares the geometry HeavenzFire-original and its canon approval proposed.
 
-## 2. Geometry representation
-- Prefer explicit `path`, `circle`, `ellipse`, `line`, `polyline`, and `polygon` primitives.
-- Preserve original path topology, winding, closure, stroke joins, caps, and layer order.
-- Do not convert curves to polylines unless a separately versioned derivative requires it.
-- Do not replace source geometry with a mathematically attractive approximation.
-- Store deterministic layer order and stable unique semantic layer IDs.
-- Record symmetry only when measured from source geometry; never infer intent from apparent symmetry.
+## Geometry profile
+- SVG namespace: `http://www.w3.org/2000/svg`.
+- viewBox: `0 0 100 100`; origin top-left; positive y downward.
+- Optical center: (50,50).
+- Construction grid: 4-unit minor, 8-unit major.
+- Safe area: x=8..92 and y=8..92.
+- Primary stroke: 4 units; secondary detail: 2.5 units where source-specific geometry uses it.
+- Stroke: `currentColor`; round caps and joins; fill none.
+- One SVG path element per source master; path data must match the W3-1 registry exactly.
 
-## 3. Stroke and rendering
-- Default normalized stroke width: 8 units, unless source-specific evidence requires another value.
-- Default linecap and linejoin: round; override only to preserve source appearance.
-- Fill and stroke colors are metadata-backed presentation values. Preserve original monochrome/inverted treatment in source and define theme variants as derivatives.
-- No glow, blur, gradients, texture, or ornamental additions in the canonical master.
-- Preview variants must be generated from the master and identified as derivatives.
+## Normalization policy
+The recovered W3-1 SVGs already conform to their declared geometry profile. W3-2 therefore copies each master byte-for-byte and records the source Git blob SHA. This is a source-preserving normalization step, not a redraw. Do not change viewBox, scale, coordinates, path topology, winding, order, strokes, or semantic labels. Any future transformed derivative must have a new derivative ID, parent source blob SHA, transformation record, and independent review.
 
-## 4. Geometry metadata sidecar
-Every approved vector carries: `recordId`, `sourceAssetId`, `sourceSha256`, `normalizedSha256`, `viewBox`, `sourceDimensions`, `transformMatrix`, `primitiveCounts`, `pathCount`, `closedPathCount`, `layerOrder`, `strokeWidthUnits`, `fillRule`, `coordinatePrecision`, `normalizerName`, `normalizerVersion`, `createdAt`, `geometryStatus`, `reviewer`, and `reviewDecision`.
+## Security profile
+Reject malformed XML, scripts, event attributes, external href/src, image embeds, foreignObject, CSS imports, filters, gradients, and unsupported external resources. Renderer must be local-only and sandboxed. The OASIS catalog parses and validates the root/path before returning SVG text; consuming UI must still render under a strict local-origin policy.
 
-Use six decimal places for serialized coordinates unless preserving source precision requires more. Stable serialization sorts attributes and metadata keys, uses LF newlines, and ends with one newline.
-
-## 5. Source fidelity and derivatives
-The original source is immutable. Normalized SVG is a traceable derivative. Any cleanup, simplification, colorization, animation, or composite construction receives a new derivative ID and parent hash. A composite (including the previously explored Unified Seal) is not an alias of any constituent sigil.
-
-## 6. Validation and security
-Reject malformed XML, duplicate IDs, non-finite coordinates, invalid path data, scripts, event-handler attributes, external href/src, CSS imports, foreignObject, and unsupported namespaces. Enforce size/path-command limits in the renderer. Render in a sandbox with no network access. Validate viewBox bounds and preserve intentional off-canvas geometry only when documented.
-
-## 7. Canon and provenance
-Geometry validation proves structural safety and reproducibility, not historical authenticity or canonical ownership. Source provenance and Zach's approval are separate fields. An SVG is canon-approved only when the corresponding Zach approval record identifies its exact normalized SHA-256.
+## Jeu
+No Jeu source asset was found in the inspected repository branches/trees or commit search. Do not apply the W3-1 profile to imagined Jeu glyphs. When originals are supplied, inspect their own source profile before normalization; do not assume they share the W3-1 coordinate system.
