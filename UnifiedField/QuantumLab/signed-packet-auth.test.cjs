@@ -44,6 +44,10 @@ test('JCS-style canonical JSON sorts keys by UTF-16 and preserves array order', 
 test('canonicalization rejects non-finite numbers, undefined, cycles and accessors', () => {
   assert.throws(() => canonicalize({ n: NaN }), /non_finite_number/);
   assert.throws(() => canonicalize({ n: Infinity }), /non_finite_number/);
+  assert.throws(() => canonicalize({ n: Number.MAX_SAFE_INTEGER + 1 }), /unsafe_integer/);
+  const hidden = {};
+  Object.defineProperty(hidden, 'secret', { value: 1, enumerable: false });
+  assert.throws(() => canonicalize(hidden), /non_enumerable_property/);
   assert.throws(() => canonicalize({ n: undefined }), /unsupported_object_value/);
   const cycle = {}; cycle.self = cycle;
   assert.throws(() => canonicalize(cycle), /cyclic_value/);
