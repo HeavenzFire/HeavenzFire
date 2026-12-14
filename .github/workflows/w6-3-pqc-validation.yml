@@ -36,6 +36,6 @@ jobs:
         with:
           node-version: "24"
       - name: Syntax check
-        run: node --check UnifiedField/PeerLink/peerlink-hub.cjs && node --check UnifiedField/PeerLink/peerlink-agent.cjs
+        run: node --check UnifiedField/PeerLink/peerlink-hub.cjs && node --check UnifiedField/PeerLink/peerlink-agent.cjs && node --check UnifiedField/PeerLink/peerlink-pqc-tls.cjs && node --check UnifiedField/PeerLink/peerlink-pqc-identity.cjs && node --check UnifiedField/PeerLink/peerlink-pqc-keygen.cjs
       - name: PeerLink regression suite
         run: node --test UnifiedField/PeerLink/peerlink.test.cjs
