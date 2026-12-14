@@ -59,15 +59,17 @@ function refreshOverview() {
     renderResources();
   });
   chrome.runtime.sendMessage({ type: 'HF_DEVTOOLS_BRIDGE_HEALTH' }, response => {
-    if (chrome.runtime.lastError || !response || !response.data || !response.data.snapshotBridge || !response.data.snapshotBridge.reachable) {
-      $('bridge-status').textContent = 'Snapshot bridge offline';
-      $('bridge-status').className = 'status warning';
-      return;
-    }
-    const snapshotHealth = response.data.snapshotBridge.data || {};
-    const browserOnline = !!(response.data.browserBridge && response.data.browserBridge.reachable);
-    $('bridge-status').textContent = (browserOnline ? 'Browser + snapshot bridges online' : 'Snapshot bridge online') + ' · ' + (snapshotHealth.service || '127.0.0.1:18995');
-    $('bridge-status').className = 'status good';
+    const data = response && response.data || {};
+    const blackSwanOnline = !!(data.blackSwan && data.blackSwan.reachable);
+    const snapshotOnline = !!(data.snapshotBridge && data.snapshotBridge.reachable);
+    const browserOnline = !!(data.browserBridge && data.browserBridge.reachable);
+    const labels = [];
+    if (blackSwanOnline) labels.push('BLACK SWAN online');
+    if (browserOnline) labels.push('Browser bridge online');
+    if (snapshotOnline) labels.push('Snapshot bridge online');
+    $('bridge-status').textContent = labels.length ? labels.join(' · ') : 'Local bridges offline';
+    $('bridge-status').className = labels.length ? 'status good' : 'status warning';
+    if (blackSwanOnline) $('runtime-output').textContent += '\\nBLACK SWAN: ' + JSON.stringify(data.blackSwan.data);
   });
 }
 function inspectSelector() {
