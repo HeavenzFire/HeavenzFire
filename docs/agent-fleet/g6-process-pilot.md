@@ -9,13 +9,13 @@ compute throughput predicts LLM throughput.
 
 ## Run the 10-worker smoke pilot
 
-\`node UnifiedField/AgentFleet/fleet-pilot.cjs 10 40 64\`
+\`node UnifiedField/AgentFleet/fleet-pilot.cjs 10 40 2048\`
 
 ## Run the 100-worker capacity pilot
 
-\`node UnifiedField/AgentFleet/fleet-pilot.cjs 100 400 64\`
+\`node UnifiedField/AgentFleet/fleet-pilot.cjs 100 200 2048\`
 
-Arguments are worker processes, tasks, and SHA-256 iterations per task.
+Arguments are worker processes, tasks, and SHA-256 iterations per task. The CI run uses 2,048 iterations per task to keep handlers active long enough to measure overlapping work; the 100-worker job processes 200 tasks.
 The worker count is hard-capped at 100 in this pilot. The script reports
 elapsed time, completed tasks/second, measured peak concurrent handler
 executions, p50/p95 queue wait, p50/p95 handler duration, registry counts,
