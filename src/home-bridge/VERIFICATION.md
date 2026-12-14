@@ -4,7 +4,7 @@
 
 - Runtime: Node.js v24.22.1 on Windows (ZDH).
 - Commands: node --check home-bridge.cjs; npm test.
-- Result: 18 tests passed, 0 failed, 0 skipped.
+- Result: 20 tests passed, 0 failed, 0 skipped.
 - No third-party runtime dependencies.
 
 ## Test coverage
@@ -17,6 +17,7 @@
 - Declined, missing, expired, replayed, and consumed approvals do not execute.
 - Service data rejects entity injection, unapproved fields, wrong types, and out-of-range values.
 - Request-ID replay prevention survives process restart and concurrent duplicate submissions.
+- Pending approval capacity is enforced under concurrency; expiry is rechecked after the confirmation callback returns.
 - Rejected capability requests are audited.
 - Hash-chain verification, tamper detection, truncated-log startup refusal, and bearer-token exclusion.
 

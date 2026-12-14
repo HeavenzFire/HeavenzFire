@@ -11,7 +11,8 @@ Local-only Home Assistant adapter for HeavenzFire. This package separates device
 - Only services in the built-in per-domain catalogue can be configured. Each entity/service pair is separately allowlisted, and each service-data field has a primitive type, range, or enum schema. Generic service calls, scripts, automations, arbitrary targets, and caller-supplied entity IDs are not exposed.
 - Actuation uses a two-step protocol: requestActuation creates a short-lived, one-shot approval; confirmAndExecute invokes the host-provided confirmation callback and only performs the Home Assistant POST when it returns exactly true.
 - Approval is consumed before the confirmation callback runs. Declined, expired, replayed, unavailable, and failed confirmations never execute.
-- Request IDs are retained in the verified audit history, so replay detection survives process restarts.
+- Request IDs are retained in the verified audit history, so replay detection survives process restarts. Pending approvals are process-local and are invalidated by restart.
+- Run one bridge writer per audit file; multi-process file locking and log rotation are not implemented.
 - Audit events are append-only JSONL records with a SHA-256 hash chain. Startup fails closed on truncated or invalid logs. The chain is tamper-evident, not a defense against an attacker who can rewrite the entire file and recompute every hash. Protect the local filesystem and export signed checkpoints if stronger custody is required.
 - HTTP redirects are rejected. Requests have bounded timeouts. Error messages and audit records exclude bearer tokens and raw upstream response bodies.
 

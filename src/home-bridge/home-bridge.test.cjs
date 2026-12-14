@@ -159,3 +159,31 @@ test('rejected capability requests are recorded without exposing arbitrary input
   assert.equal(rows[0].details.reason, 'device_not_allowlisted');
   assert.equal(rows[0].details.entityId, null);
 });
+
+test('approval expiring while the confirmation UI is open never actuates', async t => {
+  let now = 50000;
+  const f = await fixture({ now: () => now, approvalTtlMs: 1000,
+    confirmActuation: async () => { now += 1001; return true; } });
+  t.after(() => f.bridge.close());
+  const a = await f.bridge.requestActuation({
+    entityId: 'light.office', service: 'turn_off', requestId: 'agent59-expire-ui-001'
+  });
+  await assert.rejects(f.bridge.confirmAndExecute(a.approvalId), /approval_expired/);
+  assert.equal(f.calls.length, 0);
+});
+
+test('pending approval capacity is enforced under concurrent requests', async t => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-home-bridge-'));
+  const bridge = await createHomeBridge({
+    baseUrl: 'http://127.0.0.1:8123', token: TOKEN, allowlist: [DEVICE],
+    auditPath: path.join(dir, 'audit.jsonl'), maxPending: 1,
+    fetchImpl: async () => new Response('{}'), confirmActuation: async () => true
+  });
+  t.after(() => bridge.close());
+  const results = await Promise.allSettled([
+    bridge.requestActuation({ entityId: 'light.office', service: 'turn_off', requestId: 'agent59-capacity-01' }),
+    bridge.requestActuation({ entityId: 'light.office', service: 'turn_off', requestId: 'agent59-capacity-02' })
+  ]);
+  assert.equal(results.filter(x => x.status === 'fulfilled').length, 1);
+  assert.equal(results.filter(x => x.status === 'rejected').length, 1);
+});

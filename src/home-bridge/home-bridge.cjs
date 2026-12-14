@@ -187,7 +187,7 @@ async function createHomeBridge(options = {}) {
   const confirmActuation = typeof options.confirmActuation === 'function' ? options.confirmActuation : null;
   const maxPending = Number.isInteger(options.maxPending) && options.maxPending >= 1 && options.maxPending <= 100 ? options.maxPending : 20;
   const audit = await new AuditLog(options.auditPath || path.join(process.cwd(), 'data', 'home-bridge.audit.jsonl'), clock).open();
-  const pending = new Map(); const usedRequestIds = audit.requestIds;
+  const pending = new Map(); const usedRequestIds = audit.requestIds; let pendingReservations = 0;
 
   async function request(apiPath, method, body) {
     const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -231,6 +231,7 @@ async function createHomeBridge(options = {}) {
     let approvalId;
     let expiresAt;
     let detail;
+    let reservedSlot = false;
     try {
       plainObject(input, 'actuation request');
       entityId = input.entityId;
@@ -238,7 +239,9 @@ async function createHomeBridge(options = {}) {
       const device = getDevice(entityId);
       const operation = device.operations.get(service);
       if (!operation) throw new Error('operation_not_allowlisted');
-      if (pending.size >= maxPending) throw new Error('pending_approval_capacity_reached');
+      if (pending.size + pendingReservations >= maxPending) throw new Error('pending_approval_capacity_reached');
+      pendingReservations++;
+      reservedSlot = true;
       requestId = input.requestId == null ? crypto.randomUUID() : input.requestId;
       if (typeof requestId !== 'string' || !/^[A-Za-z0-9._:-]{8,120}$/.test(requestId)) throw new TypeError('requestId must be 8-120 safe characters');
       if (usedRequestIds.has(requestId)) throw new Error('request_replay_detected');
@@ -252,6 +255,7 @@ async function createHomeBridge(options = {}) {
     } catch (error) {
       const safeEntityId = typeof entityId === 'string' && ENTITY_ID.test(entityId) ? entityId : null;
       const safeService = typeof service === 'string' && /^[a-z][a-z0-9_]*$/.test(service) ? service : null;
+      if (reservedSlot) { pendingReservations--; reservedSlot = false; }
       await audit.append('actuation.rejected', {
         entityId: safeEntityId,
         service: safeService,
@@ -259,14 +263,16 @@ async function createHomeBridge(options = {}) {
       });
       throw error;
     }
-    await audit.append('actuation.requested', { requestId, approvalId, entityId, service, serviceData });
-    pending.set(approvalId, { detail, expiresAt, requestId });
-    return Object.freeze({
-      approvalId,
-      expiresAt: new Date(expiresAt).toISOString(),
-      summary: detail,
-      requiresHumanConfirmation: true
-    });
+    try {
+      await audit.append('actuation.requested', { requestId, approvalId, entityId, service, serviceData });
+      pending.set(approvalId, { detail, expiresAt, requestId });
+      return Object.freeze({
+        approvalId,
+        expiresAt: new Date(expiresAt).toISOString(),
+        summary: detail,
+        requiresHumanConfirmation: true
+      });
+    } finally { if (reservedSlot) pendingReservations--; }
   }
 
   async function confirmAndExecute(approvalId) {
@@ -285,6 +291,10 @@ async function createHomeBridge(options = {}) {
     catch {
       await audit.append('actuation.denied', { requestId: item.requestId, approvalId, entityId: item.detail.entityId, service: item.detail.service, reason: 'confirmation_error' });
       throw new Error('human_confirmation_failed');
+    }
+    if (item.expiresAt <= now()) {
+      await audit.append('actuation.expired', { requestId: item.requestId, approvalId, entityId: item.detail.entityId, service: item.detail.service, reason: 'expired_during_confirmation' });
+      throw new Error('approval_expired');
     }
     if (!approved) {
       await audit.append('actuation.denied', { requestId: item.requestId, approvalId, entityId: item.detail.entityId, service: item.detail.service, reason: 'human_declined' });
