@@ -2,10 +2,11 @@
 
 **Repository:** HeavenzFire/HeavenzFire  
 **Branch:** feat/w2-3-pbpk-disease-layers  
-**Implementation commit:** 2703a9cfa71edcca9dae8a75640a542e0ad7a8e4  
-**Evidence class:** local execution, not biological validation  
+**PBPK core commit:** 2703a9cfa71edcca9dae8a75640a542e0ad7a8e4  
+**Dynamic tumor-perfusion commit:** 815ec8de194dde59250438ae3fc3be9a6b9b408b  
+**Test commit:** 26a6050323ea72b7f4951a4485cba2d728fe9a94  
 **Test command:** `python -m unittest discover -s tests -v`  
-**Local result:** PASS — 11 tests, 0 failures, exit code 0  
+**Local result:** PASS — 12 tests, 0 failures, exit code 0  
 **Runtime:** Python 3.13.5, NumPy 2.3.5, SciPy 1.17.0
 
 ## Measured numerical checks
@@ -20,6 +21,7 @@
 - Normalized mass-balance residual: 1.67304607e-07.
 - BDF/Radau maximum absolute state difference on one 7-state PK fixture, 301 common output times over 3 days: 1.07638692e-07 µmol.
 - BDF work on the 5-day mass-balance fixture: nfev=1727, njev=2, nlu=125.
+- Dynamic perfusion fixture: baseline perfused fraction 0.500000; final fraction 0.190446547 after 5 days under declared hypoxic fraction 1.0, loss rate 0.2/day, recovery rate 0.01/day; BDF success, nfev=1505.
 
 ## Test coverage
 
@@ -34,14 +36,13 @@
 9. Telomere linear division-linked shortening against analytic solution.
 10. Telomere constant-length limiting case.
 11. Integrated 18-state PBPK + tumor + HCV + telomere solve.
+12. Integrated 19-state perfusion-enabled hybrid; hypoxia changes perfused fraction and dynamically scales tumor flow/PS.
 
 ## GitHub Actions findings
 
-- Run 49401694886 failed at dependency installation before executing the tests. The root `requirements.txt` requests `sqlite3`, a Python standard-library module with no pip distribution; it also contains unrelated TensorFlow dependency declarations.
-- Corrective change: PBPK CI now installs only `requirements-pbpk.txt`, leaving the repository's root requirements untouched.
-- Corrective change: workflow fetches the exact commit using Git directly rather than `actions/checkout`, avoiding the malformed existing `.gitmodules` cleanup path.
-- Latest workflow commit: `cb3593ceab9d8cecdfdd6f5a6932fbdac6885c7d`.
-- A successful remote rerun has not been observed yet. Do not report GitHub Actions as passing.
+- Initial run 49401694886 failed before test execution because the repository root `requirements.txt` asks pip to install `sqlite3`, a Python standard-library module.
+- PBPK workflow now installs isolated `requirements-pbpk.txt` and fetches the exact commit using Git directly, avoiding the malformed repository submodule cleanup path.
+- Corrected workflow run: 49402951633, triggered for test commit 26a6050323ea72b7f4951a4485cba2d728fe9a94. Status was in progress at evidence capture; do not call remote CI passing until completed successfully.
 
 ## Limitations
 
