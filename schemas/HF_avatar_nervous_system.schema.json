@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.org/schemas/HF_avatar_nervous_system.schema.json",
+  "title": "HF_avatar_nervous_system glTF extension",
+  "description": "Local-first symbolic sensor and body-schema metadata for a sovereign avatar. No actuator control or raw biometric history.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "rig", "channels", "limits", "policies"],
+  "properties": {
+    "version": { "type": "string", "pattern": "^1\\.0\\.\\d+$" },
+    "rig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rig_id", "coordinate_system", "joints", "regions"],
+      "properties": {
+        "rig_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "coordinate_system": { "enum": ["gltf_y_up_right_handed", "custom"] },
+        "joints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["joint_id", "node"],
+            "properties": {
+              "joint_id": { "type": "string", "minLength": 1 },
+              "node": { "type": "integer", "minimum": 0 },
+              "parent_joint_id": { "type": "string" },
+              "limits_rad": {
+                "type": "array",
+                "prefixItems": [
+                  { "type": "number" },
+                  { "type": "number" }
+                ],
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          }
+        },
+        "regions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["region_id", "node"],
+            "properties": {
+              "region_id": { "type": "string", "minLength": 1 },
+              "node": { "type": "integer", "minimum": 0 },
+              "joint_ids": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+              "surface_anchor": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "channels": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["channel_id", "modality", "enabled", "source_policy"],
+        "properties": {
+          "channel_id": { "type": "string", "minLength": 1 },
+          "modality": { "enum": ["proprioception", "touch_pressure", "temperature", "warning_analogue"] },
+          "enabled": { "type": "boolean" },
+          "source_policy": { "enum": ["synthetic_only", "local_opt_in", "disabled"] },
+          "calibration_profile_id": { "type": "string" }
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_events_per_second", "continuous_stale_ms", "categorical_stale_ms", "warning_visual_intensity_cap"],
+      "properties": {
+        "max_events_per_second": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "continuous_stale_ms": { "type": "integer", "minimum": 1, "maximum": 5000 },
+        "categorical_stale_ms": { "type": "integer", "minimum": 1, "maximum": 30000 },
+        "warning_visual_intensity_cap": { "type": "number", "minimum": 0, "maximum": 0.25 },
+        "actuators_allowed": { "const": false }
+      }
+    },
+    "policies": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["default_sensor_permission", "automatic_export", "agent_actuation"],
+      "properties": {
+        "default_sensor_permission": { "const": "deny" },
+        "automatic_export": { "const": false },
+        "agent_actuation": { "const": false },
+        "owner_approval_required_for_room_mutation": { "const": true }
+      }
+    },
+    "room_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["adapter_id", "mode"],
+      "properties": {
+        "adapter_id": { "type": "string", "minLength": 1 },
+        "mode": { "enum": ["read_only_overlay", "owner_granted_overlay"] }
+      }
+    }
+  }
+}
