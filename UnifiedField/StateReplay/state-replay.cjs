@@ -96,9 +96,10 @@ function replay(events,options={}){
   const reducers=options.reducers||{};validateReducers(reducers);
   const verification=verifyEvents(events,{artifactResolver:options.artifactResolver});
   let state=canonicalize(options.initialState===undefined?{}:options.initialState);
-  const start=options.fromSequence||0;
+  const start=options.fromSequence??0;
   if(!Number.isInteger(start)||start<0||start>events.length)fail('INVALID_SEQUENCE','fromSequence must be between zero and the event count');
-  for(let i=start;i<events.length;i++)state=applyEvent(state,events[i],reducers);
+  if(start!==0)fail('SNAPSHOT_REQUIRED','Nonzero replay cursors require replayFromSnapshot with a verified snapshot');
+  for(let i=0;i<events.length;i++)state=applyEvent(state,events[i],reducers);
   return {state,sequence:verification.count,headHash:verification.headHash,stateHash:sha256(canonicalJSON(state))};
 }
 function createSnapshot(events,options={}){const r=replay(events,options);return {schema:SNAPSHOT_SCHEMA,sequence:r.sequence,headHash:r.headHash,state:r.state,stateHash:r.stateHash};}
