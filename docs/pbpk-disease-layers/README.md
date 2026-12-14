@@ -454,3 +454,8 @@ This is an executable research scaffold, not a validated clinical model. No clin
 ## 14. Dynamic tumor perfusion implementation
 
 The additional module `pbpk/perfusion.py` implements a perfusion-enabled 19-state hybrid ODE. The tumor perfused fraction is an explicit state with recovery and hypoxia-associated loss. Its ratio to baseline scales tumor blood flow and vascular-to-interstitial permeability-surface area in the shared PBPK flux system. The module preserves the original 18-state hybrid solver as a baseline. Local tests include a hypoxia/perfusion response fixture; empirical validation remains outstanding.
+
+
+## 15. Remote software verification result
+
+GitHub Actions run `49404067130` (run #41) passed on source commit `42951d30cd61fdad4348c20640f50e8d65c8353f`. The isolated PBPK workflow installed its dependencies and ran all 12 PBPK tests successfully on Python 3.11.18, NumPy 2.4.6, and SciPy 1.17.1. This establishes software test success only; it does not establish empirical or clinical validity.
