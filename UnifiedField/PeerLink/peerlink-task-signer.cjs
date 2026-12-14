@@ -91,10 +91,11 @@ class PeerLinkTaskSigner {
     const key = this.activeKey();
     if (key.epoch !== this.state.epoch) {
       if (this.state.pending) fail('pending_packet_from_previous_epoch_requires_operator_resolution');
+      const previous = { ...this.state };
       this.state.epoch = key.epoch;
       this.state.seq = 0;
       this.state.hash = null;
-      this.persist();
+      try { this.persist(); } catch (error) { this.state = previous; throw error; }
     }
     const taskDigest = digest(task);
     if (this.state.pending) {
