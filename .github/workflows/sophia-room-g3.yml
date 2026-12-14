@@ -12,6 +12,7 @@ on:
       - 'UnifiedField/SophiaRoom/**'
       - 'UnifiedField/AvatarBody/**'
       - 'UnifiedField/FieldCore/**'
+      - 'sovereign-avatar/**'
       - '.github/workflows/sophia-room-g3.yml'
 jobs:
   acceptance:
