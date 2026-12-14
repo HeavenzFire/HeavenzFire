@@ -31,9 +31,19 @@ A private foundation is generally a 501(c)(3) organization that does not qualify
 **Advantages:** May fit a primarily single-source/family-funded grantmaking model.  
 **Trade-offs:** Additional restrictions and compliance burden; not automatically simpler or cheaper. Obtain specialist tax advice before choosing this classification.
 
+## Foundation classification is not a branding choice
+
+IRS materials explain that a 501(c)(3) is classified as either a public charity or a private foundation. An organization is generally presumed to be a private foundation unless it qualifies for a public-charity exception. Broad public/government support and qualifying activity categories can support public-charity status; a small number of major donors may point toward private-foundation treatment. Private foundations have additional rules, including Form 990-PF, excise taxes, self-dealing restrictions, annual charitable-distribution requirements, business-holdings limits and expenditure restrictions. The word “foundation” in a name does not determine classification.
+
+References: [IRS classification overview](https://www.irs.gov/charities-non-profits/determine-your-foundation-classification), [IRS private foundations](https://www.irs.gov/charities-non-profits/charitable-organizations/private-foundations).
+
 ## National scope
 
 There is no single nationwide charitable-solicitation registration that replaces state rules. Before solicitation in each state, check that state's regulator, exemptions, renewals, financial reporting and professional fundraiser rules. Separately assess foreign qualification, service licensing, child-safety rules, privacy and tax obligations where the organization has people, offices, fundraising, or program operations.
+
+## Texas tax exemptions are separate determinations
+
+The Texas Comptroller describes separate eligibility pathways for sales tax, franchise tax, and certain hotel occupancy tax exemptions. For example, some qualifying 501(c) categories may apply for sales and franchise tax exemptions, while other categories may qualify for franchise tax only. Some charitable organizations must meet activity and funding tests. A Texas nonprofit filing or IRS determination letter should not be treated as automatic approval for every state tax exemption. Review the Comptroller's current [charitable organization guidance](https://comptroller.texas.gov/taxes/exempt/charitable.php) and [tax exemption guidelines](https://comptroller.texas.gov/taxes/publications/96-1045.php).
 
 ## Pediatric mission: grantmaking versus direct service
 
@@ -61,6 +71,12 @@ The human board/organizer should record:
 - Annual administrative budget for filings, insurance, accounting, security, and professional review.
 
 ## Primary references
+- Texas Comptroller charitable exemptions: https://comptroller.texas.gov/taxes/exempt/charitable.php
+- Texas Comptroller exemption guidelines: https://comptroller.texas.gov/taxes/publications/96-1045.php
+- IRS foundation classification: https://www.irs.gov/charities-non-profits/determine-your-foundation-classification
+- IRS private foundation rules: https://www.irs.gov/charities-non-profits/charitable-organizations/private-foundations
+- 2025 COPPA final rule: https://www.govinfo.gov/content/pkg/FR-2025-04-22/html/2025-05904.htm
+
 
 - Texas SOS Form 202 instructions: https://www.sos.texas.gov/business/form-202-instructions
 - Texas OAG registration and filings: https://www.texasattorneygeneral.gov/divisions/charitable-trusts/registration-and-filings
