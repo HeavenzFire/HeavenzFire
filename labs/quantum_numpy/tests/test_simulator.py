@@ -60,9 +60,10 @@ def test_amplitude_damping_relaxes_excited_state():
     state.apply_kraus(
         [np.array([[1, 0], [0, np.sqrt(0.75)]]),
          np.array([[0, 0.5], [0, 0]])],
-        0, np.random.default_rng(2),
+        0, np.random.default_rng(4),
     )
-    assert np.isclose(np.linalg.norm(state.state), 1.0)
+    # Seed 4 selects the amplitude-damping jump branch (|1> -> |0>).
+    np.testing.assert_allclose(state.state, [1.0, 0.0])
 
 
 def test_invalid_inputs_fail_closed():
