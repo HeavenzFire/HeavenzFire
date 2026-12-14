@@ -15,7 +15,7 @@ export function assertOwnedOrigin(requestOrigin, allowedOrigins) {
 }
 export function assertLoopbackControlPlane(value = DEFAULT_CONTROL_PLANE) {
   const url = new URL(value);
-  if (url.protocol !== 'http:' || !LOOPBACK_HOSTS.has(url.hostname.toLowerCase()) || url.username || url.password || url.search || url.hash || (url.port && url.port !== '8765')) throw new Error('control_plane_must_be_http_loopback_port_8765');
+  if (url.protocol !== 'http:' || !LOOPBACK_HOSTS.has(url.hostname.toLowerCase()) || url.port !== '8765' || url.pathname !== '/' || url.username || url.password || url.search || url.hash) throw new Error('control_plane_must_be_http_loopback_port_8765');
   return url.origin;
 }
 export function validateTaskEnvelope(task, { workerId, now = Date.now(), maxPayloadBytes = 65536, approvedGrantIds = [] } = {}) {
