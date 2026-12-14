@@ -46,3 +46,5 @@ This is application-level enforcement for the audited paths, not a system-wide f
 - PeerLink remote hub traffic is HTTPS-constrained but bypasses W4.
 - The local orchestrator's gateway upstream is not verified from the code inspected in this work and remains an explicit unresolved egress path.
 - A source-level egress coverage test checks the audited guard call sites, but this is not a live network denial test. No live packet capture, firewall audit, DNS pinning test across every application, or external network denial test has been performed on ZDH.
+
+**Activation requirement:** strict local-only mode is currently opt-in, not the default. Unless every relevant process is launched with `HF_EGRESS_STRICT_LOCAL_ONLY=true`, its external-provider paths remain available according to their individual configuration. A production deployment that promises zero external egress must set and verify this flag for every process/service; this repository change alone does not enforce that deployment setting.
