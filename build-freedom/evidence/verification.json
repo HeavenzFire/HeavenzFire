@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-14T22:00:47.109290+00:00",
+  "suite": "HeavenzFire build-freedom offline policy verification",
+  "suite_version": "1.0.0",
+  "result": "PASS",
+  "profile_policy_validation": "PASS",
+  "checks_failed": 0,
+  "unit_tests": {
+    "command": "python -m unittest -v",
+    "result": "PASS",
+    "tests_run": 8,
+    "exit_code": 0,
+    "output": "test_baseline_profiles_are_valid (test_verify.BuildFreedomPolicyTests.test_baseline_profiles_are_valid) ... ok\ntest_evidence_excludes_sensitive_browser_data (test_verify.BuildFreedomPolicyTests.test_evidence_excludes_sensitive_browser_data) ... ok\ntest_meta_muse_profile_is_agent_not_video_host (test_verify.BuildFreedomPolicyTests.test_meta_muse_profile_is_agent_not_video_host) ... ok\ntest_owned_origin_requires_explicit_first_party_template (test_verify.BuildFreedomPolicyTests.test_owned_origin_requires_explicit_first_party_template) ... ok\ntest_skiv_has_separate_video_hosting_profile (test_verify.BuildFreedomPolicyTests.test_skiv_has_separate_video_hosting_profile) ... ok\ntest_third_party_origins_cannot_register_service_workers (test_verify.BuildFreedomPolicyTests.test_third_party_origins_cannot_register_service_workers) ... ok\ntest_unknown_requests_fail_open (test_verify.BuildFreedomPolicyTests.test_unknown_requests_fail_open) ... ok\ntest_verifier_does_not_claim_live_telemetry_launch (test_verify.BuildFreedomPolicyTests.test_verifier_does_not_claim_live_telemetry_launch) ... ok\n\n----------------------------------------------------------------------\nRan 8 tests in 0.005s\n\nOK",
+    "environment": "Python 3.13.5 on Linux x86_64",
+    "execution": "measured in isolated tool container before repository commit"
+  },
+  "errors": [],
+  "runtime": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+  },
+  "source": {
+    "profiles_sha256": "c2cb944a4127fa8c42185717d4bb19b2958c85a510b4e60d987cce6631e2831e",
+    "git_commit": null,
+    "git_branch": "worker/build-freedom-checklist-6"
+  },
+  "live_verification": {
+    "browser_network_capture": "NOT_RUN",
+    "chatgpt_live_functionality": "NOT_RUN",
+    "meta_muse_live_functionality": "NOT_RUN",
+    "skiv_live_functionality": "NOT_RUN",
+    "extension_installation_or_deployment": "NOT_RUN",
+    "telemetry_blocking_launch": "NOT_ESTABLISHED"
+  },
+  "privacy": {
+    "request_urls": "not_collected",
+    "request_bodies": "not_collected",
+    "cookies_or_tokens": "not_collected",
+    "user_identifiers": "not_collected"
+  }
+}
