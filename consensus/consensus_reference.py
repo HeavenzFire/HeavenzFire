@@ -129,10 +129,11 @@ class Decision:
                height: int, round_: int) -> bool:
         if self.status in (Status.VETOED, Status.CHALLENGED, Status.ABORTED):
             return False
-        args = (members, self.digest, epoch, height, round_)
-        if not verify_certificate(prepare, *args, phase="PREPARE"):
+        if not verify_certificate(prepare, members, "PREPARE", self.digest,
+                                  epoch, height, round_):
             return False
-        if not verify_certificate(commit, *args, phase="COMMIT"):
+        if not verify_certificate(commit, members, "COMMIT", self.digest,
+                                   epoch, height, round_):
             return False
         if self.gate == Gate.PROHIBITED:
             return False
