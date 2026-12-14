@@ -13,8 +13,9 @@ const DEFAULTS = Object.freeze({
 
 function isLoopback(hostname) {
   const h = String(hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
-  if (h === 'localhost' || h === '::1' || h === '::') return true;
-  if (h.startsWith('127.')) return isIP(h) === 4;
+  const family = isIP(h);
+  if (family === 4) return h.startsWith('127.');
+  if (family === 6) return h === '::1';
   return false;
 }
 
