@@ -202,7 +202,7 @@ class AzazelStateStore:
             if not isinstance(patch, Mapping):
                 raise ContractError("patch must be an object")
             if partition == "sensory":
-                raise ContractError("sensor state must use the consent-aware sensor methods")
+                raise PermissionDenied("sensor state must use the consent-aware sensor methods")
             if partition == "permissions":
                 raise PermissionDenied("permission changes require the dedicated consent API")
             if partition == "safety" and patch.get("externalActuation") is True:
