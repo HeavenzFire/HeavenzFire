@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.0.0",
+  "research_date": "2026-12-14",
+  "notice": "Not a license determination. A grant-making charity may have a different profile from an organization delivering services. Confirm each activity with the regulator and counsel before launch.",
+  "items": [
+    {
+      "id": "LIC-TX-001",
+      "jurisdiction": "Texas",
+      "activity": "Nonprofit corporate existence",
+      "possible_authority": "Texas Secretary of State",
+      "trigger": "Choosing independent Texas nonprofit corporation.",
+      "status": "RESEARCH_REQUIRED",
+      "verification": "Confirm entity name, certificate contents, registered agent/office, periodic reporting and amendments."
+    },
+    {
+      "id": "LIC-TX-002",
+      "jurisdiction": "Texas",
+      "activity": "Charitable solicitation",
+      "possible_authority": "Texas Attorney General / Secretary of State",
+      "trigger": "Defined statutory solicitation categories, including certain telephone solicitation, public-safety and veterans organizations.",
+      "status": "RESEARCH_REQUIRED",
+      "verification": "Most Texas charities are not generally required to register according to OAG; confirm whether special category or method applies."
+    },
+    {
+      "id": "LIC-TX-003",
+      "jurisdiction": "Texas",
+      "activity": "Childcare / child residential / regulated child services",
+      "possible_authority": "Texas Health and Human Services Commission",
+      "trigger": "Operating a regulated childcare, residential, or other HHSC-regulated program.",
+      "status": "BLOCKED",
+      "verification": "Obtain written activity classification and all required permits/licenses before operating."
+    },
+    {
+      "id": "LIC-TX-004",
+      "jurisdiction": "Texas",
+      "activity": "Clinical pediatric services",
+      "possible_authority": "Texas Medical Board and relevant professional licensing boards; HHSC as applicable",
+      "trigger": "Diagnosis, treatment, prescribing, clinical staffing, facility or other regulated healthcare activity.",
+      "status": "BLOCKED",
+      "verification": "Confirm entity/practice restrictions, professional licenses, facility permits, supervision, records, insurance and payer rules."
+    },
+    {
+      "id": "LIC-TX-005",
+      "jurisdiction": "Texas",
+      "activity": "Research involving human subjects / children",
+      "possible_authority": "Institutional Review Board; HHS/FDA as applicable; research sponsor",
+      "trigger": "Human-subject research, clinical investigation, or regulated product study.",
+      "status": "BLOCKED",
+      "verification": "Determine Common Rule/FDA applicability, IRB review, parental permission, child assent and protocol requirements."
+    },
+    {
+      "id": "LIC-US-001",
+      "jurisdiction": "Each U.S. state",
+      "activity": "Charitable solicitation registration",
+      "possible_authority": "State charity regulator / Attorney General / Secretary of State",
+      "trigger": "Fundraising or soliciting residents in a state; state-specific exemptions may apply.",
+      "status": "RESEARCH_REQUIRED",
+      "verification": "Check initial and renewal registration, financial reports, professional fundraiser rules and exemption filings state by state."
+    },
+    {
+      "id": "LIC-US-002",
+      "jurisdiction": "Each U.S. state",
+      "activity": "Foreign entity qualification",
+      "possible_authority": "Secretary of State or equivalent",
+      "trigger": "Transacting business in a state beyond statutory exclusions.",
+      "status": "RESEARCH_REQUIRED",
+      "verification": "Counsel to assess employee presence, offices, contracts, service delivery, fundraising and statutory exceptions."
+    },
+    {
+      "id": "LIC-US-003",
+      "jurisdiction": "Each U.S. state",
+      "activity": "Healthcare / behavioral health / facility / childcare licensing",
+      "possible_authority": "State health and professional licensing agencies",
+      "trigger": "Direct regulated service or facility operation in that state.",
+      "status": "BLOCKED",
+      "verification": "No services until scope and licensing map is signed off for each state."
+    }
+  ]
+}
