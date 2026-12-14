@@ -4,6 +4,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const dns = require('node:dns').promises;
 const net = require('node:net');
+const https = require('node:https');
 const ZERO_HASH = '0'.repeat(64);
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 const SAFE_METHODS = new Set(['GET', 'HEAD']);
@@ -40,12 +41,46 @@ function normalizeHeaders(input = {}) {
   }
   return out;
 }
+function createPinnedHttpsTransport({ timeoutMs = 10000 } = {}) {
+  return ({ url, method, headers, pinnedAddresses, servername, maxResponseBytes }) => new Promise((resolve, reject) => {
+    if (!Array.isArray(pinnedAddresses) || !pinnedAddresses.length ||
+        pinnedAddresses.some(address => !isPublicIPv4(address))) return reject(new Error('pinned_address_invalid'));
+    const target = new URL(url);
+    const request = https.request({
+      protocol: 'https:', hostname: target.hostname, port: 443,
+      path: target.pathname + target.search, method, headers,
+      servername, rejectUnauthorized: true, agent: false,
+      lookup: (_hostname, _options, callback) => callback(null, pinnedAddresses[0], 4)
+    }, response => {
+      const chunks = [];
+      let size = 0;
+      response.on('data', chunk => {
+        size += chunk.length;
+        if (size > maxResponseBytes) {
+          request.destroy(new Error('response_too_large'));
+          return;
+        }
+        chunks.push(chunk);
+      });
+      response.on('end', () => resolve({
+        status: response.statusCode,
+        headers: response.headers,
+        body: Buffer.concat(chunks)
+      }));
+    });
+    request.setTimeout(timeoutMs, () => request.destroy(new Error('transport_timeout')));
+    request.on('error', reject);
+    request.end();
+  });
+}
+
 function createEgressGateway({ allowlist = [], auditLogPath, resolver = host => dns.lookup(host, { all: true, verbatim: true }),
   transport, maxRedirects = 3, maxResponseBytes = 1048576 } = {}) {
   if (!Array.isArray(allowlist) || !allowlist.length) throw new TypeError('egress_allowlist_required');
   if (typeof auditLogPath !== 'string' || !auditLogPath) throw new TypeError('audit_log_path_required');
   if (typeof resolver !== 'function') throw new TypeError('resolver_invalid');
-  if (typeof transport !== 'function') throw new TypeError('transport_required');
+  if (transport === undefined) transport = createPinnedHttpsTransport();
+  if (typeof transport !== 'function') throw new TypeError('transport_invalid');
   if (!Number.isSafeInteger(maxRedirects) || maxRedirects < 0 || maxRedirects > 10) throw new RangeError('max_redirects_out_of_range');
   if (!Number.isSafeInteger(maxResponseBytes) || maxResponseBytes < 1 || maxResponseBytes > 10485760) throw new RangeError('max_response_bytes_out_of_range');
   const hosts = new Set(allowlist.map(host => {
@@ -137,4 +172,4 @@ function createEgressGateway({ allowlist = [], auditLogPath, resolver = host => 
   }
   return Object.freeze({ request, snapshot: () => ({ ...counts }) });
 }
-module.exports = { createEgressGateway, isPublicIPv4 };
+module.exports = { createEgressGateway, createPinnedHttpsTransport, isPublicIPv4 };
