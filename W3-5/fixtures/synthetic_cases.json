@@ -1,0 +1,10 @@
+{
+  "data_kind": "synthetic_reference_not_physical_measurement",
+  "cases": [
+    {"id":"known_load_deficit","inputs_wh":{"electrical":10},"outputs_wh":{"electrical":9.8},"standard_uncertainty_wh":0.02,"expected":"ENERGY_DEFICIT"},
+    {"id":"stored_energy_trap","inputs_wh":{"stored_energy_decrease":15},"outputs_wh":{"electrical":12},"standard_uncertainty_wh":0.02,"expected":"ENERGY_DEFICIT"},
+    {"id":"ambient_heat_harvest","inputs_wh":{"thermal":100},"outputs_wh":{"electrical":8},"standard_uncertainty_wh":0.1,"expected":"ENERGY_DEFICIT"},
+    {"id":"synthetic_positive_logic_only","inputs_wh":{"electrical":10},"outputs_wh":{"electrical":10.8},"standard_uncertainty_wh":0.05,"expected":"POSITIVE_BALANCE_OBSERVED"},
+    {"id":"boundary_missing","inputs_wh":{"electrical":10},"outputs_wh":{"electrical":10.1},"standard_uncertainty_wh":0.05,"boundary_complete":false,"expected":"ABSTAIN"}
+  ]
+}

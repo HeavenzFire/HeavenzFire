@@ -1,0 +1,35 @@
+name: W3-5 synthetic metering tests
+on:
+  push:
+    branches:
+      - worker/W3-5-free-energy-metered-rebuild
+    paths:
+      - 'W3-5/**'
+      - '.github/workflows/w35-synthetic.yml'
+  pull_request:
+    paths:
+      - 'W3-5/**'
+      - '.github/workflows/w35-synthetic.yml'
+  workflow_dispatch:
+jobs:
+  synthetic-reference:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run adversarial unit tests
+        run: python -m unittest discover -s W3-5/tests -v
+      - name: Run synthetic reference cases
+        run: python W3-5/scripts/run_reference.py
+      - name: Upload synthetic evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: HF_W3-5_SYNTHETIC_REFERENCE_EVIDENCE
+          path: |
+            W3-5/EVIDENCE/reference-results.json
+            W3-5/EVIDENCE/reference-results.sha256
+            W3-5/EVIDENCE/events.jsonl

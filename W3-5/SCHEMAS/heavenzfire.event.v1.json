@@ -1,0 +1,18 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"heavenzfire.event.v1",
+  "title":"HeavenzFire event v1",
+  "type":"object",
+  "required":["schema","event_id","event_type","timestamp_utc","experiment_id","producer","evidence","adjudication"],
+  "properties":{
+    "schema":{"const":"heavenzfire.event.v1"},
+    "event_id":{"type":"string","minLength":1},
+    "event_type":{"type":"string","minLength":1},
+    "timestamp_utc":{"type":"string","format":"date-time"},
+    "experiment_id":{"type":"string","minLength":1},
+    "producer":{"type":"object"},
+    "evidence":{"type":"object"},
+    "adjudication":{"type":"object"}
+  },
+  "additionalProperties":true
+}
