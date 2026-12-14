@@ -25,7 +25,7 @@ This change adds a deterministic scheduling/replay kernel for logical worker slo
 
 The existing `UnifiedField/LocalOrchestrator/worker-lease-registry.cjs` already accepts injected `now` and `randomToken` functions. Keep the default production `randomToken` backed by `crypto.randomBytes`: it is an authentication capability, not scheduling randomness. The registry's local filesystem lock also uses cryptographic UUIDs; those values are not scheduler decisions and must not be replaced by the seeded PRNG.
 
-For deterministic registry tests or replay fixtures, inject a logical clock through `now: () => clock.now()` and inject a deterministic test-only `randomToken` fixture. Never configure deterministic lease tokens in production. Existing callers that omit these injections retain their wall-clock and cryptographic-token behavior. Existing event schema v1 remains unchanged.
+For deterministic registry tests or replay fixtures, inject the logical clock with `clock` (the registry calls `clock.now()` for timestamps and lease comparisons) and inject a deterministic test-only `randomToken` fixture. Event IDs are now derived from schema, sequence, prior event hash, event type, and payload; event schema v1 is unchanged. Never configure deterministic lease tokens in production. Existing callers that omit these injections retain their wall-clock and cryptographic-token behavior. Existing event schema v1 remains unchanged.
 
 ## Verification
 
