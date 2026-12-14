@@ -951,7 +951,7 @@ if (require.main === module) {
             event: 'listening', host, port, roles: app.manifest.agents.length,
             maxParallel: app.maxParallel, modelAssignments: Object.keys(app.roleModels).length,
             provider, model, signed_peerlink_packets: provider === 'peerlink' && requireSignedPackets
-          }) + '\\n');
+          }) + '\n');
           resolve();
         };
         app.server.once('error', onError);
