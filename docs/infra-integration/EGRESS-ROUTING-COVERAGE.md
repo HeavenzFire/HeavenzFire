@@ -48,3 +48,5 @@ This is application-level enforcement for the audited paths, not a system-wide f
 - A source-level egress coverage test checks the audited guard call sites, but this is not a live network denial test. No live packet capture, firewall audit, DNS pinning test across every application, or external network denial test has been performed on ZDH.
 
 **Activation requirement:** strict local-only mode is currently opt-in, not the default. Unless every relevant process is launched with `HF_EGRESS_STRICT_LOCAL_ONLY=true`, its external-provider paths remain available according to their individual configuration. A production deployment that promises zero external egress must set and verify this flag for every process/service; this repository change alone does not enforce that deployment setting.
+
+**Out-of-scope egress boundary:** this source audit does not prove that every static HTML/CSS asset, browser extension, service-worker-forwarded fetch, third-party library, plugin, or unrelated operating-system process is offline. A separate resource-origin inventory and live packet-capture/firewall test on ZDH are still required before claiming zero network egress.
