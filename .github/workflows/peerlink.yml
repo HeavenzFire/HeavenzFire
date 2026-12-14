@@ -134,6 +134,8 @@ jobs:
           node --check UnifiedField/PeerLink/windows-dpapi-provider.test.cjs
           node --check UnifiedField/PeerLink/peerlink-key-admin.cjs
           node --check UnifiedField/PeerLink/peerlink-task-signer.cjs
+          node --check tools/archive-attestation-cli.cjs
+          node --check tools/archive-attestation-cli.test.cjs
       - name: Windows DPAPI, rotation, revocation and durable replay tests
         shell: pwsh
         run: |
