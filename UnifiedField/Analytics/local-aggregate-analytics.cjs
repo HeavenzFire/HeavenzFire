@@ -44,7 +44,8 @@ class LocalAggregateAnalytics {
     if (!snapshot || snapshot.schema !== SCHEMA || snapshot.granularity !== 'utc_day' || !snapshot.days || typeof snapshot.days !== 'object' || Array.isArray(snapshot.days)) throw new TypeError('unsupported aggregate snapshot');
     const analytics = new LocalAggregateAnalytics();
     for (const [day, counters] of Object.entries(snapshot.days)) {
-      if (!DAY_RE.test(day) || !counters || typeof counters !== 'object' || Array.isArray(counters)) throw new TypeError('invalid aggregate day');
+      const parsedDay = new Date(day + 'T00:00:00.000Z');
+      if (!DAY_RE.test(day) || Number.isNaN(parsedDay.getTime()) || parsedDay.toISOString().slice(0, 10) !== day || !counters || typeof counters !== 'object' || Array.isArray(counters)) throw new TypeError('invalid aggregate day');
       const bucket = Object.fromEntries(EVENT_NAMES.map(name => [name, 0]));
       for (const [name, count] of Object.entries(counters)) { validateEventName(name); bucket[name] = safeCount(count, name); }
       analytics.#daily.set(day, bucket);
@@ -58,6 +59,7 @@ function projectLedgerEntries(entries) {
   for (const entry of entries) {
     if (!entry || entry.schema !== LEDGER_SCHEMA || !entry.event || typeof entry.event !== 'object') throw new TypeError('invalid evidence ledger entry');
     if (!ALLOWED.has(entry.event.kind)) continue;
+    if (typeof entry.event.observedAt !== 'string' || !entry.event.observedAt.trim()) throw new TypeError('allowlisted ledger events require observedAt');
     analytics.record(entry.event.kind, entry.event.observedAt);
   }
   return analytics.snapshot();
