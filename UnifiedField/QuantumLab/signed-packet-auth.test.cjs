@@ -89,10 +89,18 @@ test('packet identity cryptographically binds chain, epoch, sender and sequence'
   const altered = { ...f.packet, sender_id: 'worker-b' };
   assert.notEqual(altered.packet_id, f.packet.packet_id);
   assert.notEqual(packetHash(altered), f.packet.packet_hash);
-  const otherChain = fixture({ chainId: 'chain-other' });
-  const otherEpoch = fixture({ epoch: 8 });
+  const otherChain = fixture({ chainId: 'chain-other', pair: f.pair });
+  const otherEpoch = fixture({ epoch: 8, pair: f.pair });
+  const otherSequence = createSignedPacket({
+    chainId: f.packet.chain_id, epoch: f.packet.epoch, senderId: f.packet.sender_id,
+    keyId: f.packet.key_id, seq: 2, prevHash: f.packet.packet_hash,
+    packetType: 'TASK_RESULT', payload: f.packet.payload, issuedAt: f.now + 1,
+    privateKey: f.pair.privateKey
+  });
   assert.notEqual(otherChain.packet.signature, f.packet.signature);
   assert.notEqual(otherEpoch.packet.signature, f.packet.signature);
+  assert.notEqual(otherSequence.signature, f.packet.signature);
+  assert.notEqual(otherSequence.packet_id, f.packet.packet_id);
 });
 
 test('rejects signature tampering and payload substitution', async () => {
