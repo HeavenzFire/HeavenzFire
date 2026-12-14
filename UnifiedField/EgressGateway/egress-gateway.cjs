@@ -9,6 +9,8 @@ const ZERO_HASH = '0'.repeat(64);
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 const SAFE_METHODS = new Set(['GET', 'HEAD']);
 const SAFE_HEADERS = new Set(['accept']);
+const TRACKING_HOST_LABEL = /^(analytics?|telemetry|metrics?|tracking|track|beacon|pixel|collect|segment|amplitude|mixpanel|matomo|plausible|posthog|datadog|sentry)$/i;
+const TRACKING_PATH = /(?:^|\\/)(?:analytics?|telemetry|metrics?|tracking|track|beacon|pixel|collect)(?:\\/|$)/i;
 function sha256(v) { return crypto.createHash('sha256').update(v).digest('hex'); }
 function canonical(v) {
   if (v === null || typeof v !== 'object') return JSON.stringify(v);
@@ -26,6 +28,10 @@ function isPublicIPv4(address) {
   if (a === 198 && (b === 18 || b === 19 || b === 51)) return false;
   if (a === 203 && b === 0) return false;
   return true;
+}
+function isTrackingDestination(url) {
+  const labels = url.hostname.split('.');
+  return labels.some(label => TRACKING_HOST_LABEL.test(label)) || TRACKING_PATH.test(url.pathname);
 }
 function safeHost(v) {
   return typeof v === 'string' && v.length <= 253 && v === v.toLowerCase() &&
@@ -128,6 +134,7 @@ function createEgressGateway({ allowlist = [], auditLogPath, resolver = host => 
     try {
       current = new URL(input);
       if (current.protocol !== 'https:' || current.username || current.password || (current.port && current.port !== '443') || current.hash) return deny('url_policy_denied');
+      if (isTrackingDestination(current)) return deny('tracking_destination_denied');
       if (options.body !== undefined && options.body !== null && options.body !== '') return deny('request_body_denied');
       const method = String(options.method || 'GET').toUpperCase();
       if (!SAFE_METHODS.has(method)) return deny('method_denied');
@@ -157,6 +164,7 @@ function createEgressGateway({ allowlist = [], auditLogPath, resolver = host => 
           try {
             const next = new URL(location, current);
             if (next.protocol !== 'https:' || next.username || next.password || (next.port && next.port !== '443') || next.hash) return deny('redirect_url_policy_denied');
+            if (isTrackingDestination(next)) return deny('tracking_destination_denied');
             current = next;
           } catch { return deny('redirect_url_invalid'); }
           continue;
