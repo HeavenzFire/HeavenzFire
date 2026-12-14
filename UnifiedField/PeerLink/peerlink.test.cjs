@@ -649,6 +649,9 @@ test('signed task journal fsync before replay commit is recovered after simulate
   assert.equal(body.replay_reconciliation_pending, true);
   assert.equal(replayStore.snapshot().length, 0);
   assert.match(fs.readFileSync(journalPath, 'utf8'), /signed_packet/);
+  const degradedHealth = await fetch(new URL('/health', base));
+  assert.equal(degradedHealth.status, 503);
+  assert.equal((await degradedHealth.json()).signed_task_replay_reconciliation_pending, true);
 
   await hub.close();
   hub = null;
