@@ -1,10 +1,17 @@
-import os
 import unittest
 
-from cryptography.exceptions import InvalidSignature
-from provider import CryptographyMLDSA65, CryptographyMLKEM768
+from provider import (
+    CryptographyMLDSA65,
+    CryptographyMLKEM768,
+    Ed25519SignerAdapter,
+    MLDSA65SignerAdapter,
+    MLKEM768KEMAdapter,
+    X25519KEXAdapter,
+)
+from hybrid import hybrid_encapsulate, hybrid_decapsulate, hybrid_sign, hybrid_verify
 
 PASSWORD = b"unit-test-password-material-32bytes"
+CLASSICAL_PASSWORD = b"classical-key-password-material"
 
 
 class RealProviderTests(unittest.TestCase):
@@ -43,10 +50,53 @@ class RealProviderTests(unittest.TestCase):
             self.sig.sign(pair.encrypted_private_key_pem, PASSWORD, b"x", context=b"x" * 256)
         self.assertFalse(self.sig.verify(pair.public_key, b"x", b"bad", context=b"x" * 256))
 
-    def test_private_key_is_encrypted_pkcs8_not_plaintext(self):
+    def test_private_keys_are_encrypted_pkcs8(self):
         for pair in (self.kem.generate_keypair(PASSWORD), self.sig.generate_keypair(PASSWORD)):
             self.assertTrue(pair.encrypted_private_key_pem.startswith(b"-----BEGIN ENCRYPTED PRIVATE KEY-----"))
             self.assertNotIn(b"BEGIN PRIVATE KEY-----", pair.encrypted_private_key_pem)
+
+    def test_real_x25519_ml_kem_hybrid_round_trip(self):
+        kem_pair = self.kem.generate_keypair(PASSWORD)
+        classical = X25519KEXAdapter(CLASSICAL_PASSWORD)
+        responder_public, responder_private = classical.generate_keypair()
+        envelope, _ephemeral_private, initiator_key = hybrid_encapsulate(
+            MLKEM768KEMAdapter(PASSWORD),
+            classical,
+            kem_pair.public_key,
+            responder_public,
+        )
+        responder_key = hybrid_decapsulate(
+            MLKEM768KEMAdapter(PASSWORD),
+            classical,
+            envelope,
+            kem_pair.encrypted_private_key_pem,
+            responder_private,
+        )
+        self.assertEqual(initiator_key, responder_key)
+
+    def test_real_mldsa_ed25519_hybrid_signature_requires_both(self):
+        pq_pair = self.sig.generate_keypair(PASSWORD)
+        classical = Ed25519SignerAdapter(PASSWORD)
+        classical_pair = classical.generate_keypair()
+        pq_signer = MLDSA65SignerAdapter(PASSWORD)
+        message = b"hybrid-signed-message"
+        signature = hybrid_sign(
+            pq_signer, classical,
+            pq_pair.encrypted_private_key_pem,
+            classical_pair.encrypted_private_key_pem,
+            message,
+            context="unit-test",
+        )
+        self.assertTrue(hybrid_verify(
+            pq_signer, classical,
+            pq_pair.public_key, classical_pair.public_key,
+            message, signature, context="unit-test",
+        ))
+        self.assertFalse(hybrid_verify(
+            pq_signer, classical,
+            pq_pair.public_key, classical_pair.public_key,
+            message + b"altered", signature, context="unit-test",
+        ))
 
 
 if __name__ == "__main__":
