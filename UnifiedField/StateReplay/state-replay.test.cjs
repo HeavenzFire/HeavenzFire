@@ -25,3 +25,22 @@ test('creates and verifies Ed25519-signed checkpoints',()=>{const keys=crypto.ge
 test('reports unsigned checkpoints and enforces required signatures',()=>{const checkpoint=createCheckpoint(createSnapshot([],{reducers}));assert.equal(verifyCheckpoint(checkpoint).signed,false);assert.throws(()=>verifyCheckpoint(checkpoint,{requireSignature:true}),{code:'SIGNATURE_REQUIRED'});});
 test('does not mutate caller state or event payloads',()=>{const initial={total:0},events=log(),before=JSON.stringify(events);replay(events,{reducers,initialState:initial});assert.deepEqual(initial,{total:0});assert.equal(JSON.stringify(events),before);});
 test('rejects invalid replay cursors',()=>{assert.throws(()=>replay(log(),{reducers,fromSequence:-1}),{code:'INVALID_SEQUENCE'});assert.throws(()=>replay(log(),{reducers,fromSequence:3}),{code:'INVALID_SEQUENCE'});});
+
+test('rejects sparse arrays, custom array properties, and accessor payloads',()=>{
+ const sparse=[];sparse.length=1;
+ assert.throws(()=>appendEvent([],{eventId:'sparse',type:'x',payload:sparse}),{code:'INVALID_STATE'});
+ const custom=[];custom.extra='x';
+ assert.throws(()=>appendEvent([],{eventId:'custom',type:'x',payload:custom}),{code:'INVALID_STATE'});
+ const accessor={};Object.defineProperty(accessor,'secret',{enumerable:true,get(){return 'unstable';}});
+ assert.throws(()=>appendEvent([],{eventId:'getter',type:'x',payload:accessor}),{code:'INVALID_STATE'});
+});
+test('rejects snapshots with unhashed extension fields',()=>{
+ const snapshot=createSnapshot([],{reducers});
+ snapshot.unhashedMetadata='mutable';
+ assert.throws(()=>verifySnapshot(snapshot),{code:'INVALID_SNAPSHOT'});
+});
+test('treats artifact resolver exceptions and invalid resolvers as missing evidence',()=>{
+ const hash='b'.repeat(64),events=appendEvent([],{eventId:'asset-2',type:'increment',payload:{by:1},artifactRefs:[hash]});
+ assert.throws(()=>verifyEvents(events,{artifactResolver:()=>{throw Error('offline');}}),{code:'MISSING_ARTIFACT'});
+ assert.throws(()=>verifyEvents(events,{artifactResolver:true}),{code:'INVALID_ARTIFACT_RESOLVER'});
+});
