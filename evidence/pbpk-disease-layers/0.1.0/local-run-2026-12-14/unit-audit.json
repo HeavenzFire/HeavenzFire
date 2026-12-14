@@ -1,0 +1,18 @@
+{
+  "status": "PARTIAL — review checklist only; no automated dimensional-analysis package/test",
+  "declared_base_units": {
+    "time": "day",
+    "amount": "umol",
+    "volume": "L",
+    "concentration": "umol/L",
+    "flow_clearance": "L/day",
+    "tumor_volume": "cm3",
+    "viral_load": "copies/mL",
+    "telomere_length": "kb"
+  },
+  "known_gaps": [
+    "No automated dimensional-analysis test yet",
+    "HCV beta and production parameter units documented but not machine-checked",
+    "No formal unit registry for every state vector index"
+  ]
+}
