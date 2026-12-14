@@ -35,7 +35,7 @@ function canonicalize(value, seen = new WeakSet()) {
     result = Object.create(null);
     for (const key of enumerableKeys.sort()) {
       const descriptor = Object.getOwnPropertyDescriptor(value, key);
-      if (!descriptor || descriptor.get || descriptor.set) throw new TypeError( State accessor is not supported: ${key}`);
+      if (!descriptor || descriptor.get || descriptor.set) throw new TypeError(`State accessor is not supported: ${key}`);
       result[key] = canonicalize(descriptor.value, seen);
     }
   }
