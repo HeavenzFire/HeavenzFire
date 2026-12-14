@@ -9,7 +9,7 @@ const crypto = require('node:crypto');
 const { createWindowsDpapiProvider } = require('./windows-dpapi-provider.cjs');
 const { PeerLinkKeyRegistry } = require('./peerlink-key-registry.cjs');
 const { PeerLinkTaskSigner } = require('./peerlink-task-signer.cjs');
-const { verifySignedPacket, InMemoryChainStore } = require('../QuantumLab/signed-packet-auth.cjs');
+const { verifySignedPacket, FileChainStore } = require('../QuantumLab/signed-packet-auth.cjs');
 
 test('Windows DPAPI CurrentUser protects durable Ed25519 key custody and rotation', {
   skip: process.platform !== 'win32'
@@ -24,7 +24,9 @@ test('Windows DPAPI CurrentUser protects durable Ed25519 key custody and rotatio
     senderId: 'controller', chainId: 'peerlink', seq: 1, prevHash: null,
     payload: { task: { task_id: 'dpapi-test' } }, issuedAt: Date.now()
   });
-  assert.equal((await verifySignedPacket({ packet, keyring: registry.keyring(), store: new InMemoryChainStore() })).ok, true);
+  const replayStore = new FileChainStore({ filePath: path.join(dir, 'replay-chain.jsonl') });
+  assert.equal((await verifySignedPacket({ packet, keyring: registry.keyring(), store: replayStore })).ok, true);
+  replayStore.close();
   const keyFiles = fs.readdirSync(path.join(dir, 'os-keys'));
   assert.equal(keyFiles.length, 1);
   const encrypted = fs.readFileSync(path.join(dir, 'os-keys', keyFiles[0]));
