@@ -50,6 +50,18 @@ function createServer(options = {}) {
     return true;
   };
   return http.createServer(async (req, res) => {
+    const host = String(req.headers.host || '').toLowerCase();
+    if (!/^(127\\.0\\.0\\.1|localhost|\\[::1\\])(?::[0-9]{1,5})?$/.test(host)) {
+      return send(res, 403, { ok: false, error: 'loopback_host_required' });
+    }
+    const origin = req.headers.origin;
+    if (origin) {
+      let originHost = '';
+      try { originHost = new URL(origin).host.toLowerCase(); } catch { /* reject below */ }
+      if (!/^(127\\.0\\.0\\.1|localhost|\\[::1\\])(?::[0-9]{1,5})?$/.test(originHost)) {
+        return send(res, 403, { ok: false, error: 'loopback_origin_required' });
+      }
+    }
     if (req.method === 'GET' && req.url === '/health') return send(res, 200, {
       ok: true, service: 'heavenzfire-local-voice', host: HOST, port: PORT,
       synthesis: pipeline.status().tts.available ? 'local_configured' : 'not_configured',
