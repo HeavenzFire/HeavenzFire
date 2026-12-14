@@ -312,8 +312,10 @@ function createWorkerLeaseRegistry({
   }
 
   function verify() {
+    // Verification is observational: unlike snapshot(), it must not expire
+    // leases, append events, or otherwise mutate the journal.
     return withLock(() => {
-      const events = readEvents(), state = expireAndProject(events);
+      const events = readEvents(), state = project(events);
       return { ok: true, eventCount: events.length, lastEventHash: events.length ? events[events.length - 1].eventHash : '0'.repeat(64), workerCount: state.workers.size, taskCount: state.tasks.size };
     });
   }
