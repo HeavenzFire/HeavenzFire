@@ -31,6 +31,9 @@ await context.route("https://www.facebook.com/tr/**", async route => {
   externalRouteHits++;
   await route.fulfill({ status: 200, contentType: "text/plain", headers: { "access-control-allow-origin": "*" }, body: "route-intercepted" });
 });
+await context.route("http://127.0.0.1:4174/**", async route => {
+  await route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>cross-origin fixture</title>" });
+});
 const page = await context.newPage();
 const consoleErrors = [];
 const pageErrors = [];
