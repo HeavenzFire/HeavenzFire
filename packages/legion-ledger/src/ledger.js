@@ -34,7 +34,12 @@ export function validateWorker(worker) {
   if (!worker || typeof worker.worker_id !== "string" || worker.worker_id.length < 3) throw new TypeError("worker.worker_id required");
   if (!Array.isArray(worker.address) || !worker.address.length || worker.address.length > 16) throw new TypeError("worker.address required");
   if (!LEVELS.includes(worker.level)) throw new TypeError("invalid worker.level");
+  if (worker.address[0]?.split(":")[0] !== "macro") throw new TypeError("fractal address must begin at macro root");
   if (worker.address.some((part,i)=>!new RegExp("^(macro|cell|micro|nano|quantum):[a-zA-Z0-9._-]{1,64}$").test(part) || (i && LEVELS.indexOf(part.split(":")[0]) <= LEVELS.indexOf(worker.address[i-1].split(":")[0])))) throw new TypeError("invalid or non-descending fractal address");
+  if (worker.address.at(-1).split(":")[0] !== worker.level) throw new TypeError("worker.level must match final fractal address segment");
+  if (worker.parent_worker_id === undefined) throw new TypeError("parent_worker_id must be explicit (null for root)");
+  if (worker.address.length === 1 && worker.parent_worker_id !== null) throw new TypeError("macro root parent_worker_id must be null");
+  if (worker.address.length > 1 && (typeof worker.parent_worker_id !== "string" || !worker.parent_worker_id)) throw new TypeError("non-root worker requires parent_worker_id");
   if (!/^[a-f0-9]{64}$/.test(worker.capabilities_digest)) throw new TypeError("capabilities_digest must be SHA-256");
   if (!Number.isSafeInteger(worker.incarnation) || worker.incarnation < 1) throw new TypeError("incarnation must be positive integer");
   return true;
@@ -62,6 +67,9 @@ export async function buildEvent(input, {prevHash=GENESIS, sequence=1, lamport=1
     payload: redact(input.payload ?? {}), prev_hash: prevHash
   };
   if (!body.ledger_id || typeof body.ledger_id !== "string") throw new TypeError("ledger_id required");
+  const requiredByType = {"worker.spawn":["child_worker_id","requested_scope"],"worker.handshake":["protocol","capabilities_digest"],"task.assign":["task_id"],"task.start":["task_id"],"task.result":["task_id","result_ref"],"task.fail":["task_id","failure_code"],"worker.verify":["subject_event_id","verdict"],"merge.gate":["target_ref","decision","policy_id","approver"]};
+  for (const key of requiredByType[input.type]) if (!(key in body.payload)) throw new TypeError(input.type+" payload requires "+key);
+  if (input.type === "merge.gate" && !["deny","abstain","allow"].includes(body.payload.decision)) throw new TypeError("merge.gate decision must be deny, abstain or allow");
   body.hash = await digest(body);
   return body;
 }
