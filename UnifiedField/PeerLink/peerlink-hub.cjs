@@ -35,7 +35,15 @@ function createPeerLinkHub(options = {}) {
   const journalPath = options.journalPath || process.env.HF_PEERLINK_JOURNAL ||
     path.join(process.cwd(), 'state', 'peerlink-events.jsonl');
   const leaseMs = Math.max(10000, Math.min(Number(options.leaseMs || 60000), 300000));
-  const workerIsolationAttested = options.workerIsolationAttested === true || process.env.HF_PEERLINK_WORKER_ISOLATION_ATTESTED === 'true';\n  const packetAuth = options.packetAuth || null;\n  const requireSignedPackets = options.requireSignedPackets === true || process.env.HF_PEERLINK_REQUIRE_SIGNED_PACKETS === 'true';\n  if (requireSignedPackets && (!packetAuth || !packetAuth.keyring || !packetAuth.store || typeof packetAuth.store.accept !== 'function')) {\n    throw new Error('signed_packet_auth_configuration_required');\n  }\n  if (packetAuth && (!packetAuth.keyring || !packetAuth.store || typeof packetAuth.store.accept !== 'function')) {\n    throw new Error('invalid_signed_packet_auth_configuration');\n  }
+  const workerIsolationAttested = options.workerIsolationAttested === true || process.env.HF_PEERLINK_WORKER_ISOLATION_ATTESTED === 'true';
+  const packetAuth = options.packetAuth || null;
+  const requireSignedPackets = options.requireSignedPackets === true || process.env.HF_PEERLINK_REQUIRE_SIGNED_PACKETS === 'true';
+  if (requireSignedPackets && (!packetAuth || !packetAuth.keyring || !packetAuth.store || typeof packetAuth.store.accept !== 'function')) {
+    throw new Error('signed_packet_auth_configuration_required');
+  }
+  if (packetAuth && (!packetAuth.keyring || !packetAuth.store || typeof packetAuth.store.accept !== 'function')) {
+    throw new Error('invalid_signed_packet_auth_configuration');
+  }
   const peers = new Map();
   const tasks = new Map();
   const idempotency = new Map();
@@ -203,7 +211,7 @@ function createPeerLinkHub(options = {}) {
         const task = validateTask(body.task);
         const existingId = idempotency.get(task.idempotency_key);
         if (existingId) return send(res, 200, { ok: true, duplicate: true, task: taskView(tasks.get(existingId)) });
-        if (requireSignedPackets || packetAuth || body.signed_packet !== undefined) {
+        if (requireSignedPackets || body.signed_packet !== undefined) {
           if (!packetAuth || !body.signed_packet || typeof body.signed_packet !== 'object' || Array.isArray(body.signed_packet)) {
             return send(res, 401, { ok: false, error: 'signed_task_packet_required' });
           }
