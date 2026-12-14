@@ -136,7 +136,6 @@ async function runPilot({ workers, tasks, iterations = 64, timeoutMs = 120000, r
   }
   const evidenceNames = fs.existsSync(outputDir) ? fs.readdirSync(outputDir).filter(name => name.endsWith('.json')) : [];
   const evidenceRecords = evidenceNames.map(name => JSON.parse(fs.readFileSync(path.join(outputDir, name), 'utf8')));
-  const taskById = new Map(snapshot.tasks.map(task => [task.taskId, task]));
   const evidenceIntegrity = evidenceRecords.length === tasks && evidenceRecords.every(record => {
     const task = taskById.get(record.taskId);
     return task && task.status === 'completed' && record.status === 'local_handler_completed' &&
