@@ -1,0 +1,26 @@
+name: IOT-7 Edge AI
+on:
+  push:
+    branches: ["worker/iot-7-edge-ai-inference"]
+    paths:
+      - "heavenzfire_edge_ai/**"
+      - "tests/test_edge_ai.py"
+      - ".github/workflows/iot-7-edge-ai.yml"
+  pull_request:
+    paths:
+      - "heavenzfire_edge_ai/**"
+      - "tests/test_edge_ai.py"
+      - ".github/workflows/iot-7-edge-ai.yml"
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --disable-pip-version-check cryptography
+      - run: python -m unittest discover -s tests -p 'test_*.py' -v
