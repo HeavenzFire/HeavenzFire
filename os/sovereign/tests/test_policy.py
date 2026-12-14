@@ -20,7 +20,8 @@ class HostPolicyTests(unittest.TestCase):
         self.assertTrue(host["immutable_image_managed_root"])
         self.assertEqual(host["selinux"], "enforcing")
         self.assertEqual(host["telemetry"], "disabled")
-        self.assertEqual(host["unsolicited_egress"], "deny")
+        self.assertEqual(host["ingress_default"], "drop")
+        self.assertEqual(host["egress_default"], "not_yet_enforced_requires_nftables_policy")
 
     def test_workloads_are_unprivileged_by_default(self):
         w = POLICY["workloads"]
