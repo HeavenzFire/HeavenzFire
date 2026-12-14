@@ -64,21 +64,23 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     checks: list[Check] = []
     if args.offline:
         # Offline acceptance is intentionally strict: all endpoints must be loopback.
-        for name, url in (("orchestrator", args.orchestrator),
+        for name, url in (("unifiedfield", args.unifiedfield),
+                          ("orchestrator", args.orchestrator),
                           ("peerlink", args.peerlink),
-                          ("inference", args.inference)):
+                          ("inference", args.inference)) + ((("llamacpp", args.llamacpp),) if args.llamacpp else ()):
             checks.append(probe(f"offline_{name}", url, args.timeout))
         checks.append(Check("no_vendor_credentials_required",
                             not args.vendor_auth_configured,
                             "Operator attestation flag; harness does not inspect secrets"))
         checks.append(Check("loopback_only_scope",
                             all(local_url(u) for u in
-                                (args.orchestrator, args.peerlink, args.inference)),
+                                (args.unifiedfield, args.orchestrator, args.peerlink, args.inference) + ((args.llamacpp,) if args.llamacpp else ())),
                             "All configured service URLs must resolve to loopback"))
     else:
-        for name, url in (("orchestrator", args.orchestrator),
+        for name, url in (("unifiedfield", args.unifiedfield),
+                          ("orchestrator", args.orchestrator),
                           ("peerlink", args.peerlink),
-                          ("inference", args.inference)):
+                          ("inference", args.inference)) + ((("llamacpp", args.llamacpp),) if args.llamacpp else ()):
             checks.append(probe(f"online_{name}", url, args.timeout))
         checks.append(Check("vendor_independence_attestation",
                             not args.vendor_auth_configured,
@@ -122,6 +124,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--offline", action="store_true",
                         help="Run loopback-only offline acceptance checks")
+    parser.add_argument("--unifiedfield", default="http://127.0.0.1:8765/health")
+    parser.add_argument("--llamacpp", default=None,
+                        help="Optional confirmed loopback llama.cpp health/completion endpoint")
     parser.add_argument("--orchestrator", default="http://127.0.0.1:18797/health")
     parser.add_argument("--peerlink", default="http://127.0.0.1:18990/health")
     parser.add_argument("--inference", default="http://127.0.0.1:11434/api/tags")
