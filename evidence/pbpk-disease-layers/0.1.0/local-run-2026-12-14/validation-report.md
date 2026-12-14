@@ -2,15 +2,15 @@
 
 **Repository:** HeavenzFire/HeavenzFire  
 **Branch:** feat/w2-3-pbpk-disease-layers  
-**Source commit:** 2703a9cfa71edcca9dae8a75640a542e0ad7a8e4  
-**Evidence class:** local execution, not GitHub Actions or biological validation  
+**Implementation commit:** 2703a9cfa71edcca9dae8a75640a542e0ad7a8e4  
+**Evidence class:** local execution, not biological validation  
 **Test command:** `python -m unittest discover -s tests -v`  
-**Result:** PASS — 11 tests, 0 failures, exit code 0  
+**Local result:** PASS — 11 tests, 0 failures, exit code 0  
 **Runtime:** Python 3.13.5, NumPy 2.3.5, SciPy 1.17.0
 
 ## Measured numerical checks
 
-- PBPK fixture: 10 µmol initial central amount, 0.4 µmol/day input, 5-day horizon, 5,001 requested output samples.
+- PBPK fixture: 10 µmol initial central amount, 0.4 µmol/day input, 5-day horizon, 5,001 output samples.
 - Integrated input: 2.000000000 µmol.
 - Renal elimination: 1.601488988 µmol.
 - Liver intracellular metabolism: 4.154359478 µmol.
@@ -18,7 +18,7 @@
 - Change in modeled body amount: -3.755846793 µmol.
 - Mass-balance residual: -1.67304607e-06 µmol.
 - Normalized mass-balance residual: 1.67304607e-07.
-- BDF/Radau maximum absolute state difference on a 7-state PK fixture, 301 common output times over 3 days: 1.07638692e-07 µmol.
+- BDF/Radau maximum absolute state difference on one 7-state PK fixture, 301 common output times over 3 days: 1.07638692e-07 µmol.
 - BDF work on the 5-day mass-balance fixture: nfev=1727, njev=2, nlu=125.
 
 ## Test coverage
@@ -35,9 +35,17 @@
 10. Telomere constant-length limiting case.
 11. Integrated 18-state PBPK + tumor + HCV + telomere solve.
 
+## GitHub Actions findings
+
+- Run 49401694886 failed at dependency installation before executing the tests. The root `requirements.txt` requests `sqlite3`, a Python standard-library module with no pip distribution; it also contains unrelated TensorFlow dependency declarations.
+- Corrective change: PBPK CI now installs only `requirements-pbpk.txt`, leaving the repository's root requirements untouched.
+- Corrective change: workflow fetches the exact commit using Git directly rather than `actions/checkout`, avoiding the malformed existing `.gitmodules` cleanup path.
+- Latest workflow commit: `cb3593ceab9d8cecdfdd6f5a6932fbdac6885c7d`.
+- A successful remote rerun has not been observed yet. Do not report GitHub Actions as passing.
+
 ## Limitations
 
-- These tests are software verification fixtures, not empirical calibration or biological validation.
+- Tests are software verification fixtures, not empirical calibration or biological validation.
 - Parameters are illustrative/synthetic and are not clinical parameter recommendations.
 - Mass-balance quadrature depends on output-grid density; recorded residual uses 5,001 points.
 - BDF/Radau agreement is one numerical cross-check, not proof of global convergence.
