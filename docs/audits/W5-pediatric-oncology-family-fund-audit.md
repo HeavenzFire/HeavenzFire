@@ -568,3 +568,306 @@ The annual report and award records should reconcile to the state special-fund l
 ## 7. Next research action
 
 Continue by locating the Maryland annual report and award records, then identify any publicly posted 2026–2027 research-grant awards. If the report cannot be found, record the missing document as an unresolved public-record gap; do not infer noncompliance. In parallel, continue searching for the specific family-assistance organization using the physical-distribution-center clue, which remains the largest unresolved identity issue.
+
+
+
+# W5 Addendum 3 — Public accounting, family-access pathways, statutory transparency proposal, and PR incident record
+
+**Research update:** 2026-12-13  
+**Scope:** Publicly available official program pages, IRS-derived Form 990 summaries/full-filing references, Maryland regulations/budget records, and GitHub repository metadata. No organization or public official was contacted. No nonpublic records were obtained.
+
+## A. Maryland Pediatric Cancer Fund — annual report and award-tracing status
+
+### A1. Statutory and regulatory requirements
+
+Official sources:
+- Maryland HB672 enrolled/third-reader text: https://mgaleg.maryland.gov/2026RS/bills/hb/hb0672t.pdf
+- DLS revised fiscal and policy note: https://www.mgaleg.maryland.gov/2026RS/fnotes/bil_0002/hb0672.pdf
+- Proposed regulatory analysis, DLS Control No. 26-125: https://mgaleg.maryland.gov/pubs/committee/AELR/26-125P-Analysis.pdf
+- Maryland Register COMAR 10.14.09: https://dsd.maryland.gov/mdrissues/5318/assembled.aspx
+- Maryland Department of Health Pediatric Cancer Research Commission: https://health.maryland.gov/phpa/cancer/Pages/Maryland-Pediatric-Cancer-Research-Commission.aspx
+- FY2027 Maryland budget analysis: https://mgaleg.maryland.gov/pubs/budgetfiscal/2027fy-budget-docs-operating-M00F03-MDH-Prevention-and-Health-Promotion-Administration.pdf
+
+Confirmed from the sources:
+1. Health-General §20-120 requires the Secretary of Health to submit an annual report to the General Assembly on or before August 31, describing fund administration, promotional efforts, and a detailed accounting of fund use.
+2. The statutory ceiling for the combined promotional/administrative uses described in §20-120 is 5% of the fund.
+3. Following HB672 / Chapter 220 of 2026, the remaining fund is restricted to grants to nonprofit hospitals, educational institutions, and other nonprofit organizations for pediatric cancer research. Research-grant money cannot be used for institutional overhead, organizational expenses, or charges not directly related to pediatric cancer research or expenses arising from community-based support services.
+4. COMAR 10.14.09 establishes competitive applications, Commission review/recommendations, Department final determinations, grantee financial records and progress/financial reporting. The Department may withhold payment if a grantee fails to submit required reports.
+5. The regulatory analysis identifies a FY2027 legislative allocation of $2,475,000. This is a budget/appropriation assumption; it is not evidence that all funds were awarded or paid.
+6. The FY2027 budget analysis historically reported that the original $5 million had not yet been expended at the time of that analysis because regulations and Commission setup were delayed. It also recorded the Commission was fully appointed by October 2025. Those historical statements do not establish a December 2026 balance.
+
+### A2. Annual report search result
+
+A targeted search of Maryland General Assembly, Department of Health, budget, and regulation sources did **not** locate the actual detailed §20-120 annual accounting due August 31, 2026, nor a public consolidated FY2026/FY2027 award-and-payment register.
+
+This is a **not-located public-record gap**, not proof the report was not submitted, that no awards were made, or that the Department failed to comply.
+
+The Department's Commission page describes the Commission's statutory duties and contact point but the public page search did not reveal award amounts or a reconciled ledger. A regulatory analysis confirms the grant framework and budget allocation, not cash disbursements.
+
+### A3. Exact records needed to close the trace
+
+Request or locate public copies of:
+- The 2026 §20-120 annual report and all attachments.
+- The FY2023–FY2027 special-fund ledger, opening/closing balance, deposits, transfers, encumbrances, cancellations, and cash payments.
+- The FY2027 RFP, application pool count, eligibility determinations, scoring rubric, award recommendations, Secretary approval, award notices, grant agreements, payment vouchers, and actual grantee expenditures.
+- The promotional account ledger and administrative payroll/vendor costs, tested against the statutory 5% combined cap.
+- Each grantee's financial and progress reports, returned/unspent funds, extensions, withheld payments, and final closeout.
+- Commission meeting minutes, conflicts/recusals, and grant-selection records.
+
+Reconciliation rules: an appropriation is not an award; an award is not an encumbrance; an encumbrance is not a cash payment; a cash payment is not proof of final eligible expenditure. The audit must preserve each stage separately.
+
+### A4. Maryland conclusion
+
+The fund is a pediatric cancer **research** fund, not a family household-relief fund. Its hospital/nonprofit research recipients are an explicit statutory program design. No evidence located establishes that a pre-existing family assistance pool was diverted into this fund or to Maryland hospitals. The relevant accountability question is whether the research fund's required annual accounting, competitive award process, 5% cap, and grantee controls are documented and reconciled.
+
+## B. Candidate Form 990 / annual-report review
+
+Form 990 figures below are public IRS-return data surfaced through ProPublica Nonprofit Explorer or an IRS-derived filing viewer. They are not audits of bank statements, donor restrictions, or family-level payment files. Program claims and Form 990 periods must be matched by fiscal year before drawing conclusions.
+
+### B1. Cancer Cartel — material reconciliation question
+
+Sources:
+- Official mission and annual-report page: https://cancercartel.org/aboutus
+- Official results page: https://cancercartel.org/results-1
+- ProPublica Form 990 history, EIN 83-4287509: https://projects.propublica.org/nonprofits/organizations/834287509
+
+The organization's official 2025 results page says it provided **more than $1 million in direct financial assistance** to cancer Warriors during 2025. ProPublica's IRS-derived summary for the fiscal year ending December 2025 reports revenue of **$290,183**, total expenses of **$308,525**, and year-end net assets of **$15,525**; the 2025 Form 990 was filed March 11, 2026.
+
+These two public claims do not reconcile on their face if they describe the same entity, period, and accounting perimeter: stated direct assistance alone is more than three times the reported total expenses. Do **not** infer fraud or misconduct. Possible explanations requiring documentary confirmation include third-party/partner-funded payments outside the entity's books, fiscal/calendar-period mismatch, gross-throughput versus net expense presentation, a related entity or restricted-fund structure, or an error in the public summary/annual report.
+
+**Audit flag: high-priority reconciliation request if this organization remains a candidate.** The linked 2025 annual report itself is hosted on Canva and could not be retrieved by the browser in this review. The public landing page is therefore evidence of the organization's claim, not independent confirmation of the amount. Obtain the complete report, filed 2025 Form 990 XML/PDF, Schedule I, Schedule O, Schedule G, audited statements (if any), and a reconciliation of gross assistance paid by the organization versus partner-paid assistance. Also verify the award count, total unique recipients, cash vs gift-card/vendor payments, and whether amounts include non-cash support.
+
+Its current application page has separately been documented as requiring a hospital-employed social worker/case manager/patient navigator to submit, official diagnosis documentation, and allowing up to 90 days. This is an access barrier, not evidence of diversion.
+
+### B2. Sarah's Fight for HOPE Foundation — closure candidate
+
+Sources:
+- Official closure/program page: https://www.sarahsfightforhope.org/programs.html
+- ProPublica Form 990-EZ history, EIN 82-1733225: https://projects.propublica.org/nonprofits/organizations/821733225
+
+The official program page announces closure effective **September 30, 2026**, and identifies that date as the final date for financial-assistance requests. The 2025 Form 990-EZ summary reports:
+- Revenue: **$20,815**
+- Expenses: **$137,916**
+- Net loss: **$117,101**
+- Year-end net assets: **$93,951**
+- Filing date: **April 25, 2026**
+
+The 2025 return is a prior-year snapshot and does not establish the final 2026 wind-down. The closure announcement does not say funds were transferred to hospitals or explain the disposition of remaining assets.
+
+**Audit flag:** obtain final 2026 closing statement, board dissolution/wind-down resolutions, restricted/unrestricted asset schedule, creditor liabilities, final grant commitments, and any successor-recipient documentation. Do not presume the $93,951 2025 net asset figure remained available or unrestricted in September 2026.
+
+### B3. Parker Project — financial statement review
+
+Sources:
+- Official organization/about and financial reports: https://www.parkerproject.org/about
+- ProPublica IRS-derived Form 990 summary, EIN 85-3871929: https://projects.propublica.org/nonprofits/organizations/853871929
+- Full 2025 filing landing page: https://projects.propublica.org/nonprofits/organizations/853871929/202621429349301037/full
+- Additional Form 990 extraction: https://philanthropy.org/990/report/853871929/parker-project-inc
+
+The official website identifies Parker Project as a family financial-assistance organization and publishes historical assistance indicators (including housing and holiday support) and links to annual Forms 990.
+
+The FY2025 Form 990 summary reports:
+- Revenue: **$3,732,283**
+- Expenses: **$4,031,029**
+- Net loss: **$298,746**
+- Net assets: **$190,599**
+- Professional fundraising fees: **$1,081,033** (26.8% of total expenses)
+- Executive compensation: **$67,250**
+
+A separate extraction of the FY2025 functional expense statement reports approximately **$571,000 program services (14%)**, **$2.4 million management/general (59%)**, and **$1.081 million fundraising (27%)**. The 2024 filing summary also reports $894,510 professional fundraising fees (25.3% of expenses).
+
+These are material questions for a detailed Schedule O/Part IX review and reconciliation with the organization's published assistance metrics. The figures do not, standing alone, establish misclassification, waste, or misconduct. Before drawing any conclusion, inspect the filed PDF/XML and determine whether fundraising/management allocations include shared-service, in-kind, contractor, or other properly classified expenses; reconcile the official lifetime/program metrics to annual grants and family-level disbursements. The ProPublica record identifies the same EIN as Parker Project Inc; location fields differ across data displays (Arizona vs Michigan), so entity identity should be matched by EIN, not city label.
+
+### B4. Pediatric Brain Tumor Foundation — active family-assistance comparator
+
+Sources:
+- Official impact/financials page: https://curethekids.org/about/mission-impact-and-financials/
+- Official FY2025 annual report (PDF): https://curethekids.org/wp-content/uploads/2026/10/PBTF-Annual-Report-2026-FINAL.pdf
+- ProPublica IRS-derived Form 990 history, EIN 58-1966822: https://projects.propublica.org/nonprofits/organizations/581966822
+
+The FY2025 annual report states:
+- **More than $650,000** financial assistance distributed in FY2025.
+- **867 families** supported through financial programs in FY2025.
+- 3,700 total families served across all resources.
+- Families at 30 hospitals received support.
+- 10 research grants were awarded.
+- Butterfly Fund emergency financial assistance, Uber vouchers, meal/transportation support, and gift cards are separately described.
+
+The FY2025 Form 990 summary reports revenue **$5,848,026**, expenses **$6,133,132**, and net assets **$1,861,075** (fiscal year ending September 2025; filed August 15, 2026).
+
+**Interpretation:** This is evidence of a functioning mixed research/family-support model with separately described family-assistance outputs—not evidence of hospital diversion. The annual report gives a useful benchmark for public disclosure: family assistance dollars, number of families, hospital footprint, research grant count, and service types. The FY2026 audit/Form 990 was still described on the organization's financial page as pending; do not substitute it for the FY2025 filing.
+
+### B5. Kids Join the Fight — family grant exhaustion and paperwork
+
+Sources:
+- Official family grant page: https://www.kidsjointhefight.org/pediatriccancerfamilyprogramgrants
+- ProPublica Form 990 history, EIN 86-3590840: https://projects.propublica.org/nonprofits/organizations/863590840
+- IRS-derived financial summary: https://philanthropy.org/990/report/863590840/financials
+
+Official program page says all 2026 family grants have been distributed and grants reopen in 2027. It offers up to **$750 per year**, for eligible costs including housing, utilities, childcare, car expenses, health insurance premiums, and treatment expenses. It requires a letter from a hospital social worker or medical professional describing diagnosis, family situation, the next 60 days of treatment, and requested aid; applicants must download, print, complete all sections, and email the form.
+
+The FY2024 Form 990 summary reports revenue **$1,722,586**, expenses **$1,083,618**, and net assets **$1,544,071**. These organization-wide figures do not identify how much of the 2026 family-grant pool was budgeted, committed, or paid.
+
+**Interpretation:** Strong documentary evidence of a limited, exhausted family-grant cycle and a paper application plus professional letter requirement. It is not evidence of permanent program shutdown or money being diverted to hospitals.
+
+### B6. Heroes for Children — direct family assistance with mandatory hospital gatekeeper
+
+Sources:
+- Official family resources page: https://www.heroesforchildren.org/familyresources
+- Official financial assistance page: https://www.heroesforchildren.org/financialassistance
+- ProPublica Form 990 history, EIN 83-0489882: https://projects.propublica.org/nonprofits/organizations/830489882
+- Full 2024 filing viewer: https://projects.propublica.org/nonprofits/organizations/830489882/202521609349301122/full
+
+The official family resources page explicitly says **all applications must be completed by a hospital social worker on the family's behalf**. The organization describes family financial assistance for rent, mortgage, utilities, transportation, fertility and funeral assistance.
+
+ProPublica's IRS-derived FY2025 Form 990 summary reports revenue **$1,670,399**, expenses **$1,297,779**, and net assets **$913,629**. The FY2024 filing is publicly available and identifies the organization as Plano, Texas, EIN 83-0489882.
+
+**Interpretation:** This is direct evidence of a hospital-social-worker-only application front door. It does not show that assistance is paid to hospitals instead of families; the gatekeeper is a referral/application control, not proof of recipient diversion.
+
+### B7. Adam's Angels Ministry — documentation burden comparator
+
+Official application: https://adamsangelsministry.org/application
+
+The public guidelines require the caregiver/parent/guardian to complete and sign the application; partial applications are not considered. Applicants must provide a current bill in the applicant's name and, for rent/mortgage requests, a lease agreement or mortgage payment voucher. Eligibility is geographically limited to eight Texas counties and a specified hospital network.
+
+**Interpretation:** The public requirements demonstrate documentary friction and geography constraints. No closure or hospital diversion evidence located in this review.
+
+### B8. Candidate disposition after Form 990 review
+
+| Candidate | New documentary evidence | Current classification |
+|---|---|---|
+| Sarah's Fight for HOPE | 2025 990-EZ; 2026 closure announcement | Closure candidate; final wind-down and asset disposition unknown |
+| Cancer Cartel | 2025 990 summary vs official $1M+ assistance claim | Major reconciliation gap; intake closed; no diversion evidence |
+| Parker Project | FY2025 990; large fundraising and management allocations | Detailed functional-expense reconciliation required; no closure evidence |
+| Pediatric Brain Tumor Foundation | FY2025 annual report and Form 990 | Active family-assistance comparator; $650K+ / 867 families reported |
+| Kids Join the Fight | FY2024 990; 2026 family-grant page | Exhausted 2026 family-grant cycle; paperwork/professional-letter barrier |
+| Heroes for Children | FY2025 990; hospital-social-worker-only application route | Confirmed gatekeeper pathway; no diversion evidence |
+| Adam's Angels Ministry | Current application rules | High documentation burden and county/hospital limits; no closure evidence |
+
+No candidate is confirmed as the organization Zach described.
+
+## C. Hospital-only application-pathway exclusion evidence
+
+Publicly documented pathways now include:
+1. **Heroes for Children:** every application must be completed by a hospital social worker on the family's behalf.
+2. **Cancer Cartel:** only a hospital/cancer-center-employed social worker, case manager, or patient navigator may submit a Warrior grant application; diagnosis documentation is required; stated processing can take up to 90 days.
+3. **Kids Join the Fight:** requires a hospital social worker or medical professional letter describing diagnosis, family situation, next 60 days of treatment, and requested aid; paper application must be completed in full and emailed.
+4. **Adam's Angels Ministry:** caregiver application must be complete; current bill and, for housing, lease or mortgage voucher are required; limited counties and hospital network.
+
+These rules establish that some family assistance programs rely on hospital professionals as application gatekeepers. They do **not** establish that all families are excluded, quantify how many eligible families fail to apply, or prove hospital diversion. No published applicant funnel or denial dataset was located for these candidates.
+
+### Recommended access metrics
+Every family-support program should publish, in aggregate:
+- Number of applications started, submitted, incomplete, and abandoned.
+- Number of families unable to obtain a hospital referral/letter.
+- Median and 90th percentile time to application completion, decision, and payment.
+- Approval/denial rates, with plain-language denial categories and appeal outcomes.
+- Eligible requests unfunded due to exhausted budget.
+- Share of applicants using direct self-application vs hospital referral.
+- Family satisfaction and reported documentation burden.
+
+## D. Proposed transparency-reporting amendment
+
+### D1. Policy principle
+
+Do not force a research-only fund to make household grants contrary to its statutory purpose or donor restrictions. Instead require transparent reporting of the actual authorized use of each fund and create a separate family-assistance appropriation or companion program if the legislature intends to provide direct household relief.
+
+For any pediatric cancer special fund or grant program that includes institutional and/or family support, the reporting schedule should distinguish:
+- Research grants to institutions.
+- Clinical-trial access grants to individuals/caregivers.
+- Direct household assistance.
+- Hospital charity care/medical bill assistance.
+- Administrative and fundraising/promotion costs.
+- Unspent, returned, cancelled, and encumbered amounts.
+
+### D2. Draft model language — Maryland-style amendment
+
+**Proposed new subsection — Annual pediatric cancer fund accountability schedule**
+
+(a) In addition to the annual report otherwise required, the Department shall publish, in machine-readable and accessible plain-language formats, an annual Pediatric Cancer Fund Accountability Schedule for each fiscal year.
+
+(b) The schedule shall state:
+1. Opening balance, receipts, transfers, appropriations, encumbrances, cash disbursements, refunds, cancellations, and closing balance.
+2. Amounts allocated, awarded, encumbered, and actually paid, each reported separately.
+3. Each award's recipient category (nonprofit hospital, educational institution, nonprofit organization, individual/caregiver, or other authorized recipient), award amount, award date, payment dates, approved purpose, geographic service area, and status.
+4. For research awards, the project title/abstract, milestones, progress-report status, expenditure-report status, amount spent to date, amount remaining, and final disposition.
+5. For family-support awards, the number of unique households assisted, aggregate dollars paid directly to households, aggregate vendor/hospital payments made on behalf of households, median and range of assistance, payment method categories, and time from complete request to decision/payment.
+6. Promotional, administrative, fundraising, and grant-management expenses, separately itemized and reconciled to statutory caps.
+7. Applications started, submitted, incomplete, approved, denied, withdrawn, wait-listed, and unfunded; reasons for denial or non-completion in aggregate; appeal requests and outcomes; and the number of requests blocked or delayed because a hospital referral, professional letter, or specific document could not be obtained.
+8. Any money paid to an intermediary or pass-through entity, the amount retained for allowable costs, amount passed onward, date passed onward, and recipient category.
+9. Related-party transactions, conflicts disclosed, recusals, and independent audit findings.
+10. A reconciliation from the special-fund general ledger to the State Treasury balance and to the sum of reported award balances and disbursements.
+
+(c) The Department shall not publish a child's name, exact date of birth, diagnosis narrative, medical record number, address, contact details, or other identifying information. Family-support data shall be aggregated, with small-cell suppression and geographic coarsening where re-identification risk exists.
+
+(d) The Department shall preserve nonpublic recipient-level records for independent audit under confidentiality safeguards. Public reporting shall not require disclosure of protected health information or donor identities protected by law.
+
+(e) The Department shall publish a plain-language explanation of the fund's statutory purpose, who may apply, what the fund does not pay for, and the route to human assistance. A research-only fund must be explicitly labeled as research-only and must not be represented as a household assistance program.
+
+(f) The Department shall retain records under the applicable state retention schedule and make non-confidential supporting records available under public-records law, subject to lawful privacy and donor-restriction protections.
+
+### D3. Design guardrails
+
+- No family allocation percentage should be inserted into a research-only Maryland fund without first changing its statutory purpose, considering donor restrictions, and creating a separate appropriated family-relief pool.
+- If the legislature creates a family-support pool, require a stated minimum direct-family share or a separately capped family appropriation; report the actual share, not merely a target.
+- Hospital/vendor payments made on a family's behalf must be separately reported from direct-to-family cash or prepaid payments.
+- Referral by a hospital may be one optional path, never the sole route unless a clearly justified statutory eligibility condition requires it.
+- No child's medical details should be placed in public award schedules. Use an independent auditor to reconcile confidential payment records to public aggregates.
+- The 5% Maryland administrative/promotional limit remains a legal ceiling; the reporting schedule must not silently expand allowable spending categories.
+
+## E. GitHub PR #327 merge incident — repository evidence
+
+Repository: https://github.com/HeavenzFire/HeavenzFire  
+PR: https://github.com/HeavenzFire/HeavenzFire/pull/327  
+Original head commit: `08632fd8df37b76c45e689b2f61e895c23ec521a`  
+Merge commit: `3c40a5aa96ba5d3ec54322ab803072590cb1c560`  
+Merge commit URL: https://github.com/HeavenzFire/HeavenzFire/commit/3c40a5aa96ba5d3ec54322ab803072590cb1c560  
+PR merged_at recorded by GitHub: **2026-12-14T01:39:43Z**  
+PR closed_at recorded by GitHub: **2026-12-14T01:39:43Z**
+
+GitHub's PR metadata confirms PR #327 is closed and merged, with merge commit `3c40a5aa...`. The merge commit message is "Merge pull request #327 from HeavenzFire/audit/w5-pediatric-oncology-family-funds". Its commit metadata identifies `github-actions[bot]` as author and `web-flow` as committer.
+
+**Attribution limit:** This metadata does not identify the human or automation configuration that initiated the merge. It establishes the merge event and GitHub's recorded commit identities, not who clicked or authorized it.
+
+The earlier PR body said no merge had been performed while the PR was still open. Subsequent repository evidence shows the PR later merged. I did not invoke the GitHub merge action in this work session. No revert, reset, force-push, or additional merge was performed. This addendum records the event without attempting to undo it.
+
+PR #331 is the follow-up tracking the two post-merge audit commits. As last fetched, it was open, not merged, and GitHub reported it mergeable. Its head is `c58e7c1506aa62f5f67c30481b3cca65f33373eb`; the branch is 2 commits ahead and 15 behind main. Re-fetch before relying on this state in future work.
+
+## F. New source register
+
+| Source | Date / period | Evidence used |
+|---|---|---|
+| Maryland HB672 text — https://mgaleg.maryland.gov/2026RS/bills/hb/hb0672t.pdf | 2026 | Recipient limits, 5% cap, annual detailed accounting |
+| Maryland DLS regulation analysis — https://mgaleg.maryland.gov/pubs/committee/AELR/26-125P-Analysis.pdf | 2026 | Grant process, monitoring, reporting, payment controls |
+| Maryland COMAR 10.14.09 — https://dsd.maryland.gov/mdrissues/5318/assembled.aspx | 2026 | $2.475M FY2027 appropriation assumption and program regulations |
+| Maryland FY2027 budget analysis — https://mgaleg.maryland.gov/pubs/budgetfiscal/2027fy-budget-docs-operating-M00F03-MDH-Prevention-and-Health-Promotion-Administration.pdf | 2026 analysis | Historical initial balance and program delay |
+| Cancer Cartel official results — https://cancercartel.org/results-1 | 2025 impact claim | >$1M direct financial assistance claim |
+| Cancer Cartel Form 990 — https://projects.propublica.org/nonprofits/organizations/834287509 | FY2025, filed 2026-03-11 | Revenue, expense, and net asset figures requiring reconciliation |
+| Sarah's Fight for HOPE Form 990-EZ — https://projects.propublica.org/nonprofits/organizations/821733225 | FY2025, filed 2026-04-25 | Financial position preceding announced 2026 closure |
+| Parker Project Form 990 — https://projects.propublica.org/nonprofits/organizations/853871929 | FY2025, filed 2026-05-22 | Revenue, expenses, fundraising fees, net assets |
+| Parker Project full filing — https://projects.propublica.org/nonprofits/organizations/853871929/202621429349301037/full | FY2025 | IRS full filing landing page |
+| PBTF FY2025 annual report — https://curethekids.org/wp-content/uploads/2026/10/PBTF-Annual-Report-2026-FINAL.pdf | FY2025 | $650K+ family assistance, 867 families, research grants |
+| PBTF Form 990 — https://projects.propublica.org/nonprofits/organizations/581966822 | FY2025, filed 2026-08-15 | Revenue, expenses, net assets |
+| Kids Join the Fight grants — https://www.kidsjointhefight.org/pediatriccancerfamilyprogramgrants | 2026 program cycle | Exhausted grant pool, eligibility, paper application, professional letter |
+| Kids Join the Fight Form 990 — https://projects.propublica.org/nonprofits/organizations/863590840 | FY2024, filed 2025-11-17 | Revenue, expenses, net assets |
+| Heroes for Children family resources — https://www.heroesforchildren.org/familyresources | Current page reviewed 2026-12-13 | Hospital social-worker-only application |
+| Heroes for Children Form 990 — https://projects.propublica.org/nonprofits/organizations/830489882 | FY2025, filed 2026-06-03 | Revenue, expenses, net assets |
+| Adam's Angels application — https://adamsangelsministry.org/application | Current page reviewed 2026-12-13 | Complete application, current bill and housing documentation |
+
+## G. Remaining unknowns
+
+1. The specific organization and physical distribution center Zach described remain unconfirmed.
+2. The Maryland 2026 §20-120 annual report, actual award register, and current fund ledger were not located in this public-source search.
+3. Cancer Cartel's 2025 $1M+ direct-assistance claim needs reconciliation against the FY2025 Form 990 summary; no explanation is assumed.
+4. Parker Project's functional-expense classifications need direct review of the filed XML/PDF and supporting accounting; no misconduct conclusion is made.
+5. Public application rules prove gatekeeping requirements, not the number of families excluded or denied because of them.
+6. No private hospital contracts, recipient-level payment records, donor restrictions, grant agreements, bank statements, or internal case-management data were available.
+
+## H. Validation status
+
+- Documentation-only audit update.
+- No family, child, patient, or donor personal information collected.
+- No organization, hospital, government office, or public official contacted.
+- No money moved or spent.
+- No PR merge, branch reset, force-push, or revert performed.
+- No executable tests apply to this documentation-only change. GitHub Actions/status checks must be re-queried after commit; an absent workflow run is not a pass.
