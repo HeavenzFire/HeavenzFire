@@ -1,0 +1,31 @@
+name: Packet Handoff Router
+
+on:
+  pull_request:
+    paths:
+      - 'UnifiedField/PacketRouter/**'
+      - 'UnifiedField/QuantumLab/signed-packet-auth.cjs'
+      - '.github/workflows/packet-handoff-router.yml'
+  push:
+    branches:
+      - 'feat/heavenzfire-packet-handoff-router-20261214'
+    paths:
+      - 'UnifiedField/PacketRouter/**'
+      - 'UnifiedField/QuantumLab/signed-packet-auth.cjs'
+      - '.github/workflows/packet-handoff-router.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  packet-handoff-router:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run packet authentication regression tests
+        run: node --test UnifiedField/QuantumLab/signed-packet-auth.test.cjs
+      - name: Run handoff router tests
+        run: node --test UnifiedField/PacketRouter/packet-handoff-router.test.cjs
