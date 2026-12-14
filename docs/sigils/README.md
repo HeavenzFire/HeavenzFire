@@ -15,7 +15,7 @@ The W3-1 branch contains the exact source registry at `docs/identity/sigils/regi
 
 Recovered IDs: `sophia`, `lilith`, `odin`, `thor`, `loki`, `zazel`, `zadkiel`, `raziel`, `azrael`, `belial`, `yeshua`.
 
-The W3-1 README says these are original HeavenzFire paths and that historical name/tradition references do not establish historical geometry. Its canon approval field is `proposed`, not approved. The Git commit is unsigned; commit authorship is provenance metadata, not a Zach canon approval.
+The W3-1 README says these are original HeavenzFire paths and that historical name/tradition references do not establish historical geometry. Its canon approval field is `proposed`, not approved. The Git commit is unsigned; commit authorship is provenance metadata, not a Zach canon approval. All eleven source approvals remain proposed and Zach-canon status remains unconfirmed.
 
 ## Jeu search / reconciliation
 Repository code search for `Jeu` returned no matching source file; commit search returned no matching commit; the inspected main, W3-1, and W3-2 trees contain no Jeu artwork collection. The Jeu collection therefore remains empty and explicitly blocked. No missing Jeu artwork is reconstructed or inferred from the 11 W3-1 symbols.
@@ -36,7 +36,7 @@ Run:
 python docs/sigils/validate.py
 python -m unittest discover -s tests -p 'test_sigil_catalog.py' -v
 ```
-The workflow `.github/workflows/w3-2-sigil-validation.yml` runs both on pushes to this branch and pull requests. The validator checks registry integrity, XML, path parity, source Git blob identity, SVG security restrictions, and prints SHA-256 hashes. CI results, not a written expectation, are the acceptance evidence.
+The workflow `.github/workflows/w3-2-sigil-validation.yml` ran successfully on commit `a74185348d5b87a49a799bae73074fdd9f2260c2` (run [49400771528](https://github.com/HeavenzFire/HeavenzFire/actions/runs/49400771528)): validator PASS, 11/11 source blob matches, SVG XML/geometry/security PASS, and OASIS catalog tests 5/5 PASS. SHA-256 hashes are recorded in `evidence/W3-2-source-reconciliation.md`. Visual rendering review is still pending.
 
 ## Governance exit gates
 - [x] Recover and preserve all W3-1 source SVGs.
