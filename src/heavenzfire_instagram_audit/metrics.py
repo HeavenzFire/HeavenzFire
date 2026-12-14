@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import date, datetime
 from typing import Any, Mapping
 
 SCORE_WEIGHTS = {
@@ -100,8 +101,12 @@ def validate_evidence_manifest(manifest: Mapping[str, Any]) -> None:
     missing = required - set(manifest)
     if missing:
         raise AuditInputError(f"manifest missing fields: {sorted(missing)}")
+    if not isinstance(manifest["manifest_id"], str) or not manifest["manifest_id"].strip():
+        raise AuditInputError("manifest_id must be a non-empty string")
     if manifest["worker_id"] != "W3-10":
         raise AuditInputError("worker_id must be W3-10")
+    if not isinstance(manifest["created_at"], str) or not manifest["created_at"].strip():
+        raise AuditInputError("created_at must be a non-empty string")
     if not isinstance(manifest["items"], list):
         raise AuditInputError("items must be a list")
     seen: set[str] = set()
@@ -133,8 +138,17 @@ def canonical_event_hash(event: Mapping[str, Any]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def _require_date(value: Any, field: str) -> None:
+    if not isinstance(value, str):
+        raise AuditInputError(f"{field} must be an ISO date string")
+    try:
+        date.fromisoformat(value)
+    except ValueError as exc:
+        raise AuditInputError(f"{field} must be an ISO date string") from exc
+
+
 def validate_event(event: Mapping[str, Any]) -> None:
-    """Validate W3-10 audit event envelope and evidence accounting."""
+    """Validate W3-10 event envelope against the committed schema contract."""
     if not isinstance(event, Mapping):
         raise AuditInputError("event must be an object")
     _reject_sensitive_keys(dict(event))
@@ -149,26 +163,75 @@ def validate_event(event: Mapping[str, Any]) -> None:
         raise AuditInputError("unsupported event_type")
     if event["schema_version"] != "1.0.0":
         raise AuditInputError("unsupported schema_version")
-    if not isinstance(event["worker"], dict) or event["worker"].get("id") != "W3-10":
+    if not isinstance(event["event_id"], str) or not event["event_id"].strip():
+        raise AuditInputError("event_id must be a non-empty string")
+    if not isinstance(event["occurred_at"], str):
+        raise AuditInputError("occurred_at must be an ISO date-time string")
+    try:
+        datetime.fromisoformat(event["occurred_at"].replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise AuditInputError("occurred_at must be an ISO date-time string") from exc
+    worker = event["worker"]
+    if not isinstance(worker, dict) or worker.get("id") != "W3-10":
         raise AuditInputError("worker.id must be W3-10")
-    if event["worker"].get("scale") not in {"quantum", "nano", "micro", "cell", "macro"}:
+    if worker.get("scale") not in {"quantum", "nano", "micro", "cell", "macro"}:
         raise AuditInputError("invalid worker.scale")
     subject = event["subject"]
     if not isinstance(subject, dict) or subject.get("platform") != "instagram":
         raise AuditInputError("subject.platform must be instagram")
+    if not isinstance(subject.get("account_ref"), str) or not subject["account_ref"].strip():
+        raise AuditInputError("subject.account_ref must be a non-empty string")
     if subject.get("identity") not in {"zach", "sophia", "shared"}:
         raise AuditInputError("invalid subject.identity")
     audit = event["audit"]
     if not isinstance(audit, dict):
         raise AuditInputError("audit must be an object")
-    score = audit.get("score")
+    audit_required = {"period_start", "period_end", "score", "maximum_score",
+                      "classification", "critical_findings", "recommendations"}
+    if audit_required - set(audit):
+        raise AuditInputError(f"audit missing fields: {sorted(audit_required - set(audit))}")
+    _require_date(audit["period_start"], "period_start")
+    _require_date(audit["period_end"], "period_end")
+    if audit["period_end"] < audit["period_start"]:
+        raise AuditInputError("period_end cannot precede period_start")
+    score = audit["score"]
     if isinstance(score, bool) or not isinstance(score, int) or not 0 <= score <= 100:
         raise AuditInputError("audit.score must be between 0 and 100")
+    if audit["maximum_score"] != 100:
+        raise AuditInputError("audit.maximum_score must be 100")
+    if audit["classification"] not in {"unscored", "excellent", "production-ready",
+                                        "needs-improvement", "high-risk", "unacceptable"}:
+        raise AuditInputError("invalid audit.classification")
+    if not isinstance(audit["critical_findings"], list) or not all(isinstance(x, str) for x in audit["critical_findings"]):
+        raise AuditInputError("critical_findings must be a list of strings")
+    if not isinstance(audit["recommendations"], list) or not all(isinstance(x, str) for x in audit["recommendations"]):
+        raise AuditInputError("recommendations must be a list of strings")
     evidence = event["evidence"]
     if not isinstance(evidence, dict):
         raise AuditInputError("evidence must be an object")
+    if not isinstance(evidence.get("manifest_ref"), str) or not evidence["manifest_ref"].strip():
+        raise AuditInputError("evidence.manifest_ref must be a non-empty string")
     counts = [_count(evidence.get(k), k) for k in ("source_count", "verified_count", "unverified_count")]
     if counts[1] + counts[2] > counts[0]:
         raise AuditInputError("verified and unverified counts exceed source_count")
-    if not isinstance(event["integrity"], dict):
-        raise AuditInputError("integrity must be an object")
+    approval = event["approval"]
+    if not isinstance(approval, dict):
+        raise AuditInputError("approval must be an object")
+    allowed = {
+        "gpt_review": {"pending", "passed", "failed"},
+        "muse_verification": {"pending", "passed", "failed"},
+        "zach_approval": {"pending", "approved", "rejected"},
+    }
+    for key, values in allowed.items():
+        if approval.get(key) not in values:
+            raise AuditInputError(f"invalid approval.{key}")
+    integrity = event["integrity"]
+    if not isinstance(integrity, dict) or not {"previous_event_hash", "event_hash"} <= set(integrity):
+        raise AuditInputError("integrity requires previous_event_hash and event_hash")
+    for key in ("previous_event_hash", "event_hash"):
+        value = integrity[key]
+        if value is not None and (not isinstance(value, str) or len(value) != 64
+                                  or any(c not in "0123456789abcdef" for c in value)):
+            raise AuditInputError(f"integrity.{key} must be null or a lowercase SHA-256 digest")
+    if integrity["event_hash"] is not None and integrity["event_hash"] != canonical_event_hash(event):
+        raise AuditInputError("event_hash does not match canonical event payload")

@@ -1,6 +1,5 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://heavenzfire.invalid/schemas/instagram-audit-event.schema.json",
   "title": "HeavenzFire Instagram Audit Event",
   "type": "object",
   "additionalProperties": false,

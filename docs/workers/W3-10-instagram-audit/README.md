@@ -11,10 +11,10 @@ This worker audits only public profile/content evidence and data explicitly supp
 ## Contents
 
 - [Audit framework](audit-framework.md)
-- [Metrics and scoring implementation](../../../../src/heavenzfire_instagram_audit/metrics.py)
+- [Metrics and scoring implementation](../../../src/heavenzfire_instagram_audit/metrics.py)
 - [Event schema](schemas/instagram-audit-event.schema.json)
 - [Evidence manifest template](evidence/manifest.template.json)
-- [Tests](../../../../tests/test_instagram_audit.py)
+- [Tests](../../../tests/test_instagram_audit.py)
 
 ## Local verification
 

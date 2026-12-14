@@ -1,5 +1,7 @@
 import copy
+import json
 import unittest
+from pathlib import Path
 
 from heavenzfire_instagram_audit import (
     AuditInputError, approval_blockers, calculate_net_growth_rate, calculate_rate,
@@ -16,7 +18,8 @@ def valid_event():
         "occurred_at": "2026-12-14T20:00:00Z",
         "worker": {"id": "W3-10", "scale": "cell", "parent": "W3"},
         "subject": {"platform": "instagram", "account_ref": "owner-ref", "identity": "sophia"},
-        "audit": {"score": 85, "maximum_score": 100, "classification": "production-ready",
+        "audit": {"period_start": "2026-12-01", "period_end": "2026-12-14",
+                  "score": 85, "maximum_score": 100, "classification": "production-ready",
                   "critical_findings": [], "recommendations": []},
         "evidence": {"manifest_ref": "manifest-001", "source_count": 2,
                      "verified_count": 1, "unverified_count": 1},
@@ -28,8 +31,7 @@ def valid_event():
 
 def valid_manifest():
     return {
-        "manifest_id": "manifest-001",
-        "worker_id": "W3-10",
+        "manifest_id": "manifest-001", "worker_id": "W3-10",
         "created_at": "2026-12-14T20:00:00Z",
         "items": [{
             "evidence_id": "evidence-001", "source_type": "owner_export",
@@ -115,10 +117,30 @@ class EventTests(unittest.TestCase):
         with self.assertRaisesRegex(AuditInputError, "scale"):
             validate_event(event)
 
+    def test_event_rejects_invalid_approval(self):
+        event = valid_event()
+        event["approval"]["zach_approval"] = "auto-approved"
+        with self.assertRaisesRegex(AuditInputError, "approval"):
+            validate_event(event)
+
+    def test_event_rejects_missing_period(self):
+        event = valid_event()
+        del event["audit"]["period_start"]
+        with self.assertRaisesRegex(AuditInputError, "audit missing"):
+            validate_event(event)
+
     def test_event_rejects_secret_fields(self):
         event = valid_event()
         event["subject"]["session_cookie"] = "forbidden"
         with self.assertRaisesRegex(AuditInputError, "prohibited"):
+            validate_event(event)
+
+    def test_event_hash_detects_tampering(self):
+        event = valid_event()
+        event["integrity"]["event_hash"] = canonical_event_hash(event)
+        validate_event(event)
+        event["audit"]["score"] = 84
+        with self.assertRaisesRegex(AuditInputError, "does not match"):
             validate_event(event)
 
     def test_canonical_hash_ignores_existing_hash_field(self):
@@ -132,6 +154,20 @@ class EventTests(unittest.TestCase):
         first = canonical_event_hash(event)
         event["audit"]["score"] = 86
         self.assertNotEqual(first, canonical_event_hash(event))
+
+
+class SchemaTests(unittest.TestCase):
+    def test_schema_is_parseable_and_declares_required_event_contract(self):
+        path = Path(__file__).parents[1] / "docs/workers/W3-10-instagram-audit/schemas/instagram-audit-event.schema.json"
+        schema = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(schema["type"], "object")
+        self.assertIn("event_type", schema["required"])
+        self.assertIn("integrity", schema["required"])
+        self.assertEqual(schema["properties"]["worker"]["properties"]["id"]["const"], "W3-10")
+        self.assertEqual(
+            schema["properties"]["worker"]["properties"]["scale"]["enum"],
+            ["quantum", "nano", "micro", "cell", "macro"],
+        )
 
 
 if __name__ == "__main__":
