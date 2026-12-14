@@ -15,7 +15,7 @@ class SignedLedger {
     return pair;
   }
   append(event){
-    const run=async()=>{let prev='0'.repeat(64);if(fs.existsSync(this.filePath)){const lines=fs.readFileSync(this.filePath,'utf8').split(/\r?\n/).filter(Boolean);if(lines.length)prev=JSON.parse(lines.at(-1)).integrity.event_hash;}
+    const run=async()=>{let prev='0'.repeat(64);if(fs.existsSync(this.filePath)){const existing=SignedLedger.verify(this.filePath);if(!existing.ok)throw new Error('existing_ledger_invalid_refusing_append');const currentKey=hash(this.keys.publicKey.export({type:'spki',format:'pem'}).toString());if(existing.events&&existing.key_id!==currentKey)throw new Error('ledger_signing_key_mismatch_refusing_append');prev=existing.head;}
       const unsigned={schema:'heavenzfire.event.v1',...event};const payload=prev+stable(unsigned),eventHash=hash(payload),signature=crypto.sign(null,Buffer.from(payload),this.keys.privateKey).toString('base64');
       const publicKey=this.keys.publicKey.export({type:'spki',format:'pem'}).toString(),keyId=hash(publicKey);
       const record={...unsigned,integrity:{prev_hash:prev,event_hash:eventHash,algorithm:'Ed25519',key_id:keyId,public_key:publicKey,signature}};
