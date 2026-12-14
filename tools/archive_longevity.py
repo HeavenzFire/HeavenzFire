@@ -4,6 +4,9 @@ import hashlib
 import hmac
 import json
 import re
+import os
+import shutil
+import tempfile
 from collections.abc import Mapping
 
 FORMAT_ID = "heavenzfire.archive"
@@ -292,3 +295,61 @@ def _migrate_1_0(old):
 
 
 register_migration("1.0.0", SCHEMA_VERSION, _migrate_1_0)
+
+
+def restore_archive(data):
+    """Verify every digest before returning a record-id to payload-bytes mapping."""
+    verify_archive(data)
+    archive = _decode(data)
+    return {
+        record["record_id"]: base64.b64decode(record["payload_b64"], validate=True)
+        for record in archive["records"]
+    }
+
+
+def restore_archive_to_directory(data, destination):
+    """Perform a verified, no-overwrite directory restore using an atomic rename.
+
+    The destination must not already exist. All archive hashes are checked before
+    any restored file is written. Files and the staging directory use owner-only
+    permissions where the platform supports POSIX modes.
+    """
+    if not isinstance(destination, (str, os.PathLike)):
+        raise TypeError("destination must be a path")
+    destination = os.path.abspath(os.fspath(destination))
+    parent = os.path.dirname(destination)
+    os.makedirs(parent, exist_ok=True)
+    if os.path.lexists(destination):
+        raise FileExistsError("restore destination already exists")
+    payloads = restore_archive(data)
+    staging = tempfile.mkdtemp(prefix=".hf-archive-restore-", dir=parent)
+    try:
+        try:
+            os.chmod(staging, 0o700)
+        except OSError:
+            pass
+        for record_id, payload in payloads.items():
+            target = os.path.join(staging, record_id + ".bin")
+            flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+            fd = os.open(target, flags, 0o600)
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(payload)
+                stream.flush()
+                os.fsync(stream.fileno())
+        os.rename(staging, destination)
+        try:
+            dir_fd = os.open(parent, os.O_RDONLY)
+            try:
+                os.fsync(dir_fd)
+            finally:
+                os.close(dir_fd)
+        except OSError:
+            pass
+    except Exception:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+    return {
+        "restored_records": len(payloads),
+        "payload_bytes": sum(len(value) for value in payloads.values()),
+        "destination": destination,
+    }
