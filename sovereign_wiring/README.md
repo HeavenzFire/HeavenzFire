@@ -52,7 +52,7 @@ Example event:
 
 ## GitHub inbox/outbox contract
 
-Inbox files are JSON envelopes with a sibling `signature` field. Signature is HMAC-SHA256 over canonical JSON after removing `signature`. Poller deduplicates immutable Git blob SHAs for its process lifetime; durable dedupe should be persisted in the ledger before production polling. Outbox uses GitHub Contents API and explicit `branch`; branch must not be `main` or `master`. Configure branch protection and a narrowly scoped token externally. This adapter does not merge, create PRs, or change repository protections.
+Inbox files are JSON envelopes with a sibling `signature` field. Signature is HMAC-SHA256 over canonical JSON after removing `signature`. Poller persists acknowledged immutable Git blob SHAs in a local SQLite state file (default `./state/github-poller.sqlite3`). `poll_inbox` does not acknowledge automatically: the caller must append the corresponding event to the durable ledger first, then call `acknowledge(blob_sha)`. Until acknowledged, the item is redelivered, providing at-least-once delivery with an explicit idempotent completion key. Outbox uses GitHub Contents API and explicit `branch`; branch must not be `main` or `master`. Configure branch protection and a narrowly scoped token externally. This adapter does not merge, create PRs, or change repository protections.
 
 ## Failure and offline behavior
 
