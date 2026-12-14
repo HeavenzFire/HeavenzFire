@@ -8,7 +8,7 @@ Reviewed the Q12 v1 implementation and hardened the pack format, importer, path 
 
 | Finding | Risk | Change |
 |---|---|---|
-| ZIP size cap only checked compressed archive bytes | Decompression bomb / memory exhaustion | Per-file, total expanded-size, file-count, manifest-size and compression-ratio limits plus bounded streaming reads; reject forged central-directory sizes |
+| ZIP size cap only checked compressed archive bytes | Decompression bomb / memory exhaustion | Per-file, total expanded-size, file-count, manifest-size and compression-ratio limits plus bounded streaming reads; reject forged central-directory sizes and CRC/metadata inconsistencies |
 | ZIP paths not Windows-safe | Traversal, ADS, reserved device names, case collisions | Strict POSIX-relative components; reject backslashes, absolute paths, .., reserved names, ADS, trailing dot/space, non-NFC and casefold collisions |
 | Manifest JSON accepted duplicate keys and weak schemas | Parser ambiguity / manifest confusion | Strict duplicate-key JSON parser and exact entry schema/type/hash checks |
 | ZIP metadata did not reject special members | Symlink/special-file extraction | Reject symlinks and non-regular members; extract only validated regular files |
