@@ -1,0 +1,38 @@
+name: W2 deterministic orchestrator runtime
+
+on:
+  pull_request:
+    paths:
+      - 'UnifiedField/LocalOrchestrator/deterministic-runtime.cjs'
+      - 'UnifiedField/LocalOrchestrator/deterministic-runtime.test.cjs'
+      - 'UnifiedField/LocalOrchestrator/deterministic-runtime-benchmark.cjs'
+      - 'UnifiedField/LocalOrchestrator/worker-lease-determinism.test.cjs'
+      - 'UnifiedField/LocalOrchestrator/worker-lease-registry.cjs'
+      - 'docs/agent-fleet/w2-deterministic-orchestrator.md'
+      - '.github/workflows/w2-deterministic-orchestrator.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deterministic-runtime:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Syntax checks
+        run: |
+          node --check UnifiedField/LocalOrchestrator/deterministic-runtime.cjs
+          node --check UnifiedField/LocalOrchestrator/deterministic-runtime.test.cjs
+          node --check UnifiedField/LocalOrchestrator/worker-lease-determinism.test.cjs
+      - name: Determinism and adversarial tests
+        run: node --test UnifiedField/LocalOrchestrator/deterministic-runtime.test.cjs UnifiedField/LocalOrchestrator/worker-lease-determinism.test.cjs
+      - name: 10 / 100 worker benchmark
+        run: node UnifiedField/LocalOrchestrator/deterministic-runtime-benchmark.cjs
