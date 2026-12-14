@@ -66,7 +66,7 @@ The component tests cover bounded batches, duplicate IDs, independent-role separ
 
 ## Known gaps
 
-- No durable `heavenzfire.event.v1` adapter is included.
+- No durable `heavenzfire.event.v1` adapter is included; the adapter must serialize all writers because the existing evidence-ledger contract specifies a single-writer model and this loop does not provide an inter-process lock.
 - No production evidence verifier or independent sub-worker runtime is included.
 - No production executor, capability registry binding, restart recovery, or persistent loop checkpoint is included.
 - Role identity values are only as trustworthy as the injected verifier; they must be authenticated and independently recorded by the real evidence system.
