@@ -78,7 +78,7 @@ test("rejects unsupported methods, content types, oversized bodies and unknown r
   const h = harness();
   assert.equal((await h.handle(request("/identity/passkeys/registration/options", {}, "GET"))).status, 405);
   assert.equal((await h.handle(h.request || new Request("https://identity.example.test/identity/passkeys/registration/options", {
-    method: "POST", headers: { "content-type": "text/plain" }, body: "{}",
+    method: "POST", headers: { "content-type": "text/plain", origin: "https://identity.example.test" }, body: "{}",
   }))).status, 415);
   const tooLarge = await h.handle(new Request("https://identity.example.test/identity/passkeys/registration/options", {
     method: "POST", headers: { "content-type": "application/json" },
