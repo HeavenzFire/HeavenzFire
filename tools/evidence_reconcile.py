@@ -45,7 +45,7 @@ def reconcile(repo,output,getter=request_json,token=None):
         files=pages(f"{prefix}/pulls/{number}/files?per_page=100",getter,token)
         commits=pages(f"{prefix}/pulls/{number}/commits?per_page=100",getter,token)
         for c in commits:
-            csha=c["sha"]; seen.add(csha)
+            csha=c["sha"]
             commit_rows[csha]={"sha":csha,"message":c.get("commit",{}).get("message","").splitlines()[0],"author":(c.get("author") or {}).get("login"),"html_url":c.get("html_url")}
         checks=get_one(f"{prefix}/commits/{sha}/check-runs?per_page=100",getter,token)
         status=get_one(f"{prefix}/commits/{sha}/status",getter,token)
