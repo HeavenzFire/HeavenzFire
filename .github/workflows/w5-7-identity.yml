@@ -1,0 +1,34 @@
+name: W5-7 Sovereign Identity
+on:
+  push:
+    branches: [worker/w5-7-sovereign-identity-auth-20261214]
+    paths:
+      - 'packages/identity-core/**'
+      - 'src/identity/**'
+      - 'UnifiedField/FieldCore/evidence-ledger.cjs'
+      - '.github/workflows/w5-7-identity.yml'
+  pull_request:
+    paths:
+      - 'packages/identity-core/**'
+      - 'src/identity/**'
+      - 'UnifiedField/FieldCore/evidence-ledger.cjs'
+      - '.github/workflows/w5-7-identity.yml'
+permissions:
+  contents: read
+jobs:
+  identity-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned WebAuthn verifier
+        run: npm install --prefix src/identity --ignore-scripts --no-audit --no-fund
+      - name: Run authorization tests
+        run: node --experimental-strip-types --test packages/identity-core/test/authorization.test.ts
+      - name: Run encrypted keyring and WebAuthn service tests
+        run: npm test --prefix src/identity
+      - name: Verify ledger implementation regression suite
+        run: node --test UnifiedField/FieldCore/evidence-ledger.test.cjs
