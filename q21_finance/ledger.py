@@ -53,10 +53,11 @@ class Ledger:
     """Validates and stores balanced entries; it never moves money."""
 
     def __init__(self, accounts: Iterable[Account]):
-        self._accounts = {a.code: a for a in accounts}
-        if len(self._accounts) == 0:
+        account_list = tuple(accounts)
+        self._accounts = {account.code: account for account in account_list}
+        if not self._accounts:
             raise LedgerError("At least one account is required")
-        if len(self._accounts) != len(tuple(accounts)) if not isinstance(accounts, (list, tuple)) else False:
+        if len(self._accounts) != len(account_list):
             raise LedgerError("Duplicate account codes")
         self._entries: dict[str, JournalEntry] = {}
 
