@@ -172,6 +172,19 @@ class PeerLinkKeyRegistry {
     return out;
   }
 
+  signDetached({ senderId, chainId, bytes, keyId }) {
+    if (this.closed) fail('key_registry_closed');
+    validateId(senderId, 'sender_id');
+    validateId(chainId, 'chain_id');
+    if (!Buffer.isBuffer(bytes)) fail('detached_signing_bytes_required');
+    const record = this.records.find(item => item.senderId === senderId && item.chainId === chainId &&
+      !item.revoked && (!keyId || item.keyId === keyId));
+    if (!record) fail('active_signing_key_not_found');
+    const signature = this.custody.sign(record.keyHandle, bytes);
+    if (!Buffer.isBuffer(signature) || signature.length !== 64) fail('custody_provider_invalid_signature');
+    return Object.freeze({ senderId, chainId, epoch: record.epoch, keyId: record.keyId, signature });
+  }
+
   signPacket({ senderId, chainId, seq, prevHash = null, packetType = 'TASK_PROPOSAL', payload, issuedAt = Date.now() }) {
     if (this.closed) fail('key_registry_closed');
     validateId(senderId, 'sender_id');
