@@ -58,7 +58,7 @@ function createServer(options = {}) {
     if (req.method === 'GET' && req.url === '/api/voice/status') return send(res, 200, {
       ok: true, service: 'heavenzfire-local-voice', pipeline: pipeline.status(),
       catalog: { sourceDirectory: SOURCES, state: 'available_for_inventory' },
-      integrations: { digitalBrain: 'endpoint_available_not_wired', avatarBody: 'viseme_callback_seam_only',
+      integrations: { digitalBrain: 'loopback_proxy_wired', avatarBody: 'viseme_callback_seam_only',
         microphoneConsent: options.authorizeCapture ? 'external_authorizer_injected' : 'short_lived_one_use_user_consent_token' }
     });
     if (req.method === 'GET' && req.url === '/api/voice/consent/challenge') {
