@@ -62,6 +62,49 @@ test("blocked fetch returns synthetic 204", async () => {
   assert(response.headers.get("X-HeavenzFire-Gatekeeper") === "1.3.0", "synthetic marker missing");
 });
 
+
+test("WebSocket telemetry route returns inert closed WebSocket", () => {
+  const ws = new WebSocket("wss://api.statsig.com/v1/rgstr");
+  assert(ws.readyState === WebSocket.CLOSED, "expected CLOSED state");
+  assert(ws instanceof WebSocket, "blocked socket must preserve instanceof");
+});
+test("EventSource telemetry route returns inert closed EventSource", () => {
+  const es = new EventSource("https://api.statsig.com/v1/rgstr");
+  assert(es.readyState === EventSource.CLOSED, "expected CLOSED state");
+  assert(es instanceof EventSource, "blocked stream must preserve instanceof");
+});
+test("Worker telemetry URL is intercepted before native construction", () => {
+  const worker = new Worker("https://api.statsig.com/v1/telemetry");
+  assert(worker instanceof Worker, "blocked worker must preserve instanceof");
+  worker.terminate();
+});
+test("SharedWorker telemetry URL is intercepted", () => {
+  const worker = new SharedWorker("https://api.statsig.com/v1/telemetry");
+  assert(worker instanceof SharedWorker, "blocked shared worker must preserve instanceof");
+  worker.port.close();
+});
+test("image src telemetry pixel is refused", () => {
+  const image = new Image();
+  image.src = "https://api.statsig.com/v1/pixel";
+  assert(!image.getAttribute("src"), "blocked image src was retained");
+});
+test("CSS url telemetry resource is refused", () => {
+  const el = document.createElement("div");
+  el.style.setProperty("background-image", 'url("https://api.statsig.com/v1/pixel")');
+  assert(!el.style.getPropertyValue("background-image"), "blocked CSS URL was retained");
+});
+test("preconnect resource hint to telemetry endpoint is refused", () => {
+  const link = document.createElement("link");
+  link.rel = "preconnect";
+  link.href = "https://api.statsig.com/v1/pixel";
+  assert(!link.getAttribute("href"), "blocked resource hint was retained");
+});
+test("diagnostics expose coverage limitations and integrity monitor", () => {
+  const d = window.__HF_IGK__.diagnostics();
+  assert(d.wrappers.integrityMonitor === true, "integrity monitor missing");
+  assert(Array.isArray(d.limitations) && d.limitations.length >= 4, "limitations missing");
+});
+
 document.querySelector("#run").addEventListener("click", async () => {
   results.replaceChildren(); let passed = 0;
   for (const t of tests) {

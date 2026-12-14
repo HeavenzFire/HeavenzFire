@@ -10,8 +10,9 @@
 - docs/security/integrity-gatekeeper-v1.3.0-verification.md
 
 ## Implemented
-- document-start wrappers for fetch, XMLHttpRequest, sendBeacon, WebSocket, EventSource, Worker, SharedWorker, image src/srcset, source srcset, and image setAttribute.
-- Same-origin iframe best-effort bootstrap after the frame document is accessible; the child-realm bootstrap currently covers fetch and sendBeacon only, not the full top-level API set.
+- document-start wrappers for fetch, XMLHttpRequest, sendBeacon, WebSocket, EventSource, Worker, SharedWorker, image src/srcset, source srcset, image setAttribute, CSSStyleDeclaration.setProperty/cssText, link preconnect/dns-prefetch/prefetch href, and anchor ping.
+- WebSocket, EventSource, Worker, and SharedWorker use Proxy construct traps to retain native new-only semantics and instanceof prototype relationships.
+- @allFrames true plus matching host patterns requests independent document-start userscript execution in each eligible matching frame. This depends on userscript-manager support and MAIN-world execution; parent-frame inspection is not a substitute.
 - In-memory diagnostic ring buffer capped at 500 events; diagnostics exclude query strings, fragments, request bodies, and headers.
 - URL classifier with telemetry host/path rules and explicit functional-route exemptions.
 - Synthetic 204 fetch and XHR outcomes; inert closed stubs for blocked WebSocket/EventSource/Worker endpoints.
@@ -22,7 +23,8 @@
 ## Hard technical limits — do not overclaim
 - A service worker cannot be injected into chatgpt.com or muse.ai by a userscript. A service worker must be served from and registered by an origin controlled by its operator.
 - Cross-origin iframe internals are inaccessible under the browser same-origin policy.
-- Worker constructors can be classified by script URL in the top-level realm; this implementation does not rewrite arbitrary remote worker source, inspect worker messages, or fully mirror all hooks into child iframe realms.
+- Worker constructors are classified by script URL only. This implementation does not rewrite arbitrary worker source, inspect worker messages, or intercept fetch/XHR performed inside a worker. Use extension network rules for worker-originated traffic.
+- @allFrames is a userscript-manager directive; frame coverage must be proven with the actual manager and browser. Frames on non-matching origins are not instrumented.
 - CSS url(), browser-native networking, extension isolated worlds, requests made before hooks are installed, and page code executing earlier in the same realm are not comprehensively intercepted.
 - Same-realm scripts may still replace hooks where browser descriptors or the userscript execution world permit. Descriptor hardening is not a cryptographic integrity boundary.
 - Telemetry URL matching is heuristic. Validate false positives against the current application build before production use.
@@ -69,8 +71,8 @@ The kill switch is in-memory only; a page reload returns to the configured defau
 - [ ] sendBeacon: blocked route returns true; allowed route calls native implementation.
 - [ ] WebSocket: telemetry route returns inert closed stub; functional socket remains native.
 - [ ] EventSource: telemetry route returns inert closed stub; functional stream remains native.
-- [ ] Worker and SharedWorker: telemetry-shaped script URL blocked; ordinary worker remains native.
-- [ ] Image src, srcset, source srcset, setAttribute(src), setAttribute(srcset).
+- [ ] Worker and SharedWorker: telemetry-shaped script URL blocked; ordinary worker remains native; worker-internal network requests are explicitly marked out of userscript scope.
+- [ ] Image src, srcset, source srcset, setAttribute(src), setAttribute(srcset), CSSStyleDeclaration.setProperty/cssText, preconnect/dns-prefetch/prefetch href, and anchor ping.
 - [ ] fbq assignment remains no-op and is counted in diagnostics.
 
 ## 3. Realm and race tests
@@ -78,7 +80,7 @@ The kill switch is in-memory only; a page reload returns to the configured defau
 - [ ] Cross-origin iframe is skipped without uncaught exceptions.
 - [ ] Test early inline, deferred, module, and dynamically inserted scripts.
 - [ ] Test repeated iframe insertion and rapid navigation.
-- [ ] Attempt to replace every wrapped descriptor; record which attempts fail or succeed.
+- [ ] Attempt to replace every wrapped descriptor; record which attempts fail or succeed; verify periodic integrity monitor reports identity changes.
 - [ ] Test isolated-world userscript mode; mark unsupported unless MAIN-world interception is proven.
 
 ## 4. Compatibility / false positives
@@ -113,3 +115,12 @@ Required evidence:
 - [ ] Cross-origin and worker limitations documented accurately.
 - [ ] Muse signs verification.
 - [ ] Zach explicitly approves before merge.
+
+
+## 7. Branch-side hardening notes (measured source state)
+- Constructor wrappers now use Proxy construct traps rather than callable wrapper functions, preserving native new-only behavior for the constructors.
+- Blocked WebSocket/EventSource/Worker stubs inherit the native prototype and are covered by browser harness assertions for instanceof.
+- CSS URL matcher, CSS setProperty/cssText, link resource hints, and anchor ping have best-effort page-realm hooks.
+- The userscript requests independent matching-frame injection with @allFrames true; this is manager-dependent and still requires browser verification.
+- A 2-second API identity monitor records replacement of the captured fetch/XHR/beacon/constructor hooks.
+- These additions do not provide browser-level network blocking. Extension declarative rules or equivalent browser controls remain necessary for robust enforcement, including worker traffic, stylesheet fetches, speculative networking, and APIs not exposed to page JavaScript.
