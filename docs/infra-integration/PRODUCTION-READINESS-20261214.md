@@ -26,6 +26,9 @@ On the orchestrator set `HF_ORCHESTRATOR_PROVIDER=peerlink`. The orchestrator cr
 
 Start the orchestrator once to provision the key registry before starting the hub in signed-required mode. The hub fails closed if the registry or replay store cannot be opened. A stale single-writer lock is not auto-broken; confirm the owning process is stopped before operator recovery.
 
+### Operator rotation/revocation
+Stop the orchestrator first so its registry writer lock is released. On Windows, use `node UnifiedField/PeerLink/peerlink-key-admin.cjs list`, `rotate`, or `revoke <keyId>`. Rotation immediately revokes the previous epoch; a pending outbox packet intentionally prevents automatic epoch reset. The hub's read-only trust store observes registry changes without restart. Restart the orchestrator after rotation; it will adopt the new epoch when no packet is pending.
+
 ### Still required
 - Run the new Windows DPAPI workflow on a real ZDH/Windows installation and verify its LocalAppData ACLs under the intended account.
 - The DPAPI provider is software-based CurrentUser protection, not TPM/HSM-backed attestation. Malware under the same user can invoke the provider.
