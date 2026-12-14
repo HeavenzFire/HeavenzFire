@@ -55,7 +55,7 @@ Verify the complete chain before trusting a projection. `projectLedger(events)` 
 
 ## Redaction and trust boundaries
 
-The library recursively redacts common secret-bearing key names before hashing/appending. This is defense in depth, not a DLP guarantee: redact credentials, personal data and confidential content before constructing payloads; prefer opaque evidence references plus content digests. Never store raw tokens, cookies, private keys, session headers, or full prompt transcripts. Hash chains detect modification relative to a trusted head; they do not authenticate the author or prevent an attacker who can rewrite the entire chain. Add Ed25519 signatures and externally anchored checkpoints for tamper-evident custody.
+The library recursively redacts common secret-bearing key names before hashing/appending. This is defense in depth, not a DLP guarantee: redact credentials, personal data and confidential content before constructing payloads; prefer opaque evidence references plus content digests. Never store raw tokens, cookies, private keys, session headers, or full prompt transcripts. Hash chains detect modification relative to a trusted head; they do not authenticate the author or prevent an attacker who can rewrite the entire chain. Use ML-DSA-65 signed checkpoints and externally anchored checkpoints for stronger custody. The branch extension in `src/secure-ledger.mjs` supplies a Node/OpenSSL ML-DSA-65 provider and fails closed if the runtime cannot supply ML-DSA-65 keys.
 
 ## Integration contracts
 
@@ -112,3 +112,21 @@ Evidence must include UTC timestamp, branch, commit SHA, tool/runtime versions, 
 - `schema/heavenzfire.event.v1.schema.json` — canonical event envelope schema.
 - `src/ledger.js` — canonicalization, hashing, validation, redaction, replay, JSONL and IndexedDB append.
 - `test/ledger.test.js` — Node built-in test suite.
+
+
+## W6-11 durable ledger hybrid extension
+
+The additive `src/secure-ledger.mjs` module provides:
+- An fsync-backed JSONL append journal guarded by an exclusive single-writer lock.
+- Strict full-chain replay and rejection of incomplete final records.
+- ML-DSA-65 checkpoint signing and verification through Node/OpenSSL KeyObjects; no classical fallback.
+- A local offline anchor journal and an adapter boundary for later external publication.
+- Detection of anchor fork, remote-ahead rollback, and unanchored local progress.
+
+Run both the base protocol and durable extension tests from the repository root:
+
+```sh
+node --test packages/legion-ledger/test/ledger.test.js packages/legion-ledger/test/secure-ledger.test.mjs
+```
+
+Production key custody, a separately operated external anchoring service, cross-device synchronization, and multi-host consensus remain integration work. A successful unit test does not establish those deployments.
