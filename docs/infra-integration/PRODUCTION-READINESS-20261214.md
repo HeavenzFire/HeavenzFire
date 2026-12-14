@@ -82,7 +82,7 @@ The W4 adapter currently does not forward POST bodies, so it cannot transparentl
 - Dashboard pointer/keyboard/home input grants a short five-second movement-confirmation window. Background animation does not create confirmation.
 - Voice capture has a separate one-use consent token, and transcription does not authorize actions.
 
-Still incomplete: full G7 Python policy parity/integration into every conversation, tool, agent and avatar path; identity/age policy; session termination propagation; adversarial multi-turn testing; real actuator safety interlocks. No physical device is connected or authorized.
+Still incomplete: full G7 Python policy parity/integration into every conversation, tool, agent and avatar path; identity/age policy; session termination propagation; adversarial multi-turn testing; real actuator safety interlocks. The current `userConfirmed` flag is an application-level UI signal, not a cryptographically authenticated human gesture; another process running as the same local user can spoof loopback requests. No physical device is connected or authorized.
 
 ## G8 — archive integrity, authorship, trusted time and restore
 
