@@ -77,7 +77,7 @@ class ComputeFabricTests(unittest.TestCase):
                 task("same-child", parent="root", depth=1),
                 task("same-child", parent="root", depth=1)])
         self.assertEqual(s.tasks["root"]["children"], [])
-        self.assertEqual(s.pending, [])
+        self.assertEqual([entry[2].task_id for entry in s.pending], ["root"])
     def test_unknown_parent_and_invalid_worker_ids(self):
         s = LocalComputeScheduler()
         with self.assertRaisesRegex(ValueError, "parent_task_unknown"):
