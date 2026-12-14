@@ -42,6 +42,7 @@ This is application-level enforcement for the audited paths, not a system-wide f
 
 - W4 must not be described as zero-egress or application-wide. Strict mode blocks known remote routes but is not an OS firewall.
 - The current local voice, Digital Brain inference/vision and Avatar Body paths are configured as loopback/local process routes.
+- Strict local-only mode also denies the audited external Bing search, Gemini provider, public URL monitoring, remote Termux backends, remote PeerLink hubs and remote OpenAI-compatible/Ollama provider endpoints.
 - PeerLink remote hub traffic is HTTPS-constrained but bypasses W4.
 - The local orchestrator's gateway upstream is not verified from the code inspected in this work and remains an explicit unresolved egress path.
-- No live packet capture, firewall audit, DNS pinning test across every application, or external network denial test has been performed on ZDH.
+- A source-level egress coverage test checks the audited guard call sites, but this is not a live network denial test. No live packet capture, firewall audit, DNS pinning test across every application, or external network denial test has been performed on ZDH.
