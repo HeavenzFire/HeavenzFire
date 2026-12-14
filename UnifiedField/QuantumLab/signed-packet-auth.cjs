@@ -178,7 +178,17 @@ function createSignedPacket(input) {
   };
   validateUnsigned(packet);
   packet.packet_id = packetIdFor(packet);
-  packet.signature = crypto.sign(null, signingBytes(packet), crypto.createPrivateKey(input.privateKey)).toString('base64url');
+  let signatureBytes;
+  if (typeof input.sign === 'function') {
+    signatureBytes = input.sign(signingBytes(packet));
+    if (signatureBytes && typeof signatureBytes.then === 'function') fail('async_signer_not_supported');
+    if (typeof signatureBytes === 'string') signatureBytes = decodeSignature(signatureBytes);
+    if (!Buffer.isBuffer(signatureBytes) || signatureBytes.length !== 64) fail('signer_returned_invalid_signature');
+  } else {
+    if (typeof input.privateKey !== 'string' && (!input.privateKey || typeof input.privateKey !== 'object')) fail('private_key_or_signer_required');
+    signatureBytes = crypto.sign(null, signingBytes(packet), crypto.createPrivateKey(input.privateKey));
+  }
+  packet.signature = signatureBytes.toString('base64url');
   packet.packet_hash = packetHash(packet);
   deepFreeze(packet.payload);
   return Object.freeze(packet);
@@ -429,8 +439,14 @@ class FileChainStore {
   }
   accept(record) {
     if (this.closed) fail('file_chain_store_closed');
-    const key = record && JSON.stringify([record.chainId, record.senderId]);
-    const current = key && this.heads.get(key);
+    if (!record || typeof record.chainId !== 'string' || !validId(record.chainId) ||
+        typeof record.senderId !== 'string' || !validId(record.senderId) ||
+        !Number.isSafeInteger(record.epoch) || record.epoch < 0 ||
+        !Number.isSafeInteger(record.seq) || record.seq < 1 ||
+        (record.prevHash !== null && (typeof record.prevHash !== 'string' || !HASH_RE.test(record.prevHash))) ||
+        typeof record.packetHash !== 'string' || !HASH_RE.test(record.packetHash)) return false;
+    const key = JSON.stringify([record.chainId, record.senderId]);
+    const current = this.heads.get(key);
     if (!current && this.heads.size >= this.maxSenders) return false;
     const next = !current ? record.seq === 1 && record.prevHash === null :
       (record.epoch === current.epoch && record.seq === current.seq + 1 && record.prevHash === current.hash) ||
@@ -438,7 +454,6 @@ class FileChainStore {
     if (!next) return false;
     const candidate = { chainId: record.chainId, senderId: record.senderId, epoch: record.epoch,
       seq: record.seq, prevHash: record.prevHash, packetHash: record.packetHash };
-    if (!this.applyRecord(candidate)) return false;
     const event = { version: 1, previous_record_hash: this.lastRecordHash, record: candidate };
     const recordHash = sha256Bytes(Buffer.from(FILE_CHAIN_DOMAIN + canonicalize(event), 'utf8'));
     const line = canonicalize({ ...event, record_hash: recordHash }) + '\n';
@@ -452,6 +467,7 @@ class FileChainStore {
       if (current) this.heads.set(key, current);
       throw error;
     }
+    this.heads.set(key, { epoch: candidate.epoch, seq: candidate.seq, hash: candidate.packetHash });
     this.lastRecordHash = recordHash;
     return true;
   }
