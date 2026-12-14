@@ -122,7 +122,9 @@ function createPeerLinkHub(options = {}) {
           host, port, peers_online: [...peers.values()].filter(p => Date.now() - p.last_seen < 45000).length,
           queued_tasks: [...tasks.values()].filter(t => t.status === 'QUEUED').length,
           active_leases: [...tasks.values()].filter(t => t.status === 'LEASED').length,
-          persistence: 'append-only-jsonl', worker_isolation_attested: workerIsolationAttested,\n          signed_packets: requireSignedPackets ? 'required' : (packetAuth ? 'optional_but_verified_when_present' : 'disabled')
+          persistence: 'append-only-jsonl',
+          worker_isolation_attested: workerIsolationAttested,
+          signed_packets: requireSignedPackets ? 'required' : (packetAuth ? 'optional' : 'disabled')
         });
       }
       const auth = authenticate(req, res);
