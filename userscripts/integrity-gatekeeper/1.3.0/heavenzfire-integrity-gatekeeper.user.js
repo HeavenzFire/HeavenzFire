@@ -73,7 +73,8 @@
   function record(kind, url, decision, detail = "") {
     const p = safeURL(url);
     state.events.push(Object.freeze({
-      at: Date.now(), kind, decision, host: p.host, path: p.path,
+      at: Date.now(), kind, decision, host: p.host,
+      // Do not persist URL paths: application paths may contain conversation, account, or resource identifiers.
       detail: String(detail).slice(0, 80)
     }));
     if (state.events.length > MAX_EVENTS) state.events.shift();
