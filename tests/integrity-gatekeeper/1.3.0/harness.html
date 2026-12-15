@@ -78,9 +78,12 @@ test("kill switch disables and re-enables enforcement", () => {
   api.disable("harness"); assert(api.active === false, "disable failed");
   api.enable(); assert(api.active === true, "enable failed");
 });
-test("diagnostics omit query and fragment data", () => {
+test("diagnostics omit URL paths and query/fragment identifiers", async () => {
+  try { await fetch("/__gatekeeper_privacy_test/CONVERSATION-IDENTIFIER-DO-NOT-STORE?token=SECRET#fragment"); } catch (_) {}
   const d = window.__HF_IGK__.diagnostics();
-  assert(d.events.every(x => !String(x.path).includes("?") && !String(x.path).includes("#")));
+  assert(d.events.every(x => !Object.prototype.hasOwnProperty.call(x, "path")), "diagnostic event retained URL path");
+  assert(!JSON.stringify(d.events).includes("CONVERSATION-IDENTIFIER-DO-NOT-STORE"), "path identifier leaked");
+  assert(!JSON.stringify(d.events).includes("SECRET"), "query data leaked");
 });
 test("same-origin iframe receives independent document-start registry", async () => {
   const before = window.__HF_IGK__.diagnostics().framesVisited;
