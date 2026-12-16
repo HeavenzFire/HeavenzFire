@@ -199,7 +199,7 @@
     "url": "https://www.govinfo.gov/content/pkg/CHRG-118shrg59963/pdf/CHRG-118shrg59963.pdf#page=46",
     "source_type": "primary_congressional_exhibit",
     "scope_note": "NCMEC data for Georgia state children missing from care, intake 2018-2022: 1,790 unique children and 2,436 episodes. State foster-care reporting, not ORR UAC data.",
-    "metadata_sha256": "f5a9660fe4fbf9931f56121d61f44b65eebc487bd680273d83c9857d48c947a5",
+    "metadata_sha256": "8817033116ffc5ef2a4a23cf1abbaef8f57f3bf65c07df3200994cda93b93639",
     "content_sha256": null,
     "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
   },
@@ -223,7 +223,7 @@
     "url": "https://law.georgia.gov/press-releases/2023-06-22/carr-eight-plead-guilty-human-trafficking-case-fulton-county",
     "source_type": "primary_state_prosecution_release",
     "scope_note": "Georgia AG reports eight defendants pleaded guilty in Fulton County in a case involving trafficking of a 17-year-old; victim recovered in Operation Not Forgotten. Does not establish links to unrelated cases.",
-    "metadata_sha256": "81376b30f5fd35b62bd4b8a7fd06cde5815b2ba00cf1cb8f5ffb2e6414a2905f",
+    "metadata_sha256": "7a8fc533c3e04109a1344eab4ebb668a75c9e33f748846c3008686e20a578550",
     "content_sha256": null,
     "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
   },
@@ -235,7 +235,7 @@
     "url": "https://law.georgia.gov/press-releases/2023-06-22/carr-eight-plead-guilty-human-trafficking-case-fulton-county",
     "source_type": "primary_state_prosecution_release",
     "scope_note": "Georgia AG reports Operation Not Forgotten in Atlanta and Macon resulted in 26 children rescued/recovered, 13 safely located and nine criminal associates arrested. Not ORR cohort counts.",
-    "metadata_sha256": "4f9edb1e7b18d111baa8402e0549685c3136512ca2108c3b078dbe91fc5bac8b",
+    "metadata_sha256": "ae1ca6a7d1e6f23be6b925562fb457270c8d00e234959d278ffdd28f65f74e69",
     "content_sha256": null,
     "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
   },
@@ -247,7 +247,7 @@
     "url": "https://gbi.georgia.gov/press-releases/2023-08-09/joint-gbi-and-greene-county-sheriff-s-office-investigation-rescues-16-year",
     "source_type": "primary_investigative_release_charge_pending",
     "scope_note": "GBI reported a suspect charged with transporting a 16-year-old from South Carolina to multiple metro Atlanta locations; release said investigation active and ongoing. It does not specify Greenville or I-20; not adjudicated in that release.",
-    "metadata_sha256": "90eda34e13317a818c431c790cb9642cb833bfbc30946cdfab72674fd1ed88b7",
+    "metadata_sha256": "357c2568290a8490f481549ef16aaade1c8beef60302c44470d0d0fc0b081632",
     "content_sha256": null,
     "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
   },
@@ -259,7 +259,7 @@
     "url": "https://www.justice.gov/usao-ndga/pr/atlanta-man-sentenced-interstate-transportation-17-year-old-girl-prostitution",
     "source_type": "primary_adjudicated_case_release",
     "scope_note": "DOJ reports guilty plea and 11-year sentence; girl transported Birmingham-to-Atlanta and rescued during an I-20 traffic stop in Greene County, Georgia. One case, not Greenville-to-Atlanta corridor.",
-    "metadata_sha256": "3b04134b2826f2e86dde2cfa0d2dfefb291f5181f08a0e19c5f9d3d1c6331af6",
+    "metadata_sha256": "c6eea31da87d9dbd1c22c762dcd4b00436d8fbf763eaa9967f8ad890776e29c0",
     "content_sha256": null,
     "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
   },
@@ -283,7 +283,7 @@
     "url": "https://acf.gov/orr/policy-guidance/unaccompanied-children-program-policy-guide-section-5#5.4",
     "source_type": "primary_current_program_policy",
     "scope_note": "Current Section 5 states care-provider case files retained for state/accreditor period or 3 years (5 years for records kept in ORR case management database) from release, whichever longer; litigation cases through resolution; prior ORR authorization required before destruction/transfer. Appears in tension with NARA schedule items 1.1/1.2.",
-    "metadata_sha256": "d4b380a42238b13c856a7ef04dd60529006b5ff43f5eae4fe8b19c8fb7402f49",
+    "metadata_sha256": "912e1f1da88d5b55a48ee5495ac1e37f3b2d374ff24847289329fb3247f504e2",
     "content_sha256": null,
     "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
   },
@@ -295,7 +295,7 @@
     "url": "https://www.govinfo.gov/content/pkg/CHRG-118shrg57181/html/CHRG-118shrg57181.htm",
     "source_type": "primary_congressional_testimony",
     "scope_note": "HHS testimony states the Unaccompanied Children Portal is ORR’s system of record and describes the 2023 ORR/OTIP/NCMEC information-sharing agreement. Does not establish a separate five-year destruction authority.",
-    "metadata_sha256": "a3319ea322738714e0951da7f17b9ccab343bb290327377c2fdfc76264fad50b",
+    "metadata_sha256": "2367fce7b9f998bb13a8d3690f33704e8c8b80cc910098ae87fc2da001b54493",
     "content_sha256": null,
     "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
   },
@@ -307,7 +307,7 @@
     "url": "https://www.govinfo.gov/content/pkg/FR-2024-12-12/pdf/FR-2024-12-12.pdf#page=220",
     "source_type": "primary_federal_register_sorn",
     "scope_note": "Revised UAC system-of-records notice states records retained 50 years after child release, citing NARA DAA-0292-2019-0009-0001 and -0002; it describes prior language of permanent database indexing and five-year case files as superseded.",
-    "metadata_sha256": "eb6729e7ab1c3f751c78db8c91ff3f9463aa99ab6fd2cedfdced6b7cee07cf41",
+    "metadata_sha256": "ae4f263a57379dbcd286eba039b75c976b0db81f9eed16cef153e9608a1ff341",
     "content_sha256": null,
     "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
   },
@@ -331,7 +331,7 @@
     "url": "https://www.scag.gov/about-the-office/news/attorney-general-alan-wilson-releases-2023-sc-human-trafficking-task-force-annual-report",
     "source_type": "primary_state_annual_report_summary",
     "scope_note": "South Carolina AG reports SLED opened 357 human-trafficking cases with nearly 500 potential victims in 2023; Greenville among counties with high case totals. Does not establish a Greenville-to-Atlanta route or ORR link.",
-    "metadata_sha256": "b18fe931aabe9f1c6829f0a4c16792294d616611ca1bf0af9ca90869f56188da",
+    "metadata_sha256": "d61dcefeee6077f0f0edc3fca11a9f2ecc855be35f6b874989edb4a3ebe4eaa5",
     "content_sha256": null,
     "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
   }
