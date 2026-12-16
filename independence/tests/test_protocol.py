@@ -152,6 +152,20 @@ class TransactionalLedgerTests(unittest.TestCase):
             self.commit(packet(), actor_id="worker-a")
         self.assertEqual(self.ledger.count(), 0)
 
+
+    def test_worker_key_cannot_spoof_coordinator_actor_id(self):
+        worker_key = CoordinatorKey(
+            key_id="worker-key-v1",
+            coordinator_id="worker-a",
+            secret=b"worker-test-secret-material-32-bytes-minimum!!",
+        )
+        self.keyring.add_key(worker_key)
+        pkt = packet(message_id="worker-spoof", producer="worker-a", counter=1)
+        worker_proof = self.proof_for(pkt, key=worker_key)
+        with self.assertRaises(AuthorizationError):
+            self.commit(pkt, actor_id="coordinator-1", proof=worker_proof)
+        self.assertEqual(self.ledger.count(), 0)
+
     def test_valid_append_and_hash_chain_verify(self):
         entry = self.commit(packet())
         self.assertEqual(entry.sequence, 1)
