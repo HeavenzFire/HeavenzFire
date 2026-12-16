@@ -1,20 +1,20 @@
 [
   {
     "gap_id": "G001",
-    "title": "Original DHS OIG report extraction",
-    "question": "Obtain full PDF text and page-level citations for every count, including the alleged 34 children/two nonexistent addresses.",
-    "evidence_needed": "OIG-25-21 PDF bytes, page references, table/footnote extraction",
-    "resolution_test": "Record exact page, quote/paraphrase and cohort; second reviewer reproduces.",
-    "status": "open",
+    "title": "OIG-25-21 source page verification",
+    "question": "Preserve exact report pages and table/footnote references for all DHS OIG counts, including 448,820 transfers, 31,322 address defects, 34 releases to two nonexistent addresses and approx 600 runaway-location cases.",
+    "evidence_needed": "OIG-25-21 PDF source bytes and pages 4-7; page-level citations and extraction notes.",
+    "resolution_test": "Every reported value independently reproduced from cited page and cohort notes.",
+    "status": "partially_resolved",
     "owner": "research-ledger"
   },
   {
     "gap_id": "G002",
-    "title": "291k vs 233k NTA discrepancy",
-    "question": "Identify source and date for 291k+; reconcile denominator, cohort, NTA served vs filed, and cutoff against OIG >233k as of Jan 2025.",
-    "evidence_needed": "Underlying administrative dataset or report, definitions, as-of date, cohort query",
-    "resolution_test": "Both values independently reproduced with distinct dates/denominators or one withdrawn.",
-    "status": "open",
+    "title": "NTA cohort reconciliation",
+    "question": "OIG-25-21 cites >291,000 unserved NTAs as of May 2024 from OIG-24-46 and separately reports >233,000 as of Jan 2025 in a narrower cohort. Confirm source population, cohort start, exclusions, and extraction logic.",
+    "evidence_needed": "OIG-24-46 underlying cohort definition and ICE workload dashboard extracts; OIG-25-21 footnote 23 cohort exclusions; versioned aggregate query logic.",
+    "resolution_test": "Independent reviewer reproduces both cutoffs and cohort definitions; no cross-period subtraction or addition without a matched cohort.",
+    "status": "partially_resolved",
     "owner": "research-ledger"
   },
   {
@@ -104,6 +104,15 @@
     "question": "Determine what aggregate data exists on trafficking referrals, abuse/neglect reports, runaway episodes, and verified safety outcomes without implying causal links.",
     "evidence_needed": "HHS OIG/NCC public reports and de-identified outcome summaries",
     "resolution_test": "Rates use explicit denominator and distinguish allegation, referral and substantiated finding.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G013",
+    "title": "2025 locating initiative and 2026 located claim reconciliation",
+    "question": "Reconcile DHS's 2025 248,000 no-subsequent-contact initiative cohort, its 165,000 dispositions, 82,000 remaining and 55,000 attempts with the later approximately 157,000 located claim.",
+    "evidence_needed": "DHS/ICE source tables, initiative cohort query, unique-child deduplication logic, definitions of located and attempt, dated outcomes and linkage to QFR response.",
+    "resolution_test": "Independent analyst reproduces the 157,000 from unique records or DHS publishes a complete aggregate reconciliation with overlaps, outcomes and error rates.",
     "status": "open",
     "owner": "research-ledger"
   }
