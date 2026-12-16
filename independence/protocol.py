@@ -187,6 +187,7 @@ def issue_coordinator_proof(
     return CoordinatorProof(
         coordinator_id=key.coordinator_id, key_id=key.key_id,
         message_id=message_id, idempotency_key=idempotency_key,
+        packet_sha256=packet_sha256,
         issued_at=issued_at, expires_at=expires_at, nonce=nonce_value,
         mac_sha256=mac,
     )
