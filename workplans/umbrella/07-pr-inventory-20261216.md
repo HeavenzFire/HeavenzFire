@@ -8,7 +8,7 @@
 
 ## Live count
 
-GitHub open-PR search returned **78 open pull requests**. The prior owner-reported snapshot was 69 on 2026-12-14. Nine new draft PRs were opened in this umbrella session: #374–#382. The live result includes all nine.
+GitHub open-PR search returned **79 open pull requests**. The prior owner-reported snapshot was 69 on 2026-12-14. Nine new draft PRs were opened in this umbrella session: #374–#382. The live result includes all nine.
 
 ## Explicit quarantine / hold rules
 
@@ -34,3 +34,9 @@ GitHub open-PR search returned **78 open pull requests**. The prior owner-report
 5. Exclude closed #231–#233 entirely.
 
 This is an ordering for inspection, not a merge queue. No merge, rebase, force-push, PR close/reopen, or main write was performed.
+## Reconciliation refresh — 2026-12-16
+
+- The repository REST open-pull-request endpoint (`state=open`, `per_page=100`) returned **79** records; all 79 fit within the returned page. This supersedes the earlier 78-result search snapshot.
+- The referenced workstream PRs #373–#383 are open draft PRs and remain unmerged. #356 is also open and is the pediatric parent referenced by #375.
+- Review order remains conservative: (1) establish base ancestry and exact-head checks for #148; (2) reconcile #151 to closed parent #149; (3) reconcile #156 to closed parent #153; (4) keep #152 and #254 held; (5) quarantine dirty #188; (6) exclude closed #231–#233; (7) review the new specialist drafts only after each has independent evidence and its own dependencies cleared.
+- This is a review order, not authorization to merge or close anything. No PR was merged, closed, rebased, or posted to main.
