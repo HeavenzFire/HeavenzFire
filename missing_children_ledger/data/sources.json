@@ -7,7 +7,7 @@
     "url": "https://www.oig.dhs.gov/sites/default/files/assets/2025-03/OIG-25-21-Mar25.pdf",
     "source_type": "primary_audit",
     "scope_note": "FY2019-FY2023: exact 448,820 ICE transfers to HHS ORR; 31,322 release addresses blank, undeliverable or missing apartment numbers; FY2023: 34 UACs released to two addresses auditors found did not exist, only two were in immigration proceedings; as of Jan 2025 >233,000 unserved NTAs in a narrower cohort excluding children who crossed before Jan 1 2021 and approximately 0.3 percent who applied for immigration relief; as of Oct 2024 >43,000 served-NTAs failed to appear; approx 600 UACs reported by HHS as fleeing ORR custody had location not always known to ICE.",
-    "metadata_sha256": "5b92f445edd2322a4cfb8e18bb717bae9ba1836a4c7fd9483d698328ea7feb50",
+    "metadata_sha256": "9c8a2ce5a94b46384ec32be6b1ca43e5aaf9e4683d043a271988a22256bfd9a1",
     "content_sha256": null,
     "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
   },
