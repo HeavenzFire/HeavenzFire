@@ -39,6 +39,26 @@
       "source_ids": [
         "ORR_UAC_SORN_2024"
       ]
+    },
+    {
+      "authority_id": "NARA_DAA_0292_2016_0012_SUPERSEDED",
+      "record_series": "Former ORR UAC case management database and care-provider case files",
+      "custodian_scope": "Historical 2016 disposition schedule",
+      "retention": "Former 5-year database / 3-year provider-file periods; NARA marks DO NOT USE, superseded 2023-05-24 by DAA-0292-2019-0009-0001 and -0002",
+      "status": "superseded_not_current_authority",
+      "source_ids": [
+        "NARA_ORR_DAA_2016_SUPERSEDED"
+      ]
+    },
+    {
+      "authority_id": "ORR_UAC_SORN_2026",
+      "record_series": "2026 UAC System of Records notice",
+      "custodian_scope": "HHS/ACF/ORR system of records",
+      "retention": "50 years after release from ORR custody, citing NARA DAA-0292-2019-0009-0001 and -0002",
+      "status": "published_federal_register_notice",
+      "source_ids": [
+        "ORR_UAC_SORN_2026"
+      ]
     }
   ],
   "system_identity": {
@@ -50,14 +70,12 @@
     "note": "System identity is established; disposition authority for each Portal record object/copy still needs mapping."
   },
   "conflict_assessment": {
-    "status": "unresolved_scope_and_authority_conflict",
-    "summary": "NARA-approved 50-year schedule and 2024 Privacy Act notice state 50-year retention for federal UAC database and case files. Current ORR Policy Guide Section 5.4 (current as of 2026-08-06) describes 3 years for care-provider case files and 5 years for records kept in ORR case-management database, whichever longer with state/accreditor requirements; litigation holds and prior ORR authorization apply. Do not infer destruction or treat five-year language as self-executing authority. Resolve by record series, copy type, custodian and controlling authority.",
+    "status": "nara_authority_reconciled_for_federal_uac_records_provider_policy_scope_still_requires_crosswalk",
+    "summary": "NARA schedule DAA-0292-2019-0009 is explicitly Approved and active; items 1.1 (federal case-management database) and 1.2 (UAC case files maintained by ORR care-provider grantees) both specify destroy no sooner than 50 years after cutoff, with longer retention authorized. NARA's 2016 schedule's former 5-year database and 3-year provider-file periods are explicitly marked DO NOT USE and superseded on 2023-05-24 by the 2019 items. The 2026 Federal Register SORN independently states 50 years after release and cites those same 2019 items. This reconciles the previously cited 2016 3/5-year authority as superseded; ORR Policy Guide Section 5.4's shorter wording still requires a precise crosswalk to determine whether it addresses copies, local operational files, contractual duties, or another record series. No destruction is inferred.",
     "questions": [
-      "Does the five-year language apply to provider-held database extracts/copies only, while the federal ORR system-of-record copy is retained 50 years?",
-      "Does NARA schedule item 1.2 supersede or constrain the shorter provider case-file period?",
-      "Which disposition authority governs the Portal federal record, provider mirror, exported file, local case file and derived program record?",
-      "Has any destruction occurred under an approved schedule, and what aggregate destruction certificates/logs exist?",
-      "What current written ORR/NARA clarification resolves the apparent conflict?"
+      "For each provider-held case file and database export, does ORR treat it as NARA schedule item 1.2/1.1, a separately controlled copy, or a contractually managed working record?",
+      "What current written ORR records-management instruction explains Section 5.4 against active NARA items 1.1 and 1.2 and the 2026 SORN?",
+      "What disposition logs or destruction certificates exist for any records actually destroyed under a currently approved authority?"
     ]
   },
   "erasure_reconstruction_protocol": {
