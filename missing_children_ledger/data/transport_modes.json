@@ -53,11 +53,11 @@
       "source_id": "DOJ_NDTX_FAJARDO_2026",
       "agency": "U.S. Department of Justice, Northern District of Texas / FBI Dallas / Fort Worth Police Department / ICE ERO",
       "title": "Grand jury indicts 11 tied to alleged North Texas child sex trafficking ring",
-      "published_or_updated": "2026-12-15",
+      "published_or_updated": "2026-12-14",
       "url": "https://www.justice.gov/usao-ndtx/pr/grand-jury-indicts-11-illegal-aliens-tied-brutal-transnational-gang-north-texas-child",
       "source_type": "primary_charged_indictment_and_prosecutor_release",
       "scope_note": "DOJ release and linked redacted indictment describe an alleged enterprise spanning San Antonio, Dallas and Fort Worth. Court filings allege cash-purchased Greyhound tickets from San Antonio to Dallas and onward ground transport to Fort Worth. All defendants are charged; indictment allegations are not adjudicated findings. No Greenville, TX route is stated.",
-      "metadata_sha256": "d98f4e47a324b7f4b1dbd202ba6f21d98c9abb216d879a7f1d613c1d00358424",
+      "metadata_sha256": "6a07db588dda0c25b36ef6b5d95e9d4c7a20233d05b89bf6284509769fd5afd3",
       "content_sha256": null,
       "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
     }
