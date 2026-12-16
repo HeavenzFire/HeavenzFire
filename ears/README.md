@@ -32,3 +32,8 @@ Keep recordings in an owner-controlled local dataset directory. Do not commit co
 - Prototype claim supplied by project owner: 13/13 prior tests.
 - This branch: harness and synthetic unit tests added; no real-clip run is claimed.
 - Real evaluation remains pending: consent-cleared clips, provenance manifest, fixed train/evaluation split, frozen model version, and independent Muse review.
+
+
+## Beethoven-first real-clip intake
+
+The 100-slot balanced evaluation template is at [`ears/datasets/beethoven_classical/manifest.template.jsonl`](datasets/beethoven_classical/manifest.template.jsonl). Its intake and recording-rights requirements are documented in [`ears/datasets/beethoven_classical/README.md`](datasets/beethoven_classical/README.md). The template contains pending local paths and is intentionally not runnable until rights-cleared recordings, provenance, and hashes are supplied. No real clips are included or claimed.
