@@ -1,20 +1,25 @@
 import json
 import tempfile
 import threading
+import time
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 from independence.protocol import (
     AuthorizationError,
     CausalDependencyError,
+    CoordinatorKey,
+    CoordinatorKeyring,
+    CoordinatorProof,
     DuplicatePacketError,
-    IntegrityError,
     Ledger,
     LedgerError,
     LogicalClock,
     LogicalTimestamp,
     Packet,
     SideEffectClass,
+    issue_coordinator_proof,
     payload_digest,
 )
 
@@ -107,53 +112,82 @@ class TransactionalLedgerTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.path = str(Path(self.temp.name) / "events.sqlite3")
-        self.ledger = Ledger(self.path, coordinator_id="coordinator-1")
+        self.now = int(time.time())
+        self.key = CoordinatorKey(
+            key_id="coordinator-key-v1",
+            coordinator_id="coordinator-1",
+            secret=b"test-only-secret-material-32-bytes-minimum!!",
+        )
+        self.keyring = CoordinatorKeyring([self.key], max_ttl_seconds=300, clock_skew_seconds=5)
+        self.ledger = Ledger(self.path, coordinator_id="coordinator-1", keyring=self.keyring)
+        self._nonce_counter = 0
 
     def tearDown(self):
         self.ledger.close()
         self.temp.cleanup()
 
+    def proof_for(self, pkt, *, key=None, nonce=None, issued_at=None, expires_at=None):
+        self._nonce_counter += 1
+        return issue_coordinator_proof(
+            key or self.key,
+            message_id=pkt.message_id,
+            idempotency_key=pkt.idempotency_key,
+            issued_at=self.now if issued_at is None else issued_at,
+            expires_at=self.now + 120 if expires_at is None else expires_at,
+            nonce=nonce or f"nonce-{self._nonce_counter}",
+        )
+
+    def commit(self, pkt, *, actor_id="coordinator-1", failpoint=None, proof=None, now=None):
+        credential = proof or self.proof_for(pkt)
+        return self.ledger.append(
+            pkt, actor_id=actor_id, coordinator_proof=credential,
+            now=self.now if now is None else now, failpoint=failpoint,
+        )
+
     def test_only_coordinator_can_commit(self):
         with self.assertRaises(AuthorizationError):
-            self.ledger.append(packet(), actor_id="worker-a")
+            self.commit(packet(), actor_id="worker-a")
         self.assertEqual(self.ledger.count(), 0)
 
     def test_valid_append_and_hash_chain_verify(self):
-        entry = self.ledger.append(packet(), actor_id="coordinator-1")
+        entry = self.commit(packet())
         self.assertEqual(entry.sequence, 1)
+        self.assertEqual(entry.entry_version, 2)
+        self.assertIsNotNone(entry.coordinator_proof)
         self.assertTrue(self.ledger.verify())
+        self.assertTrue(self.ledger.verify_coordinator_authentication())
         self.assertEqual(self.ledger.count(), 1)
 
     def test_idempotent_redelivery_returns_original_entry(self):
         original = packet()
-        first = self.ledger.append(original, actor_id="coordinator-1")
-        second = self.ledger.append(original, actor_id="coordinator-1")
+        first = self.commit(original)
+        second = self.commit(original)
         self.assertEqual(first, second)
         self.assertEqual(self.ledger.count(), 1)
 
     def test_same_idempotency_key_with_different_packet_is_rejected(self):
-        self.ledger.append(packet(), actor_id="coordinator-1")
+        self.commit(packet())
         changed = packet(message_id="m-2", idempotency_key="idem:m-1")
         with self.assertRaises(DuplicatePacketError):
-            self.ledger.append(changed, actor_id="coordinator-1")
+            self.commit(changed)
 
     def test_duplicate_message_id_with_different_content_is_rejected(self):
-        self.ledger.append(packet(), actor_id="coordinator-1")
+        self.commit(packet())
         changed = packet(payload={"value": 2})
         with self.assertRaises(DuplicatePacketError):
-            self.ledger.append(changed, actor_id="coordinator-1")
+            self.commit(changed)
 
     def test_causal_parent_must_already_be_committed(self):
         child = packet(message_id="child", parents=("missing-parent",))
         with self.assertRaises(CausalDependencyError):
-            self.ledger.append(child, actor_id="coordinator-1")
+            self.commit(child)
         self.assertEqual(self.ledger.count(), 0)
 
     def test_committed_parent_allows_child(self):
         parent = packet(message_id="parent")
-        self.ledger.append(parent, actor_id="coordinator-1")
+        self.commit(parent)
         child = packet(message_id="child", counter=2, parents=("parent",))
-        self.ledger.append(child, actor_id="coordinator-1")
+        self.commit(child)
         self.assertEqual(self.ledger.count(), 2)
         self.assertTrue(self.ledger.verify())
 
@@ -162,20 +196,20 @@ class TransactionalLedgerTests(unittest.TestCase):
             raise RuntimeError("injected crash before commit")
 
         with self.assertRaises(RuntimeError):
-            self.ledger.append(packet(), actor_id="coordinator-1",
-                               failpoint=fail_after_insert)
+            self.commit(packet(), failpoint=fail_after_insert)
         self.assertEqual(self.ledger.count(), 0)
         self.assertTrue(self.ledger.verify())
 
     def test_restart_recovers_committed_entries(self):
-        self.ledger.append(packet(), actor_id="coordinator-1")
+        self.commit(packet())
         self.ledger.close()
-        self.ledger = Ledger(self.path, coordinator_id="coordinator-1")
+        self.ledger = Ledger(self.path, coordinator_id="coordinator-1", keyring=self.keyring)
         self.assertEqual(self.ledger.count(), 1)
         self.assertTrue(self.ledger.verify())
+        self.assertTrue(self.ledger.verify_coordinator_authentication())
 
     def test_hash_chain_detects_database_tampering(self):
-        self.ledger.append(packet(), actor_id="coordinator-1")
+        self.commit(packet())
         self.ledger._connection.execute(
             "UPDATE ledger_entries SET packet_json = ? WHERE sequence = 1",
             (json.dumps({"tampered": True}),),
@@ -184,14 +218,101 @@ class TransactionalLedgerTests(unittest.TestCase):
 
     def test_entries_are_returned_in_sequence_order(self):
         for index in range(1, 4):
-            self.ledger.append(
-                packet(message_id=f"m-{index}", counter=index),
-                actor_id="coordinator-1",
-            )
-        self.assertEqual(
-            [entry.sequence for entry in self.ledger.entries()],
-            [1, 2, 3],
+            self.commit(packet(message_id=f"m-{index}", counter=index))
+        self.assertEqual([entry.sequence for entry in self.ledger.entries()], [1, 2, 3])
+
+    def test_invalid_hmac_is_rejected(self):
+        pkt = packet()
+        proof = self.proof_for(pkt)
+        forged = replace(proof, mac_sha256="0" * 64)
+        with self.assertRaises(AuthorizationError):
+            self.commit(pkt, proof=forged)
+        self.assertEqual(self.ledger.count(), 0)
+
+    def test_proof_is_bound_to_message_and_idempotency_key(self):
+        first = packet(message_id="signed-message")
+        other = packet(message_id="other-message")
+        proof = self.proof_for(first)
+        with self.assertRaises(AuthorizationError):
+            self.commit(other, proof=proof)
+        self.assertEqual(self.ledger.count(), 0)
+
+    def test_expired_proof_is_rejected(self):
+        pkt = packet()
+        proof = self.proof_for(pkt, issued_at=self.now - 100, expires_at=self.now - 60)
+        with self.assertRaises(AuthorizationError):
+            self.commit(pkt, proof=proof)
+        self.assertEqual(self.ledger.count(), 0)
+
+    def test_future_issued_proof_is_rejected(self):
+        pkt = packet()
+        proof = self.proof_for(pkt, issued_at=self.now + 60, expires_at=self.now + 120)
+        with self.assertRaises(AuthorizationError):
+            self.commit(pkt, proof=proof)
+        self.assertEqual(self.ledger.count(), 0)
+
+    def test_nonce_replay_for_distinct_message_is_rejected(self):
+        first = packet(message_id="first", producer="worker-a", counter=1)
+        second = packet(message_id="second", producer="worker-b", counter=1)
+        proof1 = self.proof_for(first, nonce="single-use-nonce")
+        proof2 = self.proof_for(second, nonce="single-use-nonce")
+        self.commit(first, proof=proof1)
+        with self.assertRaises(AuthorizationError):
+            self.commit(second, proof=proof2)
+        self.assertEqual(self.ledger.count(), 1)
+
+    def test_revoked_key_rejects_new_commits_but_old_proofs_remain_verifiable(self):
+        self.commit(packet())
+        self.keyring.revoke_key(self.key.key_id, revoked_at=self.now + 1)
+        later = packet(message_id="later", producer="worker-b", counter=1)
+        later_proof = issue_coordinator_proof(
+            self.key, message_id=later.message_id, idempotency_key=later.idempotency_key,
+            issued_at=self.now + 2, expires_at=self.now + 100, nonce="after-revocation",
         )
+        with self.assertRaises(AuthorizationError):
+            self.commit(later, proof=later_proof, now=self.now + 2)
+        self.assertTrue(self.ledger.verify())
+        self.assertEqual(self.ledger.count(), 1)
+
+    def test_key_rotation_accepts_new_key_and_preserves_old_entry_verification(self):
+        self.commit(packet())
+        next_key = CoordinatorKey(
+            key_id="coordinator-key-v2", coordinator_id="coordinator-1",
+            secret=b"rotated-test-key-material-32-bytes-minimum!!",
+        )
+        self.keyring.add_key(next_key)
+        next_packet = packet(message_id="after-rotation", producer="worker-b", counter=1)
+        next_proof = self.proof_for(next_packet, key=next_key)
+        self.commit(next_packet, proof=next_proof)
+        self.assertTrue(self.ledger.verify())
+        self.assertTrue(self.ledger.verify_coordinator_authentication())
+
+    def test_legacy_v1_entry_is_integrity_valid_but_not_authenticated(self):
+        pkt = packet()
+        packet_json = pkt.canonical_bytes().decode("utf-8")
+        digest = Ledger._entry_hash("0" * 64, pkt.canonical_bytes(), entry_version=1)
+        self.ledger._connection.execute(
+            """
+            INSERT INTO ledger_entries
+            (message_id, idempotency_key, producer_id, logical_counter,
+             packet_json, previous_hash, entry_hash, entry_version, coordinator_proof_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 1, NULL)
+            """,
+            (pkt.message_id, pkt.idempotency_key, pkt.producer_id, pkt.clock.counter,
+             packet_json, "0" * 64, digest),
+        )
+        self.assertTrue(self.ledger.verify())
+        self.assertFalse(self.ledger.verify_coordinator_authentication())
+
+    def test_coordinator_secret_never_appears_in_serialized_proof(self):
+        pkt = packet()
+        proof = self.proof_for(pkt)
+        serialized = json.dumps(proof.to_dict())
+        self.assertNotIn(self.key.secret.decode("utf-8"), serialized)
+        self.assertEqual(set(proof.to_dict()), {
+            "domain", "coordinator_id", "key_id", "message_id",
+            "idempotency_key", "issued_at", "expires_at", "nonce", "mac_sha256",
+        })
 
 
 if __name__ == "__main__":
