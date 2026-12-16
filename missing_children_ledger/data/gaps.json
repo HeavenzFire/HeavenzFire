@@ -115,5 +115,41 @@
     "resolution_test": "Independent analyst reproduces the 157,000 from unique records or DHS publishes a complete aggregate reconciliation with overlaps, outcomes and error rates.",
     "status": "open",
     "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G014",
+    "title": "Georgia ORR/NCMEC 78 figure source locator",
+    "question": "Locate the exact NCMEC or ORR source table supporting Muse's 2023 Georgia count of 78; determine whether it is ORR UAC, state foster care, unique children or missing episodes, reporting date, and disposition.",
+    "evidence_needed": "Original NCMEC/ORR aggregate extract or published exhibit, metadata, definitions, and source page/table.",
+    "resolution_test": "Independent reproduction of 78 from the identified primary source and explicit proof of cohort and unit; otherwise retain as unverified lead.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G015",
+    "title": "Greenville-to-Atlanta I-20 corridor not established",
+    "question": "Determine whether any official adjudicated record explicitly documents a Greenville, South Carolina to Atlanta, Georgia trafficking route using I-20, without inferring a network from geography or unrelated cases.",
+    "evidence_needed": "Primary charging documents, plea/conviction records, judgments or official investigative releases explicitly identifying origin, destination and route.",
+    "resolution_test": "At least one primary record explicitly supports Greenville origin and I-20 route; otherwise mark link not established.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G016",
+    "title": "Atlanta adjudicated network cross-case linkage",
+    "question": "Map only court-adjudicated relationships among defendants, businesses and cases in Atlanta-area public records; identify whether distinct prosecutions share proven defendants, transactions or entities.",
+    "evidence_needed": "Docket numbers, indictments, plea agreements, judgments and appellate opinions for each included prosecution; entity-link evidence and adjudication status.",
+    "resolution_test": "Every network edge cites a court record and explicit relationship; no inferred links from location, modus operandi or shared operation.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G017",
+    "title": "ORR retention policy and NARA schedule reconciliation",
+    "question": "Resolve the apparent 50-year NARA schedule / 3-/5-year ORR Policy Guide language by record series, custodian, copy type and authority; determine whether any destruction was authorized or performed.",
+    "evidence_needed": "NARA DAA-0292-2019-0009 items 1.1/1.2, 2024 UAC SORN, current ORR Policy Guide Section 5.4, grant contract clauses, records disposition instructions and aggregate destruction logs/certificates.",
+    "resolution_test": "HHS/ORR publishes authoritative record-series crosswalk and confirms governing authority and whether any records were destroyed; no destruction inferred from a retention period alone.",
+    "status": "open",
+    "owner": "research-ledger"
   }
 ]
