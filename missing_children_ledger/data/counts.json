@@ -1,0 +1,158 @@
+[
+  {
+    "measure_id": "C001",
+    "measure_type": "transfer_to_hhs",
+    "value": 448820,
+    "qualifier": "approximate user-supplied figure; DHS OIG reports more than 448,000",
+    "period": "FY2019-FY2023",
+    "population": "UAC transferred by ICE to HHS",
+    "status": "verified_primary_floor_only",
+    "source_ids": [
+      "DHS_OIG_OIG_25_21"
+    ],
+    "interpretation": "Transfers are a custody handoff, not missing-child cases. Exact 448,820 should be checked against report table before use."
+  },
+  {
+    "measure_id": "C002",
+    "measure_type": "not_served_nta",
+    "value": 233000,
+    "qualifier": "more than",
+    "period": "as of January 2025",
+    "population": "UAC in ICE oversight cohort",
+    "status": "verified_primary",
+    "source_ids": [
+      "DHS_OIG_OIG_25_21"
+    ],
+    "interpretation": "DHS OIG primary report states >233,000 not served NTAs. Not equivalent to missing or unlocated."
+  },
+  {
+    "measure_id": "C003",
+    "measure_type": "not_served_nta",
+    "value": 291000,
+    "qualifier": "more than",
+    "period": "period/method not yet reconciled",
+    "population": "claimed subset of transferred UAC",
+    "status": "user_claim_unverified_scope",
+    "source_ids": [
+      "DHS_OIG_OIG_25_21"
+    ],
+    "interpretation": "User-supplied 291k+ figure conflicts in magnitude/timeframe with the OIG report's >233k as-of-Jan-2025 finding. Keep separate until the underlying newer source, denominator and date are identified."
+  },
+  {
+    "measure_id": "C004",
+    "measure_type": "address_defect",
+    "value": 31000,
+    "qualifier": "more than",
+    "period": "FY2019-FY2023 cohort, report review",
+    "population": "release address records",
+    "status": "verified_primary",
+    "source_ids": [
+      "DHS_OIG_OIG_25_21"
+    ],
+    "interpretation": "Blank, undeliverable or missing apartment number; address defect is not a child-location determination."
+  },
+  {
+    "measure_id": "C005",
+    "measure_type": "address_defect",
+    "value": 34,
+    "qualifier": "children at two nonexistent addresses",
+    "period": "not established",
+    "population": "case examples",
+    "status": "user_claim_unverified",
+    "source_ids": [
+      "DHS_OIG_OIG_25_21"
+    ],
+    "interpretation": "Specific anecdote not yet located in accessible report text. Verify exact page, definition and whether addresses were confirmed nonexistent."
+  },
+  {
+    "measure_id": "C006",
+    "measure_type": "failed_to_appear",
+    "value": 43000,
+    "qualifier": "more than",
+    "period": "as of October 2024",
+    "population": "UAC who had been served NTAs and missed scheduled hearings",
+    "status": "verified_primary",
+    "source_ids": [
+      "DHS_OIG_OIG_25_21"
+    ],
+    "interpretation": "Failure to appear is a court attendance status, not a missing-child status."
+  },
+  {
+    "measure_id": "C007",
+    "measure_type": "sponsor_release",
+    "value": 16394,
+    "qualifier": "exact",
+    "period": "FY2023",
+    "population": "ORR sponsor releases to Texas",
+    "status": "secondary_tabulation_needs_primary_recheck",
+    "source_ids": [
+      "TEXAS_RELEASE_FY2023",
+      "ORR_SPONSOR_DATA",
+      "MPI_STATE_COUNTY"
+    ],
+    "interpretation": "Appears in ABA/Vera CILA slide material attributed to ACF data. Reconcile against original ACF state/county dataset."
+  },
+  {
+    "measure_id": "C008",
+    "measure_type": "claimed_located",
+    "value": 157000,
+    "qualifier": "approximately",
+    "period": "not disclosed",
+    "population": "administration's claimed located children",
+    "status": "user_claim_unverified_methodology",
+    "source_ids": [],
+    "interpretation": "No reproducible public methodology, cohort, unique-child deduplication rule or source-level reconciliation identified in this pass. Do not subtract from other totals."
+  },
+  {
+    "measure_id": "C009",
+    "measure_type": "pending_eoir_cases",
+    "value": 51415,
+    "qualifier": "exact",
+    "period": "FY2023",
+    "population": "pending UAC immigration court cases",
+    "status": "verified_primary",
+    "source_ids": [
+      "EOIR_UAC_CASES"
+    ],
+    "interpretation": "Docket cases are not a count of missing children; one child may have case events across time and pending status says nothing alone about whereabouts."
+  },
+  {
+    "measure_id": "C010",
+    "measure_type": "pending_eoir_cases",
+    "value": 27647,
+    "qualifier": "exact",
+    "period": "FY2026 Q2, data generated 2026-04-22",
+    "population": "pending UAC immigration court cases",
+    "status": "verified_primary",
+    "source_ids": [
+      "EOIR_UAC_CASES"
+    ],
+    "interpretation": "Docket measure only; not location or safety status."
+  },
+  {
+    "measure_id": "C011",
+    "measure_type": "sponsor_release",
+    "value": 113495,
+    "qualifier": "exact",
+    "period": "FY2023",
+    "population": "ORR children placed with sponsors (CRS tabulation)",
+    "status": "secondary_compilation",
+    "source_ids": [
+      "CRS_R43599"
+    ],
+    "interpretation": "FY stage timing differences mean apprehensions, referrals and sponsor placements in a fiscal year are not necessarily same-cohort flow counts."
+  },
+  {
+    "measure_id": "C012",
+    "measure_type": "apprehended_by_cbp",
+    "value": 131519,
+    "qualifier": "exact",
+    "period": "FY2023",
+    "population": "UAC apprehended by CBP (CRS tabulation)",
+    "status": "secondary_compilation",
+    "source_ids": [
+      "CRS_R43599"
+    ],
+    "interpretation": "Apprehension is an intake event, not a custody or missing status."
+  }
+]
