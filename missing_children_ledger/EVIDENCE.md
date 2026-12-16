@@ -26,7 +26,9 @@
 - Source records: 13.
 - Agencies/systems represented: DHS OIG, HHS OIG, GAO, ORR, EOIR, CBP, ICE, CRS, Texas, MPI.
 - Required categories: 8 test methods.
-- Tests: run result to be inserted after CI/local execution.
+- Tests: **9 passed, 0 failed** on Python 3.12.16; GitHub Actions run [49892258475](https://github.com/HeavenzFire/HeavenzFire/actions/runs/49892258475), exact head `685e37723c1077f04102fdc645a9414ed8b039dd`.
+- Test inventory: unique source IDs/URLs; required agency coverage; recomputed metadata fingerprints; metadata-vs-content hash labeling; definition separation; claimed-vs-verified status; privacy-field exclusion; gaps completeness.
+- An earlier initial run failed 1 of 8 tests because the explicit `claimed_missing` category had not yet been added. The ledger and tests were corrected; the later exact-head run passed 9/9.
 - Hashes: source metadata SHA-256 fingerprints populated; source-content hashes remain null until original bytes are captured. Metadata hashes are not content hashes.
 
 ## Limitations
