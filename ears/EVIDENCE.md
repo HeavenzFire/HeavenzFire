@@ -54,3 +54,8 @@ No copyrighted/private recordings were added to the repository. No audio egress 
 - Added synthetic WAV tests that exercise the preflight success path and rights/hash/duration rejection. These are harness tests, not Beethoven recordings.
 - Test inventory is now 12 test methods in `ears/tests/test_evaluation.py`. Current-head CI after the syntax correction is pending.
 - Real recording count remains **0**. Beethoven recording rights are still per-performance/per-recording, not inherited from the public-domain composition. No accuracy, recall, confusion matrix, or model quality result is measured.
+### Current preflight CI result
+
+- Workflow run: [49910531165](https://github.com/HeavenzFire/HeavenzFire/actions/runs/49910531165), exact tested head `e9731dc6493503a3ec014c27895b5085bdbf4aa2`.
+- **12 tests passed, 0 failed** after correcting the JSONL fixture newline. The earlier failed run had a literal backslash-n in the synthetic manifest; the production preflight parser correctly rejected the malformed line.
+- Real Beethoven/other-classical clip count remains zero; no model accuracy is measured.
