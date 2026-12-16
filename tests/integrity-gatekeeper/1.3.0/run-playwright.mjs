@@ -10,7 +10,12 @@ const resultsDir = resolve(root, "test-results/gatekeeper-v1.3.0");
 await mkdir(resultsDir, { recursive: true });
 
 const server = createServer(async (req, res) => {
-  if (req.url?.startsWith("/__gatekeeper_privacy_test")) {\n    res.writeHead(204, { "cache-control": "no-store" });\n    res.end();\n    return;\n  }\n  if (req.url === "/__gatekeeper_health") {
+  if (req.url?.startsWith("/__gatekeeper_privacy_test")) {
+    res.writeHead(204, { "cache-control": "no-store" });
+    res.end();
+    return;
+  }
+  if (req.url === "/__gatekeeper_health") {
     res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
     res.end("native-fetch-ok");
     return;
