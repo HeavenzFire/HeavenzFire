@@ -7,6 +7,7 @@ metrics. It never downloads clips or sends audio anywhere.
 from __future__ import annotations
 
 from collections import Counter
+import hashlib
 from dataclasses import asdict, dataclass
 import json
 import math
@@ -113,7 +114,64 @@ def resolve_clip(root: str | Path, relative_path: str) -> Path:
     return candidate
 
 
-def inspect_wav(path: str | Path) -> WavInfo:
+
+def validate_real_clip_manifest(path: str | Path, data_root: str | Path) -> list[Clip]:
+    """Strict real-recording preflight: rights, consent, SHA-256, format and duration.
+
+    This is separate from the permissive synthetic test path. It refuses pending
+    or missing provenance and never fetches data or contacts a rights holder.
+    """
+    manifest_path = Path(path)
+    root = Path(data_root)
+    rows: list[dict] = []
+    seen_ids: set[str] = set()
+    with manifest_path.open("r", encoding="utf-8") as stream:
+        for line_number, line in enumerate(stream, 1):
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            try:
+                row = json.loads(line)
+            except ValueError as exc:
+                raise ValueError(f"invalid real-clip manifest row {line_number}: {exc}") from exc
+            clip_id = row.get("id")
+            if not isinstance(clip_id, str) or not clip_id.strip() or clip_id in seen_ids:
+                raise ValueError(f"missing or duplicate clip id on row {line_number}")
+            seen_ids.add(clip_id)
+            required_text = ("source_id", "recording_license", "source_attribution")
+            for field_name in required_text:
+                value = row.get(field_name)
+                if not isinstance(value, str) or not value.strip() or value.lower().startswith("pending"):
+                    raise ValueError(f"{field_name} must be populated on row {line_number}")
+            if row.get("recording_rights_status") != "cleared":
+                raise ValueError(f"recording rights are not cleared on row {line_number}")
+            if row.get("consent_status") not in ("consented", "not_applicable"):
+                raise ValueError(f"voice/environment consent is not cleared on row {line_number}")
+            if row.get("split") != "evaluation":
+                raise ValueError(f"real-clip rows must be held-out evaluation data on row {line_number}")
+            expected_hash = row.get("sha256")
+            if not isinstance(expected_hash, str) or len(expected_hash) != 64:
+                raise ValueError(f"sha256 must be a 64-character hex digest on row {line_number}")
+            try:
+                bytes.fromhex(expected_hash)
+            except ValueError as exc:
+                raise ValueError(f"sha256 is not hexadecimal on row {line_number}") from exc
+            clip_path = resolve_clip(root, str(row.get("path", "")))
+            actual_hash = hashlib.sha256(clip_path.read_bytes()).hexdigest()
+            if actual_hash != expected_hash.lower():
+                raise ValueError(f"clip SHA-256 mismatch on row {line_number}")
+            info = inspect_wav(clip_path)
+            target_duration = row.get("target_duration_seconds", 8)
+            if not isinstance(target_duration, (int, float)) or isinstance(target_duration, bool) or target_duration <= 0:
+                raise ValueError(f"invalid target duration on row {line_number}")
+            if abs(info.duration_seconds - float(target_duration)) > 0.05:
+                raise ValueError(f"clip duration differs from declared target on row {line_number}")
+            rows.append(row)
+    if not rows:
+        raise ValueError("real-clip manifest is empty")
+    return load_manifest(manifest_path)
+
+
+def inspect_wav(path: str | Path) WavInfo:
     """Accept uncompressed PCM WAV only; reject malformed/empty audio."""
     try:
         with wave.open(str(path), "rb") as audio:
