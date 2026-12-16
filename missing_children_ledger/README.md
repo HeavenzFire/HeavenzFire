@@ -14,7 +14,7 @@ Each source has a deterministic SHA-256 fingerprint over its canonical metadata 
 
 ## Initial source inventory
 
-- DHS OIG: OIG-25-21, ICE post-custody monitoring, NTA and address-quality findings.
+- DHS OIG: OIG-24-46 (Aug 2024 management alert) and OIG-25-21 (Mar 2025 audit), including NTA, address-quality and runaway-location findings.
 - HHS OIG: sponsor screening/follow-up audit and ORR placement/transfer oversight audit.
 - GAO: ORR follow-up recommendations and DHS/HHS data-sharing gaps.
 - ORR/HHS: daily custody/transfer/discharge data and monthly sponsor-release data.
@@ -22,19 +22,21 @@ Each source has a deterministic SHA-256 fingerprint over its canonical metadata 
 - CBP: intake/referral and family-separation data; GAO historical audit.
 - ICE: custody transfer, NTA service, address and case-monitoring responsibilities covered by DHS OIG.
 - CRS: aggregate program overview and fiscal-year flow tables.
+- DHS/ICE congressional responses: 2025 HSGAC post-hearing response on the 248,000 no-subsequent-contact initiative cohort and its reported dispositions.
+- HHS OIG: 2026 review of ORR National Call Center safety reports.
 - Texas: reported FY2023 state release figure, pending verification against original ACF/ORR source data.
 
 ## Claim status discipline
 
 - `verified_primary`: directly supported by a primary government report or dataset surfaced in this research pass.
-- `verified_primary_floor_only`: source supports a lower-bound statement (e.g. “more than 448,000”), not the exact user-supplied number.
+- `verified_primary_approximate` / `verified_primary_congressional_response`: government audit or congressional response supports an approximate aggregate, with stated scope and cutoff.
 - `secondary_compilation` / `secondary_tabulation_needs_primary_recheck`: credible secondary presentation of government data; primary file reconciliation remains outstanding.
 - `user_claim_unverified*`: supplied claim not yet established from an identified primary source.
 - Do not compare or subtract counts unless the period, cohort, unit, and deduplication method match.
 
 ## Current evidence limits
 
-The accessible DHS OIG report highlights support >448,000 transfers, >233,000 unserved NTAs as of Jan 2025, >43,000 failures to appear among children served NTAs as of Oct 2024, and >31,000 address defects. These are different measures. The user-supplied 291,000+ unserved NTA figure needs a separate source/date/denominator reconciliation. The 34 children/two nonexistent addresses anecdote and approximately 157,000 located claim remain unverified in this pass. Texas FY2023 16,394 is found in an ABA/Vera CILA slide deck attributed to ACF/ORR; the original ACF file must be checked.
+DHS OIG OIG-25-21 reports exactly 448,820 ICE transfers to HHS ORR in FY2019–FY2023; 31,322 release addresses with blank, undeliverable or missing apartment details; and 34 children released in FY2023 to two addresses auditors found did not exist (only two were in immigration proceedings). It also reports >291,000 unserved NTAs as of May 2024, citing OIG-24-46, and >233,000 as of January 2025 in a narrower cohort that excludes children who crossed before Jan 1, 2021 and approximately 0.3% who applied for immigration relief. These NTA counts are different cohorts/cutoffs. OIG-25-21 also says ICE was not always aware of the location of approximately 600 UACs reported by HHS as fleeing ORR custody. Separately, DHS's 2025 congressional response describes an initiative cohort of about 248,000 children with no subsequent U.S. government contact, about 165,000 said to have aged out/left the U.S./otherwise ceased to qualify as UAC, and about 82,000 remaining for location and welfare checks; none of those totals alone is a confirmed-missing count. The approximately 157,000 located claim remains without a reproducible public method in the sources reviewed. Texas FY2023 16,394 is found in an ABA/Vera CILA slide deck attributed to ACF/ORR; the original ACF file must be checked.
 
 ## Run tests
 
