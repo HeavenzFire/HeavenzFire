@@ -166,3 +166,12 @@ Page-realm wrappers can be bypassed by requests made before injection, extension
 8. State the measured scope precisely: application/browser profile/process and test interval. Do not claim whole-device zero egress unless all other processes and OS services are separately measured and controlled.
 
 **Current disposition:** BLOCKED for zero-telemetry certification. The 28/28 fixture harness is a measured test result; it is not a zero-egress proof. No live target-site capture or whole-device packet capture was performed in this lane.
+## 10. Measurement semantics and harness cleanup — 2026-12-16
+
+- The prior `externalRouteHits: 1` was a misleading field name. In `run-playwright.mjs`, `context.route('https://www.facebook.com/tr/**', ...)` intercepts the request inside Playwright and returns a synthetic fixture response. It is a **mocked route hit**, not proof that a packet reached Facebook or left the test machine.
+- The kill-switch test intentionally expects one mocked route hit while enforcement is disabled; when enforcement is enabled again, the userscript returns synthetic 204 and the route counter does not increase.
+- Renamed the measurement to `mockedFacebookRouteHits` and added explicit report fields: `networkBoundary=PLAYWRIGHT_ROUTE_INTERCEPTION_ONLY`, `zeroTelemetryProof=NOT_ESTABLISHED`.
+- The local server now returns 204 for the intentional `/__gatekeeper_privacy_test` probe rather than logging a spurious 404. This does not alter the page-hook privacy test; it removes an unrelated fixture error.
+- This narrows interpretation of the existing 28/28 fixture result. The result is functional acceptance of the test harness only. No browser-level firewall rule, NetLog, packet capture, real Facebook request, or whole-device egress test has been run.
+
+**Certification remains BLOCKED.** Do not label this build zero-telemetry or zero-egress.
