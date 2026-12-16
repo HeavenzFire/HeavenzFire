@@ -1,0 +1,54 @@
+[
+  {
+    "case_id": "GA-ATL-2020-OPNF-2023-PLEAS",
+    "jurisdiction": "Fulton County, Georgia",
+    "event_date": "2020-08",
+    "record_date": "2023-06-22",
+    "record_type": "adjudicated_guilty_pleas_reported",
+    "status": "adjudicated_guilty_pleas_reported_by_state_ag",
+    "summary": "Georgia AG reports eight defendants pleaded guilty in a Fulton County trafficking case involving a 17-year-old recovered in Operation Not Forgotten; operation covered Atlanta and Macon.",
+    "source_ids": [
+      "GA_AG_2023_FULTON_PLEAS"
+    ],
+    "safety_note": "No victim or defendant identities reproduced; no linkage to unrelated cases asserted."
+  },
+  {
+    "case_id": "GA-ATL-2020-OPNF-OUTCOMES",
+    "jurisdiction": "Atlanta and Macon, Georgia",
+    "event_date": "2020-08",
+    "record_date": "2023-06-22",
+    "record_type": "multiagency_missing_child_operation",
+    "status": "official_operation_outcome",
+    "summary": "Georgia AG reports 26 children rescued/recovered, 13 safely located and nine criminal associates arrested in Operation Not Forgotten.",
+    "source_ids": [
+      "USMS_NOT_FORGOTTEN_2020"
+    ],
+    "safety_note": "Outcome categories preserved; not ORR cohort totals."
+  },
+  {
+    "case_id": "GA-GREENE-2013-I20-CONVICTION",
+    "jurisdiction": "Greene County / Atlanta, Georgia; Birmingham, Alabama",
+    "event_date": "2012-11_to_2013-01",
+    "record_date": "2014-09-12",
+    "record_type": "adjudicated_guilty_plea_and_sentence",
+    "status": "adjudicated",
+    "summary": "DOJ reports guilty plea and sentence in interstate transportation of a minor; travel from Birmingham to Atlanta and rescue during an I-20 traffic stop in Greene County, Georgia.",
+    "source_ids": [
+      "DOJ_NDGA_I20_2014"
+    ],
+    "safety_note": "One adjudicated case; Greene County stop is not Greenville, South Carolina."
+  },
+  {
+    "case_id": "GA-GREENE-2023-SC-ATLANTA-CHARGE",
+    "jurisdiction": "Greene County, Georgia; South Carolina to metro Atlanta",
+    "event_date": "2023-08",
+    "record_date": "2023-08-09",
+    "record_type": "investigative_release_charge",
+    "status": "charged_not_adjudicated_in_source",
+    "summary": "GBI reported a suspect charged with transporting a minor from South Carolina to multiple metro Atlanta locations; the release said investigation was active and ongoing.",
+    "source_ids": [
+      "GBI_SC_TO_ATLANTA_2023"
+    ],
+    "safety_note": "Origin city and road route unspecified; no I-20 or Greenville link stated; charge is not conviction."
+  }
+]
