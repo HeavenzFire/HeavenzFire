@@ -1,11 +1,12 @@
 import json
+import hashlib
 from pathlib import Path
 import tempfile
 import unittest
 import wave
 
 from ears.evaluation import (
-    Clip, StreamingPCMBuffer, evaluate_manifest, inspect_wav, load_manifest, resolve_clip,
+    Clip, StreamingPCMBuffer, evaluate_manifest, inspect_wav, load_manifest, resolve_clip, validate_real_clip_manifest,
 )
 
 
@@ -82,6 +83,37 @@ class EvaluationTests(unittest.TestCase):
         self.assertTrue(all(row["path"].startswith("PENDING_LOCAL_ASSET/") for row in rows))
         self.assertTrue(all(row["recording_rights_status"] == "pending_review" for row in rows))
         self.assertTrue(all(row["sha256"] is None for row in rows))
+
+
+    def test_real_clip_preflight_requires_cleared_rights_consent_hash_and_duration(self):
+        path = self.root / "beethoven.wav"
+        make_wav(path, seconds=8.0)
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        row = {"id":"beethoven-clip-01","path":"beethoven.wav","label":"music",
+               "tags":["beethoven_classical","classical"],"split":"evaluation",
+               "target_duration_seconds":8,"source_id":"recording-source-01",
+               "recording_rights_status":"cleared","recording_license":"documented public-domain recording",
+               "source_attribution":"owner-supplied source record","sha256":digest,
+               "consent_status":"not_applicable"}
+        manifest = self.root / "real.jsonl"
+        manifest.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+        clips = validate_real_clip_manifest(manifest, self.root)
+        self.assertEqual([clip.clip_id for clip in clips], ["beethoven-clip-01"])
+
+        pending = dict(row, recording_rights_status="pending_review")
+        manifest.write_text(json.dumps(pending) + "\\n", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            validate_real_clip_manifest(manifest, self.root)
+
+        wrong_hash = dict(row, sha256="0" * 64)
+        manifest.write_text(json.dumps(wrong_hash) + "\\n", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            validate_real_clip_manifest(manifest, self.root)
+
+        wrong_duration = dict(row, target_duration_seconds=7)
+        manifest.write_text(json.dumps(wrong_duration) + "\\n", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            validate_real_clip_manifest(manifest, self.root)
 
 
 class StreamingBufferTests(unittest.TestCase):
