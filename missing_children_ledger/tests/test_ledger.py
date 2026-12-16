@@ -1,4 +1,5 @@
 import json
+import hashlib
 import pathlib
 import unittest
 
@@ -17,6 +18,13 @@ class EvidenceLedgerTests(unittest.TestCase):
         for agency in ("DHS OIG", "HHS OIG", "GAO", "ORR", "EOIR", "CBP", "CRS", "Texas"):
             self.assertIn(agency, corpus)
         self.assertTrue(any("ICE" in s["agency"] or "ICE" in s["title"] for s in self.sources))
+
+    def test_metadata_fingerprints_recompute(self):
+        fields = ("source_id", "agency", "title", "published_or_updated", "url", "source_type", "scope_note")
+        for source in self.sources:
+            metadata = {key: source[key] for key in fields}
+            canonical = json.dumps(metadata, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+            self.assertEqual(hashlib.sha256(canonical.encode("utf-8")).hexdigest(), source["metadata_sha256"])
 
     def test_source_ids_unique_and_urls_present(self):
         ids = [s["source_id"] for s in self.sources]
