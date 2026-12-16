@@ -83,3 +83,23 @@ Earlier CI runs exposed and corrected two issues: missing explicit `claimed_miss
 - GitHub Actions run: [49897407078](https://github.com/HeavenzFire/HeavenzFire/actions/runs/49897407078)
 - Python 3.12.16: **18 passed, 0 failed**.
 - Source metadata fingerprint recomputation passed after the correction.
+
+## Escalation evidence — 2026-12-16
+
+### New transport and Hunt County records
+
+- **Charged, not adjudicated:** DOJ's Dec 15, 2026 updated release and linked redacted indictment in *United States v. Fajardo et al.*, No. 4:26-cr-00463-O, describe allegations spanning San Antonio, Dallas and Fort Worth. The release says court filings allege Greyhound bus transport from San Antonio to Dallas and onward ground transport to Fort Worth. This is a charged allegation, not a conviction. No Greenville, TX link is stated. Source: DOJ release and linked 17-page redacted indictment: https://www.justice.gov/usao-ndtx/pr/grand-jury-indicts-11-illegal-aliens-tied-brutal-transnational-gang-north-texas-child
+- **Adjudicated, forced labor:** Texas AG reports a Hunt County jury verdict finding a defendant guilty of continuous trafficking involving forced labor of adopted children, with a life sentence. The Texas Fifth Court of Appeals opinion in *Ex parte Barrett*, Nos. 05-19-00889-CR (trial causes 32470CR / 32471CR), reproduces the indictment allegations and pretrial procedural history. This is a Hunt County case associated with Greenville; it is not a child-transport corridor, not an ORR UAC case, and not conflated with sex-trafficking allegations. Sources: https://www.texasattorneygeneral.gov/news/releases/ag-paxton-announces-verdict-reached-hunt-county-human-trafficking-case and https://law.justia.com/cases/texas/fifth-court-of-appeals/2020/05-19-00889-cr.html
+- No primary court document for the 2024 Willett case indictment was located in this pass; secondary reporting about its 2026 plea/sentence is not added as a primary indictment record.
+- Existing boat record remains one adjudicated Alaska case documenting boat use to a cabin, with no waterway or broader route. Existing airline records remain single-case Iowa-to-Georgia and Texas-to-Fort Myers records, not recurring flight corridors.
+
+### Georgia 78 locator recheck
+
+A fresh exact-phrase/public-source search still did **not** locate a primary NCMEC/ORR table or record supporting the user-supplied Georgia 78 figure. It remains an unresolved lead with unknown denominator and unit; it is not converted into a verified count. The primary Senate/NCMEC materials instead locate Georgia DFCS foster-care figures for 2018–2022: 1,790 unique children and 2,436 missing episodes; NCMEC separately identified 410 as likely child-sex-trafficking victims, based on its risk classification. These are state foster-care figures, not ORR UAC counts. Sources: https://www.judiciary.senate.gov/imo/media/doc/2023-11-06_-_testimony_-_sahl.pdf and https://www.ossoff.senate.gov/press-releases/foster-care-investigation-ncmec-finds-that-410-children-reported-missing-from-dfcs-care-in-5-year-period-were-likely-victims-of-child-sex-trafficking/
+
+### Retention authority reconciliation
+
+- NARA schedule DAA-0292-2019-0009 is marked **Approved**. Item 1.1 (ORR federal UAC Case Management Database) and item 1.2 (UAC case files maintained by ORR care-provider grantees) both specify destroy no sooner than 50 years after cutoff; longer retention is authorized. Source: https://www.archives.gov/files/records-mgmt/rcs/schedules/departments/department-of-health-and-human-services/rg-0292/daa-0292-2019-0009_sf115.pdf
+- NARA's former 2016 schedule listed five years for the database and three years for provider files, but NARA explicitly marks those authorities **DO NOT USE**, superseded on 2023-05-24 by the 2019 schedule items. Source: https://www.archives.gov/files/records-mgmt/rcs/schedules/departments/department-of-health-and-human-services/rg-0292/daa-0292-2016-0012_sf115.pdf
+- The Sept 28, 2026 Federal Register SORN independently states 50 years after release from ORR custody and cites the 2019 NARA items: https://www.govinfo.gov/content/pkg/FR-2026-09-28/html/2026-19755.htm
+- This reconciles the old 2016 3/5-year NARA authorities as superseded. ORR Policy Guide Section 5.4's shorter wording still needs a record-copy/custodian/contract crosswalk; do not assume it overrides active NARA schedule items. No actual destruction is inferred, and no destruction log has been located.
