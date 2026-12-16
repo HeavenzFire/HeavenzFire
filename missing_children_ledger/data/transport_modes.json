@@ -48,13 +48,27 @@
       "metadata_sha256": "a4366aca014ccd46fc1e649da131767630ae47cc62da42f3792a4a2ad1acfbb6",
       "content_sha256": null,
       "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
+    },
+    {
+      "source_id": "DOJ_NDTX_FAJARDO_2026",
+      "agency": "U.S. Department of Justice, Northern District of Texas / FBI Dallas / Fort Worth Police Department / ICE ERO",
+      "title": "Grand jury indicts 11 tied to alleged North Texas child sex trafficking ring",
+      "published_or_updated": "2026-12-15",
+      "url": "https://www.justice.gov/usao-ndtx/pr/grand-jury-indicts-11-illegal-aliens-tied-brutal-transnational-gang-north-texas-child",
+      "source_type": "primary_charged_indictment_and_prosecutor_release",
+      "scope_note": "DOJ release and linked redacted indictment describe an alleged enterprise spanning San Antonio, Dallas and Fort Worth. Court filings allege cash-purchased Greyhound tickets from San Antonio to Dallas and onward ground transport to Fort Worth. All defendants are charged; indictment allegations are not adjudicated findings. No Greenville, TX route is stated.",
+      "metadata_sha256": "d98f4e47a324b7f4b1dbd202ba6f21d98c9abb216d879a7f1d613c1d00358424",
+      "content_sha256": null,
+      "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
     }
   ],
   "records": [
     {
       "record_id": "TX-GREENVILLE-2014-TRANSPORT-CONVICTION",
       "case_status": "adjudicated_jury_conviction_and_sentence",
-      "source_ids": ["DOJ_WDTX_GREENVILLE_2015"],
+      "source_ids": [
+        "DOJ_WDTX_GREENVILLE_2015"
+      ],
       "transport_mode": "not_specified_in_source",
       "documented_origin": "not specified",
       "documented_destination": "Mexico; city identified as Ciudad Acuna",
@@ -66,7 +80,9 @@
     {
       "record_id": "AK-KOTZEBUE-BOAT-2021",
       "case_status": "adjudicated_guilty_plea_and_sentence",
-      "source_ids": ["DOJ_AK_CARTER_2021"],
+      "source_ids": [
+        "DOJ_AK_CARTER_2021"
+      ],
       "transport_mode": "boat",
       "documented_origin": "not specified",
       "documented_destination": "cabin; location not specified",
@@ -76,7 +92,9 @@
     {
       "record_id": "IA-GA-AIR-2011",
       "case_status": "adjudicated_guilty_plea_and_sentence",
-      "source_ids": ["DOJ_IA_ARCHER_AIR_2011"],
+      "source_ids": [
+        "DOJ_IA_ARCHER_AIR_2011"
+      ],
       "transport_mode": "commercial_airline",
       "documented_origin": "Iowa; city/airport not specified",
       "documented_destination": "Georgia; pickup reported at Atlanta airport",
@@ -86,12 +104,26 @@
     {
       "record_id": "TX-FL-AIR-2025",
       "case_status": "adjudicated_jury_verdict_and_sentence",
-      "source_ids": ["DOJ_MDFL_ROBUSTO_2025"],
+      "source_ids": [
+        "DOJ_MDFL_ROBUSTO_2025"
+      ],
       "transport_mode": "commercial_airline",
       "documented_origin": "Texas; Dilley is the reporting jurisdiction, not proven point of departure",
       "documented_destination": "Fort Myers, Florida",
       "corridor_status": "one adjudicated case-specific air transport; not a Greenville-specific corridor",
       "notes": "DOJ sentencing release describes a purchased airline ticket and travel from Texas to Fort Myers. Dilley Police received the missing-child report; the release does not establish Dilley as the airport or precise origin."
+    },
+    {
+      "record_id": "NTX-SAN-ANTONIO-DALLAS-BUS-2026",
+      "case_status": "charged_not_adjudicated_in_source",
+      "source_ids": [
+        "DOJ_NDTX_FAJARDO_2026"
+      ],
+      "transport_mode": "commercial_bus_and_ground_transport",
+      "documented_origin": "San Antonio, Texas",
+      "documented_destination": "Dallas and Fort Worth, Texas",
+      "corridor_status": "one charged case-specific intercity transport allegation; recurring corridor not established",
+      "notes": "DOJ release says court filings allege cash-purchased Greyhound bus tickets from San Antonio to Dallas and onward ground transport to Fort Worth. This is an indictment allegation, not an adjudicated finding. It does not establish Greenville, Texas as origin, destination, or transit point."
     }
   ],
   "non_edges": [
@@ -113,6 +145,7 @@
     "No source reviewed establishes a Greenville, TX to Atlanta corridor.",
     "Boat modality is documented in one adjudicated Alaska case, but no water route or geographic corridor is disclosed.",
     "Flight modality is documented in adjudicated Iowa-to-Georgia and Texas-to-Fort Myers cases; neither establishes a recurring corridor.",
-    "Retention authority conflict remains unresolved: obtain authoritative HHS/ORR record-series crosswalk, grant/provider clauses, disposition instructions, and aggregate destruction records before making any conclusion about actual destruction."
+    "Retention authority conflict remains unresolved: obtain authoritative HHS/ORR record-series crosswalk, grant/provider clauses, disposition instructions, and aggregate destruction records before making any conclusion about actual destruction.",
+    "No public record reviewed in this update establishes a Greenville, Texas to Atlanta corridor. The Hunt County Greenville case is a forced-labor adjudication, not a transport route; the new North Texas bus allegation does not mention Greenville."
   ]
 }
