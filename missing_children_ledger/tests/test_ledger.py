@@ -45,7 +45,7 @@ class EvidenceLedgerTests(unittest.TestCase):
         by_id = {item["authority_id"]: item for item in retention["records_authorities"]}
         self.assertIn("50 years", by_id["NARA_DAA_0292_2019_0009_0001"]["retention"])
         self.assertIn("5 years", by_id["ORR_POLICY_GUIDE_SECTION_5_4"]["retention"])
-        self.assertEqual(retention["conflict_assessment"]["status"], "unresolved_scope_and_authority_conflict")
+        self.assertEqual(retention["conflict_assessment"]["status"], "nara_authority_reconciled_for_federal_uac_records_provider_policy_scope_still_requires_crosswalk")
         self.assertIn("prior ORR authorization", by_id["ORR_POLICY_GUIDE_SECTION_5_4"]["retention"])
         self.assertIn("never infer destruction", retention["erasure_reconstruction_protocol"]["steps"][-1])
 
@@ -175,6 +175,28 @@ class EvidenceLedgerTests(unittest.TestCase):
             elif isinstance(obj, list):
                 for value in obj: walk(value)
         walk(payload)
+
+    def test_new_hunt_county_and_north_texas_cases_keep_status_and_scope_distinct(self):
+        cases = {item["case_id"]: item for item in json.loads((DATA / "cases.json").read_text(encoding="utf-8"))}
+        self.assertEqual(cases["TX-HUNT-GREENVILLE-BARRETT-2018-2022"]["status"],
+                         "adjudicated_jury_verdict_and_sentence_reported_by_texas_ag")
+        self.assertEqual(cases["NTX-SAN-ANTONIO-DALLAS-FORT-WORTH-2026"]["status"],
+                         "charged_not_adjudicated_in_source")
+        transport = json.loads((DATA / "transport_modes.json").read_text(encoding="utf-8"))
+        records = {item["record_id"]: item for item in transport["records"]}
+        self.assertEqual(records["NTX-SAN-ANTONIO-DALLAS-BUS-2026"]["case_status"],
+                         "charged_not_adjudicated_in_source")
+        self.assertNotIn("greenville", records["NTX-SAN-ANTONIO-DALLAS-BUS-2026"]["documented_origin"].lower())
+        self.assertTrue(any(edge.get("from") == "greenville_tx" and edge.get("status") == "not_established"
+                            for edge in transport["non_edges"]))
+
+    def test_retention_authority_crosswalk_marks_2016_as_superseded(self):
+        retention = json.loads((DATA / "retention.json").read_text(encoding="utf-8"))
+        by_id = {item["authority_id"]: item for item in retention["records_authorities"]}
+        self.assertEqual(by_id["NARA_DAA_0292_2016_0012_SUPERSEDED"]["status"], "superseded_not_current_authority")
+        self.assertIn("DO NOT USE", by_id["NARA_DAA_0292_2016_0012_SUPERSEDED"]["retention"])
+        self.assertEqual(by_id["ORR_UAC_SORN_2026"]["status"], "published_federal_register_notice")
+        self.assertIn("50 years", by_id["ORR_UAC_SORN_2026"]["retention"])
 
 if __name__ == "__main__":
     unittest.main()
