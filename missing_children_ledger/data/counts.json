@@ -3,14 +3,14 @@
     "measure_id": "C001",
     "measure_type": "transfer_to_hhs",
     "value": 448820,
-    "qualifier": "approximate user-supplied figure; DHS OIG reports more than 448,000",
+    "qualifier": "exact",
     "period": "FY2019-FY2023",
     "population": "UAC transferred by ICE to HHS",
-    "status": "verified_primary_floor_only",
+    "status": "verified_primary",
     "source_ids": [
       "DHS_OIG_OIG_25_21"
     ],
-    "interpretation": "Transfers are a custody handoff, not missing-child cases. Exact 448,820 should be checked against report table before use."
+    "interpretation": "DHS OIG states exactly 448,820 ICE transfers to HHS ORR in FY2019-FY2023. Transfers are custody handoffs, not missing-child cases."
   },
   {
     "measure_id": "C002",
@@ -18,51 +18,52 @@
     "value": 233000,
     "qualifier": "more than",
     "period": "as of January 2025",
-    "population": "UAC in ICE oversight cohort",
+    "population": "UAC cohort in OIG-25-21; excludes children who crossed before Jan 1 2021 and about 0.3% who applied for immigration relief",
     "status": "verified_primary",
     "source_ids": [
       "DHS_OIG_OIG_25_21"
     ],
-    "interpretation": "DHS OIG primary report states >233,000 not served NTAs. Not equivalent to missing or unlocated."
+    "interpretation": "DHS OIG reports >233,000 unserved NTAs in a narrower cohort/cutoff than the May 2024 >291,000 figure. Do not add or directly compare without cohort reconciliation."
   },
   {
     "measure_id": "C003",
     "measure_type": "not_served_nta",
     "value": 291000,
     "qualifier": "more than",
-    "period": "period/method not yet reconciled",
+    "period": "as of May 2024",
     "population": "claimed subset of transferred UAC",
-    "status": "user_claim_unverified_scope",
+    "status": "verified_primary",
     "source_ids": [
+      "DHS_OIG_OIG_24_46",
       "DHS_OIG_OIG_25_21"
     ],
-    "interpretation": "User-supplied 291k+ figure conflicts in magnitude/timeframe with the OIG report's >233k as-of-Jan-2025 finding. Keep separate until the underlying newer source, denominator and date are identified."
+    "interpretation": "DHS OIG-25-21 explicitly cites OIG-24-46 for >291,000 UACs not served NTAs as of May 2024. Distinct cutoff/cohort from the later >233,000 figure."
   },
   {
     "measure_id": "C004",
     "measure_type": "address_defect",
-    "value": 31000,
-    "qualifier": "more than",
+    "value": 31322,
+    "qualifier": "exact",
     "period": "FY2019-FY2023 cohort, report review",
     "population": "release address records",
     "status": "verified_primary",
     "source_ids": [
       "DHS_OIG_OIG_25_21"
     ],
-    "interpretation": "Blank, undeliverable or missing apartment number; address defect is not a child-location determination."
+    "interpretation": "DHS OIG states ICE addresses for 31,322 of 448,820 UACs were blank, undeliverable or missing apartment numbers; address defect is not proof of child whereabouts."
   },
   {
     "measure_id": "C005",
     "measure_type": "address_defect",
     "value": 34,
     "qualifier": "children at two nonexistent addresses",
-    "period": "not established",
+    "period": "FY2023",
     "population": "case examples",
-    "status": "user_claim_unverified",
+    "status": "verified_primary",
     "source_ids": [
       "DHS_OIG_OIG_25_21"
     ],
-    "interpretation": "Specific anecdote not yet located in accessible report text. Verify exact page, definition and whether addresses were confirmed nonexistent."
+    "interpretation": "DHS OIG states ORR released 34 UACs to two addresses auditors and ERO officers attempted to locate and found did not exist. Only two of the 34 were in immigration proceedings; one later failed to appear. This is a documented address-placement anomaly, not proof all 34 remained missing."
   },
   {
     "measure_id": "C006",
@@ -75,7 +76,7 @@
     "source_ids": [
       "DHS_OIG_OIG_25_21"
     ],
-    "interpretation": "Failure to appear is a court attendance status, not a missing-child status."
+    "interpretation": "As of Oct 2024, ICE reported >43,000 UACs who had been served NTAs failed to appear for scheduled court dates. Failure to appear is a court status, not a missing-child determination."
   },
   {
     "measure_id": "C007",
@@ -165,5 +166,70 @@
     "status": "not_established",
     "source_ids": [],
     "interpretation": "This ledger does not infer a missing-child total from transfer, NTA, address, sponsor-contact or court-attendance counts. A defensible number requires a defined child-level cohort reconciliation by authorized agencies."
+  },
+  {
+    "measure_id": "C014",
+    "measure_type": "reported_runaway_location_unknown_to_ice",
+    "value": 600,
+    "qualifier": "approximately",
+    "period": "FY2019-FY2023",
+    "population": "UACs HHS reported to ICE as having fled HHS custody",
+    "status": "verified_primary_approximate",
+    "source_ids": [
+      "DHS_OIG_OIG_25_21"
+    ],
+    "interpretation": "DHS OIG says ICE was not always aware of the location of approximately 600 UACs reported by HHS as fleeing HHS custody. This is not a count of all missing children or necessarily current unresolved cases."
+  },
+  {
+    "measure_id": "C015",
+    "measure_type": "no_subsequent_us_government_contact",
+    "value": 248000,
+    "qualifier": "approximately",
+    "period": "initiative launched February 2025",
+    "population": "UAC released from ORR care with no subsequent U.S. government contact identified by ICE",
+    "status": "verified_primary_congressional_response",
+    "source_ids": [
+      "DHS_QFR_2025_HSGAC"
+    ],
+    "interpretation": "DHS congressional response describes the initiative cohort. No government contact does not establish current location unknown or missing."
+  },
+  {
+    "measure_id": "C016",
+    "measure_type": "no_contact_cohort_disposition",
+    "value": 165000,
+    "qualifier": "approximately",
+    "period": "2025 response",
+    "population": "subset of 248,000 initiative cohort",
+    "status": "verified_primary_congressional_response",
+    "source_ids": [
+      "DHS_QFR_2025_HSGAC"
+    ],
+    "interpretation": "DHS said this subset had reached majority, was no longer present in the United States, or otherwise no longer qualified as UAC. It does not mean 165,000 were located or safety-checked."
+  },
+  {
+    "measure_id": "C017",
+    "measure_type": "remaining_locating_welfare_check_cohort",
+    "value": 82000,
+    "qualifier": "approximately",
+    "period": "2025 response",
+    "population": "subset remaining after DHS disposition of 248,000 initiative cohort",
+    "status": "verified_primary_congressional_response",
+    "source_ids": [
+      "DHS_QFR_2025_HSGAC"
+    ],
+    "interpretation": "DHS said this was the remaining group for locating and welfare checks at time of response; not a verified missing-child count."
+  },
+  {
+    "measure_id": "C018",
+    "measure_type": "locating_attempts",
+    "value": 55000,
+    "qualifier": "more than",
+    "period": "as of June 17 2025",
+    "population": "ICE locating initiative attempts",
+    "status": "verified_primary_congressional_response",
+    "source_ids": [
+      "DHS_QFR_2025_HSGAC"
+    ],
+    "interpretation": "Attempt count is not a count of unique children located or welfare checks completed."
   }
 ]
