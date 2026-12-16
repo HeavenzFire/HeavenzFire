@@ -70,6 +70,19 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(result.clip_count, 0)
         self.assertEqual(result.accuracy, 0.0)
 
+    def test_beethoven_classical_template_is_prioritized_and_unmaterialized(self):
+        template = Path(__file__).parent.parent / "datasets" / "beethoven_classical" / "manifest.template.jsonl"
+        clips = load_manifest(template)
+        self.assertEqual(len(clips), 60)
+        self.assertTrue(all("beethoven_classical" in clip.tags for clip in clips[:10]))
+        self.assertTrue(all("classical" in clip.tags and "beethoven_classical" not in clip.tags for clip in clips[10:20]))
+        counts = {label: sum(clip.label == label for clip in clips) for label in ("music", "speech", "laughter", "silence", "noise")}
+        self.assertEqual(counts, {"music": 20, "speech": 10, "laughter": 10, "silence": 10, "noise": 10})
+        rows = [json.loads(line) for line in template.read_text(encoding="utf-8").splitlines() if line.strip()]
+        self.assertTrue(all(row["path"].startswith("PENDING_LOCAL_ASSET/") for row in rows))
+        self.assertTrue(all(row["recording_rights_status"] == "pending_review" for row in rows))
+        self.assertTrue(all(row["sha256"] is None for row in rows))
+
 
 class StreamingBufferTests(unittest.TestCase):
     def test_keeps_last_two_point_five_seconds(self):
