@@ -30,5 +30,25 @@
   "confirmed_missing": {
     "definition": "A child-specific, independently documented unresolved whereabouts determination after defined cross-agency checks and time cutoff, with duplicates and lawful status transitions excluded.",
     "does_not_mean": "no NTA, address defect, unanswered call, failed hearing, transferred child, or unverified sponsor contact."
+  },
+  "reported_runaway_location_unknown_to_ice": {
+    "definition": "A UAC reported by HHS as having fled HHS custody for whom ICE was not always aware of the location at the time covered by the audit.",
+    "does_not_mean": "all children released to sponsors, all children still missing today, or a current verified missing-child count."
+  },
+  "no_subsequent_us_government_contact": {
+    "definition": "A cohort selected by ICE because no subsequent U.S. government contact was identified after ORR release, as described in the 2025 congressional response.",
+    "does_not_mean": "confirmed missing, unsafe, trafficking victim, or not residing with the sponsor."
+  },
+  "no_contact_cohort_disposition": {
+    "definition": "A reported administrative disposition of the no-subsequent-contact cohort, such as reaching majority, leaving the United States, or no longer qualifying as UAC.",
+    "does_not_mean": "confirmed location, welfare check, or child safety verification."
+  },
+  "remaining_locating_welfare_check_cohort": {
+    "definition": "The subset DHS said remained for locating and welfare checks after applying its stated no-contact cohort dispositions.",
+    "does_not_mean": "confirmed missing children or a validated count of unique unresolved whereabouts."
+  },
+  "locating_attempts": {
+    "definition": "An attempted field or analytical locating action reported by DHS/ICE.",
+    "does_not_mean": "unique children contacted, found, welfare-checked, or confirmed safe."
   }
 }
