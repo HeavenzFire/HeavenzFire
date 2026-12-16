@@ -54,3 +54,55 @@
 - All listed PRs remained open, draft and unmerged at final verification.
 
 **Register snapshot note:** this file is itself committed on the #379 feature branch. The commit that updates this register advances that PR head again; the PR page is authoritative for the resulting current head. All other rows record the exact tested branch heads listed at this snapshot.
+
+## Five-instance continuation — live cross-register snapshot (2026-12-16)
+
+This section connects five logical workstreams in one coordinated run; it does not represent five separately spawned GPT processes. Each lane remains independently reviewable. CI outcomes below are GitHub Actions observations at the exact PR head, not Muse sign-off. Prior per-suite test counts remain CI-reported claims until an independent Muse rerun reproduces them.
+
+### Instance 1 — Missing children (#383)
+- Repo/branch/head: `HeavenzFire/HeavenzFire` / `research/missing-children-evidence-ledger-20261216` / `376ad0deb048aa5b66be4fb3e28d7df078908947`.
+- Fresh exact-head Actions query: 5 workflows; 5 success, 0 failure, 0 cancelled, 0 queued.
+- Dedicated suite count previously recorded: 22 passed / 0 failed (CI-reported; not independently rerun in this continuation).
+- Blockers: no primary source locator/denominator/unit for Georgia 78; no independently reproducible located-157k cohort; Texas 16,394 primary ACF/ORR reconciliation outstanding; source-content hashes still pending dated original-byte capture. Keep all child-level data excluded.
+- Cross-links: pediatric privacy and identity controls; Independence provenance/append-only event model; Meta/Gatekeeper capture integrity.
+
+### Instance 2 — Pediatric (#375; parent #356)
+- Repo/branch/head: `HeavenzFire/HeavenzFire` / `pediatric/signed-verification-dual-approval-20261216` / `bc4a913acae16b98b16fd406494b78c52ca18cb8`.
+- Fresh exact-head Actions query: 2 workflows; 1 success, 0 failure, 1 cancelled, 0 queued. The passing lane is the dedicated safe-reference check; the cancelled lane is the autonomous audit workflow, not a test failure.
+- Dedicated suite count previously recorded: 29 passed / 0 failed (CI-reported; not independently rerun in this continuation).
+- Blockers: parent #356 must be reviewed before this stacked PR; Texas config remains example-only; service, payment, contact and public communications remain disabled.
+- Cross-links: Missing-children data minimization; Sophia consent/handshake; Independence dual-approval and authorization boundaries.
+
+### Instance 3 — Independence (#377)
+- Repo/branch/head: `HeavenzFire/HeavenzFire` / `independence/packet-clock-ledger-20261216` / `d4621b6ca920216e6d11dca80fd9489244d127b9`.
+- Fresh exact-head Actions query: 5 workflows; 4 success, 0 failure, 1 cancelled, 0 queued. Dedicated Independence tests and CodeQL succeeded; cancellation was the autonomous audit lane.
+- Dedicated suite count previously recorded: 32 passed / 0 failed (CI-reported; not independently rerun in this continuation).
+- Blockers: HMAC is symmetric; Ed25519 remains design-only. No claim of asymmetric identity, distributed consensus, or independently verified multi-node operation.
+- Cross-links: shared evidence event schema for all lanes; Sophia monotonic command sequencing; pediatric scoped dual approvals; evidence provenance for missing-child claims and Meta capture.
+
+### Instance 4 — Sophia body / room / handshake (#360 + #376)
+- #360 repo/branch/head: `HeavenzFire/EntangledMultimodalSystem-3` / `sophia/body-rigging-20261216` / `f73b46b4f4c536a3bef17c7d29232a8c766d6de8`.
+- #376 repo/branch/head: `HeavenzFire/HeavenzFire` / `sophia/body-handshake-20261216` / `761d7ce7d9ef8d507e427eeb72740081dd6db6b3`.
+- Fresh exact-head Actions query: #360 has 12 workflows (4 success, 7 failure, 0 cancelled, 1 queued); the dedicated local renderer-adapter suite succeeded. #376 has 5 workflows (5 success, 0 failure, 0 cancelled, 0 queued).
+- Dedicated suite counts previously recorded: #360 body rig 10 + renderer adapter 9 = 19 passed / 0 failed; #376 handshake 9 passed / 0 failed (CI-reported; not independently rerun in this continuation).
+- Blockers: #360 broad repository CI has failures in Tests, Framework Validation, Security Scan, Code Quality, Security Checks and Automated Testing, plus one queued CI workflow. Do not conflate the dedicated adapter pass with whole-repository green. No live renderer, verified host bone map, MV3 handshake wiring or browser attestation. `user_gesture` remains a host assertion.
+- Cross-links: pediatric consent and scoped authorization; Independence sequence/expiry; Gatekeeper browser trust boundary.
+
+### Instance 5 — OASIS / EARS / Gatekeeper / Meta / revenue / Lab
+- OASIS #378: `oasis/image-studio-generation-20261216` @ `08e646615e722d57954c3ad4fd3bca7f3a69f981`; 5 workflows (4 success, 0 failure, 1 cancelled); dedicated suite 23 passed / 0 failed (CI-reported). Local fake provider only; no live generation provider.
+- EARS #374: `lab/ears-real-clip-eval-20261216` @ `01be61fa5eaeec11f8c0029e0b548bd3cd9fc83b`; 5 workflows (4 success, 0 failure, 1 cancelled); dedicated suite 12 passed / 0 failed (CI-reported). Real rights-cleared clips evaluated: 0; accuracy unmeasured.
+- Gatekeeper #373: `feat/integrity-gatekeeper-v1.3.0` @ `4a0bd06a96c4a63db7feab82f28dda83c2518884`; 5 workflows (4 success, 0 failure, 1 cancelled); browser fixture 28/28 (CI-reported). Zero-egress proof not established.
+- Meta #382: `evidence/facebook-tr-har-capture-20261216` @ `a29c2b2d4ae28acf3a80e75441f76bf7967072bd`; 5 workflows (5 success, 0 failure, 0 cancelled); dedicated suite 3 passed / 0 failed (CI-reported). No real HAR, browser navigation, CDP, NetLog or packet capture; no BBB submission.
+- Revenue #380: `business/revenue-verification-20261216` @ `d5305947d508c6e4fd945c29cc101acedf680885`; 5 workflows (5 success, 0 failure, 0 cancelled); G5 commerce workflow succeeded, exact test total not exposed. Offer remains DRAFT_NOT_SENT; price null/unapproved; no contact, invoice, delivery or payment.
+- Lab #381: `lab/gyroid-q1-robustness-20261216` @ `b0c8663b0a92c17440e3c39ee3c2a5e932f244b7`; 5 workflows (4 success, 0 failure, 1 cancelled); dedicated suite 6 passed / 0 failed (CI-reported). No mesh generator or frozen Q1 mesh/state parameters.
+- Cross-links: OASIS provider boundary must inherit Gatekeeper egress policy; EARS evaluation needs consent/rights provenance and immutable hashes; Meta capture needs real owner-controlled browser/OS evidence; Revenue remains blocked until owner-approved scope and price; Lab remains preregistration-only until geometry/state parameters are frozen.
+
+### Cross-instance ledger contract
+- Shared record identity: `heavenzfire.event.v1`; each event must include lane, repository, branch, exact head, PR, event type, evidence URI/path, SHA-256 where bytes exist, observed_at UTC, status (`claimed`, `ci_measured`, `independently_verified`, `blocked`), limitations, and supersedes/reference links.
+- No lane may self-certify. CI workflow/test counts are labelled `ci_measured` only as GitHub-reported outcomes; independent reproduction remains pending Muse. Unverified user-supplied figures remain `claimed`.
+- No child-level personal data, secrets, credentials, contact, spending, telemetry, publication, deployment, merge, or main-branch write.
+- The five instances are logical workstreams coordinated by this single run, not separately spawned GPT sessions.
+
+### Main-branch guard
+- Live main commit lookup returned `66180596f89f7fa2cdbfd37a0504a210920c09c4`.
+- This continuation performed one documentation-only write to this #379 feature branch after re-reading its open PR head and target file blob SHA. No write was sent to `main`; no merge, rebase, force-push, PR state change, spend, contact, credential access or public posting was performed.
