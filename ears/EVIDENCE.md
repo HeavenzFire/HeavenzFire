@@ -30,3 +30,18 @@ Synthetic tests cover WAV metadata, predictor evaluation/confusion counts, empty
 - Muse independent review: pending.
 
 No copyrighted/private recordings were added to the repository. No audio egress or cloud inference is part of this harness.
+
+
+## Beethoven-first manifest preparation — 2026-12-16
+
+- Added `ears/datasets/beethoven_classical/manifest.template.jsonl` with **100 intake slots**.
+- Distribution: 20 music (10 Beethoven + 10 other classical), 20 speech, 20 laughter, 20 silence, 20 noise.
+- Beethoven rows are tagged `beethoven_classical` and sort first; other classical rows sort second.
+- All rows are evaluation-only and carry pending local asset paths, source IDs, rights/license/attribution review, and null SHA-256 values.
+- Added dataset intake README distinguishing public-domain compositions from recording/master rights.
+- Added a manifest test asserting 100 rows, class balance, Beethoven-first ordering, and unmaterialized/pending rights status.
+- Current manifest is a **template only**. Actual rights-cleared audio clips evaluated: **0**.
+- No audio files were committed; no audio egress, cloud inference, or telemetry.
+- The evaluator currently ignores provenance metadata; the README explicitly requires manual local preflight before real evaluation. Programmatic rights/hash enforcement remains a follow-up.
+
+**New test inventory:** 11 test methods. Exact-head Actions result for this updated branch is pending; do not claim 11 passing until logs confirm.
