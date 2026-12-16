@@ -150,5 +150,31 @@ class EvidenceLedgerTests(unittest.TestCase):
                     "address_unusable", "failed_to_appear", "confirmed_missing"):
             self.assertIn(key, self.definitions)
 
+
+    def test_transport_mode_register_preserves_adjudication_and_non_edges(self):
+        payload = json.loads((DATA / "transport_modes.json").read_text(encoding="utf-8"))
+        sources = {item["source_id"]: item for item in payload["sources"]}
+        records = {item["record_id"]: item for item in payload["records"]}
+        self.assertEqual(set(sources), {sid for record in payload["records"] for sid in record["source_ids"]})
+        fields = ("source_id", "agency", "title", "published_or_updated", "url", "source_type", "scope_note")
+        for source in sources.values():
+            metadata = {key: source[key] for key in fields}
+            canonical = json.dumps(metadata, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+            self.assertEqual(hashlib.sha256(canonical.encode("utf-8")).hexdigest(), source["metadata_sha256"])
+            self.assertIsNone(source["content_sha256"])
+        self.assertEqual(records["AK-KOTZEBUE-BOAT-2021"]["transport_mode"], "boat")
+        self.assertEqual(records["AK-KOTZEBUE-BOAT-2021"]["corridor_status"], "mode documented; water corridor not established")
+        self.assertEqual(records["TX-GREENVILLE-2014-TRANSPORT-CONVICTION"]["corridor_status"], "no Greenville-origin corridor established")
+        self.assertEqual(records["IA-GA-AIR-2011"]["case_status"], "adjudicated_guilty_plea_and_sentence")
+        self.assertTrue(all(item["status"] != "established" for item in payload["non_edges"]))
+        forbidden = {"name", "dob", "date_of_birth", "alien_number", "a_number", "address", "phone", "email", "biometric"}
+        def walk(obj):
+            if isinstance(obj, dict):
+                self.assertFalse(forbidden.intersection(obj.keys()))
+                for value in obj.values(): walk(value)
+            elif isinstance(obj, list):
+                for value in obj: walk(value)
+        walk(payload)
+
 if __name__ == "__main__":
     unittest.main()
