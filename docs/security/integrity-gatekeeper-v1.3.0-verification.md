@@ -175,3 +175,10 @@ Page-realm wrappers can be bypassed by requests made before injection, extension
 - This narrows interpretation of the existing 28/28 fixture result. The result is functional acceptance of the test harness only. No browser-level firewall rule, NetLog, packet capture, real Facebook request, or whole-device egress test has been run.
 
 **Certification remains BLOCKED.** Do not label this build zero-telemetry or zero-egress.
+### Revised fixture rerun — exact measurement
+
+- Workflow run: [49908902221](https://github.com/HeavenzFire/HeavenzFire/actions/runs/49908902221), exact PR head `a642541f667473fdb4c08900b4b4f855afa664e7`.
+- Harness: **28/28**; kill-switch: passed (disabled request received the Playwright fixture's synthetic 200; re-enabled request received userscript synthetic 204).
+- `mockedFacebookRouteHits=1`; `networkBoundary=PLAYWRIGHT_ROUTE_INTERCEPTION_ONLY`; `zeroTelemetryProof=NOT_ESTABLISHED`.
+- `consoleErrors=[]`; `pageErrors=[]`. The intentional privacy-probe fixture now returns 204, removing the previous fixture 404.
+- This remains a fully synthetic local Playwright acceptance run. The single mocked route hit is expected for the kill-switch-disabled test and did not establish a successful external connection.
