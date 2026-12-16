@@ -47,3 +47,10 @@ No copyrighted/private recordings were added to the repository. No audio egress 
 **New test inventory:** 11 test methods. Exact tested code head: `5b3e4733553d663f66e37d049099fcf60b0672f7`. GitHub Actions push run [49891492915](https://github.com/HeavenzFire/HeavenzFire/actions/runs/49891492915) — success. Command: `python -m unittest discover -s ears/tests -v`. **11 passed, 0 failed**, Python 3.12.16. The manifest test confirmed 100 balanced rows, Beethoven-first ordering, and pending asset/rights metadata.
 
 **No real-clip test was performed.** The 100 rows are intake slots only; actual rights-cleared audio clips evaluated remains 0.
+## Real-clip preflight hardening — 2026-12-16
+
+- Added `validate_real_clip_manifest(manifest_path, local_dataset_root)` to `ears/evaluation.py`.
+- It rejects duplicate clip IDs; missing source/license/attribution; rights status other than `cleared`; unresolved consent for voice/environment recordings; non-evaluation split; malformed or mismatched SHA-256; non-PCM WAV; and duration mismatch beyond 50 ms.
+- Added synthetic WAV tests that exercise the preflight success path and rights/hash/duration rejection. These are harness tests, not Beethoven recordings.
+- Test inventory is now 12 test methods in `ears/tests/test_evaluation.py`. Current-head CI after the syntax correction is pending.
+- Real recording count remains **0**. Beethoven recording rights are still per-performance/per-recording, not inherited from the public-domain composition. No accuracy, recall, confusion matrix, or model quality result is measured.
