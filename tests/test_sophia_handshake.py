@@ -49,7 +49,7 @@ class LocalHandshakeTests(unittest.TestCase):
         with self.assertRaises(HandshakeError):
             expired.complete_challenge(origin=challenge.origin,
                 session_id=challenge.session_id, nonce=challenge.nonce,
-                now_ms=challenge.expires_at_ms + 1)
+                now_ms=challenge.expires_at_ms)
         self.assertEqual(expired.state, HandshakeState.EXPIRED)
 
     def test_authorization_is_limited_to_consented_capability(self):
