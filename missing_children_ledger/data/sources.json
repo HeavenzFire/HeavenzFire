@@ -334,5 +334,65 @@
     "metadata_sha256": "d61dcefeee6077f0f0edc3fca11a9f2ecc855be35f6b874989edb4a3ebe4eaa5",
     "content_sha256": null,
     "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
+  },
+  {
+    "source_id": "DOJ_NDTX_FAJARDO_2026",
+    "agency": "U.S. Department of Justice, Northern District of Texas / FBI Dallas / Fort Worth Police Department / ICE ERO",
+    "title": "Grand jury indicts 11 tied to alleged North Texas child sex trafficking ring",
+    "published_or_updated": "2026-12-15",
+    "url": "https://www.justice.gov/usao-ndtx/pr/grand-jury-indicts-11-illegal-aliens-tied-brutal-transnational-gang-north-texas-child",
+    "source_type": "primary_charged_indictment_and_prosecutor_release",
+    "scope_note": "DOJ release and linked redacted indictment describe an alleged enterprise spanning San Antonio, Dallas and Fort Worth. Court filings allege cash-purchased Greyhound tickets from San Antonio to Dallas and onward ground transport to Fort Worth. All defendants are charged; indictment allegations are not adjudicated findings. No Greenville, TX route is stated.",
+    "metadata_sha256": "d98f4e47a324b7f4b1dbd202ba6f21d98c9abb216d879a7f1d613c1d00358424",
+    "content_sha256": null,
+    "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
+  },
+  {
+    "source_id": "TX_AG_HUNT_BARRETT_2022",
+    "agency": "Texas Office of the Attorney General / Hunt County District Attorney / Texas DPS",
+    "title": "AG Paxton Announces Verdict Reached in Hunt County Human Trafficking Case",
+    "published_or_updated": "2022-02-22",
+    "url": "https://www.texasattorneygeneral.gov/news/releases/ag-paxton-announces-verdict-reached-hunt-county-human-trafficking-case",
+    "source_type": "primary_adjudicated_state_jury_verdict_release",
+    "scope_note": "Texas AG reports a Hunt County jury found Jeffrey Barrett guilty of continuous trafficking involving forced labor of adopted children; life sentence. Court of Appeals opinion 05-19-00889-CR reproduces indictment allegations and procedural history. This is an adjudicated labor-trafficking case, not a transport corridor or ORR UAC case.",
+    "metadata_sha256": "20659d3d16d6e75a566b177e638cbe65d24bd87c545de2f34e15151b11213dad",
+    "content_sha256": null,
+    "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
+  },
+  {
+    "source_id": "TX5CA_EXPARTE_BARRETT_2020",
+    "agency": "Texas Fifth Court of Appeals at Dallas",
+    "title": "Ex parte Jeffrey Barrett / Ex parte Barbara Jean Barrett, No. 05-19-00889-CR",
+    "published_or_updated": "2020-07-17",
+    "url": "https://law.justia.com/cases/texas/fifth-court-of-appeals/2020/05-19-00889-cr.html",
+    "source_type": "primary_appellate_opinion_indictment_text",
+    "scope_note": "Appellate opinion identifies Hunt County trial causes 32470CR and 32471CR and quotes continuous child-trafficking indictment allegations for forced labor/services. This is an appellate pretrial constitutional decision, not the later trial verdict; pair with the Texas AG 2022 verdict release for adjudication status. No geographic travel route is established.",
+    "metadata_sha256": "8bf19013aa7116d666bee1284106a7c91199c41576fe2cbd41e2479db3804827",
+    "content_sha256": null,
+    "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
+  },
+  {
+    "source_id": "NARA_ORR_DAA_2016_SUPERSEDED",
+    "agency": "National Archives and Records Administration",
+    "title": "Records within the Office of Refugee Resettlement — prior 2016 disposition schedule",
+    "published_or_updated": "approved 2016-11-03; superseded 2023-05-24",
+    "url": "https://www.archives.gov/files/records-mgmt/rcs/schedules/departments/department-of-health-and-human-services/rg-0292/daa-0292-2016-0012_sf115.pdf",
+    "source_type": "primary_nara_schedule_supersession_record",
+    "scope_note": "NARA page identifies former ORR UAC database and provider case-file periods of 5 and 3 years respectively, but explicitly marks them DO NOT USE and superseded by DAA-0292-2019-0009-0001 and -0002 on 2023-05-24. These historical periods are not current controlling disposition instructions.",
+    "metadata_sha256": "f18dac07f29e1d22b4ceb1faa673ecd717914058569a8bdb4be84cb1f6fb320a",
+    "content_sha256": null,
+    "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
+  },
+  {
+    "source_id": "ORR_UAC_SORN_2026",
+    "agency": "HHS / Administration for Children and Families / Office of Refugee Resettlement",
+    "title": "Privacy Act of 1974; System of Records — UAC case file records",
+    "published_or_updated": "2026-09-28",
+    "url": "https://www.govinfo.gov/content/pkg/FR-2026-09-28/html/2026-19755.htm",
+    "source_type": "primary_federal_register_system_of_records_notice",
+    "scope_note": "Federal Register SORN states UAC case file records are retained 50 years after release from ORR custody and cites NARA DAA-0292-2019-0009-0001 and -0002. It describes records stored on cloud servers and/or in file folders. This supports federal UAC case-file retention; map exact copies/custodians before extending to every provider-held record.",
+    "metadata_sha256": "63014e3ad0c3000c742b8e986a3abecce8cf45d91422e34acedc6aabbe4b7e59",
+    "content_sha256": null,
+    "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
   }
 ]
