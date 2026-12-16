@@ -198,5 +198,16 @@ class EvidenceLedgerTests(unittest.TestCase):
         self.assertEqual(by_id["ORR_UAC_SORN_2026"]["status"], "published_federal_register_notice")
         self.assertIn("50 years", by_id["ORR_UAC_SORN_2026"]["retention"])
 
+    def test_greenville_hsi_case_is_adjudicated_but_not_a_greenville_corridor(self):
+        cases = {item["case_id"]: item for item in json.loads((DATA / "cases.json").read_text(encoding="utf-8"))}
+        record = cases["TX-GREENVILLE-2014-HSI-CONVICTION"]
+        self.assertEqual(record["status"], "adjudicated_jury_conviction_and_life_sentence")
+        self.assertIn("criminal complaint", record["summary"])
+        self.assertIn("no indictment text located", record["safety_note"].lower())
+        transport = json.loads((DATA / "transport_modes.json").read_text(encoding="utf-8"))
+        item = next(row for row in transport["records"] if row["record_id"] == "TX-GREENVILLE-2014-TRANSPORT-CONVICTION")
+        self.assertEqual(item["corridor_status"], "no Greenville-origin corridor established")
+        source = next(row for row in transport["sources"] if row["source_id"] == "DOJ_WDTX_GREENVILLE_2015")
+        self.assertIn("criminal complaint", source["scope_note"])
 if __name__ == "__main__":
     unittest.main()
