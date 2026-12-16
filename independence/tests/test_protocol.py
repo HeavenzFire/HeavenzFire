@@ -1,3 +1,4 @@
+import hashlib
 import json
 import tempfile
 import threading
@@ -133,7 +134,7 @@ class TransactionalLedgerTests(unittest.TestCase):
             key or self.key,
             message_id=pkt.message_id,
             idempotency_key=pkt.idempotency_key,
-            packet_sha256=__import__("hashlib").sha256(pkt.canonical_bytes()).hexdigest(),
+            packet_sha256=hashlib.sha256(pkt.canonical_bytes()).hexdigest(),
             issued_at=self.now if issued_at is None else issued_at,
             expires_at=self.now + 120 if expires_at is None else expires_at,
             nonce=nonce or f"nonce-{self._nonce_counter}",
