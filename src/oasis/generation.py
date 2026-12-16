@@ -66,6 +66,11 @@ class GenerationJob:
     output_path: str | None
     image_id: str | None
     error_code: str | None
+    provenance_json: str | None
+
+    @property
+    def provenance(self) -> dict[str, object] | None:
+        return json.loads(self.provenance_json) if self.provenance_json else None
 
     @property
     def config_snapshot(self) -> dict[str, object]:
@@ -85,7 +90,7 @@ class GenerationProvider(Protocol):
 class GenerationManager:
     """Durable local job state with explicit provider injection and local import."""
 
-    SCHEMA_VERSION = 1
+    SCHEMA_VERSION = 2
     MEDIA_EXTENSIONS = {
         "image/jpeg": "jpg",
         "image/png": "png",
@@ -148,18 +153,23 @@ class GenerationManager:
                     output_sha256 TEXT,
                     output_path TEXT,
                     image_id TEXT,
-                    error_code TEXT
+                    error_code TEXT,
+                    provenance_json TEXT
                 )
             """)
-            db.execute("INSERT OR IGNORE INTO generation_meta(key,value) VALUES('schema_version',?)"
-                       if self._table_exists(db, "generation_meta") else
-                       "CREATE TABLE generation_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
-            db.execute("INSERT OR IGNORE INTO generation_meta(key,value) VALUES('schema_version',?)",
-                       (str(self.SCHEMA_VERSION),))
+            db.execute("CREATE TABLE IF NOT EXISTS generation_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(generation_jobs)")}
+            if "provenance_json" not in columns:
+                db.execute("ALTER TABLE generation_jobs ADD COLUMN provenance_json TEXT")
             row = db.execute("SELECT value FROM generation_meta WHERE key='schema_version'").fetchone()
-            if int(row["value"]) != self.SCHEMA_VERSION:
+            if row is None:
+                db.execute("INSERT INTO generation_meta(key,value) VALUES('schema_version',?)",
+                           (str(self.SCHEMA_VERSION),))
+            elif int(row["value"]) == 1:
+                db.execute("UPDATE generation_meta SET value=? WHERE key='schema_version'",
+                           (str(self.SCHEMA_VERSION),))
+            elif int(row["value"]) != self.SCHEMA_VERSION:
                 raise GenerationError("unsupported generation database schema")
-            # A process crash cannot leave a job permanently marked as running.
             db.execute("UPDATE generation_jobs SET state='failed', error_code='interrupted', updated_at=? WHERE state='running'",
                        (self._now(),))
 
@@ -175,7 +185,7 @@ class GenerationManager:
             state=JobState(row["state"]), created_at=row["created_at"], updated_at=row["updated_at"],
             attempt=row["attempt"], provider_id=row["provider_id"], provider_version=row["provider_version"],
             output_sha256=row["output_sha256"], output_path=row["output_path"],
-            image_id=row["image_id"], error_code=row["error_code"],
+            image_id=row["image_id"], error_code=row["error_code"], provenance_json=row["provenance_json"],
         )
 
     def get(self, job_id: str) -> GenerationJob:
@@ -308,8 +318,9 @@ class GenerationManager:
             with self._lock, closing(self._connect()) as db:
                 db.execute("BEGIN IMMEDIATE")
                 db.execute("""UPDATE generation_jobs SET state='succeeded',output_sha256=?,
-                              output_path=?,image_id=?,error_code=NULL,updated_at=? WHERE job_id=? AND state='running'""",
-                           (image.sha256, str(output_path), image.image_id, self._now(), job_id))
+                              output_path=?,image_id=?,provenance_json=?,error_code=NULL,updated_at=? WHERE job_id=? AND state='running'""",
+                           (image.sha256, str(output_path), image.image_id,
+                            json.dumps(provenance, sort_keys=True, separators=(",", ":")), self._now(), job_id))
                 db.execute("COMMIT")
             return self.get(job_id)
         except Exception as exc:
