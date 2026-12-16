@@ -52,3 +52,7 @@ python -m unittest discover -s tests -p 'test_oasis_*.py' -v
 ```
 
 This is a local orchestration contract, not an image-generation model, production provider integration, distributed queue, or proof that any remote provider is privacy-preserving. Self-hosted deployments must keep egress default-deny and review each separately selected adapter before enabling it.
+
+## Provider adapter contract hardening
+
+The `GenerationProvider` protocol now requires `provider_id`, `provider_version`, `network_policy`, `data_retention`, and `generate(prompt, config) -> GeneratedAsset`. The current local runner accepts only `network_policy="none"` and `data_retention="none"`; it rejects other declarations before changing a queued job to running. Those declarations are recorded in local provenance. This is an adapter declaration gate, not OS-level egress enforcement; self-hosted deployment must still enforce default-deny outside this process. A remote provider adapter remains intentionally blocked until a separately reviewed host-enforced allowlist, provider data-processing terms, deletion/retention behavior, and explicit user approval exist.
