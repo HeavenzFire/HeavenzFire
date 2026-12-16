@@ -13,6 +13,61 @@ class EvidenceLedgerTests(unittest.TestCase):
         self.definitions = json.loads((DATA / "definitions.json").read_text(encoding="utf-8"))
         self.gaps = json.loads((DATA / "gaps.json").read_text(encoding="utf-8"))
 
+
+    def test_georgia_78_is_preserved_as_unverified_and_not_state_care_data(self):
+        by_id = {item["measure_id"]: item for item in self.counts}
+        self.assertEqual(by_id["C019"]["value"], 78)
+        self.assertEqual(by_id["C019"]["status"], "user_supplied_muse_verified_pending_public_source_locator")
+        self.assertEqual(by_id["C020"]["value"], 1790)
+        self.assertEqual(by_id["C021"]["value"], 410)
+        self.assertNotEqual(by_id["C019"]["measure_type"], by_id["C020"]["measure_type"])
+
+    def test_atlanta_greenville_edges_are_source_scoped_and_not_overlinked(self):
+        cases = json.loads((DATA / "cases.json").read_text(encoding="utf-8"))
+        geography = json.loads((DATA / "geography.json").read_text(encoding="utf-8"))
+        by_id = {item["case_id"]: item for item in cases}
+        self.assertEqual(by_id["GA-GREENE-2013-I20-CONVICTION"]["status"], "adjudicated")
+        self.assertEqual(by_id["GA-GREENE-2023-SC-ATLANTA-CHARGE"]["status"], "charged_not_adjudicated_in_source")
+        unresolved = geography["unresolved_links"][0]
+        self.assertEqual(unresolved["from"], "greenville_sc")
+        self.assertEqual(unresolved["status"], "not_established_in_sources_reviewed")
+        self.assertFalse(any(e["from"] == "greenville_sc" and e["status"] != "not_established_in_sources_reviewed" for e in geography["edges"]))
+
+    def test_geography_edges_have_source_and_case_provenance(self):
+        geography = json.loads((DATA / "geography.json").read_text(encoding="utf-8"))
+        for edge in geography["edges"]:
+            self.assertTrue(edge["source_ids"])
+            self.assertTrue(edge["case_id"])
+            self.assertIn(edge["status"], {"adjudicated_case_record", "charged_not_adjudicated_in_source", "official_operation_outcome"})
+
+    def test_retention_conflict_does_not_infer_destruction(self):
+        retention = json.loads((DATA / "retention.json").read_text(encoding="utf-8"))
+        by_id = {item["authority_id"]: item for item in retention["records_authorities"]}
+        self.assertIn("50 years", by_id["NARA_DAA_0292_2019_0009_0001"]["retention"])
+        self.assertIn("5 years", by_id["ORR_POLICY_GUIDE_SECTION_5_4"]["retention"])
+        self.assertEqual(retention["conflict_assessment"]["status"], "unresolved_scope_and_authority_conflict")
+        self.assertIn("prior ORR authorization", by_id["ORR_POLICY_GUIDE_SECTION_5_4"]["retention"])
+        self.assertIn("never infer destruction", retention["erasure_reconstruction_protocol"]["steps"][-1])
+
+    def test_new_source_metadata_fingerprints_recompute(self):
+        fields = ("source_id", "agency", "title", "published_or_updated", "url", "source_type", "scope_note")
+        for source in self.sources:
+            metadata = {key: source[key] for key in fields}
+            canonical = json.dumps(metadata, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+            self.assertEqual(hashlib.sha256(canonical.encode("utf-8")).hexdigest(), source["metadata_sha256"])
+
+    def test_case_and_geography_files_contain_no_person_level_identifiers(self):
+        forbidden = {"name", "dob", "date_of_birth", "alien_number", "a_number", "address", "phone", "email", "case_number", "biometric"}
+        for filename in ("cases.json", "geography.json"):
+            payload = json.loads((DATA / filename).read_text(encoding="utf-8"))
+            def walk(obj):
+                if isinstance(obj, dict):
+                    self.assertFalse(forbidden.intersection(obj.keys()))
+                    for value in obj.values(): walk(value)
+                elif isinstance(obj, list):
+                    for value in obj: walk(value)
+            walk(payload)
+
     def test_required_agency_inventory_present(self):
         corpus = " ".join(s["agency"] for s in self.sources)
         for agency in ("DHS OIG", "HHS OIG", "GAO", "ORR", "EOIR", "CBP", "CRS", "Texas"):
