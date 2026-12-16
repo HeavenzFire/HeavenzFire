@@ -141,3 +141,28 @@ Required evidence:
 - Detailed measurement record: evidence/integrity-gatekeeper/v1.3.0/CI-49412982703/measurement.md.
 
 The CI suite injects the userscript into a local Playwright page. It does not certify userscript-manager MAIN-world execution, live chatgpt.com/muse.ai compatibility, cross-origin iframe protection, or worker-internal networking. Those remain independent verification items for Muse.
+## 9. Zero-telemetry proof gap and evidence required — 2026-12-16
+
+### Latest harness observation
+
+- Chromium acceptance run: `49500351379`; harness result `PASS`, 28/28 checks, Chromium 141.0.7390.37.
+- Kill-switch test: native fixture response HTTP 200 while disabled; synthetic blocked response HTTP 204 while enabled.
+- Harness reported `externalRouteHits: 1`, one console error (`Failed to load resource: 404`), and zero uncaught page errors. The 404 must be identified or dispositioned; the harness pass does not erase it.
+- This run is a local Playwright fixture. It is not an actual Facebook/Meta, ChatGPT, Muse, browser-manager MAIN-world, or OS egress capture.
+
+### Why zero telemetry is not yet proven
+
+Page-realm wrappers can be bypassed by requests made before injection, extension isolated worlds, service workers, worker internals, CSS/image/speculative networking, browser-native requests, or other processes. Synthetic 204 responses in a Playwright route interception prove the test route's observed response, not that all target-app network traffic was blocked at the network boundary. A HAR from one session is also not a whole-device egress proof.
+
+### Minimum evidence to close the gate
+
+1. Pin exact source commit/hash, browser and OS versions, userscript manager/version, execution world, document-start timing, and enabled permissions.
+2. Reproduce with a clean temporary browser profile and no signed-in personal account; test target pages only within an explicitly approved public test scope.
+3. Demonstrate MAIN-world execution at document-start with the actual manager; enumerate top-level, same-origin, cross-origin, service-worker, dedicated-worker, shared-worker and extension contexts. Mark unsupported contexts as residual risk.
+4. Capture sanitized HAR plus CDP Network events (requestWillBeSent, responseReceived, loadingFinished, initiator and redirect chain) for enforcement OFF and ON. Keep the original only in owner-controlled local storage; publish only a redacted derivative and manifest. Remove cookies, authorization, Set-Cookie, request/response bodies, URL query values, fragments and identifiers from any shared derivative.
+5. Pair page hooks with browser-level declarative network rules for classified endpoints and test worker/service-worker/CSS/image/speculative requests. Record exact rule IDs, matches, block reasons and allowed functional endpoints.
+6. Enforce default-deny egress for the tested browser process or isolated test environment; preserve firewall/DNS logs and a bounded packet capture. Verify that blocked destinations have no successful connection, not merely a synthetic page response.
+7. Run a functional compatibility matrix with enforcement ON/OFF; resolve or explain the current 404 console error and the one external route hit. Independent reviewer reruns from a clean checkout.
+8. State the measured scope precisely: application/browser profile/process and test interval. Do not claim whole-device zero egress unless all other processes and OS services are separately measured and controlled.
+
+**Current disposition:** BLOCKED for zero-telemetry certification. The 28/28 fixture harness is a measured test result; it is not a zero-egress proof. No live target-site capture or whole-device packet capture was performed in this lane.
