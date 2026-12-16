@@ -50,5 +50,37 @@
   "locating_attempts": {
     "definition": "An attempted field or analytical locating action reported by DHS/ICE.",
     "does_not_mean": "unique children contacted, found, welfare-checked, or confirmed safe."
+  },
+  "reported_missing_from_ORR_georgia": {
+    "definition": "User/Muse-supplied aggregate claim that 78 Georgia ORR-associated unaccompanied children were reported missing to NCMEC in 2023; requires primary table locator, cohort, unit and cutoff.",
+    "does_not_mean": "independently verified count, 78 unresolved children today, trafficking victims, or same population as Georgia foster-care NCMEC charts."
+  },
+  "state_foster_care_missing_unique_children": {
+    "definition": "Unique children in Georgia state care reported to NCMEC as missing during the chart's 2018-2022 intake period.",
+    "does_not_mean": "ORR unaccompanied children or all missing children in Georgia."
+  },
+  "state_foster_care_likely_cst_unique_children": {
+    "definition": "Unique Georgia state-care children reported to NCMEC as missing and likely victims of child sex trafficking in the chart's 2018-2022 period.",
+    "does_not_mean": "ORR UAC population or a court-adjudicated trafficking finding for every child."
+  },
+  "case_record_adjudicated": {
+    "definition": "A public court or prosecutor record reporting a guilty plea, conviction or sentence in a specific case.",
+    "does_not_mean": "proof of a wider linked network, current activity, or connection to another case absent explicit evidence."
+  },
+  "case_record_charge_pending": {
+    "definition": "An official investigative or charging release describing allegations before adjudication.",
+    "does_not_mean": "a conviction or adjudicated fact."
+  },
+  "geographic_corridor_link": {
+    "definition": "A route between two named places is supported only when a primary public record explicitly documents that route or travel connection.",
+    "does_not_mean": "a shared interstate, regional proximity, common destination or separate cases establish a corridor or network."
+  },
+  "federal_uac_record_retention": {
+    "definition": "NARA DAA-0292-2019-0009 items 1.1 and 1.2 provide 50-year minimum retention after FY-end cutoff for the federal ORR UAC case management database and UAC case files.",
+    "does_not_mean": "proof that every copy held by every provider or portal is governed identically without identifying record series, custodian and applicable authority."
+  },
+  "care_provider_policy_retention": {
+    "definition": "ORR Policy Guide Section 5 states case files retained for the state/accreditor period or 3 years (5 years for records kept in ORR case management database) from release, whichever longer; litigation files through resolution; prior ORR authorization required before destruction/transfer.",
+    "does_not_mean": "automatic authority to destroy at year 3 or 5, or proof destruction actually occurred."
   }
 }
