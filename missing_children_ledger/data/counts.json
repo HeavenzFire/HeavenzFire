@@ -231,5 +231,42 @@
       "DHS_QFR_2025_HSGAC"
     ],
     "interpretation": "Attempt count is not a count of unique children located or welfare checks completed."
+  },
+  {
+    "measure_id": "C019",
+    "measure_type": "reported_missing_from_ORR_georgia",
+    "value": 78,
+    "qualifier": "claimed exact",
+    "period": "2023",
+    "population": "Georgia ORR-associated UACs reportedly reported missing to NCMEC",
+    "status": "user_supplied_muse_verified_pending_public_source_locator",
+    "source_ids": [],
+    "interpretation": "Muse-reported figure. Exact NCMEC/ORR table, cohort definition, unique-child versus episode unit, cutoff and denominator not independently reproduced in this pass. Lead only; do not combine with Georgia state foster-care NCMEC counts."
+  },
+  {
+    "measure_id": "C020",
+    "measure_type": "state_foster_care_missing_unique_children",
+    "value": 1790,
+    "qualifier": "exact",
+    "period": "intake 2018-01-01 through 2022-12-31",
+    "population": "Georgia children reported to NCMEC as missing from state care",
+    "status": "verified_primary_congressional_exhibit",
+    "source_ids": [
+      "GA_NCMEC_FOSTER_2018_2022"
+    ],
+    "interpretation": "NCMEC chart reports 1,790 unique children and 2,436 episodes. State foster-care population; not ORR UACs."
+  },
+  {
+    "measure_id": "C021",
+    "measure_type": "state_foster_care_likely_cst_unique_children",
+    "value": 410,
+    "qualifier": "exact",
+    "period": "intake 2018-01-01 through 2022-12-31",
+    "population": "Georgia state-care children reported to NCMEC as missing and likely child sex trafficking victims",
+    "status": "verified_primary_congressional_exhibit",
+    "source_ids": [
+      "GA_NCMEC_CST_2018_2022"
+    ],
+    "interpretation": "NCMEC chart reports 410 unique children and 624 episodes. Not ORR UAC cohort; likely victim classification is not a criminal adjudication for each child."
   }
 ]
