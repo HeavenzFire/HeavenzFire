@@ -45,3 +45,14 @@ Record original and derivative SHA-256 hashes; exact capture steps; profile and 
 **BBB complaint: NOT SUBMITTED.** No BBB filing, external contact, complaint upload, or public post was performed in this run. No submission receipt or reference number was found in the retrieved prior-work context. This status is not a statement about whether Meta has responded to any other communication.
 
 **Current status:** plan only. No Facebook navigation, `/tr` HAR capture, packet capture, or BBB submission was performed in this lane.
+## Local capture artifact tooling — 2026-12-16
+
+Added `evidence/facebook_tr_har.py` and `evidence/tests/test_facebook_tr_har.py`, with workflow `.github/workflows/facebook-tr-har-tools.yml`.
+
+- The utility reads a locally captured HAR only; it makes no network calls.
+- It filters to observed facebook.com subdomain `/tr` entries, removes unrelated URLs/page metadata, redacts query values and non-allowlisted headers, removes cookie arrays and request/response bodies, and emits separate raw/redacted SHA-256 hashes in a manifest.
+- Zero matching entries are explicitly described as “not observed in this HAR capture,” not proof of no telemetry.
+- Synthetic tests cover filtering, redaction, hash manifest integrity and raw-file immutability. No real HAR was captured or processed in this run.
+- The output is a narrow `/tr` evidence extract, not a full browser traffic inventory or a whole-device egress proof. Pair it with CDP/NetLog and OS-level packet/firewall evidence under the previously documented capture plan.
+
+**Current state:** tooling ready for a controlled owner-run capture; real Facebook navigation and capture remain unperformed. BBB complaint remains NOT SUBMITTED.
