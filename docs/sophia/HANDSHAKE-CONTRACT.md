@@ -86,3 +86,22 @@ Before UI/body work, test:
 5. Consider any medical emulation adapter only after a separate intended-use, privacy, safety, and independent-review gate.
 
 **Current status:** design-only. No implementation/test pass is claimed for Sophia handshake. The next measurable milestone is the deterministic state-machine test suite, not a medical/body simulation.
+
+## Executable local reference implementation — 2026-12-16
+
+The design now has a pure-standard-library reference implementation at `sophia_handshake.py` with deterministic tests in `tests/test_sophia_handshake.py`.
+
+- Explicit consent and direct user gesture are required before challenge issuance.
+- Exact origin, session ID and one-time 256-bit-class random nonce are bound together; challenge expires after 60 seconds.
+- Established sessions expire after 5 minutes and authorize only the explicitly consented capability IDs.
+- Wildcard, opaque, `file:`, and non-loopback HTTP origins are rejected; HTTPS origins are exact-match only.
+- Revoke, disconnect, expiry and a process/worker restart fail closed. State is in memory only; no persistence or network call exists.
+- Snapshot omits the challenge nonce. The handshake does not store medical information and does not provide identity authentication; it proves freshness/session possession only.
+
+## Connected renderer contract — PR #360
+
+The body-rig branch in `HeavenzFire/EntangledMultimodalSystem-3`, PR #360, branch `sophia/body-rigging-20261216`, head at integration start `4f55eec612620ab1fa33946f077afb64c633bac6`, defines the 13 canonical joint IDs and visual pose vocabulary. The same PR now adds `src/sophia_renderer_adapter.py` and `tests/test_sophia_renderer_adapter.py`.
+
+The adapter accepts `heavenzfire.avatar.rig.v1` pose commands only after the host supplies trusted actual-origin metadata, an established handshake session ID, active consent and a monotonic sequence. It rejects stale/replayed commands, wildcard or mismatched origins, unknown joints, duplicate targets, non-finite/out-of-range rotations, and incomplete or duplicate host bone maps. Renderer axes, handedness and degrees are explicit requirements.
+
+**Important integration boundary:** the two repository PRs are connected by a shared protocol contract, not yet by a live extension-to-renderer transport. The Python handshake is an executable reference model; it is not yet wired into the MV3 service worker. PR #360's adapter validates commands and host bone-map declarations but does not implement a renderer or claim Muse/Meta armature access. A platform-authorized renderer, real bone map and end-to-end browser test remain blockers.
