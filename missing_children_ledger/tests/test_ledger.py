@@ -26,6 +26,31 @@ class EvidenceLedgerTests(unittest.TestCase):
             canonical = json.dumps(metadata, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
             self.assertEqual(hashlib.sha256(canonical.encode("utf-8")).hexdigest(), source["metadata_sha256"])
 
+
+    def test_oig_figures_keep_distinct_cohorts_and_cutoffs(self):
+        by_id = {item["measure_id"]: item for item in self.counts}
+        self.assertEqual(by_id["C001"]["value"], 448820)
+        self.assertEqual(by_id["C003"]["period"], "as of May 2024")
+        self.assertEqual(by_id["C002"]["period"], "as of January 2025")
+        self.assertNotEqual(by_id["C003"]["period"], by_id["C002"]["period"])
+        self.assertIn("DHS_OIG_OIG_24_46", by_id["C003"]["source_ids"])
+
+    def test_nonexistent_addresses_and_runaway_location_unknown_are_distinct(self):
+        by_id = {item["measure_id"]: item for item in self.counts}
+        self.assertEqual(by_id["C005"]["value"], 34)
+        self.assertEqual(by_id["C005"]["status"], "verified_primary")
+        self.assertEqual(by_id["C014"]["value"], 600)
+        self.assertNotEqual(by_id["C005"]["measure_type"], by_id["C014"]["measure_type"])
+
+    def test_no_contact_dispositions_are_not_mislabeled_as_located(self):
+        by_id = {item["measure_id"]: item for item in self.counts}
+        self.assertEqual(by_id["C015"]["value"], 248000)
+        self.assertEqual(by_id["C016"]["value"], 165000)
+        self.assertEqual(by_id["C017"]["value"], 82000)
+        self.assertEqual(by_id["C018"]["value"], 55000)
+        self.assertNotEqual(by_id["C016"]["measure_type"], "claimed_located")
+        self.assertEqual(by_id["C008"]["status"], "user_claim_unverified_methodology")
+
     def test_source_ids_unique_and_urls_present(self):
         ids = [s["source_id"] for s in self.sources]
         self.assertEqual(len(ids), len(set(ids)))
