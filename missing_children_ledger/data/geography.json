@@ -1,0 +1,99 @@
+{
+  "scope_note": "Public-record geography only. No private persons, addresses, facilities or inferred network edges. Distinguish adjudicated case records from pending charges and operation outcomes.",
+  "nodes": [
+    {
+      "id": "atlanta_ga",
+      "label": "Atlanta metro, Georgia",
+      "type": "city_region"
+    },
+    {
+      "id": "macon_ga",
+      "label": "Macon, Georgia",
+      "type": "city"
+    },
+    {
+      "id": "greene_county_ga",
+      "label": "Greene County, Georgia",
+      "type": "county"
+    },
+    {
+      "id": "greenville_sc",
+      "label": "Greenville, South Carolina",
+      "type": "city"
+    },
+    {
+      "id": "south_carolina_unspecified",
+      "label": "South Carolina (origin unspecified)",
+      "type": "state"
+    },
+    {
+      "id": "birmingham_al",
+      "label": "Birmingham, Alabama",
+      "type": "city"
+    },
+    {
+      "id": "i20_georgia",
+      "label": "Interstate 20, Georgia (case-specific stop)",
+      "type": "transport_corridor"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "E01",
+      "from": "birmingham_al",
+      "to": "atlanta_ga",
+      "relation": "transported_in_adjudicated_case",
+      "case_id": "GA-GREENE-2013-I20-CONVICTION",
+      "status": "adjudicated_case_record",
+      "source_ids": [
+        "DOJ_NDGA_I20_2014"
+      ],
+      "notes": "DOJ reports Birmingham-to-Atlanta transport; do not infer route segments beyond the source."
+    },
+    {
+      "edge_id": "E02",
+      "from": "atlanta_ga",
+      "to": "i20_georgia",
+      "relation": "rescue_during_traffic_stop",
+      "case_id": "GA-GREENE-2013-I20-CONVICTION",
+      "status": "adjudicated_case_record",
+      "source_ids": [
+        "DOJ_NDGA_I20_2014"
+      ],
+      "notes": "DOJ says rescue occurred during an I-20 traffic stop in Greene County, Georgia. Not Greenville, South Carolina."
+    },
+    {
+      "edge_id": "E03",
+      "from": "south_carolina_unspecified",
+      "to": "atlanta_ga",
+      "relation": "transported_to_metro_area_alleged_in_charge",
+      "case_id": "GA-GREENE-2023-SC-ATLANTA-CHARGE",
+      "status": "charged_not_adjudicated_in_source",
+      "source_ids": [
+        "GBI_SC_TO_ATLANTA_2023"
+      ],
+      "notes": "GBI says from South Carolina to multiple metro Atlanta locations; exact origin and route unspecified. No I-20 link established."
+    },
+    {
+      "edge_id": "E04",
+      "from": "atlanta_ga",
+      "to": "macon_ga",
+      "relation": "multiagency_missing_child_operation_coverage",
+      "case_id": "GA-ATL-2020-OPNF-OUTCOMES",
+      "status": "official_operation_outcome",
+      "source_ids": [
+        "GA_AG_2023_FULTON_PLEAS"
+      ],
+      "notes": "Operation Not Forgotten covered Atlanta and Macon; operation geography, not a trafficking route."
+    }
+  ],
+  "unresolved_links": [
+    {
+      "from": "greenville_sc",
+      "to": "atlanta_ga",
+      "proposed_relation": "I-20 trafficking corridor",
+      "status": "not_established_in_sources_reviewed",
+      "reason": "GBI 2023 supports South Carolina-to-metro-Atlanta allegation but names neither Greenville nor I-20. DOJ 2014 documents a separate Greene County, Georgia I-20 stop and Birmingham-to-Atlanta travel. No cross-case linkage."
+    }
+  ]
+}
