@@ -154,5 +154,16 @@
       "CRS_R43599"
     ],
     "interpretation": "Apprehension is an intake event, not a custody or missing status."
+  },
+  {
+    "measure_id": "C013",
+    "measure_type": "claimed_missing",
+    "value": null,
+    "qualifier": "no quantified primary-source count established in this ledger",
+    "period": "not established",
+    "population": "children with independently confirmed unresolved whereabouts",
+    "status": "not_established",
+    "source_ids": [],
+    "interpretation": "This ledger does not infer a missing-child total from transfer, NTA, address, sponsor-contact or court-attendance counts. A defensible number requires a defined child-level cohort reconciliation by authorized agencies."
   }
 ]
