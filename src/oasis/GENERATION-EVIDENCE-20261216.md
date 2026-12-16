@@ -43,3 +43,10 @@
 ## Independent verification status
 
 GitHub Actions measured 21 passing tests on the exact implementation head. Muse has not independently rerun this branch; mark the count as claimed for independent sign-off until that rerun occurs. No merge, deployment, external contact, spend, or main write.
+## Provider adapter contract escalation — 2026-12-16
+
+- `GenerationProvider` now requires explicit `network_policy` and `data_retention` declarations in addition to provider ID/version and `generate()`.
+- The local runner accepts only `network_policy="none"` and `data_retention="none"`; it rejects other declarations before a queued job transitions to running. These declarations are included in local provenance.
+- Added tests that reject an external-network provider and a provider-declared retention policy, and verify local declarations are recorded.
+- Exact tested head `96e456da5547e17fa61b82ebb76bb97f0e708348`; CI run [49908173682](https://github.com/HeavenzFire/HeavenzFire/actions/runs/49908173682): **23 tests passed, 0 failed**.
+- This is a declared adapter contract, not OS-level network enforcement. No live provider exists in this branch; remote provider remains blocked pending host-enforced allowlist, data-processing terms, retention/deletion review and explicit owner approval.
