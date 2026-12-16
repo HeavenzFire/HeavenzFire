@@ -1,0 +1,95 @@
+import json
+from pathlib import Path
+import tempfile
+import unittest
+import wave
+
+from ears.evaluation import (
+    Clip, StreamingPCMBuffer, evaluate_manifest, inspect_wav, load_manifest, resolve_clip,
+)
+
+
+def make_wav(path: Path, seconds=0.25, rate=8000, channels=1, width=2):
+    frames = int(seconds * rate)
+    with wave.open(str(path), "wb") as wav:
+        wav.setnchannels(channels)
+        wav.setsampwidth(width)
+        wav.setframerate(rate)
+        wav.writeframes(b"\x00" * frames * channels * width)
+
+
+class EvaluationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        make_wav(self.root / "speech.wav", seconds=0.5)
+        make_wav(self.root / "music.wav", seconds=1.0)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_inspects_pcm_metadata(self):
+        info = inspect_wav(self.root / "speech.wav")
+        self.assertEqual((info.sample_rate, info.channels, info.sample_width), (8000, 1, 2))
+        self.assertAlmostEqual(info.duration_seconds, 0.5)
+
+    def test_evaluates_predictions_and_confusion(self):
+        clips = [Clip("s1", "speech.wav", "speech"), Clip("m1", "music.wav", "music")]
+        result = evaluate_manifest(clips, self.root, lambda _data, info: "speech" if info.duration_seconds < 1 else "music")
+        self.assertEqual((result.clip_count, result.correct_count), (2, 2))
+        self.assertEqual(result.accuracy, 1.0)
+        self.assertEqual(result.confusion["speech"]["speech"], 1)
+        self.assertEqual(result.confusion["music"]["music"], 1)
+        self.assertGreaterEqual(result.p95_latency_ms, 0.0)
+
+    def test_wrong_prediction_is_counted(self):
+        result = evaluate_manifest([Clip("s1", "speech.wav", "speech")], self.root, lambda *_: "noise")
+        self.assertEqual(result.correct_count, 0)
+        self.assertEqual(result.per_class_recall["speech"], 0.0)
+
+    def test_rejects_path_escape(self):
+        with self.assertRaises(ValueError):
+            resolve_clip(self.root, "../outside.wav")
+
+    def test_rejects_unknown_prediction(self):
+        with self.assertRaises(ValueError):
+            evaluate_manifest([Clip("s1", "speech.wav", "speech")], self.root, lambda *_: "unknown")
+
+    def test_loads_manifest_and_prioritizes_beethoven(self):
+        manifest = self.root / "clips.jsonl"
+        manifest.write_text(
+            json.dumps({"id":"z", "path":"music.wav", "label":"music"}) + "\n" +
+            json.dumps({"id":"b", "path":"music.wav", "label":"music", "tags":["beethoven_classical"]}) + "\n",
+            encoding="utf-8",
+        )
+        clips = load_manifest(manifest)
+        self.assertEqual([clip.clip_id for clip in clips], ["b", "z"])
+
+    def test_empty_manifest_is_zero_not_nan(self):
+        result = evaluate_manifest([], self.root, lambda *_: "silence")
+        self.assertEqual(result.clip_count, 0)
+        self.assertEqual(result.accuracy, 0.0)
+
+
+class StreamingBufferTests(unittest.TestCase):
+    def test_keeps_last_two_point_five_seconds(self):
+        buffer = StreamingPCMBuffer( sample_rate=10, channels=1, sample_width=2, window_seconds=2.5)
+        buffer.append(b"\x01\x00" * 20)
+        self.assertAlmostEqual(buffer.buffered_seconds, 2.0)
+        snapshot = buffer.append(b"\x02\x00" * 10)
+        self.assertAlmostEqual(buffer.buffered_seconds, 2.5)
+        self.assertEqual(len(snapshot), 50)
+        self.assertEqual(snapshot[-2:], b"\x02\x00")
+
+    def test_rejects_partial_frame(self):
+        buffer = StreamingPCMBuffer(16000, 2, 2)
+        with self.assertRaises(ValueError):
+            buffer.append(b"\x00\x00\x00")
+
+    def test_window_must_be_two_to_three_seconds(self):
+        with self.assertRaises(ValueError):
+            StreamingPCMBuffer(16000, 1, 2, window_seconds=1.5)
+
+
+if __name__ == "__main__":
+    unittest.main()
