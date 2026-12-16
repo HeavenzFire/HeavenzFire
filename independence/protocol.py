@@ -133,6 +133,7 @@ class CoordinatorProof:
         proof = cls(
             coordinator_id=value["coordinator_id"], key_id=value["key_id"],
             message_id=value["message_id"], idempotency_key=value["idempotency_key"],
+            packet_sha256=value["packet_sha256"],
             issued_at=value["issued_at"], expires_at=value["expires_at"],
             nonce=value["nonce"], mac_sha256=value["mac_sha256"],
         )
