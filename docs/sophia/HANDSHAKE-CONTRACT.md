@@ -108,3 +108,8 @@ The adapter accepts `heavenzfire.avatar.rig.v1` pose commands only after the hos
 ### Reference-model limitation
 
 `LocalHandshake.grant_consent(user_gesture=True, ...)` checks a caller-supplied boolean. It does not independently attest a real browser click. Production MV3 wiring must derive the gesture from a trusted extension UI event, verify the sender extension ID and tab/frame origin, and pass only the resulting host-validated signal. The Python model is a deterministic protocol reference, not a browser security boundary.
+### Handshake test result
+
+- Workflow run: [49910346340](https://github.com/HeavenzFire/HeavenzFire/actions/runs/49910346340), exact tested head `5a3cdf30076caf813ef9e83e1ca943b9f6a78ab3`.
+- **9 tests passed, 0 failed**, including exclusive expiry at the exact deadline.
+- The workflow tests the Python reference state machine only. It does not validate the MV3 service worker, actual browser gesture provenance, or a live renderer.
