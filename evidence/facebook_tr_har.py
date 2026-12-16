@@ -82,7 +82,7 @@ def redact_har(document: dict) -> tuple[dict, dict]:
                     "size": response.get("content", {}).get("size"),
                     "mimeType": response.get("content", {}).get("mimeType"),
                 },
-                "redirectURL": _safe_url(response.get("redirectURL", "")) if response.get("redirectURL") else "",
+                "redirectURL": _safe_url(response.get("redirectURL", "")) if _is_facebook_tr(response.get("redirectURL", "")) else "",
                 "headersSize": response.get("headersSize"),
                 "bodySize": response.get("bodySize"),
             },
