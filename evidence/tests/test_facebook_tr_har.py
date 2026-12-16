@@ -21,7 +21,7 @@ class FacebookTrHarTests(unittest.TestCase):
                  "response":{"status":204,"statusText":"No Content","headers":[{"name":"Set-Cookie","value":"secret=set"}],
                     "cookies":[{"name":"session","value":"secret"}],
                     "content":{"size":0,"mimeType":"text/plain","text":"private-response"},
-                    "redirectURL":"","headersSize":80,"bodySize":0},
+                    "redirectURL":"https://evil.example/private?token=secret","headersSize":80,"bodySize":0},
                  "timings":{"send":1,"wait":10,"receive":1},"serverIPAddress":"203.0.113.1",
                  "_initiator":{"url":"https://private.example/path?token=secret"}},
                 {"request":{"method":"GET","url":"https://example.org/ordinary?token=private"},
@@ -41,7 +41,7 @@ class FacebookTrHarTests(unittest.TestCase):
         self.assertEqual(entry["request"]["headers"][1]["value"], "*/*")
         self.assertEqual(manifest["observed_tr_request_count"], 1)
         serialized = json.dumps(redacted)
-        for secret in ("secret-cookie", "private-body", "private-response", "203.0.113.1", "private.example"):
+        for secret in ("secret-cookie", "private-body", "private-response", "203.0.113.1", "private.example", "evil.example", "token=secret"):
             self.assertNotIn(secret, serialized)
 
     def test_zero_match_is_not_claimed_as_zero_telemetry(self):
