@@ -67,13 +67,13 @@ def approvals():
             signed_approval("approver-b", "A2", "nonce-b"))
 
 
-def allow_intent(decision=None, config=None, records=None, **kw):
+def allow_intent(decision=None, config=None, records=None, registry=None, **kw):
     return payment_intent_allowed(
         decision=decision or evaluate_eligibility(req(), cfg(), verification_verifier=test_verifier, now=NOW),
         config=config or cfg(), approvals=records if records is not None else approvals(),
         approval_verifier=test_verifier, case_token="CASE-ABCDEF123456",
         fund_id="F1", amount_minor_units=10000, destination_digest=DESTINATION,
-        now=NOW, **kw,
+        now=NOW, approval_nonce_registry=registry or ApprovalNonceRegistry(), **kw,
     )
 
 
@@ -176,6 +176,14 @@ class ApprovalTests(unittest.TestCase):
     def test_replayed_or_revoked_nonce_fails(self):
         self.assertEqual(allow_intent(revoked_approval_nonces={"nonce-a"}),
                          (False, "APPROVAL_NONCE_REUSED_OR_REVOKED"))
+
+    def test_same_signed_approvals_cannot_be_reused_across_calls(self):
+        registry = ApprovalNonceRegistry()
+        records = approvals()
+        self.assertEqual(allow_intent(records=records, registry=registry),
+                         (True, "DRY_RUN_INTENT_ONLY_NO_FUNDS_MOVE"))
+        self.assertEqual(allow_intent(records=records, registry=registry),
+                         (False, "APPROVAL_NONCE_ALREADY_CONSUMED"))
 
     def test_duplicate_nonce_fails(self):
         records = (signed_approval("approver-a", "A1", "same"),
