@@ -57,3 +57,9 @@ This is a field/graph primitive baseline, **not** a mesh robustness experiment. 
 - Numerical solver, tolerance, convergence/error metric and preregistered pass/fail thresholds.
 
 Do not reinterpret the new invariant tests as the reported Q1 `chi=-8` or `237/237` result. Those historical claims remain unverified.
+### Baseline CI result
+
+- Workflow run: [49909555482](https://github.com/HeavenzFire/HeavenzFire/actions/runs/49909555482), exact tested head `21d0858a0a93ced98dbc498e70bdd3e917ee8141`.
+- **6 tests passed, 0 failed** for the gyroid implicit-field and periodic-distance invariants.
+- The first run exposed a test assumption error: the field function accepts finite coordinates outside `[0,1]` because it is periodic; only the graph-distance helper enforces unit-cell bounds. The test was corrected to match the existing API contract, then passed.
+- This does not constitute a mesh/Q1 run; mesh/state parameters and a mesh generator remain unavailable.
