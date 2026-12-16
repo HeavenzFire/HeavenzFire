@@ -82,6 +82,8 @@ class GenerationProvider(Protocol):
 
     provider_id: str
     provider_version: str
+    network_policy: str
+    data_retention: str
 
     def generate(self, prompt: str, config: Mapping[str, object]) -> GeneratedAsset:
         """Return image bytes; no URL or remote asset reference is accepted."""
@@ -258,6 +260,10 @@ class GenerationManager:
     def run(self, job_id: str, provider: GenerationProvider) -> GenerationJob:
         provider_id = self._provider_value(provider, "provider_id")
         provider_version = self._provider_value(provider, "provider_version")
+        network_policy = self._provider_value(provider, "network_policy")
+        data_retention = self._provider_value(provider, "data_retention")
+        if network_policy != "none" or data_retention != "none":
+            raise GenerationError("this local OASIS runner accepts only providers declaring no network access and no external data retention")
         with self._lock, closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT * FROM generation_jobs WHERE job_id=?", (job_id,)).fetchone()
@@ -308,6 +314,8 @@ class GenerationManager:
                 "method": "explicit-provider-generation",
                 "provider_id": provider_id,
                 "provider_version": provider_version,
+                "provider_network_policy": network_policy,
+                "provider_data_retention": data_retention,
                 "prompt_sha256": prompt_hash,
                 "config_sha256": config_hash,
                 "output_sha256": image.sha256,
