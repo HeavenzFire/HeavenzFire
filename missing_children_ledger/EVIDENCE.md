@@ -103,3 +103,8 @@ A fresh exact-phrase/public-source search still did **not** locate a primary NCM
 - NARA's former 2016 schedule listed five years for the database and three years for provider files, but NARA explicitly marks those authorities **DO NOT USE**, superseded on 2023-05-24 by the 2019 schedule items. Source: https://www.archives.gov/files/records-mgmt/rcs/schedules/departments/department-of-health-and-human-services/rg-0292/daa-0292-2016-0012_sf115.pdf
 - The Sept 28, 2026 Federal Register SORN independently states 50 years after release from ORR custody and cites the 2019 NARA items: https://www.govinfo.gov/content/pkg/FR-2026-09-28/html/2026-19755.htm
 - This reconciles the old 2016 3/5-year NARA authorities as superseded. ORR Policy Guide Section 5.4's shorter wording still needs a record-copy/custodian/contract crosswalk; do not assume it overrides active NARA schedule items. No actual destruction is inferred, and no destruction log has been located.
+### Escalation CI result
+
+- Workflow run: [49909307491](https://github.com/HeavenzFire/HeavenzFire/actions/runs/49909307491), exact tested head `44649f18ac2e6a5549a62e1f9394773e26a44496`.
+- **21 tests passed, 0 failed**, including the new Hunt County / North Texas status-separation tests and NARA supersession crosswalk checks.
+- The first run failed one source metadata fingerprint test because the Florida source hash was mistyped during correction; the original fingerprint was recomputed from canonical metadata, restored, and the exact-head rerun passed.
