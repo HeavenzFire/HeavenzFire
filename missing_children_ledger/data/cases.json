@@ -77,5 +77,18 @@
       "DOJ_NDTX_FAJARDO_2026"
     ],
     "safety_note": "Allegations only; defendants presumed innocent. No victim identifiers, precise locations, schedules, or operational details reproduced."
+  },
+  {
+    "case_id": "TX-GREENVILLE-2014-HSI-CONVICTION",
+    "jurisdiction": "Greenville association; Midland County prosecution; Del Rio to Ciudad Acuna, Mexico",
+    "event_date": "2014-01_to_2014-10",
+    "record_date": "2015-02-12",
+    "record_type": "adjudicated_federal_jury_conviction_and_sentence",
+    "status": "adjudicated_jury_conviction_and_life_sentence",
+    "summary": "DOJ reports a 2014 jury conviction and life sentence in a federal minor-transportation case investigated by HSI. DOJ says a federal criminal complaint was filed, the defendant was arrested in Greenville, and the child was transported to Ciudad Acuna, Mexico; Greenville is not established as the child's origin or destination.",
+    "source_ids": [
+      "DOJ_WDTX_GREENVILLE_2015"
+    ],
+    "safety_note": "DOJ release identifies a criminal complaint, not an indictment; no indictment text located. No victim identity or person-level detail reproduced; no Greenville-origin corridor inferred."
   }
 ]
