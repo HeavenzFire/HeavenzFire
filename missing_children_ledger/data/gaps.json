@@ -1,0 +1,110 @@
+[
+  {
+    "gap_id": "G001",
+    "title": "Original DHS OIG report extraction",
+    "question": "Obtain full PDF text and page-level citations for every count, including the alleged 34 children/two nonexistent addresses.",
+    "evidence_needed": "OIG-25-21 PDF bytes, page references, table/footnote extraction",
+    "resolution_test": "Record exact page, quote/paraphrase and cohort; second reviewer reproduces.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G002",
+    "title": "291k vs 233k NTA discrepancy",
+    "question": "Identify source and date for 291k+; reconcile denominator, cohort, NTA served vs filed, and cutoff against OIG >233k as of Jan 2025.",
+    "evidence_needed": "Underlying administrative dataset or report, definitions, as-of date, cohort query",
+    "resolution_test": "Both values independently reproduced with distinct dates/denominators or one withdrawn.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G003",
+    "title": "157k located methodology",
+    "question": "Obtain public definition, cohort, unique-child deduplication, evidence standard, and disposition categories for located claim.",
+    "evidence_needed": "Published methodology, aggregate reconciliation table, source system descriptions",
+    "resolution_test": "Independent analyst reproduces total and exclusions.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G004",
+    "title": "Texas FY2023 primary data",
+    "question": "Verify 16,394 against original ACF/ORR Texas state CSV and preserve the downloaded source bytes.",
+    "evidence_needed": "Original ACF state release file and data dictionary",
+    "resolution_test": "Exact row/value reproduced; hash of downloaded file recorded.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G005",
+    "title": "Child-level reconciliation unavailable",
+    "question": "Determine whether authorized agencies can reconcile records across CBP, ORR, ICE, EOIR, USCIS and state child-welfare systems without public disclosure of identifiers.",
+    "evidence_needed": "Aggregate linkage protocol, match rates, unmatched counts, false-match controls",
+    "resolution_test": "Agency publishes privacy-preserving matched/unmatched totals and error rates.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G006",
+    "title": "Sponsor contact outcome semantics",
+    "question": "Separate attempted calls, unanswered calls, successful contact, verified child contact, home visit, and confirmed safety assessment.",
+    "evidence_needed": "ORR PRS/NCC definitions and case management field dictionary",
+    "resolution_test": "Every status has denominator, time window, attempts and documented outcome.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G007",
+    "title": "Post-release follow-up completeness",
+    "question": "Quantify missing, late, undocumented and completed follow-up actions across years and cohorts.",
+    "evidence_needed": "ORR case-level audit extracts in de-identified/aggregate form",
+    "resolution_test": "Cohort totals reconcile to ORR release totals and sampled files.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G008",
+    "title": "Family separation linkage",
+    "question": "Reconcile CBP separation flags, ORR referrals, parent-child reunification and subsequent case status.",
+    "evidence_needed": "CBP/ORR separation data dictionary and GAO audit follow-up",
+    "resolution_test": "Published flow table with unique family/child units and unresolved linkage counts.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G009",
+    "title": "EOIR docket-to-child mapping",
+    "question": "Clarify docket counts vs unique children, duplicate proceedings, NTA filed vs served, hearing scheduled and failure-to-appear definitions.",
+    "evidence_needed": "EOIR statistical methodology and anonymized cohort crosswalk",
+    "resolution_test": "Reproducible conversion from docket events to unique-child aggregates.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G010",
+    "title": "Texas state-level role",
+    "question": "Identify Texas agencies' legally held aggregate records and reporting definitions without collecting private child data.",
+    "evidence_needed": "Public reports and statutory agency role documentation",
+    "resolution_test": "Inventory states exactly which agencies hold which aggregate fields and periods.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G011",
+    "title": "Source freshness and versioning",
+    "question": "Capture dated snapshots of live ORR datasets and EOIR statistics; record revision history.",
+    "evidence_needed": "Downloaded original CSV/PDF/HTML bytes and HTTP metadata where available",
+    "resolution_test": "Each snapshot has content SHA-256, retrieval timestamp, URL and schema.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G012",
+    "title": "Public safety outcome data",
+    "question": "Determine what aggregate data exists on trafficking referrals, abuse/neglect reports, runaway episodes, and verified safety outcomes without implying causal links.",
+    "evidence_needed": "HHS OIG/NCC public reports and de-identified outcome summaries",
+    "resolution_test": "Rates use explicit denominator and distinguish allegation, referral and substantiated finding.",
+    "status": "open",
+    "owner": "research-ledger"
+  }
+]
