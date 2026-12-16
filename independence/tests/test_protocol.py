@@ -15,6 +15,7 @@ from independence.protocol import (
     DuplicatePacketError,
     Ledger,
     LedgerError,
+    IntegrityError,
     LogicalClock,
     LogicalTimestamp,
     Packet,
@@ -132,6 +133,7 @@ class TransactionalLedgerTests(unittest.TestCase):
             key or self.key,
             message_id=pkt.message_id,
             idempotency_key=pkt.idempotency_key,
+            packet_sha256=__import__("hashlib").sha256(pkt.canonical_bytes()).hexdigest(),
             issued_at=self.now if issued_at is None else issued_at,
             expires_at=self.now + 120 if expires_at is None else expires_at,
             nonce=nonce or f"nonce-{self._nonce_counter}",
@@ -304,6 +306,23 @@ class TransactionalLedgerTests(unittest.TestCase):
         self.assertTrue(self.ledger.verify())
         self.assertFalse(self.ledger.verify_coordinator_authentication())
 
+
+    def test_proof_is_bound_to_exact_packet_payload(self):
+        original = packet(message_id="same-id", idempotency_key="same-idem", payload={"value": 1})
+        altered = packet(message_id="same-id", idempotency_key="same-idem", payload={"value": 2})
+        proof = self.proof_for(original)
+        with self.assertRaises(AuthorizationError):
+            self.commit(altered, proof=proof)
+        self.assertEqual(self.ledger.count(), 0)
+
+    def test_nonce_index_tampering_is_detected_and_blocks_future_commits(self):
+        self.commit(packet())
+        self.ledger._connection.execute("DELETE FROM coordinator_nonces")
+        self.assertFalse(self.ledger.verify())
+        with self.assertRaises(IntegrityError):
+            self.commit(packet(message_id="next", producer="worker-b", counter=1))
+        self.assertEqual(self.ledger.count(), 1)
+
     def test_coordinator_secret_never_appears_in_serialized_proof(self):
         pkt = packet()
         proof = self.proof_for(pkt)
@@ -311,7 +330,7 @@ class TransactionalLedgerTests(unittest.TestCase):
         self.assertNotIn(self.key.secret.decode("utf-8"), serialized)
         self.assertEqual(set(proof.to_dict()), {
             "domain", "coordinator_id", "key_id", "message_id",
-            "idempotency_key", "issued_at", "expires_at", "nonce", "mac_sha256",
+            "idempotency_key", "packet_sha256", "issued_at", "expires_at", "nonce", "mac_sha256",
         })
 
 
