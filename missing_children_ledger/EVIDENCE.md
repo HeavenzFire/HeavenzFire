@@ -75,3 +75,11 @@ Earlier CI runs exposed and corrected two issues: missing explicit `claimed_miss
 - Greenville-to-Atlanta I-20: **not established**. GBI's South Carolina-to-metro-Atlanta 2023 release is a charge with no named origin city or route. DOJ's I-20 stop is Greene County, GA, and a different adjudicated case.
 - Retention: NARA 50-year schedule and current ORR policy guide 3-/5-year language recorded as unresolved series/custodian/authority conflict. No destruction inferred; no destruction evidence acquired.
 - Source-content hashes remain null; metadata hashes are recomputed and tested.
+
+
+## Source metadata correction and final extension rerun
+- Georgia Senate hearing is dated November 6, 2023; the Government Publishing Office volume was published in 2025. Source metadata now records 2025 as the publication year, with the 2018–2022 cohort period retained in the count definitions.
+- Exact tested code head: `552dbb8a7a1d247cf966aa8aeedecde8b9009ef5`
+- GitHub Actions run: [49897407078](https://github.com/HeavenzFire/HeavenzFire/actions/runs/49897407078)
+- Python 3.12.16: **18 passed, 0 failed**.
+- Source metadata fingerprint recomputation passed after the correction.
