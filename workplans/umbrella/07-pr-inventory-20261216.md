@@ -67,3 +67,6 @@ This is an ordering for inspection, not a merge queue. No merge, rebase, force-p
 - **#148:** first main-based integration candidate for independent review only; no merge authorization.
 
 No merge, rebase, force-push, close/reopen, main write, release or deployment is authorized or performed by this register.
+## Consolidated escalation evidence register
+
+See `workplans/umbrella/11-escalation-evidence-register-20261216.md` for the exact repo/branch/PR/head matrix, CI run IDs and counts, independent Muse rerun status, remaining blockers, missing-children source distinctions, and final main-branch confirmation.
