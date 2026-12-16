@@ -21,11 +21,11 @@
 - Output size and media-signature validation; atomic write under an explicitly configured OASIS library root.
 - Generated asset imported through `OASISBridge` for content hash/cache integrity.
 - Local provenance record binds provider ID/version, prompt hash, config hash, and output hash.
-- `tests/test_oasis_generation.py`: eight deterministic fake-provider tests, alongside 13 existing bridge tests.
+- `tests/test_oasis_generation.py`: nine deterministic fake-provider tests, alongside 12 existing bridge tests.
 
 ## Exact test coverage
 
-- 8 generation lifecycle tests: config snapshot/idempotency; local fake-provider import; explicit retry; queued cancellation; invalid retry transition; interrupted-job recovery; output-root containment; media-signature mismatch; output-size limit.
+- 9 generation lifecycle tests: config snapshot/idempotency; local fake-provider import; explicit retry; queued cancellation; invalid retry transition; interrupted-job recovery; output-root containment; media-signature mismatch; output-size limit.
 - 13 existing OASIS bridge tests.
 - Total measured by GitHub Actions: 21/21 passed.
 
