@@ -10,7 +10,7 @@ const resultsDir = resolve(root, "test-results/gatekeeper-v1.3.0");
 await mkdir(resultsDir, { recursive: true });
 
 const server = createServer(async (req, res) => {
-  if (req.url === "/__gatekeeper_health") {
+  if (req.url?.startsWith("/__gatekeeper_privacy_test")) {\n    res.writeHead(204, { "cache-control": "no-store" });\n    res.end();\n    return;\n  }\n  if (req.url === "/__gatekeeper_health") {
     res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
     res.end("native-fetch-ok");
     return;
@@ -26,9 +26,9 @@ await new Promise(resolveListen => server.listen(4173, "127.0.0.1", resolveListe
 
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext();
-let externalRouteHits = 0;
+let mockedFacebookRouteHits = 0;
 await context.route("https://www.facebook.com/tr/**", async route => {
-  externalRouteHits++;
+  mockedFacebookRouteHits++;
   await route.fulfill({ status: 200, contentType: "text/plain", headers: { "access-control-allow-origin": "*" }, body: "route-intercepted" });
 });
 await context.route("http://127.0.0.1:4174/**", async route => {
@@ -48,7 +48,7 @@ try {
     return text.includes('"passed"') && text.includes('"total"');
   }, null, { timeout: 15000 });
   const harness = JSON.parse(await page.locator("#report").textContent());
-  const routeHitsBeforeToggle = externalRouteHits;
+  const routeHitsBeforeToggle = mockedFacebookRouteHits;
   const killSwitch = await page.evaluate(async () => {
     const api = window.__HF_IGK__;
     api.disable("playwright-kill-switch-acceptance");
@@ -59,7 +59,7 @@ try {
     return { nativeStatus, blockedStatus: blockedResponse.status };
   });
   const killSwitchPassed = killSwitch.nativeStatus === 200 &&
-    killSwitch.blockedStatus === 204 && externalRouteHits === routeHitsBeforeToggle + 1;
+    killSwitch.blockedStatus === 204 && mockedFacebookRouteHits === routeHitsBeforeToggle + 1;
   const report = {
     suite: "Gatekeeper v1.3.0 Chromium acceptance",
     browser: await browser.version(),
@@ -68,7 +68,7 @@ try {
     harnessTests: harness,
     killSwitch,
     killSwitchPassed,
-    externalRouteHits,
+    mockedFacebookRouteHits,\n    networkBoundary: "PLAYWRIGHT_ROUTE_INTERCEPTION_ONLY",\n    zeroTelemetryProof: "NOT_ESTABLISHED",
     consoleErrors,
     pageErrors,
     result: harness.passed === harness.total && killSwitchPassed && pageErrors.length === 0 ? "PASS" : "FAIL",
