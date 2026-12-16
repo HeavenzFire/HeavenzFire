@@ -18,3 +18,30 @@ Original HAR hash, redacted derivative hash, capture environment, DevTools expor
 
 ## Limits
 A HAR shows browser-observed requests for one controlled session; it does not by itself establish all telemetry, browser-native behavior, server-side processing, or that a request was successfully blocked. No credential capture, third-party account access or unrelated browsing.
+## Exact facebook.com/tr capture procedure — 2026-12-16
+
+### Baseline capture
+
+1. Use a new temporary Chromium profile with no signed-in Facebook account, no imported cookies, no saved credentials, no unrelated extensions, and no personal browsing history. Record browser build, OS, timezone, profile state, and UTC start/end timestamps.
+2. Open DevTools before navigation. Network panel: enable Preserve log and Disable cache; clear the log; capture all requests, then filter for `/tr` and `facebook.com/tr`. Do not log in, submit forms, accept optional tracking consent, or interact with ads to force a request.
+3. Navigate once to `https://www.facebook.com/` and wait a fixed, recorded interval. If no `/tr` request appears, record `not observed in this session`; do not infer that the endpoint is unused or that telemetry is absent.
+4. For each observed `/tr` request, record method, host/path, resource type, status, initiator stack, redirect chain, start/end time, response MIME, transfer size, and whether the request completed, failed, or was blocked. Preserve exact URL only in the owner-controlled original; redact all query values and fragments in the derivative.
+5. Export HAR and capture CDP Network events (`requestWillBeSent`, `responseReceived`, `loadingFinished` / `loadingFailed`) so the initiator and redirect chain can be checked independently. Record the browser's consent state and whether any service worker controlled the page.
+6. Keep the raw HAR only in owner-controlled local encrypted storage. Hash the raw file locally. Produce a redacted derivative with Cookie, Authorization, Set-Cookie, request/response bodies, query values, fragments, user identifiers, and unrelated URLs removed. Hash the derivative separately. Never commit raw HAR or secrets to Git.
+
+### Enforcement comparison
+
+- Repeat in a second clean profile with the exact Gatekeeper/extension build and policy version recorded. Capture the same fields and compare baseline vs enforcement-on.
+- Distinguish browser-observed request, request blocked by browser rule, request intercepted in page JavaScript, request failed for unrelated reasons, and request successfully delivered. A synthetic HTTP 204 from a page hook is not proof of network-level blocking.
+- If the baseline request is absent, do not claim Gatekeeper blocked it. If a request is blocked, retain browser rule ID / block reason and confirm no successful socket/connection using browser NetLog or an isolated-process packet capture.
+- Preserve functional control requests separately and review false positives. One `/tr` observation does not establish the purpose of all requests or all Meta data processing.
+
+### Required evidence manifest
+
+Record original and derivative SHA-256 hashes; exact capture steps; profile and consent state; browser/OS versions; extension/userscript versions and permissions; timestamps; request count; `/tr` count; request outcome classification; initiator and redirect evidence; redaction rules; exclusions; independent reviewer; and reproducible rerun instructions.
+
+### Submission status
+
+**BBB complaint: NOT SUBMITTED.** No BBB filing, external contact, complaint upload, or public post was performed in this run. No submission receipt or reference number was found in the retrieved prior-work context. This status is not a statement about whether Meta has responded to any other communication.
+
+**Current status:** plan only. No Facebook navigation, `/tr` HAR capture, packet capture, or BBB submission was performed in this lane.
