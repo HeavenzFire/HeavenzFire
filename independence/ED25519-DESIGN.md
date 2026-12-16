@@ -122,3 +122,9 @@ Do not implement Ed25519 until:
 5. A separate implementation branch is authorized and its exact dependency/SBOM impact is reviewed.
 
 **Current honest boundary:** HMAC-SHA256 is implemented and the coordinator-only append test exists. Ed25519 is design-only. No asymmetric signature, public-key identity, non-repudiation, production key custody, or distributed consensus is implemented or claimed.
+## Coordinator enforcement hardening result — 2026-12-16
+
+- Added `test_worker_key_cannot_spoof_coordinator_actor_id`: a valid HMAC signed by a key registered to `worker-a` is rejected even when the caller supplies `actor_id="coordinator-1"`; ledger remains empty.
+- The pre-existing inverse test still rejects a worker actor assertion when presented with a coordinator proof.
+- Exact tested head `55cca93f206f46f732628b5dcff9d4e46f18901d`; CI run [49908103148](https://github.com/HeavenzFire/HeavenzFire/actions/runs/49908103148): **32 tests passed, 0 failed**.
+- This verifies local key-to-coordinator binding in the HMAC keyring. It does not prevent a process holding the coordinator's shared secret from forging proofs; no asymmetric Ed25519 implementation or key custody system exists.
