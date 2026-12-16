@@ -97,6 +97,7 @@ class CoordinatorProof:
     key_id: str
     message_id: str
     idempotency_key: str
+    packet_sha256: str
     issued_at: int
     expires_at: int
     nonce: str
@@ -109,6 +110,7 @@ class CoordinatorProof:
             "key_id": self.key_id,
             "message_id": self.message_id,
             "idempotency_key": self.idempotency_key,
+            "packet_sha256": self.packet_sha256,
             "issued_at": self.issued_at,
             "expires_at": self.expires_at,
             "nonce": self.nonce,
@@ -122,7 +124,7 @@ class CoordinatorProof:
     @classmethod
     def from_dict(cls, value: Mapping[str, Any]) -> "CoordinatorProof":
         required = {"domain", "coordinator_id", "key_id", "message_id",
-                    "idempotency_key", "issued_at", "expires_at", "nonce",
+                    "idempotency_key", "packet_sha256", "issued_at", "expires_at", "nonce",
                     "mac_sha256"}
         if not isinstance(value, Mapping) or set(value) != required:
             raise AuthorizationError("coordinator proof fields do not match v1")
@@ -140,6 +142,12 @@ class CoordinatorProof:
     def validate(self) -> None:
         for name in ("coordinator_id", "key_id", "message_id", "idempotency_key", "nonce"):
             _nonempty(getattr(self, name), name)
+        if not isinstance(self.packet_sha256, str) or len(self.packet_sha256) != 64:
+            raise AuthorizationError("packet_sha256 must be a SHA-256 hex digest")
+        try:
+            bytes.fromhex(self.packet_sha256)
+        except ValueError as exc:
+            raise AuthorizationError("packet_sha256 is not hexadecimal") from exc
         for name in ("issued_at", "expires_at"):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
@@ -156,7 +164,7 @@ class CoordinatorProof:
 
 def issue_coordinator_proof(
     key: CoordinatorKey, *, message_id: str, idempotency_key: str,
-    issued_at: int, expires_at: int, nonce: str | None = None,
+    packet_sha256: str, issued_at: int, expires_at: int, nonce: str | None = None,
 ) -> CoordinatorProof:
     """Create a request-bound HMAC proof; secret material is never serialized."""
     nonce_value = nonce or secrets.token_hex(16)
@@ -166,6 +174,7 @@ def issue_coordinator_proof(
         "key_id": key.key_id,
         "message_id": _nonempty(message_id, "message_id"),
         "idempotency_key": _nonempty(idempotency_key, "idempotency_key"),
+        "packet_sha256": packet_sha256,
         "issued_at": issued_at,
         "expires_at": expires_at,
         "nonce": _nonempty(nonce_value, "nonce"),
@@ -238,6 +247,9 @@ class CoordinatorKeyring:
             raise AuthorizationError("coordinator identity mismatch")
         if proof.message_id != packet.message_id or proof.idempotency_key != packet.idempotency_key:
             raise AuthorizationError("coordinator proof is not bound to this packet")
+        actual_packet_hash = hashlib.sha256(packet.canonical_bytes()).hexdigest()
+        if proof.packet_sha256 != actual_packet_hash:
+            raise AuthorizationError("coordinator proof packet digest mismatch")
         if proof.expires_at - proof.issued_at > self.max_ttl_seconds:
             raise AuthorizationError("coordinator proof lifetime exceeds policy")
         if proof.issued_at < key.not_before or (key.not_after is not None and proof.issued_at > key.not_after):
@@ -496,6 +508,19 @@ class Ledger:
         proof = CoordinatorProof.from_dict(json.loads(proof_json)) if proof_json else None
         return LedgerEntry(sequence, packet, previous_hash, entry_hash, proof, entry_version)
 
+    def _nonce_index_matches(self, connection: sqlite3.Connection) -> bool:
+        expected: set[tuple[str, str]] = set()
+        rows = connection.execute(
+            "SELECT coordinator_proof_json FROM ledger_entries WHERE entry_version = 2"
+        ).fetchall()
+        for (proof_json,) in rows:
+            if proof_json is None:
+                return False
+            proof = CoordinatorProof.from_dict(json.loads(proof_json))
+            expected.add((proof.key_id, proof.nonce))
+        actual = set(connection.execute("SELECT key_id, nonce FROM coordinator_nonces").fetchall())
+        return actual == expected
+
     def append(self, packet: Packet, *, actor_id: str,
                coordinator_proof: CoordinatorProof,
                now: int | None = None,
@@ -518,6 +543,9 @@ class Ledger:
             connection = self._require_open()
             connection.execute("BEGIN IMMEDIATE")
             try:
+                if not self._nonce_index_matches(connection):
+                    raise IntegrityError("coordinator nonce index does not match committed proofs")
+
                 by_message = connection.execute(
                     "SELECT sequence, packet_json, previous_hash, entry_hash, entry_version, coordinator_proof_json "
                     "FROM ledger_entries WHERE message_id = ?", (packet.message_id,),
@@ -651,6 +679,8 @@ class Ledger:
                     committed_ids.add(message_id)
                     producer_clocks[producer_id] = logical_counter
                     previous_hash = stored_hash
+                if not self._nonce_index_matches(connection):
+                    return False
                 return True
         except (LedgerError, sqlite3.Error, TypeError, ValueError, KeyError):
             return False
