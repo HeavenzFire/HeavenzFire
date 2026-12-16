@@ -123,7 +123,7 @@ class LocalHandshake:
             raise HandshakeError("challenge nonce mismatch")
         if isinstance(now_ms, bool) or not isinstance(now_ms, int) or now_ms < challenge.issued_at_ms:
             raise HandshakeError("invalid challenge completion time")
-        if now_ms > challenge.expires_at_ms:
+        if now_ms >= challenge.expires_at_ms:
             self.state = HandshakeState.EXPIRED
             self._challenge = None
             raise HandshakeError("challenge expired")
@@ -150,7 +150,7 @@ class LocalHandshake:
             raise HandshakeError("capability is outside explicit consent scope")
         if isinstance(now_ms, bool) or not isinstance(now_ms, int) or now_ms < 0:
             raise HandshakeError("now_ms must be a non-negative integer")
-        if now_ms > session.expires_at_ms:
+        if now_ms >= session.expires_at_ms:
             self.state = HandshakeState.EXPIRED
             self._session = None
             raise HandshakeError("handshake session expired")
