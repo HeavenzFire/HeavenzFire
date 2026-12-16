@@ -52,3 +52,26 @@ Earlier CI runs exposed and corrected two issues: missing explicit `claimed_miss
 - Texas FY2023 16,394 still requires direct reconciliation against original ACF/ORR data.
 - Raw source bytes and content hashes remain outstanding.
 - No child-level information or private records were accessed.
+
+
+## Extension validation — exact tested head
+- Repository: `HeavenzFire/HeavenzFire`
+- Branch: `research/missing-children-evidence-ledger-20261216`
+- Exact tested code head: `4968450e06c3c7bc45edb77d84fb47fec9e06a0f`
+- GitHub Actions run: [49896236876](https://github.com/HeavenzFire/HeavenzFire/actions/runs/49896236876)
+- Runtime: Python 3.12.16
+- Result: **18 passed, 0 failed**.
+- Test inventory includes the original 12 checks plus six extension checks: Georgia 78 claim remains unverified and separate from state-care totals; adjudicated vs charged case distinction; geographic edge provenance; no Greenville/I-20 edge invented; retention conflict not treated as destruction; all source metadata fingerprints recompute; no person-level identifiers in case/geography files.
+- Source inventory: **28 records** (12 added in this extension).
+- Count register: **21 measures** (3 Georgia measures added).
+- Gaps register: **17 gaps** (4 extension gaps added).
+- Added structured files: `data/cases.json`, `data/geography.json`, `data/retention.json`.
+- Evidence-only documentation commit will follow this tested code head; no implementation code changes after tested head.
+
+## Extension claims vs measured
+- Georgia ORR/NCMEC **78 (2023)**: Muse-supplied lead, source locator and denominator unresolved; status remains unverified.
+- Georgia state-care NCMEC 2018–2022: 1,790 unique children / 2,436 episodes; likely-CST subset 410 unique / 624 episodes. Not ORR UAC cohort.
+- Atlanta: Georgia AG reported eight guilty pleas in a Fulton County case; DOJ separately reported an adjudicated Birmingham-to-Atlanta case involving an I-20 stop in Greene County, Georgia.
+- Greenville-to-Atlanta I-20: **not established**. GBI's South Carolina-to-metro-Atlanta 2023 release is a charge with no named origin city or route. DOJ's I-20 stop is Greene County, GA, and a different adjudicated case.
+- Retention: NARA 50-year schedule and current ORR policy guide 3-/5-year language recorded as unresolved series/custodian/authority conflict. No destruction inferred; no destruction evidence acquired.
+- Source-content hashes remain null; metadata hashes are recomputed and tested.
