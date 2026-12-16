@@ -44,4 +44,6 @@ No copyrighted/private recordings were added to the repository. No audio egress 
 - No audio files were committed; no audio egress, cloud inference, or telemetry.
 - The evaluator currently ignores provenance metadata; the README explicitly requires manual local preflight before real evaluation. Programmatic rights/hash enforcement remains a follow-up.
 
-**New test inventory:** 11 test methods. Exact-head Actions result for this updated branch is pending; do not claim 11 passing until logs confirm.
+**New test inventory:** 11 test methods. Exact tested code head: `5b3e4733553d663f66e37d049099fcf60b0672f7`. GitHub Actions push run [49891492915](https://github.com/HeavenzFire/HeavenzFire/actions/runs/49891492915) — success. Command: `python -m unittest discover -s ears/tests -v`. **11 passed, 0 failed**, Python 3.12.16. The manifest test confirmed 100 balanced rows, Beethoven-first ordering, and pending asset/rights metadata.
+
+**No real-clip test was performed.** The 100 rows are intake slots only; actual rights-cleared audio clips evaluated remains 0.
