@@ -19,6 +19,8 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + b"\x00" * 32
 class FakeProvider:
     provider_id = "fixture-provider"
     provider_version = "1"
+    network_policy = "none"
+    data_retention = "none"
 
     def __init__(self, result=None, error=None):
         self.result = result or GeneratedAsset(PNG, "image/png")
@@ -126,6 +128,28 @@ class OASISGenerationTests(unittest.TestCase):
         self.assertEqual(result.error_code, "GenerationError")
         self.assertEqual(list(self.library.iterdir()), [])
 
+
+
+    def test_provider_with_external_network_or_retention_is_rejected_before_run(self):
+        job = self.manager.submit("local-only contract", {}, "local-policy-1")
+        provider = FakeProvider()
+        provider.network_policy = "external"
+        with self.assertRaises(GenerationError):
+            self.manager.run(job.job_id, provider)
+        self.assertEqual(self.manager.get(job.job_id).state, JobState.QUEUED)
+        provider.network_policy = "none"
+        provider.data_retention = "provider_defined"
+        with self.assertRaises(GenerationError):
+            self.manager.run(job.job_id, provider)
+        self.assertEqual(self.manager.get(job.job_id).state, JobState.QUEUED)
+        self.assertEqual(provider.calls, 0)
+
+    def test_local_provider_declaration_is_recorded_in_provenance(self):
+        job = self.manager.submit("provenance contract", {}, "local-policy-2")
+        result = self.manager.run(job.job_id, FakeProvider())
+        self.assertEqual(result.state, JobState.SUCCEEDED)
+        self.assertEqual(result.provenance["provider_network_policy"], "none")
+        self.assertEqual(result.provenance["provider_data_retention"], "none")
 
 if __name__ == "__main__":
     unittest.main()
