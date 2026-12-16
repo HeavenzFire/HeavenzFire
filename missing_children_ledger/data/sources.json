@@ -394,5 +394,17 @@
     "metadata_sha256": "63014e3ad0c3000c742b8e986a3abecce8cf45d91422e34acedc6aabbe4b7e59",
     "content_sha256": null,
     "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
+  },
+  {
+    "source_id": "DOJ_WDTX_GREENVILLE_2015",
+    "agency": "U.S. Department of Justice, Western District of Texas / Homeland Security Investigations",
+    "title": "Greenville, TX Man Sentenced To Life in Federal Prison for Transporting a Minor to Mexico for Sexual Purposes",
+    "published_or_updated": "2015-02-12; updated 2015-11-30",
+    "url": "https://www.justice.gov/usao-wdtx/pr/greenville-tx-man-sentenced-life-federal-prison-transporting-minor-mexico-sexual",
+    "source_type": "primary_adjudicated_jury_conviction_and_sentence_release",
+    "scope_note": "DOJ reports a 2014 jury conviction and life sentence; it says a federal criminal complaint was filed April 11, 2014 and the defendant was arrested in Greenville. DOJ states the defendant was formerly of Del Rio and transported the child to Ciudad Acuna, Mexico. The release does not identify Greenville as the child's origin or destination and does not describe a corridor. No indictment text is provided in this source.",
+    "metadata_sha256": "b5fe97beb9107a0139b15789975ff3dc4a171a3f502e5089a152685ddd5f51e8",
+    "content_sha256": null,
+    "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
   }
 ]
