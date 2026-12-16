@@ -171,7 +171,7 @@ def validate_real_clip_manifest(path: str | Path, data_root: str | Path) -> list
     return load_manifest(manifest_path)
 
 
-def inspect_wav(path: str | Path) WavInfo:
+def inspect_wav(path: str | Path) -> WavInfo:
     """Accept uncompressed PCM WAV only; reject malformed/empty audio."""
     try:
         with wave.open(str(path), "rb") as audio:
