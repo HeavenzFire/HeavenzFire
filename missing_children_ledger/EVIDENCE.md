@@ -108,3 +108,9 @@ A fresh exact-phrase/public-source search still did **not** locate a primary NCM
 - Workflow run: [49909307491](https://github.com/HeavenzFire/HeavenzFire/actions/runs/49909307491), exact tested head `44649f18ac2e6a5549a62e1f9394773e26a44496`.
 - **21 tests passed, 0 failed**, including the new Hunt County / North Texas status-separation tests and NARA supersession crosswalk checks.
 - The first run failed one source metadata fingerprint test because the Florida source hash was mistyped during correction; the original fingerprint was recomputed from canonical metadata, restored, and the exact-head rerun passed.
+### Greenville, Texas HSI primary-record correction
+
+- DOJ's Western District of Texas release for the 2014 case identifies a **federal criminal complaint filed April 11, 2014**, not an indictment. It reports a 2014 jury conviction and life sentence, says the defendant was arrested in Greenville, and says the defendant was formerly of Del Rio. It does not say Greenville was the child's origin or destination. The transport mode is not specified in the release. Source: https://www.justice.gov/usao-wdtx/pr/greenville-tx-man-sentenced-life-federal-prison-transporting-minor-mexico-sexual
+- **Indictment text pull status: BLOCKED / NOT APPLICABLE TO THE IDENTIFIED DOCKET SOURCE.** The public DOJ source describes a complaint, not an indictment; no indictment text for that case was located in this pass. Do not relabel the complaint as an indictment.
+- The Hunt County Barrett appellate opinion is a separate Texas state matter and reproduces indictment allegations for a forced-labor case; it must not be mistaken for the 2014 Greenville HSI federal case.
+- The 2014 HSI case remains an adjudicated one-case record with no Greenville-origin corridor edge. The newer North Texas 2026 indictment remains a separate charged, not adjudicated, San Antonio/Dallas/Fort Worth case.
