@@ -32,3 +32,28 @@ Do not tune thresholds after seeing results. Any threshold change creates a new 
 Freeze the missing experimental inputs in a versioned preset before running anything: mesh family and generation algorithm; grid/mesh resolution and refinement sequence; domain and periodic/boundary conditions; isovalue and normalization; vertex/face/edge counts and topology checks; excited-state definition, perturbation model and sampling matrix; deterministic seeds; numerical tolerances and convergence/error criteria; and pass/fail thresholds. Record whether NumPy is actually required; the inspected gyroid graph module currently uses Python standard library only.
 
 **Current status:** baseline path and source commit identified; Q1 mesh parameters and mesh-generation implementation are missing. The lane is blocked for numerical robustness claims until those are supplied or implemented and preregistered. No mesh result, convergence result, or pass count is claimed.
+## Runnable baseline layer — 2026-12-16
+
+Added `lab/tests/test_gyroid_field_baseline.py` and `.github/workflows/lab-gyroid-field-baseline.yml`.
+
+The baseline suite exercises only the existing standard-library implicit gyroid field and periodic distance function:
+- 13×13×13 deterministic field sample: finite values and absolute bound ≤3.
+- Unit-periodicity in each coordinate.
+- Cyclic permutation symmetry.
+- Odd symmetry under simultaneous coordinate inversion.
+- Periodic distance across unit-cell boundaries.
+- Rejection of non-finite, boolean and out-of-domain coordinates.
+
+This is a field/graph primitive baseline, **not** a mesh robustness experiment. It does not use NumPy because the inspected baseline implementation itself uses only `math`; no mesh vertices/faces, topology, excited states, refinement or convergence are measured.
+
+### Still blocked for Q1
+
+- Mesh generator/library and exact version.
+- Mesh family (e.g. triangulated surface vs volumetric tetrahedral mesh) and construction algorithm.
+- Resolution/refinement schedule and resulting vertex/edge/face counts.
+- Domain extent, periodic/Dirichlet/Neumann boundary conditions, isovalue and normalization.
+- Topology acceptance criteria and mesh-quality thresholds.
+- Excited-state mathematical definition, perturbation operator, sampling matrix and random seeds.
+- Numerical solver, tolerance, convergence/error metric and preregistered pass/fail thresholds.
+
+Do not reinterpret the new invariant tests as the reported Q1 `chi=-8` or `237/237` result. Those historical claims remain unverified.
