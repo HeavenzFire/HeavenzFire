@@ -54,8 +54,10 @@ The follow-up branch replaces caller-supplied method labels and role-name counti
 - Eligibility requires a trusted issuer-verifier callback; a bare `VerificationMethod` enum is a claim, not evidence.
 - Verification is rejected when forged, expired, not-yet-valid, revoked, outside its case binding, or unverifiable.
 - A dry-run payment intent requires exactly two distinct authenticated principal IDs and signatures bound to the same case, fund, amount, and destination digest.
-- Approval records are rejected on signature failure, scope mismatch, expiry, duplicate/revoked nonce, or missing trusted verifier.
+- Approval records are rejected on signature failure, scope mismatch, expiry, duplicate/revoked nonce, or missing trusted verifier. A process-local atomic nonce registry rejects reuse across calls in the same process.
 - Payment execution remains disabled. These records only gate a dry-run intent.
+
+**Replay/durability boundary:** the included nonce registry is process-local and is lost on restart. It is a testable in-process guard, not durable replay protection. Production must replace it with a transactional nonce store committed atomically with the coordinator's intent ledger.
 
 **Cryptographic boundary:** this module does not implement a production signature algorithm, identity provider, key registry, hardware key custody, revocation service, or trusted clock. The injected verifier must be backed by an independently governed public-key registry (for example, an Ed25519 verifier with protected key custody) before any real workflow. Unit-test signatures are deterministic fixtures, not production cryptography. Distinct principal IDs are meaningful only if the external verifier binds them to distinct people and rejects duplicate identities/accounts.
 
