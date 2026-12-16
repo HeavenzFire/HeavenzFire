@@ -10,6 +10,7 @@ from enum import Enum
 import hashlib
 import json
 import re
+import threading
 from typing import Callable, Iterable
 
 
@@ -132,17 +133,41 @@ def verify_signed_verification(
     return True, "SIGNED_VERIFICATION_VALID"
 
 
+class ApprovalNonceRegistry:
+    """Atomic process-local nonce consumption; not durable across restart.
+
+    Production must replace this with a durable transactional registry committed
+    atomically with the coordinator's intent ledger.
+    """
+    def __init__(self):
+        self._consumed: set[str] = set()
+        self._lock = threading.Lock()
+
+    def consume(self, nonces: Iterable[str]) -> bool:
+        values = tuple(nonces)
+        if not values or len(values) != len(set(values)):
+            return False
+        with self._lock:
+            if any(value in self._consumed for value in values):
+                return False
+            self._consumed.update(values)
+            return True
+
+
 def verify_approval_set(
     approvals: Iterable[SignedApproval], *, expected_case_token: str,
     expected_fund_id: str, expected_amount_minor_units: int,
     expected_destination_digest: str,
     verifier: Callable[[str, bytes, str], bool] | None,
     now: datetime | None = None, revoked_nonces: Iterable[str] = (),
+    nonce_registry: ApprovalNonceRegistry | None = None,
 ) -> tuple[bool, str]:
     """Require two distinct trusted principals with valid, scoped, unexpired signatures."""
     records = tuple(approvals)
     if verifier is None:
         return False, "TRUSTED_APPROVAL_VERIFIER_UNAVAILABLE"
+    if nonce_registry is None:
+        return False, "APPROVAL_NONCE_REGISTRY_UNAVAILABLE"
     if len(records) != 2:
         return False, "EXACTLY_TWO_APPROVALS_REQUIRED"
     if len({item.principal_id for item in records}) != 2:
@@ -178,6 +203,8 @@ def verify_approval_set(
             valid = False
         if not valid:
             return False, "APPROVAL_SIGNATURE_INVALID"
+    if not nonce_registry.consume(item.nonce for item in records):
+        return False, "APPROVAL_NONCE_ALREADY_CONSUMED"
     return True, "TWO_SCOPED_SIGNED_APPROVALS_VALID"
 
 
@@ -348,6 +375,7 @@ def payment_intent_allowed(
     case_token: str, fund_id: str, amount_minor_units: int,
     destination_digest: str, now: datetime | None = None,
     revoked_approval_nonces: Iterable[str] = (),
+    approval_nonce_registry: ApprovalNonceRegistry | None = None,
 ):
     if decision.status != CaseStatus.APPROVED:
         return False, "CASE_NOT_APPROVED"
@@ -358,6 +386,7 @@ def payment_intent_allowed(
         expected_amount_minor_units=amount_minor_units,
         expected_destination_digest=destination_digest, verifier=approval_verifier,
         now=now, revoked_nonces=revoked_approval_nonces,
+        nonce_registry=approval_nonce_registry,
     )
     if not valid:
         return False, reason
