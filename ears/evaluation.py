@@ -97,7 +97,15 @@ def load_manifest(path: str | Path) -> list[Clip]:
 def resolve_clip(root: str | Path, relative_path: str) -> Path:
     """Resolve a clip beneath root; reject traversal and symlink escapes."""
     base = Path(root).resolve(strict=True)
-    candidate = (base / relative_path).resolve(strict=True)
+    # Resolve non-strictly first so traversal is rejected even when the outside
+    # target does not exist; only then require the contained target to exist.
+    candidate = (base / relative_path).resolve(strict=False)
+    if candidate != base and base not in candidate.parents:
+        raise ValueError(f"clip path escapes dataset root: {relative_path}")
+    try:
+        candidate = candidate.resolve(strict=True)
+    except (FileNotFoundError, OSError) as exc:
+        raise ValueError(f"clip does not exist or cannot be resolved: {relative_path}") from exc
     if candidate != base and base not in candidate.parents:
         raise ValueError(f"clip path escapes dataset root: {relative_path}")
     if not candidate.is_file():
