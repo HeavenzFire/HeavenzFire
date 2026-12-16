@@ -222,15 +222,31 @@ class ProgramConfig:
 
     @classmethod
     def from_mapping(cls, data):
+        if not isinstance(data, dict) or not isinstance(data.get("program"), dict):
+            raise ValueError("configuration must contain a program object")
         program = data["program"]
         payment = data.get("payment", {})
+        if not isinstance(payment, dict):
+            raise ValueError("payment configuration must be an object")
+        boolean_fields = (
+            ("program.foundation_identity_confirmed", program.get("foundation_identity_confirmed", False)),
+            ("program.service_enabled", program.get("service_enabled", False)),
+            ("program.require_active_treatment", program.get("require_active_treatment", True)),
+            ("payment.execution_enabled", payment.get("execution_enabled", False)),
+        )
+        for field_name, value in boolean_fields:
+            if type(value) is not bool:
+                raise ValueError(f"{field_name} must be a JSON boolean")
+        age_max = program.get("age_max_years", 21)
+        if type(age_max) is not int or age_max < 0:
+            raise ValueError("program.age_max_years must be a non-negative integer")
         return cls(
-            program.get("foundation_name"), bool(program.get("foundation_identity_confirmed")),
+            program.get("foundation_name"), program.get("foundation_identity_confirmed", False),
             Geography(program.get("geography", "UNDECIDED")),
-            bool(program.get("service_enabled", False)), int(program.get("age_max_years", 21)),
-            bool(program.get("require_active_treatment", True)),
+            program.get("service_enabled", False), age_max,
+            program.get("require_active_treatment", True),
             str(program.get("income_test", "NONE_UNLESS_RESTRICTED_FUND_REQUIRES")),
-            program.get("maximum_award_minor_units"), bool(payment.get("execution_enabled", False)),
+            program.get("maximum_award_minor_units"), payment.get("execution_enabled", False),
         )
 
     def launch_blockers(self):
