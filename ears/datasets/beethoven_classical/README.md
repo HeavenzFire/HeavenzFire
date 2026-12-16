@@ -48,7 +48,7 @@ Speech and laughter must be synthetic, explicitly consented, or otherwise lawful
 
 ## Harness compatibility
 
-The current loader reads `id`, `path`, `label`, and `tags`; the additional provenance fields are intake metadata and are not yet cryptographically or programmatically enforced by the evaluator. The `PENDING_LOCAL_ASSET` paths intentionally do not resolve, so this template cannot be mistaken for a successful real-clip run.
+The base loader reads `id`, `path`, `label`, and `tags`. Real-recording runs must call `validate_real_clip_manifest` first; that strict preflight programmatically enforces the supplied rights/consent status, source/license/attribution fields, held-out split, SHA-256, PCM WAV format, duration and unique clip IDs. It cannot independently adjudicate the legal validity of a license or permission. The `PENDING_LOCAL_ASSET` paths intentionally do not resolve, so this template cannot be mistaken for a successful real-clip run.
 
 Run the synthetic harness from the repository root:
 
