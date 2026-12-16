@@ -56,3 +56,8 @@ Added `evidence/facebook_tr_har.py` and `evidence/tests/test_facebook_tr_har.py`
 - The output is a narrow `/tr` evidence extract, not a full browser traffic inventory or a whole-device egress proof. Pair it with CDP/NetLog and OS-level packet/firewall evidence under the previously documented capture plan.
 
 **Current state:** tooling ready for a controlled owner-run capture; real Facebook navigation and capture remain unperformed. BBB complaint remains NOT SUBMITTED.
+### HAR redactor CI result
+
+- Workflow run: [49908671583](https://github.com/HeavenzFire/HeavenzFire/actions/runs/49908671583), exact tested head `66b00fd41fc79bb390475b7b951da07d49fd4163`.
+- **3 tests passed, 0 failed**: filter-to-/tr, sensitive-data removal, zero-observation caveat, raw-file immutability and SHA-256 manifest.
+- No real HAR, browser session, Facebook navigation, CDP trace, NetLog or packet capture was performed.
