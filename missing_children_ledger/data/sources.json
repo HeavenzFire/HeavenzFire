@@ -6,8 +6,8 @@
     "published_or_updated": "2025-03-25",
     "url": "https://www.oig.dhs.gov/sites/default/files/assets/2025-03/OIG-25-21-Mar25.pdf",
     "source_type": "primary_audit",
-    "scope_note": "FY2019-FY2023 transfer count >448000; as of Jan 2025 >233000 had not been served NTAs; as of Oct 2024 >43000 NTA-served UACs failed to appear; >31000 release addresses blank/undeliverable/missing apartment number; audit says ICE cannot effectively monitor all post-custody locations.",
-    "metadata_sha256": "9baca80ce8e70c8bc6985efccad84f038a478497ab8179bb87729501329391c6",
+    "scope_note": "FY2019-FY2023: exact 448,820 ICE transfers to HHS ORR; 31,322 release addresses blank, undeliverable or missing apartment numbers; FY2023: 34 UACs released to two addresses auditors found did not exist, only two were in immigration proceedings; as of Jan 2025 >233,000 unserved NTAs in a narrower cohort excluding children who crossed before Jan 1 2021 and approximately 0.3 percent who applied for immigration relief; as of Oct 2024 >43,000 served-NTAs failed to appear; approx 600 UACs reported by HHS as fleeing ORR custody had location not always known to ICE.",
+    "metadata_sha256": "5b92f445edd2322a4cfb8e18bb717bae9ba1836a4c7fd9483d698328ea7feb50",
     "content_sha256": null,
     "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
   },
@@ -152,6 +152,42 @@
     "source_type": "secondary_tabulation",
     "scope_note": "MPI tabulation of ACF/ORR state and county data; initial location of release, counties with at least 50 releases.",
     "metadata_sha256": "e5dd4b8baaf28abfbe59a9fe81010582d31b648dcfdac5971f9f73dc3e4c4672",
+    "content_sha256": null,
+    "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
+  },
+  {
+    "source_id": "DHS_OIG_OIG_24_46",
+    "agency": "DHS OIG",
+    "title": "Management Alert - ICE Cannot Monitor All Unaccompanied Migrant Children Released from DHS and U.S. Department of Health and Human Services' Custody",
+    "published_or_updated": "2024-08-19",
+    "url": "https://www.oig.dhs.gov/sites/default/files/assets/2024-08/OIG-24-46-Aug24.pdf",
+    "source_type": "primary_management_alert",
+    "scope_note": "As cited in OIG-25-21: >291,000 UACs had not been served NTAs as of May 2024. The 2025 audit notes this prior report's cohort and cutoff.",
+    "metadata_sha256": "d0f77dfef80720222ac813252ec77315ef35ea6d1a2483e5f6fda9b53e9cedfa",
+    "content_sha256": null,
+    "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
+  },
+  {
+    "source_id": "DHS_QFR_2025_HSGAC",
+    "agency": "DHS / ICE (congressional hearing response)",
+    "title": "Post-Hearing Questions for the Record — Secretary Kristi Noem, May 20 2025 HSGAC hearing",
+    "published_or_updated": "2025",
+    "url": "https://www.govinfo.gov/content/pkg/CHRG-119shrg60722/pdf/CHRG-119shrg60722.pdf",
+    "source_type": "primary_congressional_response",
+    "scope_note": "DHS response: Feb 2025 initiative identified approx 248,000 UAC released from ORR care with no subsequent U.S. government contact; approx 165,000 reached majority, were no longer in U.S., or otherwise no longer qualified as UAC; approx 82,000 remained for locating/welfare checks. More than 55,000 attempts as of June 17, 2025. These categories are not proof of confirmed missing children.",
+    "metadata_sha256": "6d57c09de67cb1e106539989d97269434185119bd84a79b733d588a5a0e94a1b",
+    "content_sha256": null,
+    "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
+  },
+  {
+    "source_id": "HHS_OIG_2026_CALL_CENTER",
+    "agency": "HHS OIG / ORR",
+    "title": "In 2024, ORR’s National Call Center Connected Children with Supports and Services",
+    "published_or_updated": "2026",
+    "url": "https://www.oig.hhs.gov/reports/all/2026/in-2024-orrs-national-call-center-connected-children-with-supports-and-services/",
+    "source_type": "primary_audit",
+    "scope_note": "FY2023-FY2024: approx 213,000 UAC released to sponsors; Jan-Jun 2024 nearly 2,000 potential child safety concern reports representing approx 1,800 released children. Report concerns are not confirmed maltreatment counts.",
+    "metadata_sha256": "c7e35dbee3deffdefd7d05a148cb0dbea89272751b31158d92a4e482fedbdebd",
     "content_sha256": null,
     "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
   }
