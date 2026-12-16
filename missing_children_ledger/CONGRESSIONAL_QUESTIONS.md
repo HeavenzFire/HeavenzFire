@@ -37,3 +37,15 @@
 
 ## Requested response format
 For every answer: **measure definition | period | cohort | numerator | denominator | unit | source system | extraction date | deduplication rule | limitations | responsible official/office**. Where records do not exist, say so explicitly and identify the system that should have recorded the event.
+
+
+## 7. Georgia, Atlanta and Greenville public-record reconciliation
+22. Identify the primary NCMEC/ORR table behind the reported 78 Georgia ORR-associated children reported missing in 2023. State whether 78 counts unique children or episodes, the reporting and intake periods, the denominator, and the disposition/status cutoff. Reconcile it separately from Georgia state foster-care NCMEC data.
+23. Georgia's NCMEC exhibit for state care reports 1,790 unique children and 2,436 missing episodes for 2018–2022; a separate exhibit reports 410 unique children and 624 episodes categorized as likely child-sex-trafficking victims. Explain why these state-care cohorts must not be represented as ORR UAC totals, and publish any valid cross-program aggregate reconciliation without person-level identifiers.
+24. For Atlanta-area prosecutions described as adjudicated, provide public docket numbers, charging instruments, plea agreements, judgments, and appellate dispositions. Identify cross-case relationships only where court records establish shared defendants, transactions or entities; do not infer a network from geographic proximity or similar allegations.
+25. For any asserted Greenville-to-Atlanta trafficking corridor using I-20, identify an adjudicated primary record that explicitly states Greenville as origin and I-20 as route. If no such record exists, state that the corridor link is not established. Distinguish the GBI 2023 South Carolina-to-metro-Atlanta charge (origin city and route unspecified) from the separate DOJ 2014 conviction involving Birmingham-to-Atlanta travel and an I-20 stop in Greene County, Georgia.
+
+## 8. ORR Portal, retention schedules and destruction evidence
+26. Reconcile NARA schedule DAA-0292-2019-0009 items 1.1 and 1.2 (50-year minimum retention for federal UAC case-management database and case files) with the current ORR Policy Guide Section 5.4 language describing 3 years for care-provider case files and 5 years for ORR case-management-database records, whichever longer subject to state/accreditor rules.
+27. Identify the precise record series, system of record, copy type, custodian and grant/contract governing each Portal record, provider-held database copy, exported file and local case file. State which authority controls if the schedule and policy text appear inconsistent.
+28. Provide aggregate destruction authorizations, destruction dates, record series, applicable NARA authority and certificates/logs. Distinguish missing logs, absent date ranges, lawful disposition and confirmed destruction. Do not disclose child-level details.
