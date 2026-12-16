@@ -96,22 +96,22 @@ class EvaluationTests(unittest.TestCase):
                "source_attribution":"owner-supplied source record","sha256":digest,
                "consent_status":"not_applicable"}
         manifest = self.root / "real.jsonl"
-        manifest.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+        manifest.write_text(json.dumps(row) + "\n", encoding="utf-8")
         clips = validate_real_clip_manifest(manifest, self.root)
         self.assertEqual([clip.clip_id for clip in clips], ["beethoven-clip-01"])
 
         pending = dict(row, recording_rights_status="pending_review")
-        manifest.write_text(json.dumps(pending) + "\\n", encoding="utf-8")
+        manifest.write_text(json.dumps(pending) + "\n", encoding="utf-8")
         with self.assertRaises(ValueError):
             validate_real_clip_manifest(manifest, self.root)
 
         wrong_hash = dict(row, sha256="0" * 64)
-        manifest.write_text(json.dumps(wrong_hash) + "\\n", encoding="utf-8")
+        manifest.write_text(json.dumps(wrong_hash) + "\n", encoding="utf-8")
         with self.assertRaises(ValueError):
             validate_real_clip_manifest(manifest, self.root)
 
         wrong_duration = dict(row, target_duration_seconds=7)
-        manifest.write_text(json.dumps(wrong_duration) + "\\n", encoding="utf-8")
+        manifest.write_text(json.dumps(wrong_duration) + "\n", encoding="utf-8")
         with self.assertRaises(ValueError):
             validate_real_clip_manifest(manifest, self.root)
 
