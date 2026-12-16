@@ -270,6 +270,7 @@ class TransactionalLedgerTests(unittest.TestCase):
         later = packet(message_id="later", producer="worker-b", counter=1)
         later_proof = issue_coordinator_proof(
             self.key, message_id=later.message_id, idempotency_key=later.idempotency_key,
+            packet_sha256=hashlib.sha256(later.canonical_bytes()).hexdigest(),
             issued_at=self.now + 2, expires_at=self.now + 100, nonce="after-revocation",
         )
         with self.assertRaises(AuthorizationError):
