@@ -45,3 +45,11 @@ python -m unittest discover -s tests -v
 ```
 
 Python standard library only. No network calls, telemetry, child-level data, private data, or external side effects.
+
+
+## Georgia / Atlanta / Greenville and retention extensions
+- `data/cases.json` records public adjudicated outcomes separately from charges and operations; it contains no victim or private-person identities.
+- `data/geography.json` stores only source-supported geographic edges. The GBI 2023 release supports a South Carolina-to-metro-Atlanta allegation but names neither Greenville nor I-20. A separate DOJ 2014 conviction records Birmingham-to-Atlanta travel and an I-20 stop in Greene County, Georgia. These do not establish a Greenville-to-Atlanta corridor or cross-case network.
+- `data/counts.json` records the Muse-supplied Georgia ORR/NCMEC 78 figure as a pending-source claim. It is not independently verified in this pass. Georgia state-care NCMEC exhibits (2018–2022) separately report 1,790 unique missing children / 2,436 episodes and 410 unique likely child-sex-trafficking victims / 624 episodes; neither is the ORR UAC cohort.
+- `data/retention.json` records the apparent NARA 50-year / ORR Policy Guide 3-/5-year language conflict by record series and custodian. It does not infer destruction. Care providers must seek prior ORR authorization before destruction or transfer under the current guide.
+- Metadata SHA-256 values are recomputed by tests. Source-content hashes remain null pending capture of dated original source bytes.
