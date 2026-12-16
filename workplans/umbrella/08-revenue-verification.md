@@ -33,3 +33,10 @@ No contact, invoice, bank action, purchase, payment, or credential handling. No 
 2. A separately versioned $250 assessment draft with the price explicitly marked unapproved until Zach signs a price schedule/approval reference.
 3. A delivery manifest for any Great Work package (filename, version, SHA-256, commit, timestamp) and a verifiable sent/received artifact if delivery is later authorized.
 4. Independent acceptance evidence and, only if ever authorized, payment/cleared-receipt evidence. No outreach or transaction is authorized by this record.
+## Greenville assessment draft — 2026-12-16 escalation
+
+- Added `programs/sovereign-ai-pilot/greenville/offer-draft.json` and `ASSESSMENT-DRAFT.md`.
+- This is a scope/deliverables/acceptance draft only. `price_minor_units=null`, `price_approved=false`, no approval reference, checkout disabled, payment execution disabled, contact disabled, and public communications disabled.
+- Proposed deliverables are bounded discovery, data-flow/privacy review, egress-boundary review, threat/failure assessment, reproducible local-first remediation plan, and written evidence handoff.
+- Explicit exclusions: no credential handling, production access, telemetry, data extraction, third-party scanning/contact, compliance certification, or guaranteed cost reduction.
+- No customer request, customer acceptance, sent proposal, delivery receipt, invoice, or payment is evidenced. Nothing sent.
