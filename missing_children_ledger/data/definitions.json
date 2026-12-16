@@ -1,0 +1,34 @@
+{
+  "transferred_to_hhs": {
+    "definition": "Custody transfer event from DHS/ICE or CBP to HHS/ORR.",
+    "does_not_mean": "released to sponsor, NTA served, missing, unlocated, unsafe."
+  },
+  "released_to_sponsor": {
+    "definition": "ORR discharge/placement with an approved sponsor; aggregate tables generally record initial release geography.",
+    "does_not_mean": "current residence verified, ongoing ORR custody, current safety status."
+  },
+  "not_served_nta": {
+    "definition": "ICE did not serve a Notice to Appear in the defined cohort by the stated cutoff.",
+    "does_not_mean": "no immigration case exists, no notice was filed, missing, or outside government contact; service and filing are distinct events."
+  },
+  "address_unusable": {
+    "definition": "Address blank, undeliverable, or missing required apartment/unit detail as defined by audit.",
+    "does_not_mean": "child absent from that location or confirmed missing."
+  },
+  "failed_to_appear": {
+    "definition": "A person with a scheduled immigration court hearing did not appear in the recorded proceeding.",
+    "does_not_mean": "current whereabouts unknown or child missing."
+  },
+  "pending_eoir_cases": {
+    "definition": "Open/pending UAC immigration court docket cases at reporting date.",
+    "does_not_mean": "unique children, current address, or safety status."
+  },
+  "claimed_located": {
+    "definition": "An agency or official assertion that a child was located; requires disclosed cohort, definition, date, linkage and deduplication method.",
+    "does_not_mean": "verified current safety, durable reunification, or proof all other children are missing."
+  },
+  "confirmed_missing": {
+    "definition": "A child-specific, independently documented unresolved whereabouts determination after defined cross-agency checks and time cutoff, with duplicates and lawful status transitions excluded.",
+    "does_not_mean": "no NTA, address defect, unanswered call, failed hearing, transferred child, or unverified sponsor contact."
+  }
+}
