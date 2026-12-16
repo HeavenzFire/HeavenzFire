@@ -1,0 +1,74 @@
+{
+  "records_authorities": [
+    {
+      "authority_id": "NARA_DAA_0292_2019_0009_0001",
+      "record_series": "ORR UAC Case Management Database",
+      "custodian_scope": "ORR federal program database",
+      "retention": "50 years after cutoff at end of fiscal year UAC released; longer retention authorized",
+      "status": "approved_nara_schedule",
+      "source_ids": [
+        "NARA_ORR_DAA_2019_0009"
+      ]
+    },
+    {
+      "authority_id": "NARA_DAA_0292_2019_0009_0002",
+      "record_series": "UAC Case Files maintained by ORR care-provider grantees",
+      "custodian_scope": "ORR care-provider grantee case files",
+      "retention": "50 years after cutoff at end of fiscal year UAC released; longer retention authorized",
+      "status": "approved_nara_schedule",
+      "source_ids": [
+        "NARA_ORR_DAA_2019_0009"
+      ]
+    },
+    {
+      "authority_id": "ORR_POLICY_GUIDE_SECTION_5_4",
+      "record_series": "Care-provider case files and program information; includes 5-year period for records kept in ORR case management database",
+      "custodian_scope": "ORR-funded care providers",
+      "retention": "State licensing/accreditor period or 3 years (5 years for records kept in ORR case management database) from release, whichever longer; litigation until resolved; prior ORR authorization required before destruction/transfer",
+      "status": "current_policy_text_potential_conflict",
+      "source_ids": [
+        "ORR_POLICY_GUIDE_2026_S5"
+      ]
+    },
+    {
+      "authority_id": "ORR_UAC_SORN_2024",
+      "record_series": "ORR UAC System of Records / Portal-related records",
+      "custodian_scope": "HHS/ACF/ORR system of records",
+      "retention": "50 years after release, citing NARA schedule items 1.1 and 1.2",
+      "status": "published_federal_register_notice",
+      "source_ids": [
+        "ORR_UAC_SORN_2024"
+      ]
+    }
+  ],
+  "system_identity": {
+    "portal_name": "Unaccompanied Children Portal",
+    "status": "identified_as_ORR_system_of_record_in_2023_senate_testimony",
+    "source_ids": [
+      "HHS_SENATE_2023_PORTAL"
+    ],
+    "note": "System identity is established; disposition authority for each Portal record object/copy still needs mapping."
+  },
+  "conflict_assessment": {
+    "status": "unresolved_scope_and_authority_conflict",
+    "summary": "NARA-approved 50-year schedule and 2024 Privacy Act notice state 50-year retention for federal UAC database and case files. Current ORR Policy Guide Section 5.4 (current as of 2026-08-06) describes 3 years for care-provider case files and 5 years for records kept in ORR case-management database, whichever longer with state/accreditor requirements; litigation holds and prior ORR authorization apply. Do not infer destruction or treat five-year language as self-executing authority. Resolve by record series, copy type, custodian and controlling authority.",
+    "questions": [
+      "Does the five-year language apply to provider-held database extracts/copies only, while the federal ORR system-of-record copy is retained 50 years?",
+      "Does NARA schedule item 1.2 supersede or constrain the shorter provider case-file period?",
+      "Which disposition authority governs the Portal federal record, provider mirror, exported file, local case file and derived program record?",
+      "Has any destruction occurred under an approved schedule, and what aggregate destruction certificates/logs exist?",
+      "What current written ORR/NARA clarification resolves the apparent conflict?"
+    ]
+  },
+  "erasure_reconstruction_protocol": {
+    "steps": [
+      "inventory system, record series, custodian, schedule authority, cutoff and destruction logs",
+      "record missing logs or absent date ranges as evidence gaps, not proof of deletion",
+      "triangulate independent schedules, SORNs, provider policies, contract terms, audit reports and version history",
+      "retain exact provenance and distinguish metadata hashes from content hashes",
+      "never infer individual child records or reconstruct identities",
+      "never infer destruction from a retention period alone; require authorization and destruction evidence"
+    ]
+  },
+  "privacy_boundary": "No child-level records, identities, case identifiers, addresses, sponsor details or re-identification keys."
+}
