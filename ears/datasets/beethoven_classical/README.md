@@ -57,3 +57,7 @@ python -m unittest discover -s ears/tests -v
 ```
 
 No audio upload, cloud inference, telemetry, or network retrieval is part of this workflow.
+
+## Executable preflight gate
+
+Before any real recording is passed to a predictor, call `validate_real_clip_manifest(manifest_path, local_dataset_root)`. It rejects pending rights, missing source/license/attribution, unresolved voice consent, non-evaluation rows, duplicate clip IDs, missing or mismatched SHA-256, invalid/non-PCM WAV, and duration mismatch (±50 ms). It returns the clips in Beethoven-first order only after every row passes. This gate verifies the metadata supplied by the owner; it does not independently adjudicate copyright or prove a license is valid. Keep the rights documents and raw audio local, outside Git.
