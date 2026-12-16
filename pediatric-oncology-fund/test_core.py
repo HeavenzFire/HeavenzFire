@@ -228,5 +228,33 @@ class LedgerAndClockTests(unittest.TestCase):
             hours_remaining(datetime(2026, 1, 1), datetime(2026, 1, 2))
 
 
+
+class ConfigParsingTests(unittest.TestCase):
+    def test_config_requires_real_json_booleans(self):
+        base = {"program": {"foundation_name": None, "foundation_identity_confirmed": False,
+                            "geography": "UNDECIDED", "service_enabled": False,
+                            "age_max_years": 21, "require_active_treatment": True},
+                "payment": {"execution_enabled": False}}
+        parsed = ProgramConfig.from_mapping(base)
+        self.assertEqual(parsed.geography, Geography.UNDECIDED)
+        self.assertFalse(parsed.payment_execution_enabled)
+        for section, key in (("program", "service_enabled"),
+                             ("program", "foundation_identity_confirmed"),
+                             ("payment", "execution_enabled")):
+            invalid = {"program": dict(base["program"]), "payment": dict(base["payment"])}
+            invalid[section][key] = "false"
+            with self.assertRaises(ValueError):
+                ProgramConfig.from_mapping(invalid)
+
+    def test_config_rejects_boolean_age_and_negative_age(self):
+        base = {"program": {"foundation_identity_confirmed": False, "service_enabled": False,
+                            "require_active_treatment": True, "age_max_years": 21},
+                "payment": {"execution_enabled": False}}
+        for age in (True, -1, 2.5):
+            invalid = {"program": dict(base["program"]), "payment": dict(base["payment"])}
+            invalid["program"]["age_max_years"] = age
+            with self.assertRaises(ValueError):
+                ProgramConfig.from_mapping(invalid)
+
 if __name__ == "__main__":
     unittest.main()
