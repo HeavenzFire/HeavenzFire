@@ -8,8 +8,18 @@
   "public_communications_enabled": false,
   "decisions": [
     {
-      "id": "foundation_identity_and_legal_structure",
-      "question": "What foundation/entity identity and legal structure, if any, should govern this work?",
+      "id": "mission_direction_and_organizational_intent",
+      "question": "What is the mission and organizational direction?",
+      "owner": "Zach",
+      "status": "DECIDED",
+      "selected_value": "nonprofit or life first",
+      "decision_date": "2026-12-17",
+      "source": "Zach's explicit owner decision",
+      "default_applied": false
+    },
+    {
+      "id": "legal_entity_and_foundation_route",
+      "question": "Which legal entity or foundation route, if any, should be used (own Texas nonprofit entity, fiscal sponsor, partnership, or another route)?",
       "owner": "Zach",
       "status": "PENDING_OWNER_DECISION",
       "selected_value": null,
@@ -56,5 +66,20 @@
       "default_applied": false
     }
   ],
-  "note": "Decision-neutral register only. It selects no scope, foundation, eligibility rule, award amount, governance model, or launch posture beyond retaining all existing execution-disabled safeguards."
+  "note": "Zach decided the mission/organizational direction as 'nonprofit or life first' on 2026-12-17. This decision does not select or form a legal entity, establish federal or Texas tax-exempt status, confirm a fiscal sponsor, or settle geography or the foundation route. Legal entity/foundation route, geography, eligibility, awards/funding, governance, and launch boundary remain pending. No default is applied. All execution and external-action safeguards remain disabled.",
+  "mission_direction": {
+    "status": "DECIDED",
+    "selected_value": "nonprofit or life first",
+    "decided_by": "Zach",
+    "decision_date": "2026-12-17",
+    "scope": "Mission and organizational direction only; not a legal-entity selection or formation authorization."
+  },
+  "legal_status": {
+    "entity_formed": false,
+    "entity_type_confirmed": false,
+    "federal_tax_exempt_status_confirmed": false,
+    "texas_tax_exempt_status_confirmed": false,
+    "fiscal_sponsor_confirmed": false,
+    "legal_counsel_signoff": false
+  }
 }
