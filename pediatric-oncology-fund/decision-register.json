@@ -1,0 +1,60 @@
+{
+  "schema": "heavenzfire.pediatric-oncology-owner-decisions.v1",
+  "project": "Pediatric oncology family assistance",
+  "decision_authority": "Zach / governing authority",
+  "service_enabled": false,
+  "payment_execution_enabled": false,
+  "external_contact_enabled": false,
+  "public_communications_enabled": false,
+  "decisions": [
+    {
+      "id": "foundation_identity_and_legal_structure",
+      "question": "What foundation/entity identity and legal structure, if any, should govern this work?",
+      "owner": "Zach",
+      "status": "PENDING_OWNER_DECISION",
+      "selected_value": null,
+      "default_applied": false
+    },
+    {
+      "id": "geographic_scope",
+      "question": "Should the initial scope be Texas, national, another boundary, or remain undecided?",
+      "owner": "Zach",
+      "status": "PENDING_OWNER_DECISION",
+      "selected_value": null,
+      "default_applied": false
+    },
+    {
+      "id": "eligibility_policy",
+      "question": "What age, diagnosis, treatment, residency, and exception criteria should apply?",
+      "owner": "Zach",
+      "status": "PENDING_OWNER_DECISION",
+      "selected_value": null,
+      "default_applied": false
+    },
+    {
+      "id": "award_limits_and_funding",
+      "question": "What award limits, funding rules, reserves, and donor restrictions should govern assistance?",
+      "owner": "Zach",
+      "status": "PENDING_OWNER_DECISION",
+      "selected_value": null,
+      "default_applied": false
+    },
+    {
+      "id": "governance_and_approval",
+      "question": "What governing body, independent approvers, and delegated authorities should be established?",
+      "owner": "Zach",
+      "status": "PENDING_OWNER_DECISION",
+      "selected_value": null,
+      "default_applied": false
+    },
+    {
+      "id": "service_model_and_launch_boundary",
+      "question": "What service model and evidence gates, if any, should precede a launch decision?",
+      "owner": "Zach",
+      "status": "PENDING_OWNER_DECISION",
+      "selected_value": null,
+      "default_applied": false
+    }
+  ],
+  "note": "Decision-neutral register only. It selects no scope, foundation, eligibility rule, award amount, governance model, or launch posture beyond retaining all existing execution-disabled safeguards."
+}
