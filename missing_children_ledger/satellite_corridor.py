@@ -136,7 +136,7 @@ def aggregate_corridor_buckets(
     totals: dict[tuple[str, str, str, float], int] = defaultdict(int)
     for row in rows:
         _reject_identifiers(row)
-        if set(row) != {"source_kind", "corridor_id", "bucket_start", "observation_count", "corridor_area_km2"}:
+        if set(row) != {"source_kind", "corridor_id", "bucket_start", "bucket_seconds", "observation_count", "corridor_area_km2"}:
             raise GateError("only pre-aggregated corridor/time-bucket records are accepted")
         if row["source_kind"] not in {"ADS-B", "AIS"}:
             raise GateError("source_kind must be ADS-B or AIS")
@@ -144,26 +144,29 @@ def aggregate_corridor_buckets(
             raise GateError("corridor_id must be a non-empty coarse corridor label")
         bucket = _parse_time(row["bucket_start"])
         _check_retention(bucket, current, retention_days)
+        bucket_seconds = row["bucket_seconds"]
+        if isinstance(bucket_seconds, bool) or not isinstance(bucket_seconds, int) or bucket_seconds < 60 or bucket_seconds > 86400:
+            raise GateError("bucket_seconds must be an integer from 60 through 86400")
         count = row["observation_count"]
         area = row["corridor_area_km2"]
         if isinstance(count, bool) or not isinstance(count, int) or count < 0:
             raise GateError("observation_count must be a non-negative aggregate integer")
         if isinstance(area, bool) or not isinstance(area, (int, float)) or not math.isfinite(area) or area <= 0:
             raise GateError("corridor_area_km2 must be positive and finite")
-        key = (row["source_kind"], row["corridor_id"], bucket.isoformat().replace("+00:00", "Z"), float(area))
+        key = (row["source_kind"], row["corridor_id"], bucket.isoformat().replace("+00:00", "Z"), bucket_seconds, float(area))
         totals[key] += count
 
     output = []
-    for (kind, corridor, bucket, area), count in sorted(totals.items()):
+    for (kind, corridor, bucket, bucket_seconds, area), count in sorted(totals.items()):
         if count < min_cell_count:
             output.append({
-                "source_kind": kind, "corridor_id": corridor, "bucket_start": bucket,
+                "source_kind": kind, "corridor_id": corridor, "bucket_start": bucket, "bucket_seconds": bucket_seconds,
                 "suppressed": True, "observation_count": None, "density_per_km2": None,
                 "suppression_reason": "small_cell_below_threshold",
             })
         else:
             output.append({
-                "source_kind": kind, "corridor_id": corridor, "bucket_start": bucket,
+                "source_kind": kind, "corridor_id": corridor, "bucket_start": bucket, "bucket_seconds": bucket_seconds,
                 "suppressed": False, "observation_count": count,
                 "density_per_km2": round(count / area, 6),
                 "suppression_reason": None,
