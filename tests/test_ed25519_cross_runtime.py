@@ -3,12 +3,15 @@ import base64
 import json
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from security.asset_guard.ed25519_principal_verifier import Ed25519PrincipalVerifier
-from security.pediatric_fap.asset_guard import SignedAuthorization, authorization_payload
+from security.pediatric_fap.asset_guard import (
+    CoordinatorStore, Decision, SignedAuthorization, authorization_payload,
+)
 
 
 VECTOR_PATH = Path(__file__).parents[1] / "security" / "asset_guard" / "ed25519_cross_runtime_vector.json"
@@ -50,6 +53,26 @@ class Ed25519CrossRuntimeTests(unittest.TestCase):
             record.principal_id, record.key_id,
             authorization_payload(record), signature_bytes(item),
         ))
+
+    def test_ed25519_verifier_is_consumed_by_python_authorization_store(self):
+        item = vector()
+        record = record_from_vector(item)
+        signature = signature_bytes(item)
+        signed = replace(record, signature_hex=signature.hex())
+        verifier = Ed25519PrincipalVerifier([item["trusted_key"]], now_ms=lambda: NOW_MS)
+        expected_scope = {
+            "subject_id": signed.subject_id,
+            "action": signed.action,
+            "resource_digest": signed.resource_digest,
+            "policy_digest": signed.policy_digest,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            store = CoordinatorStore(Path(tmp) / "state.sqlite")
+            decision = store.authorize(
+                signed, verifier.verify, expected_scope, now=1_800_000_000
+            )
+            self.assertEqual(decision, Decision.ALLOW)
+            self.assertTrue(store.verify_ledger()["valid"])
 
     def test_python_signing_matches_the_node_signature_vector(self):
         item = vector()
