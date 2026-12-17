@@ -6,7 +6,7 @@ Base: main
 Status: evidence/workflow draft; no external contact or spend.
 
 ## First build
-Create a delivery-and-acceptance ledger for the Great Work package reportedly sent to RodSpin on 2026-12-16. Preserve package version, artifact hashes, delivery evidence, acceptance criteria and unresolved questions. Freeze the Sovereign AI Pilot offer: $250 assessment and $1,500–$2,500 pilot, deliverables, exclusions, acceptance gates, value baseline and change-control. Drafts remain unsent; no invoice or follow-up without explicit authorization.
+Create a delivery-and-acceptance ledger for the Great Work package reportedly sent to RodSpin on 2026-12-16. Preserve package version, artifact hashes, delivery evidence, acceptance criteria and unresolved questions. Keep the Sovereign AI Pilot offer in draft. The previously discussed $250 assessment figure and $1,500–$2,500 pilot range are unconfirmed planning context, not approved prices or customer-facing offers; price approval remains pending Zach's explicit decision. Drafts remain unsent; no invoice or follow-up without explicit authorization.
 
 ## Proposed tests
 `python -m unittest discover -s business/tests -v`
