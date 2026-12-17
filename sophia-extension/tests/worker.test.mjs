@@ -69,7 +69,7 @@ test("tab injection abstains when no coordinator proof is available",async()=>{
  assert.equal(result.decision,ABSTAIN);assert.equal(calls,0);
 });
 test("tab injection is reachable only after exact ALLOW",async()=>{
- let calls=0;const proof=await message();
+ let calls=0;const current=Date.now()/1000;const proof=await message({issued_at:current-1,expires_at:current+30});
  const result=await activateTab({id:5},async()=>proof,new MemoryReplayStore(),async()=>true,
   {executeScript:async()=>{calls++;}},"sophia-test-extension");
  assert.equal(result.decision,ALLOW);assert.equal(calls,1);
