@@ -45,7 +45,7 @@ class GyroidTopology:
     other=self.cells[nxt]
     if other.state=="byzantine":saw_deny=True;continue
     if other.state!="healthy":saw_abstain=True;continue
-    if cell.channel!=other.channel:
+    if channel_at(cell.point,self.delta)!=channel_at(other.point,self.delta):
      try:decision=gate(cell,other)
      except Exception:decision=Decision.ABSTAIN
      if type(decision) not in (int,Decision) or int(decision) not in (-1,0,1):decision=Decision.ABSTAIN
@@ -93,3 +93,15 @@ def validate_recursive_cells(cells:list[Cell])->Decision:
     if cursor is None:return Decision.ABSTAIN
   return Decision.ALLOW
  except Exception:return Decision.ABSTAIN
+
+def self_similar_children(parent:Cell,child_offsets:list[tuple[float,float,float]],contraction:float=0.5)->list[Cell]:
+ """Instantiate child cells with geometrically contracting offsets and identical contracts."""
+ if not 0.0<contraction<1.0:raise ValueError("contraction_must_be_between_zero_and_one")
+ children=[]
+ for index,offset in enumerate(child_offsets):
+  if len(offset)!=3:raise ValueError("child_offset_must_be_3d")
+  factor=contraction**(parent.scale+1)
+  point=tuple(parent.point[i]+offset[i]*factor for i in range(3))
+  children.append(Cell(parent.cell_id+":"+str(index),point,parent.scale+1,parent.cell_id,
+   parent.state,parent.gate_version,parent.coordinator_version,parent.verifier_version))
+ return children

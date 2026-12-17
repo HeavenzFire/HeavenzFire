@@ -31,6 +31,6 @@ jobs:
       - name: Python security and architecture tests
         run: python -m unittest -v tests.test_heavenzfire_way tests.test_complete_system_proof tests.test_complete_system_proof_timeout tests.test_pediatric_fap tests.test_gyroid_signed_mode
       - name: Sophia extension adversarial and manifest tests
-        run: node --test sophia-extension/tests/worker.test.mjs
+        run: node --test sophia-extension/tests/*.test.mjs
       - name: Compile security modules
         run: python -m compileall -q security tests/test_heavenzfire_way.py tests/test_gyroid_signed_mode.py

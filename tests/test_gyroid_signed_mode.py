@@ -47,6 +47,13 @@ class SignedGyroidTests(unittest.TestCase):
  def test_recursive_cells_repeat_same_contract_at_each_scale(self):
   cs=[Cell("root",(0,0,0),0),Cell("service",(0,0,0),1,"root"),Cell("pack",(0,0,0),2,"service")]
   self.assertEqual(validate_recursive_cells(cs),Decision.ALLOW)
+ def test_self_similar_recursion_contracts_geometry_by_scale(self):
+  root=Cell("root",(0.0,0.0,0.0),0)
+  child=self_similar_children(root,[(1.0,0.0,0.0)])[0]
+  grand=self_similar_children(child,[(1.0,0.0,0.0)])[0]
+  self.assertEqual(child.scale,1);self.assertEqual(grand.scale,2)
+  self.assertAlmostEqual(abs(grand.point[0]-child.point[0]),0.25)
+  self.assertEqual(validate_recursive_cells([root,child,grand]),Decision.ALLOW)
  def test_missing_recursive_parent_abstains(self):
   self.assertEqual(validate_recursive_cells([Cell("orphan",(0,0,0),1,"missing")]),Decision.ABSTAIN)
  def test_recursive_scale_skip_denies(self):

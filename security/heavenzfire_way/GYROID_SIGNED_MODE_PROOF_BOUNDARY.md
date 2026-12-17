@@ -29,3 +29,7 @@ The pediatric evaluator applies FAP-first/consent/eligibility rules, maps the re
 - Tested: periodicity, channel partition, routing abstention/denial, recursive contract consistency, composition over all 27 triples, signature/evidence/cell/scale tampering, stale signatures, replay after store recreation, database rollback against checkpoint, and pediatric FAP adapter.
 - Not proven: physical TPMS embedding, global topology of all live services, universal enforcement across all authorization paths, Byzantine consensus, host compromise resistance, rollback if both DB and checkpoint are restored, independent key custody, production identity, or atomic binding to arbitrary external side effects.
 - Formal proof: none. Code and tests establish executable reference properties only.
+
+
+## Sophia local transport update
+A MessagePort-based request/response adapter is implemented for a locally supplied port. It verifies the response through an injected verifier, binds request ID, times out to abstain, and contains no network API. It is not wired to a native-messaging host or a running coordinator process. Sophia messages now require a signed ternary envelope with evidence digest, policy version, cell ID, scale, provenance, algorithm, and signature; production verification remains unavailable by design. IndexedDB restart behavior has a mock-backed unit test, not a real Chrome process-termination test.

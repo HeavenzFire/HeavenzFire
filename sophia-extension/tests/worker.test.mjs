@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
-import {ALLOW,ABSTAIN,DENY,MemoryReplayStore,evaluateMessage,sha256,activateTab} from "../worker.mjs";
+import {ALLOW,ABSTAIN,DENY,MemoryReplayStore,evaluateMessage,sha256,activateTab,createIndexedDbReplayStore} from "../worker.mjs";
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const sender={id:"sophia-test-extension",frameId:0,tab:{id:9},url:"https://example.invalid/"},now=1800000000;
 async function message(overrides={}){
@@ -106,4 +106,37 @@ test("signed envelope algorithm, scale and policy downgrade abstain",async()=>{
   const result=await evaluateMessage(await message(override),sender,new MemoryReplayStore(),async()=>true,now);
   assert.equal(result.decision,ABSTAIN);
  }
+});
+
+class FakeIndexedDB{
+ constructor(){this.stores={state:new Map(),nonces:new Map()};this.initialized=false;}
+ open(){
+  const req={};queueMicrotask(()=>{
+   const db=this;
+   const objectStore=name=>({
+    get:key=>{const r={};queueMicrotask(()=>{r.result=db.stores[name].get(key);r.onsuccess?.();});return r;},
+    add:value=>{if(name==="nonces")db.stores[name].set(value.nonce,value);},
+    put:value=>{db.stores[name].set(value.key,value);}
+   });
+   req.result={transaction:(names,mode)=>({
+    objectStore,
+    abort(){queueMicrotask(()=>req.tx?.onabort?.());}
+   })};
+   req.tx=req.result.transaction();
+   if(!this.initialized){req.transaction=req.tx;req.onupgradeneeded?.();this.initialized=true;}
+   req.onsuccess?.();
+  });
+  return req;
+ }
+}
+test("IndexedDB replay nonce and sequence survive service-worker store recreation",async()=>{
+ const idb=new FakeIndexedDB();
+ const first=await createIndexedDbReplayStore(idb).consume("persisted-nonce",1);
+ const restarted=await createIndexedDbReplayStore(idb).consume("persisted-nonce",2);
+ assert.equal(first,ALLOW);assert.equal(restarted,DENY);
+});
+test("Sophia local transport source contains no network egress or remote code",()=>{
+ const s=fs.readFileSync(path.join(root,"coordinator-transport.mjs"),"utf8");
+ assert.doesNotMatch(s,/\\bfetch\\s*\\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource/);
+ assert.doesNotMatch(s,/https?:\\/\\//);assert.doesNotMatch(s,/\\beval\\s*\\(|new Function\\s*\\(/);
 });
