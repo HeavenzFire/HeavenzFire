@@ -113,6 +113,15 @@ class TernaryAuthorizationTests(unittest.TestCase):
                                              EXPECTED_SCOPE, NOW + 301),
                              Decision.ABSTAIN)
 
+    def test_malformed_clock_and_truthy_non_boolean_verifier_fail_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = CoordinatorStore(Path(tmp) / "state.sqlite")
+            malformed = replace(signed_record(), issued_at="not-a-clock")
+            self.assertEqual(store.authorize(malformed, fixture_verifier,
+                                             EXPECTED_SCOPE, NOW), Decision.ABSTAIN)
+            self.assertEqual(store.authorize(signed_record(), lambda *_: 1,
+                                             EXPECTED_SCOPE, NOW), Decision.DENY)
+
 
 class AtomicCoordinatorTests(unittest.TestCase):
     def test_idempotent_submission_and_payload_conflict(self):
@@ -189,6 +198,21 @@ class AtomicCoordinatorTests(unittest.TestCase):
             finally:
                 db.close()
             self.assertTrue(store.verify_ledger()["valid"])
+
+    def test_hash_chain_detects_database_tampering(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state.sqlite"
+            store = CoordinatorStore(path)
+            store.submit_task("idem", "synthetic", "task")
+            import sqlite3
+            db = sqlite3.connect(path)
+            try:
+                db.execute("DROP TRIGGER ledger_no_update")
+                db.execute("UPDATE ledger SET event_json='{}' WHERE sequence=1")
+                db.commit()
+            finally:
+                db.close()
+            self.assertFalse(store.verify_ledger()["valid"])
 
 
 if __name__ == "__main__":
