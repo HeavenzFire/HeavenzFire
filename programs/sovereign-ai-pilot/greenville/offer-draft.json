@@ -34,5 +34,6 @@
     "reproducible evidence manifest supplied",
     "client may reject any unapproved data flow"
   ],
-  "notes": "Draft readiness artifact only. No Greenville customer, engagement, price, schedule, acceptance, delivery, invoice or payment is asserted."
+  "notes": "Draft readiness artifact only. No Greenville customer, engagement, price, schedule, acceptance, delivery, invoice or payment is asserted.",
+  "price_note": "The previously discussed USD 250 assessment figure is unconfirmed planning context only; it is not approved, not customer-facing, and not a price. Keep price_minor_units null until Zach explicitly approves a price schedule."
 }
