@@ -63,6 +63,14 @@ class ScaleCoordinatorTests(unittest.TestCase):
         record_quota(state, 0.25, "slot-1")
         self.assertEqual(state["policy"]["quota_used_pct"], 16.25)
 
+    def test_global_quota_ceiling_rejects_last_quarter_point(self):
+        state = initial_state()
+        dispatch(state)
+        state["policy"]["quota_used_pct"] = 19.75
+        with self.assertRaises(ValueError):
+            record_quota(state, 0.25, "slot-1")
+        self.assertEqual(state["policy"]["quota_used_pct"], 19.75)
+
     def test_quota_budget_is_cumulative_per_task(self):
         state = initial_state()
         dispatch(state)
