@@ -32,6 +32,7 @@ class SatelliteCorridorSafetyTests(unittest.TestCase):
             "source_kind": "ADS-B",
             "corridor_id": "coarse-corridor-east",
             "bucket_start": CAPTURE,
+            "bucket_seconds": 3600,
             "observation_count": 7,
             "corridor_area_km2": 25.0,
         }
