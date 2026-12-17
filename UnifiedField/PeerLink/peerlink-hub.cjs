@@ -34,6 +34,7 @@ function createPeerLinkHub(options = {}) {
   const journalPath = options.journalPath || process.env.HF_PEERLINK_JOURNAL ||
     path.join(process.cwd(), 'state', 'peerlink-events.jsonl');
   const leaseMs = Math.max(10000, Math.min(Number(options.leaseMs || 60000), 300000));
+  const peerTimeoutMs = Math.max(1000, Math.min(Number(options.peerTimeoutMs || 45000), 300000));
   const workerIsolationAttested = options.workerIsolationAttested === true || process.env.HF_PEERLINK_WORKER_ISOLATION_ATTESTED === 'true';
   const peers = new Map();
   const tasks = new Map();
@@ -91,6 +92,22 @@ function createPeerLinkHub(options = {}) {
     return null;
   }
 
+  function retireStalePeer(peerId) {
+    const peer = peers.get(peerId);
+    if (!peer || Date.now() - peer.last_seen < peerTimeoutMs) return false;
+    for (const task of tasks.values()) {
+      if (task.status === 'LEASED' && task.peer_id === peerId) {
+        task.status = 'QUEUED';
+        task.peer_id = null;
+        task.lease_until = null;
+        if (!queue.includes(task.task_id)) queue.push(task.task_id);
+        append({ kind: 'task_requeued', task_id: task.task_id, reason: 'peer_session_expired' });
+      }
+    }
+    peers.delete(peerId);
+    return true;
+  }
+
   function expireLeases() {
     const now = Date.now();
     for (const task of tasks.values()) {
@@ -110,7 +127,7 @@ function createPeerLinkHub(options = {}) {
       if (req.method === 'GET' && url.pathname === '/health') {
         return send(res, 200, {
           ok: true, service: 'heavenzfire-peerlink-hub', protocol_version: PROTOCOL_VERSION,
-          host, port, peers_online: [...peers.values()].filter(p => Date.now() - p.last_seen < 45000).length,
+          host, port, peers_online: [...peers.values()].filter(p => Date.now() - p.last_seen < peerTimeoutMs).length,
           queued_tasks: [...tasks.values()].filter(t => t.status === 'QUEUED').length,
           active_leases: [...tasks.values()].filter(t => t.status === 'LEASED').length,
           persistence: 'append-only-jsonl', worker_isolation_attested: workerIsolationAttested
@@ -126,7 +143,7 @@ function createPeerLinkHub(options = {}) {
             body.protocol_version !== PROTOCOL_VERSION) {
           return send(res, 400, { ok: false, error: 'invalid_handshake' });
         }
-        if (peers.has(body.peer_id)) {
+        if (peers.has(body.peer_id) && !retireStalePeer(body.peer_id)) {
           return send(res, 409, { ok: false, error: 'peer_id_already_registered' });
         }
         const capabilities = validateCapabilities(body.capabilities || []);
