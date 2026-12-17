@@ -12,7 +12,14 @@ function createPeerLinkAgentService(options = {}) {
   if (!LOOPBACK.has(host.toLowerCase())) throw new Error('peerlink_agent_health_must_bind_loopback');
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('peerlink_agent_port_invalid');
 
-  const agent = options.agent || createPeerLinkAgent(options.agentOptions);
+  const agentOptions = { ...(options.agentOptions || {}) };
+  const configuredTimeout = options.timeoutMs ?? agentOptions.timeoutMs ?? process.env.HF_PEERLINK_TIMEOUT_MS;
+  if (configuredTimeout !== undefined) {
+    const timeoutMs = Number(configuredTimeout);
+    if (Number.isFinite(timeoutMs)) agentOptions.timeoutMs = Math.max(1000, Math.min(timeoutMs, 120000));
+  }
+  const agentFactory = options.createAgent || createPeerLinkAgent;
+  const agent = options.agent || agentFactory(agentOptions);
   let stopping = false;
   let running = false;
   let lastError = null;
