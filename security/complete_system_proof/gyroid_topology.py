@@ -110,7 +110,7 @@ class GyroidTopology:
     while parent[v] is not None:amount=min(amount,residual[parent[v]][v]);v=parent[v]
     v=sink
     while parent[v] is not None:
-     u=parent[v];residual[u][v]-=amount;residual[v][u]=residual[v].get(u,{}).get(u,0)+amount;v=u
+     u=parent[v];residual[u][v]-=amount;residual[v][u]=residual[v].get(u,0)+amount;v=u
     flow+=amount
    return flow
   except Exception:return 0
