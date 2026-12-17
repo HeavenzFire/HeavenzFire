@@ -41,36 +41,38 @@ def _canonical_json(value: object) -> bytes:
 
 
 def _read_snapshot_file(path: Path) -> bytes:
-    if not path.is_absolute():
+    if not path.is_absolute() or not path.name:
         raise ValueError("snapshot_path_must_be_absolute")
-    # Reject symlinks in every existing path component; O_NOFOLLOW additionally
-    # protects the final component against a link swap at open time.
-    current = Path(path.anchor)
-    for part in path.parts[1:-1]:
-        current = current / part
-        info = os.lstat(current)
-        if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
-            raise ValueError("snapshot_parent_not_trusted_directory")
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
-    fd = os.open(str(path), flags)
+    # Walk directories with openat-style dir_fd operations and O_NOFOLLOW so
+    # parent-directory symlink swaps cannot redirect the final read.
+    directory_flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    directory_fd = os.open(path.anchor, directory_flags)
     try:
-        info = os.fstat(fd)
-        if not stat.S_ISREG(info.st_mode) or info.st_size > _MAX_SNAPSHOT_BYTES:
-            raise ValueError("snapshot_file_not_bounded_regular_file")
-        chunks = []
-        total = 0
-        while True:
-            chunk = os.read(fd, min(65536, _MAX_SNAPSHOT_BYTES + 1 - total))
-            if not chunk:
-                break
-            chunks.append(chunk)
-            total += len(chunk)
-            if total > _MAX_SNAPSHOT_BYTES:
-                raise ValueError("snapshot_file_too_large")
-        return b"".join(chunks)
+        for part in path.parts[1:-1]:
+            next_fd = os.open(part, directory_flags, dir_fd=directory_fd)
+            os.close(directory_fd)
+            directory_fd = next_fd
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+        fd = os.open(path.name, flags, dir_fd=directory_fd)
+        try:
+            info = os.fstat(fd)
+            if not stat.S_ISREG(info.st_mode) or info.st_size > _MAX_SNAPSHOT_BYTES:
+                raise ValueError("snapshot_file_not_bounded_regular_file")
+            chunks = []
+            total = 0
+            while True:
+                chunk = os.read(fd, min(65536, _MAX_SNAPSHOT_BYTES + 1 - total))
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                total += len(chunk)
+                if total > _MAX_SNAPSHOT_BYTES:
+                    raise ValueError("snapshot_file_too_large")
+            return b"".join(chunks)
+        finally:
+            os.close(fd)
     finally:
-        os.close(fd)
-
+        os.close(directory_fd)
 
 class ReloadingEd25519PrincipalVerifier:
     """Refresh the verifier from disk before each authorization check.
