@@ -51,5 +51,55 @@ class OwnerDecisionRegisterTests(unittest.TestCase):
             self.assertFalse(register[key])
 
 
+class DurableNonceStoreTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from datetime import datetime, timezone
+        self.temp = tempfile.TemporaryDirectory()
+        self.database = Path(self.temp.name) / "nonces.sqlite3"
+        self.now = datetime(2026, 12, 17, 12, 0, tzinfo=timezone.utc)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def claim(self, nonce, scope="scope-a", seconds=60):
+        from datetime import timedelta
+        from sqlite_nonce_store import NonceClaim
+        return NonceClaim(nonce, scope, self.now + timedelta(seconds=seconds))
+
+    def test_nonce_consumption_survives_store_recreation(self):
+        from sqlite_nonce_store import SQLiteNonceStore
+        SQLiteNonceStore(self.database).consume_many([self.claim("n1")], now=self.now)
+        self.assertTrue(SQLiteNonceStore(self.database).is_consumed("n1"))
+
+    def test_nonce_is_single_use_across_scopes(self):
+        from sqlite_nonce_store import NonceAlreadyConsumed, SQLiteNonceStore
+        store = SQLiteNonceStore(self.database)
+        store.consume_many([self.claim("n1")], now=self.now)
+        with self.assertRaises(NonceAlreadyConsumed):
+            store.consume_many([self.claim("n1", scope="scope-b")], now=self.now)
+
+    def test_batch_consumption_is_atomic(self):
+        from sqlite_nonce_store import NonceAlreadyConsumed, SQLiteNonceStore
+        store = SQLiteNonceStore(self.database)
+        store.consume_many([self.claim("used")], now=self.now)
+        with self.assertRaises(NonceAlreadyConsumed):
+            store.consume_many([self.claim("new"), self.claim("used")], now=self.now)
+        self.assertFalse(store.is_consumed("new"))
+
+    def test_expired_and_naive_claims_are_rejected(self):
+        from datetime import datetime
+        from sqlite_nonce_store import SQLiteNonceStore
+        store = SQLiteNonceStore(self.database)
+        with self.assertRaises(ValueError):
+            store.consume_many([self.claim("expired", seconds=0)], now=self.now)
+        with self.assertRaises(ValueError):
+            store.consume_many([
+                __import__("sqlite_nonce_store").NonceClaim(
+                    "naive", "scope", datetime(2026, 12, 17, 13, 0)
+                )
+            ], now=self.now)
+
+
 if __name__ == "__main__":
     unittest.main()
