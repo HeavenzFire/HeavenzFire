@@ -71,8 +71,8 @@ export async function evaluateMessage(message,sender,store,verifyAttestation=asy
   if(Number.isSafeInteger(message.sequence)&&replay!==ALLOW)
    return {decision:replay,reason:replay===DENY?"replay_or_sequence_violation":"sequence_gap_or_store_unavailable"};
   if(!Number.isSafeInteger(message.sequence)||message.sequence<1)return {decision:ABSTAIN,reason:"malformed_sequence"};
-  const required=["type","schema_version","subject","action","payload","payload_sha256","nonce","sequence",
-   "issued_at","expires_at","attestation_ref","signature","conflict","verified_violation"];
+  const required=["type","schema_version","subject","action","payload","payload_sha256","evidence_sha256","nonce","sequence",
+   "issued_at","expires_at","attestation_ref","provenance","signature","algorithm","decision","reason","policy_version","cell_id","scale","conflict","verified_violation"];
   if(Object.keys(message).sort().join("|")!==required.slice().sort().join("|")||
      message.type!=="HF_GATE_EVALUATE"||message.schema_version!=="1.0")
    return {decision:ABSTAIN,reason:"schema_or_version_mismatch"};
@@ -81,17 +81,22 @@ export async function evaluateMessage(message,sender,store,verifyAttestation=asy
    return {decision:ABSTAIN,reason:"conflicting_or_malformed_evidence"};
   if(typeof message.subject!=="string"||!message.subject||typeof message.action!=="string"||!message.action||
      typeof message.attestation_ref!=="string"||!message.attestation_ref||
-     typeof message.signature!=="string"||!message.signature||
-     !Number.isFinite(message.issued_at)||!Number.isFinite(message.expires_at))
+     typeof message.signature!=="string"||!message.signature||typeof message.provenance!=="string"||!message.provenance||
+     typeof message.policy_version!=="string"||!message.policy_version||typeof message.cell_id!=="string"||!message.cell_id||
+     typeof message.reason!=="string"||!message.reason||message.algorithm!=="HMAC-SHA256-fixture"||
+     !Number.isSafeInteger(message.scale)||message.scale<0||!Number.isFinite(message.issued_at)||!Number.isFinite(message.expires_at)||
+     !Number.isSafeInteger(message.decision)||![-1,0,1].includes(message.decision))
    return {decision:ABSTAIN,reason:"malformed_provenance"};
   if(!Number.isFinite(now)||message.issued_at>now||message.expires_at<=now||
      message.expires_at<message.issued_at||now-message.issued_at>60)
    return {decision:ABSTAIN,reason:"stale_or_future_message"};
   const payloadHash=await sha256(message.payload);
-  if(payloadHash!==message.payload_sha256)return {decision:DENY,reason:"payload_hash_mismatch"};
+  if(payloadHash!==message.payload_sha256||payloadHash!==message.evidence_sha256)return {decision:DENY,reason:"payload_hash_mismatch"};
   const verified=await verifyAttestation(message);
   if(verified!==true)return {decision:ABSTAIN,reason:"production_trust_root_unavailable_or_unverified"};
-  return {decision:ALLOW,reason:"verified_positive_proof",evidence_sha256:payloadHash};
+  if(message.decision===DENY)return {decision:DENY,reason:"verified_signed_denial"};
+  if(message.decision===ABSTAIN)return {decision:ABSTAIN,reason:"verified_signed_abstention"};
+  return {decision:ALLOW,reason:"verified_signed_positive_proof",evidence_sha256:payloadHash,cell_id:message.cell_id,scale:message.scale,policy_version:message.policy_version};
  }catch{return {decision:ABSTAIN,reason:"internal_error_fail_closed"};}
 }
 export async function activateTab(tab,proofProvider,store,verifyAttestation,scriptingApi,extensionId){

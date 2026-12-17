@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Sophia local coordinator message contract",
-  "description": "Design contract only. No coordinator transport endpoint or native host is configured.",
+  "description": "Signed local coordinator envelope. HMAC-SHA256-fixture is test-only; production verifier/trust root is intentionally absent.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -16,7 +16,16 @@
     "action",
     "payload_sha256",
     "provenance",
-    "attestation_ref"
+    "attestation_ref",
+    "evidence_sha256",
+    "provenance",
+    "decision",
+    "reason",
+    "policy_version",
+    "cell_id",
+    "scale",
+    "algorithm",
+    "signature"
   ],
   "properties": {
     "schema_version": {
@@ -65,6 +74,41 @@
     "attestation_ref": {
       "type": "string",
       "minLength": 1
+    },
+    "evidence_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "decision": {
+      "type": "integer",
+      "enum": [
+        -1,
+        0,
+        1
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "policy_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cell_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scale": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "algorithm": {
+      "const": "HMAC-SHA256-fixture"
+    },
+    "signature": {
+      "type": "string",
+      "minLength": 64
     }
   }
 }

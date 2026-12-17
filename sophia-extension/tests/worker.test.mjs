@@ -9,8 +9,9 @@ const sender={id:"sophia-test-extension",frameId:0,tab:{id:9},url:"https://examp
 async function message(overrides={}){
  const payload={subject:"local-user",action:"inspect",object:"tab"};
  return {type:"HF_GATE_EVALUATE",schema_version:"1.0",subject:"local-user",action:"inspect",payload,
- payload_sha256:await sha256(payload),nonce:"n-1",sequence:1,issued_at:now-1,expires_at:now+30,
- attestation_ref:"fixture-root",signature:"fixture-signature",conflict:false,verified_violation:false,...overrides};
+ payload_sha256:await sha256(payload),evidence_sha256:await sha256(payload),nonce:"n-1",sequence:1,issued_at:now-1,expires_at:now+30,
+ attestation_ref:"fixture-root",provenance:"fixture-provenance",signature:"fixture-signature",algorithm:"HMAC-SHA256-fixture",
+ decision:1,reason:"verified_positive_proof",policy_version:"p1",cell_id:"sophia-cell",scale:1,conflict:false,verified_violation:false,...overrides};
 }
 test("Manifest V3 uses ephemeral worker and least privilege",()=>{
  const m=JSON.parse(fs.readFileSync(path.join(root,"manifest.json"),"utf8"));
@@ -85,4 +86,24 @@ test("coordinator transport contract is strict, hash-bound and design-only",()=>
  assert.ok(schema.required.includes("nonce")&&schema.required.includes("sequence"));
  assert.ok(schema.required.includes("payload_sha256")&&schema.required.includes("attestation_ref"));
  assert.equal(schema.description.includes("No coordinator transport endpoint"),true);
+});
+
+test("signed ternary ALLOW requires a bound signature verifier",async()=>{
+ const m=await message();let seen=false;
+ const result=await evaluateMessage(m,sender,new MemoryReplayStore(),async x=>{
+  seen=true;return x.signature==="fixture-signature"&&x.algorithm==="HMAC-SHA256-fixture"&&
+   x.cell_id==="sophia-cell"&&x.scale===1&&x.policy_version==="p1"&&x.evidence_sha256===x.payload_sha256;
+ },now);
+ assert.equal(seen,true);assert.equal(result.decision,ALLOW);assert.equal(result.cell_id,"sophia-cell");
+});
+test("verified signed ABSTAIN and DENY remain non-allow",async()=>{
+ const a=await evaluateMessage(await message({decision:0}),sender,new MemoryReplayStore(),async()=>true,now);
+ const d=await evaluateMessage(await message({decision:-1}),sender,new MemoryReplayStore(),async()=>true,now);
+ assert.equal(a.decision,ABSTAIN);assert.equal(d.decision,DENY);
+});
+test("signed envelope algorithm, scale and policy downgrade abstain",async()=>{
+ for(const override of [{algorithm:"unsigned"},{scale:-1},{policy_version:""},{cell_id:""}]){
+  const result=await evaluateMessage(await message(override),sender,new MemoryReplayStore(),async()=>true,now);
+  assert.equal(result.decision,ABSTAIN);
+ }
 });
