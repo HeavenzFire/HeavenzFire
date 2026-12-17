@@ -265,7 +265,7 @@ class CoordinatorStore:
     def authorize_and_claim(
         self,
         records: tuple[SignedAuthorization, ...] | list[SignedAuthorization],
-        trusted_verifier: Callable[[str, bytes, bytes], bool] | None,
+        trusted_verifier: Callable[[str, str, bytes, bytes], bool] | None,
         expected_scope: dict[str, str],
         task_id: str,
         worker_id: str,
@@ -313,7 +313,7 @@ class CoordinatorStore:
             try:
                 signature = bytes.fromhex(record.signature_hex)
                 if not signature or trusted_verifier(
-                    record.key_id, authorization_payload(record), signature
+                    record.principal_id, record.key_id, authorization_payload(record), signature
                 ) is not True:
                     return Decision.DENY, None
             except Exception:
@@ -398,7 +398,7 @@ class CoordinatorStore:
             return True
 
     def authorize(self, record: SignedAuthorization,
-                  trusted_verifier: Callable[[str, bytes, bytes], bool] | None,
+                  trusted_verifier: Callable[[str, str, bytes, bytes], bool] | None,
                   expected_scope: dict[str, str], now: float) -> Decision:
         """Verify signature/scope, then atomically consume nonce and append evidence."""
         if trusted_verifier is None:
@@ -426,7 +426,7 @@ class CoordinatorStore:
         try:
             signature = bytes.fromhex(record.signature_hex)
             if not signature or trusted_verifier(
-                    record.key_id, authorization_payload(record), signature) is not True:
+                    record.principal_id, record.key_id, authorization_payload(record), signature) is not True:
                 return Decision.DENY
         except Exception:
             return Decision.ABSTAIN
@@ -452,7 +452,7 @@ class CoordinatorStore:
             return Decision.ABSTAIN
 
     def authorize_dual(self, records: tuple[SignedAuthorization, ...] | list[SignedAuthorization],
-                       trusted_verifier: Callable[[str, bytes, bytes], bool] | None,
+                       trusted_verifier: Callable[[str, str, bytes, bytes], bool] | None,
                        expected_scope: dict[str, str], now: float) -> Decision:
         """Atomically consume exactly two distinct signed principal decisions.
 
@@ -490,7 +490,7 @@ class CoordinatorStore:
             try:
                 signature = bytes.fromhex(record.signature_hex)
                 if not signature or trusted_verifier(
-                        record.key_id, authorization_payload(record), signature) is not True:
+                        record.principal_id, record.key_id, authorization_payload(record), signature) is not True:
                     return Decision.DENY
             except Exception:
                 return Decision.ABSTAIN
