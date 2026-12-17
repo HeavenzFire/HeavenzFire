@@ -85,7 +85,7 @@ test("coordinator transport contract is strict, hash-bound and design-only",()=>
  assert.equal(schema.additionalProperties,false);
  assert.ok(schema.required.includes("nonce")&&schema.required.includes("sequence"));
  assert.ok(schema.required.includes("payload_sha256")&&schema.required.includes("attestation_ref"));
- assert.equal(schema.description.includes("No coordinator transport endpoint"),true);
+ assert.equal(schema.description.includes("production trust root is not configured"),true);
 });
 
 test("signed ternary ALLOW requires a bound signature verifier",async()=>{
@@ -118,7 +118,7 @@ class FakeIndexedDB{
     add:value=>{if(name==="nonces")db.stores[name].set(value.nonce,value);},
     put:value=>{db.stores[name].set(value.key,value);}
    });
-   req.result={close(){},transaction:(names,mode)=>({
+   req.result={close(){},createObjectStore(name){this.stores[name]=new Map();return {put:value=>this.stores[name].set(value.key,value)};},stores:this.stores,transaction:(names,mode)=>({
     objectStore,
     abort(){queueMicrotask(()=>req.tx?.onabort?.());}
    })};
