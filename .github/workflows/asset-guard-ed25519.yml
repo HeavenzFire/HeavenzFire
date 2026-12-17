@@ -1,0 +1,24 @@
+name: Asset Guard Ed25519 and Rootkeeper safety
+on:
+  push:
+    branches:
+      - pediatric/asset-guard-coordinator-20261217
+    paths:
+      - "security/asset_guard/**"
+      - "services/canopy-supervisor/rootkeeper-disk-lane.cjs"
+      - "services/canopy-supervisor/rootkeeper-disk-lane.test.cjs"
+      - "services/canopy-supervisor/rootkeeper.cjs"
+      - "services/canopy-supervisor/rootkeeper.test.cjs"
+      - ".github/workflows/asset-guard-ed25519.yml"
+permissions:
+  contents: read
+jobs:
+  security-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Runtime version
+        run: node --version
+      - name: Ed25519 trust registry and Rootkeeper safety tests
+        run: node --test security/asset_guard/ed25519_trust_registry.test.cjs services/canopy-supervisor/rootkeeper-disk-lane.test.cjs services/canopy-supervisor/rootkeeper.test.cjs
