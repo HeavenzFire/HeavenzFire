@@ -90,8 +90,8 @@ class LedgerError(RuntimeError): pass
 
 class DecisionLedger:
     """Local append-only hash-chain ledger; reopening replays nonce and sequence state."""
-    def __init__(self,path: str | Path):
-        self.path=Path(path);self.path.parent.mkdir(parents=True,exist_ok=True)
+    def __init__(self,path: str | Path,attestation_verifier=None):
+        self.path=Path(path);self.attestation_verifier=attestation_verifier;self.path.parent.mkdir(parents=True,exist_ok=True)
         self._lock=threading.RLock();self._records=[];self._nonces=set();self._sequence=0
         if self.path.exists() and self.path.stat().st_size:
             verified=verify_ledger(self.path)
@@ -101,6 +101,9 @@ class DecisionLedger:
     def append(self,e: PediatricEvidence,result: DecisionResult,decided_at: float) -> DecisionResult:
         with self._lock:
             try:
+                validated=evaluate(e,decided_at,self.attestation_verifier)
+                if validated.decision is not result.decision or validated.reason!=result.reason:
+                    return DecisionResult(Decision.ABSTAIN,"ledger_rejected_unverified_decision",validated.evidence_sha256)
                 if e.nonce in self._nonces: return DecisionResult(Decision.DENY,"nonce_replay",result.evidence_sha256)
                 if e.sequence<=self._sequence: return DecisionResult(Decision.DENY,"sequence_replay",result.evidence_sha256)
                 if e.sequence!=self._sequence+1: return DecisionResult(Decision.ABSTAIN,"sequence_gap",result.evidence_sha256)

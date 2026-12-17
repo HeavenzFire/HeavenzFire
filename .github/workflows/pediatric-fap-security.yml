@@ -5,6 +5,12 @@ on:
       - pediatric/texas-first-fap-sla-20261217
     paths:
       - "security/pediatric_fap/**"
+      - "security/heavenzfire_way/**"
+      - "security/complete_system_proof/**"
+      - "sophia-extension/**"
+      - "tests/test_heavenzfire_way.py"
+      - "tests/test_complete_system_proof.py"
+      - "tests/test_complete_system_proof_timeout.py"
       - "tests/test_pediatric_fap.py"
       - ".github/workflows/pediatric-fap-security.yml"
 permissions:

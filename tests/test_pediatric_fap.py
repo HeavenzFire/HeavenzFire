@@ -37,7 +37,7 @@ class PediatricFAPTests(unittest.TestCase):
    self.assertEqual(ledger.append(e,evaluate(e,NOW),NOW).decision,Decision.ABSTAIN)
  def test_ledger_tamper_fails_independent_verification(self):
   with tempfile.TemporaryDirectory() as d:
-   p=Path(d)/"ledger.jsonl";e=ev();DecisionLedger(p).append(e,evaluate(e,NOW,lambda _:True),NOW)
+   p=Path(d)/"ledger.jsonl";e=ev();DecisionLedger(p,lambda _:True).append(e,evaluate(e,NOW,lambda _:True),NOW)
    p.write_text(p.read_text().replace('"decision":1','"decision":0'))
    self.assertFalse(verify_ledger(p)["valid"])
  def test_payment_is_disabled_even_after_allow(self):
@@ -58,5 +58,13 @@ class PediatricFAPTests(unittest.TestCase):
   self.assertEqual(evaluate(ev(),NOW).decision,Decision.ABSTAIN)
  def test_attestation_verifier_exception_abstains(self):
   self.assertEqual(evaluate(ev(),NOW,lambda _:(_ for _ in ()).throw(RuntimeError())).decision,Decision.ABSTAIN)
+
+
+ def test_ledger_refuses_forged_allow_without_its_own_verifier(self):
+  from security.pediatric_fap.workflow import DecisionResult
+  with tempfile.TemporaryDirectory() as d:
+   e=ev();result=DecisionResult(Decision.ALLOW,"eligible_for_nonpayment_support_review_only","a"*64)
+   stored=DecisionLedger(Path(d)/"ledger.jsonl").append(e,result,NOW)
+   self.assertEqual(stored.decision,Decision.ABSTAIN)
 
 if __name__=="__main__":unittest.main()
