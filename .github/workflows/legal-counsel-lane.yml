@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - legal-counsel/issue-spotting-20261217
+      - legal-counsel/ci-fixture-path-fix-20261217
     paths:
       - "legal-counsel-agent/**"
       - ".github/workflows/legal-counsel-lane.yml"
