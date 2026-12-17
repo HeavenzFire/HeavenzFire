@@ -82,7 +82,38 @@ class GyroidTopology:
    reachable.add(n);q.extend(self.edges[n]-reachable)
   nodes=len(self.cells);diversity=sum(1 for n in self.edges[root] if self.cells[n].state=="healthy")
   ratios=[ratio for c in self.cells.values() if (ratio:=_load_ratio(c)) is not None]
+  diversity=max((self.independent_path_diversity(root,target) for target in reachable if target!=root),default=0)
   return {"valid":True,"nodes":nodes,"edges":sum(map(len,self.edges.values()))//2,"reachable_from_root":len(reachable),"connectivity_ratio":len(reachable)/nodes,"root_path_diversity":diversity,"mean_load_ratio":sum(ratios)/len(ratios) if ratios else None,"max_load_ratio":max(ratios) if ratios else None}
+ def independent_path_diversity(self,source:str,target:str)->int:
+  """Maximum count of internally vertex-disjoint healthy paths (small graph reference)."""
+  try:
+   if source not in self.cells or target not in self.cells or source==target:return 0
+   healthy={k for k,c in self.cells.items() if c.state=="healthy" and _load_ratio(c) is not None and _load_ratio(c)<1}
+   if source not in healthy or target not in healthy:return 0
+   residual={}
+   def add(u,v,capacity):
+    residual.setdefault(u,{})[v]=capacity;residual.setdefault(v,{}).setdefault(u,0)
+   infinity=max(1,len(healthy))
+   for node in healthy:add(node+":in",node+":out",infinity if node in (source,target) else 1)
+   for u in healthy:
+    for v in self.edges[u]:
+     if v in healthy and u<v:add(u+":out",v+":in",1);add(v+":out",u+":in",1)
+   start=source+":in";sink=target+":out";flow=0
+   while True:
+    parent={start:None};queue=deque([start])
+    while queue and sink not in parent:
+     u=queue.popleft()
+     for v,capacity in residual.get(u,{}).items():
+      if capacity>0 and v not in parent:parent[v]=u;queue.append(v)
+    if sink not in parent:break
+    amount=infinity;v=sink
+    while parent[v] is not None:amount=min(amount,residual[parent[v]][v]);v=parent[v]
+    v=sink
+    while parent[v] is not None:
+     u=parent[v];residual[u][v]-=amount;residual[v][u]=residual[v].get(u,{}).get(u,0)+amount;v=u
+    flow+=amount
+   return flow
+  except Exception:return 0
  def blast_radius(self,compromised:str,radius:int=1)->set[str]:
   if compromised not in self.cells:return set()
   found={compromised};front={compromised}

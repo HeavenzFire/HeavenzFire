@@ -42,8 +42,9 @@ class SignedGyroidTests(unittest.TestCase):
   g=GyroidTopology([Cell("a",(0,0,0),0)],[])
   self.assertEqual(g.route("a","missing",lambda *_:1)[0],Decision.ABSTAIN)
  def test_graph_metrics_and_blast_radius(self):
-  g=GyroidTopology([Cell("a",(0,0,0),0),Cell("b",(0,0,0),1),Cell("c",(0,0,0),1)],[("a","b"),("a","c")])
-  m=g.metrics("a");self.assertEqual((m["nodes"],m["edges"],m["reachable_from_root"],m["root_path_diversity"]),(3,2,3,2))
+  g=GyroidTopology([Cell("a",(0,0,0),0),Cell("b",(0,0,0),1),Cell("c",(0,0,0),1),Cell("d",(0,0,0),2)],[("a","b"),("a","c"),("b","d"),("c","d")])
+  m=g.metrics("a");self.assertEqual((m["nodes"],m["edges"],m["reachable_from_root"],m["root_path_diversity"]),(4,4,4,2))
+  self.assertEqual(g.independent_path_diversity("a","d"),2)
   self.assertEqual(g.blast_radius("a",1),{"a","b","c"})
  def test_recursive_cells_repeat_same_contract_at_each_scale(self):
   cs=[Cell("root",(0,0,0),0),Cell("service",(0,0,0),1,"root"),Cell("pack",(0,0,0),2,"service")]
