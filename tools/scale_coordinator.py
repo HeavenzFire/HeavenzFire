@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -157,6 +158,7 @@ def initial_state() -> dict[str, Any]:
             "stop_before_ceiling": True,
         },
         "slots": {},
+        "quota_by_task_pp": {},
         "tasks": [dict(task) for task in INITIAL_TASKS],
         "evidence_schema": [
             "repo", "branch", "head_sha", "counts", "status", "blocker",
@@ -248,15 +250,20 @@ def finish(state: dict[str, Any], task_id: str, outcome: str, evidence: dict[str
     state["slots"].pop(slot_id, None)
 
 def record_quota(state: dict[str, Any], delta_pp: float, slot_id: str) -> None:
-    if delta_pp < 0:
-        raise ValueError("Quota delta cannot be negative")
+    if not math.isfinite(delta_pp) or delta_pp < 0:
+        raise ValueError("Quota delta must be a finite, non-negative number")
     if delta_pp > PER_SLOT_QUOTA_BUDGET_PP:
         raise ValueError("Per-slot quota checkpoint exceeded")
+    task_id = state["slots"][slot_id] if slot_id in state["slots"] else None
+    if task_id is None:
+        raise ValueError("Quota must be attributed to an active slot")
+    task_used = float(state["quota_by_task_pp"].get(task_id, 0.0))
+    if task_used + delta_pp > PER_SLOT_QUOTA_BUDGET_PP:
+        raise ValueError("Per-task quota checkpoint exceeded")
     new_total = float(state["policy"]["quota_used_pct"]) + delta_pp
     if new_total >= QUOTA_CEILING_EXCLUSIVE:
         raise ValueError("Would reach or exceed the hard quota ceiling; stop and queue work")
-    if slot_id not in state["slots"]:
-        raise ValueError("Quota must be attributed to an active slot")
+    state["quota_by_task_pp"][task_id] = round(task_used + delta_pp, 4)
     state["policy"]["quota_used_pct"] = round(new_total, 4)
 
 def main() -> int:
