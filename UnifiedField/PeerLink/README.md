@@ -91,6 +91,7 @@ Agent:
 - `HF_PEERLINK_PEER_ID`: stable peer ID; default `heavenzfire-arm64`.
 - `HF_PEERLINK_INFERENCE_URL`: local OpenAI-compatible inference origin; default `http://127.0.0.1:11800`. Ollama's OpenAI-compatible endpoint can be used at `http://127.0.0.1:11434`.
 - `HF_PEERLINK_MODEL`: fallback model ID.
+- `HF_PEERLINK_TIMEOUT_MS`: bounded local inference timeout; defaults to 90000 ms and is capped at 120000 ms.
 - `HF_PEERLINK_AGENT_HOST` / `HF_PEERLINK_AGENT_PORT`: loopback-only worker health listener; defaults `127.0.0.1:18995`.
 
 ## Unified Field orchestrator integration
