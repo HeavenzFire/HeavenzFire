@@ -3,7 +3,7 @@ import pathlib
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent
-POLICY = json.loads((ROOT / "lane-policy.json").read_text(encoding="utf-8"))
+POLICY = json.loads((ROOT.parent / "lane-policy.json").read_text(encoding="utf-8"))
 
 
 class LegalCounselLanePolicyTests(unittest.TestCase):
