@@ -147,3 +147,10 @@ if __name__=="__main__":unittest.main()
    replay=DurableReplayStore(Path(d)/"r.db",Path(d)/"cp")
    result=SignedCellCoordinator(gate,replay,topology,KEY,"policy-v1").decide(e,"worker","read","a","b")
    self.assertEqual(result.decision,0)
+
+ def test_pediatric_verified_tampering_denies_through_shared_gate(self):
+  with tempfile.TemporaryDirectory() as d:
+   p=PediatricEvidence("case-3","p3",1,NOW-1,"exhausted",True,True,True,True,verified_fraud_or_tampering=True,provenance="fixture")
+   g=Gate(Path(d)/"g.jsonl",attestor,clock=lambda:NOW);r=DurableReplayStore(Path(d)/"r.db",Path(d)/"cp")
+   result=evaluate_pediatric_shared(p,NOW,g,r,KEY,"pediatric-cell",policy_attestation_verifier=lambda e:e.provenance=="fixture")
+   self.assertEqual(result.decision,-1)
