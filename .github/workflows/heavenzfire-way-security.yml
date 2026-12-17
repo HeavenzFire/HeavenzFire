@@ -4,6 +4,7 @@ on:
     branches:
       - security/heavenzfire-way-complete-20261217
       - pediatric/texas-first-fap-sla-20261217
+      - topology/gyroid-signed-mode-20261217
     paths:
       - "security/complete_system_proof/**"
       - "security/heavenzfire_way/**"
@@ -11,6 +12,7 @@ on:
       - "sophia-extension/**"
       - "tests/test_heavenzfire_way.py"
       - "tests/test_pediatric_fap.py"
+      - "tests/test_gyroid_signed_mode.py"
       - ".github/workflows/heavenzfire-way-security.yml"
 permissions:
   contents: read
@@ -27,8 +29,8 @@ jobs:
         with:
           node-version: "22"
       - name: Python security and architecture tests
-        run: python -m unittest -v tests.test_heavenzfire_way tests.test_complete_system_proof tests.test_complete_system_proof_timeout tests.test_pediatric_fap
+        run: python -m unittest -v tests.test_heavenzfire_way tests.test_complete_system_proof tests.test_complete_system_proof_timeout tests.test_pediatric_fap tests.test_gyroid_signed_mode
       - name: Sophia extension adversarial and manifest tests
         run: node --test sophia-extension/tests/worker.test.mjs
       - name: Compile security modules
-        run: python -m compileall -q security tests/test_heavenzfire_way.py
+        run: python -m compileall -q security tests/test_heavenzfire_way.py tests/test_gyroid_signed_mode.py
