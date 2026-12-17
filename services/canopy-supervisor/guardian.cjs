@@ -263,14 +263,28 @@ function defaultServiceSpecs() {
       })
     },
     {
+      id: 'peerlink-agent', script: 'UnifiedField/PeerLink/peerlink-agent-service.cjs',
+      healthUrl: 'http://127.0.0.1:18995/health', healthMode: 'liveness', startupGraceMs: 15000,
+      env: onlyStrings({
+        HF_PEERLINK_TOKEN: process.env.HF_PEERLINK_TOKEN,
+        HF_PEERLINK_HUB_URL: 'http://127.0.0.1:18990/',
+        HF_PEERLINK_PEER_ID: 'heavenzfire-local-ollama',
+        HF_PEERLINK_INFERENCE_URL: 'http://127.0.0.1:11434',
+        HF_PEERLINK_MODEL: 'qwen2.5:0.5b',
+        HF_PEERLINK_TIMEOUT_MS: '120000',
+        HF_PEERLINK_AGENT_HOST: '127.0.0.1', HF_PEERLINK_AGENT_PORT: '18995'
+      })
+    },
+    {
       id: 'orchestrator', script: 'UnifiedField/LocalOrchestrator/orchestrator.cjs',
       healthUrl: 'http://127.0.0.1:18797/health', startupGraceMs: 20000,
       env: onlyStrings({
         HF_ORCHESTRATOR_BEARER_TOKEN: process.env.HF_ORCHESTRATOR_BEARER_TOKEN,
         HF_APPROVAL_HMAC_KEY: process.env.HF_APPROVAL_HMAC_KEY,
         HF_ORCHESTRATOR_HOST: '127.0.0.1', HF_ORCHESTRATOR_PORT: '18797',
-        HF_ORCHESTRATOR_PROVIDER: 'ollama', HF_LOCAL_MODEL: 'qwen2.5:0.5b',
+        HF_ORCHESTRATOR_PROVIDER: 'peerlink', HF_LOCAL_MODEL: 'qwen2.5:0.5b',
         HF_OLLAMA_URL: 'http://127.0.0.1:11434', HF_PEERLINK_URL: 'http://127.0.0.1:18990',
+        HF_PEERLINK_TOKEN: process.env.HF_PEERLINK_TOKEN, HF_PEERLINK_TIMEOUT_MS: '120000',
         HF_TASK_LEDGER_PATH: path.join(stateRoot, 'tasks.jsonl'),
         HF_WORKER_LEASE_LOG_PATH: path.join(stateRoot, 'worker-leases.jsonl')
       })
