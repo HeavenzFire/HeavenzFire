@@ -113,14 +113,20 @@ test('default service graph is loopback-only and assigns secrets only to the ser
   process.env.HF_APPROVAL_HMAC_KEY = 'approval-secret-test';
   try {
     const specs = defaultServiceSpecs();
-    assert.deepEqual(specs.map(x => x.id), ['peerlink','orchestrator','rootkeeper','canopy']);
+    assert.deepEqual(specs.map(x => x.id), ['peerlink','peerlink-agent','orchestrator','rootkeeper','canopy']);
     assert.ok(specs.every(x => new URL(x.healthUrl).hostname === '127.0.0.1'));
     assert.equal(specs[0].env.HF_PEERLINK_TOKEN, 'peer-secret-test');
     assert.equal(specs[0].env.HF_ORCHESTRATOR_BEARER_TOKEN, undefined);
-    assert.equal(specs[1].env.HF_ORCHESTRATOR_BEARER_TOKEN, 'orchestrator-secret-test');
-    assert.equal(specs[1].env.HF_APPROVAL_HMAC_KEY, 'approval-secret-test');
-    assert.equal(specs[1].env.HF_PEERLINK_TOKEN, undefined);
-    assert.equal(specs[3].healthMode, 'liveness');
+    assert.equal(specs[1].env.HF_PEERLINK_TOKEN, 'peer-secret-test');
+    assert.equal(specs[1].env.HF_PEERLINK_HUB_URL, 'http://127.0.0.1:18990/');
+    assert.equal(specs[1].env.HF_PEERLINK_INFERENCE_URL, 'http://127.0.0.1:11434');
+    assert.equal(specs[1].env.HF_PEERLINK_MODEL, 'qwen2.5:0.5b');
+    assert.equal(specs[1].healthMode, 'liveness');
+    assert.equal(specs[2].env.HF_ORCHESTRATOR_BEARER_TOKEN, 'orchestrator-secret-test');
+    assert.equal(specs[2].env.HF_APPROVAL_HMAC_KEY, 'approval-secret-test');
+    assert.equal(specs[2].env.HF_PEERLINK_TOKEN, 'peer-secret-test');
+    assert.equal(specs[2].env.HF_ORCHESTRATOR_PROVIDER, 'peerlink');
+    assert.equal(specs[4].healthMode, 'liveness');
   } finally {
     for (const [key,value] of [
       ['HF_PEERLINK_TOKEN',saved.peer],
