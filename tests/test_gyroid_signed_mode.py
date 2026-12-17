@@ -2,7 +2,7 @@ import hashlib,json,tempfile,unittest,math
 from pathlib import Path
 from security.complete_system_proof.gate import Gate,Evidence
 from security.complete_system_proof.signed_mode import Decision,compose,sign_decision,verify_signed_decision,DurableReplayStore,verify_replay_state
-from security.complete_system_proof.gyroid_topology import Cell,GyroidTopology,gyroid_level,channel_at,validate_recursive_cells
+from security.complete_system_proof.gyroid_topology import Cell,GyroidTopology,gyroid_level,channel_at,validate_recursive_cells,self_similar_children
 from security.pediatric_fap.workflow import PediatricEvidence
 from security.pediatric_fap.shared_gate import evaluate_pediatric_shared
 from security.heavenzfire_way.signed_coordinator import SignedCellCoordinator
@@ -121,7 +121,7 @@ class SignedGyroidTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as d:
    p=PediatricEvidence("case-1","p1",1,NOW-1,"exhausted",True,True,True,True,provenance="fixture")
    g=Gate(Path(d)/"gate.jsonl",attestor,clock=lambda:NOW);r=DurableReplayStore(Path(d)/"r.db",Path(d)/"cp")
-   result=evaluate_pediatric_shared(p,NOW,g,r,KEY,"pediatric-cell")
+   result=evaluate_pediatric_shared(p,NOW,g,r,KEY,"pediatric-cell",policy_attestation_verifier=lambda e:e.provenance=="fixture")
    self.assertEqual(result.decision,1);self.assertEqual(result.cell_id,"pediatric-cell")
  def test_pediatric_unknown_fap_abstains_through_shared_gate(self):
   with tempfile.TemporaryDirectory() as d:
@@ -129,7 +129,6 @@ class SignedGyroidTests(unittest.TestCase):
    g=Gate(Path(d)/"gate.jsonl",attestor,clock=lambda:NOW);r=DurableReplayStore(Path(d)/"r.db",Path(d)/"cp")
    result=evaluate_pediatric_shared(p,NOW,g,r,KEY,"pediatric-cell")
    self.assertEqual(result.decision,0)
-if __name__=="__main__":unittest.main()
 
  def test_signed_coordinator_composes_gate_route_and_durable_replay(self):
   with tempfile.TemporaryDirectory() as d:
@@ -154,3 +153,5 @@ if __name__=="__main__":unittest.main()
    g=Gate(Path(d)/"g.jsonl",attestor,clock=lambda:NOW);r=DurableReplayStore(Path(d)/"r.db",Path(d)/"cp")
    result=evaluate_pediatric_shared(p,NOW,g,r,KEY,"pediatric-cell",policy_attestation_verifier=lambda e:e.provenance=="fixture")
    self.assertEqual(result.decision,-1)
+
+if __name__=="__main__":unittest.main()
