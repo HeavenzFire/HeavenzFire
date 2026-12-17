@@ -96,6 +96,11 @@ test('rejects scope substitution even if the caller supplies a different expecte
   const f = fixture();
   assert.equal(f.registry.verifyTwoPrincipalAuthorization({ authorization: f.authorization, expectedScope: 'asset:delete:case-7' }).reason, 'authorization_malformed');
 });
+test('rejects a signed scope changed by an intermediary even when the verifier expects that changed scope', () => {
+  const f = fixture(), changed = structuredClone(f.authorization);
+  changed.scope = 'asset:delete:case-7';
+  assert.equal(f.registry.verifyTwoPrincipalAuthorization({ authorization: changed, expectedScope: changed.scope }).reason, 'signature_invalid');
+});
 test('rejects duplicate principals even when two different keys are supplied', () => {
   const f = fixture(), changed = structuredClone(f.authorization);
   changed.signatures[1].principalId = 'coordinator-a';
