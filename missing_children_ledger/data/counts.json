@@ -239,9 +239,9 @@
     "qualifier": "claimed exact",
     "period": "2023",
     "population": "Georgia ORR-associated UACs reportedly reported missing to NCMEC",
-    "status": "user_supplied_muse_verified_pending_public_source_locator",
+    "status": "user_supplied_lead_only_unverified_primary_source_locator_pending",
     "source_ids": [],
-    "interpretation": "Muse-reported figure. Exact NCMEC/ORR table, cohort definition, unique-child versus episode unit, cutoff and denominator not independently reproduced in this pass. Lead only; do not combine with Georgia state foster-care NCMEC counts."
+    "interpretation": "Lead only, not a verified count. Exact primary NCMEC/ORR table, cohort definition, unique-child versus episode unit, cutoff and denominator have not been independently reproduced. Do not combine with Georgia state foster-care NCMEC counts."
   },
   {
     "measure_id": "C020",
