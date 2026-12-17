@@ -12,7 +12,12 @@ from security.pediatric_fap.asset_guard import (
     PAYMENT_EXECUTION_ENABLED, authorization_payload, compose_decisions,
 )
 
-FIXTURE_KEY = b"test-only-never-production-key"
+FIXTURE_KEYS = {
+    "principal-1": b"test-only-key-principal-1",
+    "principal-a": b"test-only-key-principal-a",
+    "principal-b": b"test-only-key-principal-b",
+    "same-principal": b"test-only-key-same-principal",
+}
 NOW = 1_800_000_000.0
 
 
@@ -25,15 +30,15 @@ def signed_record(nonce="nonce-1", decision=1, principal_id="principal-1", actio
         expires_at=NOW + 300, signature_hex="00",
     )
     signature = hmac.new(
-        FIXTURE_KEY, authorization_payload(record), hashlib.sha256
+        FIXTURE_KEYS[principal_id], authorization_payload(record), hashlib.sha256
     ).hexdigest()
     return replace(record, signature_hex=signature)
 
 
-def fixture_verifier(key_id, payload, signature):
-    if key_id != "fixture-key":
+def fixture_verifier(principal_id, key_id, payload, signature):
+    if key_id != "fixture-key" or principal_id not in FIXTURE_KEYS:
         return False
-    expected = hmac.new(FIXTURE_KEY, payload, hashlib.sha256).digest()
+    expected = hmac.new(FIXTURE_KEYS[principal_id], payload, hashlib.sha256).digest()
     return hmac.compare_digest(expected, signature)
 
 
@@ -98,6 +103,16 @@ class TernaryAuthorizationTests(unittest.TestCase):
                              Decision.DENY)
             self.assertEqual(store.authorize(record, fixture_verifier,
                                              EXPECTED_SCOPE, NOW), Decision.ALLOW)
+
+    def test_signature_is_bound_to_the_declared_principal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = CoordinatorStore(Path(tmp) / "state.sqlite")
+            signed_by_a = signed_record(principal_id="principal-a")
+            relabeled_as_b = replace(signed_by_a, principal_id="principal-b")
+            self.assertEqual(
+                store.authorize(relabeled_as_b, fixture_verifier, EXPECTED_SCOPE, NOW),
+                Decision.DENY,
+            )
 
     def test_forged_signature_denied(self):
         with tempfile.TemporaryDirectory() as tmp:
