@@ -145,3 +145,49 @@ Workflow totals are not dedicated test-method totals. #360 has eight failed work
 - All checks above were read-only. This single documentation update targets only #379's feature branch after rechecking its open/draft/unmerged state, exact branch, exact head and file blob SHA.
 - No merge, main write, rebase, force-push, spend, external contact, credential access, public post, deployment or payment execution.
 - Main base remains `66180596f89f7fa2cdbfd37a0504a210920c09c4`.
+
+
+## Continuation update — 2026-12-17
+
+### Executed branch-only steps
+
+1. **Missing-children #383:** Added official corroboration for Texas FY2023's 16,394 sponsor releases to `missing_children_ledger/EVIDENCE.md`. Amy Copeland, Texas Education Agency Associate Commissioner, states the exact figure and identifies the ACF/ORR state-release page in a July 22, 2024 declaration under penalty of perjury, *State of Texas et al. v. DHS et al.*, No. 6:24-cv-00306-JCB, Doc. 3-2, pp. 2–3 (PageID 145–146). This upgrades corroboration, not raw-source provenance: original ACF CSV bytes remain inaccessible and `content_sha256` remains null. Commit: `8571a2894fbedd334f82f1b44b4a3ff60185dd09`.
+2. **Sophia #360:** Removed nonexistent `unittest-mock>=0.2.0` from `requirements-test.txt`; code search found standard-library `unittest.mock` imports and no `unittest_mock` imports. Commit: `d77a68862af677575cb9d7fa8a659f21a106c0e3`. Then corrected `.github/workflows/test.yml` matrix: quote Python versions so YAML does not parse 3.10 as numeric 3.1, and use supported Python 3.10/3.11 on Ubuntu 26.04 (Python 3.9 is unavailable on that runner). Commit: `81535b81f60f9396db15f0685380a89bbadfc725`. These are targeted CI configuration fixes; no green broad-CI claim yet.
+3. **Pediatric #375:** Reconfirmed draft stack on #356, with payment, service, external contact and public communications disabled in the example pilot config. No payment or service execution.
+4. **Independence #377:** Existing protocol inspection still limits the claim to HMAC-SHA256 with externally injected symmetric secrets and a single-host SQLite ledger; no Ed25519/non-repudiation/distributed-consensus claim.
+5. **Sophia handshake #376:** Existing handshake remains a Python reference model; caller-supplied `user_gesture` is not browser attestation, and no live MV3 renderer/host bone-map integration is verified.
+6. **OASIS/EARS/Gatekeeper/Meta/Revenue/Lab (#378/#374/#373/#382/#380/#381):** Reconciled current PR heads and Actions workflow statuses. No external contacts, purchases, payments, provider calls, public posts, or production deployments. Known blockers remain: OASIS fake provider only; EARS no rights-cleared real clips evaluated; Gatekeeper zero-egress proof absent; Meta no real HAR/browser/CDP/NetLog/packet capture; Revenue `DRAFT_NOT_SENT` with price null/unapproved; Lab lacks frozen Q1 mesh/state parameters.
+
+### Exact PR heads and Actions status observed 2026-12-17
+
+Workflow counts are GitHub Actions workflow-run conclusions at the exact head shown, not dedicated test-method counts. In-progress/queued runs are reported separately.
+
+| PR / lane | Repository | Branch | Exact head | Success / failure / cancelled / pending |
+|---|---|---|---|---|
+| #383 missing children | HeavenzFire/HeavenzFire | `research/missing-children-evidence-ledger-20261216` | `8571a2894fbedd334f82f1b44b4a3ff60185dd09` | 4 / 0 / 0 / 1 |
+| #375 pediatric | HeavenzFire/HeavenzFire | `pediatric/signed-verification-dual-approval-20261216` | `bc4a913acae16b98b16fd406494b78c52ca18cb8` | 1 / 0 / 1 / 0 |
+| #377 Independence | HeavenzFire/HeavenzFire | `independence/packet-clock-ledger-20261216` | `d4621b6ca920216e6d11dca80fd9489244d127b9` | 4 / 0 / 1 / 0 |
+| #376 Sophia handshake | HeavenzFire/HeavenzFire | `sophia/body-handshake-20261216` | `761d7ce7d9ef8d507e427eeb72740081dd6db6b3` | 5 / 0 / 0 / 0 |
+| #360 Sophia rig | HeavenzFire/EntangledMultimodalSystem-3 | `sophia/body-rigging-20261216` | `81535b81f60f9396db15f0685380a89bbadfc725` | 0 / 0 / 0 / no runs returned yet |
+| #378 OASIS | HeavenzFire/HeavenzFire | `oasis/image-studio-generation-20261216` | `08e646615e722d57954c3ad4fd3bca7f3a69f981` | 4 / 0 / 1 / 0 |
+| #374 EARS | HeavenzFire/HeavenzFire | `lab/ears-real-clip-eval-20261216` | `01be61fa5eaeec11f8c0029e0b548bd3cd9fc83b` | 4 / 0 / 1 / 0 |
+| #373 Gatekeeper | HeavenzFire/HeavenzFire | `feat/integrity-gatekeeper-v1.3.0` | `4a0bd06a96c4a63db7feab82f28dda83c2518884` | 4 / 0 / 1 / 0 |
+| #382 Meta | HeavenzFire/HeavenzFire | `evidence/facebook-tr-har-capture-20261216` | `a29c2b2d4ae28acf3a80e75441f76bf7967072bd` | 5 / 0 / 0 / 0 |
+| #380 Revenue | HeavenzFire/HeavenzFire | `business/revenue-verification-20261216` | `d5305947d508c6e4fd945c29cc101acedf680885` | 5 / 0 / 0 / 0 |
+| #381 Lab | HeavenzFire/HeavenzFire | `lab/gyroid-q1-robustness-20261216` | `b0c8663b0a92c17440e3c39ee3c2a5e932f244b7` | 4 / 0 / 1 / 0 |
+| #379 umbrella register | HeavenzFire/HeavenzFire | `integration/pr-stack-audit-20261216` | `f67df28fa904f0584648d72a770e1fe449fac445` | 4 / 0 / 0 / 0 |
+
+For #360, the preceding head `d77a68862af677575cb9d7fa8a659f21a106c0e3` had three completed failures (legacy Tests, Security Scan, Code Quality), four completed successes, and six pending/in-progress workflows. Failure logs confirmed Python 3.9 unavailable on Ubuntu 26.04 and unquoted YAML 3.10 parsed as Python 3.1; those were addressed by the next commit, but no workflow results were yet returned for head `81535b81f60f9396db15f0685380a89bbadfc725`. Broad lint still reports 547 files needing Black formatting plus a pre-existing parse error in `watcher_simulation.py`; docs lacks `docs/conf.py`; Security Scan reports dependency vulnerabilities. No blanket waiver or repo-wide formatting was applied.
+
+### Congressional correspondence — owner-attested; no new submission
+
+- **Sen. Cruz:** submitted Dec 16 evening through the official form with numbers appendix. Confirmation was a thank-you page; **no confirmation number** was displayed.
+- **Rep. Fallon:** filled and ready, but stopped at reCAPTCHA for Zach to click; **not submitted**.
+- No new contact or submission performed.
+
+### Main / mutation boundary
+
+- Main was independently re-queried by latest-commit search and remains `66180596f89f7fa2cdbfd37a0504a210920c09c4`; #379 base SHA matches it.
+- This update targets only the #379 feature branch after verifying PR open/draft/unmerged state, exact head and file blob SHA.
+- No merge, main write, rebase, force-push, spending, credentials, external contact, public posting, deployment, or payment execution.
+- No independent Muse rerun was available or performed. All workflow counts remain GitHub-reported; cross-checking CI metadata is not independent test execution.
