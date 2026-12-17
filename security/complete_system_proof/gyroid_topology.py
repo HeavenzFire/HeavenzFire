@@ -5,6 +5,12 @@ from collections import deque
 from math import sin,cos,isfinite
 from typing import Callable
 from .signed_mode import Decision
+def _load_ratio(cell:Cell):
+ try:
+  if type(cell.load) not in (int,float) or type(cell.capacity) not in (int,float):return None
+  if not isfinite(cell.load) or not isfinite(cell.capacity) or cell.load<0 or cell.capacity<=0:return None
+  return cell.load/cell.capacity
+ except Exception:return None
 def gyroid_level(x:float,y:float,z:float)->float:
  return sin(x)*cos(y)+sin(y)*cos(z)+sin(z)*cos(x)
 def channel_at(point:tuple[float,float,float],delta:float=0.15)->str:
@@ -35,22 +41,27 @@ class GyroidTopology:
    if a not in self.cells or b not in self.cells:raise ValueError("edge_unknown_cell")
    self.edges[a].add(b);self.edges[b].add(a)
  def route(self,start:str,target:str,gate:Callable[[Cell,Cell],int])->tuple[Decision,tuple[str,...],str]:
+  try:return self._route(start,target,gate)
+  except Exception:return Decision.ABSTAIN,(),"topology_error_fail_closed"
+ def _route(self,start:str,target:str,gate:Callable[[Cell,Cell],int])->tuple[Decision,tuple[str,...],str]:
   if start not in self.cells or target not in self.cells:return Decision.ABSTAIN,(),"unknown_cell"
   queue=deque([(start,(start,))]);seen={start};saw_abstain=False;saw_deny=False
   while queue:
    current,path=queue.popleft();cell=self.cells[current]
    if cell.state=="byzantine":return Decision.DENY,(),"byzantine_cell"
    if cell.state!="healthy":saw_abstain=True;continue
-   if not isfinite(cell.load) or not isfinite(cell.capacity) or cell.load<0 or cell.capacity<=0 or cell.load>=cell.capacity:
+   current_load=_load_ratio(cell)
+   if current_load is None or current_load>=1:
     saw_abstain=True;continue
    if current==target:return Decision.ALLOW,path,"route_verified"
-   neighbors=sorted(self.edges[current],key=lambda n:(self.cells[n].load/self.cells[n].capacity if isfinite(self.cells[n].load) and isfinite(self.cells[n].capacity) and self.cells[n].capacity>0 and self.cells[n].load>=0 else float("inf"),n))
+   neighbors=sorted(self.edges[current],key=lambda n:(_load_ratio(self.cells[n]) if _load_ratio(self.cells[n]) is not None else float("inf"),n))
    for nxt in neighbors:
     if nxt in seen:continue
     other=self.cells[nxt]
     if other.state=="byzantine":saw_deny=True;continue
     if other.state!="healthy":saw_abstain=True;continue
-    if not isfinite(other.load) or not isfinite(other.capacity) or other.load<0 or other.capacity<=0 or other.load>=other.capacity:
+    other_load=_load_ratio(other)
+    if other_load is None or other_load>=1:
      saw_abstain=True;continue
     if channel_at(cell.point,self.delta)!=channel_at(other.point,self.delta):
      try:decision=gate(cell,other)
@@ -70,7 +81,7 @@ class GyroidTopology:
    if n in reachable:continue
    reachable.add(n);q.extend(self.edges[n]-reachable)
   nodes=len(self.cells);diversity=sum(1 for n in self.edges[root] if self.cells[n].state=="healthy")
-  ratios=[c.load/c.capacity for c in self.cells.values() if isfinite(c.load) and isfinite(c.capacity) and c.capacity>0 and c.load>=0]
+  ratios=[ratio for c in self.cells.values() if (ratio:=_load_ratio(c)) is not None]
   return {"valid":True,"nodes":nodes,"edges":sum(map(len,self.edges.values()))//2,"reachable_from_root":len(reachable),"connectivity_ratio":len(reachable)/nodes,"root_path_diversity":diversity,"mean_load_ratio":sum(ratios)/len(ratios) if ratios else None,"max_load_ratio":max(ratios) if ratios else None}
  def blast_radius(self,compromised:str,radius:int=1)->set[str]:
   if compromised not in self.cells:return set()

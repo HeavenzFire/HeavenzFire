@@ -154,7 +154,6 @@ class SignedGyroidTests(unittest.TestCase):
    result=evaluate_pediatric_shared(p,NOW,g,r,KEY,"pediatric-cell",policy_attestation_verifier=lambda e:e.provenance=="fixture")
    self.assertEqual(result.decision,-1)
 
-if __name__=="__main__":unittest.main()
 
  def test_cross_cell_signed_composition_requires_independent_verification(self):
   e1=evidence("n1",1);e2=evidence("n2",2)
@@ -198,3 +197,5 @@ if __name__=="__main__":unittest.main()
  def test_saturated_cell_abstains_instead_of_overloading(self):
   g=GyroidTopology([Cell("a",(0,0,0),0),Cell("b",(0,0,0),1,load=1.0,capacity=1.0)],[("a","b")])
   self.assertEqual(g.route("a","b",lambda *_:Decision.ALLOW)[0],Decision.ABSTAIN)
+
+if __name__=="__main__":unittest.main()
