@@ -6,6 +6,7 @@ const crypto = require('node:crypto');
 const { canonicalize, sha256 } = require('./ed25519_trust_registry.cjs');
 
 const MAX_SAFE = Number.MAX_SAFE_INTEGER;
+const MAX_SNAPSHOT_BYTES = 1_048_576;
 
 function assertNoSymlinkPath(absolutePath) {
   const parsed = path.parse(absolutePath);
@@ -15,6 +16,30 @@ function assertNoSymlinkPath(absolutePath) {
     const stat = fs.lstatSync(current);
     if (stat.isSymbolicLink()) throw new Error('snapshot_path_symlink');
   }
+}
+
+function currentGeneration(target) {
+  let stat;
+  try { stat = fs.lstatSync(target); } catch (error) {
+    if (error.code === 'ENOENT') return 0;
+    throw error;
+  }
+  if (stat.isSymbolicLink()) throw new Error('snapshot_target_symlink');
+  if (!stat.isFile() || stat.size > MAX_SNAPSHOT_BYTES) throw new Error('snapshot_target_not_bounded_regular_file');
+  let current;
+  try { current = JSON.parse(fs.readFileSync(target, 'utf8')); } catch {
+    throw new Error('snapshot_existing_file_invalid');
+  }
+  if (!current || typeof current !== 'object' || Array.isArray(current) ||
+      Object.keys(current).sort().join(',') !== 'createdAt,entries,entriesSha256,generation,schemaVersion' ||
+      current.schemaVersion !== 1 || !Number.isSafeInteger(current.generation) || current.generation < 1 ||
+      !Number.isSafeInteger(current.createdAt) || current.createdAt < 0 ||
+      !Array.isArray(current.entries) || current.entries.length === 0 ||
+      typeof current.entriesSha256 !== 'string' ||
+      current.entriesSha256 !== sha256(Buffer.from(canonicalize(current.entries), 'utf8'))) {
+    throw new Error('snapshot_existing_file_invalid');
+  }
+  return current.generation;
 }
 
 function publishPublicRegistrySnapshot({ registry, filePath, generation, now = () => Date.now() } = {}) {
@@ -29,60 +54,59 @@ function publishPublicRegistrySnapshot({ registry, filePath, generation, now = (
   const target = path.resolve(filePath);
   const directory = path.dirname(target);
   assertNoSymlinkPath(directory);
-  try {
-    const existing = fs.lstatSync(target);
-    if (existing.isSymbolicLink()) throw new Error('snapshot_target_symlink');
-    if (!existing.isFile()) throw new Error('snapshot_target_not_regular_file');
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-  }
-
-  const entries = registry.exportPublicRegistry();
-  if (!Array.isArray(entries) || entries.length === 0) throw new Error('snapshot_trust_anchor_required');
-  const snapshot = {
-    schemaVersion: 1,
-    generation,
-    createdAt,
-    entries,
-    entriesSha256: sha256(Buffer.from(canonicalize(entries), 'utf8'))
-  };
-  const serialized = canonicalize(snapshot) + '\n';
+  const lockPath = target + '.lock';
   const temporary = path.join(
     directory,
     '.' + path.basename(target) + '.' + process.pid + '.' + crypto.randomBytes(12).toString('hex') + '.tmp'
   );
-  let fd;
+  let lockFd;
+  let tempFd;
   try {
-    fd = fs.openSync(temporary, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL, 0o600);
-    fs.writeFileSync(fd, serialized, { encoding: 'utf8' });
-    fs.fsyncSync(fd);
-    fs.closeSync(fd);
-    fd = undefined;
-    // Recheck the directory and destination immediately before replacement.
+    // A stale lock after a publisher crash intentionally blocks further writes;
+    // an operator must inspect and remove it rather than risk concurrent rollback.
+    lockFd = fs.openSync(lockPath, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL, 0o600);
     assertNoSymlinkPath(directory);
-    try {
-      const current = fs.lstatSync(target);
-      if (current.isSymbolicLink() || !current.isFile()) throw new Error('snapshot_target_not_regular_file');
-    } catch (error) {
-      if (error.code !== 'ENOENT') throw error;
-    }
+    const previousGeneration = currentGeneration(target);
+    if (generation <= previousGeneration) throw new Error('snapshot_generation_not_increasing');
+
+    const entries = registry.exportPublicRegistry();
+    if (!Array.isArray(entries) || entries.length === 0) throw new Error('snapshot_trust_anchor_required');
+    const snapshot = {
+      schemaVersion: 1,
+      generation,
+      createdAt,
+      entries,
+      entriesSha256: sha256(Buffer.from(canonicalize(entries), 'utf8'))
+    };
+    const serialized = canonicalize(snapshot) + '\n';
+    tempFd = fs.openSync(temporary, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL, 0o600);
+    fs.writeFileSync(tempFd, serialized, { encoding: 'utf8' });
+    fs.fsyncSync(tempFd);
+    fs.closeSync(tempFd);
+    tempFd = undefined;
+    assertNoSymlinkPath(directory);
     fs.renameSync(temporary, target);
     const dirFd = fs.openSync(directory, fs.constants.O_RDONLY);
     try { fs.fsyncSync(dirFd); } finally { fs.closeSync(dirFd); }
+    return {
+      path: target,
+      generation,
+      createdAt,
+      entriesSha256: snapshot.entriesSha256,
+      bytes: Buffer.byteLength(serialized, 'utf8')
+    };
   } catch (error) {
-    if (fd !== undefined) {
-      try { fs.closeSync(fd); } catch {}
+    if (tempFd !== undefined) {
+      try { fs.closeSync(tempFd); } catch {}
     }
     try { fs.unlinkSync(temporary); } catch {}
     throw error;
+  } finally {
+    if (lockFd !== undefined) {
+      try { fs.closeSync(lockFd); } catch {}
+      try { fs.unlinkSync(lockPath); } catch {}
+    }
   }
-  return {
-    path: target,
-    generation,
-    createdAt,
-    entriesSha256: snapshot.entriesSha256,
-    bytes: Buffer.byteLength(serialized, 'utf8')
-  };
 }
 
 module.exports = { publishPublicRegistrySnapshot };
