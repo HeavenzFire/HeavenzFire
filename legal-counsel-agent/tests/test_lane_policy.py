@@ -7,6 +7,10 @@ POLICY = json.loads((ROOT.parent / "lane-policy.json").read_text(encoding="utf-8
 
 
 class LegalCounselLanePolicyTests(unittest.TestCase):
+
+    def test_policy_fixture_is_loaded_from_lane_root(self):
+        self.assertEqual(POLICY["schema"], "heavenzfire.legal-counsel-agent-lane.v1")
+
     def test_all_six_required_issue_spotting_lanes_exist(self):
         ids = {lane["id"] for lane in POLICY["lanes"]}
         self.assertEqual(len(ids), 6)
