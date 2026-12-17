@@ -6,6 +6,7 @@ PeerLink connects a Unified Field control node to one or more compute nodes with
 
 - `peerlink-hub.cjs`: authenticated coordinator, peer registry, leased task queue, and append-only JSONL event journal.
 - `peerlink-agent.cjs`: outbound-only worker. It registers, polls for supported tasks, calls its local OpenAI-compatible inference endpoint, and returns results.
+- `peerlink-agent-service.cjs`: loopback health wrapper for supervising a worker process and retrying initial registration after hub startup or temporary unavailability.
 - `peerlink-protocol.cjs`: protocol validation, bounded request parsing, and authentication helpers.
 - `peerlink.cjs`: CLI entrypoint for hub and agent modes.
 - `peerlink.test.cjs`: local integration and recovery tests.
@@ -88,8 +89,9 @@ Agent:
 - `HF_PEERLINK_HUB_URL`: hub origin; HTTPS required except loopback.
 - `HF_PEERLINK_TOKEN`: same bootstrap secret, supplied through a protected local environment or secret-file loader.
 - `HF_PEERLINK_PEER_ID`: stable peer ID; default `heavenzfire-arm64`.
-- `HF_PEERLINK_INFERENCE_URL`: local OpenAI-compatible inference origin; default `http://127.0.0.1:11800`.
+- `HF_PEERLINK_INFERENCE_URL`: local OpenAI-compatible inference origin; default `http://127.0.0.1:11800`. Ollama's OpenAI-compatible endpoint can be used at `http://127.0.0.1:11434`.
 - `HF_PEERLINK_MODEL`: fallback model ID.
+- `HF_PEERLINK_AGENT_HOST` / `HF_PEERLINK_AGENT_PORT`: loopback-only worker health listener; defaults `127.0.0.1:18995`.
 
 ## Unified Field orchestrator integration
 
@@ -106,6 +108,21 @@ node UnifiedField/LocalOrchestrator/orchestrator.cjs
 The orchestrator remains loopback-bound on port 18797. Each of its 16 specialist role calls becomes a bounded PeerLink inference task; the remote worker polls and executes tasks against its own loopback inference runtime. The orchestrator still requires explicit task approval before dispatch. Configure the worker's model ID to match the model installed on the compute node. The hub's task queue serializes work naturally when only one worker is connected.
 
 The API gateway at port 18796 is not required for this PeerLink path: PeerLink is the authenticated transport from the orchestrator to the remote worker's local inference adapter.
+
+## Local Windows workstation worker
+
+The Canopy Guardian can supervise a local PeerLink worker alongside the hub and orchestrator. The default local worker configuration is:
+
+- Hub: `http://127.0.0.1:18990/`
+- Worker health: `http://127.0.0.1:18995/health`
+- Local inference: `http://127.0.0.1:11434` (Ollama OpenAI-compatible API)
+- Fallback model: `qwen2.5:0.5b`
+- Orchestrator provider: `peerlink`
+- Worker concurrency: one active lease at a time under the current local resource policy.
+
+The Guardian passes the bootstrap token only to the hub, worker, and orchestrator services that require it. The worker health listener binds to loopback and reports connection state; liveness supervision keeps the process available while the hub reconnects. The hub rejects duplicate live peer IDs, but permits a stale peer session to register again after the 45-second peer timeout and requeues any lease owned by that expired session.
+
+This establishes a local end-to-end transport path. It does not by itself establish remote compute-node connectivity or justify increasing concurrency.
 
 ## Protocol v1
 
