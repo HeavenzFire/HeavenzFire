@@ -78,6 +78,25 @@ test('refuses symlink destinations and symlinked parent directories', () => {
   }
 });
 
+test('refuses generation rollback and concurrent publisher lock contention', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-trust-snapshot-generation-'));
+  try {
+    const target = path.join(tmp, 'trust.json');
+    const { registry, now } = fixture();
+    publishPublicRegistrySnapshot({ registry, filePath: target, generation: 2, now: () => now });
+    assert.throws(() => publishPublicRegistrySnapshot({
+      registry, filePath: target, generation: 1, now: () => now + 1
+    }), /generation_not_increasing/);
+    fs.writeFileSync(target + '.lock', 'publisher-active');
+    assert.throws(() => publishPublicRegistrySnapshot({
+      registry, filePath: target, generation: 3, now: () => now + 2
+    }), /EEXIST/);
+    assert.equal(JSON.parse(fs.readFileSync(target, 'utf8')).generation, 2);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
 test('rejects invalid generation, non-absolute paths and empty trust exports', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-trust-snapshot-invalid-'));
   try {
