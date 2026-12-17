@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from typing import Any
 from security.complete_system_proof.gate import Decision, Gate, Evidence, DecisionRecord
 from .policy import Decision as LifeDecision, LifeFirstEvidence, evaluate_life_first
-from .state import SQLiteReplayStore
+from .state import SQLiteReplayStore, ReplayError
 
 @dataclass(frozen=True)
 class OutboxRecord:
@@ -31,7 +31,13 @@ class CoordinatedGate:
         try:
             decision_hash = self.store.consume(evidence.nonce, evidence.sequence, result.evidence_sha256)
             self.store.enqueue(command_id, result.evidence_sha256, decision_hash)
+        except ReplayError as exc:
+            reason = str(exc)
+            if reason in {"nonce_replay", "replayed_sequence", "independent_checkpoint_mismatch",
+                          "replay_chain_structure_mismatch", "replay_chain_hash_mismatch"}:
+                return DecisionRecord(Decision.DENY, reason, result.evidence_sha256, result.ledger_head)
+            return DecisionRecord(Decision.ABSTAIN, reason, result.evidence_sha256, result.ledger_head)
         except Exception:
-            return DecisionRecord(Decision.ABSTAIN, "durable_replay_or_outbox_failure",
+            return DecisionRecord(Decision.ABSTAIN, "durable_outbox_failure",
                                   result.evidence_sha256, result.ledger_head)
         return result

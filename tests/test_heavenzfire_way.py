@@ -50,6 +50,9 @@ class HeavenzFireWayTests(unittest.TestCase):
  def test_life_first_denies_nonconsensual_or_extractive_purpose(self):
   self.assertIs(evaluate_life_first(LifeFirstEvidence(False,True,False,True,True)),Decision.DENY)
   self.assertIs(evaluate_life_first(LifeFirstEvidence(False,True,True,False,True)),Decision.DENY)
+ def test_life_first_denies_dignity_or_telemetry_violation(self):
+  self.assertIs(evaluate_life_first(LifeFirstEvidence(False,False,True,True,True)),Decision.DENY)
+  self.assertIs(evaluate_life_first(LifeFirstEvidence(False,True,True,True,False)),Decision.DENY)
  def test_life_first_allows_only_complete_positive_evidence(self):
   self.assertIs(evaluate_life_first(LifeFirstEvidence(False,True,True,True,True)),Decision.ALLOW)
  def test_coordinator_enqueues_only_gate_allow(self):

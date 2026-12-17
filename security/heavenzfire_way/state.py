@@ -61,7 +61,10 @@ class SQLiteReplayStore:
             db.execute("BEGIN IMMEDIATE")
             current,previous=self._verify_chain(db)
             if self.checkpoint.read_head()!=previous: raise ReplayError("independent_checkpoint_mismatch")
-            if sequence!=current+1: raise ReplayError("replay_or_sequence_gap")
+            if db.execute("SELECT 1 FROM events WHERE nonce=?",(nonce,)).fetchone():
+                raise ReplayError("nonce_replay")
+            if sequence<=current: raise ReplayError("replayed_sequence")
+            if sequence!=current+1: raise ReplayError("sequence_gap")
             body={"sequence":sequence,"nonce":nonce,"evidence_sha256":evidence_sha256,"previous_hash":previous}
             digest=hashlib.sha256(canonical(body)).hexdigest()
             db.execute("INSERT INTO events VALUES(?,?,?,?,?)",(sequence,nonce,evidence_sha256,previous,digest))
