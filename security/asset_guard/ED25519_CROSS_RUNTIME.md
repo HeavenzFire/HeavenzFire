@@ -33,7 +33,11 @@ The Python verifier checks:
 
 The verifier is supplied directly as the trusted_verifier callback to CoordinatorStore.authorize, authorize_dual, or authorize_and_claim.
 
-**Snapshot freshness is an operational requirement:** the Python verifier is an immutable in-memory view of the exported registry. After a key is revoked, rotated, or its trust metadata changes, the host must publish a fresh exportPublicRegistry() snapshot and reconstruct the Python verifier before accepting further authorizations. A stale Python snapshot does not receive revocation updates automatically. Do not claim cross-process immediate revocation until a supervised, atomic snapshot-refresh mechanism is deployed and tested.
+**Snapshot lifecycle:** call publishPublicRegistrySnapshot() after every trust-registry mutation (revocation, rotation, validity change, or key addition), incrementing the generation monotonically. The publisher writes a versioned envelope containing schemaVersion, generation, createdAt (Unix milliseconds), entries, and SHA-256 of the canonical entries. It writes a mode-0600 temporary file, fsyncs it, atomically renames it over the target, and fsyncs the containing directory. It rejects symlinked path components and non-regular targets.
+
+Python's ReloadingEd25519PrincipalVerifier reads and validates the snapshot before every signature verification. It rejects malformed/duplicate JSON keys, digest mismatches, stale or future-dated snapshots, unsafe generations, symlinked files, oversized files, generation rollback, and same-generation content changes. A newer valid generation replaces the in-memory verifier under a lock; therefore a published revocation is enforced on the next verification that reads that snapshot. If the snapshot is missing, stale, malformed, or cannot be read, verification fails closed.
+
+The host must still invoke the Node publisher after each registry mutation and must protect the snapshot directory and publisher process. The entries digest detects accidental corruption; it is not a signature or an independent trust root. Generation rollback is detected within a running Python verifier, but durable anti-rollback across process restarts requires an independently protected generation anchor. Node's path-based publication still assumes the parent directory is controlled by the trusted host; this is not a substitute for OS-level directory ownership and isolation.
 
 ## Safety boundaries
 
