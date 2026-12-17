@@ -5,6 +5,9 @@ on:
       - pediatric/asset-guard-coordinator-20261217
     paths:
       - "security/asset_guard/**"
+      - "security/pediatric_fap/**"
+      - "tests/test_pediatric_fap.py"
+      - "tests/test_pediatric_asset_guard.py"
       - "services/canopy-supervisor/rootkeeper-disk-lane.cjs"
       - "services/canopy-supervisor/rootkeeper-disk-lane.test.cjs"
       - "services/canopy-supervisor/rootkeeper.cjs"
@@ -18,7 +21,16 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - name: Runtime version
-        run: node --version
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Runtime versions
+        run: |
+          node --version
+          python --version
+      - name: Pediatric FAP and asset authorization regression tests
+        run: python -m unittest -v tests.test_pediatric_fap tests.test_pediatric_asset_guard
+      - name: Compile pediatric lane
+        run: python -m compileall -q security/pediatric_fap tests/test_pediatric_fap.py tests/test_pediatric_asset_guard.py
       - name: Ed25519 trust registry and Rootkeeper safety tests
         run: node --test security/asset_guard/ed25519_trust_registry.test.cjs services/canopy-supervisor/rootkeeper-disk-lane.test.cjs services/canopy-supervisor/rootkeeper.test.cjs
