@@ -1,0 +1,195 @@
+"""Synthetic-only tests for pediatric asset-protection primitives."""
+import hashlib
+import hmac
+import tempfile
+import threading
+import unittest
+from dataclasses import replace
+from pathlib import Path
+
+from security.pediatric_fap.asset_guard import (
+    CoordinatorError, CoordinatorStore, Decision, SignedAuthorization,
+    authorization_payload, compose_decisions,
+)
+
+FIXTURE_KEY = b"test-only-never-production-key"
+NOW = 1_800_000_000.0
+
+
+def signed_record(nonce="nonce-1", decision=1):
+    record = SignedAuthorization(
+        decision=decision, subject_id="synthetic-subject",
+        action="pediatric.review", resource_digest="a" * 64,
+        policy_digest="b" * 64, issuer_id="fixture-issuer",
+        key_id="fixture-key", nonce=nonce, issued_at=NOW - 10,
+        expires_at=NOW + 300, signature_hex="00",
+    )
+    signature = hmac.new(
+        FIXTURE_KEY, authorization_payload(record), hashlib.sha256
+    ).hexdigest()
+    return replace(record, signature_hex=signature)
+
+
+def fixture_verifier(key_id, payload, signature):
+    if key_id != "fixture-key":
+        return False
+    expected = hmac.new(FIXTURE_KEY, payload, hashlib.sha256).digest()
+    return hmac.compare_digest(expected, signature)
+
+
+EXPECTED_SCOPE = {
+    "subject_id": "synthetic-subject",
+    "action": "pediatric.review",
+    "resource_digest": "a" * 64,
+    "policy_digest": "b" * 64,
+}
+
+
+class TernaryAuthorizationTests(unittest.TestCase):
+    def test_conservative_minimum_composition(self):
+        self.assertEqual(compose_decisions(1, 1), Decision.ALLOW)
+        self.assertEqual(compose_decisions(1, 0, 1), Decision.ABSTAIN)
+        self.assertEqual(compose_decisions(0, -1, 1), Decision.DENY)
+        self.assertEqual(compose_decisions(), Decision.ABSTAIN)
+
+    def test_boolean_and_out_of_range_decisions_rejected(self):
+        for value in (True, False, 2, -2, 1.0, "1"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                compose_decisions(value)
+
+    def test_missing_verifier_abstains(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = CoordinatorStore(Path(tmp) / "state.sqlite")
+            self.assertEqual(
+                store.authorize(signed_record(), None, EXPECTED_SCOPE, NOW),
+                Decision.ABSTAIN,
+            )
+
+    def test_valid_signed_authorization_is_consumed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = CoordinatorStore(Path(tmp) / "state.sqlite")
+            self.assertEqual(
+                store.authorize(signed_record(), fixture_verifier,
+                                EXPECTED_SCOPE, NOW),
+                Decision.ALLOW,
+            )
+            self.assertTrue(store.verify_ledger()["valid"])
+            self.assertEqual(store.verify_ledger()["count"], 1)
+
+    def test_nonce_replay_rejected_after_store_restart(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state.sqlite"
+            first = CoordinatorStore(path)
+            record = signed_record()
+            self.assertEqual(first.authorize(record, fixture_verifier,
+                                             EXPECTED_SCOPE, NOW), Decision.ALLOW)
+            reopened = CoordinatorStore(path)
+            self.assertEqual(reopened.authorize(record, fixture_verifier,
+                                                EXPECTED_SCOPE, NOW), Decision.DENY)
+            self.assertEqual(reopened.verify_ledger()["count"], 1)
+
+    def test_scope_substitution_denied_without_consuming_nonce(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = CoordinatorStore(Path(tmp) / "state.sqlite")
+            wrong = dict(EXPECTED_SCOPE, resource_digest="c" * 64)
+            record = signed_record()
+            self.assertEqual(store.authorize(record, fixture_verifier, wrong, NOW),
+                             Decision.DENY)
+            self.assertEqual(store.authorize(record, fixture_verifier,
+                                             EXPECTED_SCOPE, NOW), Decision.ALLOW)
+
+    def test_forged_signature_denied(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = CoordinatorStore(Path(tmp) / "state.sqlite")
+            forged = replace(signed_record(), signature_hex="ff" * 32)
+            self.assertEqual(store.authorize(forged, fixture_verifier,
+                                             EXPECTED_SCOPE, NOW), Decision.DENY)
+
+    def test_expired_authorization_abstains(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = CoordinatorStore(Path(tmp) / "state.sqlite")
+            record = signed_record()
+            self.assertEqual(store.authorize(record, fixture_verifier,
+                                             EXPECTED_SCOPE, NOW + 301),
+                             Decision.ABSTAIN)
+
+
+class AtomicCoordinatorTests(unittest.TestCase):
+    def test_idempotent_submission_and_payload_conflict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = CoordinatorStore(Path(tmp) / "state.sqlite")
+            task, created = store.submit_task("idem-1", "synthetic payload", "task-1")
+            again, created_again = store.submit_task(
+                "idem-1", "synthetic payload", "ignored-task-id"
+            )
+            self.assertEqual((task, created), ("task-1", True))
+            self.assertEqual((again, created_again), ("task-1", False))
+            with self.assertRaises(CoordinatorError):
+                store.submit_task("idem-1", "different payload")
+
+    def test_concurrent_claim_has_exactly_one_owner(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state.sqlite"
+            store = CoordinatorStore(path)
+            store.submit_task("idem", "synthetic", "task")
+            barrier = threading.Barrier(2)
+            results = []
+            errors = []
+
+            def claim(worker):
+                try:
+                    local = CoordinatorStore(path)
+                    barrier.wait()
+                    results.append(local.claim_task("task", worker, NOW, 60))
+                except Exception as exc:
+                    errors.append(exc)
+
+            threads = [threading.Thread(target=claim, args=(f"worker-{i}",))
+                       for i in range(2)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=10)
+            self.assertFalse(errors)
+            self.assertTrue(all(not thread.is_alive() for thread in threads))
+            self.assertEqual(sum(result is not None for result in results), 1)
+
+    def test_expired_lease_reassignment_rejects_stale_worker(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = CoordinatorStore(Path(tmp) / "state.sqlite")
+            store.submit_task("idem", "synthetic", "task")
+            first = store.claim_task("task", "worker-a", NOW, 5)
+            self.assertIsNotNone(first)
+            self.assertIsNone(store.claim_task("task", "worker-b", NOW + 1, 5))
+            second = store.claim_task("task", "worker-b", NOW + 6, 5)
+            self.assertIsNotNone(second)
+            self.assertFalse(store.complete_task(first, "result-a", NOW + 7))
+            self.assertTrue(store.complete_task(second, "result-b", NOW + 7))
+
+    def test_completion_is_idempotent_only_for_same_result(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = CoordinatorStore(Path(tmp) / "state.sqlite")
+            store.submit_task("idem", "synthetic", "task")
+            lease = store.claim_task("task", "worker", NOW, 30)
+            self.assertTrue(store.complete_task(lease, "result", NOW + 1))
+            self.assertTrue(store.complete_task(lease, "result", NOW + 2))
+            self.assertFalse(store.complete_task(lease, "different", NOW + 2))
+
+    def test_ledger_is_append_only_and_hash_chain_verifies(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state.sqlite"
+            store = CoordinatorStore(path)
+            store.submit_task("idem", "synthetic", "task")
+            self.assertTrue(store.verify_ledger()["valid"])
+            import sqlite3
+            db = sqlite3.connect(path)
+            try:
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute("UPDATE ledger SET event_json='{}' WHERE sequence=1")
+            finally:
+                db.close()
+            self.assertTrue(store.verify_ledger()["valid"])
+
+
+if __name__ == "__main__":
+    unittest.main()
