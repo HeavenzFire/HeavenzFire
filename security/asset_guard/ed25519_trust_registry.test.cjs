@@ -121,3 +121,55 @@ test('public registry export never contains private key material', () => {
   assert.equal(exported.includes('PRIVATE KEY'), false);
   assert.equal(exported.includes('privateKey'), false);
 });
+
+const crossRuntimeVector = require('./ed25519_cross_runtime_vector.json');
+
+test('verifies the shared Python-generated Ed25519 authorization vector', () => {
+  const registry = new Ed25519TrustRegistry({
+    now: () => 1_800_000_000_000,
+    trustedKeys: [crossRuntimeVector.trusted_key]
+  });
+  const message = Buffer.from(canonicalize(crossRuntimeVector.record), 'utf8');
+  const signature = Buffer.from(crossRuntimeVector.signature_base64url, 'base64url');
+  const result = registry.verifyPrincipalSignature({
+    principalId: crossRuntimeVector.record.principal_id,
+    keyId: crossRuntimeVector.record.key_id,
+    message,
+    signature
+  });
+  assert.equal(result.ok, true);
+});
+
+test('Node Ed25519 signing matches the deterministic Python vector', () => {
+  const seed = Buffer.from(crossRuntimeVector.test_only_private_seed_hex, 'hex');
+  const pkcs8Prefix = Buffer.from('302e020100300506032b657004220420', 'hex');
+  const privateKey = crypto.createPrivateKey({
+    key: Buffer.concat([pkcs8Prefix, seed]), format: 'der', type: 'pkcs8'
+  });
+  const message = Buffer.from(canonicalize(crossRuntimeVector.record), 'utf8');
+  const signature = crypto.sign(null, message, privateKey);
+  assert.equal(signature.toString('base64url'), crossRuntimeVector.signature_base64url);
+});
+
+test('principal-bound verifier rejects substitution, revocation and tampering', () => {
+  const registry = new Ed25519TrustRegistry({
+    now: () => 1_800_000_000_000,
+    trustedKeys: [crossRuntimeVector.trusted_key]
+  });
+  const message = Buffer.from(canonicalize(crossRuntimeVector.record), 'utf8');
+  const signature = Buffer.from(crossRuntimeVector.signature_base64url, 'base64url');
+  assert.equal(registry.verifyPrincipalSignature({
+    principalId: 'different-principal',
+    keyId: crossRuntimeVector.record.key_id, message, signature
+  }).ok, false);
+  assert.equal(registry.verifyPrincipalSignature({
+    principalId: crossRuntimeVector.record.principal_id,
+    keyId: crossRuntimeVector.record.key_id,
+    message: Buffer.from(message.toString('utf8') + 'tamper'), signature
+  }).reason, 'signature_invalid');
+  registry.revoke(crossRuntimeVector.record.principal_id, crossRuntimeVector.record.key_id);
+  assert.equal(registry.verifyPrincipalSignature({
+    principalId: crossRuntimeVector.record.principal_id,
+    keyId: crossRuntimeVector.record.key_id, message, signature
+  }).reason, 'key_revoked');
+});
