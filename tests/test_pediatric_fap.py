@@ -37,7 +37,7 @@ class PediatricFAPTests(unittest.TestCase):
    self.assertEqual(ledger.append(e,evaluate(e,NOW),NOW).decision,Decision.ABSTAIN)
  def test_ledger_tamper_fails_independent_verification(self):
   with tempfile.TemporaryDirectory() as d:
-   p=Path(d)/"ledger.jsonl";e=ev();DecisionLedger(p).append(e,evaluate(e,NOW),NOW)
+   p=Path(d)/"ledger.jsonl";e=ev();DecisionLedger(p).append(e,evaluate(e,NOW,lambda _:True),NOW)
    p.write_text(p.read_text().replace('"decision":1','"decision":0'))
    self.assertFalse(verify_ledger(p)["valid"])
  def test_payment_is_disabled_even_after_allow(self):
