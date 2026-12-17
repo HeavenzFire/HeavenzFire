@@ -26,6 +26,12 @@ class Decision(IntEnum):
 
 
 PAYMENT_EXECUTION_ENABLED = False
+SINGLE_PRINCIPAL_ACTIONS = frozenset({"pediatric.review"})
+DUAL_PRINCIPAL_ACTIONS = frozenset({
+    "pediatric.award.authorization",
+    "fund.allocation.authorization",
+    "payment.execution.authorization",
+})
 
 
 def _finite_number(value: object) -> bool:
@@ -294,6 +300,8 @@ class CoordinatorStore:
                  "policy_digest": record.policy_digest}
         if scope != expected_scope:
             return Decision.DENY
+        if record.action not in SINGLE_PRINCIPAL_ACTIONS:
+            return Decision.ABSTAIN
         try:
             signature = bytes.fromhex(record.signature_hex)
             if not signature or trusted_verifier(
@@ -325,7 +333,7 @@ class CoordinatorStore:
     def authorize_dual(self, records: tuple[SignedAuthorization, ...] | list[SignedAuthorization],
                        trusted_verifier: Callable[[str, bytes, bytes], bool] | None,
                        expected_scope: dict[str, str], now: float) -> Decision:
-        """Atomically consume exactly two distinct signed ALLOW principals.
+        """Atomically consume exactly two distinct signed principal decisions.
 
         This is an authorization primitive only. It does not allocate funds,
         create a payment instruction, or execute a transaction.
@@ -356,6 +364,8 @@ class CoordinatorStore:
                      "policy_digest": record.policy_digest}
             if scope != expected_scope:
                 return Decision.DENY
+            if record.action not in DUAL_PRINCIPAL_ACTIONS:
+                return Decision.ABSTAIN
             try:
                 signature = bytes.fromhex(record.signature_hex)
                 if not signature or trusted_verifier(
