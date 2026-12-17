@@ -106,3 +106,42 @@ This section connects five logical workstreams in one coordinated run; it does n
 ### Main-branch guard
 - Live main commit lookup returned `66180596f89f7fa2cdbfd37a0504a210920c09c4`.
 - This continuation performed one documentation-only write to this #379 feature branch after re-reading its open PR head and target file blob SHA. No write was sent to `main`; no merge, rebase, force-push, PR state change, spend, contact, credential access or public posting was performed.
+
+
+## Lean continuation — verification and Congress status (2026-12-16)
+
+### Congressional correspondence — owner-attested status, not independently verified
+- **Sen. Cruz:** letter SUBMITTED Dec 16 evening through the official form, with numbers appendix. The resulting confirmation was a thank-you page. **No confirmation number was displayed.** Do not claim a confirmation number exists.
+- **Rep. Fallon:** letter filled and ready; submission STOPPED at reCAPTCHA for Zach to click. **NOT submitted.** Do not report Fallon as sent.
+- No further contact or submission performed in this continuation.
+
+### One executable verification step per connected lane
+
+1. **Missing children #383 — independent public-source cross-check.** DHS OIG OIG-25-21 (March 25, 2025) independently confirms the >233,000 unserved-NTAs cohort as of Jan 2025, >43,000 served-NTAs failures to appear as of Oct 2024, and the 448,820 ICE-to-ORR transfers in FY2019–FY2023; GAO-25-107840 independently confirms ORR cared for about 119,000 UAC in FY2023. These are different measures, not a count of currently missing children. The Texas ACF CSV endpoint could not be retrieved in this pass; Texas 16,394 remains unverified against original bytes. All source `content_sha256` values remain null; metadata fingerprints are not source-content hashes. Georgia 78 and ~157,000 located remain unverified. No child-level data accessed.
+2. **Pediatric #375 — configuration gate inspection.** Read `pediatric-oncology-fund/config.texas-pilot.example.json`: `service_enabled=false`, `payment.execution_enabled=false`, `external_contact_enabled=false`, `public_communications_enabled=false`; two-person disbursement approval required. PR #375 remains stacked on #356. No service/payment action.
+3. **Independence #377 — protocol boundary inspection.** Read `independence/protocol.py`: coordinator proof is HMAC-SHA256 with injected symmetric secrets; ledger is single-host SQLite. No asymmetric signature, non-repudiation or distributed consensus claim. Dedicated tests remain CI evidence only.
+4. **Sophia #376/#360 — contract and failure-root-cause inspection.** #376 handshake is a Python reference model, not MV3 integration; `user_gesture` is caller-supplied host assertion, not browser attestation. #360 logs identify: Python 3.9 unavailable on Ubuntu 26.04; `unittest-mock>=0.2.0` unavailable during dependency install; Safety reports 17 vulnerabilities across 2 packages; Black would reformat 547 files and cannot parse `watcher_simulation.py` line 27 indentation; docs workflow calls `make html` where no such target exists. Tests skipped where dependency/setup steps failed. These are actual broad-CI failures, not merely environment noise.
+5. **OASIS/EARS/Gatekeeper/Meta/Revenue/Lab — exact-head workflow reconciliation.** Fresh Actions queries returned the counts in the table below; this is status inspection, not a rerun. OASIS still fake-provider only; EARS has zero rights-cleared real clips evaluated; Gatekeeper zero-egress not proven; Meta has no real HAR/browser/OS capture; Revenue remains DRAFT_NOT_SENT with null/unapproved price and payment disabled; Lab lacks frozen mesh/state parameters.
+
+### Fresh exact-head Actions counts
+
+| PR / lane | Repository | Branch | Head | Workflows: success / failure / cancelled |
+|---|---|---|---|---|
+| #383 missing children | HeavenzFire/HeavenzFire | `research/missing-children-evidence-ledger-20261216` | `376ad0deb048aa5b66be4fb3e28d7df078908947` | 5 / 0 / 0 |
+| #375 pediatric | HeavenzFire/HeavenzFire | `pediatric/signed-verification-dual-approval-20261216` | `bc4a913acae16b98b16fd406494b78c52ca18cb8` | 1 / 0 / 1 |
+| #377 Independence | HeavenzFire/HeavenzFire | `independence/packet-clock-ledger-20261216` | `d4621b6ca920216e6d11dca80fd9489244d127b9` | 4 / 0 / 1 |
+| #360 Sophia rig | HeavenzFire/EntangledMultimodalSystem-3 | `sophia/body-rigging-20261216` | `f73b46b4f4c536a3bef17c7d29232a8c766d6de8` | 4 / 8 / 0 |
+| #376 Sophia handshake | HeavenzFire/HeavenzFire | `sophia/body-handshake-20261216` | `761d7ce7d9ef8d507e427eeb72740081dd6db6b3` | 5 / 0 / 0 |
+| #378 OASIS | HeavenzFire/HeavenzFire | `oasis/image-studio-generation-20261216` | `08e646615e722d57954c3ad4fd3bca7f3a69f981` | 4 / 0 / 1 |
+| #374 EARS | HeavenzFire/HeavenzFire | `lab/ears-real-clip-eval-20261216` | `01be61fa5eaeec11f8c0029e0b548bd3cd9fc83b` | 4 / 0 / 1 |
+| #373 Gatekeeper | HeavenzFire/HeavenzFire | `feat/integrity-gatekeeper-v1.3.0` | `4a0bd06a96c4a63db7feab82f28dda83c2518884` | 4 / 0 / 1 |
+| #382 Meta | HeavenzFire/HeavenzFire | `evidence/facebook-tr-har-capture-20261216` | `a29c2b2d4ae28acf3a80e75441f76bf7967072bd` | 5 / 0 / 0 |
+| #380 Revenue | HeavenzFire/HeavenzFire | `business/revenue-verification-20261216` | `d5305947d508c6e4fd945c29cc101acedf680885` | 5 / 0 / 0 |
+| #381 Lab | HeavenzFire/HeavenzFire | `lab/gyroid-q1-robustness-20261216` | `b0c8663b0a92c17440e3c39ee3c2a5e932f244b7` | 4 / 0 / 1 |
+
+Workflow totals are not dedicated test-method totals. #360 has eight failed workflows at the queried head; one failure is the CI workflow itself. No Muse independent rerun was available or performed. All lane counts remain GitHub-reported until an independent verifier reproduces them.
+
+### Guardrails
+- All checks above were read-only. This single documentation update targets only #379's feature branch after rechecking its open/draft/unmerged state, exact branch, exact head and file blob SHA.
+- No merge, main write, rebase, force-push, spend, external contact, credential access, public post, deployment or payment execution.
+- Main base remains `66180596f89f7fa2cdbfd37a0504a210920c09c4`.
