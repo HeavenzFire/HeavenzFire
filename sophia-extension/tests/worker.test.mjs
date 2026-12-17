@@ -118,7 +118,7 @@ class FakeIndexedDB{
     add:value=>{if(name==="nonces")db.stores[name].set(value.nonce,value);},
     put:value=>{db.stores[name].set(value.key,value);}
    });
-   req.result={transaction:(names,mode)=>({
+   req.result={close(){},transaction:(names,mode)=>({
     objectStore,
     abort(){queueMicrotask(()=>req.tx?.onabort?.());}
    })};
