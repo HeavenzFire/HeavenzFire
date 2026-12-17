@@ -225,5 +225,17 @@ class CompleteSystemProofTests(unittest.TestCase):
             denied=replace(self.evidence(),verified_policy_denial=True)
             self.assertEqual(gate.evaluate(denied,"worker-a","read").decision,Decision.DENY)
 
+    def test_ledger_fsync_failure_abstains_and_rolls_back_allow_record(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as f:
+            path = Path(f) / "ledger.jsonl"
+            gate = Gate(path, TestAttestor(), clock=lambda: NOW)
+            with patch("security.complete_system_proof.gate.os.fsync", side_effect=OSError("fsync failure")):
+                result = gate.evaluate(self.evidence(), "worker-a", "read")
+            self.assertEqual(result.decision, Decision.ABSTAIN)
+            check = verify_ledger(path)
+            self.assertTrue(check["valid"])
+            self.assertEqual(check["records"], 0)
+
 if __name__ == "__main__":
     unittest.main()

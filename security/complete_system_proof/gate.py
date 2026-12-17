@@ -80,10 +80,26 @@ class _DecisionLedger:
         digest = hashlib.sha256(_canonical(body)).hexdigest()
         envelope = {**body, "record_hash": digest}
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.path.open("ab") as stream:
-            stream.write(_canonical(envelope) + b"\n")
-            stream.flush()
-            os.fsync(stream.fileno())
+        prior_size = self.path.stat().st_size if self.path.exists() else 0
+        fd = os.open(self.path, os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
+        try:
+            view = memoryview(_canonical(envelope) + b"\n")
+            while view:
+                written = os.write(fd, view)
+                if written <= 0:
+                    raise OSError("short decision-ledger write")
+                view = view[written:]
+            os.fsync(fd)
+        except Exception:
+            # A failed durability operation must not leave an apparent committed ALLOW.
+            try:
+                os.ftruncate(fd, prior_size)
+                os.fsync(fd)
+            except Exception:
+                pass
+            raise
+        finally:
+            os.close(fd)
         self.records.append(envelope)
         self.head = digest
         if isinstance(event.get("nonce"), str):
