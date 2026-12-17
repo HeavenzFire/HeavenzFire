@@ -16,10 +16,10 @@ FIXTURE_KEY = b"test-only-never-production-key"
 NOW = 1_800_000_000.0
 
 
-def signed_record(nonce="nonce-1", decision=1, principal_id="principal-1"):
+def signed_record(nonce="nonce-1", decision=1, principal_id="principal-1", action="pediatric.review"):
     record = SignedAuthorization(
         decision=decision, subject_id="synthetic-subject",
-        action="pediatric.review", resource_digest="a" * 64,
+        action=action, resource_digest="a" * 64,
         policy_digest="b" * 64, issuer_id="fixture-issuer",
         principal_id=principal_id, key_id="fixture-key", nonce=nonce, issued_at=NOW - 10,
         expires_at=NOW + 300, signature_hex="00",
@@ -43,6 +43,7 @@ EXPECTED_SCOPE = {
     "resource_digest": "a" * 64,
     "policy_digest": "b" * 64,
 }
+DUAL_SCOPE = dict(EXPECTED_SCOPE, action="pediatric.award.authorization")
 
 
 class TernaryAuthorizationTests(unittest.TestCase):
@@ -139,22 +140,32 @@ class TernaryAuthorizationTests(unittest.TestCase):
         self.assertIs(PAYMENT_EXECUTION_ENABLED, False)
         self.assertFalse(hasattr(CoordinatorStore, "allocate"))
 
+
+    def test_single_principal_cannot_authorize_allocation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = CoordinatorStore(Path(tmp) / "state.sqlite")
+            action = "fund.allocation.authorization"
+            record = signed_record(action=action)
+            scope = dict(EXPECTED_SCOPE, action=action)
+            self.assertEqual(store.authorize(record, fixture_verifier,
+                                             scope, NOW), Decision.ABSTAIN)
+
     def test_dual_authorization_requires_two_distinct_signed_principals(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = CoordinatorStore(Path(tmp) / "state.sqlite")
             approvals = [
-                signed_record("nonce-a", 1, "principal-a"),
-                signed_record("nonce-b", 1, "principal-b"),
+                signed_record("nonce-a", 1, "principal-a", "pediatric.award.authorization"),
+                signed_record("nonce-b", 1, "principal-b", "pediatric.award.authorization"),
             ]
             self.assertEqual(store.authorize_dual(approvals, fixture_verifier,
-                                                  EXPECTED_SCOPE, NOW), Decision.ALLOW)
+                                                  DUAL_SCOPE, NOW), Decision.ALLOW)
 
     def test_dual_authorization_rejects_same_principal(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = CoordinatorStore(Path(tmp) / "state.sqlite")
             approvals = [
-                signed_record("nonce-a", 1, "same-principal"),
-                signed_record("nonce-b", 1, "same-principal"),
+                signed_record("nonce-a", 1, "same-principal", "pediatric.award.authorization"),
+                signed_record("nonce-b", 1, "same-principal", "pediatric.award.authorization"),
             ]
             self.assertEqual(store.authorize_dual(approvals, fixture_verifier,
                                                   EXPECTED_SCOPE, NOW), Decision.DENY)
@@ -162,8 +173,8 @@ class TernaryAuthorizationTests(unittest.TestCase):
     def test_dual_authorization_abstains_when_one_approval_is_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = CoordinatorStore(Path(tmp) / "state.sqlite")
-            self.assertEqual(store.authorize_dual([signed_record()], fixture_verifier,
-                                                  EXPECTED_SCOPE, NOW), Decision.ABSTAIN)
+            self.assertEqual(store.authorize_dual([signed_record(action="pediatric.award.authorization")], fixture_verifier,
+                                                  DUAL_SCOPE, NOW), Decision.ABSTAIN)
 
     def test_dual_authorization_replay_is_rejected_atomically(self):
         with tempfile.TemporaryDirectory() as tmp:
