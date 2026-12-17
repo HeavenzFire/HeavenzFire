@@ -22,3 +22,22 @@ class SignedCellCoordinator:
       cell_id=target_cell,scale=cell.scale,decided_at=float(evidence.issued_at))
   except Exception:
    return DecisionRecord(Decision.ABSTAIN,"signed_coordinator_envelope_failure",result.evidence_sha256)
+
+class SignedEffectExecutor:
+ """Effect boundary requiring a verified signed +1 and adapter-side atomic idempotency."""
+ def execute(self,record:SignedDecision,evidence:Evidence,key:bytes,*,now:float,expected_cell:str,
+             expected_scale:int,rederive,command_id:str,adapter,operation:Any):
+  from security.complete_system_proof.signed_mode import verify_signed_decision
+  if not verify_signed_decision(record,evidence,key,now=now,expected_cell=expected_cell,
+                                expected_scale=expected_scale,rederive=rederive):
+   return int(Decision.ABSTAIN),None,"signed_decision_unverified"
+  if record.decision!=int(Decision.ALLOW):
+   return int(record.decision),None,"signed_non_allow_no_effect"
+  if not isinstance(command_id,str) or not command_id or not hasattr(adapter,"apply_once"):
+   return int(Decision.ABSTAIN),None,"atomic_adapter_contract_missing"
+  try:
+   result=adapter.apply_once(command_id=command_id,evidence_sha256=record.evidence_sha256,
+                             decision_hash=record.signature,operation=operation)
+   return int(Decision.ALLOW),result,"atomic_adapter_confirmed"
+  except Exception:
+   return int(Decision.ABSTAIN),None,"effect_outcome_uncertain_fail_closed"

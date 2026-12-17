@@ -1,11 +1,11 @@
 import hashlib,json,tempfile,unittest,math
 from pathlib import Path
 from security.complete_system_proof.gate import Gate,Evidence
-from security.complete_system_proof.signed_mode import Decision,compose,sign_decision,verify_signed_decision,DurableReplayStore,verify_replay_state
+from security.complete_system_proof.signed_mode import Decision,compose,compose_verified,sign_decision,verify_signed_decision,DurableReplayStore,verify_replay_state
 from security.complete_system_proof.gyroid_topology import Cell,GyroidTopology,gyroid_level,channel_at,validate_recursive_cells,self_similar_children
 from security.pediatric_fap.workflow import PediatricEvidence
 from security.pediatric_fap.shared_gate import evaluate_pediatric_shared
-from security.heavenzfire_way.signed_coordinator import SignedCellCoordinator
+from security.heavenzfire_way.signed_coordinator import SignedCellCoordinator,SignedEffectExecutor
 NOW=1800000000.0
 KEY=b"controlled-test-fixture-key-not-production-000000000000"
 def evidence(nonce="nonce-1",seq=1,payload=None):
@@ -155,3 +155,34 @@ class SignedGyroidTests(unittest.TestCase):
    self.assertEqual(result.decision,-1)
 
 if __name__=="__main__":unittest.main()
+
+ def test_cross_cell_signed_composition_requires_independent_verification(self):
+  e1=evidence("n1",1);e2=evidence("n2",2)
+  r1=sign_decision(1,"ok",e1,KEY,policy_version="p1",cell_id="cell-a",scale=1,decided_at=NOW)
+  r2=sign_decision(1,"ok",e2,KEY,policy_version="p1",cell_id="cell-b",scale=2,decided_at=NOW)
+  v1=verify_signed_decision(r1,e1,KEY,now=NOW,expected_cell="cell-a",expected_scale=1,rederive=rederive)
+  v2=verify_signed_decision(r2,e2,KEY,now=NOW,expected_cell="cell-b",expected_scale=2,rederive=rederive)
+  self.assertEqual(compose_verified([(r1,v1),(r2,v2)]),Decision.ALLOW)
+  self.assertEqual(compose_verified([(r1,v1),(r2,False)]),Decision.ABSTAIN)
+ def test_signed_effect_executor_never_calls_adapter_without_verified_allow(self):
+  class Adapter:
+   def __init__(self):self.calls=0
+   def apply_once(self,**kwargs):self.calls+=1;return "committed"
+  e=evidence();a=Adapter();executor=SignedEffectExecutor()
+  abstain=sign_decision(0,"unknown",e,KEY,policy_version="p1",cell_id="cell-a",scale=1,decided_at=NOW)
+  result=executor.execute(abstain,e,KEY,now=NOW,expected_cell="cell-a",expected_scale=1,rederive=lambda _e,_n:0,command_id="cmd",adapter=a,operation={"type":"fixture"})
+  self.assertEqual(result[0],0);self.assertEqual(a.calls,0)
+  tampered=signed(e)
+  from dataclasses import replace
+  tampered=replace(tampered,decision=-1)
+  result=executor.execute(tampered,e,KEY,now=NOW,expected_cell="cell-a",expected_scale=1,rederive=rederive,command_id="cmd",adapter=a,operation={})
+  self.assertEqual(result[0],0);self.assertEqual(a.calls,0)
+ def test_signed_effect_executor_binds_allow_to_adapter_idempotency_key(self):
+  class Adapter:
+   def __init__(self):self.calls=[]
+   def apply_once(self,**kwargs):self.calls.append(kwargs);return "committed"
+  e=evidence();record=signed(e);a=Adapter()
+  result=SignedEffectExecutor().execute(record,e,KEY,now=NOW,expected_cell="cell-a",expected_scale=1,
+   rederive=rederive,command_id="cmd-1",adapter=a,operation={"kind":"test"})
+  self.assertEqual(result[0],1);self.assertEqual(len(a.calls),1)
+  self.assertEqual(a.calls[0]["decision_hash"],record.signature)

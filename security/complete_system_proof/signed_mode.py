@@ -125,3 +125,11 @@ def verify_replay_state(db_path:str|Path,checkpoint_path:str|Path)->dict:
   if cp!=(len(rows),previous):return {"valid":False,"reason":"independent_checkpoint_mismatch","sequence":len(rows)}
   return {"valid":True,"sequence":len(rows),"head":previous}
  except Exception as exc:return {"valid":False,"reason":"replay_verifier_error:"+type(exc).__name__}
+
+def compose_verified(records:list[tuple[SignedDecision,bool]])->Decision:
+ """Compose only envelopes already independently verified by verify_signed_decision."""
+ try:
+  if not records:return Decision.ABSTAIN
+  if any(type(verified) is not bool or verified is not True for _,verified in records):return Decision.ABSTAIN
+  return compose(record.decision for record,_ in records)
+ except Exception:return Decision.ABSTAIN
