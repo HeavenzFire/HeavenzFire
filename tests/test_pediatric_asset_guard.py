@@ -180,13 +180,13 @@ class TernaryAuthorizationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             store = CoordinatorStore(Path(tmp) / "state.sqlite")
             approvals = [
-                signed_record("nonce-a", 1, "principal-a"),
-                signed_record("nonce-b", 1, "principal-b"),
+                signed_record("nonce-a", 1, "principal-a", "pediatric.award.authorization"),
+                signed_record("nonce-b", 1, "principal-b", "pediatric.award.authorization"),
             ]
             self.assertEqual(store.authorize_dual(approvals, fixture_verifier,
-                                                  EXPECTED_SCOPE, NOW), Decision.ALLOW)
+                                                  DUAL_SCOPE, NOW), Decision.ALLOW)
             self.assertEqual(store.authorize_dual(approvals, fixture_verifier,
-                                                  EXPECTED_SCOPE, NOW), Decision.DENY)
+                                                  DUAL_SCOPE, NOW), Decision.DENY)
 
     def test_malformed_clock_and_truthy_non_boolean_verifier_fail_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
