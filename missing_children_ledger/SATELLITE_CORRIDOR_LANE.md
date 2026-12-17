@@ -40,3 +40,6 @@ No external calls are made. Inputs are local fixtures; no analytics or tracking 
 ## Validation limits
 
 Tests are self-authored structural/safety tests. They do not independently validate provider licensing, source completeness, legal compliance, real-world counts, imagery quality, or the truth of any corridor inference. This lane does not alter the original-source hash closure: prior baseline remains 0 of 34 originals hashed unless original bytes are captured and independently verified.
+
+
+**CI environment note:** The lane code is self-hostable and makes no external calls; its fixtures are offline. The validation workflow currently runs on GitHub-hosted Actions runners. That CI infrastructure is not self-hosted and is not evidence of a self-hosted production deployment. No production deployment was performed.
