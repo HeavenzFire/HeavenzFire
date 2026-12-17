@@ -27,7 +27,7 @@ class PediatricFAPTests(unittest.TestCase):
  def test_stale_evidence_abstains(self): self.assertEqual(evaluate(ev(issued_at=NOW-90000),NOW).decision,Decision.ABSTAIN)
  def test_ledger_hash_chain_independently_verifies_and_survives_restart(self):
   with tempfile.TemporaryDirectory() as d:
-   p=Path(d)/"ledger.jsonl";ledger=DecisionLedger(p);e=ev();r=evaluate(e,NOW)
+   p=Path(d)/"ledger.jsonl";ledger=DecisionLedger(p,lambda _:True);e=ev();r=evaluate(e,NOW,lambda _:True)
    r=evaluate(e,NOW,lambda _:True);stored=ledger.append(e,r,NOW);self.assertEqual(stored.decision,Decision.ALLOW)
    self.assertTrue(verify_ledger(p)["valid"]);reopened=DecisionLedger(p)
    replay=reopened.append(e,r,NOW);self.assertEqual(replay.decision,Decision.DENY)
