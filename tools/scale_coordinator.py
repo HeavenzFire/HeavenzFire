@@ -216,7 +216,10 @@ def dispatch(state: dict[str, Any]) -> list[dict[str, Any]]:
             break
         if task["status"] != "queued":
             continue
-        slot_id = f"slot-{len(state['slots']) + 1}"
+        slot_number = 1
+        while f"slot-{slot_number}" in state["slots"]:
+            slot_number += 1
+        slot_id = f"slot-{slot_number}"
         task["status"] = "running"
         task["slot_id"] = slot_id
         state["slots"][slot_id] = task["id"]
