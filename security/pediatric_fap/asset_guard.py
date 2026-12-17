@@ -28,6 +28,10 @@ class Decision(IntEnum):
 PAYMENT_EXECUTION_ENABLED = False
 
 
+def _finite_number(value: object) -> bool:
+    return type(value) in (int, float) and math.isfinite(value)
+
+
 def canonical(value: object) -> bytes:
     return json.dumps(
         value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
@@ -103,7 +107,8 @@ class CoordinatorStore:
     def __init__(self, path: str | Path):
         self.path = str(path)
         Path(self.path).parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as db:
+        db = self._connect()
+        try:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS tasks (
                     task_id TEXT PRIMARY KEY,
@@ -136,6 +141,8 @@ class CoordinatorStore:
                     SELECT RAISE(ABORT, 'append_only_ledger');
                 END;
             """)
+        finally:
+            db.close()
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, timeout=10, isolation_level=None)
@@ -185,6 +192,8 @@ class CoordinatorStore:
             raise ValueError("payload_must_be_bytes_or_text")
         digest = hashlib.sha256(raw).hexdigest()
         task_id = task_id or secrets.token_hex(16)
+        if not isinstance(task_id, str) or not task_id:
+            raise ValueError("task_id_required")
         with self._transaction() as db:
             existing = db.execute(
                 "SELECT task_id,payload_digest FROM tasks WHERE idempotency_key=?",
@@ -208,7 +217,7 @@ class CoordinatorStore:
                    lease_seconds: float = 30.0) -> Lease | None:
         now = time.time() if now is None else now
         if (not isinstance(worker_id, str) or not worker_id
-                or not math.isfinite(now) or not math.isfinite(lease_seconds)
+                or not _finite_number(now) or not _finite_number(lease_seconds)
                 or lease_seconds <= 0):
             raise ValueError("invalid_claim_parameters")
         with self._transaction() as db:
@@ -234,7 +243,7 @@ class CoordinatorStore:
                       now: float | None = None) -> bool:
         now = time.time() if now is None else now
         raw = result.encode("utf-8") if isinstance(result, str) else result
-        if not isinstance(raw, bytes) or not math.isfinite(now):
+        if not isinstance(lease, Lease) or not isinstance(raw, bytes) or not _finite_number(now):
             raise ValueError("invalid_completion")
         digest = hashlib.sha256(raw).hexdigest()
         with self._transaction() as db:
@@ -272,9 +281,9 @@ class CoordinatorStore:
                     record.subject_id, record.action, record.resource_digest,
                     record.policy_digest, record.issuer_id, record.key_id,
                     record.nonce, record.signature_hex))
-                or not math.isfinite(record.issued_at)
-                or not math.isfinite(record.expires_at)
-                or not math.isfinite(now)
+                or not _finite_number(record.issued_at)
+                or not _finite_number(record.expires_at)
+                or not _finite_number(now)
                 or record.expires_at <= record.issued_at
                 or record.issued_at > now or now >= record.expires_at):
             return Decision.ABSTAIN
@@ -313,8 +322,11 @@ class CoordinatorStore:
 
     def verify_ledger(self) -> dict:
         try:
-            with self._connect() as db:
+            db = self._connect()
+            try:
                 rows = db.execute("SELECT * FROM ledger ORDER BY sequence").fetchall()
+            finally:
+                db.close()
             previous = "0" * 64
             for expected_sequence, row in enumerate(rows, 1):
                 if row["sequence"] != expected_sequence or row["previous_hash"] != previous:
