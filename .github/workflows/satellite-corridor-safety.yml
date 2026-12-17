@@ -1,0 +1,31 @@
+name: Public satellite metadata and corridor aggregate safety
+
+on:
+  push:
+    branches:
+      - research/satellite-corridor-aggregate-20261217
+    paths:
+      - "missing_children_ledger/satellite_corridor.py"
+      - "missing_children_ledger/tests/test_satellite_corridor.py"
+      - "missing_children_ledger/SATELLITE_CORRIDOR_LANE.md"
+      - ".github/workflows/satellite-corridor-safety.yml"
+  pull_request:
+    paths:
+      - "missing_children_ledger/satellite_corridor.py"
+      - "missing_children_ledger/tests/test_satellite_corridor.py"
+      - "missing_children_ledger/SATELLITE_CORRIDOR_LANE.md"
+      - ".github/workflows/satellite-corridor-safety.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  offline-safety-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run offline synthetic safety fixtures
+        run: python -m unittest missing_children_ledger.tests.test_satellite_corridor -v
