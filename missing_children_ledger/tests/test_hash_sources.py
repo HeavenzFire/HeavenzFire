@@ -37,6 +37,16 @@ class SourceContentHashTests(unittest.TestCase):
             self.assertEqual(manifest["counts"]["hashed"], 0)
             self.assertIsNone(manifest["sources"][0]["content_sha256"])
 
+    def test_current_inventory_closure_is_34_expected_0_hashed(self):
+        import json
+        inventory = Path(__file__).resolve().parents[1] / "data" / "sources.json"
+        sources = json.loads(inventory.read_text(encoding="utf-8"))
+        snapshot_dir = inventory.parent.parent / "snapshots"
+        manifest = build_manifest(sources, snapshot_dir)
+        self.assertEqual(manifest["counts"], {
+            "expected": 34, "hashed": 0, "missing_or_unhashed": 34
+        })
+
     def test_snapshot_symlink_escape_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp, tempfile.TemporaryDirectory() as outside:
             root = Path(temp)
