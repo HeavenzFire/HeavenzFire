@@ -5,6 +5,7 @@ from security.complete_system_proof.signed_mode import Decision,compose,sign_dec
 from security.complete_system_proof.gyroid_topology import Cell,GyroidTopology,gyroid_level,channel_at,validate_recursive_cells
 from security.pediatric_fap.workflow import PediatricEvidence
 from security.pediatric_fap.shared_gate import evaluate_pediatric_shared
+from security.heavenzfire_way.signed_coordinator import SignedCellCoordinator
 NOW=1800000000.0
 KEY=b"controlled-test-fixture-key-not-production-000000000000"
 def evidence(nonce="nonce-1",seq=1,payload=None):
@@ -129,3 +130,20 @@ class SignedGyroidTests(unittest.TestCase):
    result=evaluate_pediatric_shared(p,NOW,g,r,KEY,"pediatric-cell")
    self.assertEqual(result.decision,0)
 if __name__=="__main__":unittest.main()
+
+ def test_signed_coordinator_composes_gate_route_and_durable_replay(self):
+  with tempfile.TemporaryDirectory() as d:
+   e=evidence();cells=[Cell("authority",(math.pi/2,0,0),0),Cell("evidence",(3*math.pi/2,0,0),1)]
+   topology=GyroidTopology(cells,[("authority","evidence")])
+   gate=Gate(Path(d)/"g.jsonl",attestor,clock=lambda:NOW)
+   replay=DurableReplayStore(Path(d)/"r.db",Path(d)/"cp")
+   result=SignedCellCoordinator(gate,replay,topology,KEY,"policy-v1").decide(e,"worker","read","authority","evidence")
+   self.assertEqual(result.decision,1);self.assertEqual(result.cell_id,"evidence")
+   self.assertTrue(verify_signed_decision(result,e,KEY,now=NOW,expected_cell="evidence",expected_scale=1,rederive=rederive))
+ def test_signed_coordinator_abstains_when_cross_channel_gate_abstains(self):
+  with tempfile.TemporaryDirectory() as d:
+   e=evidence();topology=GyroidTopology([Cell("a",(math.pi/2,0,0),0),Cell("b",(3*math.pi/2,0,0),1)],[("a","b")])
+   gate=Gate(Path(d)/"g.jsonl",None,clock=lambda:NOW)
+   replay=DurableReplayStore(Path(d)/"r.db",Path(d)/"cp")
+   result=SignedCellCoordinator(gate,replay,topology,KEY,"policy-v1").decide(e,"worker","read","a","b")
+   self.assertEqual(result.decision,0)

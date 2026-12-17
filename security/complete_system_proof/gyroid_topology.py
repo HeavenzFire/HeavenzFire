@@ -74,6 +74,8 @@ def validate_recursive_cells(cells:list[Cell])->Decision:
   by_id={c.cell_id:c for c in cells}
   if len(by_id)!=len(cells):return Decision.DENY
   if not cells:return Decision.ABSTAIN
+  for c in cells:
+   if c.parent_id is not None and c.parent_id not in by_id:return Decision.ABSTAIN
   roots=[c for c in cells if c.parent_id is None]
   if len(roots)!=1:return Decision.DENY
   for c in cells:

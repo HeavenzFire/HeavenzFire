@@ -9,7 +9,7 @@ class SignedCellCoordinator:
   self.gate,self.replay,self.topology,self.key,self.policy_version=gate,replay,topology,fixture_key,policy_version
  def decide(self,evidence:Any,expected_subject:str,expected_action:str,source_cell:str,target_cell:str)->SignedDecision|DecisionRecord:
   result=self.gate.evaluate(evidence,expected_subject,expected_action)
-  if not isinstance(evidence,Evidence) or not result.evidence_sha256:
+  if not isinstance(evidence,Evidence) or not isinstance(evidence.payload_sha256,str) or len(evidence.payload_sha256)!=64:
    return DecisionRecord(Decision.ABSTAIN,"signed_coordinator_missing_evidence_binding")
   route,_,route_reason=self.topology.route(source_cell,target_cell,lambda _a,_b:int(result.decision))
   replay=self.replay.consume(evidence.nonce,evidence.sequence,evidence.payload_sha256,target_cell)
