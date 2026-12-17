@@ -292,3 +292,120 @@ class AtomicCoordinatorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AtomicAuthorizedClaimTests(unittest.TestCase):
+    def _approvals(self, action="pediatric.award.authorization", decisions=(1, 1)):
+        scope = dict(EXPECTED_SCOPE, action=action)
+        approvals = [
+            signed_record("claim-nonce-a", decisions[0], "principal-a", action),
+            signed_record("claim-nonce-b", decisions[1], "principal-b", action),
+        ]
+        return approvals, scope
+
+    def test_dual_allow_and_claim_are_one_atomic_operation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = CoordinatorStore(Path(tmp) / "state.sqlite")
+            store.submit_task("claim-idem", "synthetic task", "task-claim")
+            approvals, scope = self._approvals()
+            decision, lease = store.authorize_and_claim(
+                approvals, fixture_verifier, scope, "task-claim", "worker-a", NOW, 60
+            )
+            self.assertEqual(decision, Decision.ALLOW)
+            self.assertIsNotNone(lease)
+            self.assertEqual(lease.worker_id, "worker-a")
+            ledger = store.verify_ledger()
+            self.assertTrue(ledger["valid"])
+            self.assertEqual(ledger["count"], 3)
+
+    def test_abstain_or_deny_never_claims_task(self):
+        for decisions, expected in (((1, 0), Decision.ABSTAIN),
+                                    ((1, -1), Decision.DENY)):
+            with self.subTest(decisions=decisions), tempfile.TemporaryDirectory() as tmp:
+                store = CoordinatorStore(Path(tmp) / "state.sqlite")
+                store.submit_task("idem", "synthetic", "task")
+                approvals, scope = self._approvals(decisions=decisions)
+                decision, lease = store.authorize_and_claim(
+                    approvals, fixture_verifier, scope, "task", "worker", NOW
+                )
+                self.assertEqual(decision, expected)
+                self.assertIsNone(lease)
+                self.assertIsNone(store.claim_task("task", "other-worker", NOW))
+
+    def test_replay_cannot_obtain_second_lease(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = CoordinatorStore(Path(tmp) / "state.sqlite")
+            store.submit_task("idem", "synthetic", "task")
+            approvals, scope = self._approvals()
+            first, lease = store.authorize_and_claim(
+                approvals, fixture_verifier, scope, "task", "worker-a", NOW
+            )
+            second, no_lease = store.authorize_and_claim(
+                approvals, fixture_verifier, scope, "task", "worker-b", NOW + 1
+            )
+            self.assertEqual(first, Decision.ALLOW)
+            self.assertIsNotNone(lease)
+            self.assertEqual(second, Decision.DENY)
+            self.assertIsNone(no_lease)
+
+    def test_missing_verifier_fails_closed_without_claim(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = CoordinatorStore(Path(tmp) / "state.sqlite")
+            store.submit_task("idem", "synthetic", "task")
+            approvals, scope = self._approvals()
+            decision, lease = store.authorize_and_claim(
+                approvals, None, scope, "task", "worker", NOW
+            )
+            self.assertEqual(decision, Decision.ABSTAIN)
+            self.assertIsNone(lease)
+
+    def test_payment_execution_authorization_cannot_claim(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = CoordinatorStore(Path(tmp) / "state.sqlite")
+            store.submit_task("idem", "synthetic", "task")
+            approvals, scope = self._approvals("payment.execution.authorization")
+            decision, lease = store.authorize_and_claim(
+                approvals, fixture_verifier, scope, "task", "worker", NOW
+            )
+            self.assertEqual(decision, Decision.ABSTAIN)
+            self.assertIsNone(lease)
+
+    def test_missing_task_does_not_consume_approval_nonces(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = CoordinatorStore(Path(tmp) / "state.sqlite")
+            approvals, scope = self._approvals()
+            decision, lease = store.authorize_and_claim(
+                approvals, fixture_verifier, scope, "absent", "worker", NOW
+            )
+            self.assertEqual(decision, Decision.DENY)
+            self.assertIsNone(lease)
+            store.submit_task("idem", "synthetic", "task")
+            decision, lease = store.authorize_and_claim(
+                approvals, fixture_verifier, scope, "task", "worker", NOW
+            )
+            self.assertEqual(decision, Decision.ALLOW)
+            self.assertIsNotNone(lease)
+
+    def test_concurrent_duplicate_approvals_produce_one_lease(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state.sqlite"
+            store = CoordinatorStore(path)
+            store.submit_task("idem", "synthetic", "task")
+            approvals, scope = self._approvals()
+            barrier = threading.Barrier(2)
+            results = []
+            def claim(worker):
+                local = CoordinatorStore(path)
+                barrier.wait()
+                results.append(local.authorize_and_claim(
+                    approvals, fixture_verifier, scope, "task", worker, NOW
+                ))
+            threads = [threading.Thread(target=claim, args=(f"worker-{i}",))
+                       for i in range(2)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=10)
+            self.assertTrue(all(not thread.is_alive() for thread in threads))
+            self.assertEqual(sum(lease is not None for _, lease in results), 1)
+            self.assertEqual(store.verify_ledger()["count"], 3)

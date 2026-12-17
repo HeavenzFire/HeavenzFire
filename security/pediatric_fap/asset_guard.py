@@ -247,6 +247,112 @@ class CoordinatorStore:
                                     "attempt": attempt})
             return Lease(task_id, worker_id, token, until, attempt)
 
+
+    def authorize_and_claim(
+        self,
+        records: tuple[SignedAuthorization, ...] | list[SignedAuthorization],
+        trusted_verifier: Callable[[str, bytes, bytes], bool] | None,
+        expected_scope: dict[str, str],
+        task_id: str,
+        worker_id: str,
+        now: float,
+        lease_seconds: float = 30.0,
+    ) -> tuple[Decision, Lease | None]:
+        """Atomically verify dual ALLOW, consume both nonces, claim task and log.
+
+        This is a local SQLite reference boundary for synthetic tasks only.
+        Payment execution is explicitly excluded.
+        """
+        if (trusted_verifier is None or not _finite_number(now)
+                or not _finite_number(lease_seconds) or lease_seconds <= 0
+                or not isinstance(task_id, str) or not task_id
+                or not isinstance(worker_id, str) or not worker_id):
+            return Decision.ABSTAIN, None
+        if not isinstance(records, (tuple, list)) or len(records) != 2:
+            return Decision.ABSTAIN, None
+        if any(not isinstance(record, SignedAuthorization) for record in records):
+            return Decision.ABSTAIN, None
+        if records[0].principal_id == records[1].principal_id:
+            return Decision.DENY, None
+
+        verified = []
+        for record in records:
+            if (type(record.decision) is not int or record.decision not in (-1, 0, 1)
+                    or not all(isinstance(value, str) and value for value in (
+                        record.subject_id, record.action, record.resource_digest,
+                        record.policy_digest, record.issuer_id, record.principal_id,
+                        record.key_id, record.nonce, record.signature_hex))
+                    or not _finite_number(record.issued_at)
+                    or not _finite_number(record.expires_at)
+                    or record.expires_at <= record.issued_at
+                    or record.issued_at > now or now >= record.expires_at):
+                return Decision.ABSTAIN, None
+            scope = {"subject_id": record.subject_id, "action": record.action,
+                     "resource_digest": record.resource_digest,
+                     "policy_digest": record.policy_digest}
+            if scope != expected_scope:
+                return Decision.DENY, None
+            if record.action not in {
+                "pediatric.award.authorization", "fund.allocation.authorization"
+            }:
+                return Decision.ABSTAIN, None
+            try:
+                signature = bytes.fromhex(record.signature_hex)
+                if not signature or trusted_verifier(
+                    record.key_id, authorization_payload(record), signature
+                ) is not True:
+                    return Decision.DENY, None
+            except Exception:
+                return Decision.ABSTAIN, None
+            payload = authorization_payload(record)
+            verified.append((record, payload))
+
+        combined = compose_decisions(*(record.decision for record, _ in verified))
+        digests = [hashlib.sha256(payload).hexdigest() for _, payload in verified]
+        try:
+            with self._transaction() as db:
+                task = db.execute(
+                    "SELECT * FROM tasks WHERE task_id=?", (task_id,)
+                ).fetchone()
+                if task is None or task["state"] == "COMPLETED":
+                    return Decision.DENY, None
+                if task["state"] == "RUNNING" and task["lease_until"] > now:
+                    return Decision.ABSTAIN, None
+
+                for (record, _), digest in zip(verified, digests):
+                    db.execute(
+                        "INSERT INTO used_nonces(nonce,authorization_digest,consumed_at) "
+                        "VALUES(?,?,?)", (record.nonce, digest, now)
+                    )
+                self._append_event(db, {
+                    "type": "DUAL_AUTHORIZATION_FOR_TASK_CLAIM",
+                    "decision": int(combined),
+                    "task_id": task_id,
+                    "principal_ids": sorted(record.principal_id for record, _ in verified),
+                    "authorization_digests": digests,
+                })
+                if combined is not Decision.ALLOW:
+                    return combined, None
+
+                token = secrets.token_hex(32)
+                until = now + lease_seconds
+                attempt = task["attempt"] + 1
+                db.execute(
+                    "UPDATE tasks SET state='RUNNING',owner=?,lease_token=?,"
+                    "lease_until=?,attempt=? WHERE task_id=?",
+                    (worker_id, token, until, attempt, task_id),
+                )
+                self._append_event(db, {
+                    "type": "TASK_CLAIMED_AFTER_DUAL_AUTHORIZATION",
+                    "task_id": task_id, "worker_id": worker_id,
+                    "lease_until": until, "attempt": attempt,
+                })
+                return combined, Lease(task_id, worker_id, token, until, attempt)
+        except sqlite3.IntegrityError:
+            return Decision.DENY, None
+        except Exception:
+            return Decision.ABSTAIN, None
+
     def complete_task(self, lease: Lease, result: bytes | str,
                       now: float | None = None) -> bool:
         now = time.time() if now is None else now
