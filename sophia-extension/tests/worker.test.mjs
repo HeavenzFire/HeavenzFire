@@ -137,6 +137,6 @@ test("IndexedDB replay nonce and sequence survive service-worker store recreatio
 });
 test("Sophia local transport source contains no network egress or remote code",()=>{
  const s=fs.readFileSync(path.join(root,"coordinator-transport.mjs"),"utf8");
- assert.doesNotMatch(s,/\\bfetch\\s*\\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource/);
+ assert.doesNotMatch(s,/\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource/);
  assert.doesNotMatch(s,/https?:\/\//);assert.doesNotMatch(s,/\beval\s*\(|new Function\s*\(/);
 });
