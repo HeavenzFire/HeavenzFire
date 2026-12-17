@@ -2,7 +2,7 @@ name: Texas-first pediatric FAP decision lane
 on:
   push:
     branches:
-      - pediatric/texas-first-fap-sla-20261217
+      - pediatric/asset-guard-coordinator-20261217
     paths:
       - "security/pediatric_fap/**"
       - "security/heavenzfire_way/**"
@@ -12,6 +12,7 @@ on:
       - "tests/test_complete_system_proof.py"
       - "tests/test_complete_system_proof_timeout.py"
       - "tests/test_pediatric_fap.py"
+      - "tests/test_pediatric_asset_guard.py"
       - "tests/test_heavenzfire_way.py"
       - "tests/test_complete_system_proof.py"
       - "tests/test_complete_system_proof_timeout.py"
@@ -31,6 +32,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Pediatric FAP ordering, SLA, ledger, and payment-disabled tests
-        run: python -m unittest -v tests.test_pediatric_fap
+        run: python -m unittest -v tests.test_pediatric_fap tests.test_pediatric_asset_guard
       - name: Compile pediatric lane
-        run: python -m compileall -q security/pediatric_fap tests/test_pediatric_fap.py
+        run: python -m compileall -q security/pediatric_fap tests/test_pediatric_fap.py tests/test_pediatric_asset_guard.py
