@@ -72,6 +72,36 @@ test('agent service retries registration after an initial hub failure', async ()
   }
 });
 
+test('agent service forwards a bounded timeout from its protected environment', async () => {
+  const previous = process.env.HF_PEERLINK_TIMEOUT_MS;
+  process.env.HF_PEERLINK_TIMEOUT_MS = '120000';
+  let capturedTimeout;
+  let releaseRun;
+  const agent = {
+    peerId: 'timeout-test-worker',
+    connected: true,
+    async connect() {},
+    run() { return new Promise(resolve => { releaseRun = resolve; }); },
+    stop() { if (releaseRun) releaseRun(); }
+  };
+  const service = createPeerLinkAgentService({
+    host: '127.0.0.1',
+    port: 0,
+    createAgent: options => {
+      capturedTimeout = options.timeoutMs;
+      return agent;
+    }
+  });
+  try {
+    await service.listen();
+    assert.equal(capturedTimeout, 120000);
+  } finally {
+    await service.close();
+    if (previous === undefined) delete process.env.HF_PEERLINK_TIMEOUT_MS;
+    else process.env.HF_PEERLINK_TIMEOUT_MS = previous;
+  }
+});
+
 test('agent health listener rejects non-loopback binds', () => {
   assert.throws(
     () => createPeerLinkAgentService({ host: '0.0.0.0', agent: { connected: false } }),
