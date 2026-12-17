@@ -101,12 +101,13 @@ class DecisionLedger:
     def append(self,e: PediatricEvidence,result: DecisionResult,decided_at: float) -> DecisionResult:
         with self._lock:
             try:
-                validated=evaluate(e,decided_at,self.attestation_verifier)
-                if validated.decision is not result.decision or validated.reason!=result.reason:
-                    return DecisionResult(Decision.ABSTAIN,"ledger_rejected_unverified_decision",validated.evidence_sha256)
+                # Replay is a verified violation even if the current verifier is unavailable.
                 if e.nonce in self._nonces: return DecisionResult(Decision.DENY,"nonce_replay",result.evidence_sha256)
                 if e.sequence<=self._sequence: return DecisionResult(Decision.DENY,"sequence_replay",result.evidence_sha256)
                 if e.sequence!=self._sequence+1: return DecisionResult(Decision.ABSTAIN,"sequence_gap",result.evidence_sha256)
+                validated=evaluate(e,decided_at,self.attestation_verifier)
+                if validated.decision is not result.decision or validated.reason!=result.reason:
+                    return DecisionResult(Decision.ABSTAIN,"ledger_rejected_unverified_decision",validated.evidence_sha256)
                 prior=self._records[-1]["record_hash"] if self._records else "0"*64
                 body={"sequence":e.sequence,"nonce":e.nonce,"case_id":e.case_id,
                       "decision":int(result.decision),"reason":result.reason,
@@ -115,13 +116,25 @@ class DecisionLedger:
                 digest=hashlib.sha256(canonical(body)).hexdigest()
                 record={**body,"record_hash":digest}
                 line=canonical(record)+b"\n"
+                prior_size=self.path.stat().st_size if self.path.exists() else 0
                 fd=os.open(self.path,os.O_CREAT|os.O_APPEND|os.O_WRONLY,0o600)
                 try:
-                    with os.fdopen(fd,"ab",closefd=True) as stream:
-                        stream.write(line);stream.flush();os.fsync(stream.fileno())
+                    view=memoryview(line)
+                    while view:
+                        written=os.write(fd,view)
+                        if written<=0: raise OSError("short ledger write")
+                        view=view[written:]
+                    os.fsync(fd)
                 except Exception:
-                    # An uncertain write is never reported as ALLOW; reopening verifies the durable bytes.
+                    # Roll back bytes from an uncertain append; no ALLOW escapes this failure.
+                    try:
+                        os.ftruncate(fd,prior_size)
+                        os.fsync(fd)
+                    except Exception:
+                        pass
                     return DecisionResult(Decision.ABSTAIN,"ledger_durability_uncertain",body["evidence_sha256"])
+                finally:
+                    os.close(fd)
                 self._records.append(record);self._nonces.add(e.nonce);self._sequence=e.sequence
                 return DecisionResult(result.decision,result.reason,body["evidence_sha256"],digest)
             except Exception:

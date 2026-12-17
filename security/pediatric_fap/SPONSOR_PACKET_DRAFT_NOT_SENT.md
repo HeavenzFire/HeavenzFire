@@ -13,7 +13,7 @@ Explore a Texas-first, life-first charitable assistance model that helps familie
 - Child safety, dignity, guardian consent, non-discrimination, privacy, and non-extractive purpose are mandatory.
 - No advertising, data sale, behavioral tracking, or telemetry by default.
 - Every decision is provenance-bound and recorded in a SHA-256 hash-chain ledger with replay/conflict checks and independent verification.
-- Payment/disbursement is disabled. The current code has no active payment rails or disbursement adapter.
+- Payment/disbursement is disabled. This pediatric decision lane contains no payment rails or disbursement adapter.
 
 ## Proposed workflow
 1. Family intake with minimum necessary data and guardian authority review.
