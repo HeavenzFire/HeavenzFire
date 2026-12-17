@@ -136,7 +136,7 @@ test('agent claims bounded inference task, calls local runtime, and returns resu
   };
   const agent = createPeerLinkAgent({
     hubUrl: base, token: TOKEN, peerId: PEER,
-    inferenceUrl: 'http://127.0.0.1:11800', fetchImpl: fakeFetch
+    inferenceUrl: 'http://127.0.0.1:11434', model: 'qwen2.5:0.5b', fetchImpl: fakeFetch
   });
   await agent.connect();
   // Submit through the controller credential, not the peer session.
@@ -154,7 +154,7 @@ test('agent claims bounded inference task, calls local runtime, and returns resu
   const view = await status.json();
   assert.equal(view.task.status, 'COMPLETED');
   assert.equal(view.task.result.response, 'PeerLink inference verified');
-  assert.ok(calls.some(call => new URL(call.url).pathname === '/v1/chat/completions'));
+  assert.ok(calls.some(call => new URL(call.url).origin === 'http://127.0.0.1:11434' && new URL(call.url).pathname === '/v1/chat/completions'));
 });
 
 test('idempotency prevents duplicate queue records and task types are allowlisted', async t => {
