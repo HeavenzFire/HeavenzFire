@@ -1,0 +1,26 @@
+name: Legal counsel lane policy
+
+on:
+  push:
+    branches:
+      - legal-counsel/issue-spotting-20261217
+    paths:
+      - "legal-counsel-agent/**"
+      - ".github/workflows/legal-counsel-lane.yml"
+  pull_request:
+    paths:
+      - "legal-counsel-agent/**"
+      - ".github/workflows/legal-counsel-lane.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  lane-policy-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s legal-counsel-agent/tests -v
