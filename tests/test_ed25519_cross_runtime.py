@@ -74,6 +74,62 @@ class Ed25519CrossRuntimeTests(unittest.TestCase):
             self.assertEqual(decision, Decision.ALLOW)
             self.assertTrue(store.verify_ledger()["valid"])
 
+    def test_ed25519_verifier_authorizes_two_distinct_principals_in_python(self):
+        from cryptography.hazmat.primitives import serialization
+
+        private_keys = {
+            "guardian-a": Ed25519PrivateKey.from_private_bytes(bytes([0x31]) * 32),
+            "guardian-b": Ed25519PrivateKey.from_private_bytes(bytes([0x72]) * 32),
+        }
+        trusted = []
+        for principal_id, private_key in private_keys.items():
+            public_pem = private_key.public_key().public_bytes(
+                serialization.Encoding.PEM,
+                serialization.PublicFormat.SubjectPublicKeyInfo,
+            ).decode("ascii")
+            trusted.append({
+                "principalId": principal_id,
+                "keyId": principal_id + "-key-1",
+                "publicKey": public_pem,
+                "validFrom": NOW_MS - 100_000,
+                "validUntil": NOW_MS + 100_000,
+                "revoked": False,
+            })
+        verifier = Ed25519PrincipalVerifier(trusted, now_ms=lambda: NOW_MS)
+        records = []
+        for index, (principal_id, private_key) in enumerate(private_keys.items()):
+            unsigned = SignedAuthorization(
+                decision=1, subject_id="synthetic-dual-subject",
+                action="pediatric.award.authorization",
+                resource_digest="c" * 64, policy_digest="d" * 64,
+                issuer_id="synthetic-dual-issuer", principal_id=principal_id,
+                key_id=principal_id + "-key-1", nonce=f"dual-nonce-{index}",
+                issued_at=1_799_999_990, expires_at=1_800_000_300,
+                signature_hex="",
+            )
+            records.append(replace(
+                unsigned,
+                signature_hex=private_key.sign(authorization_payload(unsigned)).hex(),
+            ))
+        scope = {
+            "subject_id": "synthetic-dual-subject",
+            "action": "pediatric.award.authorization",
+            "resource_digest": "c" * 64,
+            "policy_digest": "d" * 64,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            store = CoordinatorStore(Path(tmp) / "dual.sqlite")
+            self.assertEqual(
+                store.authorize_dual(records, verifier.verify, scope, now=1_800_000_000),
+                Decision.ALLOW,
+            )
+            self.assertTrue(store.verify_ledger()["valid"])
+            relabeled = [records[0], replace(records[1], principal_id="guardian-a")]
+            self.assertEqual(
+                store.authorize_dual(relabeled, verifier.verify, scope, now=1_800_000_000),
+                Decision.DENY,
+            )
+
     def test_python_signing_matches_the_node_signature_vector(self):
         item = vector()
         seed = bytes.fromhex(item["test_only_private_seed_hex"])
