@@ -41,6 +41,8 @@ def _canonical_json(value: object) -> bytes:
 
 
 def _read_snapshot_file(path: Path) -> bytes:
+    if not hasattr(os, "O_NOFOLLOW") or os.open not in os.supports_dir_fd:
+        raise RuntimeError("snapshot_secure_open_unsupported")
     if not path.is_absolute() or not path.name:
         raise ValueError("snapshot_path_must_be_absolute")
     # Walk directories with openat-style dir_fd operations and O_NOFOLLOW so
