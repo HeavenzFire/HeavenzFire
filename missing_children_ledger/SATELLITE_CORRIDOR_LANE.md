@@ -11,7 +11,7 @@
 This is a lawful-public-data research scaffold, not an operational surveillance or search system. It creates two kinds of limited context records:
 
 1. **Public satellite metadata only:** source, verified public license/terms status for metadata-only use, capture time, coarse footprint label, resolution, and SHA-256 provenance fingerprint of the canonical metadata record. No pixels, image files, private imagery, tasking, coordinates, or child-identifying analysis are accepted.
-2. **ADS-B/AIS corridor aggregates only:** already-aggregated public-source observation counts by coarse corridor and time bucket, with density and small-cell suppression. It does not ingest individual pings, tracks, positions, tail numbers, MMSIs, callsigns, aircraft/vessel IDs, or other individual identifiers. Records with forbidden identifier/track fields are rejected.
+2. **ADS-B/AIS corridor aggregates only:** already-aggregated public-source observation counts by coarse corridor and explicit time bucket (start plus bucket width), with density and small-cell suppression. It does not ingest individual pings, tracks, positions, tail numbers, MMSIs, callsigns, aircraft/vessel IDs, or other individual identifiers. Records with forbidden identifier/track fields are rejected.
 
 ## Safety and privacy gates in code
 
