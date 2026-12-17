@@ -17,7 +17,7 @@ class EvidenceLedgerTests(unittest.TestCase):
     def test_georgia_78_is_preserved_as_unverified_and_not_state_care_data(self):
         by_id = {item["measure_id"]: item for item in self.counts}
         self.assertEqual(by_id["C019"]["value"], 78)
-        self.assertEqual(by_id["C019"]["status"], "user_supplied_muse_verified_pending_public_source_locator")
+        self.assertEqual(by_id["C019"]["status"], "user_supplied_lead_only_unverified_primary_source_locator_pending")
         self.assertEqual(by_id["C020"]["value"], 1790)
         self.assertEqual(by_id["C021"]["value"], 410)
         self.assertNotEqual(by_id["C019"]["measure_type"], by_id["C020"]["measure_type"])
