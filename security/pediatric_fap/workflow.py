@@ -150,9 +150,18 @@ def verify_ledger(path: str | Path) -> dict:
             expected=hashlib.sha256(canonical(body)).hexdigest()
             if record.get("record_hash")!=expected or body.get("previous_hash")!=previous:
                 return {"valid":False,"count":len(records),"records_data":records,"reason":"hash_or_chain_mismatch"}
-            if body.get("sequence")!=sequence or body.get("nonce") in nonces:
+            nonce=body.get("nonce");digest_value=body.get("evidence_sha256")
+            decided_at=body.get("decided_at");decision=body.get("decision")
+            if body.get("sequence")!=sequence or not isinstance(nonce,str) or not nonce or nonce in nonces:
                 return {"valid":False,"count":len(records),"records_data":records,"reason":"replay_or_sequence"}
-            if body.get("decision") not in (-1,0,1) or not body.get("provenance") or not body.get("evidence_sha256"):
+            if (type(decision) is not int or decision not in (-1,0,1)
+                or not isinstance(body.get("case_id"),str) or not body["case_id"]
+                or not isinstance(body.get("reason"),str) or not body["reason"]
+                or not isinstance(body.get("provenance"),str) or not body["provenance"]
+                or not isinstance(digest_value,str) or len(digest_value)!=64
+                or any(ch not in "0123456789abcdef" for ch in digest_value)
+                or not isinstance(decided_at,(int,float)) or isinstance(decided_at,bool)
+                or not math.isfinite(decided_at)):
                 return {"valid":False,"count":len(records),"records_data":records,"reason":"malformed_decision_record"}
             records.append(record);nonces.add(body["nonce"]);previous=expected;sequence+=1
         return {"valid":True,"count":len(records),"records_data":records,"head":previous}
