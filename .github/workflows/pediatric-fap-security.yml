@@ -12,6 +12,12 @@ on:
       - "tests/test_complete_system_proof.py"
       - "tests/test_complete_system_proof_timeout.py"
       - "tests/test_pediatric_fap.py"
+      - "tests/test_heavenzfire_way.py"
+      - "tests/test_complete_system_proof.py"
+      - "tests/test_complete_system_proof_timeout.py"
+      - "sophia-extension/**"
+      - "security/heavenzfire_way/**"
+      - ".github/workflows/heavenzfire-way-security.yml"
       - ".github/workflows/pediatric-fap-security.yml"
 permissions:
   contents: read

@@ -7,8 +7,10 @@ on:
     paths:
       - "security/complete_system_proof/**"
       - "security/heavenzfire_way/**"
+      - "security/pediatric_fap/**"
       - "sophia-extension/**"
       - "tests/test_heavenzfire_way.py"
+      - "tests/test_pediatric_fap.py"
       - ".github/workflows/heavenzfire-way-security.yml"
 permissions:
   contents: read
@@ -25,7 +27,7 @@ jobs:
         with:
           node-version: "22"
       - name: Python security and architecture tests
-        run: python -m unittest -v tests.test_heavenzfire_way tests.test_complete_system_proof tests.test_complete_system_proof_timeout
+        run: python -m unittest -v tests.test_heavenzfire_way tests.test_complete_system_proof tests.test_complete_system_proof_timeout tests.test_pediatric_fap
       - name: Sophia extension adversarial and manifest tests
         run: node --test sophia-extension/tests/worker.test.mjs
       - name: Compile security modules
