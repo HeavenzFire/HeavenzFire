@@ -11,7 +11,7 @@ class SovereignAIOfferGuardrailTests(unittest.TestCase):
     def test_price_remains_unconfirmed_and_unapproved(self):
         self.assertIsNone(self.offer["price_minor_units"])
         self.assertFalse(self.offer["price_approved"])
-        self.assertIsNone(self.offer["approval_reference"])
+        self.assertIsNone(self.offer["approval_reference"])\n        self.assertIn("unconfirmed", self.offer["price_note"].lower())\n        self.assertIn("not a price", self.offer["price_note"].lower())
 
     def test_no_checkout_payment_contact_or_publication(self):
         self.assertEqual(self.offer["status"], "DRAFT_NOT_SENT")
