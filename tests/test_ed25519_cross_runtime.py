@@ -1,0 +1,104 @@
+"""Cross-runtime Ed25519 protocol tests using synthetic keys and payloads."""
+import base64
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+from security.asset_guard.ed25519_principal_verifier import Ed25519PrincipalVerifier
+from security.pediatric_fap.asset_guard import SignedAuthorization, authorization_payload
+
+
+VECTOR_PATH = Path(__file__).parents[1] / "security" / "asset_guard" / "ed25519_cross_runtime_vector.json"
+NOW_MS = 1_800_000_000_000
+
+
+def vector():
+    return json.loads(VECTOR_PATH.read_text(encoding="utf-8"))
+
+
+def record_from_vector(item):
+    fields = dict(item["record"])
+    fields.pop("schema")
+    fields["signature_hex"] = ""
+    return SignedAuthorization(**fields)
+
+
+def signature_bytes(item):
+    encoded = item["signature_base64url"]
+    return base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4))
+
+
+class Ed25519CrossRuntimeTests(unittest.TestCase):
+    def test_python_payload_bytes_match_shared_node_canonicalization_vector(self):
+        item = vector()
+        record = record_from_vector(item)
+        payload = authorization_payload(record)
+        expected = json.dumps(
+            item["record"], sort_keys=True, separators=(",", ":"),
+            ensure_ascii=False, allow_nan=False,
+        ).encode("utf-8")
+        self.assertEqual(payload, expected)
+
+    def test_python_verifies_node_registry_export_and_shared_signature(self):
+        item = vector()
+        verifier = Ed25519PrincipalVerifier([item["trusted_key"]], now_ms=lambda: NOW_MS)
+        record = record_from_vector(item)
+        self.assertTrue(verifier.verify(
+            record.principal_id, record.key_id,
+            authorization_payload(record), signature_bytes(item),
+        ))
+
+    def test_python_signing_matches_the_node_signature_vector(self):
+        item = vector()
+        seed = bytes.fromhex(item["test_only_private_seed_hex"])
+        private_key = Ed25519PrivateKey.from_private_bytes(seed)
+        signature = private_key.sign(authorization_payload(record_from_vector(item)))
+        self.assertEqual(signature, signature_bytes(item))
+
+    def test_wrong_principal_tampering_revocation_and_expiry_fail_closed(self):
+        item = vector()
+        record = record_from_vector(item)
+        payload = authorization_payload(record)
+        signature = signature_bytes(item)
+        verifier = Ed25519PrincipalVerifier([item["trusted_key"]], now_ms=lambda: NOW_MS)
+        self.assertFalse(verifier.verify("other-principal", record.key_id, payload, signature))
+        self.assertFalse(verifier.verify(record.principal_id, record.key_id, payload + b"x", signature))
+        revoked = dict(item["trusted_key"], revoked=True)
+        self.assertFalse(Ed25519PrincipalVerifier([revoked], now_ms=lambda: NOW_MS).verify(
+            record.principal_id, record.key_id, payload, signature
+        ))
+        expired = Ed25519PrincipalVerifier(
+            [item["trusted_key"]], now_ms=lambda: item["trusted_key"]["validUntil"]
+        )
+        self.assertFalse(expired.verify(record.principal_id, record.key_id, payload, signature))
+
+    def test_public_registry_snapshot_can_be_loaded_from_json_file(self):
+        item = vector()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "public-registry.json"
+            path.write_text(json.dumps([item["trusted_key"]]), encoding="utf-8")
+            verifier = Ed25519PrincipalVerifier.from_json_file(path, now_ms=lambda: NOW_MS)
+            record = record_from_vector(item)
+            self.assertTrue(verifier.verify(
+                record.principal_id, record.key_id,
+                authorization_payload(record), signature_bytes(item),
+            ))
+
+    def test_registry_rejects_empty_duplicate_and_malformed_trust(self):
+        item = vector()
+        with self.assertRaises(ValueError):
+            Ed25519PrincipalVerifier([], now_ms=lambda: NOW_MS)
+        with self.assertRaises(ValueError):
+            Ed25519PrincipalVerifier(
+                [item["trusted_key"], item["trusted_key"]], now_ms=lambda: NOW_MS
+            )
+        malformed = dict(item["trusted_key"], validUntil=True)
+        with self.assertRaises(ValueError):
+            Ed25519PrincipalVerifier([malformed], now_ms=lambda: NOW_MS)
+
+
+if __name__ == "__main__":
+    unittest.main()
