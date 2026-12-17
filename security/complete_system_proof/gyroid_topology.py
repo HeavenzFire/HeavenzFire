@@ -101,7 +101,8 @@ class GyroidTopology:
     add(node+":in",node+":out",capacity)
    for u in healthy:
     for v in self.edges[u]:
-     if v in healthy and u<v:add(u+":out",v+":in",1);add(v+":out",u+":in",1)
+     if v in healthy and u<v and not ((u==source and v==target) or (v==source and u==target)):
+      add(u+":out",v+":in",1);add(v+":out",u+":in",1)
    start=source+":in";sink=target+":out";flow=0
    while True:
     parent={start:None};queue=deque([start])

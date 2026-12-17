@@ -204,4 +204,8 @@ class SignedGyroidTests(unittest.TestCase):
   g=GyroidTopology(cs,[("root","ordinary"),("ordinary","target"),("root","verifier"),("verifier","target")])
   self.assertEqual(g.independent_path_diversity("root","target"),1)
 
+ def test_direct_route_is_not_counted_as_independent_verification_path(self):
+  g=GyroidTopology([Cell("root",(0,0,0),0),Cell("target",(0,0,0),1)],[("root","target")])
+  self.assertEqual(g.independent_path_diversity("root","target"),0)
+
 if __name__=="__main__":unittest.main()
