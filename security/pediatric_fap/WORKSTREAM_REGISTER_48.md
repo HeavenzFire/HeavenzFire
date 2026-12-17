@@ -85,7 +85,8 @@ Status below is deliberately conservative and refers to this branch's inspected 
 
 - EXECUTED in prior increment: W10 adapter unit suite; W12 CI evidence; W21/W22 read-only disk lane.
 - EXECUTED in this increment: W21/W22/W23 Rootkeeper hardening and regression tests; W20 register documentation.
-- BASELINE VERIFIED: W01–W05, W08, W11, W14, W18, W23, W30, W34, W35 where existing source/tests were inspected. This does not mean production certification.
+- BASELINE VERIFIED: W01–W05, W08, W11, W14, W18, W30, W34, W35 where existing source/tests were inspected and/or included in the expanded CI suite. This does not mean production certification.
+- W10 limitation: the Node.js Ed25519 adapter has synthetic unit coverage but is not yet connected to the Python pediatric authorization verifier; cross-runtime production trust integration remains queued.
 - QUEUED: W06–W09, W13, W15–W17, W19, W24–W29, W31–W33, W36–W48 except where explicitly recorded above.
 - BLOCKED: production pilot, clinical operation, legal sign-off, independent third-party certification, real data, payment/disbursement and live disk repair are outside this synthetic-only branch increment.
 - DISPATCHED GPT agents: zero verified. One assistant coordinator performs sequential work; CI jobs are automated test runners, not GPT agents.
