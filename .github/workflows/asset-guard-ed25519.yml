@@ -43,6 +43,6 @@ jobs:
       - name: Pediatric FAP, asset authorization and cross-runtime crypto tests
         run: python -m unittest -v tests.test_pediatric_fap tests.test_pediatric_asset_guard tests.test_ed25519_cross_runtime tests.test_ed25519_snapshot_lifecycle tests.test_task_ledger
       - name: Compile pediatric and cross-runtime security lanes
-        run: python -m compileall -q security/pediatric_fap security/asset_guard/ed25519_principal_verifier.py tests/test_pediatric_fap.py tests/test_pediatric_asset_guard.py tests/test_ed25519_cross_runtime.py
+        run: python -m compileall -q security/pediatric_fap security/asset_guard/ed25519_principal_verifier.py security/asset_guard/ed25519_snapshot_verifier.py tests/test_pediatric_fap.py tests/test_pediatric_asset_guard.py tests/test_ed25519_cross_runtime.py tests/test_ed25519_snapshot_lifecycle.py
       - name: Ed25519 trust registry and Rootkeeper safety tests
         run: node --test security/asset_guard/ed25519_trust_registry.test.cjs security/asset_guard/ed25519_snapshot_publisher.test.cjs services/canopy-supervisor/rootkeeper-disk-lane.test.cjs services/canopy-supervisor/rootkeeper.test.cjs UnifiedField/FieldCore/evidence-ledger.test.cjs UnifiedField/FieldCore/gyroid-braid-engine.test.cjs
