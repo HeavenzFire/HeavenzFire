@@ -19,16 +19,23 @@ function assertNoSymlinkPath(absolutePath) {
 }
 
 function currentGeneration(target) {
-  let stat;
-  try { stat = fs.lstatSync(target); } catch (error) {
+  let fd;
+  try {
+    fd = fs.openSync(target, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+  } catch (error) {
     if (error.code === 'ENOENT') return 0;
+    if (error.code === 'ELOOP') throw new Error('snapshot_target_symlink');
     throw error;
   }
-  if (stat.isSymbolicLink()) throw new Error('snapshot_target_symlink');
-  if (!stat.isFile() || stat.size > MAX_SNAPSHOT_BYTES) throw new Error('snapshot_target_not_bounded_regular_file');
   let current;
-  try { current = JSON.parse(fs.readFileSync(target, 'utf8')); } catch {
+  try {
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile() || stat.size > MAX_SNAPSHOT_BYTES) throw new Error('snapshot_target_not_bounded_regular_file');
+    current = JSON.parse(fs.readFileSync(fd, 'utf8'));
+  } catch {
     throw new Error('snapshot_existing_file_invalid');
+  } finally {
+    fs.closeSync(fd);
   }
   if (!current || typeof current !== 'object' || Array.isArray(current) ||
       Object.keys(current).sort().join(',') !== 'createdAt,entries,entriesSha256,generation,schemaVersion' ||
