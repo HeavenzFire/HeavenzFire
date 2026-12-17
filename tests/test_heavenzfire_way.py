@@ -56,10 +56,10 @@ class HeavenzFireWayTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as f:
    gate=Gate(Path(f)/"gate.jsonl",TestAttestor(),clock=lambda:NOW);store=SQLiteReplayStore(Path(f)/"r.db",MemoryCheckpoint())
    result=CoordinatedGate(gate,store).authorize_and_enqueue(evidence(),"worker-a","read","command-1")
-   self.assertIs(result.decision,1);self.assertTrue(store.claim("command-1",result.evidence_sha256,store.verify_checkpoint()))
+   self.assertEqual(result.decision,1);self.assertTrue(store.claim("command-1",result.evidence_sha256,store.verify_checkpoint()))
  def test_coordinator_does_not_enqueue_abstain(self):
   with tempfile.TemporaryDirectory() as f:
    gate=Gate(Path(f)/"gate.jsonl",None,clock=lambda:NOW);store=SQLiteReplayStore(Path(f)/"r.db",MemoryCheckpoint())
    result=CoordinatedGate(gate,store).authorize_and_enqueue(evidence(),"worker-a","read","command-1")
-   self.assertIs(result.decision,0);self.assertFalse(store.claim("command-1",DIGEST,"x"*64))
+   self.assertEqual(result.decision,0);self.assertFalse(store.claim("command-1",DIGEST,"x"*64))
 if __name__=="__main__":unittest.main()

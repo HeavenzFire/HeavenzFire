@@ -24,7 +24,7 @@ test("extension source has no telemetry, network egress or remote code",()=>{
   assert.doesNotMatch(s,/https?:\/\//);assert.doesNotMatch(s,/\beval\s*\(|new Function\s*\(/);
   assert.doesNotMatch(s,/google-analytics|segment\.com|sentry\.io|datadog/);}
 });
-test("valid proof can ALLOW only through injected verifier test seam",async()=>{
+test("IndexedDB upgrade initializes persistent sequence state",()=>{\n const src=fs.readFileSync(path.join(root,"worker.mjs"),"utf8");\n assert.match(src,/open\\.transaction\\.objectStore\\("state"\\)\\.put/);\n});\ntest("verifier fixture can ALLOW only through injected test seam",async()=>{
  assert.equal((await evaluateMessage(await message(),sender,new MemoryReplayStore(),async()=>true,now)).decision,ALLOW);
 });
 test("production default verifier abstains",async()=>{

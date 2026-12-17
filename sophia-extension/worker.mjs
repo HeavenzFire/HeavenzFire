@@ -29,7 +29,7 @@ export function createIndexedDbReplayStore(indexedDBApi=globalThis.indexedDB){
   const open=indexedDBApi.open("sophia-gate-v1",1);
   open.onupgradeneeded=()=>{
    const db=open.result;db.createObjectStore("state",{keyPath:"key"});db.createObjectStore("nonces",{keyPath:"nonce"});
-   db.transaction.objectStore("state").put({key:"sequence",value:0});
+   open.transaction.objectStore("state").put({key:"sequence",value:0});
   };
   open.onerror=()=>resolve(ABSTAIN);
   open.onsuccess=()=>{
