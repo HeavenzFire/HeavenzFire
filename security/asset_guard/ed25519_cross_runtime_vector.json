@@ -1,0 +1,26 @@
+{
+  "record": {
+    "schema": "heavenzfire.authorization.v1",
+    "decision": 1,
+    "subject_id": "synthetic-cross-runtime-subject",
+    "action": "pediatric.review",
+    "resource_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "policy_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "issuer_id": "synthetic-test-issuer",
+    "principal_id": "cross-runtime-principal",
+    "key_id": "cross-runtime-key-1",
+    "nonce": "cross-runtime-nonce-1",
+    "issued_at": 1799999990,
+    "expires_at": 1800000300
+  },
+  "trusted_key": {
+    "principalId": "cross-runtime-principal",
+    "keyId": "cross-runtime-key-1",
+    "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAt/gAhzq/EDkYZawMfLVXKNuw6tL0OXdqOkkFmJ0vpTw=\n-----END PUBLIC KEY-----\n",
+    "validFrom": 1799999900000,
+    "validUntil": 1800000400000,
+    "revoked": false
+  },
+  "signature_base64url": "wJWKiaML5WWNdh3UgWzzODxo8f7KUR-RTgx7orb8w0bb9NJCUMlBLxysXWQ9010FnxDg46LG2XX1CqXjDrNkDQ",
+  "test_only_private_seed_hex": "4f3c2a1908172635445362718091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3"
+}
