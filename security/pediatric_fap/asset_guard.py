@@ -59,6 +59,7 @@ class SignedAuthorization:
     resource_digest: str
     policy_digest: str
     issuer_id: str
+    principal_id: str
     key_id: str
     nonce: str
     issued_at: float
@@ -76,6 +77,7 @@ def authorization_payload(record: SignedAuthorization) -> bytes:
         "resource_digest": record.resource_digest,
         "policy_digest": record.policy_digest,
         "issuer_id": record.issuer_id,
+        "principal_id": record.principal_id,
         "key_id": record.key_id,
         "nonce": record.nonce,
         "issued_at": record.issued_at,
@@ -279,8 +281,8 @@ class CoordinatorStore:
         if (type(record.decision) is not int or record.decision not in (-1, 0, 1)
                 or not all(isinstance(v, str) and v for v in (
                     record.subject_id, record.action, record.resource_digest,
-                    record.policy_digest, record.issuer_id, record.key_id,
-                    record.nonce, record.signature_hex))
+                    record.policy_digest, record.issuer_id, record.principal_id,
+                    record.key_id, record.nonce, record.signature_hex))
                 or not _finite_number(record.issued_at)
                 or not _finite_number(record.expires_at)
                 or not _finite_number(now)
@@ -315,6 +317,72 @@ class CoordinatorStore:
                     "authorization_digest": auth_digest,
                 })
             return Decision(record.decision)
+        except sqlite3.IntegrityError:
+            return Decision.DENY
+        except Exception:
+            return Decision.ABSTAIN
+
+    def authorize_dual(self, records: tuple[SignedAuthorization, ...] | list[SignedAuthorization],
+                       trusted_verifier: Callable[[str, bytes, bytes], bool] | None,
+                       expected_scope: dict[str, str], now: float) -> Decision:
+        """Atomically consume exactly two distinct signed ALLOW principals.
+
+        This is an authorization primitive only. It does not allocate funds,
+        create a payment instruction, or execute a transaction.
+        """
+        if trusted_verifier is None or not _finite_number(now):
+            return Decision.ABSTAIN
+        if not isinstance(records, (tuple, list)) or len(records) != 2:
+            return Decision.ABSTAIN
+        if any(not isinstance(record, SignedAuthorization) for record in records):
+            return Decision.ABSTAIN
+        if records[0].principal_id == records[1].principal_id:
+            return Decision.DENY
+
+        verified = []
+        for record in records:
+            if (type(record.decision) is not int or record.decision not in (-1, 0, 1)
+                    or not all(isinstance(v, str) and v for v in (
+                        record.subject_id, record.action, record.resource_digest,
+                        record.policy_digest, record.issuer_id, record.principal_id,
+                        record.key_id, record.nonce, record.signature_hex))
+                    or not _finite_number(record.issued_at)
+                    or not _finite_number(record.expires_at)
+                    or record.expires_at <= record.issued_at
+                    or record.issued_at > now or now >= record.expires_at):
+                return Decision.ABSTAIN
+            scope = {"subject_id": record.subject_id, "action": record.action,
+                     "resource_digest": record.resource_digest,
+                     "policy_digest": record.policy_digest}
+            if scope != expected_scope:
+                return Decision.DENY
+            try:
+                signature = bytes.fromhex(record.signature_hex)
+                if not signature or trusted_verifier(
+                        record.key_id, authorization_payload(record), signature) is not True:
+                    return Decision.DENY
+            except Exception:
+                return Decision.ABSTAIN
+            verified.append((record, authorization_payload(record)))
+
+        combined = compose_decisions(*(record.decision for record, _ in verified))
+        auth_digests = [
+            hashlib.sha256(payload).hexdigest() for _, payload in verified
+        ]
+        try:
+            with self._transaction() as db:
+                for (record, _), digest in zip(verified, auth_digests):
+                    db.execute(
+                        "INSERT INTO used_nonces(nonce,authorization_digest,consumed_at) "
+                        "VALUES(?,?,?)", (record.nonce, digest, now)
+                    )
+                self._append_event(db, {
+                    "type": "DUAL_SIGNED_AUTHORIZATION",
+                    "decision": int(combined),
+                    "principal_ids": sorted(record.principal_id for record, _ in verified),
+                    "authorization_digests": auth_digests,
+                })
+            return combined
         except sqlite3.IntegrityError:
             return Decision.DENY
         except Exception:
