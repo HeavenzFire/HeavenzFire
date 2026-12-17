@@ -142,6 +142,25 @@ class Ed25519TrustRegistry {
     return { ok: true, principalId, oldKeyId, newKeyId };
   }
 
+  verifyPrincipalSignature({ principalId, keyId, message, signature }) {
+    try {
+      const trusted = this.#lookup(principalId, keyId, this.now());
+      if (!trusted.ok) return trusted;
+      if (!(Buffer.isBuffer(message) || message instanceof Uint8Array) ||
+          !(Buffer.isBuffer(signature) || signature instanceof Uint8Array)) {
+        return { ok: false, reason: 'signature_input_malformed' };
+      }
+      const signedBytes = Buffer.from(signature);
+      if (signedBytes.length !== 64) return { ok: false, reason: 'signature_malformed' };
+      if (!crypto.verify(null, Buffer.from(message), trusted.entry.publicKey, signedBytes)) {
+        return { ok: false, reason: 'signature_invalid' };
+      }
+      return { ok: true, principalId, keyId, fingerprint: trusted.entry.fingerprint };
+    } catch {
+      return { ok: false, reason: 'signature_input_malformed' };
+    }
+  }
+
   verifyTwoPrincipalAuthorization({ authorization, expectedScope }) {
     try {
       if (!authorization || typeof authorization !== 'object' ||
