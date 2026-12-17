@@ -34,6 +34,7 @@ class Evidence:
     attestation_ref: str
     verified_violation: bool = False
     conflict: bool = False
+    verified_policy_denial: bool = False
 
 
 @dataclass(frozen=True)
@@ -153,11 +154,15 @@ class Gate:
             if not isinstance(evidence, Evidence):
                 return DecisionRecord(Decision.ABSTAIN, "malformed_evidence",
                                       ledger_head=ledger.head)
-            if type(evidence.verified_violation) is not bool or type(evidence.conflict) is not bool:
+            if (type(evidence.verified_violation) is not bool or type(evidence.conflict) is not bool
+                    or type(evidence.verified_policy_denial) is not bool):
                 return DecisionRecord(Decision.ABSTAIN, "malformed_truth_flags",
                                       ledger_head=ledger.head)
             if evidence.verified_violation is True:
                 return DecisionRecord(Decision.DENY, "verified_violation",
+                                      ledger_head=ledger.head)
+            if evidence.verified_policy_denial is True:
+                return DecisionRecord(Decision.DENY, "verified_policy_denial",
                                       ledger_head=ledger.head)
             if evidence.conflict is True:
                 return DecisionRecord(Decision.ABSTAIN, "conflicting_evidence",

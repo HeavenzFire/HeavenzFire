@@ -217,5 +217,13 @@ class CompleteSystemProofTests(unittest.TestCase):
             return first.decision, second.decision
         self.assertEqual(asyncio.run(run()), (Decision.ALLOW, Decision.DENY))
 
+
+ def test_verified_policy_denial_is_not_mislabeled_as_tampering(self):
+  with tempfile.TemporaryDirectory() as f:
+   gate=Gate(Path(f)/"ledger.jsonl",TestAttestor(),clock=lambda:NOW)
+   ev=evidence();from dataclasses import replace
+   denied=replace(ev,verified_policy_denial=True)
+   self.assertEqual(gate.evaluate(denied,"worker-a","read").decision,Decision.DENY)
+
 if __name__ == "__main__":
     unittest.main()
