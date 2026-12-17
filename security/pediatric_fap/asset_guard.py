@@ -127,7 +127,9 @@ class CoordinatorStore:
                     lease_token TEXT,
                     lease_until REAL,
                     attempt INTEGER NOT NULL DEFAULT 0,
-                    result_digest TEXT
+                    result_digest TEXT,
+                    authorization_required INTEGER NOT NULL DEFAULT 0
+                        CHECK(authorization_required IN (0, 1))
                 );
                 CREATE TABLE IF NOT EXISTS used_nonces (
                     nonce TEXT PRIMARY KEY,
@@ -149,6 +151,12 @@ class CoordinatorStore:
                     SELECT RAISE(ABORT, 'append_only_ledger');
                 END;
             """)
+            task_columns = {row["name"] for row in db.execute("PRAGMA table_info(tasks)")}
+            if "authorization_required" not in task_columns:
+                db.execute(
+                    "ALTER TABLE tasks ADD COLUMN authorization_required "
+                    "INTEGER NOT NULL DEFAULT 0"
+                )
         finally:
             db.close()
 
@@ -192,9 +200,12 @@ class CoordinatorStore:
         return digest
 
     def submit_task(self, idempotency_key: str, payload: bytes | str,
-                    task_id: str | None = None) -> tuple[str, bool]:
+                    task_id: str | None = None,
+                    authorization_required: bool = False) -> tuple[str, bool]:
         if not isinstance(idempotency_key, str) or not idempotency_key:
             raise ValueError("idempotency_key_required")
+        if type(authorization_required) is not bool:
+            raise ValueError("authorization_required_must_be_boolean")
         raw = payload.encode("utf-8") if isinstance(payload, str) else payload
         if not isinstance(raw, bytes):
             raise ValueError("payload_must_be_bytes_or_text")
@@ -204,17 +215,18 @@ class CoordinatorStore:
             raise ValueError("task_id_required")
         with self._transaction() as db:
             existing = db.execute(
-                "SELECT task_id,payload_digest FROM tasks WHERE idempotency_key=?",
+                "SELECT task_id,payload_digest,authorization_required FROM tasks WHERE idempotency_key=?",
                 (idempotency_key,),
             ).fetchone()
             if existing:
-                if existing["payload_digest"] != digest:
-                    raise CoordinatorError("idempotency_key_payload_mismatch")
+                if (existing["payload_digest"] != digest
+                        or bool(existing["authorization_required"]) != authorization_required):
+                    raise CoordinatorError("idempotency_key_payload_or_policy_mismatch")
                 return existing["task_id"], False
             db.execute(
-                "INSERT INTO tasks(task_id,idempotency_key,payload_digest,state) "
-                "VALUES(?,?,?,'QUEUED')",
-                (task_id, idempotency_key, digest),
+                "INSERT INTO tasks(task_id,idempotency_key,payload_digest,state,authorization_required) "
+                "VALUES(?,?,?,'QUEUED',?)",
+                (task_id, idempotency_key, digest, int(authorization_required)),
             )
             self._append_event(db, {"type": "TASK_QUEUED", "task_id": task_id,
                                     "idempotency_key": idempotency_key,
@@ -231,6 +243,8 @@ class CoordinatorStore:
         with self._transaction() as db:
             row = db.execute("SELECT * FROM tasks WHERE task_id=?", (task_id,)).fetchone()
             if row is None or row["state"] == "COMPLETED":
+                return None
+            if row["authorization_required"]:
                 return None
             if row["state"] == "RUNNING" and row["lease_until"] > now:
                 return None
@@ -314,7 +328,8 @@ class CoordinatorStore:
                 task = db.execute(
                     "SELECT * FROM tasks WHERE task_id=?", (task_id,)
                 ).fetchone()
-                if task is None or task["state"] == "COMPLETED":
+                if (task is None or task["state"] == "COMPLETED"
+                        or not task["authorization_required"]):
                     return Decision.DENY, None
                 if task["state"] == "RUNNING" and task["lease_until"] > now:
                     return Decision.ABSTAIN, None

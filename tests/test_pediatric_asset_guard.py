@@ -306,7 +306,7 @@ class AtomicAuthorizedClaimTests(unittest.TestCase):
     def test_dual_allow_and_claim_are_one_atomic_operation(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = CoordinatorStore(Path(tmp) / "state.sqlite")
-            store.submit_task("claim-idem", "synthetic task", "task-claim")
+            store.submit_task("claim-idem", "synthetic task", "task-claim", authorization_required=True)
             approvals, scope = self._approvals()
             decision, lease = store.authorize_and_claim(
                 approvals, fixture_verifier, scope, "task-claim", "worker-a", NOW, 60
@@ -323,7 +323,7 @@ class AtomicAuthorizedClaimTests(unittest.TestCase):
                                     ((1, -1), Decision.DENY)):
             with self.subTest(decisions=decisions), tempfile.TemporaryDirectory() as tmp:
                 store = CoordinatorStore(Path(tmp) / "state.sqlite")
-                store.submit_task("idem", "synthetic", "task")
+                store.submit_task("idem", "synthetic", "task", authorization_required=True)
                 approvals, scope = self._approvals(decisions=decisions)
                 decision, lease = store.authorize_and_claim(
                     approvals, fixture_verifier, scope, "task", "worker", NOW
@@ -335,13 +335,13 @@ class AtomicAuthorizedClaimTests(unittest.TestCase):
     def test_replay_cannot_obtain_second_lease(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = CoordinatorStore(Path(tmp) / "state.sqlite")
-            store.submit_task("idem", "synthetic", "task")
+            store.submit_task("idem", "synthetic", "task", authorization_required=True)
             approvals, scope = self._approvals()
             first, lease = store.authorize_and_claim(
                 approvals, fixture_verifier, scope, "task", "worker-a", NOW
             )
             second, no_lease = store.authorize_and_claim(
-                approvals, fixture_verifier, scope, "task", "worker-b", NOW + 1
+                approvals, fixture_verifier, scope, "task", "worker-b", NOW + 61
             )
             self.assertEqual(first, Decision.ALLOW)
             self.assertIsNotNone(lease)
@@ -351,7 +351,7 @@ class AtomicAuthorizedClaimTests(unittest.TestCase):
     def test_missing_verifier_fails_closed_without_claim(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = CoordinatorStore(Path(tmp) / "state.sqlite")
-            store.submit_task("idem", "synthetic", "task")
+            store.submit_task("idem", "synthetic", "task", authorization_required=True)
             approvals, scope = self._approvals()
             decision, lease = store.authorize_and_claim(
                 approvals, None, scope, "task", "worker", NOW
@@ -362,7 +362,7 @@ class AtomicAuthorizedClaimTests(unittest.TestCase):
     def test_payment_execution_authorization_cannot_claim(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = CoordinatorStore(Path(tmp) / "state.sqlite")
-            store.submit_task("idem", "synthetic", "task")
+            store.submit_task("idem", "synthetic", "task", authorization_required=True)
             approvals, scope = self._approvals("payment.execution.authorization")
             decision, lease = store.authorize_and_claim(
                 approvals, fixture_verifier, scope, "task", "worker", NOW
@@ -379,7 +379,7 @@ class AtomicAuthorizedClaimTests(unittest.TestCase):
             )
             self.assertEqual(decision, Decision.DENY)
             self.assertIsNone(lease)
-            store.submit_task("idem", "synthetic", "task")
+            store.submit_task("idem", "synthetic", "task", authorization_required=True)
             decision, lease = store.authorize_and_claim(
                 approvals, fixture_verifier, scope, "task", "worker", NOW
             )
@@ -390,7 +390,7 @@ class AtomicAuthorizedClaimTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "state.sqlite"
             store = CoordinatorStore(path)
-            store.submit_task("idem", "synthetic", "task")
+            store.submit_task("idem", "synthetic", "task", authorization_required=True)
             approvals, scope = self._approvals()
             barrier = threading.Barrier(2)
             results = []
