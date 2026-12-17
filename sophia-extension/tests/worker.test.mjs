@@ -140,3 +140,12 @@ test("Sophia local transport source contains no network egress or remote code",(
  assert.doesNotMatch(s,/\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource/);
  assert.doesNotMatch(s,/https?:\/\//);assert.doesNotMatch(s,/\beval\s*\(|new Function\s*\(/);
 });
+
+test("signed gate schema exactly matches worker required message keys",()=>{
+ const schema=JSON.parse(fs.readFileSync(path.join(root,"coordinator-protocol.schema.json"),"utf8"));
+ const expected=["type","schema_version","subject","action","payload","payload_sha256","evidence_sha256","nonce","sequence",
+  "issued_at","expires_at","attestation_ref","provenance","signature","algorithm","decision","reason","policy_version",
+  "cell_id","scale","conflict","verified_violation"];
+ assert.deepEqual(schema.required.slice().sort(),expected.slice().sort());
+ assert.equal(schema.additionalProperties,false);
+});

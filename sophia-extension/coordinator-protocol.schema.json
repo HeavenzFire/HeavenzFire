@@ -1,49 +1,62 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Sophia local coordinator message contract",
-  "description": "Signed local coordinator envelope. HMAC-SHA256-fixture is test-only; production verifier/trust root is intentionally absent.",
+  "title": "Sophia signed ternary gate message",
+  "description": "Exact worker.mjs HF_GATE_EVALUATE contract. HMAC-SHA256-fixture is test-only; production trust root is not configured.",
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "type",
     "schema_version",
-    "message_type",
-    "request_id",
+    "subject",
+    "action",
+    "payload",
+    "payload_sha256",
+    "evidence_sha256",
     "nonce",
     "sequence",
     "issued_at",
     "expires_at",
-    "subject",
-    "action",
-    "payload_sha256",
-    "provenance",
     "attestation_ref",
-    "evidence_sha256",
     "provenance",
+    "signature",
+    "algorithm",
     "decision",
     "reason",
     "policy_version",
     "cell_id",
     "scale",
-    "algorithm",
-    "signature"
+    "conflict",
+    "verified_violation"
   ],
   "properties": {
+    "type": {
+      "const": "HF_GATE_EVALUATE"
+    },
     "schema_version": {
       "const": "1.0"
     },
-    "message_type": {
-      "enum": [
-        "HF_COORDINATOR_REQUEST",
-        "HF_COORDINATOR_RESPONSE"
-      ]
-    },
-    "request_id": {
+    "subject": {
       "type": "string",
       "minLength": 1
     },
+    "action": {
+      "type": "string",
+      "minLength": 1
+    },
+    "payload": {
+      "type": "object"
+    },
+    "payload_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "evidence_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
     "nonce": {
       "type": "string",
-      "minLength": 16
+      "minLength": 1
     },
     "sequence": {
       "type": "integer",
@@ -55,29 +68,20 @@
     "expires_at": {
       "type": "number"
     },
-    "subject": {
+    "attestation_ref": {
       "type": "string",
       "minLength": 1
-    },
-    "action": {
-      "type": "string",
-      "minLength": 1
-    },
-    "payload_sha256": {
-      "type": "string",
-      "pattern": "^[a-f0-9]{64}$"
     },
     "provenance": {
       "type": "string",
       "minLength": 1
     },
-    "attestation_ref": {
+    "signature": {
       "type": "string",
       "minLength": 1
     },
-    "evidence_sha256": {
-      "type": "string",
-      "pattern": "^[a-f0-9]{64}$"
+    "algorithm": {
+      "const": "HMAC-SHA256-fixture"
     },
     "decision": {
       "type": "integer",
@@ -103,12 +107,11 @@
       "type": "integer",
       "minimum": 0
     },
-    "algorithm": {
-      "const": "HMAC-SHA256-fixture"
+    "conflict": {
+      "type": "boolean"
     },
-    "signature": {
-      "type": "string",
-      "minLength": 64
+    "verified_violation": {
+      "type": "boolean"
     }
   }
 }
