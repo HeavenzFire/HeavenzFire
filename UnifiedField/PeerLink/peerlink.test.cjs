@@ -84,6 +84,45 @@ test('authenticated registration echoes nonce and returns a scoped peer session'
   assert.ok(data.session_token.length >= 32);
 });
 
+test('stale peer registration replaces the expired session and requeues its leased task', async t => {
+  const { base } = await setup(t, { peerTimeoutMs: 1000, leaseMs: 60000 });
+  const register = nonce => request(base, '/v1/peers/register', TOKEN, {
+    protocol_version: 1, peer_id: PEER, client_nonce: nonce, capabilities: ['inference.chat']
+  });
+  const first = await register('A'.repeat(32));
+  assert.equal(first.status, 200);
+  const firstSession = (await first.json()).session_token;
+
+  const queued = await request(base, '/v1/tasks', TOKEN, {
+    task: {
+      task_id: 'peerlink-stale-lease-1', idempotency_key: 'peerlink-stale-lease-0001',
+      type: 'inference.chat',
+      payload: { model: 'model-x', messages: [{ role: 'user', content: 'requeue after worker loss' }] }
+    }
+  });
+  assert.equal(queued.status, 202);
+  const claimed = await request(base, '/v1/peers/poll', firstSession, { peer_id: PEER });
+  assert.equal((await claimed.json()).task.task_id, 'peerlink-stale-lease-1');
+
+  await new Promise(resolve => setTimeout(resolve, 1100));
+  const second = await register('B'.repeat(32));
+  assert.equal(second.status, 200);
+  const secondSession = (await second.json()).session_token;
+  assert.notEqual(secondSession, firstSession);
+
+  const status = await fetch(new URL('/v1/tasks/peerlink-stale-lease-1', base), {
+    headers: { authorization: 'Bearer ' + TOKEN }
+  });
+  assert.equal((await status.json()).task.status, 'QUEUED');
+  const health = await (await fetch(new URL('/health', base))).json();
+  assert.equal(health.peers_online, 1);
+  assert.equal(health.active_leases, 0);
+  assert.equal(health.queued_tasks, 1);
+
+  const oldSession = await request(base, '/v1/peers/poll', firstSession, { peer_id: PEER });
+  assert.equal(oldSession.status, 401);
+});
+
 test('agent claims bounded inference task, calls local runtime, and returns result', async t => {
   const { base } = await setup(t);
   const calls = [];
