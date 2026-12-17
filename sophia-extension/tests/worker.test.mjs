@@ -78,3 +78,11 @@ test("tab injection is reachable only after exact ALLOW",async()=>{
   {executeScript:async()=>{calls++;}},"sophia-test-extension");
  assert.equal(result.decision,ALLOW);assert.equal(calls,1);
 });
+
+test("coordinator transport contract is strict, hash-bound and design-only",()=>{
+ const schema=JSON.parse(fs.readFileSync(path.join(root,"coordinator-protocol.schema.json"),"utf8"));
+ assert.equal(schema.additionalProperties,false);
+ assert.ok(schema.required.includes("nonce")&&schema.required.includes("sequence"));
+ assert.ok(schema.required.includes("payload_sha256")&&schema.required.includes("attestation_ref"));
+ assert.equal(schema.description.includes("No coordinator transport endpoint"),true);
+});

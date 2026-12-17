@@ -5,7 +5,7 @@
 - SQLite replay storage uses unique nonce/sequence constraints, BEGIN IMMEDIATE, WAL and FULL synchronous mode.
 - Checkpoint interface compares/advances an independently held head; in-memory fixture is test-only.
 - Life-first policy returns ternary outcomes; missing or invalid evidence abstains.
-- Sophia MV3 source uses an ephemeral service worker, IndexedDB replay persistence, strict CSP, active-tab injection and no declared host permissions.
+- Sophia MV3 source uses an ephemeral service worker, IndexedDB replay persistence, strict CSP, active-tab injection and no declared host permissions. A local coordinator message schema is committed, but no native-messaging host or coordinator transport is connected.
 - Architecture, ADRs, threat model, industry-pack schema and static/adversarial tests. The pack schema is declarative; runtime pack validation is not implemented.
 
 ## Tested if CI confirms

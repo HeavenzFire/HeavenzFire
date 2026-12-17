@@ -16,6 +16,10 @@ Repository snapshot inspected: branch base commit de2e19315ad051e54e4e776e234f24
 | security/complete_system_proof/gate.py | Reference evidence gate | Implemented reference only; not universal enforcement |
 | security/heavenzfire_way/coordinator.py | Calls reference gate and enqueues exact ALLOW | New reference path only; existing paths above are not routed through it |
 
+## New branch work
+
+A `GatedExecutor` reference adapter now requires exact ALLOW, a hash-bound one-time outbox claim, and an `AtomicEffectAdapter.apply_once` contract. Tests cover the no-ALLOW/no-call rule and evidence/decision binding. No production adapter implements atomic side effects yet; this is not a migration of the legacy paths listed above.
+
 ## Required migration sequence
 1. Replace boolean authorization return types with a shared DecisionRecord contract; never map truthiness to ALLOW.
 2. Require proof-gate invocation in every handler/dispatch boundary, not merely at UI admission.

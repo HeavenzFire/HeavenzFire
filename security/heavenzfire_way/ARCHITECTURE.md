@@ -8,7 +8,7 @@ Status: branch design plus bounded reference implementation. Not a production in
 - Life/safety, human dignity, verified consent, non-extractive purpose and zero-telemetry-by-default are executable policy inputs. Efficiency, growth and revenue cannot override them.
 - Local/offline operation is the design default. A sync adapter is not implemented; any future sync must be a separately scoped privileged operation requiring explicit verified consent through the same gate.
 - Industry packs are untrusted adapters: they declare assets, trust boundaries, permissions, threat model, dependencies, and proof boundary. They cannot replace the gate, coordinator, verifier or replay store.
-- Sophia MV3 package defines a local client boundary; coordinator transport is not wired yet. Privileged tab activation is gated and currently abstains because no proof provider is configured. The extension has no broad host access and no telemetry path.
+- Sophia MV3 package defines a local client boundary; a strict coordinator message JSON Schema now specifies nonce, sequence, freshness, subject/action, payload digest and attestation reference. Transport is not wired yet. Privileged tab activation is gated and currently abstains because no proof provider is configured. The extension has no broad host access and no telemetry path.
 
 ## Components and boundaries
 Ternary proof gate -> coordinator -> SQLite replay ledger -> independent checkpoint -> transactional outbox -> industry adapter -> OS/external system. User/UI/API, models, MCP/plugins, browser workers and async queues are untrusted ingress. Each boundary requires canonical message validation, provenance, digest, freshness and replay checks.
