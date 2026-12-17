@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
-import {ALLOW,ABSTAIN,DENY,MemoryReplayStore,evaluateMessage,sha256} from "../worker.mjs";
+import {ALLOW,ABSTAIN,DENY,MemoryReplayStore,evaluateMessage,sha256,activateTab} from "../worker.mjs";
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const sender={id:"sophia-test-extension",frameId:0,tab:{id:9},url:"https://example.invalid/"},now=1800000000;
 async function message(overrides={}){
@@ -60,4 +60,17 @@ test("abstain cannot be upgraded by retrying the same nonce",async()=>{
  const first=await evaluateMessage(await message({conflict:true}),sender,new MemoryReplayStore(state),async()=>true,now);
  const retry=await evaluateMessage(await message({conflict:false}),sender,new MemoryReplayStore(state),async()=>true,now);
  assert.equal(first.decision,ABSTAIN);assert.equal(retry.decision,DENY);
+});
+
+test("tab injection abstains when no coordinator proof is available",async()=>{
+ let calls=0;
+ const result=await activateTab({id:5},async()=>null,new MemoryReplayStore(),undefined,
+  {executeScript:async()=>{calls++;}},"sophia-test-extension");
+ assert.equal(result.decision,ABSTAIN);assert.equal(calls,0);
+});
+test("tab injection is reachable only after exact ALLOW",async()=>{
+ let calls=0;const proof=await message();
+ const result=await activateTab({id:5},async()=>proof,new MemoryReplayStore(),async()=>true,
+  {executeScript:async()=>{calls++;}},"sophia-test-extension");
+ assert.equal(result.decision,ALLOW);assert.equal(calls,1);
 });
