@@ -1,0 +1,115 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const { Ed25519TrustRegistry, canonicalize } = require('./ed25519_trust_registry.cjs');
+
+const NOW = 1_800_000_000_000;
+function pair() {
+  const p = crypto.generateKeyPairSync('ed25519');
+  return {
+    privateKey: p.privateKey,
+    publicKey: p.publicKey.export({ type: 'spki', format: 'pem' }).toString()
+  };
+}
+function sign(key, value) {
+  return crypto.sign(null, Buffer.from(canonicalize(value)), key).toString('base64url');
+}
+function fixture() {
+  const a = pair(), b = pair(), outsider = pair();
+  const registry = new Ed25519TrustRegistry({ now: () => NOW, trustedKeys: [
+    { principalId: 'coordinator-a', keyId: 'key-a1', publicKey: a.publicKey, validFrom: NOW - 1000, validUntil: NOW + 100000 },
+    { principalId: 'guardian-b', keyId: 'key-b1', publicKey: b.publicKey, validFrom: NOW - 1000, validUntil: NOW + 100000 }
+  ]});
+  const authorization = {
+    version: 1, scope: 'asset:restore:case-7', issuedAt: NOW - 100, expiresAt: NOW + 5000,
+    payload: { caseId: 'case-7', action: 'prepare-dry-run' }, signatures: []
+  };
+  const envelope = { version: authorization.version, scope: authorization.scope,
+    issuedAt: authorization.issuedAt, expiresAt: authorization.expiresAt, payload: authorization.payload };
+  authorization.signatures = [
+    { principalId: 'coordinator-a', keyId: 'key-a1', signature: sign(a.privateKey, envelope) },
+    { principalId: 'guardian-b', keyId: 'key-b1', signature: sign(b.privateKey, envelope) }
+  ];
+  return { a, b, outsider, registry, authorization, envelope };
+}
+
+test('accepts exactly two distinct trusted principals signing the same scoped envelope', () => {
+  const f = fixture();
+  assert.equal(f.registry.verifyTwoPrincipalAuthorization({ authorization: f.authorization, expectedScope: 'asset:restore:case-7' }).ok, true);
+});
+test('rejects payload tampering', () => {
+  const f = fixture(), changed = structuredClone(f.authorization);
+  changed.payload.action = 'erase';
+  assert.equal(f.registry.verifyTwoPrincipalAuthorization({ authorization: changed, expectedScope: changed.scope }).reason, 'signature_invalid');
+});
+test('rejects wrong-key signatures', () => {
+  const f = fixture(), changed = structuredClone(f.authorization);
+  changed.signatures[0].signature = sign(f.outsider.privateKey, f.envelope);
+  assert.equal(f.registry.verifyTwoPrincipalAuthorization({ authorization: changed, expectedScope: changed.scope }).reason, 'signature_invalid');
+});
+test('revocation is immediately enforced', () => {
+  const f = fixture();
+  assert.equal(f.registry.revoke('guardian-b', 'key-b1'), true);
+  assert.equal(f.registry.verifyTwoPrincipalAuthorization({ authorization: f.authorization, expectedScope: f.authorization.scope }).reason, 'key_revoked');
+});
+test('rotation requires old-key and new-key proof and adds no implicit trust', () => {
+  const f = fixture(), next = pair();
+  const statement = {
+    purpose: 'heavenzfire-ed25519-key-rotation-v1', principalId: 'coordinator-a',
+    oldKeyId: 'key-a1', newKeyId: 'key-a2', newPublicKey: next.publicKey,
+    validFrom: NOW, validUntil: NOW + 200000
+  };
+  const rotated = f.registry.rotate({
+    principalId: statement.principalId, oldKeyId: statement.oldKeyId, newKeyId: statement.newKeyId,
+    newPublicKey: next.publicKey, validFrom: statement.validFrom, validUntil: statement.validUntil,
+    oldSignature: sign(f.a.privateKey, statement), newSignature: sign(next.privateKey, statement)
+  });
+  assert.equal(rotated.ok, true);
+  assert.equal(f.registry.exportPublicRegistry().some(x => x.keyId === 'key-a2'), true);
+  assert.equal(f.registry.verifyTwoPrincipalAuthorization({ authorization: f.authorization, expectedScope: f.authorization.scope }).ok, true);
+});
+test('rejects expired authorization and expired registry keys', () => {
+  const f = fixture(), expired = structuredClone(f.authorization);
+  expired.expiresAt = NOW - 1;
+  assert.equal(f.registry.verifyTwoPrincipalAuthorization({ authorization: expired, expectedScope: expired.scope }).reason, 'authorization_expired_or_not_yet_valid');
+  const expiring = new Ed25519TrustRegistry({ now: () => NOW, trustedKeys: [
+    { principalId: 'a', keyId: 'a1', publicKey: f.a.publicKey, validFrom: NOW - 10, validUntil: NOW - 1 }
+  ]});
+  assert.equal(expiring.verifyTwoPrincipalAuthorization({ authorization: f.authorization, expectedScope: f.authorization.scope }).ok, false);
+});
+test('rejects unknown principal/key references', () => {
+  const f = fixture(), changed = structuredClone(f.authorization);
+  changed.signatures[0].principalId = 'unknown-principal';
+  assert.equal(f.registry.verifyTwoPrincipalAuthorization({ authorization: changed, expectedScope: changed.scope }).reason, 'key_unknown');
+});
+test('rejects malformed signatures and malformed authorization envelopes', () => {
+  const f = fixture(), changed = structuredClone(f.authorization);
+  changed.signatures[0].signature = 'not-a-signature';
+  assert.equal(f.registry.verifyTwoPrincipalAuthorization({ authorization: changed, expectedScope: changed.scope }).reason, 'signature_malformed');
+  assert.equal(f.registry.verifyTwoPrincipalAuthorization({ authorization: null, expectedScope: 'x' }).reason, 'authorization_malformed');
+});
+test('rejects scope substitution even if the caller supplies a different expected scope', () => {
+  const f = fixture();
+  assert.equal(f.registry.verifyTwoPrincipalAuthorization({ authorization: f.authorization, expectedScope: 'asset:delete:case-7' }).reason, 'authorization_malformed');
+});
+test('rejects duplicate principals even when two different keys are supplied', () => {
+  const f = fixture(), changed = structuredClone(f.authorization);
+  changed.signatures[1].principalId = 'coordinator-a';
+  changed.signatures[1].keyId = 'key-a1';
+  assert.equal(f.registry.verifyTwoPrincipalAuthorization({ authorization: changed, expectedScope: changed.scope }).reason, 'two_distinct_principals_required');
+});
+test('canonicalization rejects accessors, cycles, sparse arrays and unsafe values', () => {
+  const cycle = {}; cycle.self = cycle;
+  const accessor = {}; Object.defineProperty(accessor, 'x', { enumerable: true, get() { return 1; } });
+  const sparse = []; sparse.length = 1;
+  assert.throws(() => canonicalize(cycle), /canonical/);
+  assert.throws(() => canonicalize(accessor), /canonical/);
+  assert.throws(() => canonicalize(sparse), /canonical/);
+  assert.throws(() => canonicalize({ x: Infinity }), /canonical/);
+});
+test('public registry export never contains private key material', () => {
+  const f = fixture(), exported = JSON.stringify(f.registry.exportPublicRegistry());
+  assert.equal(exported.includes('PRIVATE KEY'), false);
+  assert.equal(exported.includes('privateKey'), false);
+});
