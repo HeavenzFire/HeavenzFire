@@ -9,6 +9,17 @@ const crypto = require('node:crypto');
 const HASH = /^[a-f0-9]{64}$/;
 function digest(data) { return crypto.createHash('sha256').update(data).digest('hex'); }
 function absolutePath(value) { return typeof value === 'string' && path.isAbsolute(value); }
+function verifyEvidenceFile(filePath, expectedHash) {
+  if (!absolutePath(filePath) || !HASH.test(expectedHash || '')) return false;
+  try {
+    const before = fs.lstatSync(filePath);
+    if (!before.isFile() || before.isSymbolicLink() || before.size > 64 * 1024 * 1024) return false;
+    const data = fs.readFileSync(filePath);
+    const after = fs.lstatSync(filePath);
+    return before.dev === after.dev && before.ino === after.ino && before.size === after.size &&
+      before.mtimeMs === after.mtimeMs && data.length === after.size && digest(data) === expectedHash;
+  } catch { return false; }
+}
 
 function inspectTarget({ id, path: targetPath, expectedSha256, expectedBytes, maxBytes = 64 * 1024 * 1024 } = {}) {
   if (typeof id !== 'string' || !/^[a-z][a-z0-9-]{0,47}$/.test(id) ||
@@ -45,8 +56,10 @@ function buildDryRunRepairPlan({ diagnosis, backupEvidence, rollbackEvidence } =
       !HASH.test(diagnosis.actualSha256 || '') ||
       !backupEvidence || backupEvidence.verified !== true ||
       !absolutePath(backupEvidence.path) || backupEvidence.sha256 !== diagnosis.expectedSha256 ||
+      !verifyEvidenceFile(backupEvidence.path, diagnosis.expectedSha256) ||
       !rollbackEvidence || rollbackEvidence.verified !== true ||
-      !absolutePath(rollbackEvidence.path) || rollbackEvidence.sha256 !== diagnosis.actualSha256) {
+      !absolutePath(rollbackEvidence.path) || rollbackEvidence.sha256 !== diagnosis.actualSha256 ||
+      !verifyEvidenceFile(rollbackEvidence.path, diagnosis.actualSha256)) {
     return {
       state: 'BLOCKED', dryRunOnly: true, writesPerformed: false,
       reason: 'backup_and_rollback_gates_not_satisfied', proposedOperations: []
