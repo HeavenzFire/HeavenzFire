@@ -142,7 +142,7 @@ const registry = new Ed25519TrustRegistry({
   trustedKeys: [vector.trusted_key]
 });
 publishPublicRegistrySnapshot({
-  registry, filePath: process.argv[1], generation: 1,
+  registry, filePath: process.argv[1], generation: 2,
   now: () => 1800000000000
 });
 """
@@ -151,7 +151,7 @@ publishPublicRegistrySnapshot({
             check=True, capture_output=True, text=True,
         )
         self.assertTrue(self.verify())
-        self.assertEqual(self.verifier.generation, 1)
+        self.assertEqual(self.verifier.generation, 2)
 
 
 if __name__ == "__main__":
