@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+import {ALLOW,ABSTAIN,DENY,MemoryReplayStore,evaluateMessage,sha256} from "../worker.mjs";
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
+const sender={id:"sophia-test-extension",frameId:0,tab:{id:9},url:"https://example.invalid/"},now=1800000000;
+async function message(overrides={}){
+ const payload={subject:"local-user",action:"inspect",object:"tab"};
+ return {type:"HF_GATE_EVALUATE",schema_version:"1.0",subject:"local-user",action:"inspect",payload,
+ payload_sha256:await sha256(payload),nonce:"n-1",sequence:1,issued_at:now-1,expires_at:now+30,
+ attestation_ref:"fixture-root",signature:"fixture-signature",conflict:false,verified_violation:false,...overrides};
+}
+test("Manifest V3 uses ephemeral worker and least privilege",()=>{
+ const m=JSON.parse(fs.readFileSync(path.join(root,"manifest.json"),"utf8"));
+ assert.equal(m.manifest_version,3);assert.equal(m.background.service_worker,"worker.mjs");assert.equal(m.background.type,"module");
+ assert.deepEqual(m.permissions.sort(),["activeTab","scripting"].sort());assert.equal(m.host_permissions,undefined);
+ assert.match(m.content_security_policy.extension_pages,/script-src 'self'; object-src 'self'/);assert.equal(m.background.persistent,undefined);
+});
+test("extension source has no telemetry, network egress or remote code",()=>{
+ for(const f of ["worker.mjs","content.js"]){const s=fs.readFileSync(path.join(root,f),"utf8");
+  assert.doesNotMatch(s,/\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts/);
+  assert.doesNotMatch(s,/https?:\/\//);assert.doesNotMatch(s,/\beval\s*\(|new Function\s*\(/);
+  assert.doesNotMatch(s,/google-analytics|segment\.com|sentry\.io|datadog/);}
+});
+test("valid proof can ALLOW only through injected verifier test seam",async()=>{
+ assert.equal((await evaluateMessage(await message(),sender,new MemoryReplayStore(),async()=>true,now)).decision,ALLOW);
+});
+test("production default verifier abstains",async()=>{
+ assert.equal((await evaluateMessage(await message(),sender,new MemoryReplayStore(),undefined,now)).decision,ABSTAIN);
+});
+test("malformed, stale, conflict and unknown sender never allow",async()=>{
+ const cases=[[{type:"wrong"},sender],[await message({conflict:true}),sender],[await message({expires_at:now-1}),sender],
+ [await message(),{id:"other",frameId:0,tab:{id:1}}],[await message({sequence:"1"}),sender],
+ [await message({verified_violation:"false"}),sender]];
+ for(const [m,s] of cases)assert.notEqual((await evaluateMessage(m,s,new MemoryReplayStore(),async()=>true,now)).decision,ALLOW);
+});
+test("payload tampering denies",async()=>{
+ assert.equal((await evaluateMessage(await message({payload:{action:"exfiltrate"}}),sender,new MemoryReplayStore(),async()=>true,now)).decision,DENY);
+});
+test("replay is denied and state survives worker reconstruction",async()=>{
+ const state={sequence:0,nonces:new Set()};
+ const first=await evaluateMessage(await message(),sender,new MemoryReplayStore(state),async()=>true,now);
+ const restarted=await evaluateMessage(await message(),sender,new MemoryReplayStore(state),async()=>true,now);
+ assert.equal(first.decision,ALLOW);assert.equal(restarted.decision,DENY);
+});
+test("attestation exception and non-boolean truthy result abstain",async()=>{
+ const one=await evaluateMessage(await message(),sender,new MemoryReplayStore(),async()=>{throw Error("offline");},now);
+ const two=await evaluateMessage(await message(),sender,new MemoryReplayStore(),async()=>"yes",now);
+ assert.equal(one.decision,ABSTAIN);assert.equal(two.decision,ABSTAIN);
+});
+test("sequence gap abstains and duplicate nonce denies",async()=>{
+ const state={sequence:0,nonces:new Set()};
+ assert.equal((await evaluateMessage(await message({sequence:2}),sender,new MemoryReplayStore(state),async()=>true,now)).decision,ABSTAIN);
+ assert.equal((await evaluateMessage(await message({sequence:2}),sender,new MemoryReplayStore(state),async()=>true,now)).decision,DENY);
+});
+test("abstain cannot be upgraded by retrying the same nonce",async()=>{
+ const state={sequence:0,nonces:new Set()};
+ const first=await evaluateMessage(await message({conflict:true}),sender,new MemoryReplayStore(state),async()=>true,now);
+ const retry=await evaluateMessage(await message({conflict:false}),sender,new MemoryReplayStore(state),async()=>true,now);
+ assert.equal(first.decision,ABSTAIN);assert.equal(retry.decision,DENY);
+});

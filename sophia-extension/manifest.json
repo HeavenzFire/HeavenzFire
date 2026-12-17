@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Sophia — HeavenzFire",
+  "version": "0.1.0",
+  "description": "Local-first, fail-closed Sophia browser client.",
+  "minimum_chrome_version": "120",
+  "permissions": ["activeTab", "scripting"],
+  "background": {"service_worker": "worker.mjs", "type": "module"},
+  "action": {"default_title": "Activate Sophia for this tab"},
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  }
+}

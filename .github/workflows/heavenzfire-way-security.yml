@@ -1,0 +1,31 @@
+name: HeavenzFire Way security and Sophia MV3 checks
+on:
+  push:
+    branches:
+      - security/heavenzfire-way-complete-20261217
+    paths:
+      - "security/complete_system_proof/**"
+      - "security/heavenzfire_way/**"
+      - "sophia-extension/**"
+      - "tests/test_heavenzfire_way.py"
+      - ".github/workflows/heavenzfire-way-security.yml"
+permissions:
+  contents: read
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+      - name: Python security and architecture tests
+        run: python -m unittest -v tests.test_heavenzfire_way tests.test_complete_system_proof tests.test_complete_system_proof_timeout
+      - name: Sophia extension adversarial and manifest tests
+        run: node --test sophia-extension/tests/worker.test.mjs
+      - name: Compile security modules
+        run: python -m compileall -q security tests/test_heavenzfire_way.py

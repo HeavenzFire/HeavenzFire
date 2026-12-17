@@ -1,0 +1,15 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"HeavenzFire Industry Pack Contract",
+  "type":"object","additionalProperties":false,
+  "required":["id","version","industry","assets","trust_boundaries","threat_model","permissions","required_evidence","adapters","proof_boundary"],
+  "properties":{
+    "id":{"type":"string","minLength":1},"version":{"type":"string","minLength":1},
+    "industry":{"type":"string","minLength":1},"assets":{"type":"array","items":{"type":"string"}},
+    "trust_boundaries":{"type":"array","items":{"type":"string"}},
+    "threat_model":{"type":"string","minLength":1},"permissions":{"type":"array","items":{"type":"string"}},
+    "required_evidence":{"type":"array","items":{"type":"string"}},
+    "adapters":{"type":"array","items":{"type":"string"}},
+    "proof_boundary":{"type":"string","minLength":1}
+  }
+}
