@@ -15,8 +15,8 @@ class PediatricFAPTests(unittest.TestCase):
  def test_fap_unknown_abstains(self): self.assertEqual(evaluate(ev(fap_status="unknown"),NOW).decision,Decision.ABSTAIN)
  def test_fap_pending_abstains(self): self.assertEqual(evaluate(ev(fap_status="pending"),NOW).decision,Decision.ABSTAIN)
  def test_fap_approved_available_does_not_skip_hospital_aid(self): self.assertEqual(evaluate(ev(fap_status="approved_available"),NOW).decision,Decision.ABSTAIN)
- def test_fap_exhausted_verified_allows_nonpayment_review_only(self): self.assertEqual(evaluate(ev(),NOW).decision,Decision.ALLOW)
- def test_verified_ineligible_final_fap_disposition_allows_review(self): self.assertEqual(evaluate(ev(fap_status="verified_ineligible"),NOW).decision,Decision.ALLOW)
+ def test_fap_exhausted_verified_allows_nonpayment_review_only(self): self.assertEqual(evaluate(ev(),NOW,lambda _:True).decision,Decision.ALLOW)
+ def test_verified_ineligible_final_fap_disposition_allows_review(self): self.assertEqual(evaluate(ev(fap_status="verified_ineligible"),NOW,lambda _:True).decision,Decision.ALLOW)
  def test_unverified_fap_determination_abstains(self): self.assertEqual(evaluate(ev(fap_determination_verified=None),NOW).decision,Decision.ABSTAIN)
  def test_fap_false_verification_abstains_not_assumes(self): self.assertEqual(evaluate(ev(fap_determination_verified=False),NOW).decision,Decision.ABSTAIN)
  def test_missing_guardian_consent_abstains(self): self.assertEqual(evaluate(ev(guardian_consent_verified=None),NOW).decision,Decision.ABSTAIN)
@@ -28,7 +28,7 @@ class PediatricFAPTests(unittest.TestCase):
  def test_ledger_hash_chain_independently_verifies_and_survives_restart(self):
   with tempfile.TemporaryDirectory() as d:
    p=Path(d)/"ledger.jsonl";ledger=DecisionLedger(p);e=ev();r=evaluate(e,NOW)
-   stored=ledger.append(e,r,NOW);self.assertEqual(stored.decision,Decision.ALLOW)
+   r=evaluate(e,NOW,lambda _:True);stored=ledger.append(e,r,NOW);self.assertEqual(stored.decision,Decision.ALLOW)
    self.assertTrue(verify_ledger(p)["valid"]);reopened=DecisionLedger(p)
    replay=reopened.append(e,r,NOW);self.assertEqual(replay.decision,Decision.DENY)
  def test_ledger_sequence_gap_abstains(self):
@@ -44,13 +44,19 @@ class PediatricFAPTests(unittest.TestCase):
   self.assertFalse(PAYMENT_ENABLED)
   with self.assertRaises(PaymentDisabledError):execute_payment(amount=1)
  def test_sla_stage_deadlines_abstain_and_escalate(self):
-  result=evaluate_sla(NOW-13*3600,NOW,set())
+  result=evaluate_sla(NOW-13*3600,NOW,{"intake_validation"})
   self.assertEqual(result["decision"],Decision.ABSTAIN);self.assertEqual(result["escalation_role"],"Clinical reviewer")
  def test_sla_72h_breach_abstains(self):
   result=evaluate_sla(NOW-73*3600,NOW,{x[0] for x in SLA_STAGES[:-1]})
   self.assertEqual(result["decision"],Decision.ABSTAIN);self.assertTrue(result["overall_breach"])
  def test_sla_complete_stages_still_requires_external_gate(self):
   result=evaluate_sla(NOW-70*3600,NOW,{x[0] for x in SLA_STAGES})
-  self.assertEqual(result["decision"],Decision.ALLOW)
+  self.assertEqual(result["decision"],Decision.ABSTAIN)
  def test_invalid_clock_abstains(self): self.assertEqual(evaluate_sla(NOW+10,NOW,set())["decision"],Decision.ABSTAIN)
+
+ def test_missing_attestation_verifier_abstains(self):
+  self.assertEqual(evaluate(ev(),NOW).decision,Decision.ABSTAIN)
+ def test_attestation_verifier_exception_abstains(self):
+  self.assertEqual(evaluate(ev(),NOW,lambda _:(_ for _ in ()).throw(RuntimeError())).decision,Decision.ABSTAIN)
+
 if __name__=="__main__":unittest.main()

@@ -45,7 +45,7 @@ def canonical(value: object) -> bytes:
 def evidence_digest(e: PediatricEvidence) -> str:
     return hashlib.sha256(canonical(asdict(e))).hexdigest()
 
-def evaluate(e: PediatricEvidence, now: float, max_age_seconds: float=86400) -> DecisionResult:
+def evaluate(e: PediatricEvidence, now: float, attestation_verifier=None, max_age_seconds: float=86400) -> DecisionResult:
     try:
         if not isinstance(e,PediatricEvidence) or not e.case_id or not e.nonce or not e.provenance:
             return DecisionResult(Decision.ABSTAIN,"missing_identity_or_provenance")
@@ -73,6 +73,14 @@ def evaluate(e: PediatricEvidence, now: float, max_age_seconds: float=86400) -> 
             return DecisionResult(Decision.ABSTAIN,"unknown_fap_status")
         if e.fap_determination_verified is not True:
             return DecisionResult(Decision.ABSTAIN,"fap_determination_not_verified")
+        if attestation_verifier is None:
+            return DecisionResult(Decision.ABSTAIN,"production_attestation_verifier_unavailable")
+        try:
+            attested=attestation_verifier(e)
+        except Exception:
+            return DecisionResult(Decision.ABSTAIN,"attestation_verifier_error")
+        if attested is not True:
+            return DecisionResult(Decision.ABSTAIN,"positive_attestation_not_verified")
         digest=evidence_digest(e)
         return DecisionResult(Decision.ALLOW,"eligible_for_nonpayment_support_review_only",digest)
     except Exception:
@@ -160,8 +168,8 @@ def evaluate_sla(intake_at: float, now: float, completed: set[str] | frozenset[s
         if elapsed>=72 and "independent_decision_verification" not in completed:
             return {"decision":Decision.ABSTAIN,"reason":"72_hour_sla_breached",
                     "elapsed_hours":elapsed,"escalation_role":"Operations lead","overall_breach":True}
-        return {"decision":Decision.ABSTAIN if len(completed)<len(SLA_STAGES) else Decision.ALLOW,
-                "reason":"workflow_incomplete" if len(completed)<len(SLA_STAGES) else "stages_completed_pending_gate",
+        return {"decision":Decision.ABSTAIN,
+                "reason":"workflow_incomplete" if len(completed)<len(SLA_STAGES) else "stages_completed_pending_authorization_gate",
                 "elapsed_hours":elapsed,"escalation_role":None,"overall_breach":False}
     except Exception:
         return {"decision":Decision.ABSTAIN,"reason":"sla_error_fail_closed","elapsed_hours":None,"escalation_role":"Operations lead"}
