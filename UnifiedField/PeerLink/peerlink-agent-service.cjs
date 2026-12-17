@@ -82,10 +82,12 @@ function createPeerLinkAgentService(options = {}) {
         await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
       }
       if (loopPromise) {
+        let timeout;
         await Promise.race([
           loopPromise,
-          new Promise(resolve => setTimeout(resolve, retryDelayMs + 100))
+          new Promise(resolve => { timeout = setTimeout(resolve, retryDelayMs + 100); })
         ]);
+        if (timeout) clearTimeout(timeout);
       }
     },
     get stopping() { return stopping; }
