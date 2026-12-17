@@ -6,7 +6,7 @@
 - Checkpoint interface compares/advances an independently held head; in-memory fixture is test-only.
 - Life-first policy returns ternary outcomes; missing or invalid evidence abstains.
 - Sophia MV3 source uses an ephemeral service worker, IndexedDB replay persistence, strict CSP, active-tab injection and no declared host permissions.
-- Architecture, ADRs, threat model, industry-pack schema and static/adversarial tests.
+- Architecture, ADRs, threat model, industry-pack schema and static/adversarial tests. The pack schema is declarative; runtime pack validation is not implemented.
 
 ## Tested if CI confirms
 Local SQLite replay, duplicate/sequence rejection, checkpoint mismatch detection, outbox one-time claim, life-first precedence, extension permission/CSP/no-network/no-remote-code audits, message schema/hash/replay helpers and restart persistence helper.
