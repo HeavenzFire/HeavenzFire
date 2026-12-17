@@ -9,7 +9,7 @@ from pathlib import Path
 
 from security.pediatric_fap.asset_guard import (
     CoordinatorError, CoordinatorStore, Decision, SignedAuthorization,
-    authorization_payload, compose_decisions,
+    PAYMENT_EXECUTION_ENABLED, authorization_payload, compose_decisions,
 )
 
 FIXTURE_KEY = b"test-only-never-production-key"
@@ -112,6 +112,32 @@ class TernaryAuthorizationTests(unittest.TestCase):
             self.assertEqual(store.authorize(record, fixture_verifier,
                                              EXPECTED_SCOPE, NOW + 301),
                              Decision.ABSTAIN)
+
+    def test_concurrent_replay_consumes_nonce_exactly_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state.sqlite"
+            stores = [CoordinatorStore(path), CoordinatorStore(path)]
+            record = signed_record()
+            barrier = threading.Barrier(2)
+            results = []
+
+            def authorize(store):
+                barrier.wait()
+                results.append(store.authorize(record, fixture_verifier,
+                                                EXPECTED_SCOPE, NOW))
+
+            threads = [threading.Thread(target=authorize, args=(store,))
+                       for store in stores]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=10)
+            self.assertEqual(sorted(int(value) for value in results), [-1, 1])
+            self.assertEqual(stores[0].verify_ledger()["count"], 1)
+
+    def test_payment_execution_and_allocation_are_not_implemented(self):
+        self.assertIs(PAYMENT_EXECUTION_ENABLED, False)
+        self.assertFalse(hasattr(CoordinatorStore, "allocate"))
 
     def test_malformed_clock_and_truthy_non_boolean_verifier_fail_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
