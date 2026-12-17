@@ -79,10 +79,13 @@ class Ed25519TrustRegistry {
     const id = item.principalId + ':' + item.keyId;
     if (this.keys.has(id)) throw new Error('trust_entry_duplicate');
     const publicKey = parsePublicKey(item.publicKey);
+    const fingerprint = sha256(publicKey.export({ type: 'spki', format: 'der' }));
+    if ([...this.keys.values()].some(entry => entry.fingerprint === fingerprint)) throw new Error('public_key_already_bound');
     this.keys.set(id, {
       principalId: item.principalId,
       keyId: item.keyId,
       publicKey,
+      fingerprint,
       publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString(),
       validFrom: item.validFrom,
       validUntil: item.validUntil,
@@ -128,10 +131,12 @@ class Ed25519TrustRegistry {
     const oldSig = signatureBytes(oldSignature), newSig = signatureBytes(newSignature);
     if (!oldSig || !newSig) return { ok: false, reason: 'rotation_signature_malformed' };
     const message = bytes(statement);
+    const fingerprint = sha256(next.export({ type: 'spki', format: 'der' }));
+    if ([...this.keys.values()].some(entry => entry.fingerprint === fingerprint)) return { ok: false, reason: 'rotation_key_already_bound' };
     if (!crypto.verify(null, message, old.entry.publicKey, oldSig) ||
         !crypto.verify(null, message, next, newSig)) return { ok: false, reason: 'rotation_proof_invalid' };
     this.keys.set(principalId + ':' + newKeyId, {
-      principalId, keyId: newKeyId, publicKey: next,
+      principalId, keyId: newKeyId, publicKey: next, fingerprint,
       publicKeyPem: statement.newPublicKey, validFrom, validUntil, revoked: false
     });
     return { ok: true, principalId, oldKeyId, newKeyId };
@@ -172,7 +177,10 @@ class Ed25519TrustRegistry {
         if (!trusted.ok) return trusted;
         const sig = signatureBytes(signed.signature);
         if (!sig) return { ok: false, reason: 'signature_malformed' };
-        if (!crypto.verify(null, message, trusted.entry.publicKey, sig)) return { ok: false, reason: 'signature_invalid' };
+        const principalBoundMessage = bytes({
+          purpose: 'heavenzfire-two-principal-authorization-v1', principalId, keyId, envelope
+        });
+        if (!crypto.verify(null, principalBoundMessage, trusted.entry.publicKey, sig)) return { ok: false, reason: 'signature_invalid' };
         principals.add(principalId);
         keyRefs.add(ref);
       }
