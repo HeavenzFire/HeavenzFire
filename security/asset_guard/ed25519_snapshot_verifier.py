@@ -8,6 +8,7 @@ process restarts requires an independently protected generation anchor.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
 import stat
@@ -145,7 +146,7 @@ class ReloadingEd25519PrincipalVerifier:
         if not isinstance(entries, list) or not entries or not isinstance(digest, str) or len(digest) != 64 or not set(digest) <= _SHA256:
             raise ValueError("snapshot_entries_malformed")
         actual = hashlib.sha256(_canonical_json(entries)).hexdigest()
-        if not hashlib.compare_digest(actual, digest):
+        if not hmac.compare_digest(actual, digest):
             raise ValueError("snapshot_integrity_mismatch")
         verifier = Ed25519PrincipalVerifier(entries, now_ms=self._now_ms)
         envelope_digest = hashlib.sha256(_canonical_json(snapshot)).hexdigest()
