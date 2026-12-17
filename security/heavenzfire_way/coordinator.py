@@ -31,6 +31,7 @@ class CoordinatedGate:
         try:
             decision_hash = self.store.consume(evidence.nonce, evidence.sequence, result.evidence_sha256)
             self.store.enqueue(command_id, result.evidence_sha256, decision_hash)
+            # Bind the outbox claim to the replay-store hash, not the proof-ledger head.
         except ReplayError as exc:
             reason = str(exc)
             if reason in {"nonce_replay", "replayed_sequence", "independent_checkpoint_mismatch",
@@ -40,4 +41,4 @@ class CoordinatedGate:
         except Exception:
             return DecisionRecord(Decision.ABSTAIN, "durable_outbox_failure",
                                   result.evidence_sha256, result.ledger_head)
-        return result
+        return DecisionRecord(result.decision, result.reason, result.evidence_sha256, decision_hash)
