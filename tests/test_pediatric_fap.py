@@ -1,5 +1,6 @@
 import tempfile,unittest
 from pathlib import Path
+from unittest.mock import patch
 from security.pediatric_fap import (
  Decision,PediatricEvidence,FAPStatus,evaluate,DecisionLedger,verify_ledger,
  PAYMENT_ENABLED,PaymentDisabledError,execute_payment,evaluate_sla,SLA_STAGES
@@ -66,5 +67,14 @@ class PediatricFAPTests(unittest.TestCase):
    e=ev();result=DecisionResult(Decision.ALLOW,"eligible_for_nonpayment_support_review_only","a"*64)
    stored=DecisionLedger(Path(d)/"ledger.jsonl").append(e,result,NOW)
    self.assertEqual(stored.decision,Decision.ABSTAIN)
+
+
+ def test_ledger_fsync_error_abstains_and_rolls_back_append(self):
+  with tempfile.TemporaryDirectory() as d:
+   p=Path(d)/"ledger.jsonl";e=ev();ledger=DecisionLedger(p,lambda _:True);result=evaluate(e,NOW,lambda _:True)
+   with patch("security.pediatric_fap.workflow.os.fsync",side_effect=OSError("fsync failure")):
+    stored=ledger.append(e,result,NOW)
+   self.assertEqual(stored.decision,Decision.ABSTAIN)
+   self.assertTrue(verify_ledger(p)["valid"]);self.assertEqual(verify_ledger(p)["count"],0)
 
 if __name__=="__main__":unittest.main()
