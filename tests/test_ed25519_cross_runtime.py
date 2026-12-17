@@ -130,6 +130,70 @@ class Ed25519CrossRuntimeTests(unittest.TestCase):
                 Decision.DENY,
             )
 
+    def test_ed25519_dual_approval_is_required_for_atomic_task_claim(self):
+        from cryptography.hazmat.primitives import serialization
+
+        private_keys = {
+            "claim-guardian-a": Ed25519PrivateKey.from_private_bytes(bytes([0x21]) * 32),
+            "claim-guardian-b": Ed25519PrivateKey.from_private_bytes(bytes([0x62]) * 32),
+        }
+        trusted = []
+        for principal_id, private_key in private_keys.items():
+            public_pem = private_key.public_key().public_bytes(
+                serialization.Encoding.PEM,
+                serialization.PublicFormat.SubjectPublicKeyInfo,
+            ).decode("ascii")
+            trusted.append({
+                "principalId": principal_id,
+                "keyId": principal_id + "-key-1",
+                "publicKey": public_pem,
+                "validFrom": NOW_MS - 100_000,
+                "validUntil": NOW_MS + 100_000,
+                "revoked": False,
+            })
+        verifier = Ed25519PrincipalVerifier(trusted, now_ms=lambda: NOW_MS)
+        records = []
+        for index, (principal_id, private_key) in enumerate(private_keys.items()):
+            unsigned = SignedAuthorization(
+                decision=1, subject_id="synthetic-claim-subject",
+                action="pediatric.award.authorization",
+                resource_digest="e" * 64, policy_digest="f" * 64,
+                issuer_id="synthetic-claim-issuer", principal_id=principal_id,
+                key_id=principal_id + "-key-1", nonce=f"claim-ed25519-{index}",
+                issued_at=1_799_999_990, expires_at=1_800_000_300,
+                signature_hex="",
+            )
+            records.append(replace(
+                unsigned,
+                signature_hex=private_key.sign(authorization_payload(unsigned)).hex(),
+            ))
+        scope = {
+            "subject_id": "synthetic-claim-subject",
+            "action": "pediatric.award.authorization",
+            "resource_digest": "e" * 64,
+            "policy_digest": "f" * 64,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            store = CoordinatorStore(Path(tmp) / "claim.sqlite")
+            store.submit_task(
+                "ed25519-claim-idem", "synthetic task", "ed25519-claim-task",
+                authorization_required=True,
+            )
+            decision, lease = store.authorize_and_claim(
+                records, verifier.verify, scope, "ed25519-claim-task",
+                "synthetic-worker", now=1_800_000_000, lease_seconds=60,
+            )
+            self.assertEqual(decision, Decision.ALLOW)
+            self.assertIsNotNone(lease)
+            self.assertEqual(lease.worker_id, "synthetic-worker")
+            replay_decision, replay_lease = store.authorize_and_claim(
+                records, verifier.verify, scope, "ed25519-claim-task",
+                "second-worker", now=1_800_000_061, lease_seconds=60,
+            )
+            self.assertEqual(replay_decision, Decision.DENY)
+            self.assertIsNone(replay_lease)
+            self.assertTrue(store.verify_ledger()["valid"])
+
     def test_python_signing_matches_the_node_signature_vector(self):
         item = vector()
         seed = bytes.fromhex(item["test_only_private_seed_hex"])
