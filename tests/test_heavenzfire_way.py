@@ -72,4 +72,27 @@ class HeavenzFireWayTests(unittest.TestCase):
    gate=Gate(Path(f)/"gate.jsonl",None,clock=lambda:NOW);store=SQLiteReplayStore(Path(f)/"r.db",MemoryCheckpoint())
    result=CoordinatedGate(gate,store).authorize_and_enqueue(evidence(),"worker-a","read","command-1",LifeFirstEvidence(False,True,True,True,True))
    self.assertEqual(result.decision,0);self.assertFalse(store.claim("command-1",DIGEST,"x"*64))
+
+ def test_executor_never_calls_adapter_without_exact_allow(self):
+  from security.heavenzfire_way.gated_executor import GatedExecutor
+  class Adapter:
+   def __init__(self): self.calls=0
+   def apply_once(self,**kwargs): self.calls+=1;return "committed"
+  with tempfile.TemporaryDirectory() as f:
+   gate=Gate(Path(f)/"g.jsonl",None,clock=lambda:NOW);store=SQLiteReplayStore(Path(f)/"r.db",MemoryCheckpoint())
+   adapter=Adapter();executor=GatedExecutor(CoordinatedGate(gate,store),store)
+   result=executor.execute(evidence(),"worker-a","read","cmd",LifeFirstEvidence(False,True,True,True,True),adapter,{"op":"fixture"})
+   self.assertEqual(result[0],0);self.assertEqual(adapter.calls,0)
+ def test_executor_binds_side_effect_to_verified_decision(self):
+  from security.heavenzfire_way.gated_executor import GatedExecutor
+  class Adapter:
+   def __init__(self): self.calls=[]
+   def apply_once(self,**kwargs): self.calls.append(kwargs);return "committed"
+  with tempfile.TemporaryDirectory() as f:
+   gate=Gate(Path(f)/"g.jsonl",TestAttestor(),clock=lambda:NOW);store=SQLiteReplayStore(Path(f)/"r.db",MemoryCheckpoint())
+   adapter=Adapter();executor=GatedExecutor(CoordinatedGate(gate,store),store)
+   result=executor.execute(evidence(),"worker-a","read","cmd",LifeFirstEvidence(False,True,True,True,True),adapter,{"op":"fixture"})
+   self.assertEqual(result[0],1);self.assertEqual(len(adapter.calls),1)
+   self.assertTrue(adapter.calls[0]["evidence_sha256"]);self.assertTrue(adapter.calls[0]["decision_hash"])
+
 if __name__=="__main__":unittest.main()

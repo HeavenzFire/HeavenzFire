@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - security/heavenzfire-way-complete-20261217
+      - pediatric/texas-first-fap-sla-20261217
     paths:
       - "security/complete_system_proof/**"
       - "security/heavenzfire_way/**"

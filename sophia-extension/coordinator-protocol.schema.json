@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sophia local coordinator message contract",
+  "description": "Design contract only. No coordinator transport endpoint or native host is configured.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "message_type",
+    "request_id",
+    "nonce",
+    "sequence",
+    "issued_at",
+    "expires_at",
+    "subject",
+    "action",
+    "payload_sha256",
+    "provenance",
+    "attestation_ref"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "message_type": {
+      "enum": [
+        "HF_COORDINATOR_REQUEST",
+        "HF_COORDINATOR_RESPONSE"
+      ]
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "nonce": {
+      "type": "string",
+      "minLength": 16
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "issued_at": {
+      "type": "number"
+    },
+    "expires_at": {
+      "type": "number"
+    },
+    "subject": {
+      "type": "string",
+      "minLength": 1
+    },
+    "action": {
+      "type": "string",
+      "minLength": 1
+    },
+    "payload_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "provenance": {
+      "type": "string",
+      "minLength": 1
+    },
+    "attestation_ref": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

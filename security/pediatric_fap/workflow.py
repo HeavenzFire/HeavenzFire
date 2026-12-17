@@ -103,7 +103,7 @@ class DecisionLedger:
                       "provenance":e.provenance,"decided_at":decided_at,"previous_hash":prior}
                 digest=hashlib.sha256(canonical(body)).hexdigest()
                 record={**body,"record_hash":digest}
-                line=canonical(record)+b"\\n"
+                line=canonical(record)+b"\n"
                 fd=os.open(self.path,os.O_CREAT|os.O_APPEND|os.O_WRONLY,0o600)
                 try:
                     with os.fdopen(fd,"ab",closefd=True) as stream:
