@@ -186,3 +186,15 @@ if __name__=="__main__":unittest.main()
    rederive=rederive,command_id="cmd-1",adapter=a,operation={"kind":"test"})
   self.assertEqual(result[0],1);self.assertEqual(len(a.calls),1)
   self.assertEqual(a.calls[0]["decision_hash"],record.signature)
+
+ def test_conflicting_cell_abstains(self):
+  g=GyroidTopology([Cell("a",(0,0,0),0),Cell("b",(0,0,0),1,state="conflict")],[("a","b")])
+  self.assertEqual(g.route("a","b",lambda *_:Decision.ALLOW)[0],Decision.ABSTAIN)
+ def test_load_aware_route_prefers_lower_utilization_path(self):
+  cs=[Cell("root",(0,0,0),0),Cell("hot",(0,0,0),1,load=0.9),Cell("cool",(0,0,0),1,load=0.1),Cell("target",(0,0,0),2)]
+  g=GyroidTopology(cs,[("root","hot"),("root","cool"),("hot","target"),("cool","target")])
+  result,path,_=g.route("root","target",lambda *_:Decision.ALLOW)
+  self.assertEqual(result,Decision.ALLOW);self.assertEqual(path,("root","cool","target"))
+ def test_saturated_cell_abstains_instead_of_overloading(self):
+  g=GyroidTopology([Cell("a",(0,0,0),0),Cell("b",(0,0,0),1,load=1.0,capacity=1.0)],[("a","b")])
+  self.assertEqual(g.route("a","b",lambda *_:Decision.ALLOW)[0],Decision.ABSTAIN)

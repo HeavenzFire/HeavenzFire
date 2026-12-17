@@ -2,7 +2,7 @@
 from __future__ import annotations
 from dataclasses import dataclass
 from collections import deque
-from math import sin,cos
+from math import sin,cos,isfinite
 from typing import Callable
 from .signed_mode import Decision
 def gyroid_level(x:float,y:float,z:float)->float:
@@ -23,6 +23,8 @@ class Cell:
  gate_version:str="1"
  coordinator_version:str="1"
  verifier_version:str="1"
+ load:float=0.0
+ capacity:float=1.0
  @property
  def channel(self):return channel_at(self.point)
 class GyroidTopology:
@@ -39,12 +41,17 @@ class GyroidTopology:
    current,path=queue.popleft();cell=self.cells[current]
    if cell.state=="byzantine":return Decision.DENY,(),"byzantine_cell"
    if cell.state!="healthy":saw_abstain=True;continue
+   if not isfinite(cell.load) or not isfinite(cell.capacity) or cell.load<0 or cell.capacity<=0 or cell.load>=cell.capacity:
+    saw_abstain=True;continue
    if current==target:return Decision.ALLOW,path,"route_verified"
-   for nxt in sorted(self.edges[current]):
+   neighbors=sorted(self.edges[current],key=lambda n:(self.cells[n].load/self.cells[n].capacity if isfinite(self.cells[n].load) and isfinite(self.cells[n].capacity) and self.cells[n].capacity>0 and self.cells[n].load>=0 else float("inf"),n))
+   for nxt in neighbors:
     if nxt in seen:continue
     other=self.cells[nxt]
     if other.state=="byzantine":saw_deny=True;continue
     if other.state!="healthy":saw_abstain=True;continue
+    if not isfinite(other.load) or not isfinite(other.capacity) or other.load<0 or other.capacity<=0 or other.load>=other.capacity:
+     saw_abstain=True;continue
     if channel_at(cell.point,self.delta)!=channel_at(other.point,self.delta):
      try:decision=gate(cell,other)
      except Exception:decision=Decision.ABSTAIN
@@ -63,7 +70,8 @@ class GyroidTopology:
    if n in reachable:continue
    reachable.add(n);q.extend(self.edges[n]-reachable)
   nodes=len(self.cells);diversity=sum(1 for n in self.edges[root] if self.cells[n].state=="healthy")
-  return {"valid":True,"nodes":nodes,"edges":sum(map(len,self.edges.values()))//2,"reachable_from_root":len(reachable),"connectivity_ratio":len(reachable)/nodes,"root_path_diversity":diversity}
+  ratios=[c.load/c.capacity for c in self.cells.values() if isfinite(c.load) and isfinite(c.capacity) and c.capacity>0 and c.load>=0]
+  return {"valid":True,"nodes":nodes,"edges":sum(map(len,self.edges.values()))//2,"reachable_from_root":len(reachable),"connectivity_ratio":len(reachable)/nodes,"root_path_diversity":diversity,"mean_load_ratio":sum(ratios)/len(ratios) if ratios else None,"max_load_ratio":max(ratios) if ratios else None}
  def blast_radius(self,compromised:str,radius:int=1)->set[str]:
   if compromised not in self.cells:return set()
   found={compromised};front={compromised}
