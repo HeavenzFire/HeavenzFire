@@ -168,7 +168,7 @@ class TernaryAuthorizationTests(unittest.TestCase):
                 signed_record("nonce-b", 1, "same-principal", "pediatric.award.authorization"),
             ]
             self.assertEqual(store.authorize_dual(approvals, fixture_verifier,
-                                                  EXPECTED_SCOPE, NOW), Decision.DENY)
+                                                  DUAL_SCOPE, NOW), Decision.DENY)
 
     def test_dual_authorization_abstains_when_one_approval_is_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
