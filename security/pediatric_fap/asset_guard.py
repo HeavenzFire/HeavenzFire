@@ -1,8 +1,9 @@
 """Fail-closed authorization and atomic coordination primitives.
 
 Synthetic/reference-only. No patient data, allocation API, or payment adapter.
-Production signature verification must be supplied by a separately trusted
-Ed25519/key-registry implementation; this module never creates signing keys.
+Production signature verification is supplied through the trusted_verifier
+callback; security.asset_guard.ed25519_principal_verifier provides the
+public-snapshot Ed25519 adapter. This module never creates signing keys.
 """
 from __future__ import annotations
 
