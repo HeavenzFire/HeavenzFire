@@ -15,6 +15,9 @@ function pair() {
 function sign(key, value) {
   return crypto.sign(null, Buffer.from(canonicalize(value)), key).toString('base64url');
 }
+function signAuthorization(key, principalId, keyId, envelope) {
+  return sign(key, { purpose: 'heavenzfire-two-principal-authorization-v1', principalId, keyId, envelope });
+}
 function fixture() {
   const a = pair(), b = pair(), outsider = pair();
   const registry = new Ed25519TrustRegistry({ now: () => NOW, trustedKeys: [
@@ -28,8 +31,8 @@ function fixture() {
   const envelope = { version: authorization.version, scope: authorization.scope,
     issuedAt: authorization.issuedAt, expiresAt: authorization.expiresAt, payload: authorization.payload };
   authorization.signatures = [
-    { principalId: 'coordinator-a', keyId: 'key-a1', signature: sign(a.privateKey, envelope) },
-    { principalId: 'guardian-b', keyId: 'key-b1', signature: sign(b.privateKey, envelope) }
+    { principalId: 'coordinator-a', keyId: 'key-a1', signature: signAuthorization(a.privateKey, 'coordinator-a', 'key-a1', envelope) },
+    { principalId: 'guardian-b', keyId: 'key-b1', signature: signAuthorization(b.privateKey, 'guardian-b', 'key-b1', envelope) }
   ];
   return { a, b, outsider, registry, authorization, envelope };
 }
@@ -45,7 +48,7 @@ test('rejects payload tampering', () => {
 });
 test('rejects wrong-key signatures', () => {
   const f = fixture(), changed = structuredClone(f.authorization);
-  changed.signatures[0].signature = sign(f.outsider.privateKey, f.envelope);
+  changed.signatures[0].signature = signAuthorization(f.outsider.privateKey, 'coordinator-a', 'key-a1', f.envelope);
   assert.equal(f.registry.verifyTwoPrincipalAuthorization({ authorization: changed, expectedScope: changed.scope }).reason, 'signature_invalid');
 });
 test('revocation is immediately enforced', () => {
