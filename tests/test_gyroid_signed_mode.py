@@ -42,7 +42,7 @@ class SignedGyroidTests(unittest.TestCase):
   g=GyroidTopology([Cell("a",(0,0,0),0)],[])
   self.assertEqual(g.route("a","missing",lambda *_:1)[0],Decision.ABSTAIN)
  def test_graph_metrics_and_blast_radius(self):
-  g=GyroidTopology([Cell("a",(0,0,0),0),Cell("b",(0,0,0),1),Cell("c",(0,0,0),1),Cell("d",(0,0,0),2)],[("a","b"),("a","c"),("b","d"),("c","d")])
+  g=GyroidTopology([Cell("a",(0,0,0),0),Cell("b",(0,0,0),1,role="verifier"),Cell("c",(0,0,0),1,role="independent_verifier"),Cell("d",(0,0,0),2)],[("a","b"),("a","c"),("b","d"),("c","d")])
   m=g.metrics("a");self.assertEqual((m["nodes"],m["edges"],m["reachable_from_root"],m["root_path_diversity"]),(4,4,4,2))
   self.assertEqual(g.independent_path_diversity("a","d"),2)
   self.assertEqual(g.blast_radius("a",1),{"a","b","c"})
@@ -198,5 +198,10 @@ class SignedGyroidTests(unittest.TestCase):
  def test_saturated_cell_abstains_instead_of_overloading(self):
   g=GyroidTopology([Cell("a",(0,0,0),0),Cell("b",(0,0,0),1,load=1.0,capacity=1.0)],[("a","b")])
   self.assertEqual(g.route("a","b",lambda *_:Decision.ALLOW)[0],Decision.ABSTAIN)
+
+ def test_independent_path_metric_excludes_nonverifier_intermediates(self):
+  cs=[Cell("root",(0,0,0),0),Cell("ordinary",(0,0,0),1),Cell("verifier",(0,0,0),1,role="verifier"),Cell("target",(0,0,0),2)]
+  g=GyroidTopology(cs,[("root","ordinary"),("ordinary","target"),("root","verifier"),("verifier","target")])
+  self.assertEqual(g.independent_path_diversity("root","target"),1)
 
 if __name__=="__main__":unittest.main()

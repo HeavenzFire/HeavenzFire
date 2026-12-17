@@ -31,6 +31,7 @@ class Cell:
  verifier_version:str="1"
  load:float=0.0
  capacity:float=1.0
+ role:str="component"
  @property
  def channel(self):return channel_at(self.point)
 class GyroidTopology:
@@ -94,7 +95,10 @@ class GyroidTopology:
    def add(u,v,capacity):
     residual.setdefault(u,{})[v]=capacity;residual.setdefault(v,{}).setdefault(u,0)
    infinity=max(1,len(healthy))
-   for node in healthy:add(node+":in",node+":out",infinity if node in (source,target) else 1)
+   for node in healthy:
+    allowed_internal=self.cells[node].role in ("verifier","independent_verifier")
+    capacity=infinity if node in (source,target) else (1 if allowed_internal else 0)
+    add(node+":in",node+":out",capacity)
    for u in healthy:
     for v in self.edges[u]:
      if v in healthy and u<v:add(u+":out",v+":in",1);add(v+":out",u+":in",1)
@@ -155,5 +159,5 @@ def self_similar_children(parent:Cell,child_offsets:list[tuple[float,float,float
   factor=contraction**(parent.scale+1)
   point=tuple(parent.point[i]+offset[i]*factor for i in range(3))
   children.append(Cell(parent.cell_id+":"+str(index),point,parent.scale+1,parent.cell_id,
-   parent.state,parent.gate_version,parent.coordinator_version,parent.verifier_version))
+   parent.state,parent.gate_version,parent.coordinator_version,parent.verifier_version,parent.load,parent.capacity,parent.role))
  return children
