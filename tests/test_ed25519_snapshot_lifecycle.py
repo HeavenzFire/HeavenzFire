@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -128,6 +129,29 @@ class Ed25519SnapshotLifecycleTests(unittest.TestCase):
     def test_invalid_clock_fails_closed(self):
         self.clock[0] = True
         self.assertFalse(self.verify())
+
+
+    def test_node_published_snapshot_is_accepted_by_python_loader(self):
+        script = r"""
+const fs = require('node:fs');
+const { Ed25519TrustRegistry } = require('./security/asset_guard/ed25519_trust_registry.cjs');
+const { publishPublicRegistrySnapshot } = require('./security/asset_guard/ed25519_snapshot_publisher.cjs');
+const vector = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const registry = new Ed25519TrustRegistry({
+  now: () => 1800000000000,
+  trustedKeys: [vector.trusted_key]
+});
+publishPublicRegistrySnapshot({
+  registry, filePath: process.argv[1], generation: 1,
+  now: () => 1800000000000
+});
+"""
+        subprocess.run(
+            ["node", "-e", script, str(self.path), str(VECTOR_PATH)],
+            check=True, capture_output=True, text=True,
+        )
+        self.assertTrue(self.verify())
+        self.assertEqual(self.verifier.generation, 1)
 
 
 if __name__ == "__main__":
