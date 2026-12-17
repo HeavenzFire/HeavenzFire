@@ -73,8 +73,24 @@ class SignedAuthorization:
     signature_hex: str
 
 
+def _protocol_integer(value: object) -> int:
+    """Normalize integral Python floats to the JSON number form used by JS."""
+    if type(value) not in (int, float) or not math.isfinite(value):
+        raise ValueError("authorization_timestamp_invalid")
+    if isinstance(value, float) and not value.is_integer():
+        raise ValueError("authorization_timestamp_must_be_integral")
+    normalized = int(value)
+    if abs(normalized) > (1 << 53) - 1:
+        raise ValueError("authorization_timestamp_out_of_range")
+    return normalized
+
+
 def authorization_payload(record: SignedAuthorization) -> bytes:
-    """Canonical bytes covered by the issuer signature; signature excluded."""
+    """Canonical v1 bytes shared with Node; signature excluded.
+
+    Authorization timestamps are integral Unix seconds. Python's 1800.0 and
+    JavaScript's 1800 serialize differently unless normalized before signing.
+    """
     return canonical({
         "schema": "heavenzfire.authorization.v1",
         "decision": record.decision,
@@ -86,8 +102,8 @@ def authorization_payload(record: SignedAuthorization) -> bytes:
         "principal_id": record.principal_id,
         "key_id": record.key_id,
         "nonce": record.nonce,
-        "issued_at": record.issued_at,
-        "expires_at": record.expires_at,
+        "issued_at": _protocol_integer(record.issued_at),
+        "expires_at": _protocol_integer(record.expires_at),
     })
 
 
