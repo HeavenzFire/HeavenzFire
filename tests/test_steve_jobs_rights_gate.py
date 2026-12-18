@@ -1,7 +1,12 @@
+"""Tests for the Steve Jobs fail-closed rights gate.
+
+Author: Zachary Dakota Hulse
+"""
 import sys
 import unittest
 from pathlib import Path
 
+AUTHOR = "Zachary Dakota Hulse"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "research" / "jobs_avatar"))
 
 from rights_gate import (
