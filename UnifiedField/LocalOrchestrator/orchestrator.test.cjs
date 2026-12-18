@@ -1670,3 +1670,16 @@ test('PeerLink run remains approved and undispatched when no worker is available
   });
   assert.equal(invoked, 0);
 });
+
+
+test('strict local-only mode rejects the external gateway provider at orchestrator creation', () => {
+  const previous = process.env.HF_EGRESS_STRICT_LOCAL_ONLY;
+  process.env.HF_EGRESS_STRICT_LOCAL_ONLY = 'true';
+  try {
+    assert.throws(() => createOrchestrator({ provider: 'heavenzfire-api' }),
+      /remote_gateway_provider_disabled_in_strict_local_only_mode/);
+  } finally {
+    if (previous === undefined) delete process.env.HF_EGRESS_STRICT_LOCAL_ONLY;
+    else process.env.HF_EGRESS_STRICT_LOCAL_ONLY = previous;
+  }
+});

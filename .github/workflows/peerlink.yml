@@ -5,6 +5,21 @@ on:
     paths:
       - 'UnifiedField/PeerLink/**'
       - 'UnifiedField/LocalOrchestrator/**'
+      - 'MIGRATION/**'
+      - 'tests/migration-packet-inventory.test.cjs'
+      - 'UnifiedField/EgressGateway/**'
+      - 'UnifiedField/BrowserBridge/bridge-server.cjs'
+      - 'UnifiedField/QuantumLab/heavenzfire-ai-gateway.cjs'
+      - 'UnifiedField/QuantumLab/archive-attestation*'
+      - 'UnifiedField/InferenceFabric/**'
+      - 'UnifiedField/TermuxAgent/fabric.cjs'
+      - 'services/heavenzfire-api/server.cjs'
+      - 'services/reliability-monitor/**'
+      - 'tests/strict-local-egress-coverage.test.cjs'
+      - 'tests/test_archive_longevity.py'
+      - 'tools/archive_longevity.py'
+      - 'tools/archive-attestation-cli.cjs'
+      - 'tools/archive-attestation-cli.test.cjs'
       - '.github/workflows/peerlink.yml'
   push:
     branches: [main]
@@ -35,17 +50,51 @@ jobs:
           node-version: '22'
       - name: Check PeerLink syntax
         run: |
+          node --check UnifiedField/EgressGateway/egress-gateway.cjs
+          node --check UnifiedField/EgressGateway/strict-local-policy.cjs
           node --check UnifiedField/PeerLink/peerlink-protocol.cjs
+          node --check UnifiedField/BrowserBridge/bridge-server.cjs
+          node --check services/heavenzfire-api/server.cjs
+          node --check services/reliability-monitor/monitor.cjs
+          node --check UnifiedField/QuantumLab/heavenzfire-ai-gateway.cjs
+          node --check UnifiedField/InferenceFabric/heavenzfire-ai-gateway.cjs
+          node --check UnifiedField/InferenceFabric/heavenzfire-inference-fabric.cjs
+          node --check UnifiedField/TermuxAgent/fabric.cjs
           node --check UnifiedField/PeerLink/peerlink-hub.cjs
           node --check UnifiedField/PeerLink/peerlink-agent.cjs
           node --check UnifiedField/PeerLink/peerlink.cjs
           node --check UnifiedField/PeerLink/peerlink-client.cjs
+          node --check UnifiedField/PeerLink/peerlink-key-registry.cjs
+          node --check UnifiedField/PeerLink/peerlink-key-registry.test.cjs
+          node --check UnifiedField/PeerLink/peerlink-key-admin.cjs
+          node --check UnifiedField/PeerLink/ollama-worker-benchmark.cjs
+          node --check UnifiedField/PeerLink/ollama-worker-benchmark.test.cjs
+          node --check UnifiedField/PeerLink/peerlink-task-signer.cjs
+          node --check tools/archive-attestation-cli.cjs
+          node --check tools/archive-attestation-cli.test.cjs
+          node --check tools/archive-attestation-cli.cjs
+          node --check UnifiedField/PeerLink/peerlink-task-signer.test.cjs
+          node --check UnifiedField/PeerLink/windows-dpapi-provider.cjs
+          node --check UnifiedField/PeerLink/windows-dpapi-provider.test.cjs
           node --check UnifiedField/PeerLink/peerlink.test.cjs
           node --check UnifiedField/PeerLink/heavenzfire-mcp.cjs
           node --check UnifiedField/PeerLink/heavenzfire-mcp.test.cjs
       - name: Run PeerLink and orchestrator integration tests
         run: |
+          node --test UnifiedField/EgressGateway/egress-gateway.test.cjs
+          node --test UnifiedField/EgressGateway/strict-local-policy.test.cjs
+          node --test tests/strict-local-egress-coverage.test.cjs
+          node --test services/reliability-monitor/test/monitor.test.cjs
+          node --test UnifiedField/QuantumLab/archive-attestation.test.cjs
+          node --test tools/archive-attestation-cli.test.cjs
+          python -m unittest discover -s tests -p test_archive_longevity.py
+          node --test tests/migration-packet-inventory.test.cjs
           node --test UnifiedField/PeerLink/peerlink.test.cjs
+          node --test UnifiedField/PeerLink/peerlink-key-registry.test.cjs
+          node --test UnifiedField/PeerLink/peerlink-task-signer.test.cjs
+          node --test UnifiedField/PeerLink/windows-dpapi-provider.test.cjs
+          node --test UnifiedField/PeerLink/ollama-worker-benchmark.test.cjs
+          node --test UnifiedField/QuantumLab/signed-packet-auth.test.cjs
           node --test UnifiedField/PeerLink/heavenzfire-mcp.test.cjs
           node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs
 
@@ -65,3 +114,35 @@ jobs:
             [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $script), [ref]$tokens, [ref]$errors) | Out-Null
             if ($errors.Count) { $errors | ForEach-Object { Write-Error ("$script`: $($_.Message)") } }
           }
+
+
+  dpapi-windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Syntax-check Windows key custody and signer
+        shell: pwsh
+        run: |
+          node --check UnifiedField/PeerLink/windows-dpapi-provider.cjs
+          node --check UnifiedField/PeerLink/windows-dpapi-provider.test.cjs
+          node --check UnifiedField/PeerLink/peerlink-key-admin.cjs
+          node --check UnifiedField/PeerLink/peerlink-task-signer.cjs
+          node --check tools/archive-attestation-cli.cjs
+          node --check tools/archive-attestation-cli.test.cjs
+      - name: Windows DPAPI, rotation, revocation and durable replay tests
+        shell: pwsh
+        run: |
+          node --test UnifiedField/PeerLink/windows-dpapi-provider.test.cjs
+          node --test UnifiedField/PeerLink/peerlink-task-signer.test.cjs
+          node --test UnifiedField/PeerLink/peerlink-key-registry.test.cjs
+          node --test UnifiedField/QuantumLab/signed-packet-auth.test.cjs
+          node --test UnifiedField/QuantumLab/archive-attestation.test.cjs
+          node --test tools/archive-attestation-cli.test.cjs
+          python -m unittest discover -s tests -p test_archive_longevity.py

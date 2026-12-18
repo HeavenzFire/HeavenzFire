@@ -3,10 +3,12 @@ on:
   push:
     paths:
       - 'UnifiedField/AvatarBody/**'
+      - 'companion_safety/runtime_gate.cjs'
       - '.github/workflows/avatar-body.yml'
   pull_request:
     paths:
       - 'UnifiedField/AvatarBody/**'
+      - 'companion_safety/runtime_gate.cjs'
       - '.github/workflows/avatar-body.yml'
 jobs:
   test:
@@ -18,5 +20,14 @@ jobs:
           node-version: 20
       - run: node --check UnifiedField/AvatarBody/avatar-body.cjs
       - run: node --check UnifiedField/AvatarBody/avatar-body-server.cjs
+      - run: node --check companion_safety/runtime_gate.cjs
       - run: node --test UnifiedField/AvatarBody/avatar-body.test.cjs
+      - run: node --test UnifiedField/AvatarBody/avatar-body-server.security.test.cjs
       - run: node --test UnifiedField/QuantumLab/unified-field-dashboard.test.cjs
+      - run: node --check UnifiedField/Voice/voice-service.cjs
+      - run: node --check UnifiedField/Voice/voice-pipeline.cjs
+      - run: node --check UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.cjs
+      - run: node --test UnifiedField/Voice/voice-pipeline.test.cjs
+      - run: node --test UnifiedField/Voice/voice-service.test.cjs
+      - run: node --test tests/digital-brain-html-syntax.test.cjs
+      - run: node --test UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.security.test.cjs

@@ -1135,7 +1135,7 @@ These queued runs are not passes. The cancelled run is not a pass. CodeRabbit su
 ## H. Open evidence gaps after this update
 
 1. Maryland §20-120 annual report due August 31, 2026 and reconciled fund ledger still not located.
-2. Official eMMA solicitation PDF and authoritative deadline/version need direct verification; third-party procurement indexes conflict on the response deadline.
+2. The issued RFA PDF and MDH Notice of Availability verify January 29, 2027 at 2:00 p.m. EST. Later eMMA addenda/version history remains unverified; check for any subsequent amendment before relying on the issued version.
 3. No Maryland research awardee, executed grant agreement, payment voucher, or award register was located; official October minutes show the process had not yet reached awards.
 4. Cancer Cartel's $1M+ claim remains unreconciled to FY2025 reported total expenses and Schedule I payment.
 5. Parker Project original FY2025 XML/PDF Part IX, Schedule I, and Schedule O require direct extraction; accessible secondary summaries are not a substitute.
@@ -1152,3 +1152,151 @@ These queued runs are not passes. The cancelled run is not a pass. CodeRabbit su
 - No messages, posts, payments, purchases, or spending.
 - No PR merge, revert, reset, or force-push.
 - Re-check workflow outcomes after the new commit; do not carry forward old queued/cancelled statuses as if they applied to a new commit.
+
+
+## Addendum 5 — primary RFA document obtained; deadline conflict resolved (2026-12-14)
+
+### Maryland Pediatric Cancer Fund: controlling RFA details
+
+A 54-page copy of the final MDH RFA, hosted by the University of Maryland Greenebaum Comprehensive Cancer Center, was located and read. Its cover and key-information sheet identify PHPA 4126 / BPM059686, issue date November 9, 2026, and the deadline **January 29, 2027 at 2:00 p.m. Eastern**. The one-page Notice of Availability independently repeats that date and identifies eMMA as the procurement portal. This resolves the previously observed third-party deadline conflict: HigherGov's February 19 date is inconsistent with the actual RFA and Notice of Availability; use January 29 unless MDH posts a formal addendum.
+
+Primary document links:
+- RFA PDF: https://research.umgccc.org/sites/default/files/2026-11/Pediatric_Cancer_Research_Scientific_Grant_RFA_Final_Nov_9__2027.pdf
+- Notice of Availability: https://research.umgccc.org/sites/default/files/2026-11/Notice%20of%20Availability_PHPA%204126.docx.pdf
+- Official eMMA public procurement search landing page: https://emma.maryland.gov/page.aspx/en/rfp/request_browse_public
+
+RFA provisions verified from the 54-page document:
+- Up to 12 awards, each capped at $200,000 per year for two years; anticipated start July 1, 2027.
+- Applications are for pediatric cancer research focused on cancers affecting children and adolescents up to age 20; the Contact PI must conduct the funded research in Maryland.
+- Eligible applicants include nonprofit hospitals, educational institutions, and other nonprofit organizations conducting pediatric cancer research in Maryland; the RFA's mandatory applicant section requires 501(c)(3) status for nonprofit organizations.
+- Each applicant organization is limited to nine applications. The RFA treats specified multi-campus university/health-system groupings as one applicant organization.
+- Institutional indirect/facilities-and-administration costs are not allowed. Community-based support services and individual-level prevention, cure, screening, diagnosis, or treatment unrelated to an eligible research project are unallowable. This is a research grant, not a family-relief program.
+- Interim progress report due at the end of year one; approval is required before the second-year grant payment. A final report is due at the end of year two.
+- Grantees must keep a separate account, maintain transaction-level documentation, submit invoices, file a final financial expenditure report signed by a financial officer, refund unexpended funds, and retain records for three years. MDH may audit grant accounts during that three-year period.
+- On termination, unexpended funds must be returned within 60 calendar days.
+- The Conditions of Award attachment still contains blank placeholders for quarterly progress report dates, dates by which funds must be obligated/spent, and final fiscal-report due date. Those dates must be completed in each executed award; the blanks are not evidence that no reporting conditions exist.
+
+Evidence:
+- The RFA cover/key information and deadline: pages 1–2.
+- Eligibility and Maryland-based research: pages 6–7 and 17.
+- Award count, amount and duration: page 2.
+- Indirect-cost restriction: pages 17 and 20–21.
+- Post-award reporting: pages 9–10.
+- Conditions of Award placeholders and fiscal requirements: pages 29–30.
+- Unallowable uses, fund rules and grant oversight: pages 47–50.
+- Separate account, final financial report, refunds and audit retention: pages 50–51.
+- Termination and 60-day return: page 52.
+
+### Parker Project: official transparency page cross-check
+
+Parker Project's own website now exposes a Financial Transparency section listing a fiscal-year-2025 IRS Form 990 alongside FY2022–FY2024 filings. ProPublica's IRS-derived record independently identifies the FY2025 Form 990 filed May 22, 2026 and the same high-level financial totals already recorded above. The full-filing viewer still renders a loading shell in the accessible text view, and its XML download endpoint remains inaccessible through the current retrieval path. Thus the original Part IX, Schedule I, and Schedule O remain uninspected; this is a document-access limitation, not evidence that the organization failed to publish the return.
+
+### Maryland reporting gap and current status
+
+The MDH Commission meeting index still exposes Meeting #13 (October 15, 2026) as the latest linked meeting record in the checked snapshot; no Meeting #14 minutes or 2026 annual report to the General Assembly were located. The statutory annual report remains an unresolved publication/retrieval gap. The newly obtained RFA confirms the grant solicitation and its post-award controls, but does not replace the statutory annual fund-administration report or a Treasury-to-fund ledger reconciliation.
+
+### Evidence status after Addendum 5
+
+- **Resolved:** RFA deadline conflict; the controlling document states January 29, 2027, 2:00 p.m. Eastern.
+- **Resolved:** core RFA award ceiling, term, age scope, Maryland research requirement, eligible applicant categories, research-only restrictions, and required post-award reporting/accounting controls.
+- **Still open:** official eMMA addenda/version history and any later deadline changes; Meeting #14 minutes; 2026 statutory annual report; actual Fund cash/budget ledger and appropriations; eventual award register, signed agreements, invoices and disbursements (none should be inferred before awards); Parker Project original FY2025 Part IX/Schedule I/Schedule O inspection; Sarah's Fight for HOPE FY2026 final wind-down accounts and distribution evidence; direct assistance funnel data across programs.
+- No organization, hospital, agency, public official or individual was contacted. No personal applicant records were sought or collected.
+
+## Addendum 5 — primary-source verification of PHPA 4126 / BPM059686 RFA
+
+**Primary documents located and read on 2026-12-14:**
+- [MDH RFA PDF (54 pages), hosted by the University of Maryland Greenebaum Comprehensive Cancer Center](https://research.umgccc.org/sites/default/files/2026-11/Pediatric_Cancer_Research_Scientific_Grant_RFA_Final_Nov_9__2027.pdf)
+- [MDH Notice of Availability for PHPA 4126 (one page)](https://research.umgccc.org/sites/default/files/2026-11/Notice%20of%20Availability_PHPA%204126.docx.pdf)
+- The RFA cover/key-information sheet identifies PHPA 4126 / BPM059686 and issue date November 9, 2026 (RFA PDF pp. 1–2). The Notice of Availability, dated November 9, 2026 and attributed to Procurement Officer Kelsey Johnson, identifies the same eMMA number and states a closing date of **January 29, 2027 at 2:00 p.m. EST local time**.
+- The RFA itself independently repeats the January 29, 2027, 2:00 p.m. deadline (PDF p. 5, §1.7.1). The issued RFA deadline is therefore established as January 29, 2027 for this document version. Third-party listings showing February 19, 2027 conflict with the primary RFA and Notice of Availability; do not use February 19 unless a later official eMMA addendum changes the date. The current eMMA addenda/version history has not yet been independently downloaded, so later amendments remain an open check.
+- The RFA anticipates up to 12 awards, no more than $200,000 per year for two years, anticipated start July 1, 2027, and no more than nine applications per applicant organization (PDF p. 2, §§1.1.3–1.1.5). Applications are submitted through eMMA and each application requires its own eMMA/SUP number (PDF pp. 2–3, §1.5).
+- Eligible applicants include nonprofit hospitals, educational institutions, and other eligible nonprofit organizations; the Contact PI must conduct the funded research in Maryland (PDF pp. 7–8, §§2.1.3 and 3.2.1.1).
+- **Important distinction:** community-based participatory research is an allowable research category, but community-based support services are expressly unallowable expenses. Individual-level prevention, cure, screening, diagnosis, or treatment unrelated to an eligible research project is also unallowable (PDF p. 49, proposed regulation §§.07–.08). This confirms the Fund is not a direct household-assistance program.
+- **Financial controls confirmed in the RFA's proposed regulation text:** separate account for grant expenditures; transaction-level records; invoices; signed final financial expenditure report; refund of unexpended funds; MDH audit authority up to three years after the final financial report; and three-year record retention (PDF pp. 50–51, proposed regulation §.13(B)).
+- On grant termination, unexpended funds must be returned within 60 calendar days (PDF p. 51, proposed regulation §.13(F)(3)). Overdue financial/progress reports may result in withheld payments (PDF p. 50, proposed regulation §.13(A)).
+- These are RFA/proposed-regulation terms for the solicitation and grant contract. They do not prove an award has been made, a grantee has been paid, or MDH has audited a recipient. No award register, executed agreement, payment voucher, or grant-specific financial report has yet been located.
+
+**Updated conclusion:** the issued RFA's deadline and its grant-accounting controls are now verified from the primary RFA and MDH Notice of Availability. The remaining procurement gap is the live eMMA addenda/version history and subsequent award/contract/financial records—not the January 29 deadline stated in the issued RFA.
+
+
+## Addendum 6 — official Meeting #14 agenda located; minutes still unavailable
+
+**Primary MDH page rechecked 2026-12-14:** [Maryland Pediatric Cancer Research Commission meeting index](https://health.maryland.gov/phpa/cancer/Pages/Maryland-Pediatric-Cancer-Research-Commission-2025-Meetings.aspx).
+
+- The official index now lists Meeting #14 and links its agenda. The linked one-page agenda is titled “Agenda for Meeting #14” and gives the meeting date as **Friday, November 20, 2026, 2:00–3:00 p.m.** The agenda includes updates on regulations and the peer-review organization, the scientific grant RFA (including a direct-solicitation list and timeline), Commission membership, and a Maryland pediatric-cancer incidence/mortality report.
+- The MDH index's rendered text says “Friday, November 15, 2026,” but November 15, 2026 was a Sunday. The linked agenda resolves the date as Friday, November 20, 2026. Treat the agenda as the controlling date evidence, and preserve the page's date typo as a source-quality note.
+- The index displays “Meeting #14 Minutes” as plain text without a linked document. Searches of the official MDH minutes directory and exact meeting title/date did not locate a minutes PDF or DOCX. Therefore **the agenda is located; the minutes are not**. No outcome, vote, procurement status, or RFA amendment may be inferred from the agenda alone.
+- Meeting #15 and #16 are listed as TBD on the same index.
+- This discovery narrows the prior gap: the official Meeting #14 agenda is public, but the minutes remain an unresolved publication/retrieval gap. It does not resolve the statutory annual report due August 31, 2026, the live eMMA addenda/version history, or the Fund cash/appropriation ledger.
+
+**Evidence classification:** primary official agenda located; meeting minutes not located; annual report not located. No MDH, Commission member, procurement officer, hospital, family, or nonprofit was contacted.
+
+## Addendum 7 — FY2025 Sarah filing and institutional research-submission gate
+
+### Sarah's Fight for HOPE — FY2025 classification nuance
+
+An independently indexed copy of the FY2025 Form 990-EZ (EIN 82-1733225; filed April 25, 2026) exposes the line-level amounts:
+- Revenue: **$20,815** (contributions $17,688; investment/other income $3,127).
+- Total expenses: **$137,916**.
+- Part I, line 10 “Grants and similar amounts paid”: **$129,190**.
+- Part I, line 14 occupancy: $5,398; line 15 printing/postage: $178; line 16 other: $3,150.
+- Part III, line 32 “Total program service expenses”: **$482**.
+- Ending cash/savings/investments and net assets: **$93,951**; liabilities: $0.
+
+The filing's Part I line 10 and Part III line 32 are materially different classifications. It is misleading to read the $482 Part III figure alone as proof that only $482 of the year's spending supported the charitable mission: $129,190 was separately reported as grants and similar amounts paid. The filing-derived record identifies the grants as including financial assistance, special grants and funeral expenses, but the public summary does not identify each recipient, restriction, payment date or use. The correct audit question is the recipient-level grant ledger and tie-out to bank records, not a simplistic “0.3% program spending” conclusion.
+
+The FY2025 balance sheet is dated December 31, 2025, nine months before the organization's stated September 30, 2026 program closure. It is not the closure balance sheet. The FY2026 final bank/GL, donor restrictions, commitments, creditors, board wind-down resolution, final distributions and final return remain outstanding. The FY2025 figures therefore narrow the historical baseline but do not resolve the disposition of the $93,951 year-end assets at closure.
+
+Source: [FY2025 990-EZ line-level filing view](https://philanthropy.org/990/report/821733225/sarahs-fight-for-hope-foundation), including Part I lines 9–21, Part II lines 22–27, Part III line 32 and filing history. The source states the data is reproduced from IRS Form 990 e-file records. A separately opened ProPublica cached page snapshot did not yet show this filing, so the filing date and figures are anchored to the current line-level IRS-derived record rather than that stale snapshot.
+
+### Maryland Pediatric Cancer Fund — institutional pre-submission gate
+
+The University of Maryland Greenebaum Comprehensive Cancer Center's limited-submission notice for the same 2027 MDH RFA says USM/UMMS is limited to nine applications and required a one-page abstract plus NIH biosketch for internal review by **December 4, 2026**, before the statewide RFA deadline of **January 29, 2027**. The statewide RFA independently limits each applicant organization to nine applications.
+
+This is evidence of an institutional preselection step at USM/UMMS, not evidence that every Maryland applicant faces the same internal deadline or that the State has restricted applications to those institutions. It is relevant to access measurement: record institutional eligibility, internal selection cutoffs, number of internal expressions of interest, number selected, and whether unselected investigators can apply through another eligible organization. No university or agency was contacted.
+
+Source: [UMGCCC limited-submission notice and attached MDH RFA](https://research.umgccc.org/funding-opportunities/2027-maryland-pediatric-cancer-fund-research-grants-rfa).
+
+**Updated W5 boundary:** the historical FY2025 grant-paid amount is now line-level verified; the 2026 wind-down disposition is still unverified. The USM/UMMS internal preselection process is evidenced for that institution only; it must not be generalized statewide.
+
+
+## Addendum 8 — statutory annual-report obligation and publication-index distinction
+
+**Public-source recheck: 2026-12-13. No agency, Commission member, nonprofit, hospital, family, or procurement contact was made.**
+
+### Statutory reporting requirement confirmed
+
+The current Maryland General Assembly text of Health-General §20-120(d) requires the Secretary of Health, **on or before August 31 each year**, to submit a report to the General Assembly on administration of the Maryland Pediatric Cancer Fund. The required report must include (1) a description of promotional efforts funded by the Fund and (2) a **detailed accounting of the Fund's use**.
+
+Primary source: https://www.mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=ghg&enactments=false&section=20-120
+
+This is a statutory reporting duty for the Maryland Pediatric Cancer Fund under §20-120. It is separate from the Maryland Cancer Fund under §20-117; the two must not be conflated.
+
+### Publication-index cross-check — gap, not proof of noncompliance
+
+The Maryland State Archives' Department of Health mandated-reports index lists an annual report for the **Maryland Cancer Fund** under Health-General §20-117, with linked reports through 2025. The index entry does not identify a corresponding Maryland Pediatric Cancer Fund report under §20-120. Targeted searches did not locate a publicly indexed 2026 §20-120 report.
+
+Index: https://www.msa.maryland.gov/msa/mdmanual/16dhmh/html/dhmhr.html
+
+**Evidence classification:** the statutory duty and required report contents are confirmed from the current statute. A corresponding 2026 Pediatric Cancer Fund report was not located in the targeted public index/search. This does **not** establish that the report was not submitted, that it is legally overdue, or that funds were misused; it establishes a document-retrieval and public-index reconciliation gap. Obtain the report from the General Assembly/Department public records before drawing a compliance conclusion.
+
+### Implementing regulation
+
+Maryland's official Register notice states that the Secretary adopted new COMAR 10.14.09 regulations for the Maryland Pediatric Cancer Fund on October 20, 2026, effective November 9, 2026. The regulations establish the Fund's grant program and administrative framework. The statutory §20-120(d) reporting obligation remains independently stated in the statute.
+
+Official Register notice: https://dsd.maryland.gov/MDRIssues/5322/Assembled.aspx
+
+### Audit follow-through
+
+For the §20-120 annual report, reconcile:
+- report year and submission date;
+- opening and closing Fund balance;
+- state appropriations, donations and other receipts;
+- promotional-account transfers and administrative costs, tested against the statutory 5% ceiling;
+- each grant award, grantee, award amount, payment and expenditure period;
+- unspent balances, refunds and carry-forward;
+- report totals to the State budget, appropriation ledger, grant register and executed agreements.
+
+Keep the §20-117 Maryland Cancer Fund report as a separate comparator only. Do not substitute it for the §20-120 Pediatric Cancer Fund report.
+
+**Updated W5 conclusion:** the reporting obligation and its detailed-accounting content are now directly anchored to the current statute. The 2026 Pediatric Cancer Fund report itself, underlying cash/appropriation ledger, award register and executed agreements remain unverified. No finding of diversion, noncompliance or wrongdoing is made.

@@ -7,7 +7,12 @@ const os = require('node:os');
 const path = require('node:path');
 const net = require('node:net');
 const { createPeerLinkHub } = require('./peerlink-hub.cjs');
+const crypto = require('node:crypto');
 const { createPeerLinkAgent, validateBaseUrl } = require('./peerlink-agent.cjs');
+const { generateEd25519KeyPair, createSignedPacket, InMemoryChainStore, FileChainStore } = require('../QuantumLab/signed-packet-auth.cjs');
+const { PeerLinkKeyRegistry, PeerLinkTrustStore } = require('./peerlink-key-registry.cjs');
+const { PeerLinkTaskSigner } = require('./peerlink-task-signer.cjs');
+const { validatePeerLinkUrl } = require('./peerlink-client.cjs');
 
 const TOKEN = 'peerlink-test-token-' + 'x'.repeat(40);
 const PEER = 'arm64-test-node';
@@ -394,4 +399,292 @@ test('PeerLink health exposes explicit operator worker isolation attestation', a
   const response = await fetch(new URL('/health', base));
   const health = await response.json();
   assert.equal(health.worker_isolation_attested, true);
+});
+
+
+test('PeerLink can require signed task proposals and rejects missing, altered and replayed packets', async t => {
+  const pair = generateEd25519KeyPair();
+  const keyId = 'controller-key-1';
+  const senderId = 'controller-main';
+  const chainId = 'peerlink-controller';
+  const store = new InMemoryChainStore();
+  const keyring = {
+    [JSON.stringify([senderId, keyId])]: { publicKey: pair.publicKey, chainId, epoch: 1 }
+  };
+  const { base } = await setup(t, {
+    requireSignedPackets: true,
+    packetAuth: { keyring, store, senderId, chainId }
+  });
+  const task = {
+    task_id: 'signed-peerlink-task-1',
+    idempotency_key: 'signed-peerlink-idem-001',
+    type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'signed task' }], max_tokens: 32, temperature: 0.2 }
+  };
+  const missing = await request(base, '/v1/tasks', TOKEN, { task });
+  assert.equal(missing.status, 401);
+  assert.equal((await missing.json()).error, 'signed_task_packet_required');
+
+  const packet = createSignedPacket({
+    chainId, epoch: 1, senderId, keyId, seq: 1, prevHash: null,
+    packetType: 'TASK_PROPOSAL', payload: { task }, issuedAt: Date.now(), privateKey: pair.privateKey
+  });
+  const altered = { ...packet, payload: { task: { ...task, task_id: 'forged-task' } } };
+  const tampered = await request(base, '/v1/tasks', TOKEN, { task, signed_packet: altered });
+  assert.equal(tampered.status, 401);
+  assert.equal((await tampered.json()).error, 'signed_task_packet_binding_invalid');
+
+  const accepted = await request(base, '/v1/tasks', TOKEN, { task, signed_packet: packet });
+  assert.equal(accepted.status, 202);
+  const duplicate = await request(base, '/v1/tasks', TOKEN, { task, signed_packet: packet });
+  assert.equal(duplicate.status, 200);
+  assert.equal((await duplicate.json()).duplicate, true);
+
+  const replayTask = { ...task, task_id: 'signed-peerlink-replay', idempotency_key: 'signed-peerlink-idem-replay' };
+  const replayPacket = createSignedPacket({
+    chainId, epoch: 1, senderId, keyId, seq: 1, prevHash: null,
+    packetType: 'TASK_PROPOSAL', payload: { task: replayTask }, issuedAt: Date.now(), privateKey: pair.privateKey
+  });
+  const replay = await request(base, '/v1/tasks', TOKEN, { task: replayTask, signed_packet: replayPacket });
+  assert.equal(replay.status, 401);
+  assert.match((await replay.json()).error, /replay_rollback_or_fork_detected/);
+
+  const nextTask = { ...task, task_id: 'signed-peerlink-task-2', idempotency_key: 'signed-peerlink-idem-002' };
+  const nextPacket = createSignedPacket({
+    chainId, epoch: 1, senderId, keyId, seq: 2, prevHash: packet.packet_hash,
+    packetType: 'TASK_PROPOSAL', payload: { task: nextTask }, issuedAt: Date.now(), privateKey: pair.privateKey
+  });
+  const next = await request(base, '/v1/tasks', TOKEN, { task: nextTask, signed_packet: nextPacket });
+  assert.equal(next.status, 202);
+});
+
+test('PeerLink refuses signed-packet-required mode without a trust store', () => {
+  assert.throws(() => createPeerLinkHub({
+    token: TOKEN, requireSignedPackets: true
+  }), /signed_packet_auth_configuration_required/);
+});
+
+test('PeerLink client fails closed without a signer when signed packets are required', async () => {
+  const { invokePeerLinkRuntime } = require('./peerlink-client.cjs');
+  await assert.rejects(() => invokePeerLinkRuntime({
+    agent: { id: 'signed-reviewer', objective: 'Review authenticated task transport.' },
+    goal: 'Test fail-closed signer requirement.',
+    model: 'model-x', peerLinkUrl: 'http://127.0.0.1:18990',
+    peerLinkToken: TOKEN, requireSignedPackets: true,
+    fetchImpl: async () => { throw new Error('network_should_not_be_called'); }
+  }), /peerlink_signed_packet_signer_required/);
+});
+
+test('PeerLink client includes an injected signed packet with its exact submitted task', async () => {
+  const { invokePeerLinkRuntime } = require('./peerlink-client.cjs');
+  let submitted;
+  const result = await invokePeerLinkRuntime({
+    agent: { id: 'signed-reviewer', objective: 'Review authenticated task transport.' },
+    goal: 'Test signed packet forwarding.',
+    model: 'model-x', peerLinkUrl: 'http://127.0.0.1:18990',
+    peerLinkToken: TOKEN, requireSignedPackets: true,
+    signTaskPacket: async task => ({ packet_type: 'TASK_PROPOSAL', payload: { task }, signature: 'test-only' }),
+    timeoutMs: 5000, pollIntervalMs: 1,
+    fetchImpl: async (url, init) => {
+      const parsed = new URL(url);
+      if (parsed.pathname === '/v1/tasks') {
+        submitted = JSON.parse(init.body);
+        return Response.json({ ok: true, task: { task_id: submitted.task.task_id } }, { status: 202 });
+      }
+      return Response.json({ ok: true, task: {
+        status: 'COMPLETED', result: { model: 'model-x', response: 'signed forwarding works' }
+      } });
+    }
+  });
+  assert.equal(submitted.signed_packet.packet_type, 'TASK_PROPOSAL');
+  assert.deepEqual(submitted.signed_packet.payload.task, submitted.task);
+  assert.equal(result.output, 'signed forwarding works');
+});
+
+
+test('PeerLink hub, durable trust store and task signer complete signed retry/ack sequence', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-peerlink-e2e-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const keys = new Map();
+  const custody = {
+    async createKeyPair() {
+      const pair = generateEd25519KeyPair(), handle = crypto.randomUUID();
+      keys.set(handle, crypto.createPrivateKey(pair.privateKey));
+      return { publicKey: pair.publicKey, keyHandle: handle };
+    },
+    sign(handle, bytes) {
+      const key = keys.get(handle);
+      if (!key) throw new Error('custody_key_handle_not_found');
+      return crypto.sign(null, bytes, key);
+    },
+    async destroy(handle) { keys.delete(handle); }
+  };
+  const registryPath = path.join(dir, 'trusted-keys.json');
+  const registry = new PeerLinkKeyRegistry({ filePath: registryPath, custodyProvider: custody });
+  await registry.rotate({ senderId: 'unified-field-orchestrator', chainId: 'heavenzfire-peerlink-controller' });
+  const trustStore = new PeerLinkTrustStore({ filePath: registryPath });
+  const replayStore = new FileChainStore({ filePath: path.join(dir, 'replay.jsonl') });
+  const { base } = await setup(t, {
+    requireSignedPackets: true,
+    packetAuth: {
+      keyring: () => trustStore.keyring(), store: replayStore,
+      senderId: 'unified-field-orchestrator', chainId: 'heavenzfire-peerlink-controller'
+    }
+  });
+  const statePath = path.join(dir, 'outbound.json');
+  let signer = new PeerLinkTaskSigner({
+    registry, senderId: 'unified-field-orchestrator',
+    chainId: 'heavenzfire-peerlink-controller', statePath
+  });
+  const task = {
+    task_id: 'e2e-task-1', idempotency_key: 'e2e-idempotency-0001', type: 'inference.chat',
+    payload: { model: 'model-x', messages: [{ role: 'user', content: 'end-to-end signed packet' }], max_tokens: 32, temperature: 0.2 }
+  };
+  const packet = signer.signTaskPacket(task);
+  const accepted = await request(base, '/v1/tasks', TOKEN, { task, signed_packet: packet });
+  assert.equal(accepted.status, 202);
+  signer.close();
+
+  signer = new PeerLinkTaskSigner({
+    registry, senderId: 'unified-field-orchestrator',
+    chainId: 'heavenzfire-peerlink-controller', statePath
+  });
+  const retry = signer.signTaskPacket(task);
+  assert.equal(retry.packet_hash, packet.packet_hash);
+  const duplicate = await request(base, '/v1/tasks', TOKEN, { task, signed_packet: retry });
+  assert.equal(duplicate.status, 200);
+  assert.equal((await duplicate.json()).duplicate, true);
+  assert.equal(signer.acknowledge(retry), true);
+
+  const nextTask = { ...task, task_id: 'e2e-task-2', idempotency_key: 'e2e-idempotency-0002' };
+  const nextPacket = signer.signTaskPacket(nextTask);
+  assert.equal(nextPacket.seq, 2);
+  assert.equal(nextPacket.prev_hash, packet.packet_hash);
+  const next = await request(base, '/v1/tasks', TOKEN, { task: nextTask, signed_packet: nextPacket });
+  assert.equal(next.status, 202);
+  assert.equal(signer.acknowledge(nextPacket), true);
+  signer.close();
+  replayStore.close();
+  registry.close();
+});
+
+
+test('strict local-only mode blocks remote PeerLink client and hub endpoints', () => {
+  const previous = process.env.HF_EGRESS_STRICT_LOCAL_ONLY;
+  process.env.HF_EGRESS_STRICT_LOCAL_ONLY = 'true';
+  try {
+    assert.equal(validatePeerLinkUrl('http://127.0.0.1:18990/').hostname, '127.0.0.1');
+    assert.throws(() => validatePeerLinkUrl('https://peer.example.org/'), /must_be_loopback/);
+    assert.throws(() => validateBaseUrl('https://peer.example.org/'), /must_be_loopback/);
+    assert.throws(() => createPeerLinkHub({ token: TOKEN, host: '0.0.0.0' }), /must_be_loopback/);
+  } finally {
+    if (previous === undefined) delete process.env.HF_EGRESS_STRICT_LOCAL_ONLY;
+    else process.env.HF_EGRESS_STRICT_LOCAL_ONLY = previous;
+  }
+});
+
+test('signed task journal fsync before replay commit is recovered after simulated crash', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-peerlink-reconcile-'));
+  let registry, replayStore, replayStoreAfterRestart, hub, recoveredHub, tamperedStore, tamperedHub;
+  t.after(async () => {
+    try { if (hub) await hub.close(); } catch {}
+    try { if (recoveredHub) await recoveredHub.close(); } catch {}
+    try { if (tamperedHub) await tamperedHub.close(); } catch {}
+    try { if (replayStore) replayStore.close(); } catch {}
+    try { if (replayStoreAfterRestart) replayStoreAfterRestart.close(); } catch {}
+    try { if (tamperedStore) tamperedStore.close(); } catch {}
+    try { if (registry) registry.close(); } catch {}
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  const keys = new Map();
+  const custody = {
+    async createKeyPair() {
+      const pair = generateEd25519KeyPair(), handle = crypto.randomUUID();
+      keys.set(handle, crypto.createPrivateKey(pair.privateKey));
+      return { publicKey: pair.publicKey, keyHandle: handle };
+    },
+    sign(handle, bytes) {
+      const key = keys.get(handle);
+      if (!key) throw new Error('custody_key_handle_not_found');
+      return crypto.sign(null, bytes, key);
+    },
+    async destroy(handle) { keys.delete(handle); }
+  };
+  const senderId = 'recovery-controller', chainId = 'recovery-chain';
+  const registryPath = path.join(dir, 'trusted-keys.json');
+  const replayPath = path.join(dir, 'replay.jsonl');
+  const journalPath = path.join(dir, 'tasks.jsonl');
+  registry = new PeerLinkKeyRegistry({ filePath: registryPath, custodyProvider: custody });
+  await registry.rotate({ senderId, chainId });
+  const trustStore = new PeerLinkTrustStore({ filePath: registryPath });
+  replayStore = new FileChainStore({ filePath: replayPath });
+
+  let failOnce = true;
+  const accept = replayStore.accept.bind(replayStore);
+  replayStore.accept = async record => {
+    if (failOnce) {
+      failOnce = false;
+      throw new Error('simulated replay-store disk failure after task journal fsync');
+    }
+    return accept(record);
+  };
+
+  hub = createPeerLinkHub({
+    token: TOKEN, host: '127.0.0.1', port: 0, journalPath, requireSignedPackets: true,
+    packetAuth: { keyring: () => trustStore.keyring(), store: replayStore, senderId, chainId }
+  });
+  const address = await hub.listen();
+  const base = 'http://127.0.0.1:' + address.port + '/';
+  const task = {
+    task_id: 'recovery-task-1', idempotency_key: 'recovery-idempotency-0001',
+    type: 'inference.chat', payload: { model: 'local-model', messages: [{ role: 'user', content: 'recovery test' }] }
+  };
+  const packet = registry.signPacket({
+    senderId, chainId, seq: 1, prevHash: null,
+    payload: { task: { task_id: task.task_id, idempotency_key: task.idempotency_key, type: task.type, payload: task.payload } },
+    issuedAt: Date.now()
+  });
+  const accepted = await request(base, '/v1/tasks', TOKEN, { task, signed_packet: packet });
+  const body = await accepted.json();
+  assert.equal(accepted.status, 202);
+  assert.equal(body.replay_reconciliation_pending, true);
+  assert.equal(replayStore.snapshot().length, 0);
+  assert.match(fs.readFileSync(journalPath, 'utf8'), /signed_packet/);
+  const degradedHealth = await fetch(new URL('/health', base));
+  assert.equal(degradedHealth.status, 503);
+  assert.equal((await degradedHealth.json()).signed_task_replay_reconciliation_pending, true);
+
+  await hub.close();
+  hub = null;
+  replayStore.close();
+  replayStore = null;
+  replayStoreAfterRestart = new FileChainStore({ filePath: replayPath });
+  recoveredHub = createPeerLinkHub({
+    token: TOKEN, host: '127.0.0.1', port: 0, journalPath, requireSignedPackets: true,
+    packetAuth: { keyring: () => trustStore.keyring(), store: replayStoreAfterRestart, senderId, chainId }
+  });
+  const recoveredAddress = await recoveredHub.listen();
+  const recoveredBase = 'http://127.0.0.1:' + recoveredAddress.port + '/';
+  assert.equal(replayStoreAfterRestart.snapshot()[0].seq, 1);
+  const recoveredTask = await request(recoveredBase, '/v1/tasks/' + task.task_id, TOKEN, undefined, 'GET');
+  assert.equal(recoveredTask.status, 200);
+  assert.equal((await recoveredTask.json()).task.task_id, task.task_id);
+
+  await recoveredHub.close();
+  recoveredHub = null;
+  replayStoreAfterRestart.close();
+  replayStoreAfterRestart = null;
+  const journalText = fs.readFileSync(journalPath, 'utf8');
+  fs.writeFileSync(journalPath, journalText.replace('recovery test', 'tampered recovery payload'));
+  tamperedStore = new FileChainStore({ filePath: replayPath });
+  tamperedHub = createPeerLinkHub({
+    token: TOKEN, host: '127.0.0.1', port: 0, journalPath, requireSignedPackets: true,
+    packetAuth: { keyring: () => trustStore.keyring(), store: tamperedStore, senderId, chainId }
+  });
+  await assert.rejects(tamperedHub.listen(), /signed_task_journal_signature_invalid/);
+  try { await tamperedHub.close(); } catch {}
+  tamperedHub = null;
+  tamperedStore.close();
+  tamperedStore = null;
 });

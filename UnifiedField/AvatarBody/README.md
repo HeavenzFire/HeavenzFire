@@ -15,13 +15,13 @@ If 8799 is occupied, set `$env:HEAVENZFIRE_AVATAR_BODY_PORT = '18879'` before la
 - `GET /api/events?after=0` — bounded event history after a sequence cursor.
 - `GET /api/observations?limit=20` — latest structured observations.
 - `POST /api/perception` — accepts `{ "sensorId": "camera.front", "type": "visual", "data": { ... } }`.
-- `POST /api/move` — bounded virtual movement, e.g. `{ "delta": { "x": 0.1, "y": 0, "z": -0.1 }, "turn": { "yaw": 5 } }`.
+- `POST /api/move` — bounded virtual movement requires explicit `userConfirmed: true`; voice-originated movement also requires `transcriptReviewed: true`. Example: `{ "delta": { "x": 0.1, "y": 0, "z": -0.1 }, "turn": { "yaw": 5 }, "source": "dashboard", "userConfirmed": true }`.
 - `POST /api/hardware-status` — record explicitly supplied hardware status.
 
 ## Safety and honest status
 
 - Loopback-only listener; Node.js built-ins only, no cloud provider, external API, paid token, or added package.
-- Movement is simulated only. No camera capture, microphone capture, motor driver, physical actuation, or automatic Digital Brain connection is implemented in this first slice.
+- Movement is simulated only and passes the companion runtime gate. Dashboard pointer/keyboard/home input grants a short-lived five-second confirmation window; background animation and unreviewed voice transcripts cannot move the body. No camera capture, microphone capture, motor driver, or physical actuation is implemented.
 - Hardware status is caller-supplied metadata, not device discovery. Never mark a sensor connected without independent verification.
 - Motion steps are limited to 0.25 units, turns to 30 degrees per request, and the virtual body stays inside fixed world bounds.
 - Observation payloads are limited to 8 KiB; event history is bounded.
