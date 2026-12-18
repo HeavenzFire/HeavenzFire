@@ -5,7 +5,7 @@
   "type": "commonjs",
   "main": "index.cjs",
   "scripts": {
-    "test": "node --test home-bridge.test.cjs"
+    "test": "node --test home-bridge.test.cjs lighting.test.cjs"
   },
   "engines": {
     "node": ">=18"
