@@ -13,9 +13,9 @@ This is an isolated, data-level rig for the Einstein-inspired AI persona in this
 
 ## Rig
 
-- 20 body joints: root, pelvis, lower/upper spine, chest, neck, head, bilateral shoulders/elbows/wrists, hips/knees/ankles/toes.
+- 21 body joints: root, pelvis, lower/upper spine, chest, neck, head, bilateral shoulders/elbows/wrists, hips/knees/ankles/toes.
 - 32 hand joints: bilateral palms plus three articulated joints for each thumb and each of four fingers.
-- Per-axis joint rotation limits and bounded pose updates.
+- 53 total articulated body/hand joints, with per-axis rotation limits and bounded pose updates.
 - Open, grip, and point hand poses on both sides.
 - Face controls for jaw, lips, cheeks, brows, eyelids, blink, and gaze; bounded expression/speech blendshape weights.
 - Neutral pose with a reference center-of-mass origin.
