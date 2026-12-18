@@ -5,6 +5,9 @@ const { createEinsteinAvatarRig, JOINTS, HAND_JOINTS, FACE_CHANNELS, BLENDSHAPES
 
 test('full body hierarchy and hand joints are connected', () => {
   const all = { ...JOINTS, ...HAND_JOINTS };
+  assert.equal(Object.keys(JOINTS).length, 21);
+  assert.equal(Object.keys(HAND_JOINTS).length, 32);
+  assert.equal(Object.keys(all).length, 53);
   assert.ok(all.root && all.pelvis && all.spineLower && all.spineUpper && all.chest && all.neck && all.head);
   for (const side of ['L', 'R']) {
     for (const joint of ['shoulder', 'elbow', 'wrist', 'hip', 'knee', 'ankle', 'toe']) assert.ok(all[`${joint}_${side}`]);
