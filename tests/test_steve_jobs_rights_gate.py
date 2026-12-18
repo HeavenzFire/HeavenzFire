@@ -1,4 +1,8 @@
+import sys
 import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "research" / "jobs_avatar"))
 
 from rights_gate import (
     Decision, REQUIRED_CLEARANCES, RightsEvidence, evaluate_rights,
