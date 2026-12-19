@@ -800,8 +800,10 @@ def multi_emulate(
     tumor_enabled: bool = False,
 ) -> dict:
     """Emulate registry compounds; optional methotrexate tumor state is descriptive only."""
+    # Preserve the pre-methotrexate default compound set; new compounds are opt-in.
     doses = dict(doses_mg or {
-        name: spec.default_dose_mg for name, spec in COMPOUND_REGISTRY.items()
+        "caffeine": COMPOUND_REGISTRY["caffeine"].default_dose_mg,
+        "theophylline": COMPOUND_REGISTRY["theophylline"].default_dose_mg,
     })
     if not doses or any(name not in COMPOUND_REGISTRY for name in doses):
         raise ValueError("doses must name one or more registered compounds")
