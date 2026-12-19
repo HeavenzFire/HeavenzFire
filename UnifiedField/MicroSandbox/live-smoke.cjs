@@ -31,7 +31,7 @@ async function runLiveSmoke(options = {}) {
 
     const timeoutTestPath = path.join(targetDir, 'timeout.test.cjs');
     await fs.writeFile(timeoutTestPath,
-      "const test = require('node:test'); test('must be terminated by the host timeout', async () => new Promise(() => {}));\n",
+      "const test = require('node:test'); setInterval(() => {}, 1000); test('must be terminated by the host timeout', async () => new Promise(() => {}));\n",
       { mode: 0o444, flag: 'wx' });
     const timeout = await sandbox.run({
       workspace,
