@@ -125,7 +125,7 @@ async function runResourceProbe({ sandbox, targetDir }) {
       paths: ['UnifiedField/MicroSandbox/resource-probe.test.cjs'],
       timeoutMs: 10000,
       sampleResources: true,
-      resourceSampleIntervalMs: 200
+      resourceSampleIntervalMs: 500
     });
     return { index, result };
   }));
@@ -135,7 +135,8 @@ async function runResourceProbe({ sandbox, targetDir }) {
     item.result.resourceMetrics.sampleCount > 0);
   if (failed.length > 0 || measured.length < 8 || measured.some(item => item.result.resourceMetrics.peakMemoryBytes < 16 * 1024 * 1024)) {
     throw new Error('microsandbox_concurrent_resource_sampling_unavailable:measured=' +
-      measured.length + ':failed=' + failed.length + ':expectedAtLeast=8');
+      measured.length + ':failed=' + failed.length + ':expectedAtLeast=8:failureDetails=' +
+      JSON.stringify(failed.map(item => ({ index: item.index, exitCode: item.result.exitCode, cleanup: item.result.cleanup, stderr: String(item.result.stderr || '').slice(0, 180) }))));
   }
   const metrics = measured.map(item => item.result.resourceMetrics);
   return Object.freeze({
