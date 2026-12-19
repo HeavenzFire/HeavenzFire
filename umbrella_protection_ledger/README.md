@@ -27,7 +27,7 @@ Direct and indirect counts are reported separately. Their groups can overlap and
 ## Privacy contract
 
 - No names, birth dates, addresses, phone numbers, emails, case numbers, medical records, immigration identifiers, biometrics, or re-identification keys are accepted or stored.
-- The database stores only a random record ID, a 64-character HMAC-SHA256 deduplication token, bounded status values, and opaque service/evidence references.
+- The database stores only a random record ID, a 64-character HMAC-SHA256 deduplication token, bounded status values, and domain-prefixed opaque consent/service/evidence references.
 - Generate the HMAC token inside an owner-controlled local boundary using a secret held outside the database and source tree. Raw identity material must never be logged, persisted, or passed to this ledger.
 - Do not use public, shared, or guessable HMAC secrets. Token rotation and cross-key reconciliation are not implemented.
 - Use synthetic fixtures only until independent privacy, legal, security, and operational review approves a real deployment design.
