@@ -90,3 +90,19 @@ test('lease registry cannot be constructed with admission explicitly disabled', 
     }), /resource_admission_required/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('admission preserves deterministic priority order without starving queued work', () => {
+  const s = setup({ maxActiveTasks: 1 });
+  try {
+    s.registry.enqueueTask({ taskId: 'task-low', goal: 'lower priority', priority: 0 });
+    s.registry.enqueueTask({ taskId: 'task-high', goal: 'higher priority', priority: 10 });
+    const first = s.registry.claimTask({ workerId: 'worker-a' });
+    assert.equal(first.task.taskId, 'task-high');
+    s.registry.completeTask({
+      workerId: 'worker-a', taskId: 'task-high', leaseToken: first.leaseToken,
+      outputSha256: 'a'.repeat(64)
+    });
+    const second = s.registry.claimTask({ workerId: 'worker-b' });
+    assert.equal(second.task.taskId, 'task-low');
+  } finally { s.cleanup(); }
+});
