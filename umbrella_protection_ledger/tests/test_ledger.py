@@ -39,17 +39,22 @@ class ProtectionLedgerTests(unittest.TestCase):
 
     def test_active_protection_requires_every_gate(self):
         subject = self.register(
-            eligibility="verified", consent="active", coverage="active",
-            service_ref="svc.synthetic.001", evidence_ref="ev.synthetic.001",
+            eligibility="verified", consent="active", consent_ref="consent.synthetic.001",
+            coverage="active", service_ref="svc.synthetic.001", evidence_ref="ev.synthetic.001",
         )
         self.assertEqual(self.ledger.aggregates()["direct"]["active_protection"], 1)
         self.ledger.update(subject, evidence_ref=None)
         self.assertEqual(self.ledger.aggregates()["direct"]["active_protection"], 0)
 
+    def test_active_consent_without_consent_evidence_is_not_counted(self):
+        self.register(eligibility="verified", consent="active", coverage="active",
+                      service_ref="svc.no-consent-proof", evidence_ref="ev.no-consent-proof")
+        self.assertEqual(self.ledger.aggregates()["direct"]["active_protection"], 0)
+
     def test_consent_withdrawal_removes_record_from_active_count(self):
         subject = self.register(
-            eligibility="verified", consent="active", coverage="active",
-            service_ref="svc.1", evidence_ref="ev.1",
+            eligibility="verified", consent="active", consent_ref="consent.1",
+            coverage="active", service_ref="svc.1", evidence_ref="ev.1",
         )
         self.ledger.update(subject, consent="withdrawn")
         self.assertEqual(self.ledger.aggregates()["direct"]["active_protection"], 0)
