@@ -6,7 +6,7 @@ const fs = require('node:fs/promises');
 const fsSync = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { buildDockerArgs, validateImage, inspectWorkspace, createMicroSandbox, runProcess, MAX_OUTPUT_BYTES } = require('./docker-sandbox.cjs');
+const { buildDockerArgs, validateImage, inspectWorkspace, createMicroSandbox, runProcess, parseDockerBytes, parseDockerStats, summarizeResourceSamples, MAX_OUTPUT_BYTES } = require('./docker-sandbox.cjs');
 
 const IMAGE = 'ghcr.io/heavenzfire/node-runner@sha256:' + 'a'.repeat(64);
 
@@ -200,4 +200,66 @@ test('process runner stops retaining stdout and stderr after the byte cap', asyn
   assert.equal(result.code, 125);
   assert.ok(Buffer.byteLength(result.stdout) <= MAX_OUTPUT_BYTES);
   assert.equal(result.stderr, 'sandbox_output_limit_exceeded');
+});
+
+
+test('Docker stats parser converts CPU and memory units into numeric evidence', () => {
+  assert.equal(parseDockerBytes('1.5MiB'), 1572864);
+  assert.equal(parseDockerBytes('2GB'), 2000000000);
+  assert.equal(parseDockerBytes('invalid'), null);
+  assert.deepEqual(parseDockerStats('25.50%|12.5MiB / 512MiB|2.44%'), {
+    cpuPercent: 25.5,
+    memoryUsedBytes: 13107200,
+    memoryLimitBytes: 536870912,
+    memoryPercent: 2.44
+  });
+  assert.equal(parseDockerStats('not docker stats'), null);
+});
+
+test('resource summary reports peak CPU and memory without inventing samples', () => {
+  assert.deepEqual(summarizeResourceSamples([]), { status: 'unavailable', sampleCount: 0 });
+  assert.deepEqual(summarizeResourceSamples([
+    { cpuPercent: 20, memoryUsedBytes: 1024, memoryLimitBytes: 4096, memoryPercent: 25 },
+    { cpuPercent: 80, memoryUsedBytes: 2048, memoryLimitBytes: 4096, memoryPercent: 50 }
+  ]), {
+    status: 'measured',
+    sampleCount: 2,
+    peakCpuPercent: 80,
+    peakMemoryBytes: 2048,
+    memoryLimitBytes: 4096,
+    peakMemoryPercent: 50
+  });
+});
+
+test('opt-in resource sampling captures Docker stats while a container is running', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-microsandbox-stats-'));
+  const containerId = 'd'.repeat(64);
+  try {
+    await fs.writeFile(path.join(root, 'ok.test.cjs'), '/* test */');
+    const sandbox = createMicroSandbox({
+      image: IMAGE,
+      execute: async (command, args) => {
+        if (args[0] === 'stats') {
+          return { code: 0, stdout: '37.5%|16MiB / 512MiB|3.13%', stderr: '' };
+        }
+        fsSync.writeFileSync(args[args.indexOf('--cidfile') + 1], containerId);
+        await new Promise(resolve => setTimeout(resolve, 350));
+        return { code: 0, stdout: 'PASS', stderr: '' };
+      }
+    });
+    const result = await sandbox.run({
+      workspace: root,
+      profile: 'node-test',
+      paths: ['ok.test.cjs'],
+      sampleResources: true,
+      resourceSampleIntervalMs: 100
+    });
+    assert.equal(result.passed, true);
+    assert.equal(result.resourceMetrics.status, 'measured');
+    assert.ok(result.resourceMetrics.sampleCount >= 1);
+    assert.equal(result.resourceMetrics.peakCpuPercent, 37.5);
+    assert.equal(result.resourceMetrics.peakMemoryBytes, 16 * 1024 * 1024);
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
 });
