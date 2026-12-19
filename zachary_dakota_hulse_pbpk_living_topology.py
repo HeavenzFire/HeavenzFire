@@ -492,7 +492,9 @@ class LivingTopologyLedger:
         return True
 
     def recover_compartment_payload(self, block_id: str, compartment: str) -> bool:
-        if compartment not in COMPARTMENTS:
+        # Logical compartment names resolve both legacy keys ("brain") and
+        # compound-prefixed keys ("methotrexate__brain"). Tumor is optional.
+        if compartment not in (*COMPARTMENTS, "tumor"):
             return False
         if block_id not in self.blocks and not self.recover_deleted_parent(block_id):
             return False
@@ -501,12 +503,19 @@ class LivingTopologyLedger:
         if raw is None or digest(raw) != block.payload_hash:
             return False
         recovered = json.loads(raw.decode("utf-8"))
+        matching_keys = [
+            key for key in recovered
+            if key == compartment or key.endswith(f"__{compartment}")
+        ]
+        if not matching_keys:
+            return False
         block.payload = {key: float(value) for key, value in recovered.items()}
         if not self.verify(block_id):
             return False
         self.audit_log.append({
             "event": "COMPARTMENT_PAYLOAD_RECOVERED",
             "block_id": block_id, "compartment": compartment,
+            "recovered_keys": matching_keys,
             "payload_hash": block.payload_hash,
         })
         return True
@@ -518,10 +527,19 @@ class LivingTopologyLedger:
         })
 
     def delete_compartment_for_test(self, block_id: str, compartment: str) -> None:
-        del self.blocks[block_id].payload[compartment]
+        payload = self.blocks[block_id].payload
+        matching_keys = [
+            key for key in payload
+            if key == compartment or key.endswith(f"__{compartment}")
+        ]
+        if not matching_keys:
+            raise KeyError(compartment)
+        for key in matching_keys:
+            del payload[key]
         self.audit_log.append({
             "event": "TEST_FAULT_COMPARTMENT_DELETED",
             "block_id": block_id, "compartment": compartment,
+            "deleted_keys": matching_keys,
         })
 
     def delete_replica_for_test(self, block_id: str, shard_name: str) -> None:
@@ -954,11 +972,16 @@ def multi_ptah_speech(result: dict, index: int = -1) -> str:
             trend = "RISING" if c["plasma"] > previous else "FALLING" if c["plasma"] < previous else "STABLE"
         else:
             trend = "INITIAL"
+        enzyme = COMPOUND_REGISTRY[name].hepatic_enzyme
+        hepatic_label = (
+            "hepatic CYP1A2 rate" if enzyme == "CYP1A2"
+            else "hepatic minor-route rate"
+        )
         parts.append(
             f"{name}: plasma {c['plasma']:.7f} mg/L ({trend}), "
             f"liver {c['liver']:.7f} mg/L, kidney {c['kidney']:.7f} mg/L, "
             f"brain {c['brain']:.7f} mg/L, "
-            f"hepatic rate {data['hepatic_metabolism_mg_h']:.7f} mg/h, "
+            f"{hepatic_label} {data['hepatic_metabolism_mg_h']:.7f} mg/h, "
             f"renal rate {data['renal_excretion_mg_h']:.7f} mg/h."
         )
         if "tumor" in c:
