@@ -22,6 +22,7 @@ test('Docker policy disables network, writes, capabilities, and privilege escala
   assert.ok(args.some(value => value.endsWith(',readonly')));
   assert.ok(args.includes('--memory'));
   assert.ok(args.includes('--cpus'));
+  assert.ok(args.some(value => value.startsWith('/tmp:rw,noexec,nosuid,nodev,size=64m,uid=65534')));
 });
 
 test('node-check profile checks every selected source file without a shell', () => {
@@ -35,6 +36,14 @@ test('node-check profile checks every selected source file without a shell', () 
   assert.ok(args.includes('/workspace/src/a.cjs'));
   assert.ok(args.includes('/workspace/src/b.js'));
   assert.ok(!args.includes('sh'));
+});
+
+test('node-worker profile runs one fixed entrypoint with a validated JSON input path', () => {
+  const args = buildDockerArgs({ image: IMAGE, workspace: '/tmp/work', profile: 'node-worker', paths: ['sandboxed-worker.cjs'], inputPath: 'task.json' });
+  assert.deepEqual(args.slice(-3), ['node', '/workspace/sandboxed-worker.cjs', '/workspace/task.json']);
+  assert.ok(args.includes('--network') && args.includes('none'));
+  assert.throws(() => buildDockerArgs({ image: IMAGE, workspace: '/tmp/work', profile: 'node-worker', paths: ['a.cjs', 'b.cjs'], inputPath: 'task.json' }), /exactly one/);
+  assert.throws(() => buildDockerArgs({ image: IMAGE, workspace: '/tmp/work', profile: 'node-worker', paths: ['a.cjs'], inputPath: '../task.json' }));
 });
 
 test('rejects traversal, absolute paths, unsupported extensions, and shell-like profiles', () => {
