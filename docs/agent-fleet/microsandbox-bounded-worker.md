@@ -20,11 +20,11 @@ This milestone adds one deliberately narrow execution profile: `node-worker`. It
 
 ## Explicit limitations
 
-This is a deterministic synthetic compute worker, not an LLM inference worker, multi-host scheduler, or production authorization system. The existing local-model worker continues to use the loopback-only Ollama path and remains tool-free; this milestone does not claim that its model process is inside Docker. The sandbox profile does not provide arbitrary code execution and must not be generalized into a shell or plugin runner.
+This is a deterministic synthetic compute worker, not an LLM inference worker, multi-host scheduler, or production authorization system. The existing local-model worker continues to use the loopback-only Ollama path and remains tool-free; this milestone does not claim that its model process is inside Docker. The existing G6 process pilot can now opt into Docker isolation by setting `HF_MICROSANDBOX_IMAGE` to the immutable local image ID; without that variable, its previous host-process mode remains unchanged. The sandbox profile does not provide arbitrary code execution and must not be generalized into a shell or plugin runner.
 
 ## Acceptance
 
-The pull-request workflow builds the pinned Docker base image, captures the resulting immutable image ID, runs unit/policy tests, then executes a live container test plus one real bounded worker task. Mocked executor tests are not accepted as proof of live isolation.
+The pull-request workflow builds the pinned Docker base image, captures the resulting immutable image ID, runs unit/policy tests, executes a live container test plus one bounded worker task, and then runs the existing durable G6 process pilot with two independent worker processes and four tasks routed through MicroSandbox. Mocked executor tests are not accepted as proof of live isolation.
 
 ## Non-goals
 
