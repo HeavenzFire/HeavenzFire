@@ -25,8 +25,12 @@ function validateTask(task) {
   return task;
 }
 
-async function runSandboxedWorkerTask({ image, task, timeoutMs = 30000, sandbox } = {}) {
+async function runSandboxedWorkerTask({ image, task, timeoutMs = 30000, signal, sandbox } = {}) {
   validateTask(task);
+  if (signal !== undefined && (!signal || typeof signal.addEventListener !== 'function' || typeof signal.aborted !== 'boolean')) {
+    throw new TypeError('sandbox_worker_abort_signal_invalid');
+  }
+  if (signal && signal.aborted) throw new Error('sandbox_worker_cancelled');
   const executor = sandbox || createMicroSandbox({ image });
   if (!executor || typeof executor.run !== 'function') throw new TypeError('sandbox_executor_invalid');
   const workspace = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-worker-task-'));
@@ -42,10 +46,13 @@ async function runSandboxedWorkerTask({ image, task, timeoutMs = 30000, sandbox 
       profile: 'node-worker',
       paths: ['sandboxed-worker.cjs'],
       inputPath: 'task.json',
-      timeoutMs
+      timeoutMs,
+      signal
     });
     if (!result || result.passed !== true || result.exitCode !== 0) {
-      throw new Error('sandbox_worker_execution_failed:' + (result && result.exitCode));
+      const reason = result && result.stderr === 'sandbox_cancelled' ? 'cancelled' :
+        result && result.stderr === 'sandbox_timeout' ? 'timeout' : 'execution_failed';
+      throw new Error('sandbox_worker_' + reason + ':' + (result && result.exitCode));
     }
     let output;
     try { output = JSON.parse(String(result.stdout || '').trim()); }
