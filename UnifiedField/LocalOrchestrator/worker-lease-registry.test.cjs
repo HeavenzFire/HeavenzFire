@@ -205,3 +205,52 @@ test('verify is read-only and does not expire an overdue lease', () => {
     assert.equal(after, before);
   } finally { cleanup(s); }
 });
+
+
+test('expired lease cannot publish after retry; accepted completion is single-use', () => {
+  const s = setup();
+  try {
+    s.registry.registerWorker({ workerId: 'worker-recovery', role: 'worker' });
+    s.registry.enqueueTask({ taskId: 'task-recovery', goal: 'idempotent recovery', maxAttempts: 2 });
+    const first = s.registry.claimTask({ workerId: 'worker-recovery' });
+    s.advance(6000);
+    assert.equal(s.registry.snapshot().counts.queuedTasks, 1);
+
+    const second = s.registry.claimTask({ workerId: 'worker-recovery' });
+    assert.equal(second.task.attempts, 2);
+    assert.throws(() => s.registry.completeTask({
+      workerId: 'worker-recovery', taskId: 'task-recovery',
+      leaseToken: first.leaseToken, outputSha256: sha('stale-result')
+    }), /lease_invalid_or_expired/);
+
+    const accepted = s.registry.completeTask({
+      workerId: 'worker-recovery', taskId: 'task-recovery',
+      leaseToken: second.leaseToken, outputSha256: sha('accepted-result'),
+      evidenceRef: 'evidence/task-recovery.json'
+    });
+    assert.equal(accepted.task.status, 'completed');
+    assert.throws(() => s.registry.completeTask({
+      workerId: 'worker-recovery', taskId: 'task-recovery',
+      leaseToken: second.leaseToken, outputSha256: sha('duplicate-result')
+    }), /lease_invalid_or_expired/);
+    assert.equal(s.registry.snapshot().counts.completedTasks, 1);
+    assert.equal(s.registry.snapshot().counts.failedTasks, 0);
+    assert.equal(s.registry.verify().ok, true);
+  } finally { cleanup(s); }
+});
+
+test('retryable failure at the attempt ceiling becomes terminal', () => {
+  const s = setup();
+  try {
+    s.registry.registerWorker({ workerId: 'worker-ceiling', role: 'worker' });
+    s.registry.enqueueTask({ taskId: 'task-ceiling', goal: 'no unbounded retries', maxAttempts: 1 });
+    const claim = s.registry.claimTask({ workerId: 'worker-ceiling' });
+    const failed = s.registry.failTask({
+      workerId: 'worker-ceiling', taskId: 'task-ceiling',
+      leaseToken: claim.leaseToken, reason: 'transient but no retry budget', retryable: true
+    });
+    assert.equal(failed.task.status, 'failed');
+    assert.equal(failed.task.attempts, 1);
+    assert.equal(s.registry.snapshot().counts.queuedTasks, 0);
+  } finally { cleanup(s); }
+});
