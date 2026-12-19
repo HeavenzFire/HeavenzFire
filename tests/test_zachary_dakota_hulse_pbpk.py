@@ -92,20 +92,34 @@ class ZacharyDakotaHulsePBPKTests(unittest.TestCase):
             "\nstate_equality=True"
         )
 
-    def test_04_one_missing_shard_replica_uses_remaining_replica(self):
+    def test_04_xor_parity_recovers_one_erased_shard_stripe(self):
         ledger = engine.LivingTopologyLedger()
         result = engine.emulate(100.0, duration_h=0.01, dt_h=0.01, ledger=ledger)
         block_id = result["block_ids"][-1]
         original_hash = ledger.blocks[block_id].state_hash
         original_payload = dict(ledger.blocks[block_id].payload)
-        ledger.delete_replica_for_test(block_id, "anchor_A")
-        ledger.delete_replica_for_test(block_id, "anchor_B")
-        # anchor_C remains an exact full replica; recovery must hash-check it.
+
+        # Remove every full replica to force the erasure-coded path.
+        for shard_name in ledger.SHARDS:
+            del ledger.blocks[block_id].replicas[shard_name]
+            del ledger.shards[shard_name][block_id]["replica"]
+
+        # Erase one of the three stripes. The other two plus parity must restore it.
+        del ledger.shards["anchor_A"][block_id]["stripe"]
         ledger.delete_compartment_for_test(block_id, "liver")
+
         self.assertTrue(ledger.recover_compartment_payload(block_id, "liver"))
         self.assertEqual(ledger.blocks[block_id].payload, original_payload)
         self.assertEqual(ledger.blocks[block_id].state_hash, original_hash)
         self.assertTrue(ledger.verify(block_id))
+
+        print(
+            "\nEMPIRICAL MODEL OUTPUT — XOR ERASURE RECOVERY"
+            "\nfull_replicas_available=0"
+            "\nerased_stripes=1"
+            "\nrecovered_from_two_stripes_plus_parity=True"
+            f"\nexact_state_hash={original_hash}"
+        )
 
     def test_05_dose_changes_metrics_and_live_ptah_speech(self):
         low = engine.emulate(50.0)
