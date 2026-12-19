@@ -80,3 +80,13 @@ test('resource pressure blocks new leases even when worker and task are otherwis
     assert.equal(s.registry.snapshot().counts.leasedTasks, 0);
   } finally { s.cleanup(); }
 });
+
+test('lease registry cannot be constructed with admission explicitly disabled', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-admission-required-'));
+  try {
+    assert.throws(() => createWorkerLeaseRegistry({
+      eventLogPath: path.join(dir, 'events.jsonl'),
+      admission: null
+    }), /resource_admission_required/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
