@@ -48,6 +48,22 @@ Reference-context checks (not clinical acceptance limits):
   oral Tmax 0.5–2.0 h; approximate 100 mg Cmax context 1–3 mg/L;
   terminal half-life 3–7 h. Formulation and individual variability matter.
 
+Methotrexate extension (descriptive emulation only):
+  Default 10 mg oral input is a numerical MODEL ASSUMPTION, not a pediatric,
+  oncology, or patient dosing recommendation. Oral bioavailability 0.60,
+  ka=1.00 /h, renal clearance=5.00 L/h, lumped minor hepatic clearance=0.25 L/h
+  are assumptions. Optional tumor assumptions: volume 0.50 L, perfusion
+  0.10 L/h, tumor:plasma partition 1.20; reporting threshold 0.01 mg/L.
+  Pediatric leukemia label context includes Cmax 0.11–2.3 micromolar after
+  20 mg/m2, Tmax 0.67–4 h after 15 mg/m2, and terminal half-life 0.7–5.8 h.
+  Low-dose labeling also reports half-life around 3–10 h and oral peak
+  0.75–6 h. These contexts are not dose-matched, clinical limits, or validation.
+  Sources: DailyMed methotrexate labeling, https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=2609da8f-80dc-448e-8eba-35d11488ce7f
+  FDA label, https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/008085s072lbl.pdf
+  Not modeled: intracellular polyglutamation, folate-pathway dynamics,
+  leucovorin rescue, transporter genetics, nonlinear renal tubular transport,
+  enterohepatic recirculation, or active metabolites.
+
 Living Topology:
   Each saved state block has exactly three parents:
     1. previous state block (or distinct zero-state root for the first block),
@@ -125,6 +141,7 @@ class CompoundSpec:
     reference_context: Dict[str, Tuple[float, float]]
     provenance: Dict[str, str]
     inhibition_ki_mg_L: float
+    oral_bioavailability: float = 1.0
 
 
 # Registry values are illustrative assumptions unless explicitly marked
@@ -170,6 +187,34 @@ COMPOUND_REGISTRY: Dict[str, CompoundSpec] = {
         },
         inhibition_ki_mg_L=5.0,
     ),
+    "methotrexate": CompoundSpec(
+        name="methotrexate", default_dose_mg=10.0,
+        absorption_rate_per_h=1.00, hepatic_enzyme="lumped_minor_hepatic",
+        hepatic_clearance_L_h=0.25, renal_clearance_L_h=5.00,
+        partition_coefficients=dict(PARAMETERS["partition_coefficients"]),
+        reference_context={
+            "Cmax_mg_L": (0.05, 1.05),
+            "Tmax_h": (0.67, 6.0),
+            "terminal_half_life_h": (0.7, 10.0),
+        },
+        provenance={
+            "dose": "assumption", "oral_bioavailability": "assumption",
+            "absorption_rate": "assumption", "hepatic_clearance": "assumption",
+            "renal_clearance": "assumption", "partition_coefficients": "assumption",
+            "reference_context": "literature-context", "tumor_volume": "assumption",
+            "tumor_perfusion_flow": "assumption", "tumor_partition_coefficient": "assumption",
+            "tumor_threshold": "assumption",
+            "reference_context_source": "FDA/DailyMed methotrexate labeling",
+        },
+        inhibition_ki_mg_L=5.0, oral_bioavailability=0.60,
+    ),
+}
+
+METHOTREXATE_TUMOR = {
+    "volume_L": 0.50,
+    "perfusion_flow_L_h": 0.10,
+    "partition_coefficient": 1.20,
+    "concentration_threshold_mg_L": 0.01,
 }
 
 
@@ -659,6 +704,7 @@ def _multi_derivatives(
     states: Dict[str, List[float]],
     specs: Dict[str, CompoundSpec],
     interaction_enabled: bool,
+    tumor_enabled: bool = False,
 ) -> Dict[str, List[float]]:
     """Coupled nine-compartment amounts plus cumulative hepatic/renal elimination."""
     liver_c = {
@@ -692,7 +738,7 @@ def _multi_derivatives(
         other_liver = sum(value for other, value in liver_c.items() if other != name)
         inhibition = (
             1.0 + other_liver / spec.inhibition_ki_mg_L
-            if interaction_enabled else 1.0
+            if interaction_enabled and spec.hepatic_enzyme == "CYP1A2" else 1.0
         )
         effective_clearance = spec.hepatic_clearance_L_h / inhibition
         hepatic = effective_clearance * c["liver"]
@@ -705,9 +751,18 @@ def _multi_derivatives(
             d["plasma"] -= exchange
         renal = spec.renal_clearance_L_h * c["plasma"]
         d["plasma"] -= renal
-        derivatives[name] = (
-            [d[compartment] for compartment in COMPARTMENTS] + [hepatic, renal]
-        )
+        values = [d[compartment] for compartment in COMPARTMENTS]
+        if tumor_enabled and name == "methotrexate":
+            tumor_amount = state[len(COMPARTMENTS)]
+            tumor_concentration = tumor_amount / METHOTREXATE_TUMOR["volume_L"]
+            tumor_exchange = METHOTREXATE_TUMOR["perfusion_flow_L_h"] * (
+                c["plasma"]
+                - tumor_concentration / METHOTREXATE_TUMOR["partition_coefficient"]
+            )
+            d["plasma"] -= tumor_exchange
+            values.append(tumor_exchange)
+        values.extend([hepatic, renal])
+        derivatives[name] = values
     return derivatives
 
 
@@ -716,16 +771,17 @@ def _rk4_multi_step(
     specs: Dict[str, CompoundSpec],
     dt_h: float,
     interaction_enabled: bool,
+    tumor_enabled: bool = False,
 ) -> Dict[str, List[float]]:
-    k1 = _multi_derivatives(states, specs, interaction_enabled)
+    k1 = _multi_derivatives(states, specs, interaction_enabled, tumor_enabled)
     def shifted(base, slopes, factor):
         return {
             name: [v + dt_h * factor * slope for v, slope in zip(base[name], slopes[name])]
             for name in base
         }
-    k2 = _multi_derivatives(shifted(states, k1, 0.5), specs, interaction_enabled)
-    k3 = _multi_derivatives(shifted(states, k2, 0.5), specs, interaction_enabled)
-    k4 = _multi_derivatives(shifted(states, k3, 1.0), specs, interaction_enabled)
+    k2 = _multi_derivatives(shifted(states, k1, 0.5), specs, interaction_enabled, tumor_enabled)
+    k3 = _multi_derivatives(shifted(states, k2, 0.5), specs, interaction_enabled, tumor_enabled)
+    k4 = _multi_derivatives(shifted(states, k3, 1.0), specs, interaction_enabled, tumor_enabled)
     return {
         name: [
             value + dt_h * (a + 2*b + 2*c + d) / 6
@@ -741,8 +797,9 @@ def multi_emulate(
     dt_h: float = DEFAULT_DT_H,
     interaction_enabled: bool = True,
     ledger: Optional[LivingTopologyLedger] = None,
+    tumor_enabled: bool = False,
 ) -> dict:
-    """Emulate one or more registry compounds concurrently in the same nine compartments."""
+    """Emulate registry compounds; optional methotrexate tumor state is descriptive only."""
     doses = dict(doses_mg or {
         name: spec.default_dose_mg for name, spec in COMPOUND_REGISTRY.items()
     })
@@ -756,8 +813,10 @@ def multi_emulate(
     specs = {name: COMPOUND_REGISTRY[name] for name in doses}
     states = {}
     for name, dose in doses.items():
-        state = [0.0] * (len(COMPARTMENTS) + 2)
-        state[COMPARTMENTS.index("gut_lumen")] = float(dose)
+        spec = specs[name]
+        has_tumor = tumor_enabled and name == "methotrexate"
+        state = [0.0] * (len(COMPARTMENTS) + (3 if has_tumor else 2))
+        state[COMPARTMENTS.index("gut_lumen")] = float(dose) * spec.oral_bioavailability
         states[name] = state
     rows: List[dict] = []
     block_ids: List[str] = []
@@ -771,11 +830,14 @@ def multi_emulate(
                 compartment: amounts[index] / PARAMETERS["volumes_L"][compartment]
                 for index, compartment in enumerate(COMPARTMENTS)
             }
+            has_tumor = tumor_enabled and name == "methotrexate"
+            if has_tumor:
+                c["tumor"] = state[len(COMPARTMENTS)] / METHOTREXATE_TUMOR["volume_L"]
             compounds[name] = {
                 "amounts_mg": dict(zip(COMPARTMENTS, amounts)),
                 "concentrations_mg_L": c,
                 "hepatic_metabolism_mg_h": _multi_derivatives(
-                    states, specs, interaction_enabled
+                    states, specs, interaction_enabled, tumor_enabled
                 )[name][-2],
                 "renal_excretion_mg_h": specs[name].renal_clearance_L_h * c["plasma"],
             }
@@ -783,6 +845,8 @@ def multi_emulate(
                 f"{name}__{compartment}": float(amounts[index])
                 for index, compartment in enumerate(COMPARTMENTS)
             })
+            if has_tumor:
+                ledger_payload[f"{name}__tumor"] = float(state[len(COMPARTMENTS)])
         rows.append({
             "time_h": time_h,
             "compounds": compounds,
@@ -791,7 +855,7 @@ def multi_emulate(
         if ledger is not None:
             block_ids.append(ledger.append_state(time_h, ledger_payload))
         if step < steps:
-            states = _rk4_multi_step(states, specs, dt_h, interaction_enabled)
+            states = _rk4_multi_step(states, specs, dt_h, interaction_enabled, tumor_enabled)
             for state in states.values():
                 state[:len(COMPARTMENTS)] = [
                     0.0 if -1e-10 < amount < 0.0 else amount
@@ -806,9 +870,13 @@ def multi_emulate(
             (plasma[i] + plasma[i + 1]) * 0.5 * dt_h
             for i in range(len(plasma) - 1)
         )
+        has_tumor = tumor_enabled and name == "methotrexate"
         remaining = sum(states[name][:len(COMPARTMENTS)])
+        if has_tumor:
+            remaining += states[name][len(COMPARTMENTS)]
         hepatic, renal = states[name][-2], states[name][-1]
-        mass_error = dose - remaining - hepatic - renal
+        unabsorbed = float(dose) * (1.0 - spec.oral_bioavailability)
+        mass_error = dose - remaining - hepatic - renal - unabsorbed
         results[name] = {
             "dose_mg": float(dose),
             "Cmax_mg_L": plasma[peak],
@@ -821,12 +889,38 @@ def multi_emulate(
                 } for row in rows
             ]),
             "remaining_mass_mg": remaining,
+            "unabsorbed_mass_mg": unabsorbed,
             "hepatic_eliminated_mg": hepatic,
             "renal_eliminated_mg": renal,
             "mass_balance_error_mg": mass_error,
             "reference_context": dict(spec.reference_context),
             "parameter_provenance": dict(spec.provenance),
         }
+        if has_tumor:
+            tumor_values = [row["compounds"][name]["concentrations_mg_L"]["tumor"] for row in rows]
+            tumor_auc = sum((tumor_values[i] + tumor_values[i + 1]) * 0.5 * dt_h for i in range(len(tumor_values) - 1))
+            threshold = METHOTREXATE_TUMOR["concentration_threshold_mg_L"]
+            time_above = 0.0
+            for i in range(len(tumor_values) - 1):
+                left, right = tumor_values[i], tumor_values[i + 1]
+                if left >= threshold and right >= threshold:
+                    time_above += dt_h
+                elif left < threshold <= right and right != left:
+                    time_above += dt_h * (right - threshold) / (right - left)
+                elif right < threshold <= left and right != left:
+                    time_above += dt_h * (left - threshold) / (left - right)
+            tumor_peak = max(range(len(tumor_values)), key=tumor_values.__getitem__)
+            results[name]["tumor_metrics"] = {
+                "Cmax_mg_L": tumor_values[tumor_peak],
+                "Tmax_h": rows[tumor_peak]["time_h"],
+                "AUC_mg_h_L": tumor_auc,
+                "tumor_to_plasma_AUC_ratio": tumor_auc / auc if auc > 0 else math.nan,
+                "time_above_threshold_h": time_above,
+                "threshold_mg_L": threshold,
+                "threshold_provenance": "assumption",
+                "parameter_assumptions": dict(METHOTREXATE_TUMOR),
+                "efficacy_claim": False,
+            }
     return {
         "owner": OWNER,
         "model_type": "emulation_not_simulation",
@@ -841,25 +935,37 @@ def multi_emulate(
 
 
 def multi_ptah_speech(result: dict, index: int = -1) -> str:
-    """Deterministic numerical narration from both compounds' live numerical state."""
-    row = result["rows"][index]
+    """Deterministic numerical narration from model state; no consciousness claim."""
+    rows = result["rows"]
+    resolved_index = index if index >= 0 else len(rows) + index
+    row = rows[resolved_index]
     parts = [
         f"{OWNER}. Model time {row['time_h']:.3f} h; "
         f"CYP1A2 competitive interaction {'ON' if result['interaction_enabled'] else 'OFF'}."
     ]
     for name, data in row["compounds"].items():
         c = data["concentrations_mg_L"]
-        if index > 0:
-            previous = result["rows"][index - 1]["compounds"][name]["concentrations_mg_L"]["plasma"]
+        if resolved_index > 0:
+            previous = rows[resolved_index - 1]["compounds"][name]["concentrations_mg_L"]["plasma"]
             trend = "RISING" if c["plasma"] > previous else "FALLING" if c["plasma"] < previous else "STABLE"
         else:
             trend = "INITIAL"
         parts.append(
             f"{name}: plasma {c['plasma']:.7f} mg/L ({trend}), "
-            f"liver {c['liver']:.7f} mg/L, brain {c['brain']:.7f} mg/L, "
-            f"hepatic CYP1A2 rate {data['hepatic_metabolism_mg_h']:.7f} mg/h, "
+            f"liver {c['liver']:.7f} mg/L, kidney {c['kidney']:.7f} mg/L, "
+            f"brain {c['brain']:.7f} mg/L, "
+            f"hepatic rate {data['hepatic_metabolism_mg_h']:.7f} mg/h, "
             f"renal rate {data['renal_excretion_mg_h']:.7f} mg/h."
         )
+        if "tumor" in c:
+            metrics = result["compounds"][name]["tumor_metrics"]
+            parts.append(
+                f"tumor {c['tumor']:.7f} mg/L; tumor Cmax "
+                f"{metrics['Cmax_mg_L']:.7f} mg/L at {metrics['Tmax_h']:.3f} h; "
+                f"tumor AUC {metrics['AUC_mg_h_L']:.7f} mg*h/L; "
+                f"tumor-to-plasma AUC ratio {metrics['tumor_to_plasma_AUC_ratio']:.7f}; "
+                f"time above assumed threshold {metrics['time_above_threshold_h']:.3f} h."
+            )
     parts.append("Model outputs only; not measurements, medical advice, or human predictions.")
     return " ".join(parts)
 
@@ -900,12 +1006,20 @@ def main() -> int:
     parser.add_argument("--duration-h", type=float, default=DEFAULT_DURATION_H)
     parser.add_argument("--dt-h", type=float, default=DEFAULT_DT_H)
     parser.add_argument("--interaction", choices=("on", "off"), default="on")
+    parser.add_argument("--include-methotrexate", action="store_true")
+    parser.add_argument("--tumor", action="store_true", help="enable assumed methotrexate tumor compartment")
     args = parser.parse_args()
 
     ledger = LivingTopologyLedger()
+    doses = {
+        "caffeine": args.dose_mg,
+        "theophylline": COMPOUND_REGISTRY["theophylline"].default_dose_mg,
+    }
+    if args.include_methotrexate or args.tumor:
+        doses["methotrexate"] = COMPOUND_REGISTRY["methotrexate"].default_dose_mg
     result = multi_emulate(
-        {"caffeine": args.dose_mg, "theophylline": COMPOUND_REGISTRY["theophylline"].default_dose_mg},
-        args.duration_h, args.dt_h, args.interaction == "on", ledger,
+        doses, args.duration_h, args.dt_h, args.interaction == "on", ledger,
+        tumor_enabled=args.tumor,
     )
     summary = {key: value for key, value in result.items() if key not in ("rows", "block_ids")}
     print(json.dumps(summary, indent=2))
