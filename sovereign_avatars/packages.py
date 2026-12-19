@@ -16,11 +16,9 @@ def _component(value: str, **extra) -> dict:
 
 def build_manifest(channel: str) -> dict:
     if channel == "steve":
-        persona = {
-            "era": "Stanford-era presentation years",
-            "appearance": ["clean-shaven", "black turtleneck", "gleam eyes"],
-            "likeness_claim": "inspired-by reference only; no exact-face claim",
-        }
+        persona = {"era": "Stanford-era presentation years",
+                   "appearance": ["clean-shaven", "black turtleneck", "gleam eyes"],
+                   "likeness_claim": "inspired-by reference only; no exact-face claim"}
         parts = {
             "identity_persona": _component("Steve Jobs-inspired Stanford-era presentation persona; no exact-face claim"),
             "reference_stills": _component("prior-chat stills are references only; not local package assets"),
@@ -42,11 +40,9 @@ def build_manifest(channel: str) -> dict:
         }
         permission = {"likeness": "PENDING", "voice": "PENDING", "granted": False}
     elif channel == "aristotle":
-        persona = {
-            "era": "ancient Greek elder philosopher",
-            "appearance": ["elder", "full body", "himation", "beard", "gleam eyes"],
-            "likeness_claim": "historical interpretation only; exact face and voice unknown",
-        }
+        persona = {"era": "ancient Greek elder philosopher",
+                   "appearance": ["elder", "full body", "himation", "beard", "gleam eyes"],
+                   "likeness_claim": "historical interpretation only; exact face and voice unknown"}
         parts = {
             "identity_persona": _component("Aristotle historical interpretation; no exact-face claim"),
             "reference_stills": _component("prior-chat still is reference only; not a local package asset"),
@@ -70,21 +66,13 @@ def build_manifest(channel: str) -> dict:
     else:
         raise ValueError(f"unsupported channel: {channel}")
     return {
-        "schema": "heavenzfire.avatar-package.v1",
-        "owner": "Zachary Dakota Hulse",
-        "builder": "GPT",
-        "conductor": "Muse",
-        "channel": channel,
-        "version": "0.1.0-spec",
-        "persona": persona,
-        "components": parts,
-        "component_order": list(COMPONENTS),
-        "permission": permission,
-        "voice_consent": {"enabled": False, "default": "OFF", "revocable": True},
+        "schema": "heavenzfire.avatar-package.v1", "owner": "Zachary Dakota Hulse",
+        "builder": "GPT", "conductor": "Muse", "channel": channel, "version": "0.1.0-spec",
+        "persona": persona, "components": parts, "component_order": list(COMPONENTS),
+        "permission": permission, "voice_consent": {"enabled": False, "default": "OFF", "revocable": True},
         "claims": {"exact_face": False, "exact_voice": False},
-        "rejected_style_tags": ["cheese", "cartoon", "3d-animation", "3d animation"],
-        "asset_state": "SPEC_ONLY_NO_LOCAL_ASSETS",
-        "production_blocked": True,
+        "style_tags": [], "forbidden_style_tags": ["cheese", "cartoon", "3d-animation", "3d animation"],
+        "asset_state": "SPEC_ONLY_NO_LOCAL_ASSETS", "production_blocked": True,
     }
 
 def canonical_json(value: dict) -> bytes:
@@ -102,8 +90,7 @@ def package_digest(package_dir: Path) -> str:
 def write_package_spec(channel: str, package_dir: Path) -> str:
     """Write a manifest-only SPEC package. Does not generate missing model/rig/media assets."""
     package_dir.mkdir(parents=True, exist_ok=True)
-    manifest = build_manifest(channel)
-    (package_dir / "manifest.json").write_bytes(canonical_json(manifest))
+    (package_dir / "manifest.json").write_bytes(canonical_json(build_manifest(channel)))
     digest = package_digest(package_dir)
     (package_dir / "package.sha256").write_text(digest + "\n", encoding="ascii")
     return digest
