@@ -89,25 +89,33 @@ async function stageWorkspace(root, destination) {
   return { ...checked, stagedPath: destination };
 }
 
-function buildDockerArgs({ image, workspace, profile, paths }) {
+function buildDockerArgs({ image, workspace, profile, paths, inputPath }) {
   validateImage(image);
   const selected = profile === 'node-check'
     ? validateRelativePaths(paths, ['.js', '.cjs', '.mjs'])
     : profile === 'node-test'
       ? validateRelativePaths(paths, ['.test.js', '.test.cjs', '.test.mjs'])
-      : null;
+      : profile === 'node-worker'
+        ? validateRelativePaths(paths, ['.cjs'])
+        : null;
   if (!selected) throw new TypeError('unsupported sandbox profile');
+  if (profile === 'node-worker' && selected.length !== 1) throw new TypeError('node-worker requires exactly one fixed entrypoint');
+  const safeInputPath = profile === 'node-worker'
+    ? validateRelativePaths([inputPath], ['.json'])[0]
+    : null;
   const command = profile === 'node-check'
     ? ['node', '-e', "const {spawnSync}=require('node:child_process'); for (const file of process.argv.slice(1)) { const r=spawnSync(process.execPath,['--check',file],{stdio:'inherit'}); if(r.error) throw r.error; if(r.status!==0) process.exit(r.status || 1); }", ...selected.map(p => '/workspace/' + p)]
     : profile === 'node-test'
       ? ['node', '--test', '--test-concurrency=1', ...selected.map(p => '/workspace/' + p)]
-      : null;
+      : profile === 'node-worker'
+        ? ['node', '/workspace/' + selected[0], '/workspace/' + safeInputPath]
+        : null;
   return [
     'run', '--rm', '--pull=never', '--network', 'none', '--read-only',
     '--memory', '512m', '--memory-swap', '512m', '--cpus', '1',
     '--pids-limit', '64', '--cap-drop', 'ALL',
     '--security-opt', 'no-new-privileges', '--user', '65534:65534',
-    '--tmpfs', '/tmp:rw,noexec,nosuid,nodev,size=64m',
+    '--tmpfs', '/tmp:rw,noexec,nosuid,nodev,size=64m,uid=65534,gid=65534,mode=1777',
     '--mount', 'type=bind,src=' + workspace + ',dst=/workspace,readonly',
     image, ...command
   ];
@@ -143,7 +151,7 @@ function createMicroSandbox(options = {}) {
   const docker = options.docker || 'docker';
   const execute = options.execute || runProcess;
   return Object.freeze({
-    async run({ workspace, profile, paths, timeoutMs = 120000 }) {
+    async run({ workspace, profile, paths, inputPath, timeoutMs = 120000 }) {
       if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 600000) {
         throw new RangeError('timeoutMs must be 1000..600000');
       }
@@ -151,7 +159,7 @@ function createMicroSandbox(options = {}) {
       const staged = path.join(stageRoot, 'workspace');
       try {
         const checked = await stageWorkspace(workspace, staged);
-        const args = buildDockerArgs({ image, workspace: checked.stagedPath, profile, paths });
+        const args = buildDockerArgs({ image, workspace: checked.stagedPath, profile, paths, inputPath });
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
         let result;
