@@ -258,8 +258,15 @@ function createMicroSandbox(options = {}) {
                 try {
                   const containerId = (await fs.readFile(cidfile, 'utf8')).trim();
                   if (CONTAINER_ID_PATTERN.test(containerId)) {
-                    const stats = await execute(docker, ['stats', '--no-stream', '--format',
-                      '{{.CPUPerc}}|{{.MemUsage}}|{{.MemPerc}}', containerId]);
+                    const statsController = new AbortController();
+                    const statsTimer = setTimeout(() => statsController.abort(), 2000);
+                    let stats;
+                    try {
+                      stats = await execute(docker, ['stats', '--no-stream', '--format',
+                        '{{.CPUPerc}}|{{.MemUsage}}|{{.MemPerc}}', containerId], { signal: statsController.signal });
+                    } finally {
+                      clearTimeout(statsTimer);
+                    }
                     if (stats && stats.code === 0) {
                       const parsed = parseDockerStats(stats.stdout);
                       if (parsed) resourceSamples.push(parsed);
@@ -284,7 +291,11 @@ function createMicroSandbox(options = {}) {
           });
           result = await Promise.race([execution, aborted]);
         } catch (error) {
-          if (!controller.signal.aborted) throw error;
+          if (!controller.signal.aborted) {
+            resourceSamplingStopped = true;
+            await resourceSampler;
+            throw error;
+          }
           result = { code: abortReason === 'cancelled' ? 130 : 124, signal: 'SIGTERM', stdout: '', stderr: abortReason === 'cancelled' ? 'sandbox_cancelled' : 'sandbox_timeout' };
         } finally {
           clearTimeout(timer);
