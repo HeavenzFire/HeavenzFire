@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 const { assertLoopbackUrl, strictLocalOnly } = require('../EgressGateway/strict-local-policy.cjs');
 const { createTaskLedger } = require('./task-ledger.cjs');
 const { createWorkerLeaseRegistry } = require('./worker-lease-registry.cjs');
+const { createHostResourceAdmission } = require('./resource-admission.cjs');
 const { evaluate: evaluateUfTcp } = require('../QuantumLab/uf-tcp-policy.cjs');
 const { resolveTrustedApproval } = require('../FieldCore/trusted-approval.cjs');
 const { createDpapiApprovalVerifier } = require('./dpapi-approval-verifier.cjs');
@@ -344,7 +345,8 @@ function createOrchestrator(options = {}) {
 
   const now = options.now || (() => new Date().toISOString());
   const ledger = options.ledger || createTaskLedger({ filePath: options.ledgerPath || process.env.HF_TASK_LEDGER_PATH || path.join(__dirname, 'data', 'tasks.jsonl') });
-  const workerLeaseRegistry = options.workerLeaseRegistry || createWorkerLeaseRegistry({ eventLogPath: options.workerLeaseLogPath || process.env.HF_WORKER_LEASE_LOG_PATH || path.join(__dirname, 'data', 'worker-leases.jsonl'), leaseMs: options.workerLeaseMs || 30000, workerStaleMs: options.workerStaleMs || 90000 });
+  const resourceAdmission = options.resourceAdmission || createHostResourceAdmission();
+  const workerLeaseRegistry = options.workerLeaseRegistry || createWorkerLeaseRegistry({ eventLogPath: options.workerLeaseLogPath || process.env.HF_WORKER_LEASE_LOG_PATH || path.join(__dirname, 'data', 'worker-leases.jsonl'), leaseMs: options.workerLeaseMs || 30000, workerStaleMs: options.workerStaleMs || 90000, admission: resourceAdmission });
   const tasks = new Map(ledger.load().map(task => [task.id, task]));
   // Legacy snapshots marked approved before task-bound approval evidence existed
   // must be proposed again; state alone is never sufficient authorization.
@@ -500,6 +502,7 @@ function createOrchestrator(options = {}) {
             requiredCapabilities: input.requiredCapabilities || [], priority: input.priority === undefined ? 0 : input.priority,
             maxAttempts: input.maxAttempts === undefined ? 3 : input.maxAttempts
           });
+          if (!queued.ok) return json(res, 429, { error: queued.reason || 'resource_admission_denied', retryable: true });
           return json(res, queued.duplicate ? 200 : 202, { ...queued, approvalId: task.approval.approvalId });
         }
         if (req.method === 'POST' && url.pathname === '/api/worker-fleet/claim') {
