@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createResourceAdmission } = require('./resource-admission.cjs');
+const { createResourceAdmission, createHostMetricsReader } = require('./resource-admission.cjs');
 
 function make(metrics, overrides = {}) {
   let current = metrics;
@@ -61,4 +61,23 @@ test('CPU and memory pressure independently deny claims', () => {
 test('invalid policy values are rejected at construction', () => {
   assert.throws(() => createResourceAdmission({ readMetrics() {}, maxActiveTasks: 0 }), /maxActiveTasks_invalid/);
   assert.throws(() => createResourceAdmission({ readMetrics() {}, maxMemoryUsedPercent: 100 }), /maxMemoryUsedPercent_invalid/);
+});
+
+test('Windows host metrics wait for a CPU delta window and then report measured utilization', () => {
+  let now = 1000;
+  let cpu = { user: 100, nice: 0, sys: 100, idle: 800, irq: 0 };
+  const reader = createHostMetricsReader({
+    platform: () => 'win32',
+    cpus: () => [{ times: cpu }],
+    now: () => now,
+    totalmem: () => 1000,
+    freemem: () => 400
+  });
+  assert.equal(reader(), null, 'first sample must abstain without a delta');
+  now += 250;
+  cpu = { user: 150, nice: 0, sys: 120, idle: 830, irq: 0 };
+  const metrics = reader();
+  assert.equal(metrics.sampledAtMs, now);
+  assert.equal(metrics.cpuLoadRatio, 0.7);
+  assert.equal(metrics.memoryUsedPercent, 60);
 });
