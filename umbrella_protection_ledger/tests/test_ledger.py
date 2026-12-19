@@ -1,4 +1,6 @@
 import json
+import os
+import stat
 import sqlite3
 import tempfile
 import unittest
@@ -29,6 +31,11 @@ class ProtectionLedgerTests(unittest.TestCase):
         }
         defaults.update(kwargs)
         return self.ledger.register(**defaults)
+
+    @unittest.skipIf(os.name == "nt", "Windows ACL verification requires host-specific inspection")
+    def test_database_file_is_owner_only_on_posix(self):
+        mode = stat.S_IMODE(self.db.stat().st_mode)
+        self.assertEqual(mode & 0o077, 0)
 
     def test_new_record_is_not_counted_as_protected(self):
         self.register()
