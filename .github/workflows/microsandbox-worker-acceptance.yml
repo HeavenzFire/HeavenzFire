@@ -7,6 +7,11 @@ on:
       - 'feature/resource-*'
     paths:
       - 'UnifiedField/MicroSandbox/**'
+      - 'UnifiedField/AgentFleet/fleet-pilot.cjs'
+      - 'UnifiedField/AgentFleet/fleet-pilot.test.cjs'
+      - 'UnifiedField/LocalOrchestrator/worker-lease-registry.cjs'
+      - 'UnifiedField/LocalOrchestrator/resource-admission*.cjs'
+      - 'UnifiedField/LocalOrchestrator/orchestrator.cjs'
       - '.github/workflows/microsandbox-worker-acceptance.yml'
   pull_request:
     paths:
