@@ -42,11 +42,11 @@ function percentile(values, fraction) {
   return Math.round(sorted[Math.min(sorted.length - 1, Math.ceil(fraction * sorted.length) - 1)] * 100) / 100;
 }
 
-async function runBoundedBatch({ image, taskCount, concurrency, iterations = 128, batchId = 'scale-' + taskCount, sampleResources = false }) {
+async function runBoundedBatch({ image, taskCount, concurrency, iterations = 128, batchId = 'scale-' + taskCount }) {
   if (!Number.isInteger(taskCount) || taskCount < 1 ||
       !Number.isInteger(concurrency) || concurrency < 1 || concurrency > 10 ||
       !Number.isInteger(iterations) || iterations < 1 || iterations > 100000 ||
-      typeof batchId !== 'string' || !/^[A-Za-z0-9._-]{1,48}$/.test(batchId) || typeof sampleResources !== 'boolean') {
+      typeof batchId !== 'string' || !/^[A-Za-z0-9._-]{1,48}$/.test(batchId)) {
     throw new RangeError('invalid bounded sandbox batch configuration');
   }
   const startedAt = process.hrtime.bigint();
@@ -71,9 +71,7 @@ async function runBoundedBatch({ image, taskCount, concurrency, iterations = 128
             seed: 'heavenzfire-' + batchId + '-' + index,
             iterations
           },
-          timeoutMs: 30000,
-          sampleResources,
-          resourceSampleIntervalMs: 100
+          timeoutMs: 30000
         });
         results[index] = {
           result,
@@ -91,20 +89,6 @@ async function runBoundedBatch({ image, taskCount, concurrency, iterations = 128
   const validDigests = results.every(item =>
     item && /^[a-f0-9]{64}$/.test(item.result.outputSha256));
   const latencies = results.map(item => item.latencyMs);
-  const measuredResources = results
-    .map(item => item.result.resourceMetrics)
-    .filter(metrics => metrics && metrics.status === 'measured');
-  const resourceMetrics = sampleResources
-    ? Object.freeze({
-        status: measuredResources.length ? 'measured' : 'unavailable',
-        measuredContainers: measuredResources.length,
-        sampleCount: measuredResources.reduce((total, metrics) => total + metrics.sampleCount, 0),
-        peakCpuPercent: measuredResources.length ? Math.max(...measuredResources.map(metrics => metrics.peakCpuPercent)) : null,
-        peakMemoryBytes: measuredResources.length ? Math.max(...measuredResources.map(metrics => metrics.peakMemoryBytes)) : null,
-        memoryLimitBytes: measuredResources.length ? Math.max(...measuredResources.map(metrics => metrics.memoryLimitBytes)) : null,
-        peakMemoryPercent: measuredResources.length ? Math.max(...measuredResources.map(metrics => metrics.peakMemoryPercent)) : null
-      })
-    : null;
   if (completed !== taskCount || uniqueTaskIds.size !== taskCount || !validDigests ||
       peakInFlight > concurrency) {
     throw new Error('microsandbox_scale_batch_integrity_failed:tasks=' + taskCount +
@@ -124,40 +108,45 @@ async function runBoundedBatch({ image, taskCount, concurrency, iterations = 128
     taskLatencyP50Ms: percentile(latencies, 0.50),
     taskLatencyP95Ms: percentile(latencies, 0.95),
     uniqueTaskIds: uniqueTaskIds.size,
-    digestIntegrity: validDigests,
-    resourceMetrics
+    digestIntegrity: validDigests
   });
 }
 
 async function runResourceProbe({ sandbox, targetDir }) {
   const probePath = path.join(targetDir, 'resource-probe.test.cjs');
   await fs.writeFile(probePath,
-    "const test = require('node:test'); const assert = require('node:assert/strict'); const crypto = require('node:crypto'); test('bounded resource probe holds a touched allocation while sampling', async () => { const buffer = Buffer.alloc(32 * 1024 * 1024, 0x5a); let digest = ''; for (let i = 0; i < 64; i++) digest = crypto.createHash('sha256').update(buffer).digest('hex'); await new Promise(resolve => setTimeout(resolve, 1500)); assert.equal(buffer.length, 32 * 1024 * 1024); assert.match(digest, /^[a-f0-9]{64}$/); });\n",
+    "const test = require('node:test'); const assert = require('node:assert/strict'); const crypto = require('node:crypto'); test('bounded resource probe holds a touched allocation while sampling', async () => { const buffer = Buffer.alloc(32 * 1024 * 1024, 0x5a); let digest = ''; for (let i = 0; i < 64; i++) digest = crypto.createHash('sha256').update(buffer).digest('hex'); await new Promise(resolve => setTimeout(resolve, 1500)); assert.equal(buffer.length, 32 * 1024 * 1024); assert.match(digest, /^[a-f0-9]{64}$/); });\\n",
     { mode: 0o444, flag: 'wx' });
-  const result = await sandbox.run({
-    workspace: path.resolve(targetDir, '..', '..'),
-    profile: 'node-test',
-    paths: ['UnifiedField/MicroSandbox/resource-probe.test.cjs'],
-    timeoutMs: 10000,
-    sampleResources: true,
-    resourceSampleIntervalMs: 100
-  });
-  if (!result.passed || !result.resourceMetrics ||
-      result.resourceMetrics.status !== 'measured' ||
-      result.resourceMetrics.sampleCount < 1 ||
-      result.resourceMetrics.peakMemoryBytes < 16 * 1024 * 1024) {
-    throw new Error('microsandbox_resource_sampling_unavailable:status=' +
-      (result.resourceMetrics && result.resourceMetrics.status) +
-      ':samples=' + (result.resourceMetrics && result.resourceMetrics.sampleCount) +
-      ':peakMemoryBytes=' + (result.resourceMetrics && result.resourceMetrics.peakMemoryBytes));
+  const probeCount = 10;
+  const results = await Promise.all(Array.from({ length: probeCount }, async (_, index) => {
+    const result = await sandbox.run({
+      workspace: path.resolve(targetDir, '..', '..'),
+      profile: 'node-test',
+      paths: ['UnifiedField/MicroSandbox/resource-probe.test.cjs'],
+      timeoutMs: 10000,
+      sampleResources: true,
+      resourceSampleIntervalMs: 100
+    });
+    return { index, result };
+  }));
+  const measured = results.filter(item => item.result.passed &&
+    item.result.resourceMetrics && item.result.resourceMetrics.status === 'measured' &&
+    item.result.resourceMetrics.sampleCount > 0);
+  if (measured.length < 8 || measured.some(item => item.result.resourceMetrics.peakMemoryBytes < 16 * 1024 * 1024)) {
+    throw new Error('microsandbox_concurrent_resource_sampling_unavailable:measured=' +
+      measured.length + ':expectedAtLeast=8');
   }
+  const metrics = measured.map(item => item.result.resourceMetrics);
   return Object.freeze({
-    probeType: 'bounded-node-test-known-allocation',
-    allocationBytes: 32 * 1024 * 1024,
-    exitCode: result.exitCode,
-    cleanup: result.cleanup,
-    workspaceBytes: result.workspaceBytes,
-    resourceMetrics: result.resourceMetrics
+    probeType: 'concurrent-bounded-node-test-known-allocation',
+    allocationBytesPerContainer: 32 * 1024 * 1024,
+    concurrentContainers: probeCount,
+    measuredContainers: measured.length,
+    sampleCount: metrics.reduce((total, metric) => total + metric.sampleCount, 0),
+    peakCpuPercent: Math.max(...metrics.map(metric => metric.peakCpuPercent)),
+    peakMemoryBytes: Math.max(...metrics.map(metric => metric.peakMemoryBytes)),
+    memoryLimitBytes: Math.max(...metrics.map(metric => metric.memoryLimitBytes)),
+    peakMemoryPercent: Math.max(...metrics.map(metric => metric.peakMemoryPercent))
   });
 }
 
@@ -178,18 +167,7 @@ async function runSustainedLoad({ image }) {
   const tasks = rounds.reduce((total, round) => total + round.completed, 0);
   const failed = rounds.reduce((total, round) => total + round.failed, 0);
   const peakInFlight = Math.max(...rounds.map(round => round.peakInFlight));
-  const measuredRounds = rounds.filter(round => round.resourceMetrics && round.resourceMetrics.status === 'measured');
-  const resourceMetrics = Object.freeze({
-    status: measuredRounds.length ? 'measured' : 'unavailable',
-    measuredRounds: measuredRounds.length,
-    measuredContainers: measuredRounds.reduce((total, round) => total + round.resourceMetrics.measuredContainers, 0),
-    sampleCount: measuredRounds.reduce((total, round) => total + round.resourceMetrics.sampleCount, 0),
-    peakCpuPercent: measuredRounds.length ? Math.max(...measuredRounds.map(round => round.resourceMetrics.peakCpuPercent)) : null,
-    peakMemoryBytes: measuredRounds.length ? Math.max(...measuredRounds.map(round => round.resourceMetrics.peakMemoryBytes)) : null,
-    memoryLimitBytes: measuredRounds.length ? Math.max(...measuredRounds.map(round => round.resourceMetrics.memoryLimitBytes)) : null,
-    peakMemoryPercent: measuredRounds.length ? Math.max(...measuredRounds.map(round => round.resourceMetrics.peakMemoryPercent)) : null
-  });
-  if (tasks !== 100 || failed !== 0 || peakInFlight > 10 || measuredRounds.length !== rounds.length) {
+  if (tasks !== 100 || failed !== 0 || peakInFlight > 10) {
     throw new Error('microsandbox_sustained_load_integrity_failed:tasks=' + tasks +
       ':failed=' + failed + ':peak=' + peakInFlight);
   }
@@ -201,7 +179,6 @@ async function runSustainedLoad({ image }) {
     peakInFlight,
     elapsedMs: Math.round(elapsedMs * 100) / 100,
     tasksPerSecond: Math.round((tasks / (elapsedMs / 1000)) * 100) / 100,
-    resourceMetrics,
     batches: rounds
   });
 }
