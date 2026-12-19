@@ -22,11 +22,17 @@ Perfusion flows (L/h), all assumptions:
   gut=18, liver_arterial=18, kidney=72, brain=42, fat=12,
   muscle=48, rest=30.
 
-Tissue:plasma partition coefficients (all assumed 1.0):
-  gut_tissue, liver, kidney, brain, fat, muscle, rest.
+Tissue:plasma partition coefficients (illustrative calibration assumptions):
+  gut_tissue=1.0, liver=1.0, kidney=1.0, brain=1.0,
+  fat=0.70, muscle=0.70, rest=0.70.
+  The 0.70 values are model calibration assumptions, not measured human values.
+  With the stated compartment volumes, the corresponding equilibrium
+  effective distribution volume is approximately 42.2 L (0.60 L/kg at the
+  illustrative 70 kg body mass). This is a model bookkeeping estimate, not
+  a clinically established value for an individual.
 
 Absorption rate ka=1.20 /h (assumed first-order gut-lumen absorption).
-Hepatic CYP1A2 effective clearance=7.50 L/h (assumed calibration parameter).
+Hepatic CYP1A2 effective clearance=7.50 L/h (assumed; unchanged from baseline).
 Renal clearance=0.80 L/h (assumed); renal fraction context=0.16 (assumption,
 reported descriptively and not applied as a second elimination multiplier).
 
@@ -93,7 +99,7 @@ PARAMETERS = {
     },
     "partition_coefficients": {
         "gut_tissue": 1.0, "liver": 1.0, "kidney": 1.0,
-        "brain": 1.0, "fat": 1.0, "muscle": 1.0, "rest": 1.0,
+        "brain": 1.0, "fat": 0.70, "muscle": 0.70, "rest": 0.70,
     },
     "absorption_rate_per_h": 1.20,
     "hepatic_CYP1A2_clearance_L_h": 7.50,
@@ -421,6 +427,16 @@ class LivingTopologyLedger:
         })
 
 
+def effective_distribution_volume_l() -> float:
+    """Equilibrium apparent volume implied by assumed tissue:plasma Kp values."""
+    systemic = ("gut_tissue", "liver", "kidney", "brain", "fat", "muscle", "rest")
+    return PARAMETERS["volumes_L"]["plasma"] + sum(
+        PARAMETERS["volumes_L"][name]
+        * PARAMETERS["partition_coefficients"][name]
+        for name in systemic
+    )
+
+
 def concentrations(amounts: List[float]) -> Dict[str, float]:
     return {
         name: amounts[index] / PARAMETERS["volumes_L"][name]
@@ -563,6 +579,7 @@ def emulate(
         "dose_mg": float(dose_mg),
         "duration_h": duration_h,
         "dt_h": dt_h,
+        "effective_distribution_volume_L": effective_distribution_volume_l(),
         "rows": rows,
         "block_ids": block_ids,
         "Cmax_mg_L": plasma[peak_index],
