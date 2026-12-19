@@ -15,7 +15,7 @@ The ledger is not a case-management system, clinical system, missing-person regi
 A record is counted in active protection only when all are true:
 
 1. Eligibility is verified.
-2. Consent is active.
+2. Consent is active and has an opaque consent-record reference.
 3. Coverage is active.
 4. A non-empty opaque service reference is recorded.
 5. A non-empty opaque evidence reference is recorded.
