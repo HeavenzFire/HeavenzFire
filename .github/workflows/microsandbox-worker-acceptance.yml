@@ -43,6 +43,8 @@ jobs:
         run: docker build --pull=false -f UnifiedField/MicroSandbox/Dockerfile -t heavenzfire-microsandbox:ci .
       - name: Capture immutable image ID
         run: echo "HF_MICROSANDBOX_IMAGE=$(docker image inspect heavenzfire-microsandbox:ci --format '{{.Id}}')" >> "$GITHUB_ENV"
+      - name: Syntax-check resource admission and lease boundary
+        run: node --check UnifiedField/LocalOrchestrator/resource-admission.cjs && node --check UnifiedField/LocalOrchestrator/worker-lease-registry.cjs && node --check UnifiedField/AgentFleet/fleet-pilot.cjs
       - name: Run worker, lease, and policy tests
         run: node --test UnifiedField/MicroSandbox/docker-sandbox.test.cjs UnifiedField/MicroSandbox/sandboxed-worker.test.cjs UnifiedField/LocalOrchestrator/worker-lease-registry.test.cjs UnifiedField/LocalOrchestrator/resource-admission.test.cjs UnifiedField/LocalOrchestrator/resource-admission-registry.test.cjs
       - name: Run live Docker timeout, cancellation, resource accounting, and sustained-load acceptance
