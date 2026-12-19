@@ -300,5 +300,135 @@ class ZacharyDakotaHulsePBPKTests(unittest.TestCase):
         )
 
 
+    def test_13_methotrexate_10mg_reference_context(self):
+        result = engine.multi_emulate(
+            {"methotrexate": 10.0}, interaction_enabled=False
+        )["compounds"]["methotrexate"]
+        context = result["reference_context"]
+        print(
+            "\\nMODEL CONTEXT — METHOTREXATE 10 mg ASSUMED INPUT"
+            f"\\nCmax_mg_L={result['Cmax_mg_L']:.7f}"
+            f"\\nTmax_h={result['Tmax_h']:.5f}"
+            f"\\nterminal_half_life_h={result['terminal_half_life_h']!r}"
+            f"\\ncontext={context!r}"
+            "\\nDose is a model assumption, not dosing guidance."
+        )
+        self.assertGreaterEqual(result["Cmax_mg_L"], context["Cmax_mg_L"][0])
+        self.assertLessEqual(result["Cmax_mg_L"], context["Cmax_mg_L"][1])
+        self.assertGreaterEqual(result["Tmax_h"], context["Tmax_h"][0])
+        self.assertLessEqual(result["Tmax_h"], context["Tmax_h"][1])
+        self.assertIsNotNone(result["terminal_half_life_h"])
+        self.assertGreaterEqual(
+            result["terminal_half_life_h"], context["terminal_half_life_h"][0]
+        )
+        self.assertLessEqual(
+            result["terminal_half_life_h"], context["terminal_half_life_h"][1]
+        )
+        self.assertEqual(result["parameter_provenance"]["dose"], "assumption")
+        self.assertEqual(
+            result["parameter_provenance"]["reference_context"], "literature-context"
+        )
+
+    def test_14_methotrexate_tumor_enabled_mass_balance(self):
+        result = engine.multi_emulate(
+            {"methotrexate": 10.0}, tumor_enabled=True
+        )
+        compound = result["compounds"]["methotrexate"]
+        self.assertIn("tumor_metrics", compound)
+        self.assertGreater(compound["remaining_mass_mg"], 0.0)
+        self.assertGreater(compound["renal_eliminated_mg"], 0.0)
+        self.assertGreater(compound["hepatic_eliminated_mg"], 0.0)
+        self.assertGreater(compound["renal_eliminated_mg"], compound["hepatic_eliminated_mg"])
+        self.assertLessEqual(
+            abs(compound["mass_balance_error_mg"]),
+            engine.MASS_BALANCE_TOLERANCE_MG,
+        )
+        print(
+            "\\nMODEL MASS BALANCE — METHOTREXATE WITH TUMOR"
+            f"\\nremaining_mg={compound['remaining_mass_mg']:.9f}"
+            f"\\nunabsorbed_mg={compound['unabsorbed_mass_mg']:.9f}"
+            f"\\nhepatic_mg={compound['hepatic_eliminated_mg']:.9f}"
+            f"\\nrenal_mg={compound['renal_eliminated_mg']:.9f}"
+            f"\\nerror_mg={compound['mass_balance_error_mg']:.12g}"
+        )
+
+    def test_15_tumor_auc_ratio_finite_and_tumor_auc_dose_responsive(self):
+        low = engine.multi_emulate(
+            {"methotrexate": 5.0}, tumor_enabled=True
+        )["compounds"]["methotrexate"]["tumor_metrics"]
+        high = engine.multi_emulate(
+            {"methotrexate": 10.0}, tumor_enabled=True
+        )["compounds"]["methotrexate"]["tumor_metrics"]
+        self.assertTrue(engine.math.isfinite(low["tumor_to_plasma_AUC_ratio"]))
+        self.assertTrue(engine.math.isfinite(high["tumor_to_plasma_AUC_ratio"]))
+        self.assertGreater(low["tumor_to_plasma_AUC_ratio"], 0.0)
+        self.assertGreater(high["tumor_to_plasma_AUC_ratio"], 0.0)
+        # In this linear exchange model the ratio is scale-invariant; absolute
+        # tumor AUC, not the ratio, is expected to respond to a scalar dose change.
+        self.assertGreater(high["AUC_mg_h_L"], low["AUC_mg_h_L"])
+        self.assertGreater(high["Cmax_mg_L"], low["Cmax_mg_L"])
+
+    def test_16_tumor_ledger_three_parents_and_xor_exact_recovery(self):
+        ledger = engine.LivingTopologyLedger()
+        result = engine.multi_emulate(
+            {"methotrexate": 10.0}, duration_h=0.02, dt_h=0.01,
+            ledger=ledger, tumor_enabled=True,
+        )
+        block_id = result["block_ids"][-1]
+        block = ledger.blocks[block_id]
+        original_payload = dict(block.payload)
+        original_hash = block.state_hash
+        self.assertEqual(len(block.parents), 3)
+        self.assertEqual(len(set(block.parents)), 3)
+        self.assertIn("methotrexate__tumor", original_payload)
+        for shard_name in ledger.SHARDS:
+            ledger.delete_replica_for_test(block_id, shard_name)
+        del ledger.shards["anchor_A"][block_id]["stripe"]
+        ledger.delete_compartment_for_test(block_id, "brain")
+        self.assertTrue(ledger.recover_compartment_payload(block_id, "brain"))
+        self.assertEqual(ledger.blocks[block_id].payload, original_payload)
+        self.assertEqual(ledger.blocks[block_id].state_hash, original_hash)
+        self.assertTrue(ledger.verify(block_id))
+        print(
+            "\\nMODEL LEDGER — TUMOR PAYLOAD XOR RECOVERY"
+            "\\nparents=3"
+            "\\nfull_replicas=0"
+            "\\nerased_stripes=1"
+            "\\nexact_tumor_payload_recovery=True"
+            f"\\nstate_hash={original_hash}"
+        )
+
+    def test_17_ptah_speech_reports_methotrexate_tumor_and_rates(self):
+        result = engine.multi_emulate(
+            {"methotrexate": 10.0}, tumor_enabled=True
+        )
+        speech = engine.multi_ptah_speech(result, index=150)
+        for term in (
+            "methotrexate", "plasma", "liver", "kidney", "brain", "tumor",
+            "hepatic rate", "renal rate", "tumor Cmax", "tumor AUC",
+            "tumor-to-plasma AUC ratio", "time above assumed threshold",
+        ):
+            self.assertIn(term, speech)
+        self.assertIn("RISING", speech)
+        self.assertIn("not measurements, medical advice, or human predictions", speech)
+        print("\\nPTAH — DETERMINISTIC MODEL STATE\\n" + speech)
+
+    def test_18_tumor_disabled_regression_preserves_existing_paths(self):
+        prior_doses = {"caffeine": 100.0, "theophylline": 200.0}
+        implicit_off = engine.multi_emulate(prior_doses)
+        explicit_off = engine.multi_emulate(prior_doses, tumor_enabled=False)
+        self.assertEqual(implicit_off["compounds"], explicit_off["compounds"])
+        self.assertEqual(implicit_off["rows"], explicit_off["rows"])
+        mt_implicit_off = engine.multi_emulate({"methotrexate": 10.0})
+        mt_explicit_off = engine.multi_emulate(
+            {"methotrexate": 10.0}, tumor_enabled=False
+        )
+        self.assertEqual(mt_implicit_off["compounds"], mt_explicit_off["compounds"])
+        self.assertEqual(mt_implicit_off["rows"], mt_explicit_off["rows"])
+        self.assertNotIn(
+            "tumor", mt_explicit_off["rows"][-1]["compounds"]["methotrexate"]["concentrations_mg_L"]
+        )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
