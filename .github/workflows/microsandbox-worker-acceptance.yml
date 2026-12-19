@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - 'feature/microsandbox-*'
+      - 'feature/resource-*'
     paths:
       - 'UnifiedField/MicroSandbox/**'
       - '.github/workflows/microsandbox-worker-acceptance.yml'
@@ -14,6 +15,10 @@ on:
       - 'UnifiedField/AgentFleet/fleet-pilot.test.cjs'
       - 'UnifiedField/LocalOrchestrator/worker-lease-registry.cjs'
       - 'UnifiedField/LocalOrchestrator/worker-lease-registry.test.cjs'
+      - 'UnifiedField/LocalOrchestrator/resource-admission.cjs'
+      - 'UnifiedField/LocalOrchestrator/resource-admission.test.cjs'
+      - 'UnifiedField/LocalOrchestrator/resource-admission-registry.test.cjs'
+      - 'UnifiedField/LocalOrchestrator/orchestrator.cjs'
       - '.github/workflows/microsandbox-worker-acceptance.yml'
   workflow_dispatch:
 
@@ -34,7 +39,7 @@ jobs:
       - name: Capture immutable image ID
         run: echo "HF_MICROSANDBOX_IMAGE=$(docker image inspect heavenzfire-microsandbox:ci --format '{{.Id}}')" >> "$GITHUB_ENV"
       - name: Run worker, lease, and policy tests
-        run: node --test UnifiedField/MicroSandbox/docker-sandbox.test.cjs UnifiedField/MicroSandbox/sandboxed-worker.test.cjs UnifiedField/LocalOrchestrator/worker-lease-registry.test.cjs
+        run: node --test UnifiedField/MicroSandbox/docker-sandbox.test.cjs UnifiedField/MicroSandbox/sandboxed-worker.test.cjs UnifiedField/LocalOrchestrator/worker-lease-registry.test.cjs UnifiedField/LocalOrchestrator/resource-admission.test.cjs UnifiedField/LocalOrchestrator/resource-admission-registry.test.cjs
       - name: Run live Docker timeout, cancellation, resource accounting, and sustained-load acceptance
         run: node UnifiedField/MicroSandbox/live-smoke.cjs
       - name: Run two process workers through live Docker sandbox
