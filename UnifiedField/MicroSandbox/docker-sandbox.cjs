@@ -6,6 +6,7 @@ const os = require('node:os');
 const { spawn } = require('node:child_process');
 
 const IMAGE_PATTERN = /^(?:[A-Za-z0-9][A-Za-z0-9._/:@-]{0,240}@sha256:[a-f0-9]{64}|sha256:[a-f0-9]{64})$/;
+const CONTAINER_ID_PATTERN = /^[a-f0-9]{64}$/;
 const MAX_WORKSPACE_BYTES = 128 * 1024 * 1024;
 const MAX_OUTPUT_BYTES = 256 * 1024;
 const DENIED_NAMES = new Set(['.git', '.env', '.env.local', '.env.production', 'secrets', 'credentials', 'node_modules', '.ssh', '.aws', '.azure', '.docker', '.kube', '.gnupg', '.netrc', '.npmrc', '.pypirc', '.git-credentials']);
@@ -89,7 +90,7 @@ async function stageWorkspace(root, destination) {
   return { ...checked, stagedPath: destination };
 }
 
-function buildDockerArgs({ image, workspace, profile, paths, inputPath }) {
+function buildDockerArgs({ image, workspace, profile, paths, inputPath, cidfile }) {
   validateImage(image);
   const selected = profile === 'node-check'
     ? validateRelativePaths(paths, ['.js', '.cjs', '.mjs'])
@@ -110,15 +111,19 @@ function buildDockerArgs({ image, workspace, profile, paths, inputPath }) {
       : profile === 'node-worker'
         ? ['node', '/workspace/' + selected[0], '/workspace/' + safeInputPath]
         : null;
-  return [
+  const args = [
     'run', '--rm', '--pull=never', '--network', 'none', '--read-only',
     '--memory', '512m', '--memory-swap', '512m', '--cpus', '1',
     '--pids-limit', '64', '--cap-drop', 'ALL',
     '--security-opt', 'no-new-privileges', '--user', '65534:65534',
     '--tmpfs', '/tmp:rw,noexec,nosuid,nodev,size=64m,uid=65534,gid=65534,mode=1777',
-    '--mount', 'type=bind,src=' + workspace + ',dst=/workspace,readonly',
-    image, ...command
+    '--mount', 'type=bind,src=' + workspace + ',dst=/workspace,readonly'
   ];
+  if (cidfile !== undefined) {
+    if (typeof cidfile !== 'string' || !path.isAbsolute(cidfile)) throw new TypeError('sandbox cidfile path must be absolute');
+    args.push('--cidfile', cidfile);
+  }
+  return [...args, image, ...command];
 }
 
 function runProcess(command, args, options = {}) {
@@ -133,7 +138,6 @@ function runProcess(command, args, options = {}) {
       if (remaining <= 0) return current;
       return Buffer.concat([current, chunk.subarray(0, remaining)]);
     };
-    // Continue draining child pipes, but never retain more than the configured cap.
     child.stdout.on('data', chunk => { stdout = retainBounded(stdout, chunk); });
     child.stderr.on('data', chunk => { stderr = retainBounded(stderr, chunk); });
     child.once('error', reject);
@@ -146,31 +150,87 @@ function runProcess(command, args, options = {}) {
   });
 }
 
+async function removeTimedOutContainer({ docker, cidfile, execute }) {
+  let raw;
+  try { raw = (await fs.readFile(cidfile, 'utf8')).trim(); }
+  catch (error) {
+    if (error && error.code === 'ENOENT') return 'unconfirmed';
+    return 'unconfirmed';
+  }
+  if (!CONTAINER_ID_PATTERN.test(raw)) return 'unconfirmed';
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const result = await execute(docker, ['rm', '--force', raw], { signal: controller.signal });
+    return result && result.code === 0 ? 'removed' : 'unconfirmed';
+  } catch {
+    return 'unconfirmed';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function createMicroSandbox(options = {}) {
   const image = validateImage(options.image || process.env.HF_MICROSANDBOX_IMAGE || '');
   const docker = options.docker || 'docker';
   const execute = options.execute || runProcess;
   return Object.freeze({
-    async run({ workspace, profile, paths, inputPath, timeoutMs = 120000 }) {
+    async run({ workspace, profile, paths, inputPath, timeoutMs = 120000, signal: externalSignal }) {
       if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 600000) {
         throw new RangeError('timeoutMs must be 1000..600000');
       }
+      if (externalSignal !== undefined && (!externalSignal || typeof externalSignal.addEventListener !== 'function' || typeof externalSignal.aborted !== 'boolean')) {
+        throw new TypeError('sandbox abort signal invalid');
+      }
       const stageRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-microsandbox-'));
       const staged = path.join(stageRoot, 'workspace');
+      const cidfile = path.join(stageRoot, 'container.id');
       try {
         const checked = await stageWorkspace(workspace, staged);
-        const args = buildDockerArgs({ image, workspace: checked.stagedPath, profile, paths, inputPath });
+        const args = buildDockerArgs({ image, workspace: checked.stagedPath, profile, paths, inputPath, cidfile });
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        let abortReason = null;
+        const abortFromCaller = () => {
+          abortReason = 'cancelled';
+          controller.abort();
+        };
+        if (externalSignal) {
+          if (externalSignal.aborted) abortFromCaller();
+          else externalSignal.addEventListener('abort', abortFromCaller, { once: true });
+        }
+        const timer = setTimeout(() => {
+          if (!controller.signal.aborted) {
+            abortReason = 'timeout';
+            controller.abort();
+          }
+        }, timeoutMs);
         let result;
         try {
-          result = await execute(docker, args, { signal: controller.signal });
+          const execution = Promise.resolve().then(() => execute(docker, args, { signal: controller.signal }));
+          const aborted = new Promise(resolve => {
+            if (controller.signal.aborted) {
+              resolve({ code: abortReason === 'cancelled' ? 130 : 124, signal: 'SIGTERM', stdout: '', stderr: abortReason === 'cancelled' ? 'sandbox_cancelled' : 'sandbox_timeout' });
+              return;
+            }
+            controller.signal.addEventListener('abort', () => resolve({
+              code: abortReason === 'cancelled' ? 130 : 124,
+              signal: 'SIGTERM',
+              stdout: '',
+              stderr: abortReason === 'cancelled' ? 'sandbox_cancelled' : 'sandbox_timeout'
+            }), { once: true });
+          });
+          result = await Promise.race([execution, aborted]);
         } catch (error) {
           if (!controller.signal.aborted) throw error;
-          result = { code: 124, signal: 'SIGTERM', stdout: '', stderr: 'sandbox_timeout' };
+          result = { code: abortReason === 'cancelled' ? 130 : 124, signal: 'SIGTERM', stdout: '', stderr: abortReason === 'cancelled' ? 'sandbox_cancelled' : 'sandbox_timeout' };
         } finally {
           clearTimeout(timer);
+          if (externalSignal) externalSignal.removeEventListener('abort', abortFromCaller);
         }
+        const interrupted = abortReason !== null;
+        const cleanup = interrupted
+          ? await removeTimedOutContainer({ docker, cidfile, execute })
+          : 'docker-auto-remove';
         return Object.freeze({
           schema: 'heavenzfire.microsandbox-result.v1',
           isolation: 'docker-container-network-disabled-readonly-staged-workspace',
@@ -179,7 +239,8 @@ function createMicroSandbox(options = {}) {
           workspaceBytes: checked.bytes,
           exitCode: result.code,
           signal: result.signal || null,
-          passed: result.code === 0,
+          passed: result.code === 0 && cleanup !== 'unconfirmed',
+          cleanup,
           stdout: String(result.stdout || '').slice(0, MAX_OUTPUT_BYTES),
           stderr: String(result.stderr || '').slice(0, MAX_OUTPUT_BYTES)
         });
