@@ -16,7 +16,7 @@ const { runSandboxedWorkerTask } = require('../MicroSandbox/sandboxed-worker-ada
 const CAPABILITY = 'compute.sha256';
 const HANDLER = 'sha256.v1';
 const MAX_WORKERS = 100;
-const MAX_TASKS = 10000;
+const MAX_TASKS = 1000;
 const MAX_ITERATIONS = 100000;
 
 function sha(value) { return crypto.createHash('sha256').update(value).digest('hex'); }
@@ -104,7 +104,7 @@ async function workerMain(args) {
 
 async function runPilot({ workers, tasks, iterations = 64, timeoutMs = 120000, rootDir } = {}) {
   if (!Number.isSafeInteger(workers) || workers < 1 || workers > MAX_WORKERS) throw new RangeError('workers_must_be_1_to_100');
-  if (!Number.isSafeInteger(tasks) || tasks < workers || tasks > MAX_TASKS) throw new RangeError('tasks_must_be_workers_to_10000');
+  if (!Number.isSafeInteger(tasks) || tasks < workers || tasks > MAX_TASKS) throw new RangeError('tasks_must_be_workers_to_1000');
   if (!Number.isSafeInteger(iterations) || iterations < 1 || iterations > MAX_ITERATIONS) throw new RangeError('iterations_invalid');
   const ownedDir = !rootDir;
   const dir = rootDir ? path.resolve(rootDir) : fs.mkdtempSync(path.join(os.tmpdir(), 'hf-g6-pilot-'));
