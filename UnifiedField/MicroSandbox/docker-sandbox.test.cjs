@@ -49,8 +49,10 @@ test('node-worker profile runs one fixed entrypoint with a validated JSON input 
 
 test('cidfile is attached to each disposable Docker invocation', () => {
   const cidfile = path.join(os.tmpdir(), 'hf-test-container.id');
-  const args = buildDockerArgs({ image: IMAGE, workspace: '/tmp/work', profile: 'node-test', paths: ['a.test.cjs'], cidfile });
+  const args = buildDockerArgs({ image: IMAGE, workspace: '/tmp/work', profile: 'node-test', paths: ['a.test.cjs'], cidfile, containerName: 'hf-ms-test-123' });
   assert.equal(args[args.indexOf('--cidfile') + 1], cidfile);
+  assert.equal(args[args.indexOf('--name') + 1], 'hf-ms-test-123');
+  assert.throws(() => buildDockerArgs({ image: IMAGE, workspace: '/tmp/work', profile: 'node-test', paths: ['a.test.cjs'], containerName: '../bad' }), /container name invalid/);
   assert.throws(() => buildDockerArgs({ image: IMAGE, workspace: '/tmp/work', profile: 'node-test', paths: ['a.test.cjs'], cidfile: 'relative.id' }), /absolute/);
 });
 
@@ -149,6 +151,27 @@ test('timeout aborts Docker and force-removes the container using its cidfile', 
   }
 });
 
+test('timeout confirms no container was created when cidfile is absent and Docker lists none', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-microsandbox-timeout-absent-'));
+  try {
+    await fs.writeFile(path.join(root, 'hang.test.cjs'), '/* synthetic hanging test */');
+    const sandbox = createMicroSandbox({
+      image: IMAGE,
+      execute: async (command, args, options) => {
+        if (args[0] === 'rm') return { code: 1, stdout: '', stderr: 'no such container' };
+        if (args[0] === 'ps') return { code: 0, stdout: '', stderr: '' };
+        return new Promise(resolve => options.signal.addEventListener('abort', () => resolve({ code: 143, stdout: '', stderr: '' }), { once: true }));
+      }
+    });
+    const result = await sandbox.run({ workspace: root, profile: 'node-test', paths: ['hang.test.cjs'], timeoutMs: 1000 });
+    assert.equal(result.exitCode, 124);
+    assert.equal(result.cleanup, 'absent');
+    assert.equal(result.passed, false);
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
 test('timeout fails closed when container removal cannot be confirmed', async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-microsandbox-timeout-unconfirmed-'));
   try {
@@ -157,6 +180,7 @@ test('timeout fails closed when container removal cannot be confirmed', async ()
       image: IMAGE,
       execute: async (command, args, options) => {
         if (args[0] === 'rm') return { code: 1, stdout: '', stderr: 'remove failed' };
+        if (args[0] === 'ps') return { code: 0, stdout: 'c'.repeat(64), stderr: '' };
         fsSync.writeFileSync(args[args.indexOf('--cidfile') + 1], 'c'.repeat(64));
         return new Promise(resolve => options.signal.addEventListener('abort', () => resolve({ code: 143, stdout: '', stderr: '' }), { once: true }));
       }
