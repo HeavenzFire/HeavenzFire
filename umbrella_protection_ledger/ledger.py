@@ -28,7 +28,7 @@ BENEFICIARY_KIND = {"direct", "indirect"}
 TOKEN_RE = re.compile(r"^[0-9a-f]{64}$")
 OPAQUE_REF_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 GENESIS = "0" * 64
-UPDATABLE = {"eligibility", "consent", "coverage", "outcome", "service_ref", "evidence_ref"}
+UPDATABLE = {"eligibility", "consent", "consent_ref", "coverage", "outcome", "service_ref", "evidence_ref"}
 
 SCHEMA = """
 PRAGMA foreign_keys = ON;
@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS beneficiaries (
     beneficiary_kind TEXT NOT NULL CHECK(beneficiary_kind IN ('direct','indirect')),
     eligibility TEXT NOT NULL CHECK(eligibility IN ('unknown','pending','verified','ineligible')),
     consent TEXT NOT NULL CHECK(consent IN ('not_obtained','active','withdrawn')),
+    consent_ref TEXT,
     coverage TEXT NOT NULL CHECK(coverage IN ('unknown','inactive','active')),
     outcome TEXT NOT NULL CHECK(outcome IN ('unknown','pending','verified')),
     service_ref TEXT,
@@ -155,6 +156,7 @@ class ProtectionLedger:
         beneficiary_kind: str,
         eligibility: str = "unknown",
         consent: str = "not_obtained",
+        consent_ref: str | None = None,
         coverage: str = "unknown",
         outcome: str = "unknown",
         service_ref: str | None = None,
@@ -174,13 +176,15 @@ class ProtectionLedger:
         for name, value, allowed in checks:
             if value not in allowed:
                 raise LedgerError(f"invalid {name}: {value!r}")
+        consent_ref = _opaque_ref(consent_ref, "consent_ref")
         service_ref = _opaque_ref(service_ref, "service_ref")
         evidence_ref = _opaque_ref(evidence_ref, "evidence_ref")
         beneficiary_id = secrets.token_hex(16)
         now = utc_now()
         payload = {
             "workstream": workstream, "beneficiary_kind": beneficiary_kind,
-            "eligibility": eligibility, "consent": consent, "coverage": coverage,
+            "eligibility": eligibility, "consent": consent, "consent_ref": consent_ref,
+            "coverage": coverage,
             "outcome": outcome, "service_ref": service_ref, "evidence_ref": evidence_ref,
         }
         with self._session() as connection:
@@ -189,10 +193,10 @@ class ProtectionLedger:
                 connection.execute(
                     """INSERT INTO beneficiaries
                     (beneficiary_id,dedupe_token,workstream,beneficiary_kind,eligibility,
-                     consent,coverage,outcome,service_ref,evidence_ref,created_at,updated_at)
-                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+                     consent,consent_ref,coverage,outcome,service_ref,evidence_ref,created_at,updated_at)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                     (beneficiary_id,dedupe_token,workstream,beneficiary_kind,eligibility,
-                     consent,coverage,outcome,service_ref,evidence_ref,now,now),
+                     consent,consent_ref,coverage,outcome,service_ref,evidence_ref,now,now),
                 )
                 self._append_event(connection, "beneficiary_registered", beneficiary_id, payload)
                 connection.commit()
@@ -262,6 +266,7 @@ class ProtectionLedger:
                 "active_protection": unique(
                     lambda row: row["eligibility"] == "verified"
                     and row["consent"] == "active"
+                    and bool(row["consent_ref"])
                     and row["coverage"] == "active"
                     and bool(row["service_ref"])
                     and bool(row["evidence_ref"])
