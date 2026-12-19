@@ -112,28 +112,34 @@ async function runBoundedBatch({ image, taskCount, concurrency, iterations = 128
   });
 }
 
-async function runResourceProbe({ image }) {
-  const result = await runSandboxedWorkerTask({
-    image,
-    task: {
-      schema: 'heavenzfire.worker-task.v1',
-      taskId: 'resource-probe-001',
-      handler: 'sha256.v1',
-      seed: 'heavenzfire-resource-probe',
-      iterations: 100000
-    },
-    timeoutMs: 30000,
+async function runResourceProbe({ sandbox, targetDir }) {
+  const probePath = path.join(targetDir, 'resource-probe.test.cjs');
+  await fs.writeFile(probePath,
+    "const test = require('node:test'); const assert = require('node:assert/strict'); const crypto = require('node:crypto'); test('bounded resource probe holds a touched allocation while sampling', async () => { const buffer = Buffer.alloc(32 * 1024 * 1024, 0x5a); let digest = ''; for (let i = 0; i < 64; i++) digest = crypto.createHash('sha256').update(buffer).digest('hex'); await new Promise(resolve => setTimeout(resolve, 1500)); assert.equal(buffer.length, 32 * 1024 * 1024); assert.match(digest, /^[a-f0-9]{64}$/); });\n",
+    { mode: 0o444, flag: 'wx' });
+  const result = await sandbox.run({
+    workspace: path.resolve(targetDir, '..', '..'),
+    profile: 'node-test',
+    paths: ['UnifiedField/MicroSandbox/resource-probe.test.cjs'],
+    timeoutMs: 10000,
     sampleResources: true,
     resourceSampleIntervalMs: 100
   });
-  if (!result.resourceMetrics || result.resourceMetrics.status !== 'measured' ||
-      result.resourceMetrics.sampleCount < 1) {
-    throw new Error('microsandbox_resource_sampling_unavailable');
+  if (!result.passed || !result.resourceMetrics ||
+      result.resourceMetrics.status !== 'measured' ||
+      result.resourceMetrics.sampleCount < 1 ||
+      result.resourceMetrics.peakMemoryBytes < 16 * 1024 * 1024) {
+    throw new Error('microsandbox_resource_sampling_unavailable:status=' +
+      (result.resourceMetrics && result.resourceMetrics.status) +
+      ':samples=' + (result.resourceMetrics && result.resourceMetrics.sampleCount) +
+      ':peakMemoryBytes=' + (result.resourceMetrics && result.resourceMetrics.peakMemoryBytes));
   }
   return Object.freeze({
-    taskId: result.taskId,
-    iterations: result.iterations,
-    status: result.status,
+    probeType: 'bounded-node-test-known-allocation',
+    allocationBytes: 32 * 1024 * 1024,
+    exitCode: result.exitCode,
+    cleanup: result.cleanup,
+    workspaceBytes: result.workspaceBytes,
     resourceMetrics: result.resourceMetrics
   });
 }
@@ -222,7 +228,7 @@ async function runLiveSmoke(options = {}) {
     ]) {
       scale.push(await runBoundedBatch({ image, ...batch }));
     }
-    const resourceProbe = await runResourceProbe({ image });
+    const resourceProbe = await runResourceProbe({ sandbox, targetDir });
     const sustainedLoad = await runSustainedLoad({ image });
     return Object.freeze({
       schema: 'heavenzfire.microsandbox-live-acceptance.v2',
