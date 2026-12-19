@@ -172,7 +172,22 @@ async function removeTimedOutContainer({ docker, cidfile, containerName, executi
     if (removed && removed.code === 0) return 'removed';
 
     const filter = target === containerName
-      ? 'name=^/' + containerName + '
+      ? 'name=^/' + containerName + '$'
+      : 'id=' + target;
+    const listed = await run(['ps', '--all', '--filter', filter, '--format', '{{.ID}}']);
+    if (!listed || listed.code !== 0) return 'unconfirmed';
+    const ids = String(listed.stdout || '').trim().split(/\r?\n/).filter(Boolean);
+    if (ids.length === 0) return executionSettled ? 'absent' : 'unconfirmed';
+    if (ids.length !== 1 || !CONTAINER_ID_PATTERN.test(ids[0])) return 'unconfirmed';
+    const retry = await run(['rm', '--force', ids[0]]);
+    return retry && retry.code === 0 ? 'removed' : 'unconfirmed';
+  } catch {
+    return 'unconfirmed';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function parseDockerBytes(value) {
   const match = /^\s*([0-9]+(?:\.[0-9]+)?)\s*(B|kB|MB|GB|TB|KiB|MiB|GiB|TiB)\s*$/i.exec(String(value));
   if (!match) return null;
