@@ -416,7 +416,10 @@ class ZacharyDakotaHulsePBPKTests(unittest.TestCase):
     def test_18_tumor_disabled_regression_preserves_existing_paths(self):
         prior_doses = {"caffeine": 100.0, "theophylline": 200.0}
         implicit_off = engine.multi_emulate(prior_doses)
+        default_legacy = engine.multi_emulate()
         explicit_off = engine.multi_emulate(prior_doses, tumor_enabled=False)
+        self.assertEqual(default_legacy["compounds"], implicit_off["compounds"])
+        self.assertEqual(default_legacy["rows"], implicit_off["rows"])
         self.assertEqual(implicit_off["compounds"], explicit_off["compounds"])
         self.assertEqual(implicit_off["rows"], explicit_off["rows"])
         mt_implicit_off = engine.multi_emulate({"methotrexate": 10.0})
