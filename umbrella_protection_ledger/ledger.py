@@ -92,8 +92,11 @@ def _canonical(value: Any) -> str:
 def _opaque_ref(value: str | None, field: str) -> str | None:
     if value is None:
         return None
-    if not isinstance(value, str) or not OPAQUE_REF_RE.fullmatch(value):
-        raise LedgerError(f"{field} must be a short opaque reference, not personal data")
+    prefixes = {"consent_ref": "consent.", "service_ref": "svc.", "evidence_ref": "ev."}
+    prefix = prefixes.get(field)
+    if (not isinstance(value, str) or not OPAQUE_REF_RE.fullmatch(value)
+            or prefix is None or not value.startswith(prefix) or len(value) <= len(prefix)):
+        raise LedgerError(f"{field} must use its required opaque reference prefix")
     return value
 
 class ProtectionLedger:
@@ -179,6 +182,8 @@ class ProtectionLedger:
         consent_ref = _opaque_ref(consent_ref, "consent_ref")
         service_ref = _opaque_ref(service_ref, "service_ref")
         evidence_ref = _opaque_ref(evidence_ref, "evidence_ref")
+        if consent in {"active", "withdrawn"} and consent_ref is None:
+            raise LedgerError("active or withdrawn consent requires a consent evidence reference")
         beneficiary_id = secrets.token_hex(16)
         now = utc_now()
         payload = {
@@ -217,6 +222,8 @@ class ProtectionLedger:
             "coverage": COVERAGE, "outcome": OUTCOME,
         }
         clean: dict[str, Any] = {}
+        if changes.get("consent") in {"active", "withdrawn"} and not changes.get("consent_ref"):
+            raise LedgerError("consent activation or withdrawal requires a new consent evidence reference")
         for key, value in changes.items():
             if key in validators and value not in validators[key]:
                 raise LedgerError(f"invalid {key}: {value!r}")
@@ -237,7 +244,8 @@ class ProtectionLedger:
                 f"UPDATE beneficiaries SET {assignments}, updated_at=? WHERE beneficiary_id=?",
                 (*clean.values(), utc_now(), beneficiary_id),
             )
-            self._append_event(connection, "beneficiary_updated", beneficiary_id, clean)
+            event_type = "consent_status_changed" if "consent" in clean else "beneficiary_updated"
+            self._append_event(connection, event_type, beneficiary_id, clean)
             connection.commit()
 
     def aggregates(self, workstream: str | None = None) -> dict[str, Any]:
