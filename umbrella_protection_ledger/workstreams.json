@@ -1,0 +1,93 @@
+{
+  "author": "Zachary Dakota Hulse a.k.a. HeavenzFire",
+  "snapshot_date": "2026-12-18",
+  "purpose": "Static evidence snapshot; not an activation authority or live CI integration.",
+  "counting_rule": "No beneficiary is counted as protected by a research record, test pass, PR state, or merged component.",
+  "workstreams": [
+    {
+      "id": "missing_children",
+      "status": "research_ledger_merged",
+      "pull_request": 383,
+      "pull_request_state": "merged",
+      "tested_head": "552dbb8a7a1d247cf966aa8aeedecde8b9009ef5",
+      "workflow_run": 49897407078,
+      "tests_passed": 18,
+      "tests_failed": 0,
+      "service_activation_enabled": false,
+      "verified_beneficiaries": 0,
+      "blockers": [
+        "Original source-byte hashes remain incomplete.",
+        "The ledger contains public-source aggregate research, not individual service records.",
+        "No active child-protection service or independently verified coverage is established."
+      ]
+    },
+    {
+      "id": "pediatric_support",
+      "status": "draft_safeguards",
+      "pull_request": 375,
+      "pull_request_state": "open_draft",
+      "tested_head": "66c008d09dc55d538b4b1b2dffe004de06e676e1",
+      "workflow_run": 50158288066,
+      "tests_passed": 36,
+      "tests_failed": 0,
+      "service_activation_enabled": false,
+      "verified_beneficiaries": 0,
+      "blockers": [
+        "Production asymmetric verifier and independently governed identity/key registry are outstanding.",
+        "Durable key custody, trusted time, legal/privacy review, staffing, and approved operations are outstanding.",
+        "Payment execution and funds movement remain disabled."
+      ]
+    },
+    {
+      "id": "digital_independence",
+      "status": "local_prototype",
+      "pull_request": 377,
+      "pull_request_state": "open_draft",
+      "tested_head": "d4621b6ca920216e6d11dca80fd9489244d127b9",
+      "workflow_run": 49910250313,
+      "tests_passed": 32,
+      "tests_failed": 0,
+      "service_activation_enabled": false,
+      "verified_beneficiaries": 0,
+      "blockers": [
+        "Current coordinator authentication is symmetric HMAC, not Ed25519 non-repudiation.",
+        "The ledger is single-host SQLite; distributed consensus and network transport are not implemented.",
+        "Production secret custody and independent security review are outstanding."
+      ]
+    },
+    {
+      "id": "sophia_integration",
+      "status": "reference_handshake_only",
+      "pull_request": 376,
+      "pull_request_state": "open_draft",
+      "tested_head": "761d7ce7d9ef8d507e427eeb72740081dd6db6b3",
+      "workflow_run": 49911157950,
+      "tests_passed": 9,
+      "tests_failed": 0,
+      "service_activation_enabled": false,
+      "verified_beneficiaries": 0,
+      "blockers": [
+        "The Python handshake reference model is not the Chrome extension integration.",
+        "Browser-host attestation and real extension/renderer integration are unverified.",
+        "Consent and origin assertions require independent host-level verification."
+      ]
+    },
+    {
+      "id": "oasis_ecosystem",
+      "status": "local_component_merged",
+      "pull_request": 378,
+      "pull_request_state": "merged",
+      "tested_head": "08e646615e722d57954c3ad4fd3bca7f3a69f981",
+      "workflow_run": 49910272879,
+      "tests_passed": 23,
+      "tests_failed": 0,
+      "service_activation_enabled": false,
+      "verified_beneficiaries": 0,
+      "blockers": [
+        "The tested provider is a local fake provider; no live generation provider is connected.",
+        "A component-level local workflow does not establish end-to-end service protection.",
+        "Provider selection, operational controls, and independent review remain outstanding."
+      ]
+    }
+  ]
+}
