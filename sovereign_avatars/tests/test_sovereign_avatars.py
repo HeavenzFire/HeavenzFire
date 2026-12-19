@@ -1,7 +1,8 @@
 from __future__ import annotations
+import inspect
 import json
 import pytest
-from sovereign_avatars.channels import Channel, ChannelRegistry, FlipController
+from sovereign_avatars.channels import Channel, ChannelRegistry, FlipController, FlipState
 from sovereign_avatars.consent import VoiceConsent
 from sovereign_avatars.packages import write_package_spec, build_manifest, package_digest
 from sovereign_avatars.provenance import ProvenanceLedger
@@ -21,11 +22,14 @@ def rig(tmp_path):
 
 def test_steve_aristotle_steve_flip_loads_persisted_without_recreation(rig):
     paths,_,_,_,flips=rig; calls={"generation":0,"sculpt":0,"rig":0,"render":0}; hashes=[]
+    source=inspect.getsource(FlipController.flip).lower()
+    assert not any(token in source for token in ("generate(","sculpt(","build_rig(","render("))
     for target in (Channel.STEVE,Channel.ARISTOTLE,Channel.STEVE):
         pkg=flips.flip(target,at_sentence_boundary=True); assert pkg.path==paths[target]
         hashes.append(pkg.package_hash)
     assert calls=={"generation":0,"sculpt":0,"rig":0,"render":0}
     assert hashes[0]==hashes[2] and len(flips.history)==3
+    assert flips.state is FlipState.ACTIVE_PREVIEW
 
 def test_flip_is_deterministic(rig):
     _,_,_,_,flips=rig; outcomes=[]
@@ -72,7 +76,7 @@ def test_forbidden_style_tags_rejected_for_both_channels(tmp_path,tag,channel):
 def test_hash_tamper_fails_closed_and_is_logged(rig):
     paths,_,ledger,_,flips=rig; (paths[Channel.STEVE]/"manifest.json").write_text("{}")
     with pytest.raises(ValueError,match="hash mismatch"): flips.flip(Channel.STEVE,at_sentence_boundary=True)
-    assert flips.active is None and ledger.verify()
+    assert flips.active is None and flips.state is FlipState.REJECTED and ledger.verify()
     assert list(ledger._records())[-1]["event"]["action"]=="flip_failed"
 
 def test_provenance_chain_detects_tampering(tmp_path):
@@ -111,7 +115,7 @@ def test_activation_gate_blocks_negative_and_integrity_failure():
 
 def test_mid_sentence_flip_requires_boundary(rig):
     with pytest.raises(RuntimeError,match="sentence boundary"): rig[-1].flip(Channel.STEVE)
-    assert rig[-1].active is None
+    assert rig[-1].active is None and rig[-1].state is FlipState.DEFERRED_BOUNDARY
 
 def test_identity_specs_for_both_channels():
     s,a=build_manifest("steve"),build_manifest("aristotle")
