@@ -53,6 +53,10 @@ This ledger provides a shared measurement contract only. It does not complete or
 - Sophia: a consent-bound reference model exists; browser extension integration and browser-host attestation remain unverified.
 - OASIS: local generation path is not evidence of an active protection service or a live external provider.
 
+## Workstream readiness snapshot
+
+The file workstreams.json records the five current lanes, their tested revisions, CI run IDs, and unresolved blockers. It is a dated evidence snapshot, not a live status feed. Tests enforce that all five lanes remain activation-disabled and show zero verified beneficiaries until separate operational evidence is supplied.
+
 ## Evidence discipline
 
 Report every engineering claim with repository, branch, exact head SHA, workflow run, and test counts. Distinguish code-level tests from independent review and operational acceptance. Beneficiary totals remain zero until actual, authorized service records satisfy every counting gate and are independently reconciled.
