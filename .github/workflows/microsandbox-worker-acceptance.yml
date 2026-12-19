@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'UnifiedField/MicroSandbox/**'
+      - 'UnifiedField/AgentFleet/fleet-pilot.cjs'
+      - 'UnifiedField/AgentFleet/fleet-pilot.test.cjs'
       - '.github/workflows/microsandbox-worker-acceptance.yml'
   workflow_dispatch:
 
@@ -27,3 +29,7 @@ jobs:
         run: node --test UnifiedField/MicroSandbox/docker-sandbox.test.cjs UnifiedField/MicroSandbox/sandboxed-worker.test.cjs
       - name: Run live Docker isolation acceptance
         run: node UnifiedField/MicroSandbox/live-smoke.cjs
+      - name: Run two process workers through live Docker sandbox
+        env:
+          HF_MICROSANDBOX_IMAGE: ${{ env.HF_MICROSANDBOX_IMAGE }}
+        run: node UnifiedField/AgentFleet/fleet-pilot.cjs 2 4 16
