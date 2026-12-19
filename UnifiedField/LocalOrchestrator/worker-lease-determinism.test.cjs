@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { createLogicalClock } = require('./deterministic-runtime.cjs');
 const { createWorkerLeaseRegistry } = require('./worker-lease-registry.cjs');
+const { createResourceAdmission } = require('./resource-admission.cjs');
 
 function replayOnce() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-w2-replay-'));
@@ -18,6 +19,7 @@ function replayOnce() {
     clock,
     leaseMs: 1000,
     workerStaleMs: 5000,
+    admission: createResourceAdmission({ readMetrics: () => ({ sampledAtMs: clock.now(), cpuLoadRatio: 0.1, memoryUsedPercent: 10 }) }),
     randomToken: () => 'test-only-lease-capability-' + String(++tokenIndex).padStart(8, '0')
   });
   registry.registerWorker({ workerId: 'worker-a', role: 'executor', capabilities: ['hash'] });
