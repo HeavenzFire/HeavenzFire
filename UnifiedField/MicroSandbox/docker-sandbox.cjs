@@ -205,8 +205,9 @@ function createMicroSandbox(options = {}) {
           }
         }, timeoutMs);
         let result;
+        let execution;
         try {
-          const execution = Promise.resolve().then(() => execute(docker, args, { signal: controller.signal }));
+          execution = Promise.resolve().then(() => execute(docker, args, { signal: controller.signal }));
           const aborted = new Promise(resolve => {
             if (controller.signal.aborted) {
               resolve({ code: abortReason === 'cancelled' ? 130 : 124, signal: 'SIGTERM', stdout: '', stderr: abortReason === 'cancelled' ? 'sandbox_cancelled' : 'sandbox_timeout' });
@@ -228,6 +229,12 @@ function createMicroSandbox(options = {}) {
           if (externalSignal) externalSignal.removeEventListener('abort', abortFromCaller);
         }
         const interrupted = abortReason !== null;
+        if (interrupted && execution) {
+          await Promise.race([
+            execution.then(() => undefined, () => undefined),
+            new Promise(resolve => setTimeout(resolve, 2000))
+          ]);
+        }
         const cleanup = interrupted
           ? await removeTimedOutContainer({ docker, cidfile, execute })
           : 'docker-auto-remove';
