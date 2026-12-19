@@ -49,8 +49,9 @@ Reference-context checks (not clinical acceptance limits):
   terminal half-life 3–7 h. Formulation and individual variability matter.
 
 Methotrexate extension (descriptive emulation only):
-  Default 10 mg oral input is a numerical MODEL ASSUMPTION, not a pediatric,
-  oncology, or patient dosing recommendation. Oral bioavailability 0.60,
+  Default 10 mg oral input is a numerical MODEL ASSUMPTION chosen as a round,
+  small single-dose bookkeeping case; it is not a pediatric oncology regimen,
+  patient dose, or dosing recommendation. Oral bioavailability 0.60,
   ka=1.00 /h, renal clearance=5.00 L/h, lumped minor hepatic clearance=0.25 L/h
   are assumptions. Optional tumor assumptions: volume 0.50 L, perfusion
   0.10 L/h, tumor:plasma partition 1.20; reporting threshold 0.01 mg/L.
@@ -760,6 +761,7 @@ def _multi_derivatives(
                 - tumor_concentration / METHOTREXATE_TUMOR["partition_coefficient"]
             )
             d["plasma"] -= tumor_exchange
+            values[COMPARTMENTS.index("plasma")] = d["plasma"]
             values.append(tumor_exchange)
         values.extend([hepatic, renal])
         derivatives[name] = values
