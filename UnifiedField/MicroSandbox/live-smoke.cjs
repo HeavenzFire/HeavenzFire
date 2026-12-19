@@ -36,10 +36,18 @@ async function runCancellationAcceptance({ sandbox, targetDir }) {
   }
 }
 
-async function runBoundedBatch({ image, taskCount, concurrency }) {
+function percentile(values, fraction) {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  return Math.round(sorted[Math.min(sorted.length - 1, Math.ceil(fraction * sorted.length) - 1)] * 100) / 100;
+}
+
+async function runBoundedBatch({ image, taskCount, concurrency, iterations = 128, batchId = 'scale-' + taskCount }) {
   if (!Number.isInteger(taskCount) || taskCount < 1 ||
-      !Number.isInteger(concurrency) || concurrency < 1 || concurrency > 10) {
-    throw new RangeError('sandbox scale batch must use 1..10 concurrent containers');
+      !Number.isInteger(concurrency) || concurrency < 1 || concurrency > 10 ||
+      !Number.isInteger(iterations) || iterations < 1 || iterations > 100000 ||
+      typeof batchId !== 'string' || !/^[A-Za-z0-9._-]{1,48}$/.test(batchId)) {
+    throw new RangeError('invalid bounded sandbox batch configuration');
   }
   const startedAt = process.hrtime.bigint();
   let next = 0;
@@ -52,18 +60,23 @@ async function runBoundedBatch({ image, taskCount, concurrency }) {
       if (index >= taskCount) return;
       inFlight++;
       peakInFlight = Math.max(peakInFlight, inFlight);
+      const taskStartedAt = process.hrtime.bigint();
       try {
-        results[index] = await runSandboxedWorkerTask({
+        const result = await runSandboxedWorkerTask({
           image,
           task: {
             schema: 'heavenzfire.worker-task.v1',
-            taskId: 'scale-' + taskCount + '-' + String(index + 1).padStart(4, '0'),
+            taskId: batchId + '-' + String(index + 1).padStart(4, '0'),
             handler: 'sha256.v1',
-            seed: 'heavenzfire-scale-' + taskCount + '-' + index,
-            iterations: 128
+            seed: 'heavenzfire-' + batchId + '-' + index,
+            iterations
           },
           timeoutMs: 30000
         });
+        results[index] = {
+          result,
+          latencyMs: Number(process.hrtime.bigint() - taskStartedAt) / 1e6
+        };
       } finally {
         inFlight--;
       }
@@ -71,10 +84,11 @@ async function runBoundedBatch({ image, taskCount, concurrency }) {
   }
   await Promise.all(Array.from({ length: Math.min(concurrency, taskCount) }, consume));
   const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
-  const completed = results.filter(result => result && result.status === 'completed').length;
-  const uniqueTaskIds = new Set(results.map(result => result && result.taskId));
-  const validDigests = results.every(result =>
-    result && /^[a-f0-9]{64}$/.test(result.outputSha256));
+  const completed = results.filter(item => item && item.result.status === 'completed').length;
+  const uniqueTaskIds = new Set(results.map(item => item && item.result.taskId));
+  const validDigests = results.every(item =>
+    item && /^[a-f0-9]{64}$/.test(item.result.outputSha256));
+  const latencies = results.map(item => item.latencyMs);
   if (completed !== taskCount || uniqueTaskIds.size !== taskCount || !validDigests ||
       peakInFlight > concurrency) {
     throw new Error('microsandbox_scale_batch_integrity_failed:tasks=' + taskCount +
@@ -82,15 +96,77 @@ async function runBoundedBatch({ image, taskCount, concurrency }) {
       ':peak=' + peakInFlight);
   }
   return Object.freeze({
+    batchId,
     tasks: taskCount,
+    iterationsPerTask: iterations,
     concurrencyLimit: concurrency,
     peakInFlight,
     completed,
     failed: taskCount - completed,
     elapsedMs: Math.round(elapsedMs * 100) / 100,
     tasksPerSecond: Math.round((completed / (elapsedMs / 1000)) * 100) / 100,
+    taskLatencyP50Ms: percentile(latencies, 0.50),
+    taskLatencyP95Ms: percentile(latencies, 0.95),
     uniqueTaskIds: uniqueTaskIds.size,
     digestIntegrity: validDigests
+  });
+}
+
+async function runResourceProbe({ image }) {
+  const result = await runSandboxedWorkerTask({
+    image,
+    task: {
+      schema: 'heavenzfire.worker-task.v1',
+      taskId: 'resource-probe-001',
+      handler: 'sha256.v1',
+      seed: 'heavenzfire-resource-probe',
+      iterations: 100000
+    },
+    timeoutMs: 30000,
+    sampleResources: true,
+    resourceSampleIntervalMs: 100
+  });
+  if (!result.resourceMetrics || result.resourceMetrics.status !== 'measured' ||
+      result.resourceMetrics.sampleCount < 1) {
+    throw new Error('microsandbox_resource_sampling_unavailable');
+  }
+  return Object.freeze({
+    taskId: result.taskId,
+    iterations: result.iterations,
+    status: result.status,
+    resourceMetrics: result.resourceMetrics
+  });
+}
+
+async function runSustainedLoad({ image }) {
+  const startedAt = process.hrtime.bigint();
+  const rounds = [];
+  for (let round = 1; round <= 5; round++) {
+    rounds.push(await runBoundedBatch({
+      image,
+      taskCount: 20,
+      concurrency: 10,
+      iterations: 25000,
+      batchId: 'sustained-' + String(round).padStart(2, '0')
+    }));
+  }
+  const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
+  const tasks = rounds.reduce((total, round) => total + round.completed, 0);
+  const failed = rounds.reduce((total, round) => total + round.failed, 0);
+  const peakInFlight = Math.max(...rounds.map(round => round.peakInFlight));
+  if (tasks !== 100 || failed !== 0 || peakInFlight > 10) {
+    throw new Error('microsandbox_sustained_load_integrity_failed:tasks=' + tasks +
+      ':failed=' + failed + ':peak=' + peakInFlight);
+  }
+  return Object.freeze({
+    rounds: rounds.length,
+    tasks,
+    failed,
+    concurrencyLimit: 10,
+    peakInFlight,
+    elapsedMs: Math.round(elapsedMs * 100) / 100,
+    tasksPerSecond: Math.round((tasks / (elapsedMs / 1000)) * 100) / 100,
+    batches: rounds
   });
 }
 
@@ -146,6 +222,8 @@ async function runLiveSmoke(options = {}) {
     ]) {
       scale.push(await runBoundedBatch({ image, ...batch }));
     }
+    const resourceProbe = await runResourceProbe({ image });
+    const sustainedLoad = await runSustainedLoad({ image });
     return Object.freeze({
       schema: 'heavenzfire.microsandbox-live-acceptance.v2',
       image,
@@ -159,7 +237,9 @@ async function runLiveSmoke(options = {}) {
       workerOutputSha256: worker.outputSha256,
       workerIsolation: worker.isolation,
       workerPassed: worker.status === 'completed',
-      scale
+      scale,
+      resourceProbe,
+      sustainedLoad
     });
   } finally {
     await fs.rm(workspace, { recursive: true, force: true });
@@ -178,4 +258,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { runLiveSmoke, runBoundedBatch, runCancellationAcceptance };
+module.exports = { runLiveSmoke, runBoundedBatch, runCancellationAcceptance, runResourceProbe, runSustainedLoad, percentile };
