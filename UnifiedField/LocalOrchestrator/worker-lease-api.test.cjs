@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { createOrchestrator } = require('./orchestrator.cjs');
+const { createResourceAdmission } = require('./resource-admission.cjs');
 
 const TOKEN = 't'.repeat(48);
 const APPROVAL_EVIDENCE = Object.freeze({ fixture: 'operator-approval-fixture' });
@@ -31,6 +32,7 @@ async function withApp(fn, options = {}) {
     workerLeaseLogPath: path.join(dir, 'worker-leases.jsonl'),
     apiToken: options.apiToken === undefined ? TOKEN : options.apiToken,
     approvalVerifier: verifier,
+    resourceAdmission: createResourceAdmission({ readMetrics: () => ({ sampledAtMs: Date.now(), cpuLoadRatio: 0.1, memoryUsedPercent: 10 }) }),
     invoke: async ({ agent }) => ({ agentId: agent.id, state: 'completed', output: 'test' }),
     ...options
   });
