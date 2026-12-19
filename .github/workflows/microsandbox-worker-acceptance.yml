@@ -3,7 +3,7 @@ name: MicroSandbox bounded worker acceptance
 on:
   push:
     branches:
-      - 'feature/microsandbox-live-cancel-scale-*'
+      - 'feature/microsandbox-*'
     paths:
       - 'UnifiedField/MicroSandbox/**'
       - '.github/workflows/microsandbox-worker-acceptance.yml'
@@ -35,7 +35,7 @@ jobs:
         run: echo "HF_MICROSANDBOX_IMAGE=$(docker image inspect heavenzfire-microsandbox:ci --format '{{.Id}}')" >> "$GITHUB_ENV"
       - name: Run worker, lease, and policy tests
         run: node --test UnifiedField/MicroSandbox/docker-sandbox.test.cjs UnifiedField/MicroSandbox/sandboxed-worker.test.cjs UnifiedField/LocalOrchestrator/worker-lease-registry.test.cjs
-      - name: Run live Docker timeout, cancellation, and bounded-scale acceptance
+      - name: Run live Docker timeout, cancellation, resource accounting, and sustained-load acceptance
         run: node UnifiedField/MicroSandbox/live-smoke.cjs
       - name: Run two process workers through live Docker sandbox
         run: node UnifiedField/AgentFleet/fleet-pilot.cjs 2 4 16
