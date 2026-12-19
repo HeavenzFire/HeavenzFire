@@ -6,6 +6,94 @@ const path = require('node:path');
 const { createMicroSandbox } = require('./docker-sandbox.cjs');
 const { runSandboxedWorkerTask } = require('./sandboxed-worker-adapter.cjs');
 
+async function runCancellationAcceptance({ sandbox, targetDir }) {
+  const hangTestPath = path.join(targetDir, 'cancel.test.cjs');
+  await fs.writeFile(hangTestPath,
+    "const test = require('node:test'); setInterval(() => {}, 1000); test('must remain alive until caller cancellation', async () => new Promise(() => {}));\n",
+    { mode: 0o444, flag: 'wx' });
+  const controller = new AbortController();
+  const cancelTimer = setTimeout(() => controller.abort(), 3000);
+  try {
+    const result = await sandbox.run({
+      workspace: path.resolve(targetDir, '..', '..', '..'),
+      profile: 'node-test',
+      paths: ['UnifiedField/MicroSandbox/cancel.test.cjs'],
+      timeoutMs: 30000,
+      signal: controller.signal
+    });
+    if (!controller.signal.aborted || result.exitCode !== 130 ||
+        result.cleanup !== 'removed' || result.passed) {
+      throw new Error('microsandbox_cancellation_cleanup_failed:exit=' +
+        result.exitCode + ':cleanup=' + result.cleanup);
+    }
+    return Object.freeze({
+      exitCode: result.exitCode,
+      cleanup: result.cleanup,
+      passed: result.passed
+    });
+  } finally {
+    clearTimeout(cancelTimer);
+  }
+}
+
+async function runBoundedBatch({ image, taskCount, concurrency }) {
+  if (!Number.isInteger(taskCount) || taskCount < 1 ||
+      !Number.isInteger(concurrency) || concurrency < 1 || concurrency > 10) {
+    throw new RangeError('sandbox scale batch must use 1..10 concurrent containers');
+  }
+  const startedAt = process.hrtime.bigint();
+  let next = 0;
+  let inFlight = 0;
+  let peakInFlight = 0;
+  const results = new Array(taskCount);
+  async function consume() {
+    while (true) {
+      const index = next++;
+      if (index >= taskCount) return;
+      inFlight++;
+      peakInFlight = Math.max(peakInFlight, inFlight);
+      try {
+        results[index] = await runSandboxedWorkerTask({
+          image,
+          task: {
+            schema: 'heavenzfire.worker-task.v1',
+            taskId: 'scale-' + taskCount + '-' + String(index + 1).padStart(4, '0'),
+            handler: 'sha256.v1',
+            seed: 'heavenzfire-scale-' + taskCount + '-' + index,
+            iterations: 128
+          },
+          timeoutMs: 30000
+        });
+      } finally {
+        inFlight--;
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, taskCount) }, consume));
+  const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
+  const completed = results.filter(result => result && result.status === 'completed').length;
+  const uniqueTaskIds = new Set(results.map(result => result && result.taskId));
+  const validDigests = results.every(result =>
+    result && /^[a-f0-9]{64}$/.test(result.outputSha256));
+  if (completed !== taskCount || uniqueTaskIds.size !== taskCount || !validDigests ||
+      peakInFlight > concurrency) {
+    throw new Error('microsandbox_scale_batch_integrity_failed:tasks=' + taskCount +
+      ':completed=' + completed + ':unique=' + uniqueTaskIds.size +
+      ':peak=' + peakInFlight);
+  }
+  return Object.freeze({
+    tasks: taskCount,
+    concurrencyLimit: concurrency,
+    peakInFlight,
+    completed,
+    failed: taskCount - completed,
+    elapsedMs: Math.round(elapsedMs * 100) / 100,
+    tasksPerSecond: Math.round((completed / (elapsedMs / 1000)) * 100) / 100,
+    uniqueTaskIds: uniqueTaskIds.size,
+    digestIntegrity: validDigests
+  });
+}
+
 async function runLiveSmoke(options = {}) {
   const image = options.image || process.env.HF_MICROSANDBOX_IMAGE;
   if (!image) throw new Error('HF_MICROSANDBOX_IMAGE must contain the built immutable image ID');
@@ -43,18 +131,35 @@ async function runLiveSmoke(options = {}) {
       throw new Error('microsandbox_timeout_cleanup_failed:exit=' + timeout.exitCode + ':cleanup=' + timeout.cleanup);
     }
 
+    const cancellation = await runCancellationAcceptance({ sandbox, targetDir });
     const worker = await runSandboxedWorkerTask({
       image,
       task: { schema: 'heavenzfire.worker-task.v1', taskId: 'live-smoke-001',
         handler: 'sha256.v1', seed: 'heavenzfire-live-smoke', iterations: 128 },
       timeoutMs: 30000
     });
+    const scale = [];
+    for (const batch of [
+      { taskCount: 2, concurrency: 2 },
+      { taskCount: 10, concurrency: 10 },
+      { taskCount: 100, concurrency: 10 }
+    ]) {
+      scale.push(await runBoundedBatch({ image, ...batch }));
+    }
     return Object.freeze({
-      schema: 'heavenzfire.microsandbox-live-acceptance.v1',
-      image, testExitCode: tests.exitCode, testsPassed: tests.passed,
-      timeoutExitCode: timeout.exitCode, timeoutCleanup: timeout.cleanup,
-      workerTaskId: worker.taskId, workerOutputSha256: worker.outputSha256,
-      workerIsolation: worker.isolation, workerPassed: worker.status === 'completed'
+      schema: 'heavenzfire.microsandbox-live-acceptance.v2',
+      image,
+      testExitCode: tests.exitCode,
+      testsPassed: tests.passed,
+      timeoutExitCode: timeout.exitCode,
+      timeoutCleanup: timeout.cleanup,
+      cancellationExitCode: cancellation.exitCode,
+      cancellationCleanup: cancellation.cleanup,
+      workerTaskId: worker.taskId,
+      workerOutputSha256: worker.outputSha256,
+      workerIsolation: worker.isolation,
+      workerPassed: worker.status === 'completed',
+      scale
     });
   } finally {
     await fs.rm(workspace, { recursive: true, force: true });
@@ -73,4 +178,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { runLiveSmoke };
+module.exports = { runLiveSmoke, runBoundedBatch, runCancellationAcceptance };
