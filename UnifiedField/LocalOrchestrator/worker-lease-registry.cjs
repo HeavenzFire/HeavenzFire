@@ -49,12 +49,14 @@ function createWorkerLeaseRegistry({
   staleLockMs = 30000,
   now,
   clock,
-  randomToken = () => crypto.randomBytes(32).toString('base64url')
+  randomToken = () => crypto.randomBytes(32).toString('base64url'),
+  admission = null
 } = {}) {
   if (typeof eventLogPath !== 'string' || !eventLogPath) throw new TypeError('event_log_path_required');
   if (clock !== undefined && (!clock || typeof clock.now !== 'function')) throw new TypeError('logical_clock_invalid');
   const readNow = clock ? () => clock.now() : (now === undefined ? Date.now : now);
   if (typeof readNow !== 'function') throw new TypeError('clock_source_invalid');
+  if (admission !== null && (!admission || typeof admission.evaluateClaim !== 'function' || typeof admission.evaluateEnqueue !== 'function')) throw new TypeError('resource_admission_invalid');
   integer(leaseMs, 'lease_ms', 1000, 15 * 60 * 1000);
   integer(workerStaleMs, 'worker_stale_ms', leaseMs, 24 * 60 * 60 * 1000);
   const target = path.resolve(eventLogPath);
@@ -252,6 +254,11 @@ function createWorkerLeaseRegistry({
         if (existing.goal !== goal || existing.inputSha256 !== inputSha256 || existing.priority !== priority || existing.maxAttempts !== maxAttempts || canonical(existing.requiredCapabilities) !== canonical(requiredCapabilities)) throw new Error('task_idempotency_conflict');
         return { ok: true, duplicate: true, task: publicTask(existing) };
       }
+      if (admission) {
+        const queuedTasks = [...state.tasks.values()].filter(task => task.status === 'queued').length;
+        const decision = admission.evaluateEnqueue({ queuedTasks });
+        if (!decision.allowed) return { ok: false, duplicate: false, task: null, reason: decision.reason };
+      }
       append(events, 'task_enqueued', { payload: { taskId, goal, inputSha256, requiredCapabilities, priority, maxAttempts } });
       return { ok: true, duplicate: false, task: publicTask(project(events).tasks.get(taskId)) };
     });
@@ -266,6 +273,12 @@ function createWorkerLeaseRegistry({
       if (worker.currentTaskId) return { ok: true, task: null, reason: 'worker_already_leased' };
       const available = [...state.tasks.values()].filter(task => task.status === 'queued' && task.requiredCapabilities.every(cap => worker.capabilities.includes(cap))).sort((a,b) => b.priority - a.priority || compareText(a.createdAt, b.createdAt) || compareText(a.taskId, b.taskId));
       if (!available.length) return { ok: true, task: null, reason: 'no_matching_task' };
+      if (admission) {
+        const activeTasks = [...state.tasks.values()].filter(task => task.status === 'leased').length;
+        const queuedTasks = [...state.tasks.values()].filter(task => task.status === 'queued').length;
+        const decision = admission.evaluateClaim({ activeTasks, queuedTasks, now: readNow() });
+        if (!decision.allowed) return { ok: true, task: null, reason: decision.reason };
+      }
       const task = available[0], token = randomToken();
       if (typeof token !== 'string' || token.length < 32 || token.length > 256) throw new Error('lease_token_generator_invalid');
       const attempt = task.attempts + 1, expiresAt = new Date(readNow() + duration).toISOString();
