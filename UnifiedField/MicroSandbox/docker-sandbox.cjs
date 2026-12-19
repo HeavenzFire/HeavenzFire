@@ -171,7 +171,7 @@ async function removeTimedOutContainer({ docker, cidfile, execute }) {
 }
 
 function parseDockerBytes(value) {
-  const match = /^\\s*([0-9]+(?:\\.[0-9]+)?)\\s*(B|kB|MB|GB|TB|KiB|MiB|GiB|TiB)\\s*$/i.exec(String(value));
+  const match = /^\s*([0-9]+(?:\.[0-9]+)?)\s*(B|kB|MB|GB|TB|KiB|MiB|GiB|TiB)\s*$/i.exec(String(value));
   if (!match) return null;
   const units = { b: 1, kb: 1000, mb: 1000 ** 2, gb: 1000 ** 3, tb: 1000 ** 4,
     kib: 1024, mib: 1024 ** 2, gib: 1024 ** 3, tib: 1024 ** 4 };
@@ -179,10 +179,11 @@ function parseDockerBytes(value) {
 }
 
 function parseDockerStats(output) {
-  const line = String(output || '').trim().split(/\\r?\\n/).pop();
-  const match = /^([0-9]+(?:\\.[0-9]+)?)%\\|([^|]+)\\|([0-9]+(?:\\.[0-9]+)?)%$/.exec(line || '');
+  const line = String(output || '').trim().split(/\r?
+/).pop();
+  const match = /^([0-9]+(?:\.[0-9]+)?)%\|([^|]+)\|([0-9]+(?:\.[0-9]+)?)%$/.exec(line || '');
   if (!match) return null;
-  const memory = /^\\s*(.*?)\\s*\\/\\s*(.*?)\\s*$/.exec(match[2]);
+  const memory = /^\s*(.*?)\s*\/\s*(.*?)\s*$/.exec(match[2]);
   if (!memory) return null;
   const memoryUsedBytes = parseDockerBytes(memory[1]);
   const memoryLimitBytes = parseDockerBytes(memory[2]);
