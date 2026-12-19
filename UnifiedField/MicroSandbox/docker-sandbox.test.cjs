@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
+const fsSync = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { buildDockerArgs, validateImage, inspectWorkspace, createMicroSandbox, runProcess, MAX_OUTPUT_BYTES } = require('./docker-sandbox.cjs');
@@ -44,6 +45,13 @@ test('node-worker profile runs one fixed entrypoint with a validated JSON input 
   assert.ok(args.includes('--network') && args.includes('none'));
   assert.throws(() => buildDockerArgs({ image: IMAGE, workspace: '/tmp/work', profile: 'node-worker', paths: ['a.cjs', 'b.cjs'], inputPath: 'task.json' }), /exactly one/);
   assert.throws(() => buildDockerArgs({ image: IMAGE, workspace: '/tmp/work', profile: 'node-worker', paths: ['a.cjs'], inputPath: '../task.json' }));
+});
+
+test('cidfile is attached to each disposable Docker invocation', () => {
+  const cidfile = path.join(os.tmpdir(), 'hf-test-container.id');
+  const args = buildDockerArgs({ image: IMAGE, workspace: '/tmp/work', profile: 'node-test', paths: ['a.test.cjs'], cidfile });
+  assert.equal(args[args.indexOf('--cidfile') + 1], cidfile);
+  assert.throws(() => buildDockerArgs({ image: IMAGE, workspace: '/tmp/work', profile: 'node-test', paths: ['a.test.cjs'], cidfile: 'relative.id' }), /absolute/);
 });
 
 test('rejects traversal, absolute paths, unsupported extensions, and shell-like profiles', () => {
@@ -103,7 +111,59 @@ test('runner reports evidence from the injected isolated executor', async () => 
     const result = await sandbox.run({ workspace: root, profile: 'node-test', paths: ['ok.test.cjs'] });
     assert.equal(called, true);
     assert.equal(result.passed, true);
+    assert.equal(result.cleanup, 'docker-auto-remove');
     assert.equal(result.isolation, 'docker-container-network-disabled-readonly-staged-workspace');
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
+test('timeout aborts Docker and force-removes the container using its cidfile', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-microsandbox-timeout-'));
+  const containerId = 'b'.repeat(64);
+  let cleanupArgs;
+  try {
+    await fs.writeFile(path.join(root, 'hang.test.cjs'), '/* synthetic hanging test */');
+    const sandbox = createMicroSandbox({
+      image: IMAGE,
+      execute: async (command, args, options) => {
+        if (args[0] === 'rm') {
+          cleanupArgs = args;
+          return { code: 0, stdout: containerId, stderr: '' };
+        }
+        const cidfile = args[args.indexOf('--cidfile') + 1];
+        fsSync.writeFileSync(cidfile, containerId);
+        return new Promise(resolve => {
+          options.signal.addEventListener('abort', () => resolve({ code: 143, signal: 'SIGTERM', stdout: '', stderr: '' }), { once: true });
+        });
+      }
+    });
+    const result = await sandbox.run({ workspace: root, profile: 'node-test', paths: ['hang.test.cjs'], timeoutMs: 1000 });
+    assert.equal(result.exitCode, 124);
+    assert.equal(result.stderr, 'sandbox_timeout');
+    assert.equal(result.cleanup, 'removed');
+    assert.equal(result.passed, false);
+    assert.deepEqual(cleanupArgs, ['rm', '--force', containerId]);
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
+test('timeout fails closed when container removal cannot be confirmed', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-microsandbox-timeout-unconfirmed-'));
+  try {
+    await fs.writeFile(path.join(root, 'hang.test.cjs'), '/* synthetic hanging test */');
+    const sandbox = createMicroSandbox({
+      image: IMAGE,
+      execute: async (command, args, options) => {
+        if (args[0] === 'rm') return { code: 1, stdout: '', stderr: 'remove failed' };
+        fsSync.writeFileSync(args[args.indexOf('--cidfile') + 1], 'c'.repeat(64));
+        return new Promise(resolve => options.signal.addEventListener('abort', () => resolve({ code: 143, stdout: '', stderr: '' }), { once: true }));
+      }
+    });
+    const result = await sandbox.run({ workspace: root, profile: 'node-test', paths: ['hang.test.cjs'], timeoutMs: 1000 });
+    assert.equal(result.cleanup, 'unconfirmed');
+    assert.equal(result.passed, false);
   } finally {
     await fs.rm(root, { recursive: true, force: true });
   }
