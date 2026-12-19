@@ -5,6 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { createHostResourceAdmission } = require('./resource-admission.cjs');
 
 const SCHEMA = 'heavenzfire.worker-lease-event.v1';
 const ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/;
@@ -50,13 +51,13 @@ function createWorkerLeaseRegistry({
   now,
   clock,
   randomToken = () => crypto.randomBytes(32).toString('base64url'),
-  admission = null
+  admission = createHostResourceAdmission()
 } = {}) {
   if (typeof eventLogPath !== 'string' || !eventLogPath) throw new TypeError('event_log_path_required');
   if (clock !== undefined && (!clock || typeof clock.now !== 'function')) throw new TypeError('logical_clock_invalid');
   const readNow = clock ? () => clock.now() : (now === undefined ? Date.now : now);
   if (typeof readNow !== 'function') throw new TypeError('clock_source_invalid');
-  if (admission !== null && (!admission || typeof admission.evaluateClaim !== 'function' || typeof admission.evaluateEnqueue !== 'function')) throw new TypeError('resource_admission_invalid');
+  if (!admission || typeof admission.evaluateClaim !== 'function' || typeof admission.evaluateEnqueue !== 'function') throw new TypeError('resource_admission_required');
   integer(leaseMs, 'lease_ms', 1000, 15 * 60 * 1000);
   integer(workerStaleMs, 'worker_stale_ms', leaseMs, 24 * 60 * 60 * 1000);
   const target = path.resolve(eventLogPath);
