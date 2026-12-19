@@ -10,6 +10,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { setTimeout: delay } = require('node:timers/promises');
 const { createWorkerLeaseRegistry } = require('../LocalOrchestrator/worker-lease-registry.cjs');
+const { createHostResourceAdmission } = require('../LocalOrchestrator/resource-admission.cjs');
 const { runSandboxedWorkerTask } = require('../MicroSandbox/sandboxed-worker-adapter.cjs');
 
 const CAPABILITY = 'compute.sha256';
@@ -40,7 +41,8 @@ async function workerMain(args) {
   const taskCount = Number(taskCountText), leaseMs = Number(leaseMsText);
   const registry = createWorkerLeaseRegistry({
     eventLogPath: eventLog, leaseMs, workerStaleMs: Math.max(leaseMs * 2, 120000),
-    lockTimeoutMs: 20000
+    lockTimeoutMs: 20000,
+    admission: createHostResourceAdmission()
   });
   registry.registerWorker({ workerId, role: 'local-compute', backend: 'node-process', capabilities: [CAPABILITY], metadata: { pilot: 'g6-process-pilot-v1' } });
   let idleBackoffMs = 5;
@@ -109,7 +111,7 @@ async function runPilot({ workers, tasks, iterations = 64, timeoutMs = 120000, r
   fs.mkdirSync(dir, { recursive: true });
   const eventLog = path.join(dir, 'worker-leases.jsonl');
   const outputDir = path.join(dir, 'evidence');
-  const registry = createWorkerLeaseRegistry({ eventLogPath: eventLog, leaseMs: 60000, workerStaleMs: 120000, lockTimeoutMs: 20000 });
+  const registry = createWorkerLeaseRegistry({ eventLogPath: eventLog, leaseMs: 60000, workerStaleMs: 120000, lockTimeoutMs: 20000, admission: createHostResourceAdmission() });
   for (let i = 0; i < tasks; i++) {
     const taskId = 'g6-task-' + String(i + 1).padStart(6, '0');
     const goal = JSON.stringify({ handler: HANDLER, seed: 'g6-seed-' + i, iterations });
