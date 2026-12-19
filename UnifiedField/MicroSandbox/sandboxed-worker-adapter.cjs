@@ -35,7 +35,7 @@ async function runSandboxedWorkerTask({ image, task, timeoutMs = 30000, sandbox 
     const inputPath = path.join(workspace, 'task.json');
     const runner = await fs.readFile(path.join(__dirname, 'sandboxed-worker.cjs'));
     const input = JSON.stringify(task) + '\n';
-    await fs.writeFile(runnerPath, runner, { mode: 0o400, flag: 'wx' });
+    await fs.writeFile(runnerPath, runner, { mode: 0o444, flag: 'wx' });
     await fs.writeFile(inputPath, input, { mode: 0o400, flag: 'wx' });
     const result = await executor.run({
       workspace,
