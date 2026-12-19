@@ -10,6 +10,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { setTimeout: delay } = require('node:timers/promises');
 const { createWorkerLeaseRegistry } = require('../LocalOrchestrator/worker-lease-registry.cjs');
+const { runSandboxedWorkerTask } = require('../MicroSandbox/sandboxed-worker-adapter.cjs');
 
 const CAPABILITY = 'compute.sha256';
 const HANDLER = 'sha256.v1';
@@ -62,13 +63,26 @@ async function workerMain(args) {
     appendEvent(eventLog + '.measure', { type: 'handler_start', taskId: task.taskId, workerId });
     try {
       const payload = JSON.parse(task.goal);
-      const output = runLocalHandler(payload);
+      const sandboxImage = process.env.HF_MICROSANDBOX_IMAGE || '';
+      let output, outputSha256, isolation = null;
+      const status = sandboxImage ? 'sandboxed_worker_completed' : 'local_handler_completed';
+      if (sandboxImage) {
+        const result = await runSandboxedWorkerTask({ image: sandboxImage, task: {
+          schema: 'heavenzfire.worker-task.v1', taskId: task.taskId,
+          handler: payload.handler, seed: payload.seed, iterations: payload.iterations
+        } });
+        output = result.output;
+        outputSha256 = result.outputSha256;
+        isolation = result.isolation;
+      } else {
+        output = runLocalHandler(payload);
+        outputSha256 = sha(output);
+      }
       const taskPayloadSha256 = sha(task.goal);
-      const outputSha256 = sha(output);
       const record = {
         schema: 'heavenzfire.g6-pilot-evidence.v1', taskId: task.taskId,
         workerId, handler: payload.handler, iterations: payload.iterations,
-        taskPayloadSha256, output, outputSha256, status: 'local_handler_completed'
+        taskPayloadSha256, output, outputSha256, status, isolation
       };
       await fs.promises.mkdir(outputDir, { recursive: true });
       const target = path.join(outputDir, task.taskId + '.json');
@@ -147,9 +161,12 @@ async function runPilot({ workers, tasks, iterations = 64, timeoutMs = 120000, r
   }
   const evidenceNames = fs.existsSync(outputDir) ? fs.readdirSync(outputDir).filter(name => name.endsWith('.json')) : [];
   const evidenceRecords = evidenceNames.map(name => JSON.parse(fs.readFileSync(path.join(outputDir, name), 'utf8')));
+  const sandboxed = Boolean(process.env.HF_MICROSANDBOX_IMAGE);
+  const expectedStatus = sandboxed ? 'sandboxed_worker_completed' : 'local_handler_completed';
   const evidenceIntegrity = evidenceRecords.length === tasks && evidenceRecords.every(record => {
     const task = taskById.get(record.taskId);
-    return task && task.status === 'completed' && record.status === 'local_handler_completed' &&
+    return task && task.status === 'completed' && record.status === expectedStatus &&
+      (!sandboxed || record.isolation === 'docker-container-network-disabled-readonly-staged-workspace') &&
       record.taskPayloadSha256 === sha(task.goal) && record.handler === HANDLER &&
       record.outputSha256 === sha(record.output) && task.result && task.result.outputSha256 === record.outputSha256;
   });
@@ -160,6 +177,7 @@ async function runPilot({ workers, tasks, iterations = 64, timeoutMs = 120000, r
     startIds.every(taskId => finishIds.includes(taskId));
   const result = {
     schema: 'heavenzfire.g6-pilot-result.v1', workers, tasks, handler: HANDLER, iterationsPerTask: iterations,
+    executionMode: sandboxed ? 'docker-microsandbox' : 'host-process',
     elapsedMs: Number(elapsedMs.toFixed(3)), throughputTasksPerSecond: Number((snapshot.counts.completedTasks / (elapsedMs / 1000)).toFixed(3)),
     peakConcurrentHandlers: peakConcurrency, queueWaitMs: { p50: percentile(queueWaits, 0.50), p95: percentile(queueWaits, 0.95) },
     workerServiceDurationMs: { p50: percentile(durations, 0.50), p95: percentile(durations, 0.95) },
