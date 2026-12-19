@@ -170,16 +170,55 @@ async function removeTimedOutContainer({ docker, cidfile, execute }) {
   }
 }
 
+function parseDockerBytes(value) {
+  const match = /^\\s*([0-9]+(?:\\.[0-9]+)?)\\s*(B|kB|MB|GB|TB|KiB|MiB|GiB|TiB)\\s*$/i.exec(String(value));
+  if (!match) return null;
+  const units = { b: 1, kb: 1000, mb: 1000 ** 2, gb: 1000 ** 3, tb: 1000 ** 4,
+    kib: 1024, mib: 1024 ** 2, gib: 1024 ** 3, tib: 1024 ** 4 };
+  return Math.round(Number(match[1]) * units[match[2].toLowerCase()]);
+}
+
+function parseDockerStats(output) {
+  const line = String(output || '').trim().split(/\\r?\\n/).pop();
+  const match = /^([0-9]+(?:\\.[0-9]+)?)%\\|([^|]+)\\|([0-9]+(?:\\.[0-9]+)?)%$/.exec(line || '');
+  if (!match) return null;
+  const memory = /^\\s*(.*?)\\s*\\/\\s*(.*?)\\s*$/.exec(match[2]);
+  if (!memory) return null;
+  const memoryUsedBytes = parseDockerBytes(memory[1]);
+  const memoryLimitBytes = parseDockerBytes(memory[2]);
+  if (memoryUsedBytes === null || memoryLimitBytes === null || memoryLimitBytes <= 0) return null;
+  return Object.freeze({
+    cpuPercent: Number(match[1]),
+    memoryUsedBytes,
+    memoryLimitBytes,
+    memoryPercent: Number(match[3])
+  });
+}
+
+function summarizeResourceSamples(samples) {
+  if (!Array.isArray(samples) || samples.length === 0) {
+    return Object.freeze({ status: 'unavailable', sampleCount: 0 });
+  }
+  return Object.freeze({
+    status: 'measured',
+    sampleCount: samples.length,
+    peakCpuPercent: Math.max(...samples.map(sample => sample.cpuPercent)),
+    peakMemoryBytes: Math.max(...samples.map(sample => sample.memoryUsedBytes)),
+    memoryLimitBytes: Math.max(...samples.map(sample => sample.memoryLimitBytes)),
+    peakMemoryPercent: Math.max(...samples.map(sample => sample.memoryPercent))
+  });
+}
+
 function createMicroSandbox(options = {}) {
   const image = validateImage(options.image || process.env.HF_MICROSANDBOX_IMAGE || '');
   const docker = options.docker || 'docker';
   const execute = options.execute || runProcess;
   return Object.freeze({
-    async run({ workspace, profile, paths, inputPath, timeoutMs = 120000, signal: externalSignal }) {
+    async run({ workspace, profile, paths, inputPath, timeoutMs = 120000, signal: externalSignal, sampleResources = false, resourceSampleIntervalMs = 200 }) {
       if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 600000) {
         throw new RangeError('timeoutMs must be 1000..600000');
       }
-      if (externalSignal !== undefined && (!externalSignal || typeof externalSignal.addEventListener !== 'function' || typeof externalSignal.aborted !== 'boolean')) {
+      if (typeof sampleResources !== 'boolean') throw new TypeError('sampleResources must be boolean');\n      if (!Number.isInteger(resourceSampleIntervalMs) || resourceSampleIntervalMs < 100 || resourceSampleIntervalMs > 5000) throw new RangeError('resourceSampleIntervalMs must be 100..5000');\n      if (externalSignal !== undefined && (!externalSignal || typeof externalSignal.addEventListener !== 'function' || typeof externalSignal.aborted !== 'boolean')) {
         throw new TypeError('sandbox abort signal invalid');
       }
       const stageRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-microsandbox-'));
@@ -206,8 +245,29 @@ function createMicroSandbox(options = {}) {
         }, timeoutMs);
         let result;
         let execution;
+        let resourceSamplingStopped = false;
+        const resourceSamples = [];
+        let resourceSampler = Promise.resolve();
         try {
           execution = Promise.resolve().then(() => execute(docker, args, { signal: controller.signal }));
+          if (sampleResources) {
+            resourceSampler = (async () => {
+              while (!resourceSamplingStopped) {
+                try {
+                  const containerId = (await fs.readFile(cidfile, 'utf8')).trim();
+                  if (CONTAINER_ID_PATTERN.test(containerId)) {
+                    const stats = await execute(docker, ['stats', '--no-stream', '--format',
+                      '{{.CPUPerc}}|{{.MemUsage}}|{{.MemPerc}}', containerId]);
+                    if (stats && stats.code === 0) {
+                      const parsed = parseDockerStats(stats.stdout);
+                      if (parsed) resourceSamples.push(parsed);
+                    }
+                  }
+                } catch {}
+                if (!resourceSamplingStopped) await new Promise(resolve => setTimeout(resolve, resourceSampleIntervalMs));
+              }
+            })();
+          }
           const aborted = new Promise(resolve => {
             if (controller.signal.aborted) {
               resolve({ code: abortReason === 'cancelled' ? 130 : 124, signal: 'SIGTERM', stdout: '', stderr: abortReason === 'cancelled' ? 'sandbox_cancelled' : 'sandbox_timeout' });
@@ -228,6 +288,9 @@ function createMicroSandbox(options = {}) {
           clearTimeout(timer);
           if (externalSignal) externalSignal.removeEventListener('abort', abortFromCaller);
         }
+        resourceSamplingStopped = true;
+        await resourceSampler;
+        const resourceMetrics = sampleResources ? summarizeResourceSamples(resourceSamples) : null;
         const interrupted = abortReason !== null;
         if (interrupted && execution) {
           await Promise.race([
