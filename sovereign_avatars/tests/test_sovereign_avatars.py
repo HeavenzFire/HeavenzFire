@@ -1,6 +1,5 @@
 from __future__ import annotations
 import json
-from pathlib import Path
 import pytest
 from sovereign_avatars.channels import Channel, ChannelRegistry, FlipController
 from sovereign_avatars.consent import VoiceConsent
@@ -13,20 +12,20 @@ from sovereign_avatars.ternary import Gate
 
 @pytest.fixture
 def rig(tmp_path):
-    paths = {Channel.STEVE:tmp_path/"steve", Channel.ARISTOTLE:tmp_path/"aristotle"}
-    for channel,path in paths.items(): write_package_spec(channel.value,path)
+    paths={Channel.STEVE:tmp_path/"steve",Channel.ARISTOTLE:tmp_path/"aristotle"}
+    for c,p in paths.items(): write_package_spec(c.value,p)
     registry=ChannelRegistry()
-    for channel,path in paths.items(): registry.register_persisted(channel,path)
+    for c,p in paths.items(): registry.register_persisted(c,p)
     ledger=ProvenanceLedger(tmp_path/"ledger.jsonl"); consent=VoiceConsent()
     return paths,registry,ledger,consent,FlipController(registry,ledger,consent)
 
 def test_steve_aristotle_steve_flip_loads_persisted_without_recreation(rig):
-    paths,_,_,_,flips=rig
-    calls={"generation":0,"sculpt":0,"rig":0,"render":0}
+    paths,_,_,_,flips=rig; calls={"generation":0,"sculpt":0,"rig":0,"render":0}; hashes=[]
     for target in (Channel.STEVE,Channel.ARISTOTLE,Channel.STEVE):
-        assert flips.flip(target,at_sentence_boundary=True).path==paths[target]
+        pkg=flips.flip(target,at_sentence_boundary=True); assert pkg.path==paths[target]
+        hashes.append(pkg.package_hash)
     assert calls=={"generation":0,"sculpt":0,"rig":0,"render":0}
-    assert len(flips.history)==3
+    assert hashes[0]==hashes[2] and len(flips.history)==3
 
 def test_flip_is_deterministic(rig):
     _,_,_,_,flips=rig; outcomes=[]
@@ -48,17 +47,18 @@ def test_voice_off_after_flip_and_revocation_immediate(rig):
     with pytest.raises(PermissionError): consent.grant("steve",documented_permission=False)
     consent.revoke("steve"); assert not consent.is_enabled("steve")
 
-def test_steve_permission_pending_and_claims_not_granted():
+def test_steve_permission_pending_blocks_production_even_if_other_gates_pass():
     m=build_manifest("steve")
     assert m["permission"]["likeness"]=="PENDING" and m["permission"]["voice"]=="PENDING"
-    assert m["permission"]["granted"] is False
-    assert m["claims"]=={"exact_face":False,"exact_voice":False}
-    assert production_gate([1]*5,owner_go=True,clearances=0)==Gate.BLOCK
+    assert not m["permission"]["granted"] and m["claims"]=={"exact_face":False,"exact_voice":False}
+    assert production_gate([1]*5,owner_go=True,clearances=5,permission_clearance=False,branch_config=False)==Gate.BLOCK
 
-def test_aristotle_exact_claims_cannot_be_loaded_true(tmp_path):
+def test_aristotle_exact_face_voice_unknown_minus_one_and_claims_rejected(tmp_path):
+    m=build_manifest("aristotle")
+    assert m["uncertainty_gates"]=={"exact_face":-1,"exact_voice":-1}
     p=tmp_path/"aristotle"; write_package_spec("aristotle",p)
-    m=json.loads((p/"manifest.json").read_text()); m["claims"]["exact_face"]=True
-    (p/"manifest.json").write_text(json.dumps(m)); (p/"package.sha256").write_text(package_digest(p))
+    data=json.loads((p/"manifest.json").read_text()); data["claims"]["exact_face"]=True
+    (p/"manifest.json").write_text(json.dumps(data)); (p/"package.sha256").write_text(package_digest(p))
     with pytest.raises(ValueError,match="exact face/voice"): ChannelRegistry().register_persisted(Channel.ARISTOTLE,p)
 
 @pytest.mark.parametrize("tag",["cheese","cartoon","3d-animation","3d animation"])
@@ -70,8 +70,7 @@ def test_forbidden_style_tags_rejected_for_both_channels(tmp_path,tag,channel):
     with pytest.raises(ValueError,match="rejected style"): ChannelRegistry().register_persisted(channel,p)
 
 def test_hash_tamper_fails_closed_and_is_logged(rig):
-    paths,_,ledger,_,flips=rig
-    (paths[Channel.STEVE]/"manifest.json").write_text("{}")
+    paths,_,ledger,_,flips=rig; (paths[Channel.STEVE]/"manifest.json").write_text("{}")
     with pytest.raises(ValueError,match="hash mismatch"): flips.flip(Channel.STEVE,at_sentence_boundary=True)
     assert flips.active is None and ledger.verify()
     assert list(ledger._records())[-1]["event"]["action"]=="flip_failed"
@@ -97,13 +96,13 @@ def test_repeated_flips_have_no_quota_gate_but_production_stays_blocked(rig):
     _,_,_,_,flips=rig
     for i in range(100): flips.flip(Channel.STEVE if i%2==0 else Channel.ARISTOTLE,at_sentence_boundary=True)
     assert len(flips.history)==100
-    assert production_gate([1]*5,owner_go=True,clearances=5,branch_config=True)==Gate.BLOCK
+    assert production_gate([1]*5,owner_go=True,clearances=5,permission_clearance=True,branch_config=True)==Gate.BLOCK
 
-def test_critical_negative_and_missing_owner_clearance_block_production():
-    assert production_gate([1,1,-1,1],owner_go=True,clearances=5,branch_config=False)==Gate.BLOCK
-    assert production_gate([1,1,1],owner_go=True,clearances=0,branch_config=False)==Gate.BLOCK
-    assert production_gate([1,1,1],owner_go=False,clearances=5,branch_config=False)==Gate.BLOCK
-    assert production_gate([0,1,1],owner_go=True,clearances=5,branch_config=False)==Gate.SPECIFIED
+def test_critical_negative_missing_owner_and_zero_gate_block_production():
+    assert production_gate([1,1,-1,1],owner_go=True,clearances=5,permission_clearance=True,branch_config=False)==Gate.BLOCK
+    assert production_gate([1,1,1],owner_go=True,clearances=0,permission_clearance=True,branch_config=False)==Gate.BLOCK
+    assert production_gate([1,1,1],owner_go=False,clearances=5,permission_clearance=True,branch_config=False)==Gate.BLOCK
+    assert production_gate([0,1,1],owner_go=True,clearances=5,permission_clearance=True,branch_config=False)==Gate.SPECIFIED
 
 def test_activation_gate_blocks_negative_and_integrity_failure():
     assert activation_gate([0,0],package_integrity=True,provenance_integrity=True)==Gate.SPECIFIED

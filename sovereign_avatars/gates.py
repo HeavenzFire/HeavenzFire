@@ -8,7 +8,9 @@ def activation_gate(component_gates, *, package_integrity: bool, provenance_inte
         return Gate.BLOCK
     return aggregate_gate(component_gates)
 
-def production_gate(component_gates, *, owner_go: bool, clearances: int, branch_config: bool = True) -> Gate:
-    if branch_config or not owner_go or clearances <= 0:
+def production_gate(component_gates, *, owner_go: bool, clearances: int,
+                    permission_clearance: bool = False, branch_config: bool = True) -> Gate:
+    # Rights/consent clearance is independent of a caller-supplied component score.
+    if branch_config or not owner_go or clearances <= 0 or not permission_clearance:
         return Gate.BLOCK
     return aggregate_gate(component_gates)
