@@ -25,7 +25,7 @@ function validateTask(task) {
   return task;
 }
 
-async function runSandboxedWorkerTask({ image, task, timeoutMs = 30000, signal, sandbox } = {}) {
+async function runSandboxedWorkerTask({ image, task, timeoutMs = 30000, signal, sandbox, sampleResources = false, resourceSampleIntervalMs = 200 } = {}) {
   validateTask(task);
   if (signal !== undefined && (!signal || typeof signal.addEventListener !== 'function' || typeof signal.aborted !== 'boolean')) {
     throw new TypeError('sandbox_worker_abort_signal_invalid');
@@ -47,7 +47,9 @@ async function runSandboxedWorkerTask({ image, task, timeoutMs = 30000, signal, 
       paths: ['sandboxed-worker.cjs'],
       inputPath: 'task.json',
       timeoutMs,
-      signal
+      signal,
+      sampleResources,
+      resourceSampleIntervalMs
     });
     if (!result || result.passed !== true || result.exitCode !== 0) {
       const reason = result && result.stderr === 'sandbox_cancelled' ? 'cancelled' :
@@ -69,7 +71,8 @@ async function runSandboxedWorkerTask({ image, task, timeoutMs = 30000, signal, 
       ...output,
       isolation: result.isolation,
       image: result.image,
-      workspaceBytes: result.workspaceBytes
+      workspaceBytes: result.workspaceBytes,
+      resourceMetrics: result.resourceMetrics || null
     });
   } finally {
     await fs.rm(workspace, { recursive: true, force: true });
