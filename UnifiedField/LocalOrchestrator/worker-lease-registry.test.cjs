@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { createWorkerLeaseRegistry } = require('./worker-lease-registry.cjs');
+const { createResourceAdmission } = require('./resource-admission.cjs');
 
 function setup(options = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-worker-leases-'));
@@ -16,6 +17,7 @@ function setup(options = {}) {
     leaseMs: 5000,
     workerStaleMs: 15000,
     now: () => clock,
+    admission: createResourceAdmission({ readMetrics: () => ({ sampledAtMs: clock, cpuLoadRatio: 0.1, memoryUsedPercent: 10 }) }),
     ...options
   });
   return { dir, registry, advance(ms) { clock += ms; }, clock: () => clock };
@@ -71,12 +73,14 @@ test('separate processes cannot claim the same queued task', async () => {
     s.registry.enqueueTask({ taskId: 'one-task', goal: 'single exclusive claim' });
     const script = [
       "const {createWorkerLeaseRegistry}=require(process.argv[1]);",
-      "const r=createWorkerLeaseRegistry({eventLogPath:process.argv[2],leaseMs:5000,workerStaleMs:15000});",
+      "const {createResourceAdmission}=require(process.argv[4]);",
+      "const admission=createResourceAdmission({readMetrics:()=>({sampledAtMs:Date.now(),cpuLoadRatio:0.1,memoryUsedPercent:10})});",
+      "const r=createWorkerLeaseRegistry({eventLogPath:process.argv[2],leaseMs:5000,workerStaleMs:15000,admission});",
       "const c=r.claimTask({workerId:process.argv[3]});",
       "process.stdout.write(JSON.stringify({task:c.task&&c.task.taskId,reason:c.reason||null}));"
     ].join('');
     const claim = workerId => new Promise((resolve, reject) => {
-      const child = require('node:child_process').spawn(process.execPath, ['-e', script, path.join(__dirname, 'worker-lease-registry.cjs'), path.join(s.dir, 'events.jsonl'), workerId], { stdio: ['ignore', 'pipe', 'pipe'] });
+      const child = require('node:child_process').spawn(process.execPath, ['-e', script, path.join(__dirname, 'worker-lease-registry.cjs'), path.join(s.dir, 'events.jsonl'), workerId, path.join(__dirname, 'resource-admission.cjs')], { stdio: ['ignore', 'pipe', 'pipe'] });
       let stdout = '', stderr = '';
       child.stdout.on('data', chunk => { stdout += chunk; });
       child.stderr.on('data', chunk => { stderr += chunk; });
