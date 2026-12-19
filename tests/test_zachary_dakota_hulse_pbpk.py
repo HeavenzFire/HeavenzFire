@@ -201,5 +201,104 @@ class ZacharyDakotaHulsePBPKTests(unittest.TestCase):
         self.assertFalse(control.kill_switch_enabled)
 
 
+
+    def test_08_theophylline_200mg_reference_context(self):
+        result = engine.multi_emulate(
+            {"theophylline": 200.0}, interaction_enabled=False
+        )["compounds"]["theophylline"]
+        context = result["reference_context"]
+        print(
+            "\\nEMPIRICAL MODEL OUTPUT — THEOPHYLLINE 200 mg (MODEL ONLY)"
+            f"\\nCmax_mg_L={result['Cmax_mg_L']:.7f}"
+            f"\\nTmax_h={result['Tmax_h']:.5f}"
+            f"\\nterminal_half_life_h={result['terminal_half_life_h']!r}"
+            f"\\nAUC_mg_h_L={result['AUC_mg_h_L']:.7f}"
+            f"\\ncontext_Cmax_mg_L={context['Cmax_mg_L']}"
+            f"\\ncontext_Tmax_h={context['Tmax_h']}"
+            f"\\ncontext_half_life_h={context['terminal_half_life_h']}"
+            "\\ncontext ranges are literature-context orientation, not clinical limits."
+        )
+        self.assertGreaterEqual(result["Cmax_mg_L"], context["Cmax_mg_L"][0])
+        self.assertLessEqual(result["Cmax_mg_L"], context["Cmax_mg_L"][1])
+        self.assertGreaterEqual(result["Tmax_h"], context["Tmax_h"][0])
+        self.assertLessEqual(result["Tmax_h"], context["Tmax_h"][1])
+        self.assertGreaterEqual(
+            result["terminal_half_life_h"], context["terminal_half_life_h"][0]
+        )
+        self.assertLessEqual(
+            result["terminal_half_life_h"], context["terminal_half_life_h"][1]
+        )
+
+    def test_09_combined_mass_balance_is_separate_per_compound(self):
+        result = engine.multi_emulate({"caffeine": 100.0, "theophylline": 200.0})
+        print("\\nEMPIRICAL MODEL OUTPUT — COMBINED MASS BALANCE")
+        for name, compound in result["compounds"].items():
+            error = abs(compound["mass_balance_error_mg"])
+            print(f"{name}: mass_error_mg={error:.12g}")
+            self.assertLessEqual(error, engine.MASS_BALANCE_TOLERANCE_MG)
+
+    def test_10_competitive_cyp1a2_interaction_changes_auc_and_half_life(self):
+        doses = {"caffeine": 100.0, "theophylline": 200.0}
+        off = engine.multi_emulate(doses, interaction_enabled=False)["compounds"]
+        on = engine.multi_emulate(doses, interaction_enabled=True)["compounds"]
+        for name in doses:
+            print(
+                f"\\n{name}: OFF AUC={off[name]['AUC_mg_h_L']:.7f}, "
+                f"ON AUC={on[name]['AUC_mg_h_L']:.7f}; "
+                f"OFF half-life={off[name]['terminal_half_life_h']:.7f} h, "
+                f"ON half-life={on[name]['terminal_half_life_h']:.7f} h"
+            )
+            self.assertGreater(on[name]["AUC_mg_h_L"], off[name]["AUC_mg_h_L"])
+            self.assertGreater(
+                on[name]["terminal_half_life_h"],
+                off[name]["terminal_half_life_h"],
+            )
+
+    def test_11_two_compound_ledger_recovers_exact_combined_state(self):
+        ledger = engine.LivingTopologyLedger()
+        result = engine.multi_emulate(
+            {"caffeine": 100.0, "theophylline": 200.0},
+            duration_h=0.02, dt_h=0.01, ledger=ledger,
+        )
+        block_id = result["block_ids"][-1]
+        original = ledger.blocks[block_id]
+        original_payload = dict(original.payload)
+        original_hash = original.state_hash
+        self.assertEqual(len(original.parents), 3)
+        self.assertEqual(len(set(original.parents)), 3)
+        self.assertTrue(any(key.startswith("caffeine__") for key in original_payload))
+        self.assertTrue(any(key.startswith("theophylline__") for key in original_payload))
+        ledger.delete_parent_for_test(block_id)
+        self.assertTrue(ledger.recover_deleted_parent(block_id))
+        self.assertEqual(ledger.blocks[block_id].payload, original_payload)
+        self.assertEqual(ledger.blocks[block_id].state_hash, original_hash)
+        self.assertTrue(ledger.verify(block_id))
+        print(
+            "\\nEMPIRICAL MODEL OUTPUT — TWO-COMPOUND LEDGER"
+            "\\nparents=3"
+            "\\ncompounds=2"
+            "\\nexact_payload_recovery=True"
+            f"\\nexact_state_hash={original_hash}"
+        )
+
+    def test_12_ptah_speech_tracks_both_compounds_and_interaction(self):
+        doses = {"caffeine": 100.0, "theophylline": 200.0}
+        off = engine.multi_emulate(doses, interaction_enabled=False)
+        on = engine.multi_emulate(doses, interaction_enabled=True)
+        speech_off = engine.multi_ptah_speech(off, index=120)
+        speech_on = engine.multi_ptah_speech(on, index=120)
+        self.assertNotEqual(speech_off, speech_on)
+        for name in doses:
+            self.assertIn(name, speech_on)
+        for field in ("plasma", "liver", "brain", "hepatic CYP1A2 rate", "renal rate"):
+            self.assertIn(field, speech_on)
+        self.assertIn("interaction ON", speech_on)
+        print(
+            "\\nEMPIRICAL MODEL OUTPUT — PTAH TWO-COMPOUND STATE"
+            f"\\ninteraction_speech_changed={speech_off != speech_on}"
+            f"\\nPTAH={speech_on}"
+        )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
