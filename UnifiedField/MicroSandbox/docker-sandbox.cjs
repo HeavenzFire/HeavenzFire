@@ -90,7 +90,7 @@ async function stageWorkspace(root, destination) {
   return { ...checked, stagedPath: destination };
 }
 
-function buildDockerArgs({ image, workspace, profile, paths, inputPath, cidfile }) {
+function buildDockerArgs({ image, workspace, profile, paths, inputPath, cidfile, containerName }) {
   validateImage(image);
   const selected = profile === 'node-check'
     ? validateRelativePaths(paths, ['.js', '.cjs', '.mjs'])
@@ -119,6 +119,10 @@ function buildDockerArgs({ image, workspace, profile, paths, inputPath, cidfile 
     '--tmpfs', '/tmp:rw,noexec,nosuid,nodev,size=64m,uid=65534,gid=65534,mode=1777',
     '--mount', 'type=bind,src=' + workspace + ',dst=/workspace,readonly'
   ];
+  if (containerName !== undefined) {
+    if (typeof containerName !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$/.test(containerName)) throw new TypeError('sandbox container name invalid');
+    args.push('--name', containerName);
+  }
   if (cidfile !== undefined) {
     if (typeof cidfile !== 'string' || !path.isAbsolute(cidfile)) throw new TypeError('sandbox cidfile path must be absolute');
     args.push('--cidfile', cidfile);
@@ -150,19 +154,218 @@ function runProcess(command, args, options = {}) {
   });
 }
 
-async function removeTimedOutContainer({ docker, cidfile, execute }) {
-  let raw;
-  try { raw = (await fs.readFile(cidfile, 'utf8')).trim(); }
-  catch (error) {
-    if (error && error.code === 'ENOENT') return 'unconfirmed';
-    return 'unconfirmed';
+async function removeTimedOutContainer({ docker, cidfile, containerName, executionSettled, execute }) {
+  let target = null;
+  try {
+    const raw = (await fs.readFile(cidfile, 'utf8')).trim();
+    if (!CONTAINER_ID_PATTERN.test(raw)) return 'unconfirmed';
+    target = raw;
+  } catch (error) {
+    if (!error || error.code !== 'ENOENT' || !containerName) return 'unconfirmed';
+    target = containerName;
   }
-  if (!CONTAINER_ID_PATTERN.test(raw)) return 'unconfirmed';
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 5000);
+  const run = async args => execute(docker, args, { signal: controller.signal });
   try {
-    const result = await execute(docker, ['rm', '--force', raw], { signal: controller.signal });
-    return result && result.code === 0 ? 'removed' : 'unconfirmed';
+    const removed = await run(['rm', '--force', target]);
+    if (removed && removed.code === 0) return 'removed';
+
+    const filter = target === containerName
+      ? 'name=^/' + containerName + '
+function parseDockerBytes(value) {
+  const match = /^\s*([0-9]+(?:\.[0-9]+)?)\s*(B|kB|MB|GB|TB|KiB|MiB|GiB|TiB)\s*$/i.exec(String(value));
+  if (!match) return null;
+  const units = { b: 1, kb: 1000, mb: 1000 ** 2, gb: 1000 ** 3, tb: 1000 ** 4,
+    kib: 1024, mib: 1024 ** 2, gib: 1024 ** 3, tib: 1024 ** 4 };
+  return Math.round(Number(match[1]) * units[match[2].toLowerCase()]);
+}
+
+function parseDockerStats(output) {
+  const line = String(output || '').trim().split(/\r?\n/).pop();
+  const match = /^([0-9]+(?:\.[0-9]+)?)%\|([^|]+)\|([0-9]+(?:\.[0-9]+)?)%$/.exec(line || '');
+  if (!match) return null;
+  const memory = /^\s*(.*?)\s*\/\s*(.*?)\s*$/.exec(match[2]);
+  if (!memory) return null;
+  const memoryUsedBytes = parseDockerBytes(memory[1]);
+  const memoryLimitBytes = parseDockerBytes(memory[2]);
+  if (memoryUsedBytes === null || memoryLimitBytes === null || memoryLimitBytes <= 0) return null;
+  return Object.freeze({
+    cpuPercent: Number(match[1]),
+    memoryUsedBytes,
+    memoryLimitBytes,
+    memoryPercent: Number(match[3])
+  });
+}
+
+function summarizeResourceSamples(samples) {
+  if (!Array.isArray(samples) || samples.length === 0) {
+    return Object.freeze({ status: 'unavailable', sampleCount: 0 });
+  }
+  return Object.freeze({
+    status: 'measured',
+    sampleCount: samples.length,
+    peakCpuPercent: Math.max(...samples.map(sample => sample.cpuPercent)),
+    peakMemoryBytes: Math.max(...samples.map(sample => sample.memoryUsedBytes)),
+    memoryLimitBytes: Math.max(...samples.map(sample => sample.memoryLimitBytes)),
+    peakMemoryPercent: Math.max(...samples.map(sample => sample.memoryPercent))
+  });
+}
+
+function createMicroSandbox(options = {}) {
+  const image = validateImage(options.image || process.env.HF_MICROSANDBOX_IMAGE || '');
+  const docker = options.docker || 'docker';
+  const execute = options.execute || runProcess;
+  return Object.freeze({
+    async run({ workspace, profile, paths, inputPath, timeoutMs = 120000, signal: externalSignal, sampleResources = false, resourceSampleIntervalMs = 200 }) {
+      if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 600000) {
+        throw new RangeError('timeoutMs must be 1000..600000');
+      }
+      if (typeof sampleResources !== 'boolean') throw new TypeError('sampleResources must be boolean');
+      if (!Number.isInteger(resourceSampleIntervalMs) || resourceSampleIntervalMs < 100 || resourceSampleIntervalMs > 5000) throw new RangeError('resourceSampleIntervalMs must be 100..5000');
+      if (externalSignal !== undefined && (!externalSignal || typeof externalSignal.addEventListener !== 'function' || typeof externalSignal.aborted !== 'boolean')) {
+        throw new TypeError('sandbox abort signal invalid');
+      }
+      const stageRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-microsandbox-'));
+      const staged = path.join(stageRoot, 'workspace');
+      const cidfile = path.join(stageRoot, 'container.id');
+      try {
+        const checked = await stageWorkspace(workspace, staged);
+        const containerName = 'hf-ms-' + path.basename(stageRoot).replace(/[^A-Za-z0-9_.-]/g, '-');
+        const args = buildDockerArgs({ image, workspace: checked.stagedPath, profile, paths, inputPath, cidfile, containerName });
+        const controller = new AbortController();
+        let abortReason = null;
+        const abortFromCaller = () => {
+          abortReason = 'cancelled';
+          controller.abort();
+        };
+        if (externalSignal) {
+          if (externalSignal.aborted) abortFromCaller();
+          else externalSignal.addEventListener('abort', abortFromCaller, { once: true });
+        }
+        const timer = setTimeout(() => {
+          if (!controller.signal.aborted) {
+            abortReason = 'timeout';
+            controller.abort();
+          }
+        }, timeoutMs);
+        let result;
+        let execution;
+        let executionSettled = false;
+        let resourceSamplingStopped = false;
+        const resourceSamples = [];
+        let resourceSampler = Promise.resolve();
+        try {
+          execution = Promise.resolve().then(() => execute(docker, args, { signal: controller.signal })).then(
+            value => { executionSettled = true; return value; },
+            error => { executionSettled = true; throw error; }
+          );
+          if (sampleResources) {
+            resourceSampler = (async () => {
+              while (!resourceSamplingStopped) {
+                try {
+                  const containerId = (await fs.readFile(cidfile, 'utf8')).trim();
+                  if (CONTAINER_ID_PATTERN.test(containerId)) {
+                    const statsController = new AbortController();
+                    const statsTimer = setTimeout(() => statsController.abort(), 2000);
+                    let stats;
+                    try {
+                      stats = await execute(docker, ['stats', '--no-stream', '--format',
+                        '{{.CPUPerc}}|{{.MemUsage}}|{{.MemPerc}}', containerId], { signal: statsController.signal });
+                    } finally {
+                      clearTimeout(statsTimer);
+                    }
+                    if (stats && stats.code === 0) {
+                      const parsed = parseDockerStats(stats.stdout);
+                      if (parsed) resourceSamples.push(parsed);
+                    }
+                  }
+                } catch {}
+                if (!resourceSamplingStopped) await new Promise(resolve => setTimeout(resolve, resourceSampleIntervalMs));
+              }
+            })();
+          }
+          const aborted = new Promise(resolve => {
+            if (controller.signal.aborted) {
+              resolve({ code: abortReason === 'cancelled' ? 130 : 124, signal: 'SIGTERM', stdout: '', stderr: abortReason === 'cancelled' ? 'sandbox_cancelled' : 'sandbox_timeout' });
+              return;
+            }
+            controller.signal.addEventListener('abort', () => resolve({
+              code: abortReason === 'cancelled' ? 130 : 124,
+              signal: 'SIGTERM',
+              stdout: '',
+              stderr: abortReason === 'cancelled' ? 'sandbox_cancelled' : 'sandbox_timeout'
+            }), { once: true });
+          });
+          result = await Promise.race([execution, aborted]);
+        } catch (error) {
+          if (!controller.signal.aborted) {
+            resourceSamplingStopped = true;
+            await resourceSampler;
+            throw error;
+          }
+          result = { code: abortReason === 'cancelled' ? 130 : 124, signal: 'SIGTERM', stdout: '', stderr: abortReason === 'cancelled' ? 'sandbox_cancelled' : 'sandbox_timeout' };
+        } finally {
+          clearTimeout(timer);
+          if (externalSignal) externalSignal.removeEventListener('abort', abortFromCaller);
+        }
+        resourceSamplingStopped = true;
+        await resourceSampler;
+        const resourceMetrics = sampleResources ? summarizeResourceSamples(resourceSamples) : null;
+        const interrupted = abortReason !== null;
+        if (interrupted && execution) {
+          await Promise.race([
+            execution.then(() => undefined, () => undefined),
+            new Promise(resolve => setTimeout(resolve, 2000))
+          ]);
+        }
+        const cleanup = interrupted
+          ? await removeTimedOutContainer({ docker, cidfile, containerName, executionSettled, execute })
+          : 'docker-auto-remove';
+        return Object.freeze({
+          schema: 'heavenzfire.microsandbox-result.v1',
+          isolation: 'docker-container-network-disabled-readonly-staged-workspace',
+          image,
+          profile,
+          workspaceBytes: checked.bytes,
+          exitCode: result.code,
+          signal: result.signal || null,
+          passed: result.code === 0 && cleanup !== 'unconfirmed',
+          cleanup,
+          resourceMetrics,
+          stdout: String(result.stdout || '').slice(0, MAX_OUTPUT_BYTES),
+          stderr: String(result.stderr || '').slice(0, MAX_OUTPUT_BYTES)
+        });
+      } finally {
+        await fs.rm(stageRoot, { recursive: true, force: true });
+      }
+    }
+  });
+}
+
+module.exports = {
+  MAX_WORKSPACE_BYTES,
+  MAX_OUTPUT_BYTES,
+  validateImage,
+  validateRelativePaths,
+  inspectWorkspace,
+  stageWorkspace,
+  buildDockerArgs,
+  runProcess,
+  parseDockerBytes,
+  parseDockerStats,
+  summarizeResourceSamples,
+  createMicroSandbox
+};
+
+      : 'id=' + target;
+    const listed = await run(['ps', '--all', '--filter', filter, '--format', '{{.ID}}']);
+    if (!listed || listed.code !== 0) return 'unconfirmed';
+    const ids = String(listed.stdout || '').trim().split(/\\r?\\n/).filter(Boolean);
+    if (ids.length === 0) return executionSettled ? 'absent' : 'unconfirmed';
+    if (ids.length !== 1 || !CONTAINER_ID_PATTERN.test(ids[0])) return 'unconfirmed';
+    const retry = await run(['rm', '--force', ids[0]]);
+    return retry && retry.code === 0 ? 'removed' : 'unconfirmed';
   } catch {
     return 'unconfirmed';
   } finally {
