@@ -15,7 +15,7 @@ async function runCancellationAcceptance({ sandbox, targetDir }) {
   const cancelTimer = setTimeout(() => controller.abort(), 3000);
   try {
     const result = await sandbox.run({
-      workspace: path.resolve(targetDir, '..', '..', '..'),
+      workspace: path.resolve(targetDir, '..', '..'),
       profile: 'node-test',
       paths: ['UnifiedField/MicroSandbox/cancel.test.cjs'],
       timeoutMs: 30000,
