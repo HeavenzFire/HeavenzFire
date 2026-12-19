@@ -30,6 +30,4 @@ jobs:
       - name: Run live Docker isolation acceptance
         run: node UnifiedField/MicroSandbox/live-smoke.cjs
       - name: Run two process workers through live Docker sandbox
-        env:
-          HF_MICROSANDBOX_IMAGE: ${{ env.HF_MICROSANDBOX_IMAGE }}
         run: node UnifiedField/AgentFleet/fleet-pilot.cjs 2 4 16
