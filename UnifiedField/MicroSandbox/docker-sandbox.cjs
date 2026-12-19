@@ -313,6 +313,7 @@ function createMicroSandbox(options = {}) {
           signal: result.signal || null,
           passed: result.code === 0 && cleanup !== 'unconfirmed',
           cleanup,
+          resourceMetrics,
           stdout: String(result.stdout || '').slice(0, MAX_OUTPUT_BYTES),
           stderr: String(result.stderr || '').slice(0, MAX_OUTPUT_BYTES)
         });
@@ -332,5 +333,8 @@ module.exports = {
   stageWorkspace,
   buildDockerArgs,
   runProcess,
+  parseDockerBytes,
+  parseDockerStats,
+  summarizeResourceSamples,
   createMicroSandbox
 };
