@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import os
 import re
 import secrets
 import sqlite3
@@ -83,7 +84,7 @@ def make_dedupe_token(secret: bytes, identity_material: bytes) -> str:
     if not isinstance(identity_material, bytes) or not identity_material:
         raise LedgerError("identity material must be non-empty bytes")
     return hmac.new(
-        secret, b"heavenzfire-beneficiary-v1\\0" + identity_material, hashlib.sha256
+        secret, b"heavenzfire-beneficiary-v1\0" + identity_material, hashlib.sha256
     ).hexdigest()
 
 def _canonical(value: Any) -> str:
@@ -107,6 +108,8 @@ class ProtectionLedger:
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
         with self._session() as connection:
             connection.executescript(SCHEMA)
+        if os.name != "nt":
+            os.chmod(self.database_path, 0o600)
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.database_path, timeout=10)
