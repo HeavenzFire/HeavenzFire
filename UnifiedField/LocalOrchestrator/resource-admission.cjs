@@ -83,25 +83,66 @@ function createResourceAdmission(options = {}) {
   });
 }
 
-// Linux/macOS load average is normalized by logical CPU count. Windows does
-// not expose a meaningful load average through os.loadavg(); return UNKNOWN
-// there rather than translating its documented zero values into spare capacity.
-function readHostResourceMetrics() {
-  const load = os.loadavg()[0];
-  const cpuCount = os.cpus().length;
-  if (os.platform() === 'win32' || !finite(load) || !Number.isInteger(cpuCount) || cpuCount < 1) return null;
-  const total = os.totalmem();
-  const free = os.freemem();
-  if (!Number.isSafeInteger(total) || total <= 0 || !Number.isSafeInteger(free) || free < 0 || free > total) return null;
-  return {
-    sampledAtMs: Date.now(),
-    cpuLoadRatio: load / cpuCount,
-    memoryUsedPercent: ((total - free) / total) * 100
+// Host-only metrics: Linux/macOS use normalized one-minute load average;
+// Windows uses CPU-time deltas because os.loadavg() is always zero there.
+// The first Windows read is UNKNOWN until a 250ms measurement window exists.
+function createHostMetricsReader(dependencies = {}) {
+  const platform = dependencies.platform || (() => os.platform());
+  const cpuSource = dependencies.cpus || (() => os.cpus());
+  const loadSource = dependencies.loadavg || (() => os.loadavg());
+  const totalMemory = dependencies.totalmem || (() => os.totalmem());
+  const freeMemory = dependencies.freemem || (() => os.freemem());
+  const clock = dependencies.now || Date.now;
+  let previousCpu = null;
+
+  return function readHostResourceMetrics() {
+    const sampledAtMs = clock();
+    const cpuList = cpuSource();
+    const cpuCount = cpuList.length;
+    if (!Number.isInteger(cpuCount) || cpuCount < 1) return null;
+    let cpuLoadRatio;
+
+    if (platform() === 'win32') {
+      let idle = 0, totalCpu = 0;
+      for (const cpu of cpuList) {
+        if (!cpu || !cpu.times || !finite(cpu.times.idle)) return null;
+        const values = Object.values(cpu.times);
+        if (values.some(value => !finite(value) || value < 0)) return null;
+        idle += cpu.times.idle;
+        totalCpu += values.reduce((sum, value) => sum + value, 0);
+      }
+      if (!previousCpu) {
+        previousCpu = { sampledAtMs, idle, totalCpu };
+        return null;
+      }
+      const elapsed = sampledAtMs - previousCpu.sampledAtMs;
+      if (elapsed < 250) return null;
+      const idleDelta = idle - previousCpu.idle;
+      const totalDelta = totalCpu - previousCpu.totalCpu;
+      previousCpu = { sampledAtMs, idle, totalCpu };
+      if (elapsed > 5000 || totalDelta <= 0 || idleDelta < 0 || idleDelta > totalDelta) return null;
+      cpuLoadRatio = (totalDelta - idleDelta) / totalDelta;
+    } else {
+      const load = loadSource()[0];
+      if (!finite(load) || load < 0) return null;
+      cpuLoadRatio = load / cpuCount;
+    }
+
+    const total = totalMemory();
+    const free = freeMemory();
+    if (!Number.isSafeInteger(total) || total <= 0 || !Number.isSafeInteger(free) || free < 0 || free > total) return null;
+    return {
+      sampledAtMs,
+      cpuLoadRatio,
+      memoryUsedPercent: ((total - free) / total) * 100
+    };
   };
 }
+
+const readHostResourceMetrics = createHostMetricsReader();
 
 function createHostResourceAdmission(options = {}) {
   return createResourceAdmission({ ...options, readMetrics: options.readMetrics || readHostResourceMetrics });
 }
 
-module.exports = { DEFAULTS, createResourceAdmission, createHostResourceAdmission, readHostResourceMetrics, validateMetrics };
+module.exports = { DEFAULTS, createResourceAdmission, createHostResourceAdmission, createHostMetricsReader, readHostResourceMetrics, validateMetrics };
