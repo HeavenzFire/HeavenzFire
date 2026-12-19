@@ -129,12 +129,13 @@ async function runResourceProbe({ sandbox, targetDir }) {
     });
     return { index, result };
   }));
+  const failed = results.filter(item => !item.result.passed);
   const measured = results.filter(item => item.result.passed &&
     item.result.resourceMetrics && item.result.resourceMetrics.status === 'measured' &&
     item.result.resourceMetrics.sampleCount > 0);
-  if (measured.length < 8 || measured.some(item => item.result.resourceMetrics.peakMemoryBytes < 16 * 1024 * 1024)) {
+  if (failed.length > 0 || measured.length < 8 || measured.some(item => item.result.resourceMetrics.peakMemoryBytes < 16 * 1024 * 1024)) {
     throw new Error('microsandbox_concurrent_resource_sampling_unavailable:measured=' +
-      measured.length + ':expectedAtLeast=8');
+      measured.length + ':failed=' + failed.length + ':expectedAtLeast=8');
   }
   const metrics = measured.map(item => item.result.resourceMetrics);
   return Object.freeze({
@@ -159,8 +160,7 @@ async function runSustainedLoad({ image }) {
       taskCount: 20,
       concurrency: 10,
       iterations: 25000,
-      batchId: 'sustained-' + String(round).padStart(2, '0'),
-      sampleResources: true
+      batchId: 'sustained-' + String(round).padStart(2, '0')
     }));
   }
   const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
