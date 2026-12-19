@@ -4,9 +4,16 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { runSandboxedWorkerTask } = require('./sandboxed-worker-adapter.cjs');
+const { runTask } = require('./sandboxed-worker.cjs');
 
 function sha(value) { return crypto.createHash('sha256').update(value).digest('hex'); }
 const task = { schema: 'heavenzfire.worker-task.v1', taskId: 'task-001', handler: 'sha256.v1', seed: 'bounded-input', iterations: 12 };
+
+test('fixed worker handler is deterministic and rejects unapproved handlers', () => {
+  assert.deepEqual(runTask(task), runTask(task));
+  assert.throws(() => runTask({ ...task, handler: 'shell.exec' }), /sandbox_worker_task_invalid/);
+  assert.throws(() => runTask({ ...task, iterations: 100001 }), /sandbox_worker_task_invalid/);
+});
 
 test('adapter stages a fixed handler and validates returned task evidence', async () => {
   let invocation;
