@@ -3,7 +3,7 @@
 """
 Zachary Dakota Hulse — Unified PBPK Living Topology Engine.
 
-Deterministic caffeine PBPK EMULATION, not a human prediction and not medical advice.
+Deterministic multi-compound PBPK EMULATION, not a human prediction and not medical advice.
 Standard library only. No network clients, telemetry, or external services.
 
 Units: amounts mg; volumes L; time h; concentrations mg/L; flows/clearances L/h.
@@ -111,6 +111,66 @@ COMPARTMENTS = (
     "gut_lumen", "gut_tissue", "liver", "kidney", "brain",
     "fat", "plasma", "muscle", "rest",
 )
+
+@dataclass(frozen=True)
+class CompoundSpec:
+    """Compound parameters with explicit provenance labels; none are person-specific."""
+    name: str
+    default_dose_mg: float
+    absorption_rate_per_h: float
+    hepatic_enzyme: str
+    hepatic_clearance_L_h: float
+    renal_clearance_L_h: float
+    partition_coefficients: Dict[str, float]
+    reference_context: Dict[str, Tuple[float, float]]
+    provenance: Dict[str, str]
+    inhibition_ki_mg_L: float
+
+
+# Registry values are illustrative assumptions unless explicitly marked
+# literature-context. Context ranges are broad orientation, not clinical limits.
+COMPOUND_REGISTRY: Dict[str, CompoundSpec] = {
+    "caffeine": CompoundSpec(
+        name="caffeine", default_dose_mg=100.0,
+        absorption_rate_per_h=1.20, hepatic_enzyme="CYP1A2",
+        hepatic_clearance_L_h=7.50, renal_clearance_L_h=0.80,
+        partition_coefficients=dict(PARAMETERS["partition_coefficients"]),
+        reference_context={
+            "Cmax_mg_L": (1.0, 3.0), "Tmax_h": (0.5, 2.0),
+            "terminal_half_life_h": (3.0, 7.0),
+        },
+        provenance={
+            "dose": "assumption",
+            "absorption_rate": "assumption",
+            "hepatic_clearance": "assumption",
+            "renal_clearance": "assumption",
+            "partition_coefficients": "assumption",
+            "reference_context": "literature-context",
+            "inhibition_Ki": "assumption",
+        },
+        inhibition_ki_mg_L=5.0,
+    ),
+    "theophylline": CompoundSpec(
+        name="theophylline", default_dose_mg=200.0,
+        absorption_rate_per_h=1.00, hepatic_enzyme="CYP1A2",
+        hepatic_clearance_L_h=3.50, renal_clearance_L_h=0.50,
+        partition_coefficients=dict(PARAMETERS["partition_coefficients"]),
+        reference_context={
+            "Cmax_mg_L": (2.0, 10.0), "Tmax_h": (0.5, 3.0),
+            "terminal_half_life_h": (4.0, 12.0),
+        },
+        provenance={
+            "dose": "assumption",
+            "absorption_rate": "assumption",
+            "hepatic_clearance": "assumption",
+            "renal_clearance": "assumption",
+            "partition_coefficients": "assumption",
+            "reference_context": "literature-context",
+            "inhibition_Ki": "assumption",
+        },
+        inhibition_ki_mg_L=5.0,
+    ),
+}
 
 
 def canonical_json(value: object) -> bytes:
@@ -230,7 +290,7 @@ class LivingTopologyLedger:
         if len(parents) != 3 or len(set(parents)) != 3:
             raise ValueError("triangulated state block requires three distinct parents")
 
-        payload = {name: float(amounts_mg[name]) for name in COMPARTMENTS}
+        payload = {str(name): float(value) for name, value in sorted(amounts_mg.items())}
         raw_payload = canonical_json(payload)
         payload_hash = digest(raw_payload)
         header = {
@@ -594,6 +654,216 @@ def emulate(
     }
 
 
+
+def _multi_derivatives(
+    states: Dict[str, List[float]],
+    specs: Dict[str, CompoundSpec],
+    interaction_enabled: bool,
+) -> Dict[str, List[float]]:
+    """Coupled nine-compartment amounts plus cumulative hepatic/renal elimination."""
+    liver_c = {
+        name: values[COMPARTMENTS.index("liver")]
+        / PARAMETERS["volumes_L"]["liver"]
+        for name, values in states.items()
+    }
+    derivatives: Dict[str, List[float]] = {}
+    for name, state in states.items():
+        spec = specs[name]
+        amounts = state[:len(COMPARTMENTS)]
+        c = {
+            compartment: amounts[index] / PARAMETERS["volumes_L"][compartment]
+            for index, compartment in enumerate(COMPARTMENTS)
+        }
+        d = {compartment: 0.0 for compartment in COMPARTMENTS}
+        absorption = spec.absorption_rate_per_h * amounts[0]
+        d["gut_lumen"] -= absorption
+        d["gut_tissue"] += absorption
+        portal = (
+            PARAMETERS["blood_flows_L_h"]["gut"] * c["gut_tissue"]
+            / spec.partition_coefficients["gut_tissue"]
+        )
+        d["gut_tissue"] -= portal
+        d["liver"] += portal
+        liver_exchange = PARAMETERS["blood_flows_L_h"]["liver_arterial"] * (
+            c["plasma"] - c["liver"] / spec.partition_coefficients["liver"]
+        )
+        d["liver"] += liver_exchange
+        d["plasma"] -= liver_exchange
+        other_liver = sum(value for other, value in liver_c.items() if other != name)
+        inhibition = (
+            1.0 + other_liver / spec.inhibition_ki_mg_L
+            if interaction_enabled else 1.0
+        )
+        effective_clearance = spec.hepatic_clearance_L_h / inhibition
+        hepatic = effective_clearance * c["liver"]
+        d["liver"] -= hepatic
+        for organ in ("kidney", "brain", "fat", "muscle", "rest"):
+            exchange = PARAMETERS["blood_flows_L_h"][organ] * (
+                c["plasma"] - c[organ] / spec.partition_coefficients[organ]
+            )
+            d[organ] += exchange
+            d["plasma"] -= exchange
+        renal = spec.renal_clearance_L_h * c["plasma"]
+        d["plasma"] -= renal
+        derivatives[name] = (
+            [d[compartment] for compartment in COMPARTMENTS] + [hepatic, renal]
+        )
+    return derivatives
+
+
+def _rk4_multi_step(
+    states: Dict[str, List[float]],
+    specs: Dict[str, CompoundSpec],
+    dt_h: float,
+    interaction_enabled: bool,
+) -> Dict[str, List[float]]:
+    k1 = _multi_derivatives(states, specs, interaction_enabled)
+    def shifted(base, slopes, factor):
+        return {
+            name: [v + dt_h * factor * slope for v, slope in zip(base[name], slopes[name])]
+            for name in base
+        }
+    k2 = _multi_derivatives(shifted(states, k1, 0.5), specs, interaction_enabled)
+    k3 = _multi_derivatives(shifted(states, k2, 0.5), specs, interaction_enabled)
+    k4 = _multi_derivatives(shifted(states, k3, 1.0), specs, interaction_enabled)
+    return {
+        name: [
+            value + dt_h * (a + 2*b + 2*c + d) / 6
+            for value, a, b, c, d in zip(states[name], k1[name], k2[name], k3[name], k4[name])
+        ]
+        for name in states
+    }
+
+
+def multi_emulate(
+    doses_mg: Optional[Dict[str, float]] = None,
+    duration_h: float = DEFAULT_DURATION_H,
+    dt_h: float = DEFAULT_DT_H,
+    interaction_enabled: bool = True,
+    ledger: Optional[LivingTopologyLedger] = None,
+) -> dict:
+    """Emulate one or more registry compounds concurrently in the same nine compartments."""
+    doses = dict(doses_mg or {
+        name: spec.default_dose_mg for name, spec in COMPOUND_REGISTRY.items()
+    })
+    if not doses or any(name not in COMPOUND_REGISTRY for name in doses):
+        raise ValueError("doses must name one or more registered compounds")
+    if any(value <= 0 for value in doses.values()) or duration_h <= 0 or dt_h <= 0:
+        raise ValueError("dose, duration, and time step must be positive")
+    steps = round(duration_h / dt_h)
+    if not math.isclose(steps * dt_h, duration_h, rel_tol=0.0, abs_tol=1e-9):
+        raise ValueError("duration_h must be an integer multiple of dt_h")
+    specs = {name: COMPOUND_REGISTRY[name] for name in doses}
+    states = {}
+    for name, dose in doses.items():
+        state = [0.0] * (len(COMPARTMENTS) + 2)
+        state[COMPARTMENTS.index("gut_lumen")] = float(dose)
+        states[name] = state
+    rows: List[dict] = []
+    block_ids: List[str] = []
+    for step in range(steps + 1):
+        time_h = step * dt_h
+        compounds = {}
+        ledger_payload = {}
+        for name, state in states.items():
+            amounts = state[:len(COMPARTMENTS)]
+            c = {
+                compartment: amounts[index] / PARAMETERS["volumes_L"][compartment]
+                for index, compartment in enumerate(COMPARTMENTS)
+            }
+            compounds[name] = {
+                "amounts_mg": dict(zip(COMPARTMENTS, amounts)),
+                "concentrations_mg_L": c,
+                "hepatic_metabolism_mg_h": _multi_derivatives(
+                    states, specs, interaction_enabled
+                )[name][-2],
+                "renal_excretion_mg_h": specs[name].renal_clearance_L_h * c["plasma"],
+            }
+            ledger_payload.update({
+                f"{name}__{compartment}": float(amounts[index])
+                for index, compartment in enumerate(COMPARTMENTS)
+            })
+        rows.append({
+            "time_h": time_h,
+            "compounds": compounds,
+            "interaction_enabled": bool(interaction_enabled),
+        })
+        if ledger is not None:
+            block_ids.append(ledger.append_state(time_h, ledger_payload))
+        if step < steps:
+            states = _rk4_multi_step(states, specs, dt_h, interaction_enabled)
+            for state in states.values():
+                state[:len(COMPARTMENTS)] = [
+                    0.0 if -1e-10 < amount < 0.0 else amount
+                    for amount in state[:len(COMPARTMENTS)]
+                ]
+    results = {}
+    for name, dose in doses.items():
+        spec = specs[name]
+        plasma = [row["compounds"][name]["concentrations_mg_L"]["plasma"] for row in rows]
+        peak = max(range(len(plasma)), key=plasma.__getitem__)
+        auc = sum(
+            (plasma[i] + plasma[i + 1]) * 0.5 * dt_h
+            for i in range(len(plasma) - 1)
+        )
+        remaining = sum(states[name][:len(COMPARTMENTS)])
+        hepatic, renal = states[name][-2], states[name][-1]
+        mass_error = dose - remaining - hepatic - renal
+        results[name] = {
+            "dose_mg": float(dose),
+            "Cmax_mg_L": plasma[peak],
+            "Tmax_h": rows[peak]["time_h"],
+            "AUC_mg_h_L": auc,
+            "terminal_half_life_h": terminal_half_life([
+                {
+                    "time_h": row["time_h"],
+                    "concentrations_mg_L": row["compounds"][name]["concentrations_mg_L"],
+                } for row in rows
+            ]),
+            "remaining_mass_mg": remaining,
+            "hepatic_eliminated_mg": hepatic,
+            "renal_eliminated_mg": renal,
+            "mass_balance_error_mg": mass_error,
+            "reference_context": dict(spec.reference_context),
+            "parameter_provenance": dict(spec.provenance),
+        }
+    return {
+        "owner": OWNER,
+        "model_type": "emulation_not_simulation",
+        "interaction_enabled": bool(interaction_enabled),
+        "interaction_model": "CL_eff_i = CL_base_i / (1 + C_liver_other / Ki_i)",
+        "compounds": results,
+        "rows": rows,
+        "block_ids": block_ids,
+        "duration_h": duration_h,
+        "dt_h": dt_h,
+    }
+
+
+def multi_ptah_speech(result: dict, index: int = -1) -> str:
+    """Deterministic numerical narration from both compounds' live numerical state."""
+    row = result["rows"][index]
+    parts = [
+        f"{OWNER}. Model time {row['time_h']:.3f} h; "
+        f"CYP1A2 competitive interaction {'ON' if result['interaction_enabled'] else 'OFF'}."
+    ]
+    for name, data in row["compounds"].items():
+        c = data["concentrations_mg_L"]
+        if index > 0:
+            previous = result["rows"][index - 1]["compounds"][name]["concentrations_mg_L"]["plasma"]
+            trend = "RISING" if c["plasma"] > previous else "FALLING" if c["plasma"] < previous else "STABLE"
+        else:
+            trend = "INITIAL"
+        parts.append(
+            f"{name}: plasma {c['plasma']:.7f} mg/L ({trend}), "
+            f"liver {c['liver']:.7f} mg/L, brain {c['brain']:.7f} mg/L, "
+            f"hepatic CYP1A2 rate {data['hepatic_metabolism_mg_h']:.7f} mg/h, "
+            f"renal rate {data['renal_excretion_mg_h']:.7f} mg/h."
+        )
+    parts.append("Model outputs only; not measurements, medical advice, or human predictions.")
+    return " ".join(parts)
+
+
 def ptah_speech(result: dict, index: int = -1) -> str:
     """Deterministic numerical narration; no consciousness or person-state claim."""
     rows = result["rows"]
@@ -629,16 +899,17 @@ def main() -> int:
     parser.add_argument("--dose-mg", type=float, default=DEFAULT_DOSE_MG)
     parser.add_argument("--duration-h", type=float, default=DEFAULT_DURATION_H)
     parser.add_argument("--dt-h", type=float, default=DEFAULT_DT_H)
+    parser.add_argument("--interaction", choices=("on", "off"), default="on")
     args = parser.parse_args()
 
     ledger = LivingTopologyLedger()
-    result = emulate(args.dose_mg, args.duration_h, args.dt_h, ledger)
-    summary = {
-        key: value for key, value in result.items()
-        if key not in ("rows", "block_ids")
-    }
+    result = multi_emulate(
+        {"caffeine": args.dose_mg, "theophylline": COMPOUND_REGISTRY["theophylline"].default_dose_mg},
+        args.duration_h, args.dt_h, args.interaction == "on", ledger,
+    )
+    summary = {key: value for key, value in result.items() if key not in ("rows", "block_ids")}
     print(json.dumps(summary, indent=2))
-    print("\nPTAH — LIVE NUMERICAL STATE\n" + ptah_speech(result))
+    print("\nPTAH — LIVE MULTI-COMPOUND STATE\n" + multi_ptah_speech(result))
     if result["block_ids"]:
         last_id = result["block_ids"][-1]
         print(
