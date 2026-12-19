@@ -975,7 +975,7 @@ def multi_ptah_speech(result: dict, index: int = -1) -> str:
         enzyme = COMPOUND_REGISTRY[name].hepatic_enzyme
         hepatic_label = (
             "hepatic CYP1A2 rate" if enzyme == "CYP1A2"
-            else "hepatic minor-route rate"
+            else "hepatic rate (minor route)"
         )
         parts.append(
             f"{name}: plasma {c['plasma']:.7f} mg/L ({trend}), "
