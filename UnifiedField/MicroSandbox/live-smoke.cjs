@@ -115,7 +115,7 @@ async function runBoundedBatch({ image, taskCount, concurrency, iterations = 128
 async function runResourceProbe({ sandbox, targetDir }) {
   const probePath = path.join(targetDir, 'resource-probe.test.cjs');
   await fs.writeFile(probePath,
-    "const test = require('node:test'); const assert = require('node:assert/strict'); const crypto = require('node:crypto'); test('bounded resource probe holds a touched allocation while sampling', async () => { const buffer = Buffer.alloc(32 * 1024 * 1024, 0x5a); let digest = ''; for (let i = 0; i < 64; i++) digest = crypto.createHash('sha256').update(buffer).digest('hex'); await new Promise(resolve => setTimeout(resolve, 1500)); assert.equal(buffer.length, 32 * 1024 * 1024); assert.match(digest, /^[a-f0-9]{64}$/); });\n",
+    "const test = require('node:test'); const assert = require('node:assert/strict'); const crypto = require('node:crypto'); test('bounded resource probe holds a touched allocation while sampling', async () => { const buffer = Buffer.alloc(32 * 1024 * 1024, 0x5a); let digest = ''; for (let i = 0; i < 64; i++) digest = crypto.createHash('sha256').update(buffer).digest('hex'); await new Promise(resolve => setTimeout(resolve, 3000)); assert.equal(buffer.length, 32 * 1024 * 1024); assert.match(digest, /^[a-f0-9]{64}$/); });\n",
     { mode: 0o444, flag: 'wx' });
   const probeCount = 10;
   const results = await Promise.all(Array.from({ length: probeCount }, async (_, index) => {
@@ -125,7 +125,7 @@ async function runResourceProbe({ sandbox, targetDir }) {
       paths: ['UnifiedField/MicroSandbox/resource-probe.test.cjs'],
       timeoutMs: 10000,
       sampleResources: true,
-      resourceSampleIntervalMs: 100
+      resourceSampleIntervalMs: 200
     });
     return { index, result };
   }));
