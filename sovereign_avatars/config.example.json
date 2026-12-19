@@ -1,0 +1,19 @@
+{
+  "owner": "Zachary Dakota Hulse",
+  "storage_root": "./owned_avatar_store",
+  "telemetry": false,
+  "cloud_fallback": false,
+  "production_blocked": true,
+  "flip_latency_target_ms": 0,
+  "channels": {
+    "steve": "./owned_avatar_store/steve",
+    "aristotle": "./owned_avatar_store/aristotle"
+  },
+  "local_inference": {
+    "provider": "ollama",
+    "base_url": "http://127.0.0.1:11434",
+    "fallback": null
+  },
+  "voice_consent": {"steve": false, "aristotle": false},
+  "notes": "Paths are examples. No local packages/assets are included by this scaffold."
+}
