@@ -35,7 +35,7 @@ Direct and indirect counts are reported separately. Their groups can overlap and
 
 ## Audit and storage
 
-Each mutation and its hash-chained audit event are committed in one SQLite transaction. SQLite uses synchronous FULL. This implementation does not claim multi-host consensus, tamper-proof storage against a privileged local attacker, hardware-backed keys, backup recovery, or production availability. The hash chain is tamper-evident only if its head is independently anchored.
+Each mutation and its hash-chained audit event are committed in one SQLite transaction. On POSIX hosts the database file is tightened to owner-only mode 0600. Windows ACLs are not configured or verified by this code, and encryption at rest is not implemented. SQLite uses synchronous FULL. This implementation does not claim multi-host consensus, tamper-proof storage against a privileged local attacker, hardware-backed keys, backup recovery, or production availability. The hash chain is tamper-evident only if its head is independently anchored.
 
 ## Run
 
