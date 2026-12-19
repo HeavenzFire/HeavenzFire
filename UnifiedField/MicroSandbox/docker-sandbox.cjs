@@ -179,8 +179,7 @@ function parseDockerBytes(value) {
 }
 
 function parseDockerStats(output) {
-  const line = String(output || '').trim().split(/\r?
-/).pop();
+  const line = String(output || '').trim().split(/\r?\n/).pop();
   const match = /^([0-9]+(?:\.[0-9]+)?)%\|([^|]+)\|([0-9]+(?:\.[0-9]+)?)%$/.exec(line || '');
   if (!match) return null;
   const memory = /^\s*(.*?)\s*\/\s*(.*?)\s*$/.exec(match[2]);
@@ -219,7 +218,9 @@ function createMicroSandbox(options = {}) {
       if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 600000) {
         throw new RangeError('timeoutMs must be 1000..600000');
       }
-      if (typeof sampleResources !== 'boolean') throw new TypeError('sampleResources must be boolean');\n      if (!Number.isInteger(resourceSampleIntervalMs) || resourceSampleIntervalMs < 100 || resourceSampleIntervalMs > 5000) throw new RangeError('resourceSampleIntervalMs must be 100..5000');\n      if (externalSignal !== undefined && (!externalSignal || typeof externalSignal.addEventListener !== 'function' || typeof externalSignal.aborted !== 'boolean')) {
+      if (typeof sampleResources !== 'boolean') throw new TypeError('sampleResources must be boolean');
+      if (!Number.isInteger(resourceSampleIntervalMs) || resourceSampleIntervalMs < 100 || resourceSampleIntervalMs > 5000) throw new RangeError('resourceSampleIntervalMs must be 100..5000');
+      if (externalSignal !== undefined && (!externalSignal || typeof externalSignal.addEventListener !== 'function' || typeof externalSignal.aborted !== 'boolean')) {
         throw new TypeError('sandbox abort signal invalid');
       }
       const stageRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-microsandbox-'));
