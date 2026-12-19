@@ -218,7 +218,6 @@ function createOrchestrator(options = {}) {
   if (!['ollama', 'llama-cpp', 'heavenzfire-api', 'peerlink'].includes(provider)) throw new Error('orchestrator_provider_unsupported');
   const model = options.model || (provider === 'heavenzfire-api' ? process.env.HF_GATEWAY_MODEL || process.env.OPENAI_MODEL || 'gpt-4.1-mini' : provider === 'llama-cpp' ? process.env.HF_LLAMA_CPP_MODEL || process.env.HF_LOCAL_MODEL || 'qwen2.5-0.5b-instruct-q4_k_m.gguf' : provider === 'peerlink' ? process.env.HF_PEERLINK_MODEL || 'heavenzfire-fast' : DEFAULT_MODEL);
   const ollamaUrl = options.ollamaUrl || DEFAULT_OLLAMA;
-  const llamaCppUrl = options.llamaCppUrl || DEFAULT_LLAMA_CPP;
   if (strictLocalOnly()) {
     assertLoopbackUrl(ollamaUrl, 'orchestrator_ollama_endpoint');
     assertLoopbackUrl(llamaCppUrl, 'orchestrator_llamacpp_endpoint');
