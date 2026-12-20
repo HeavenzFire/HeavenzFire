@@ -193,6 +193,7 @@ export async function runFleet({ sourceCommit = process.env.GITHUB_SHA } = {}) {
       execution_kind: "real Node.js worker_threads on one GitHub-hosted runner; not persistent deployment",
       terminology: "emulation-not-simulation",
       source_commit: sourceCommit,
+      workflow_run_id: process.env.GITHUB_RUN_ID ?? null,
       started_at: startedAt,
       observed_window_ms: windowMs,
       archetypes: ARCHETYPES,
@@ -208,7 +209,7 @@ export async function runFleet({ sourceCommit = process.env.GITHUB_SHA } = {}) {
         restarted_instances: restartedCount,
         reasons: ["controlled_worker_termination"],
         measured_failover_ms: failoverMs,
-        policy_exercised: "supervisor starts a replacement after worker termination"
+        policy_exercised: "one controlled replacement after worker termination; automatic crash-loop handling and backoff are not implemented"
       },
       availability: {
         target_percent: 100,
@@ -229,6 +230,7 @@ export async function runFleet({ sourceCommit = process.env.GITHUB_SHA } = {}) {
         checkpoint_interval_ms: null,
         checkpointing: "not implemented; no durable shared state in this harness"
       },
+      spof_inventory: { before_count: null, before_status: "not inventoried", after_identified: 2, mitigated: 0, remaining: 2 },
       single_points_of_failure: [
         { id: "coordinator_process", status: "remaining", blast_radius: "all 104 concurrent workers", mitigation: "none; worker threads share one parent process" },
         { id: "host_runner", status: "remaining", blast_radius: "all workers and coordinator", mitigation: "none; all workers share one host" }
@@ -239,6 +241,7 @@ export async function runFleet({ sourceCommit = process.env.GITHUB_SHA } = {}) {
         archetype: item.archetype,
         generation: item.generation,
         heartbeat_count: item.heartbeatCount,
+        last_heartbeat_at_ms: item.lastHeartbeatAt || null,
         alignment: item.latestHeartbeat ? checkAlignment(item.latestHeartbeat) : { aligned: false, reasons: ["no_heartbeat"] },
         source_commit: item.latestHeartbeat?.provenance?.sourceCommit ?? null,
         provenance_digest: item.latestHeartbeat?.provenance?.digest ?? null,
