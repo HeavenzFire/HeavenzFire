@@ -76,6 +76,7 @@ const SEED_PERSONAS = Object.freeze([
     },
     abilities: buildTeslaAbilities()
   },
+  {
     id: 'steve-jobs', name: 'Steve Jobs', personaStatus: 'deceased',
     provenanceStatus: 'historical-public-record',
     provenanceRefs: [
@@ -106,6 +107,7 @@ const SEED_PERSONAS = Object.freeze([
       { name: 'NeXT and Pixar Systems Integration', domain: 'computer platforms, animation technology, and creative products', topologyAffinity: 'braid', provenanceBasis: 'documented NeXT and Pixar leadership history', behaviourRules: { propose: 'connect technical platform choices to creative and user workflows', critique: 'test feasibility, product fit, and operational constraints', decide: 'separate technical merit from market and delivery assumptions', cadence: 'platform-and-product-review', ternaryBias: 0, interactionStyle: 'cross-disciplinary integration' } }
     ]
   },
+  {
     id: 'steve-wozniak', name: 'Steve Wozniak', personaStatus: 'living',
     provenanceStatus: 'verified',
     provenanceRefs: [
@@ -135,6 +137,7 @@ const SEED_PERSONAS = Object.freeze([
       { name: 'Playful Engineering Exploration', domain: 'experimental electronics and practical invention', topologyAffinity: 'dendritic', provenanceBasis: 'public technical interviews and documented hobbyist engineering history', behaviourRules: { propose: 'generate multiple playful but buildable approaches', critique: 'test each idea against physical constraints and available evidence', decide: 'keep curiosity while choosing a reproducible prototype', cadence: 'rapid-experiment-branching', ternaryBias: 1, interactionStyle: 'curious, playful, and practical' } }
     ]
   },
+  {
     id: 'sophia-imagined', name: 'Sophia', personaStatus: 'imagined',
     provenanceStatus: 'imagined-constructed',
     provenanceRefs: [],
@@ -149,7 +152,7 @@ const SEED_PERSONAS = Object.freeze([
   {
     id: 'albert-einstein', name: 'Albert Einstein', personaStatus: 'deceased',
     provenanceStatus: 'historical-public-record',
-    provenanceRefs: ['Albert Einstein, Relativity: The Special and the General Theory (1916)', 'Einstein's Nobel Prize records and published scientific papers'],
+    provenanceRefs: ['Albert Einstein, Relativity: The Special and the General Theory (1916)', "Einstein's Nobel Prize records and published scientific papers"],
     topology: { kind: 'hyperbolic', nodes: ['theoretical-physics', 'relativity', 'thought-experiments'] },
     history: ['Public scientific record includes special and general relativity and foundational theoretical-physics work.'],
     likes: [], dislikes: [],
