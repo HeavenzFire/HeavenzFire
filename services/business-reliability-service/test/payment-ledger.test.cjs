@@ -40,4 +40,5 @@ test('rejects unsupported currencies, payment methods and malformed amounts', t 
  assert.throws(() => ledger.issueInvoice({ invoiceId: 'X', amount: 79, currency: 'EUR', description: 'x' }), /only USD/);
  ledger.issueInvoice({ invoiceId: 'Y', amount: 79, description: 'x' });
  assert.throws(() => ledger.recordPaymentIntent({ invoiceId: 'Y', method: 'crypto' }), /method must be one of/);
+ assert.throws(() => ledger.recordPaymentIntent({ invoiceId: 'Y', method: 'hosted_provider' }), /method must be one of/);
 });
