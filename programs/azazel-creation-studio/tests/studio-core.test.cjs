@@ -1,0 +1,15 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const core=require('../studio-core.js');
+test('ternary gate is exactly deny -1, abstain 0, allow +1',()=>assert.deepEqual(core.DECISION,{DENY:-1,ABSTAIN:0,ALLOW:1}));
+test('known local view and pose actions are allowed',()=>{assert.equal(core.evaluateStudioAction({action:'view.change'}).decision,1);assert.equal(core.evaluateStudioAction({action:'pose.change'}).decision,1);});
+test('local export requires explicit user action',()=>{assert.equal(core.evaluateStudioAction({action:'export.local'}).decision,0);assert.equal(core.evaluateStudioAction({action:'export.local',userApproved:true}).decision,1);});
+test('telemetry, upload, payment, and network are denied',()=>{for(const key of ['telemetry','upload','payment','network'])assert.equal(core.evaluateStudioAction({action:'export.local',userApproved:true,[key]:true}).decision,-1);});
+test('unknown actions deny and incomplete verification abstains',()=>{assert.equal(core.evaluateStudioAction({action:'unknown'}).decision,-1);assert.equal(core.evaluateStudioAction({action:'view.change',verified:false}).decision,0);});
+test('single shared body metadata describes all anatomy layers and poses',()=>{const m=core.bodyMetadata();assert.equal(m.author,'Zachary Dakota Hulse, a.k.a. HeavenzFire');assert.deepEqual(m.layers,['skin','muscle','bone','breast']);assert.ok(m.poses.includes('rear'));assert.ok(m.poses.includes('profile'));});
+test('pose normalization is deterministic and bounded',()=>{assert.deepEqual(core.normalizePose('contrapposto'),{arms:8,hip:7,lean:2});assert.deepEqual(core.normalizePose('not-a-pose'),{arms:0,hip:0,lean:0});});
+test('back view has distinct posterior geometry, not a relabeled front',()=>{const f=core.renderSVGDocument({view:'front'}),b=core.renderSVGDocument({view:'back'});assert.match(b,/M205 130V280/);assert.doesNotMatch(f,/M205 130V280/);assert.match(b,/id="body-rig"/);});
+test('pose presets change actual SVG transform attributes',()=>{const n=core.renderSVGDocument({pose:'neutral'}),p=core.renderSVGDocument({pose:'armsRaised'});assert.match(n,/id="limb-pose-transform" transform="rotate\(0 205 145\)"/);assert.match(p,/id="limb-pose-transform" transform="rotate\(-42 205 145\)"/);assert.notEqual(n,p);});
+test('skin is explicit default external body layer',()=>{const svg=core.renderSVGDocument();assert.match(svg,/id="skin" fill="#d5a88f"/);assert.match(svg,/id="torso-skin"/);});
+test('SVG export is standalone, rooted, namespaced, and well-formed',()=>{const svg=core.renderSVGDocument({view:'back',pose:'contrapposto'});assert.match(svg,/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);assert.match(svg,/<title>/);assert.match(svg,/<\/svg>$/);const tokens=svg.match(/<\/?[A-Za-z][^>]*>/g)||[];const stack=[];for(const token of tokens){if(/^<\//.test(token)){const name=token.match(/^<\/([\w:-]+)/)[1];assert.equal(stack.pop(),name,'balanced XML closing tag');}else if(!/\/>$/.test(token)){const name=token.match(/^<([\w:-]+)/)[1];stack.push(name);}}assert.deepEqual(stack,[]);});
