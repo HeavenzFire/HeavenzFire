@@ -34,16 +34,19 @@ class EmbodiedAvatarTests(unittest.TestCase):
     def test_27_combination_emits_body_state_from_live_compound_and_tumor_values(self):
         result = oncology.combination_run(duration_h=24.0, dt_h=0.1)
         body = result["body_state"]
-        last_m, last_v = result["methotrexate"]["rows"][-1], result["vincristine"]["rows"][-1]
+        sample_index = round(body["time_h"] / 0.02)
+        sample_m = result["methotrexate"]["rows"][sample_index]
+        sample_v = result["vincristine"]["rows"][sample_index]
+        sample_pd = result["pd"]["trajectory"][sample_index]
         self.assertEqual(body["input_concentrations_mg_L"]["methotrexate_plasma"],
-                         last_m["plasma_mg_L"])
+                         sample_m["plasma_mg_L"])
         self.assertEqual(body["input_concentrations_mg_L"]["methotrexate_tumor"],
-                         last_m["tumor_mg_L"])
+                         sample_m["tumor_mg_L"])
         self.assertEqual(body["input_concentrations_mg_L"]["vincristine_plasma"],
-                         last_v["plasma_mg_L"])
+                         sample_v["plasma_mg_L"])
         self.assertEqual(body["input_concentrations_mg_L"]["vincristine_tumor"],
-                         last_v["tumor_mg_L"])
-        self.assertEqual(body["tumor_volume_cm3"], result["pd"]["trajectory"][-1]["volume_cm3"])
+                         sample_v["tumor_mg_L"])
+        self.assertEqual(body["tumor_volume_cm3"], sample_pd["volume_cm3"])
         self.assertEqual(body["tumor_nadir_cm3"], result["pd"]["nadir_cm3"])
         self.assertIn(body["ternary_state"], (-1, 0, 1))
         self.assertTrue(all(math.isfinite(body[k]) for k in oncology.AVATAR_BOUNDS))
@@ -84,6 +87,7 @@ class EmbodiedAvatarTests(unittest.TestCase):
             self.assertIn(f"{body[key]:.5f}", speech)
         self.assertIn(f"ternary state {body['ternary_state']}", speech)
         self.assertIn(f"{body['input_concentrations_mg_L']['methotrexate_tumor']:.7f}", speech)
+        self.assertIn("Embodied avatar binding sample at", speech)
         self.assertIn("no consciousness or measured-body claim", speech)
         self.assertIn("not medical advice", speech)
         self.assertIn("not dosing guidance", speech)
