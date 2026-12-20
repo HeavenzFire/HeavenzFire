@@ -15,6 +15,32 @@ test('invoice stays unpaid until operator verifies cleared settlement evidence',
  const paid = ledger.verifySettlement({ invoiceId: 'HF-001', amount: 79, evidenceType: 'bank_statement', evidenceReference: 'statement-line-1', verifiedBy: 'owner', operatorConfirmed: true });
  assert.equal(paid.status, 'PAID'); assert.equal(paid.balanceDue, 0); assert.equal(paid.paidAmount, 79);
 });
+test('receipt is unavailable before verified settlement and records actual cleared amount after', t => {
+ const ledger = createPaymentLedger({ filePath: fixture(t) });
+ ledger.issueInvoice({ invoiceId: 'HF-RECEIPT-01', amount: 79, description: 'Public Website Journey Review', customerRef: 'customer-01' });
+ assert.equal(ledger.getReceipt('HF-RECEIPT-01'), null);
+ ledger.recordPaymentIntent({ invoiceId: 'HF-RECEIPT-01', method: 'bank_transfer', reference: 'HF-RECEIPT-01' });
+ ledger.verifySettlement({ invoiceId: 'HF-RECEIPT-01', amount: 79, evidenceType: 'bank_statement', evidenceReference: 'deposit-line-01', verifiedBy: 'owner', operatorConfirmed: true });
+ const receipt = ledger.getReceipt('HF-RECEIPT-01');
+ assert.equal(receipt.receiptNumber, 'HF-R-HF-RECEIPT-01');
+ assert.equal(receipt.amountReceived, 79);
+ assert.equal(receipt.netRetained, 79);
+ assert.equal(receipt.settlementEvidenceReference, 'deposit-line-01');
+ assert.equal(ledger.listReceipts().length, 1);
+});
+test('receivables summary separates outstanding, pending, gross cleared and refunds', t => {
+ const ledger = createPaymentLedger({ filePath: fixture(t) });
+ ledger.issueInvoice({ invoiceId: 'HF-SUM-01', amount: 79, description: 'Review' });
+ ledger.issueInvoice({ invoiceId: 'HF-SUM-02', amount: 50, description: 'Review' });
+ ledger.recordPaymentIntent({ invoiceId: 'HF-SUM-02', method: 'check' });
+ ledger.issueInvoice({ invoiceId: 'HF-SUM-03', amount: 25, description: 'Review' });
+ ledger.recordPaymentIntent({ invoiceId: 'HF-SUM-03', method: 'cash' });
+ ledger.verifySettlement({ invoiceId: 'HF-SUM-03', amount: 25, evidenceType: 'cash_receipt', evidenceReference: 'cash-03', verifiedBy: 'owner', operatorConfirmed: true });
+ ledger.recordRefund({ invoiceId: 'HF-SUM-03', amount: 5, evidenceReference: 'refund-03', verifiedBy: 'owner', operatorConfirmed: true });
+ assert.deepEqual(ledger.getReceivableSummary(), {
+  invoiceCount: 3, outstanding: 79, pending: 50, grossCleared: 25, refundsVerified: 5, netCleared: 20
+ });
+});
 test('ledger supports partial/full refund without exceeding settled amount', t => {
  const filePath = fixture(t); const ledger = createPaymentLedger({ filePath });
  ledger.issueInvoice({ invoiceId: 'HF-002', amount: 79, description: 'Review' });
