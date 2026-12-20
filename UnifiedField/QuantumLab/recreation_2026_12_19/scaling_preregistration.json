@@ -49,7 +49,7 @@
   "metrics": [
     "best sampled objective",
     "expected objective",
-    "exact optimum and gaps for n<=20",
+    "exact optimum and gaps for every n<=24",
     "wall time",
     "statevector dimension and bytes",
     "objective evaluations",
@@ -66,7 +66,8 @@
     "fairness": "Report heuristic baseline with fixed 4096 evaluations and exact classical enumeration (2^n objective evaluations) as the best-possible reference; no candidate may claim advantage over an unreported oracle.",
     "timing": "same host; include objective vector, circuit evolution, sampling, decoding; classical includes restarts and polish",
     "negative_result": "failed gates are reported as no advantage and count as successful characterization",
-    "independent_replication": "required"
+    "independent_replication": "required",
+    "accuracy": "Exact classical enumeration computes the true optimum for every tested n<=24; report candidate and heuristic optimality gaps against it."
   },
   "limitations": "Exact statevector simulation is classical exponential computation of a quantum circuit model; it is not a quantum computer and cannot establish physical quantum speedup.",
   "results": {
