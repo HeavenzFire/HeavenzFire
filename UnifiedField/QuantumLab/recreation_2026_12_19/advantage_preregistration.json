@@ -1,13 +1,68 @@
 {
- "schema":"heavenzfire.quantum-advantage-preregistration.v1",
- "status":"preregistered-design-not-executed",
- "owner_framing":{"attribution":"Zachary's framing: truth is quantum underneath","scientific_verdict":"separate; no empirical quantum advantage demonstrated"},
- "scope":["council consensus","ledger recovery","PBPK parameter search","topology mapping"],
- "instances":"Four synthetic toy QUBOs; not production or customer data.",
- "methods":{"classical_baseline":"seeded randomized single-bit descent","candidate":"four-replica simulated-annealing emulation, entirely classical","oracle":"exhaustive classical enumeration on small instances; optimality reference, not equal-budget competitor"},
- "fixed_parameters":{"default_seed":20261219,"evaluation_budget_per_heuristic_per_instance":4096,"replicas":4,"temperature_start":3.0,"temperature_end":0.05,"seed_policy":"default seed plus stable instance index","variables":{"council-consensus-8":8,"ledger-recovery-6":6,"pbpk-parameter-fit-3":3,"topology-assignment-3x3":9}},
- "preregistered_gates":{"confirmatory_repetitions":"At least 30 published fixed seeds per instance; current design has one default seed","fairness":"same objective, seed and objective-evaluation budget; report preprocessing and end-to-end runtime","quality":"report objective, feasibility, exact gap, mean, standard deviation and worst case","resources":"report parameter evaluations, runtime, CPU, memory, preprocessing, decoding, failures and violations","advantage_threshold":"At least 10% improvement in the preregistered quality-time metric with 95% confidence, no feasibility regression and no hidden resource overhead","replication":"independent clean environment and reviewer","negative_result":"failure of a gate is reported as no advantage and a successful characterization/falsification outcome"},
- "physical_device_accounting":["backend/device","logical and physical qubits","circuit depth","two-qubit gates","shots","queue and compilation time","readout and post-processing","calibration","cost"],
- "empirical_results":{"runs_executed":0,"quantum_hardware_runs":0,"measured_speedup":null,"measured_quality_improvement":null,"quantum_advantage":"not demonstrated"},
- "prohibited_inference":"Classical simulated annealing or QAOA-style simulation is not quantum computation and cannot establish quantum advantage."
+  "schema": "heavenzfire.quantum-advantage-preregistration.v1",
+  "status": "preregistered-design-not-executed",
+  "owner_framing": {
+    "attribution": "Zachary's framing: truth is quantum underneath",
+    "scientific_verdict": "separate; no empirical quantum advantage demonstrated"
+  },
+  "scope": [
+    "council consensus",
+    "ledger recovery",
+    "PBPK parameter search",
+    "topology mapping"
+  ],
+  "instances": "Four synthetic toy QUBOs; not production or customer data.",
+  "methods": {
+    "classical_baseline": "seeded randomized single-bit descent",
+    "candidate": "four-replica simulated-annealing emulation; entirely classical; compared against the best objective score of the two matched-budget classical heuristics",
+    "oracle": "exhaustive classical enumeration on small instances; optimality reference, not equal-budget competitor",
+    "classical_baselines": [
+      "randomized single-bit descent",
+      "single-replica classical simulated annealing",
+      "exact exhaustive classical oracle for the current small synthetic instances"
+    ]
+  },
+  "fixed_parameters": {
+    "default_seed": 20261219,
+    "evaluation_budget_per_heuristic_per_instance": 4096,
+    "replicas": 4,
+    "temperature_start": 3,
+    "temperature_end": 0.05,
+    "seed_policy": "default seed plus stable instance index",
+    "variables": {
+      "council-consensus-8": 8,
+      "ledger-recovery-6": 6,
+      "pbpk-parameter-fit-3": 3,
+      "topology-assignment-3x3": 9
+    }
+  },
+  "preregistered_gates": {
+    "confirmatory_repetitions": "At least 30 published fixed seeds per instance; current design has one default seed",
+    "fairness": "same QUBO objective, seed, and objective-evaluation budget for local descent, single-replica classical annealing, and four-replica emulation; report solver-only timing separately from end-to-end timing",
+    "quality": "report objective, feasibility, exact gap, mean, standard deviation and worst case",
+    "resources": "report parameter evaluations, runtime, CPU, memory, preprocessing, decoding, failures and violations",
+    "advantage_threshold": "At least 10% improvement in preregistered quality-time metric over the best of the matched-budget classical heuristic baselines with 95% confidence across the confirmatory suite, no feasibility regression, no hidden resource overhead, and no worse-than-oracle correctness on exact small instances",
+    "replication": "independent clean environment and reviewer",
+    "negative_result": "failure of a gate is reported as no advantage and a successful characterization/falsification outcome",
+    "classical_strength": "For this toy suite, compare against both local descent and single-replica classical annealing, plus exact enumeration as the optimality oracle. This is not yet a best-in-class domain solver comparison; production-scale confirmation must add the strongest applicable CP-SAT/MIP, ledger constraint solver, PBPK optimizer, and assignment/topology solver."
+  },
+  "physical_device_accounting": [
+    "backend/device",
+    "logical and physical qubits",
+    "circuit depth",
+    "two-qubit gates",
+    "shots",
+    "queue and compilation time",
+    "readout and post-processing",
+    "calibration",
+    "cost"
+  ],
+  "empirical_results": {
+    "runs_executed": 0,
+    "quantum_hardware_runs": 0,
+    "measured_speedup": null,
+    "measured_quality_improvement": null,
+    "quantum_advantage": "not demonstrated"
+  },
+  "prohibited_inference": "Classical simulated annealing or QAOA-style simulation is not quantum computation and cannot establish quantum advantage."
 }
