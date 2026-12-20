@@ -8,7 +8,7 @@ Deterministic, dependency-free Node.js state reconstruction from an append-only 
 - SHA-256 hashes bind canonical JSON payloads, identity, sequence, artifact references, and the previous event hash.
 - Every event type requires an explicit reducer. Reducers receive cloned inputs and must return JSON-safe state.
 - Snapshots bind reconstructed state hash, sequence, and event-chain head.
-- Snapshot replay verifies the complete log and confirms the snapshot head matches the log before applying the tail.
+- Snapshot replay verifies the complete log and confirms the snapshot head matches the log before applying the tail. `replay()` always starts at sequence zero; nonzero cursors are rejected unless callers use `replayFromSnapshot()` with a verified snapshot.
 - Migrations are explicit, stepwise, and forward-only. Missing steps fail closed.
 - Artifact references are SHA-256 digests. An artifact resolver makes missing artifacts a hard failure.
 - Checkpoints support Ed25519 signatures. Unsigned checkpoints are reported as unsigned; callers can require signatures.

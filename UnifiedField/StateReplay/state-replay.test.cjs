@@ -44,3 +44,14 @@ test('treats artifact resolver exceptions and invalid resolvers as missing evide
  assert.throws(()=>verifyEvents(events,{artifactResolver:()=>{throw Error('offline');}}),{code:'MISSING_ARTIFACT'});
  assert.throws(()=>verifyEvents(events,{artifactResolver:true}),{code:'INVALID_ARTIFACT_RESOLVER'});
 });
+
+test('rejects nonzero replay cursors unless replay is anchored by a verified snapshot',()=>{
+ const events=log();
+ assert.throws(()=>replay(events,{reducers,initialState:{total:0},fromSequence:1}),{code:'SNAPSHOT_REQUIRED'});
+ assert.throws(()=>replay(events,{reducers,initialState:{total:0},fromSequence:2}),{code:'SNAPSHOT_REQUIRED'});
+ const prefix=events.slice(0,1),snapshot=createSnapshot(prefix,{reducers,initialState:{total:0}});
+ const restored=replayFromSnapshot(snapshot,events,{reducers});
+ assert.equal(restored.state.total,2);
+ assert.equal(restored.state.label,'stable');
+ assert.equal(restored.sequence,2);
+});
