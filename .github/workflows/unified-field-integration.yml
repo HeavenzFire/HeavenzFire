@@ -1,0 +1,36 @@
+name: unified-field-integration
+on:
+  pull_request:
+    paths:
+      - 'contracts/event-v1.schema.json'
+      - 'contracts/unified-field-state-v1.schema.json'
+      - 'UnifiedField/Integration/**'
+      - '.github/workflows/unified-field-integration.yml'
+  push:
+    branches:
+      - 'feat/w2-4-unified-field-integration-20261214'
+    paths:
+      - 'contracts/event-v1.schema.json'
+      - 'contracts/unified-field-state-v1.schema.json'
+      - 'UnifiedField/Integration/**'
+      - '.github/workflows/unified-field-integration.yml'
+permissions:
+  contents: read
+jobs:
+  unit-and-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Parse JSON Schemas
+        run: |
+          node -e "JSON.parse(require('node:fs').readFileSync('contracts/event-v1.schema.json','utf8'))"
+          node -e "JSON.parse(require('node:fs').readFileSync('contracts/unified-field-state-v1.schema.json','utf8'))"
+      - name: Syntax check
+        run: node --check UnifiedField/Integration/unified-field-core.cjs
+      - name: Unit tests
+        run: node --test UnifiedField/Integration/unified-field-core.test.cjs

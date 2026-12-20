@@ -16,7 +16,7 @@ $root = Join-Path $env:USERPROFILE 'HeavenzFire\UnifiedField\QuantumLab'
 node (Join-Path $root 'sixteen-role-orchestrator.cjs') 'Audit the local Unified Field runtime; report evidence, defects, and next tests.' --max-parallel=2 --max-tokens=256
 ```
 
-Optional environment overrides are `HF_UNIFIED_FIELD_INFERENCE_URL`, `HF_UNIFIED_FIELD_MODEL`, `HF_UNIFIED_FIELD_MAX_PARALLEL`, and `HF_UNIFIED_FIELD_MAX_TOKENS`. Command-line options are `--endpoint=`, `--model=`, `--max-parallel=`, `--max-tokens=`, and `--timeout-ms=`.
+Optional environment overrides are `HF_UNIFIED_FIELD_INFERENCE_URL`, `HF_UNIFIED_FIELD_MODEL`, `HF_UNIFIED_FIELD_MAX_PARALLEL`, `HF_UNIFIED_FIELD_MAX_TOKENS`, and `HF_UNIFIED_FIELD_OBSERVER_DRAIN_TIMEOUT_MS`. Command-line options are `--endpoint=`, `--model=`, `--max-parallel=`, `--max-tokens=`, `--timeout-ms=`, and `--observer-drain-timeout-ms=`.
 
 ## Per-role model routing and live progress
 
@@ -48,6 +48,8 @@ node (Join-Path $root 'sixteen-role-orchestrator.cjs') 'Audit the local Unified 
 ```
 
 Use the Ollama endpoint only when its OpenAI-compatible API is actually listening at `127.0.0.1:11434`. The role map selects model IDs; it does not install models or prove they are loaded. Start with bounded concurrency (1–2) until available RAM and model-load behavior are measured. `--role-models-json=...` is also available, and the timeout is bounded to 1,000–120,000 ms.
+
+Progress observer callbacks are best-effort telemetry and cannot change role outcomes. Their returned promises are drained for at most 1,000 ms by default; configure `--observer-drain-timeout-ms` or `HF_UNIFIED_FIELD_OBSERVER_DRAIN_TIMEOUT_MS` from 1 to 30,000 ms. If observers remain pending, the report sets `progressObserverDrainTimedOut=true`, records `progressObserversPendingAtReturn`, and includes a timeout diagnostic instead of hanging indefinitely. The runner cannot forcibly cancel arbitrary observer work; late rejections are contained and do not mutate the returned report snapshot. Observer error strings are redacted before they are retained.
 
 The CLI now emits `[START]`, `[PASS]`, `[REVIEW]`, `[FAIL]`, and `[BLOCKED]` lines as roles change state, rather than remaining silent until the final report. The JSON report records the model selected for each role and the distinct models actually attempted. Sixteen roles remain logical DAG workers, not sixteen independent processes; outputs still require semantic review.
 

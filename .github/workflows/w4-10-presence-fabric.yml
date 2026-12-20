@@ -1,0 +1,23 @@
+name: W4-10 Presence Fabric
+on:
+  push:
+    branches: ["worker/w4-10-azazel-sophia-lucifer"]
+    paths:
+      - "UnifiedField/PresenceFabric/**"
+      - ".github/workflows/w4-10-presence-fabric.yml"
+  pull_request:
+    paths:
+      - "UnifiedField/PresenceFabric/**"
+      - ".github/workflows/w4-10-presence-fabric.yml"
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: node --check UnifiedField/PresenceFabric/event-fabric.cjs
+      - run: node --test UnifiedField/PresenceFabric/event-fabric.test.cjs

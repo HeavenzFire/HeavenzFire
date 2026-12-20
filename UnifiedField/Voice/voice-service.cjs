@@ -2,30 +2,49 @@
 const http = require('node:http');
 const path = require('node:path');
 const { indexSources } = require('./index-voice-sources.cjs');
+const { createVoicePipeline, createWhisperCppAdapter, createPiperAdapter, MAX_AUDIO_BYTES } = require('./voice-pipeline.cjs');
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.HEAVENZFIRE_VOICE_PORT || 8793);
 const SOURCES = path.join(__dirname, 'sources');
-const MAX_TEXT_BYTES = 1024;
+const MAX_JSON_BYTES = 16 * 1024;
 
 function send(res, status, body) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
   res.end(JSON.stringify(body));
 }
-function createServer() {
-  return http.createServer((req, res) => {
-    if (req.method !== 'GET') return send(res, 405, { ok: false, error: 'Read-only service; GET only' });
-    if (req.url === '/health') return send(res, 200, {
-      ok: true, service: 'heavenzfire-voice-source-intake', host: HOST, port: PORT,
-      synthesis: 'not_configured', sourcePolicy: 'local_only_read_only'
+function readBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let bytes = 0, settled = false;
+    req.on('data', chunk => {
+      bytes += chunk.length;
+      if (bytes > limit && !settled) { settled = true; reject(new Error('request_body_too_large')); req.destroy(); return; }
+      chunks.push(chunk);
     });
-    if (req.url === '/api/voice/status') return send(res, 200, {
-      ok: true, service: 'heavenzfire-voice-source-intake',
-      synthesis: { state: 'not_configured', identityModel: false },
+    req.on('end', () => { if (!settled) { settled = true; resolve(Buffer.concat(chunks)); } });
+    req.on('error', error => { if (!settled) { settled = true; reject(error); } });
+  });
+}
+function configuredPipeline() {
+  const stt = process.env.HF_WHISPER_CPP_BIN && process.env.HF_WHISPER_MODEL ? createWhisperCppAdapter() : null;
+  const tts = process.env.HF_PIPER_BIN && process.env.HF_PIPER_MODEL ? createPiperAdapter() : null;
+  return createVoicePipeline({ stt, tts });
+}
+function createServer(options = {}) {
+  const pipeline = options.pipeline || configuredPipeline();
+  return http.createServer(async (req, res) => {
+    if (req.method === 'GET' && req.url === '/health') return send(res, 200, {
+      ok: true, service: 'heavenzfire-local-voice', host: HOST, port: PORT,
+      synthesis: pipeline.status().tts.available ? 'local_configured' : 'not_configured',
+      sourcePolicy: 'local_only_no_network_fallback'
+    });
+    if (req.method === 'GET' && req.url === '/api/voice/status') return send(res, 200, {
+      ok: true, service: 'heavenzfire-local-voice', pipeline: pipeline.status(),
       catalog: { sourceDirectory: SOURCES, state: 'available_for_inventory' },
-      integrations: { digitalBrain: 'not_connected', avatarBody: 'not_connected' }
+      integrations: { digitalBrain: 'endpoint_available_not_wired', avatarBody: 'viseme_callback_seam_only' }
     });
-    if (req.url === '/api/voice/catalog') {
+    if (req.method === 'GET' && req.url === '/api/voice/catalog') {
       try {
         const catalog = indexSources(SOURCES);
         return send(res, 200, {
@@ -38,11 +57,45 @@ function createServer() {
         });
       } catch (error) { return send(res, 500, { ok: false, error: String(error.message || error) }); }
     }
+    if (req.method === 'POST' && req.url === '/api/voice/transcribe') {
+      if (req.headers['x-hf-voice-consent'] !== 'capture') return send(res, 403, { ok: false, error: 'microphone_consent_required' });
+      if (!/^audio\/wav(?:\s*;|$)/i.test(String(req.headers['content-type'] || ''))) return send(res, 415, { ok: false, error: 'Content-Type must be audio/wav' });
+      try {
+        const audio = await readBody(req, MAX_AUDIO_BYTES);
+        const result = await pipeline.transcribe(audio, true);
+        return send(res, 200, result);
+      } catch (error) {
+        const message = String(error.message || error);
+        return send(res, /unavailable/.test(message) ? 503 : 400, { ok: false, error: message });
+      }
+    }
+    if (req.method === 'POST' && req.url === '/api/voice/speak') {
+      if (!/^application\/json(?:\s*;|$)/i.test(String(req.headers['content-type'] || ''))) return send(res, 415, { ok: false, error: 'Content-Type must be application/json' });
+      try {
+        const body = JSON.parse((await readBody(req, MAX_JSON_BYTES)).toString('utf8') || '{}');
+        const result = await pipeline.speak(body.text);
+        return send(res, 200, { ok: true, speechId: result.speechId, audioBase64: result.audio.toString('base64'), mimeType: result.mimeType, engine: result.engine, localOnly: result.localOnly, timingsMs: result.timingsMs, visemes: result.visemes });
+      } catch (error) {
+        const message = String(error.message || error);
+        return send(res, /unavailable/.test(message) ? 503 : 400, { ok: false, error: message });
+      }
+    }
+    if (req.method === 'POST' && req.url === '/api/voice/playback/complete') {
+      try {
+        const body = JSON.parse((await readBody(req, MAX_JSON_BYTES)).toString('utf8') || '{}');
+        return send(res, 200, pipeline.complete(String(body.speechId || '')));
+      } catch (error) { return send(res, 400, { ok: false, error: String(error.message || error) }); }
+    }
+    if (req.method === 'POST' && req.url === '/api/voice/interrupt') {
+      try { return send(res, 200, pipeline.interrupt('user_interrupt')); }
+      catch (error) { return send(res, 500, { ok: false, error: String(error.message || error) }); }
+    }
+    if (req.method !== 'GET') return send(res, 405, { ok: false, error: 'Method not allowed' });
     return send(res, 404, { ok: false, error: 'Not found' });
   });
 }
 if (require.main === module) {
   const server = createServer();
-  server.listen(PORT, HOST, () => process.stdout.write('HeavenzFire voice source intake listening on http://' + HOST + ':' + PORT + '\n'));
+  server.listen(PORT, HOST, () => process.stdout.write('HeavenzFire local voice listening on http://' + HOST + ':' + PORT + '\n'));
 }
-module.exports = { createServer };
+module.exports = { createServer, HOST, PORT };
