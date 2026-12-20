@@ -35,6 +35,12 @@ New bridge audit records do not duplicate full task prompts or inference results
 
 **Legacy and retention boundary:** existing JSONL records are not rewritten or deleted and may still contain full goals, inbox responses, or results from earlier versions. The durable JSONL file remains append-only and has no automatic rotation or retention limit. This patch does not establish Windows ACLs or a retention policy. Do not place child, patient, or identifiable family-case data in the system until those host-level controls are independently validated.
 
+## Local task and audit read authorization
+
+Sensitive read routes add a second, server-side authorization gate. `GET /api/tasks/:id`, `GET /api/audit/recent`, and completed-task result replay require a trusted `readAuthVerifier` supplied at bridge construction. The verifier receives the resource, method, path, and Authorization header and must return `{ authorized: true, principal: '<canonical authenticated principal>' }`. Missing verifier configuration fails closed with HTTP 503; rejected or invalid decisions fail closed with HTTP 403. Request-body claims and loopback/Host checks are not caller identity. The default executable entry point does not configure a read authenticator, so these sensitive read routes remain unavailable until a separately reviewed local authentication mechanism is configured. `/health` reports `localReadAuthenticatorConfigured` without exposing credentials.
+
+Legacy completion results are not loaded from historical JSONL into the process-local replay cache. After restart, a completed task returns HTTP 409 with a result digest rather than returning historical raw output.
+
 ## Local task and audit API authentication
 
 The production bridge requires a separate bearer token for task intake, task lookup, task execution/replay, and audit-history reads. Set `HF_GITHUB_BRIDGE_READ_TOKEN` in the bridge process environment to a randomly generated secret of at least 32 characters. Send it as `Authorization: Bearer <token>` on those routes. If the token is missing or invalid, these routes fail closed with HTTP 401; `/health` remains available and does not disclose the token. Do not commit the token, place it in task payloads, or print it in logs. The `gh auth` token is for GitHub API access and is not a substitute for this local API credential. Legacy raw results are never rehydrated into the replay cache; after restart, replay returns HTTP 409 with only a digest. Existing JSONL bytes are preserved and are not automatically erased.

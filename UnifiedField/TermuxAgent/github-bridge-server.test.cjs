@@ -13,6 +13,12 @@ async function testApprovalVerifier({ action, subject, evidence }) {
   if (!evidence || evidence.fixture !== TEST_APPROVAL_EVIDENCE.fixture || !subject || typeof subject !== 'object') throw new Error('test_approval_evidence_invalid');
   return { approved: true, approvalId: 'test-approval-' + String(subject.taskId || subject.fingerprint || action), approvedBy: 'verified-test-operator', reason: 'Deterministic test approval fixture.', method: 'injected-test-verifier', verifiedAt: '2026-11-05T08:00:00.000Z' };
 }
+const TEST_READ_AUTH_HEADERS = Object.freeze({ authorization: 'Bearer test-read-token' });
+async function testReadAuthVerifier({ authorization }) {
+  if (authorization !== TEST_READ_AUTH_HEADERS.authorization) return { authorized: false, principal: '' };
+  return { authorized: true, principal: 'verified-test-reader' };
+}
+
 test('orchestrator task requests allow full 16-role execution window', () => { assert.equal(ORCHESTRATOR_TIMEOUT_MS, 180000); });
 
 test('production bearer authorization requires the explicit Bearer scheme and a single token', () => {
@@ -363,4 +369,53 @@ test('rejects non-JSON writes and invalid host headers', async t => {
   assert.equal(badHost.statusCode, 403);
   const badType = await fetch(base + '/api/github/issues', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ title: 'csrf' }) });
   assert.equal(badType.status, 415);
+});
+
+test('read verifier fails closed when missing, rejects invalid decisions, and authorizes task/audit reads', async t => {
+  const taskId = '00000000-0000-4000-8000-000000000301';
+  const missing = await withServer(t);
+  const missingTask = await fetch(missing.base + '/api/tasks/' + taskId);
+  assert.equal(missingTask.status, 503);
+  assert.equal((await missingTask.json()).error, 'local_read_authenticator_not_configured');
+  const missingAudit = await fetch(missing.base + '/api/audit/recent');
+  assert.equal(missingAudit.status, 503);
+
+  const denied = await withServer(t, { readAuthVerifier: async () => ({ authorized: false, principal: '' }) });
+  const deniedTask = await fetch(denied.base + '/api/tasks/' + taskId);
+  assert.equal(deniedTask.status, 403);
+  const deniedAudit = await fetch(denied.base + '/api/audit/recent');
+  assert.equal(deniedAudit.status, 403);
+
+  const authorized = await withServer(t, {
+    readAuthVerifier: testReadAuthVerifier,
+    fetchImpl: async () => new Response(JSON.stringify({ ok: true, taskRecord: { taskId, goal: 'private' } }), { status: 200 })
+  });
+  const taskRead = await fetch(authorized.base + '/api/tasks/' + taskId, { headers: TEST_READ_AUTH_HEADERS });
+  assert.equal(taskRead.status, 200);
+  assert.equal((await taskRead.json()).taskRecord.taskId, taskId);
+  const auditRead = await fetch(authorized.base + '/api/audit/recent', { headers: TEST_READ_AUTH_HEADERS });
+  assert.equal(auditRead.status, 200);
+});
+
+test('completed-task result replay requires read verifier and never restores legacy raw result', async t => {
+  const taskId = '00000000-0000-4000-8000-000000000302';
+  const initialAuditEvents = [
+    { timestamp: '2026-11-10T00:00:00.000Z', type: 'task_submitted', taskId, goalHash: 'a'.repeat(64) },
+    { timestamp: '2026-11-10T00:01:00.000Z', type: 'task_execution_completed', taskId, orchestratorTaskId: taskId, resultSha256: 'b'.repeat(64) }
+  ];
+  const missing = await withServer(t, { initialAuditEvents });
+  const blocked = await fetch(missing.base + '/api/tasks/' + taskId + '/run', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
+  });
+  assert.equal(blocked.status, 503);
+  assert.equal((await blocked.json()).error, 'local_read_authenticator_not_configured');
+
+  const authorized = await withServer(t, { initialAuditEvents, readAuthVerifier: testReadAuthVerifier });
+  const replay = await fetch(authorized.base + '/api/tasks/' + taskId + '/run', {
+    method: 'POST', headers: { 'content-type': 'application/json', ...TEST_READ_AUTH_HEADERS }, body: '{}'
+  });
+  assert.equal(replay.status, 409);
+  const result = await replay.json();
+  assert.equal(result.error, 'task_completed_result_not_cached');
+  assert.equal(result.resultSha256, 'b'.repeat(64));
 });
