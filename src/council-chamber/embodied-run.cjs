@@ -1,6 +1,7 @@
 'use strict';
 
 // Bounded, local, classical-hardware emulation harness for the embodied council.
+// CI timing contract: three independently seeded full 768-seat runs.
 // Emulated perspectives are never counted as independent reviews or votes.
 const path = require('node:path');
 const fs = require('node:fs');
