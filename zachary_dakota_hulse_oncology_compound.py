@@ -9,6 +9,12 @@ No network clients, telemetry, or external services.
 
 All numerical model inputs below are explicit assumptions. Literature-context
 ranges are orientation only and are not model-validation criteria.
+
+NOT MODELED: intracellular methotrexate polyglutamation; folate dynamics;
+leucovorin rescue; transporter genetics; resistance evolution; immune effects;
+pediatric age scaling; vincristine triphasic distribution and tissue binding;
+compound PK interactions or pharmacodynamic synergy. Resistance is not
+silently treated as a modeled process or as a parameterized assumption.
 """
 from __future__ import annotations
 
@@ -68,6 +74,13 @@ PD = {
     "provenance": "all PD parameters and tumor-volume definitions are MODEL ASSUMPTIONS; no clinical efficacy calibration",
 }
 DOSE_SWEEP_MG = (1.0, 2.5, 5.0, 10.0, 25.0, 50.0, 100.0)
+NOT_MODELED = (
+    "intracellular methotrexate polyglutamation", "folate dynamics",
+    "leucovorin rescue", "transporter genetics", "resistance evolution",
+    "immune effects", "pediatric age scaling",
+    "vincristine triphasic distribution and tissue binding",
+    "compound PK interactions", "pharmacodynamic synergy",
+)
 
 
 def _rk4(state: List[float], dt: float, deriv) -> List[float]:
@@ -322,7 +335,7 @@ def simulate_pd(dose_mg: float = 10.0, duration_h: float = DURATION_H, dt_h: flo
     pk = simulate_methotrexate(dose_mg, duration_h, dt_h)
     return {"owner": OWNER, "pk": pk, "pd": _pd_trajectory(pk["rows"]),
             "model_type": MODEL_TYPE,
-            "warning": "assumption-driven tumor-volume response emulation; not clinical efficacy"}
+            "warning": "assumption-driven tumor-volume response emulation; not clinical efficacy",\n            "not_modeled": list(NOT_MODELED)}
 
 
 def combination_run(
