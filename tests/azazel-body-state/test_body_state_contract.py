@@ -142,6 +142,11 @@ class BodyStateContractTests(unittest.TestCase):
         with self.assertRaisesRegex(BodyStateInputError, "invalid_json"):
             parse_body_state(b"{")
 
+    def test_parser_rejects_deeply_nested_json(self):
+        payload = ("[" * 2_000 + "]" * 2_000)
+        with self.assertRaisesRegex(BodyStateInputError, "invalid_json"):
+            parse_body_state(payload)
+
     def test_parser_rejects_non_object_root(self):
         with self.assertRaisesRegex(BodyStateInputError, "root_must_be_object"):
             parse_body_state("[]")
