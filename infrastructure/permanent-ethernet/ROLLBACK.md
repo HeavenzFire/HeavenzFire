@@ -38,13 +38,7 @@ Set-NetConnectionProfile -InterfaceIndex <ifIndex> -NetworkCategory <Public-or-P
 
 ## Restore power and driver state
 
-The JSON power query is a reference, not a complete power-scheme restore. Before apply, optionally export the active scheme:
-
-~~~powershell
-powercfg /export "$env:USERPROFILE\Desktop\power-before-ethernet.pow" SCHEME_CURRENT
-~~~
-
-Restore with powercfg /import, then activate the imported GUID shown by powercfg /list. Restore NIC advanced properties to recorded prior values manually, only if driver exposes them.
+The script exports the active scheme to the sibling power-backup-*.pow file before changing settings and records that path in the JSON. Restore with powercfg /import <exported-file>, then activate the imported GUID shown by powercfg /list. The JSON also records the Ethernet NIC's pre-change advanced properties (DisplayName, DisplayValue, RegistryKeyword and RegistryValue). Restore only properties that the installed driver still exposes, using the recorded values; do not blindly replay registry values across driver versions.
 
 ## Router and VM cleanup
 
