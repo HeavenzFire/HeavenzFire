@@ -18,7 +18,7 @@ const FORBIDDEN_KEYS = new Set([
 ]);
 
 function assertIso(value, field) {
-  if (typeof value !== 'string' || !Number.isFinite(Date.parse(value))) {
+  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?(?:Z|[+-]\\d{2}:\\d{2})$/.test(value) || !Number.isFinite(Date.parse(value))) {
     throw new TypeError(field + ' must be an ISO-compatible timestamp string');
   }
 }
@@ -117,7 +117,6 @@ function createLedger(options = {}) {
     if (event.recoveredAt) throw new Error('lead_already_recovered');
     if (attemptIds.has(attemptId)) return { accepted: false, duplicate: true, event: structuredClone(event) };
     if (!OUTCOMES.includes(outcome)) throw new TypeError('unsupported callback outcome');
-    assertIso(input.attemptedAt, 'attemptedAt');
     const connected = outcome === 'RECONNECTED_NOT_QUALIFIED' || outcome === 'RECONNECTED_QUALIFIED' || outcome === 'CALLBACK_DECLINED';
     assertIso(input.attemptedAt, 'attemptedAt');
     if (Date.parse(input.attemptedAt) < Date.parse(event.receivedAt)) throw new TypeError('attemptedAt cannot precede receivedAt');
@@ -156,7 +155,8 @@ function createLedger(options = {}) {
     const actorId = requiredString(input.actorId, 'actorId', 120);
     const event = leads.get(eventId);
     if (!event) throw new Error('lead_event_not_found');
-    if (!event.recoveredAt || event.state === 'CALLBACK_DECLINED') throw new Error('conversion_requires_recovered_lead');
+    if (!event.recoveredAt) throw new Error('conversion_requires_recovered_lead');
+    if (event.conversion) throw new Error('conversion_already_recorded');
     if (conversionIds.has(conversionId)) return { accepted: false, duplicate: true, event: structuredClone(event) };
     assertIso(input.convertedAt, 'convertedAt');
     requiredString(input.evidenceRef, 'evidenceRef', 240);
