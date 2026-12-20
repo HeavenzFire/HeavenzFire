@@ -754,15 +754,15 @@
         "success": 0,
         "failure": 0,
         "queued": 5,
-        "note": "All five push-triggered workflow runs were queued in the first post-register-merge snapshot; no conclusion available yet."
+        "note": "Five push-triggered runs queued on the first snapshot after PR #389 merged; no conclusion observed."
       },
       "HeavenzFire/EntangledMultimodalSystem-3": {
-        "mainHead": "d83a034de3fe5ea3a9480ef8a60aa718fb5eee3e",
-        "pushWorkflowRuns": 12,
+        "mainHead": "504192ed652616280d48e63021181a274a3c27dc",
+        "pushWorkflowRuns": 0,
         "success": 0,
         "failure": 0,
-        "queued": 12,
-        "note": "All twelve push-triggered workflow runs were queued in the first post-service-worker-merge snapshot; no conclusion available yet."
+        "queued": 0,
+        "note": "No push workflow runs returned for latest main at capture time. The preceding service-worker merge SHA d83a034 had 12 queued runs; one Deploy IDE System run remains queued on that older SHA."
       }
     },
     "orchestration": {
@@ -781,7 +781,15 @@
       "postMergeWorkflowRuns": 12,
       "postMergeWorkflowSuccess": 0,
       "postMergeWorkflowFailure": 0,
-      "postMergeWorkflowQueued": 12
+      "postMergeWorkflowQueued": 12,
+      "pendingDeployRun": {
+        "id": 50564093196,
+        "status": "queued",
+        "workflow": "Deploy IDE System",
+        "headSha": "d83a034de3fe5ea3a9480ef8a60aa718fb5eee3e",
+        "cancellationToolAvailable": false
+      },
+      "futureDeployGate": "merged-in-PR-362; deploy conditions hard-disabled pending explicit owner approval"
     },
     "counts": {
       "verified": 1,
@@ -806,7 +814,7 @@
     "council": {
       "museReportedVerified": "49/49",
       "repositoryTestsDefined": 52,
-      "discrepancy": "49 Muse-verified versus 52 repository-defined; 3-test difference unresolved",
+      "discrepancy": "49 Muse-verified vs 52 defined; 3-test difference unresolved",
       "testsExecutedByThisSession": 0
     }
   }
