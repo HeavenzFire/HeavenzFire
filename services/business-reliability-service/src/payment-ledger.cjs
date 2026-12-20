@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const METHODS = new Set(['bank_transfer', 'check', 'cash', 'hosted_provider']);
+const METHODS = new Set(['bank_transfer', 'check', 'cash']);
 const EVIDENCE = new Set(['bank_statement', 'cleared_check', 'processor_dashboard', 'cash_receipt']);
 const GENESIS = '0'.repeat(64);
 
