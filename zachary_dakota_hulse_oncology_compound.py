@@ -240,9 +240,12 @@ def derive_avatar_state(
     if any(not math.isfinite(float(x)) or float(x) < 0.0 for x in values):
         raise ValueError("avatar binding inputs must be finite and nonnegative")
     p = AVATAR_ASSUMPTIONS
-    m_occ = methotrexate_tumor_mg_L / (p["methotrexate_EC50_mg_L"] + methotrexate_tumor_mg_L)
-    v_occ = vincristine_tumor_mg_L / (p["vincristine_EC50_mg_L"] + vincristine_tumor_mg_L)
-    burden = _clamp(0.5 * (m_occ + v_occ), 0.0, 1.0)
+    m_plasma_occ = methotrexate_plasma_mg_L / (p["methotrexate_EC50_mg_L"] + methotrexate_plasma_mg_L)
+    m_tumor_occ = methotrexate_tumor_mg_L / (p["methotrexate_EC50_mg_L"] + methotrexate_tumor_mg_L)
+    v_plasma_occ = vincristine_plasma_mg_L / (p["vincristine_EC50_mg_L"] + vincristine_plasma_mg_L)
+    v_tumor_occ = vincristine_tumor_mg_L / (p["vincristine_EC50_mg_L"] + vincristine_tumor_mg_L)
+    m_occ = 0.5 * (m_plasma_occ + m_tumor_occ)
+    burden = _clamp(0.25 * (m_plasma_occ + m_tumor_occ + v_plasma_occ + v_tumor_occ), 0.0, 1.0)
     volume_pressure = _clamp(
         (tumor_volume_cm3 - tumor_nadir_cm3) /
         max(p["initial_tumor_volume_cm3"], 1e-12), 0.0, 1.0
@@ -275,7 +278,7 @@ def derive_avatar_state(
         "ternary_semantics": "+1 lower proxy burden; 0 intermediate; -1 higher proxy burden; label only",
         "mapping_equations": {
             "occupancy_i": "C_tumor_i / (EC50_i + C_tumor_i)",
-            "burden": "clamp(0.5 * (MTX_occupancy + VCR_occupancy), 0, 1)",
+            "burden": "clamp(0.25 * (MTX_plasma_occupancy + MTX_tumor_occupancy + VCR_plasma_occupancy + VCR_tumor_occupancy), 0, 1)",
             "posture": "clamp(1 - 0.20*burden - 0.10*volume_pressure, 0.70, 1.00)",
             "energy": "clamp(1 - 0.35*burden, 0.50, 1.00)",
             "skin": "clamp(0.50 + 0.20*MTX_occupancy, 0.50, 0.70)",
