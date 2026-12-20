@@ -257,3 +257,53 @@ Zachary must answer the single approval question:
 **Do you approve the $79 Website Quick-Fix Opportunity Review, with the 100% credit toward the $199 pilot, cash-in-person as the primary payment route (only if practical), and the local walk-in channel as the first test—with no action beyond the exact channel, recipient and draft text you separately approve?**
 
 A “yes” to this plan does not authorize account creation, publishing, bulk outreach, or any unlisted action. Those remain separate approval gates.
+
+
+---
+
+## Refinement addendum — 2026-12-20 (supersedes conflicting offer wording above)
+
+The $79 direction is provisionally approved by Zachary, subject to further refinement and explicit approval of each external action. This addendum takes precedence over earlier wording where inconsistent.
+
+### Product correction
+
+Rename **Website Quick-Fix Opportunity Review** to **Public Website Journey Review**. “Quick-Fix” can imply that HeavenzFire implements repairs; the current offer delivers an evidence-backed review and recommendations only. No implementation, lead recovery or outcome guarantee is included.
+
+### Refined ladder
+
+- **$79 Entry Review:** one public website, up to three public pages, one public contact/booking journey, maximum five findings if present, concise report and prioritized next steps.
+- **$199 Pilot Review:** up to five public pages and one journey. The $79 is credited in full if upgraded within 14 calendar days; customer pays only the $120 difference.
+- **$399 Standard Review:** up to 15 public pages and two journeys, separately scoped.
+
+These remain price hypotheses. No market conversion data exists.
+
+### Delivery promise corrected
+
+Use **within two business days after cleared payment and complete approved intake**, consistent with the service's existing offer draft. Keep 60 minutes as an internal labor target to measure, not a public guarantee. If the work cannot be completed inside the agreed scope/time boundary, stop and obtain written approval for a revised scope and deadline. Do not promise 24-hour delivery before a real authorized job validates the workflow.
+
+### Method and truth boundary
+
+Manual ordinary-browser observation of public unauthenticated pages only. No automated live website fetcher currently exists in the worker. Synthetic fixture output is not a customer report. No form submission, login, active scan, load test, private endpoint, customer/lead data, system change or outbound message. Do not sell “fixes”, security certification, uptime, conversion lift, lead recovery or guaranteed revenue.
+
+### New internal deliverable control
+
+Use `services/business-reliability-service/templates/PUBLIC-WEBSITE-JOURNEY-REVIEW-TEMPLATE.md` for the customer report and QA checklist. Do not deliver a report until Zachary approves it. Every finding must contain direct observation, URL, timestamp, limitations and a reproducible next step. Separate observed fact from impact hypothesis.
+
+### Payment and first-sale gates
+
+The preferred method remains cash in person only if Zachary confirms it is practical and safe. Fallback is an already-existing verified account with a working way to access funds. No bank account or usable processor account is known. Do not create accounts or request payment until Zachary confirms the route and separately approves the exact customer/payment action.
+
+### Approval interpretation
+
+Zachary's “yes unless we can build a better way and refine advance and enhance” is treated as provisional approval of the direction and internal refinement only. It is **not** permission for outreach, sending, walk-ins, calls, customer testing, account creation, payment setup, payment requests, publication, spending or applications. Each remains separately approval-gated.
+
+### First job acceptance criteria
+
+- [ ] Buyer authority and exact public-only scope confirmed in writing.
+- [ ] Payment method confirmed usable; cleared funds verified before work.
+- [ ] Three pages maximum and one public journey maximum.
+- [ ] No sensitive/customer/lead data, credentials or form submissions.
+- [ ] Manual observations only; each finding reproducible.
+- [ ] Report QA checklist complete and final report approved by Zachary.
+- [ ] Actual work time, payment fee and delivery time recorded.
+- [ ] Actual revenue recorded only after cleared funds are received.
