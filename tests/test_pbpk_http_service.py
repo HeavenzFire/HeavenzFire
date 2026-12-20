@@ -58,10 +58,10 @@ class PBPKHTTPIntegrationTests(unittest.TestCase):
   with mock.patch.object(service,"current_commit",return_value="d"*40):self.req("POST","/v1/emulations",{"duration_h":.2,"dt_h":.1})
   with open(self.path) as f:rows=[json.loads(x) for x in f]
   rows[0]["actor"]="changed";self.assertFalse(service.ProvenanceStore.verify_records(rows))
-if __name__=="__main__":unittest.main(verbosity=2)
-
  def test_46_provenance_endpoint_lists_records(self):
   with mock.patch.object(service,"current_commit",return_value="e"*40):
    self.req("POST","/v1/emulations",{"duration_h":0.2,"dt_h":0.1})
   status,body,_=self.req("GET","/v1/provenance")
   self.assertEqual(status,200);self.assertEqual(body["count"],1);self.assertEqual(len(body["records"]),1)
+
+if __name__=="__main__":unittest.main(verbosity=2)
