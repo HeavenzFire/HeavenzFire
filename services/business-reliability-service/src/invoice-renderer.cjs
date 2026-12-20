@@ -26,7 +26,7 @@ function renderInvoiceHtml(invoice, instructions = null) {
   const balance = Number(invoice.balanceDue);
   if (!Number.isFinite(amount) || !Number.isFinite(balance)) throw new TypeError('invoice amounts must be finite numbers');
   const status = String(invoice.status || 'ISSUED');
-  const statusLabel = status === 'PAID' ? 'PAID' : status === 'PAYMENT_PENDING' ? 'PAYMENT PENDING' : status === 'VOID' ? 'VOID' : 'UNPAID';
+  const statusLabel = status === 'PAID' ? 'PAID' : status === 'PARTIALLY_REFUNDED' ? 'PARTIALLY REFUNDED' : status === 'REFUNDED' ? 'REFUNDED' : status === 'PAYMENT_PENDING' ? 'PAYMENT PENDING' : status === 'VOID' ? 'VOID' : 'UNPAID';
   const currency = escapeHtml(invoice.currency || 'USD');
   const money = n => new Intl.NumberFormat('en-US', { style: 'currency', currency: invoice.currency || 'USD' }).format(n);
   const dueDate = instructions?.dueDate ? `<p><strong>Due date:</strong> ${escapeHtml(instructions.dueDate)}</p>` : '';
