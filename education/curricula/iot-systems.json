@@ -1,0 +1,81 @@
+{
+  "course_id": "iot-systems",
+  "title": "IoT and Operational Technology Foundations",
+  "version": "1.0",
+  "scope": "simulation_first_no_live_actuation",
+  "modules": [
+    {
+      "module_id": "iot-101",
+      "title": "IoT Architecture and Data Flow",
+      "level": "introductory",
+      "pass_percent": 80,
+      "objectives": [
+        "Identify sensor, gateway, broker, application, and operator roles.",
+        "Trace data flow and trust boundaries.",
+        "Distinguish observed, simulated, and commanded states."
+      ],
+      "lesson": "A typical IoT path is sensor → gateway → transport/broker → application → operator. Each boundary needs identity, authorization, integrity, freshness, and availability controls. Label synthetic observations as simulated; never present generated values as physical measurements.",
+      "assessment": [
+        {
+          "question_id": "q1",
+          "prompt": "What is the gateway's common role?",
+          "options": {
+            "a": "Bridge device networks and services",
+            "b": "Replace all safety controls"
+          },
+          "answer": "a"
+        },
+        {
+          "question_id": "q2",
+          "prompt": "How should generated sensor values be labelled?",
+          "options": {
+            "a": "Measured",
+            "b": "Simulated"
+          },
+          "answer": "b"
+        },
+        {
+          "question_id": "q3",
+          "prompt": "What should protect a control boundary?",
+          "options": {
+            "a": "Authentication and authorization",
+            "b": "An undocumented default password"
+          },
+          "answer": "a"
+        }
+      ]
+    },
+    {
+      "module_id": "iot-102",
+      "title": "Industrial Safety and Change Control",
+      "level": "intermediate",
+      "pass_percent": 100,
+      "objectives": [
+        "Explain read-only-first and simulation-first testing.",
+        "Identify authorization and isolation prerequisites.",
+        "Recognize that software tests do not establish functional safety."
+      ],
+      "lesson": "Begin with documentation, offline fixtures, and read-only observation. Any work on live OT requires asset-owner authorization, a documented change window, network segmentation, backups, rollback, qualified personnel, and site-specific safety procedures. Never bypass interlocks or write to a PLC as part of this curriculum. Unit tests and simulations do not validate real equipment or certify safety.",
+      "assessment": [
+        {
+          "question_id": "q1",
+          "prompt": "What is the default learning lab mode?",
+          "options": {
+            "a": "Simulation or read-only",
+            "b": "Unreviewed live actuation"
+          },
+          "answer": "a"
+        },
+        {
+          "question_id": "q2",
+          "prompt": "Does a passing software test prove a plant is safe?",
+          "options": {
+            "a": "Yes",
+            "b": "No; independent site and safety validation is required"
+          },
+          "answer": "b"
+        }
+      ]
+    }
+  ]
+}
