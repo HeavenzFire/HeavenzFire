@@ -33,9 +33,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      PBPK_COMMIT_SHA: \${{ github.sha }}
+      PBPK_COMMIT_SHA: ${{ github.sha }}
       PBPK_SERVICE_TOKEN: ci-only-token-not-a-production-credential-0123456789
-      PBPK_PROVENANCE_PATH: \${{ runner.temp }}/pbpk-provenance.jsonl
+      PBPK_PROVENANCE_PATH: ${{ runner.temp }}/pbpk-provenance.jsonl
     steps:
       - uses: actions/checkout@v4
         with:
@@ -69,10 +69,10 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: pbpk-ci-evidence-\${{ github.sha }}
+          name: pbpk-ci-evidence-${{ github.sha }}
           path: |
             pbpk-coverage.json
             .coverage
-            \${{ runner.temp }}/pbpk-provenance.jsonl
+            ${{ runner.temp }}/pbpk-provenance.jsonl
           if-no-files-found: warn
           retention-days: 30
