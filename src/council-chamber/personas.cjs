@@ -28,9 +28,9 @@ function buildTeslaAbilities() {
     teslaAbility('Wireless Power Experiments', 'wireless transmission experiments and high-frequency coupling', 'gyroid', 'Documented Tesla wireless-power experiments and patents; experiments do not establish successful global power transmission'),
     teslaAbility('Resonance and Q-Factor Analysis', 'resonant circuits, selectivity, bandwidth, and Q factor', 'wave', 'Documented high-frequency resonant apparatus and Tesla-coil work; modern Q-factor analysis is an engineering lens, not an attributed personal formula'),
     teslaAbility('High-Voltage Engineering', 'high-voltage insulation, discharge, and electrical safety', 'tensegrity', 'Documented high-voltage apparatus, patents, and laboratory work'),
-    teslaAbility('Tesla Coil Systems', 'resonant transformer circuits and high-frequency high-voltage systems', 'wave', 'Documented Tesla coil patent and apparatus history'),
+    teslaAbility('Tesla Coil Systems', 'Tesla coil resonant transformer circuits and high-frequency high-voltage systems', 'wave', 'Documented Tesla coil patent and apparatus history'),
     teslaAbility('Radio and Remote Control', 'radio-frequency signalling and radio-controlled mechanisms', 'wave', 'Documented 1898 radio-controlled vessel demonstration and US Patent 613809; historical priority claims require source-specific treatment'),
-    teslaAbility('Bladeless Turbine Mechanics', 'boundary-layer turbine and rotor mechanics', 'spiral', 'Documented Tesla turbine patent and mechanical drawings'),
+    teslaAbility('Bladeless Turbine Mechanics', 'bladeless turbine boundary-layer rotor mechanics', 'spiral', 'Documented Tesla turbine patent and mechanical drawings'),
     teslaAbility('Oscillator Mechanics', 'mechanical oscillation, vibration, and coupled systems', 'wave', 'Documented Tesla mechanical oscillator patents and public technical record'),
     teslaAbility('Energy Frequency Vibration Framing', 'energy and frequency as an engineering analysis vocabulary', 'gyroid', 'Interpretive analytical framing only; not a verified Tesla quotation or proof of broad claims', 'interpretive-not-historical-claim')
   ];
