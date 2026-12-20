@@ -50,7 +50,7 @@ Texas's 2026 and 2027 no-tax-due threshold is **$2,650,000 of annualized total r
 | Gross revenue | SMLLC default: SE tax | SMLLC: estimated federal income tax | SMLLC total federal | S-corp placeholder: combined employer + employee FICA and income tax | C-corp: employer + employee FICA, income tax on salary, and 21% tax on retained corporate profit |
 |---:|---:|---:|---:|---:|---:|
 | $0 | $0 | $0 | **$0** | **$0** | **$0** |
-| $5,000 | ~$565 | $0 | **~$565** | ~$306* | **~$420** |
+| $5,000 | ~$565 | $0 | **~$565** | ~$306* | **~$840** |
 | $25,000 | ~$2,826 | $0 | **~$2,826** | ~$1,659 | **~$3,105** |
 | $100,000 | ~$11,304 | ~$4,957 | **~$16,261** | ~$12,591 | **~$16,967** |
 
@@ -59,7 +59,7 @@ Texas's 2026 and 2027 no-tax-due threshold is **$2,650,000 of annualized total r
 **Calculation notes and limitations**
 - SMLLC: SE tax uses 15.3% applied to 92.35% of net self-employment profit, with the 2026 Social Security wage base of $184,500. The half-SE-tax deduction and simplified 20% QBI deduction are included. Income tax is zero at $4,000 and $20,000 profit in this no-other-income/single-filer illustration because deductions absorb taxable income; SE tax still applies. [IRS SE tax](https://www.irs.gov/businesses/small-businesses-self-employed/self-employment-tax-social-security-and-medicare-taxes); [2026 individual rates and standard deduction](https://www.irs.gov/irb/2025-45_IRB).
 - S-corp: placeholder salary is 50% of pre-compliance profit; employer and employee FICA are each 7.65%. Pass-through income is taxed to the shareholder whether or not distributed. This estimate includes simplified QBI deduction and income tax. It excludes state unemployment taxes and payroll-service charges, which are operating costs, not federal income tax.
-- C-corp: placeholder salary is $0, $0, $15,000, and $50,000. Employee FICA and employer FICA are each 7.65%. Employer FICA is deductible to the corporation. Remaining corporate taxable profit is taxed at 21%. The $5,000-revenue case assumes no salary and retains $2,000 corporate taxable profit after the 20% operating-cost assumption, giving about $420 corporate tax. The $25,000 and $100,000 cases include salary and employer FICA before calculating corporate tax. The $100,000 case includes illustrative individual income tax on $50,000 wages using the $16,100 standard deduction and 2026 single brackets.
+- C-corp: placeholder salary is $0, $0, $15,000, and $50,000. Employee FICA and employer FICA are each 7.65%. Employer FICA is deductible to the corporation. Remaining corporate taxable profit is taxed at 21%. The $5,000-revenue case assumes no salary and retains $4,000 corporate taxable profit after the 20% operating-cost assumption, giving about $840 corporate tax. The $25,000 and $100,000 cases include salary and employer FICA before calculating corporate tax. The $100,000 case includes illustrative individual income tax on $50,000 wages using the $16,100 standard deduction and 2026 single brackets.
 - C-corp dividend double-tax example: if the corporation distributes all $20,678 remaining after the illustrative $5,497 corporate tax at $100,000 revenue, the shareholder may owe a second layer of qualified-dividend tax (often 0%, 15%, or 20%, depending on taxable income and holding/qualification rules). At a simplified 15% dividend rate that would add roughly $3,102; the actual rate could differ. Retained earnings do not trigger shareholder dividend tax until distributed, but the money belongs to the corporation, not the owner. Dividends are not deductible by the corporation. The 21% corporate rate is federal; it is not the combined tax rate. [IRS corporate tax rate reference](https://www.irs.gov/irm/part21/irm_21-007-004r).
 
 ### Sensitivity: margin changes the profit and owner-level tax
@@ -99,12 +99,12 @@ The following adds the annual admin midpoint to the federal-tax illustration abo
 
 | Gross revenue | SMLLC: annual admin midpoint + federal tax | C-corp: annual admin midpoint + federal tax | S-corp-taxed LLC: annual admin midpoint + federal tax |
 |---:|---:|---:|---:|
-| $0 | ~$675 | ~$2,900 (no payroll assumed) | ~$2,575 (no payroll assumed; S election/admin estimate still applies) |
-| $5,000 | ~$1,240 | ~$3,320 | ~$2,881 |
-| $25,000 | ~$3,501 | ~$6,005 | ~$4,209 |
-| $100,000 | ~$16,936 | ~$19,417 | ~$15,016 |
+| $0 | ~$675 | ~$2,300 (no payroll assumed) | ~$1,975 (no payroll assumed; S election/admin estimate still applies) |
+| $5,000 | ~$1,240 | ~$3,140 | ~$2,881 |
+| $25,000 | ~$3,501 | ~$6,005 | ~$4,234 |
+| $100,000 | ~$16,936 | ~$19,867 | ~$15,166 |
 
-These totals are deliberately labeled estimates. The C-corp and S-corp admin midpoint includes payroll-service expense in the cases with wages. For the zero-revenue case, no payroll is assumed. The C-corp estimate includes corporate income tax and personal tax on salary, but no shareholder dividend tax because the modeled post-tax earnings are retained. If distributed, add the dividend tax layer. The S-corp estimate assumes a hypothetical 50% wage split and is not a reasonable-compensation opinion.
+These totals are deliberately labeled estimates. The C-corp and S-corp admin midpoint includes payroll-service expense in the cases with wages. For the zero-revenue case, no payroll is assumed; the $0 and $5,000 C-corp rows also omit payroll because no salary is modeled. The C-corp estimate includes corporate income tax and personal tax on salary, but no shareholder dividend tax because the modeled post-tax earnings are retained. If distributed, add the dividend tax layer. The S-corp estimate assumes a hypothetical 50% wage split and is not a reasonable-compensation opinion.
 
 **Margin sensitivity warning:** at $100,000 revenue, the SMLLC federal estimate in the base model is about $16,261 at 80% margin. At 50% margin, $50,000 profit may generate roughly $7,000–$9,000 federal tax depending on deductions and filing facts; at 95% margin, $95,000 profit may generate materially more than the 80% case. Do not use one margin assumption as a promise of tax.
 
