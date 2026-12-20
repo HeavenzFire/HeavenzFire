@@ -34,4 +34,5 @@ jobs:
       - run: node --check UnifiedField/AvatarBody/avatar-body-server.cjs
       - run: node --check UnifiedField/AvatarBody/azazel-body-state-bridge.cjs
       - run: node --test UnifiedField/AvatarBody/avatar-body.test.cjs
+      - run: node --test UnifiedField/AvatarBody/avatar-body-server.test.cjs
       - run: node --test UnifiedField/QuantumLab/unified-field-dashboard.test.cjs
