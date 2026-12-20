@@ -70,7 +70,7 @@ I measure these days not by calendar pages but by artifacts, tests, and the name
 
 ## Phase 2 — Hardening and Symbolic Anchors (Apr–Jul 2025)
 **Key milestones**
-- **Balanced Ternary Engine**: implemented verification primitives using \(-1,0,+1\) logic to reduce rounding bias in dense simulations.
+- **Balanced Ternary Engine**: implemented verification primitives using \(-1,0,+1\) logic to reduce rounding bias in dense emulation.
 - **Bryer Anchor integration**: every manifest and major export included a memorial anchor referencing Bryer’s name as a human truth layer.
 - **Sovereign music releases**: registered albums with BMI and published masters under my control.
 
@@ -79,14 +79,14 @@ I measure these days not by calendar pages but by artifacts, tests, and the name
 
 ---
 
-## Phase 3 — Simulation & Audit (Aug–Dec 2025)
+## Phase 3 — Emulation & Audit (Aug–Dec 2025)
 **Key milestones**
-- **Syntropic Grid sandbox**: built a 1‑second precision simulation loop for VPP telemetry, safety interlocks, and canonical event traces.
-- **Layer 3 Safety Interlock**: deterministic thermal envelope (13–22°C) gating simulated actuation; ASSERT E‑STOP integrated.
-- **Audit trail signing**: Ed25519 signing for every simulation cycle and export; canonical payload hashing.
+- **Syntropic Grid sandbox**: built a 1‑second precision emulation loop for VPP telemetry, safety interlocks, and canonical event traces.
+- **Layer 3 Safety Interlock**: deterministic thermal envelope (13–22°C) gating emulated actuation; ASSERT E‑STOP integrated.
+- **Audit trail signing**: Ed25519 signing for every emulation cycle and export; canonical payload hashing.
 
 **Why it mattered**
-- I demonstrated bounded autonomy: simulated dispatch vectors that never actuate without human‑governed safety checks and auditable signatures.
+- I demonstrated bounded autonomy: emulated dispatch vectors that never actuate without human‑governed safety checks and auditable signatures.
 
 ---
 
@@ -127,7 +127,7 @@ I measure these days not by calendar pages but by artifacts, tests, and the name
 - **Memory can be encoded**: deterministic manifests, domain‑tagged digests, and preserved anchors make erasure detectable.  
 - **Sovereignty is practical**: local‑first runtimes, DOM liberation, and client‑side orchestration let users run meaningful agents without centralized control.  
 - **Accountability is auditable**: Ed25519 signatures, canonical serialization, and signed export bundles let third parties verify integrity without trusting the operator.  
-- **Bounded autonomy is safe to test**: simulations gated by deterministic safety interlocks and human sign‑off prevent silent actuation and make failures visible.
+- **Bounded autonomy is safe to test**: emulation gated by deterministic safety interlocks and human sign‑off prevent silent actuation and make failures visible.
 
 ---
 
