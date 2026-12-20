@@ -38,7 +38,7 @@ jobs:
       - run: node --check src/council-chamber/index.cjs
       - run: node --check UnifiedField/AvatarBody/avatar-body.cjs
       - run: node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
-      - run: node src/council-chamber/embodied-run.cjs --report council-embodied-run.json
+      - run: node src/council-chamber/embodied-run.cjs --repeat 3 --report council-embodied-run.json
       - run: node --test test/council-chamber.test.cjs test/council-chamber-embodied.test.cjs UnifiedField/AvatarBody/avatar-body.test.cjs UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs tests/consensus.test.cjs
       - uses: actions/upload-artifact@v4
         with:
