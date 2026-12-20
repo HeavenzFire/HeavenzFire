@@ -1,0 +1,8 @@
+{
+  "name": "heavenzfire-ai-registry-bus",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local-first AI registry, equation verifier, council bus, and guarded GitHub sync planner.",
+  "engines": { "node": ">=20.0.0" },
+  "scripts": { "test": "node --test test/*.test.cjs", "check": "node --check server.cjs && node --check src/registry.cjs && node --check src/equations.cjs && node --check src/bus.cjs && node --check src/github-sync.cjs" }
+}
