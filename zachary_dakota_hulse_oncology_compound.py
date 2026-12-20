@@ -53,6 +53,7 @@ VINCRISTINE = {
         "middle_half_life_h": (2.3, 2.3),
     },
     "reference_context_source": "DailyMed vincristine sulfate labeling",
+    "reference_context_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b22e4c8e-dbe1-4d4b-a026-e1812974071c",
     "provenance": "all model kinetics, volumes, clearances, and dose input are MODEL ASSUMPTIONS; ranges are literature-context",
 }
 PD = {
