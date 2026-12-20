@@ -236,7 +236,7 @@ const PUBLIC_DOMAIN_MIND_PACKAGES = Object.freeze([
     rightsLane: verifiedLane(415, [
       { title: 'Socrates Scholasticus, Ecclesiastical History, Book VII, Chapter 15 (ancient source text)', publicationYear: null, status: 'public-domain', jurisdictions: ['US', 'EU-EEA'], sourceUrl: 'https://www.newadvent.org/fathers/26017.htm', evidence: 'The ancient source text is public domain; the profile uses it as testimony, not as Hypatia-authored writing.' },
       { title: 'Nicene and Post-Nicene Fathers, Series II, Volume II, Socrates, Book VII, Chapter 15 (1890s translation edition)', publicationYear: 1890, status: 'public-domain', jurisdictions: ['US'], sourceUrl: 'https://en.wikisource.org/wiki/Nicene_and_Post-Nicene_Fathers:_Series_II/Volume_II/Socrates/Book_VII/Chapter_15', evidence: 'The identified 19th-century English edition is public domain in the United States.' }
-    ], { US: 'The ancient source and identified 19th-century translation edition are public domain.', EU_EEA: 'The ancient source is public domain; verify the specific translator’s death date for any translation reuse.', All: 'No Hypatia-authored surviving work is claimed; later translations and commentary are separate.' }, ['Profile is based on historical testimony; do not present later legends or unsourced quotations as fact.'])
+    ], { US: 'The ancient source and identified 19th-century translation edition are public domain.', EU_EEA: 'The ancient source is public domain; verify the specific translator’s death date for any translation reuse.', All: 'No Hypatia-authored surviving work is claimed; later translations and commentary are separate.' }, ['Profile is based on historical testimony; do not present later legends or unsourced quotations as fact.', 'No Hypatia-authored surviving work is claimed; surviving evidence is historical testimony only.'])
   },
   {
     id: 'ibn-al-haytham', name: 'Ibn al-Haytham', personaStatus: 'deceased', provenanceStatus: 'historical-public-record',
@@ -252,7 +252,7 @@ const PUBLIC_DOMAIN_MIND_PACKAGES = Object.freeze([
     rightsLane: verifiedLane(1040, [
       { title: 'Opticae Thesaurus: Alhazeni Arabis libri septem (1572 edition)', publicationYear: 1572, status: 'public-domain', jurisdictions: ['US', 'EU-EEA'], sourceUrl: 'https://www.ustc.ac.uk/editions/603289', evidence: 'Universal Short Title Catalogue identifies the 1572 Basel edition and its bibliographic details.' },
       { title: 'Opticae Thesaurus, 1572 digitized edition record', publicationYear: 1572, status: 'public-domain', jurisdictions: ['US'], sourceUrl: 'https://books.google.com/books?id=QNSKkPNkO8QC', evidence: 'Google Books record identifies Ibn al-Haytham and the 1572 edition; the historical edition is public domain.' }
-    ], { US: 'The cited 1572 edition is public domain.', EU_EEA: 'Ibn al-Haytham died around 1040; the original work is beyond modern copyright terms.', All: 'The 1572 Latin edition is not a blanket license for modern translations, annotations, or reproductions.' })
+    ], { US: 'The cited 1572 edition is public domain.', EU_EEA: 'Ibn al-Haytham died around 1040; the original work is beyond modern copyright terms.', All: 'The 1572 Latin edition is not a blanket license for modern translations, annotations, or reproductions.' }, ['Modern translations, critical editions, annotations, and reproductions are not included unless individually verified.'])
   },
   {
     id: 'alan-turing', name: 'Alan Turing', personaStatus: 'deceased', provenanceStatus: 'historical-public-record',
