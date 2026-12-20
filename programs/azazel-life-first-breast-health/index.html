@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <title>Azazel — Breast Health, Life First</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="core.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <p class="eyebrow">AZAZEL · LIFE FIRST</p>
+      <h1>Breast health, without the fear or the guesswork.</h1>
+      <p class="lead">Plain-language information, a private date-only awareness log, and practical ways to ask for care.</p>
+      <p class="notice"><strong>Important:</strong> This is education and navigation—not a diagnosis, treatment plan, or substitute for a clinician.</p>
+    </header>
+    <section aria-labelledby="learn-title">
+      <h2 id="learn-title">1. The basics, in plain words</h2>
+      <p>Breast cancer happens when some breast cells begin growing out of control. Many breast changes are not cancer. You cannot tell what a change means by touch or appearance alone; a health professional can help decide whether an examination or test is needed.</p>
+      <p><strong>Screening</strong> looks for disease in people who do not have symptoms. <strong>Diagnostic evaluation</strong> checks a symptom or change. If you notice a new change, contact a clinician rather than waiting for your next routine screening.</p>
+      <p>Screening benefits, possible harms, timing, and the right test depend on age, personal history, family history, risk factors, and current guidance. Ask a clinician what applies to you.</p>
+    </section>
+    <section aria-labelledby="notice-title">
+      <h2 id="notice-title">2. Changes worth noticing</h2>
+      <p>Contact a qualified health professional promptly about a new or unusual change, including:</p>
+      <ul>
+        <li>A new lump or thickened area in the breast or underarm.</li>
+        <li>A change in breast size, shape, or contour that is new for you.</li>
+        <li>Dimpling, puckering, redness, scaling, swelling, or other skin changes.</li>
+        <li>A nipple that newly turns inward, changes appearance, or has discharge—especially bloody discharge.</li>
+        <li>Persistent, focal breast or underarm pain, or a change that does not go away.</li>
+      </ul>
+      <p>These signs can have causes other than cancer. This list is not exhaustive and cannot tell you what is happening. If something feels new or concerning, it is reasonable to ask for an assessment.</p>
+    </section>
+    <section aria-labelledby="awareness-title">
+      <h2 id="awareness-title">3. Gentle self-awareness check-in</h2>
+      <p>This is not a required monthly exam and does not replace screening or clinical care. Use it only if it feels helpful. You do not need to enter or save any answers.</p>
+      <ul class="prompts">
+        <li>Have I noticed a change that is new or different for me?</li>
+        <li>Do I know how to contact a clinic or clinician if I want something checked?</li>
+        <li>Would cost, insurance, time, language, disability access, or transportation make care harder?</li>
+        <li>Would it help to write down a question or bring someone I trust?</li>
+      </ul>
+      <div class="local-log">
+        <p><strong>Optional date-only check-in log</strong></p>
+        <p id="privacy-note">Dates are stored only in this browser's local storage on this device. No answers or notes are saved or sent.</p>
+        <button id="log-date" type="button">Save today's date on this device</button>
+        <p id="log-status" role="status" aria-live="polite"></p>
+        <ul id="date-list" aria-label="Saved check-in dates"></ul>
+        <button id="clear-dates" class="secondary" type="button">Clear local dates</button>
+      </div>
+    </section>
+    <section aria-labelledby="clinic-title">
+      <h2 id="clinic-title">4. A script you can use with a clinic</h2>
+      <blockquote>“Hello. I’d like help with a breast-health concern / arranging an appropriate screening discussion. I’ve noticed a change and would like a clinician to advise whether I need an examination or diagnostic testing. Before I book, can you explain the likely cost, whether you offer financial assistance or a sliding fee, and what records I should bring? If you are not the right place, could you refer me to a service that is?”</blockquote>
+      <p>You can add your own words when speaking to the clinic. Share health details directly with the provider—not through this module.</p>
+    </section>
+    <section aria-labelledby="resources-title">
+      <h2 id="resources-title">5. Find a path to care</h2>
+      <p>These U.S. resources may help. Eligibility, services, funding, appointment availability, and local coverage vary. Confirm directly with each program.</p>
+      <div class="resource-list">
+        <article class="resource"><h3>Free or low-cost breast screening</h3><p>CDC’s NBCCEDP may help eligible people with low incomes who are uninsured or underinsured access breast screening and diagnostic services. Common eligibility factors are listed by CDC; local program rules can differ. CDC-INFO: <a class="outbound" href="https://www.cdc.gov/breast-cervical-cancer-screening/about/screenings.html" data-ref="cdc-nbccedp">Find a screening program</a> or call 1-800-232-4636.</p></article>
+        <article class="resource"><h3>Sliding-scale health care</h3><p>HRSA health centers provide care whether or not you have insurance, with fees adjusted on a sliding scale based on ability to pay. Ask whether breast evaluation is available or where they refer: <a class="outbound" href="https://findahealthcenter.hrsa.gov/" data-ref="hrsa-health-centers">Find an HRSA health center</a>.</p></article>
+        <article class="resource"><h3>Local cost and transportation help</h3><p>Call 211 or use its directory to ask about local health-care financial assistance and rides to appointments: <a class="outbound" href="https://211.org/get-help-0" data-ref="united-way-211">Get help through 211</a>. Availability varies by community.</p></article>
+        <article class="resource"><h3>Ride United</h3><p>Some participating communities offer eligible people free or low-cost rides to essential services. Ask 211 whether it operates locally: <a class="outbound" href="https://www.unitedway.org/ride-united" data-ref="ride-united">Ride United information</a>.</p></article>
+        <article class="resource"><h3>American Cancer Society Road To Recovery</h3><p>Free rides may be available for eligible people traveling to cancer-related appointments where volunteers are available. Call 1-800-227-2345 well ahead of the appointment: <a class="outbound" href="https://www.cancer.org/support-programs-and-services/road-to-recovery.html" data-ref="acs-road-to-recovery">Check ride availability</a>.</p></article>
+        <article class="resource"><h3>Texas Breast and Cervical Cancer Services</h3><p>Texas-specific screening and diagnostic service information: <a class="outbound" href="https://www.hhs.texas.gov/providers/health-services-providers/breast-cervical-cancer-services-providers" data-ref="texas-bccs">Texas HHS program page</a>. Program line: 512-776-7796 (verify current hours on the official page).</p></article>
+      </div>
+    </section>
+    <section aria-labelledby="gate-title">
+      <h2 id="gate-title">6. Outbound safety gate</h2>
+      <p>Every external resource link is checked before navigation. The gate allows only a fixed, reviewed official-resource list after an explicit click. Missing verification is held (0); unknown destinations, health-data transmission, and payment are denied (-1).</p>
+      <p id="gate-status" role="status" aria-live="polite">Outbound navigation is not automatic. No personal health information is attached to resource links.</p>
+    </section>
+    <footer><p><strong>Limits:</strong> No diagnosis. No treatment or cure claims. No clinical reliance before qualified clinician review. No lives-saved claim without measured evidence. Payment disabled. No PHI outbound by default.</p><p>Attribution: Zachary Dakota Hulse, a.k.a. HeavenzFire.</p></footer>
+  </main>
+</body>
+</html>
