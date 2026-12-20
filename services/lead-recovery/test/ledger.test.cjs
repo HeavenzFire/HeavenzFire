@@ -70,7 +70,7 @@ test('provider event replay is idempotent and does not inflate event counts', ()
   ledger.ingestMissedCall(event());
   const duplicate = ledger.ingestMissedCall(event({eventId:'event-replay'}));
   assert.equal(duplicate.duplicate, true);
-  assert.equal(ledger.snapshotMetrics(T3).providerMissedEvents, 1);
+  assert.equal(ledger.snapshotMetrics(T3).ingestedMissedCallEvents, 1);
 });
 
 test('duplicate callback attempt ID is idempotent', () => {
@@ -139,8 +139,9 @@ test('callback timestamps and event identity are validated', () => {
 test('callback withdrawal suppresses subsequent attempts', () => {
   const ledger = createLedger();
   ledger.ingestMissedCall(event());
-  ledger.recordHumanCallback(callback({outcome:'CALLBACK_DECLINED',contactedAt:undefined,humanConfirmedQualifiedIntent:undefined,evidenceRef:undefined}));
+  ledger.recordHumanCallback(callback({outcome:'CALLBACK_DECLINED',contactedAt:T2,humanConfirmedQualifiedIntent:undefined,evidenceRef:undefined}));
   assert.equal(ledger.getEvent('event-1').state, 'CALLBACK_DECLINED');
+  assert.equal(ledger.snapshotMetrics(T3).humanConnectedLeads, 1);
   assert.throws(() => ledger.recordHumanCallback(callback({attemptId:'attempt-2',outcome:'NO_ANSWER',contactedAt:undefined,humanConfirmedQualifiedIntent:undefined,evidenceRef:undefined})), /callback_suppressed/);
 });
 
@@ -149,4 +150,28 @@ test('metrics on an empty ledger return null rates rather than fabricated zero r
   assert.equal(m.callbackCompletionRate, null);
   assert.equal(m.responseTimeMinutes.median, null);
   assert.equal(m.pendingCallbackLeads, 0);
+});
+
+test('one ledger instance cannot mix tenant records', () => {
+  const ledger = createLedger();
+  ledger.ingestMissedCall(event());
+  assert.throws(() => ledger.ingestMissedCall(event({eventId:'event-other',providerEventId:'provider-other',tenantId:'office-b'})), /tenant_scope_mismatch/);
+});
+
+test('callback attempt cannot predate the missed-call event', () => {
+  const ledger = createLedger();
+  ledger.ingestMissedCall(event());
+  assert.throws(() => ledger.recordHumanCallback(callback({attemptedAt:'2026-12-20T09:59:00.000Z'})), /attemptedAt cannot precede receivedAt/);
+});
+
+test('contact token cannot be a raw phone number', () => {
+  const ledger = createLedger();
+  assert.throws(() => ledger.ingestMissedCall(event({contactToken:'+15555550123'})), /opaque, not a phone number/);
+});
+
+test('recovered lead cannot be counted through later duplicate callback attempts', () => {
+  const ledger = createLedger();
+  ledger.ingestMissedCall(event());
+  ledger.recordHumanCallback(callback());
+  assert.throws(() => ledger.recordHumanCallback(callback({attemptId:'attempt-2',outcome:'NO_ANSWER',contactedAt:undefined,humanConfirmedQualifiedIntent:undefined,evidenceRef:undefined})), /lead_already_recovered/);
 });
