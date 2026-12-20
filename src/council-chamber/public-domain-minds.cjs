@@ -80,7 +80,67 @@ const RIGHTS_LANE_OVERRIDES = Object.freeze({
     US: 'Ancient source texts and the coin as an object are public-domain historical material; no museum image rights are claimed.',
     EU_EEA: 'The underlying ancient works and artifact are outside modern copyright terms.',
     All: 'Cleopatra’s private thoughts and authored writings are not reconstructed; surviving narrative accounts are retrospective and politically situated.'
-  }, ['No extant personal writings are assumed. Museum photographs, modern translations, and modern scholarship are excluded.'])
+  }, ['No extant personal writings are assumed. Museum photographs, modern translations, and modern scholarship are excluded.']),
+  'steve-jobs': {
+    status: 'permission-or-provenance-restricted',
+    entryRule: 'permission-required',
+    deathYear: 2011,
+    verificationMethod: 'selected profile sources checked; no blanket public-domain claim',
+    workVerification: [
+      { title: 'Steve Jobs (Walter Isaacson biography)', publicationYear: 2011, status: 'copyrighted', jurisdictions: ['US', 'EU-EEA'], sourceUrl: 'https://www.simonandschuster.com/books/Steve-Jobs/Walter-Isaacson/9781451648539', evidence: 'Publisher identifies the 2011 biography and its author; the book is a copyrighted modern work, not a Jobs-authored public-domain source.' },
+      { title: 'Stanford Commencement Address transcript', publicationYear: 2005, status: 'permission-required', jurisdictions: ['US'], sourceUrl: 'https://news.stanford.edu/stories/2005/06/jobs-061505', evidence: 'Stanford-hosted transcript is a modern recorded/transcribed address; transcript and recording rights are not presumed public domain.' }
+    ],
+    jurisdictionNotes: { US: 'The selected biography and transcript are not public-domain source works.', EU_EEA: 'Modern authored/transcribed material remains protected under ordinary terms; verify each asset.', All: 'Steve Jobs Archive materials, photographs, recordings, and likeness assets require separate provenance and permission review.' },
+    scopeLimitations: ['Text-only profile heuristic; no voice, likeness, endorsement, or archive asset reuse.'],
+    preferenceEvidenceStatus: 'unknown-no-inference',
+    voiceAndLikenessPolicy: 'archive voice decline honoured; no voice or likeness asset',
+    quotePolicy: 'no invented quotations; copyrighted source excerpts require separate review'
+  },
+  'albert-einstein': {
+    status: 'mixed-corpus-permission-restricted',
+    entryRule: 'permission-required',
+    deathYear: 1955,
+    verificationMethod: 'mixed publication corpus; individual work clearance required',
+    workVerification: [
+      { title: 'Ideas and Opinions (1954 collection; new translations and revisions)', publicationYear: 1954, status: 'copyrighted', jurisdictions: ['US'], sourceUrl: 'https://www.si.edu/object/siris_sil_348871', evidence: 'Smithsonian catalog identifies the 1954 edition and its explicit Crown Publishers copyright notice; the collection includes new translations and revisions.' },
+      { title: 'Relativity: The Special and the General Theory (1916)', publicationYear: 1916, status: 'work-specific-public-domain-candidate', jurisdictions: ['US'], sourceUrl: 'https://archive.org/search?query=title%3A%22Relativity%22%20AND%20creator%3A%22Albert%20Einstein%22', evidence: 'Some early editions may be public domain in the United States, but translation, edition, and jurisdiction must be checked individually; this does not clear the wider Einstein corpus.' }
+    ],
+    jurisdictionNotes: { US: 'The 1954 collection is copyrighted; some early publications may be public domain, but this profile is not cleared as a whole.', EU_EEA: 'Einstein died in 1955; ordinary life-plus-70 protection for his original works expired after 2025, but the 1954 collection includes later editorial/translation contributions and requires item-level review.', All: 'Do not treat the 1916 book, 1954 collection, scientific papers, translations, archival documents, or photographs as one rights unit.' },
+    scopeLimitations: ['Profile entry remains permission/provenance restricted; no copyrighted text is reproduced and no blanket clearance is inferred.'],
+    preferenceEvidenceStatus: 'unknown-no-inference',
+    voiceAndLikenessPolicy: 'text-only honouring emulation; no voice or likeness claim',
+    quotePolicy: 'no invented quotations; exact source and edition clearance required'
+  },
+  'steve-wozniak': {
+    status: 'living-person-permission-gated',
+    entryRule: 'permission-required',
+    deathYear: null,
+    verificationMethod: 'living-person participation and source-use review',
+    workVerification: [],
+    jurisdictionNotes: { All: 'Living-person permission remains required for chamber entry; public factual material does not authorize personal impersonation, voice, likeness, or private-history emulation.' },
+    scopeLimitations: ['No personal voice, likeness, endorsement, or private-history emulation by default.'],
+    preferenceEvidenceStatus: 'unknown-no-inference'
+  },
+  'sophia-imagined': {
+    status: 'imagined-nonhistorical',
+    entryRule: 'not-applicable-imagined',
+    deathYear: null,
+    verificationMethod: 'explicitly authored fictional/synthesis archetype',
+    workVerification: [],
+    jurisdictionNotes: { All: 'Not a historical person; no public-domain or historical-person rights claim is made.' },
+    scopeLimitations: ['Clearly labeled imagined archetype; not a source of historical testimony.'],
+    preferenceEvidenceStatus: 'not-applicable'
+  },
+  'howard-unresolved': {
+    status: 'identity-unresolved',
+    entryRule: 'review-required',
+    deathYear: null,
+    verificationMethod: 'identity and provenance unresolved',
+    workVerification: [],
+    jurisdictionNotes: { All: 'No identity, death date, authorship, or rights status is inferred.' },
+    scopeLimitations: ['No abilities or historical claims inferred; remain review-gated.'],
+    preferenceEvidenceStatus: 'unknown-no-inference'
+  }
 });
 
 const PUBLIC_DOMAIN_MIND_PACKAGES = Object.freeze([
