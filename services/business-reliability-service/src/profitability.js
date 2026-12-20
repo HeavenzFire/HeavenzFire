@@ -10,8 +10,8 @@
     fixedMonthlyCosts: 0, refundRatePct: 0
   });
   const PAYMENT_DEFAULTS = Object.freeze({
-    price: 79, feePct: 2.99, fixedFee: 0.49, paidJobs: 0,
-    actualGrossReceived: 0, refunds: 0
+    price: 79, paidJobs: 0, actualGrossReceived: 0, refunds: 0,
+    transactionOperatingCost: 0
   });
   function finiteNonNegative(v, name) {
     const n = Number(v);
@@ -23,31 +23,27 @@
     if (n > 100) throw new RangeError(name + ' must be between 0 and 100');
     return n;
   }
-  function paymentFee(gross, feePct, fixedFee) {
-    const g = finiteNonNegative(gross, 'gross');
-    const p = clampPct(feePct, 'feePct') / 100;
-    const f = finiteNonNegative(fixedFee, 'fixedFee');
-    return Math.round((g * p + f + Number.EPSILON) * 100) / 100;
-  }
+  function roundMoney(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
   function calculatePaymentLane(input) {
     const x = { ...PAYMENT_DEFAULTS, ...(input || {}) };
     const price = finiteNonNegative(x.price, 'price');
-    const feePct = clampPct(x.feePct, 'feePct');
-    const fixedFee = finiteNonNegative(x.fixedFee, 'fixedFee');
     const paidJobs = finiteNonNegative(x.paidJobs, 'paidJobs');
+    if (!Number.isInteger(paidJobs)) throw new TypeError('paidJobs must be a whole number');
     const gross = finiteNonNegative(x.actualGrossReceived, 'actualGrossReceived');
     const refunds = finiteNonNegative(x.refunds, 'refunds');
+    const transactionOperatingCost = finiteNonNegative(x.transactionOperatingCost, 'transactionOperatingCost');
     if (refunds > gross) throw new RangeError('refunds cannot exceed actualGrossReceived');
-    const estimatedFee = paymentFee(price, feePct, fixedFee);
-    const estimatedNetPerJob = Math.round((price - estimatedFee + Number.EPSILON) * 100) / 100;
-    const actualFeeEstimate = paidJobs * paymentFee(gross / (paidJobs || 1), feePct, fixedFee);
-    const actualNet = Math.round((gross - actualFeeEstimate - refunds + Number.EPSILON) * 100) / 100;
+    if (paidJobs === 0 && transactionOperatingCost > 0) throw new RangeError('transactionOperatingCost requires at least one paid job');
+    const estimatedOperatingCost = roundMoney(transactionOperatingCost);
+    const estimatedNetPerJob = roundMoney(price - estimatedOperatingCost);
+    const estimatedActualOperatingCosts = roundMoney(paidJobs * transactionOperatingCost);
+    const actualNet = roundMoney(gross - estimatedActualOperatingCosts - refunds);
     return Object.freeze({
-      inputs: Object.freeze(x), estimatedFee, estimatedNetPerJob,
-      feeFormula: '(' + price.toFixed(2) + ' × ' + feePct + '%) + ' + fixedFee.toFixed(2),
-      paidJobs, actualGrossReceived: gross, estimatedActualFees: Math.round(actualFeeEstimate * 100) / 100,
+      inputs: Object.freeze(x), estimatedOperatingCost, estimatedNetPerJob,
+      costFormula: 'HeavenzFire-entered operating cost per cleared transaction; no processor percentage or fixed fee assumed',
+      paidJobs, actualGrossReceived: gross, estimatedActualOperatingCosts,
       refunds, actualNetReceived: actualNet,
-      projectedGrossAtPaidJobs: Math.round(price * paidJobs * 100) / 100,
+      projectedGrossAtPaidJobs: roundMoney(price * paidJobs),
       breakEvenJobsForFixedCosts: null
     });
   }
@@ -63,19 +59,18 @@
     const fixed = finiteNonNegative(x.fixedMonthlyCosts, 'fixedMonthlyCosts');
     const refund = clampPct(x.refundRatePct, 'refundRatePct') / 100;
     const jobsMonth = jobsWeek * 52 / 12 * close;
-    const grossPerJob = price;
     const netReceiptsPerJob = price * (1 - fee) * (1 - refund);
     const laborPerJob = hours * hourly;
     const variableCostPerJob = laborPerJob + compute;
     const contributionPerJob = netReceiptsPerJob - variableCostPerJob;
-    const monthlyRevenue = grossPerJob * jobsMonth;
+    const monthlyRevenue = price * jobsMonth;
     const monthlyProfit = contributionPerJob * jobsMonth - fixed;
     const monthlyHours = hours * jobsMonth;
     const breakEvenJobs = contributionPerJob > 0 ? Math.ceil(fixed / contributionPerJob) : null;
     const retainedFactor = (1 - fee) * (1 - refund);
     const breakEvenPrice = retainedFactor > 0 && jobsMonth > 0 ? (variableCostPerJob + fixed / jobsMonth) / retainedFactor : null;
     return {
-      inputs: x, jobsPerMonth: jobsMonth, grossRevenuePerJob: grossPerJob,
+      inputs: x, jobsPerMonth: jobsMonth, grossRevenuePerJob: price,
       netRevenuePerJob: netReceiptsPerJob, laborCostPerJob: laborPerJob,
       computeCostPerJob: compute, totalVariableCostPerJob: variableCostPerJob,
       contributionPerJob, marginPct: netReceiptsPerJob > 0 ? contributionPerJob / netReceiptsPerJob * 100 : null,
@@ -84,5 +79,5 @@
       monthlyProfit, breakEvenJobsPerMonth: breakEvenJobs, breakEvenPrice
     };
   }
-  return Object.freeze({ DEFAULTS, PAYMENT_DEFAULTS, paymentFee, calculatePaymentLane, calculate });
+  return Object.freeze({ DEFAULTS, PAYMENT_DEFAULTS, calculatePaymentLane, calculate });
 });
