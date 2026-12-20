@@ -746,23 +746,43 @@
   ],
   "currentVerificationSnapshot": {
     "asOf": "2026-12-20",
-    "evidencePolicy": "Snapshot of observed GitHub CI and repository state; a green workflow is not proof of live runtime operation. Do not promote capability status without capability-specific execution evidence.",
+    "evidencePolicy": "Observed source/CI evidence only. Queued is not green; local tests are not live-service evidence; classical emulation is not quantum hardware. Capability status is not promoted without capability-specific execution evidence.",
     "repositories": {
       "HeavenzFire/HeavenzFire": {
-        "mainHead": "40f61bab5c0e15253ac867b6b220141f24fedcce",
-        "pushWorkflowRuns": 5,
+        "mainHead": "bf88394b8273a6461fead3f0a5200dd795f58e9d",
+        "pushWorkflowRuns": 4,
         "success": 0,
         "failure": 0,
-        "queued": 5,
-        "note": "Five push-triggered runs queued on the first snapshot after PR #389 merged; no conclusion observed."
+        "queued": 4,
+        "runIds": [
+          50567646143,
+          50567646160,
+          50567646159,
+          50567646136
+        ],
+        "note": "Four push-triggered runs were queued on the main head after PBPK PR #390 merged; no conclusion was available at refresh."
       },
       "HeavenzFire/EntangledMultimodalSystem-3": {
         "mainHead": "504192ed652616280d48e63021181a274a3c27dc",
-        "pushWorkflowRuns": 0,
+        "pushWorkflowRuns": 12,
         "success": 0,
         "failure": 0,
-        "queued": 0,
-        "note": "No push workflow runs returned for latest main at capture time. The preceding service-worker merge SHA d83a034 had 12 queued runs; one Deploy IDE System run remains queued on that older SHA."
+        "queued": 12,
+        "runIds": [
+          50564285960,
+          50564285935,
+          50564285910,
+          50564285877,
+          50564285859,
+          50564285849,
+          50564285848,
+          50564285842,
+          50564285824,
+          50564285821,
+          50564285818,
+          50564285791
+        ],
+        "note": "Twelve push-triggered runs on current main were queued in the captured snapshot. Earlier PR #361 repair-branch checks still contained failures; see linked run reports."
       }
     },
     "orchestration": {
@@ -784,38 +804,63 @@
       "postMergeWorkflowQueued": 12,
       "pendingDeployRun": {
         "id": 50564093196,
-        "status": "queued",
+        "status": "queued-at-last-observed",
         "workflow": "Deploy IDE System",
         "headSha": "d83a034de3fe5ea3a9480ef8a60aa718fb5eee3e",
         "cancellationToolAvailable": false
       },
-      "futureDeployGate": "merged-in-PR-362; deploy conditions hard-disabled pending explicit owner approval"
+      "futureDeployGate": "PR #362 merged explicit opt-in; no deployment performed or authorized"
     },
     "counts": {
       "verified": 1,
       "partial": 15,
       "planned": 2,
       "total": 18,
-      "note": "Counts preserved from the 18 capability records. This snapshot does not promote any capability based on unmerged code or workflow status alone."
+      "note": "No capability was promoted. Existing verified capability retains its specific historical run/artifact evidence; all other capability evidence fields remain as recorded."
     },
     "pbpkEvidenceService": {
       "repository": "HeavenzFire/HeavenzFire",
       "branch": "feat/pbpk-evidence-service-stage-1",
-      "head": "588aceaff1cd97e1f73c6f5352d878b7f51e5da4",
+      "head": "4dbdddf9e84dda393f3f0f81c35e3bd767824425",
       "pullRequest": 390,
-      "filesChanged": 13,
+      "mergeCommit": "bf88394b8273a6461fead3f0a5200dd795f58e9d",
+      "filesChanged": 14,
       "benchmarkPackages": 2,
       "benchmarkTestsDefined": 8,
-      "benchmarkTestsExecuted": 0,
+      "benchmarkTestsExecuted": 17,
+      "execution": {
+        "command": "python -m unittest discover -s benchmarks/evidence-packet-integrity-v1 -p 'test_*.py' -v; python -m unittest discover -s benchmarks/pbpk-reproducibility-v1 -p 'test_*.py' -v",
+        "result": "17 passed, 0 failed",
+        "suiteRuntimesSeconds": [
+          0.222,
+          0.001
+        ],
+        "combinedCommandRuntimeSeconds": 3.121
+      },
       "publicSafeDraftAssets": 3,
-      "pricingHypothesis": "$1,500-$3,000 evidence baseline; $4,000-$8,000 validation sprint; $8,000-$15,000 release-readiness package",
-      "status": "draft-branch-only-not-merged-not-published-not-offered"
+      "pricingHypothesis": "Unvalidated hypothesis; not an approved quote",
+      "status": "merged-code-and-local-tests-passed; no live endpoints, deployment, clinical validation, or published offer verified"
     },
     "council": {
-      "museReportedVerified": "49/49",
-      "repositoryTestsDefined": 52,
-      "discrepancy": "49 Muse-verified vs 52 defined; 3-test difference unresolved",
-      "testsExecutedByThisSession": 0
+      "branch": "feat/council-chamber-zachary-dakota-hulse",
+      "head": "3edcfbac118b7796c196d0265f4b732f845dcba1",
+      "seedPersonaCount": "18 as asserted by repository test; local test execution pending at refresh",
+      "repositoryCouncilTestsDefined": 52,
+      "repositoryConsensusTestsDefined": 13,
+      "testsExecutedByThisSession": "pending-at-refresh",
+      "museReportedVerified": "49",
+      "discrepancy": "49 Muse-reported versus 52 repository-defined; 3-test discrepancy unresolved",
+      "consentPolicy": "Living-person voice/likeness and profile access remain permission-gated; no impersonation or private cognition claim."
+    },
+    "quantumHarness": {
+      "branch": "feat/quantum-output-recreation-zachary-dakota-hulse",
+      "localVerificationCloneHead": "ccf8719b1d108ec3afb1afc8fa74b13ba9baf950",
+      "testsExecuted": 33,
+      "testsPassed": 33,
+      "testsFailed": 0,
+      "testRuntimeSeconds": 0.241,
+      "scalingBenchmark": "45-row classical emulation run pending at register refresh; no n=8..24 result rows recorded here yet",
+      "hardware": "classical CPU; no quantum hardware execution"
     }
   }
 }
