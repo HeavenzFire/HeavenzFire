@@ -68,6 +68,10 @@ jobs:
         run: |
           set -o pipefail
           python -m unittest tests.test_next_generation_pbpk_adapter -v 2>&1 | tee artifacts/next-generation/pbpk-adapter.log
+      - name: Hash evidence packet
+        if: always()
+        run: |
+          find artifacts/next-generation -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > artifacts/next-generation/SHA256SUMS
       - name: Upload immutable execution evidence
         if: always()
         uses: actions/upload-artifact@v4
