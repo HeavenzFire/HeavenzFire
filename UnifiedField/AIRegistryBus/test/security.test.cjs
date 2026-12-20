@@ -1,0 +1,4 @@
+'use strict';const test=require('node:test'),assert=require('node:assert/strict');const{importRegistry}=require('../src/registry.cjs');const{createCouncilBus}=require('../src/bus.cjs');
+const e={id:'nested-secret',name:'n',provider:'p',model:'m',kind:'agent',capabilities:[],modalities:['text'],endpoint:null,auth_env_var:null,context:{api_key:'never'},tools:[],health:{state:'unknown'},status:'planned',owner:'HeavenzFire',tags:[],provenance:{},updated_at:'2026-12-20T00:00:00Z'};
+test('registry rejects nested credential fields',()=>assert.equal(importRegistry({input:[e]}).stats.rejected,1));
+test('bus rejects nested credential fields before delivery',async()=>{const b=createCouncilBus({handlers:{FieldCore:async()=>true}});await assert.rejects(()=>b.publish({message_id:'x',topic:'t',sender:'s',recipient:'FieldCore',payload:{auth:{token:'never'}}}),/secret-like bus field/);});
