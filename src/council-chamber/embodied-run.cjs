@@ -198,6 +198,14 @@ function runEmbodiedCouncil(options = {}) {
     room.publish(mindId, OWNER_ID, 'vote-provenance', voteRecord);
     room.votePerspective(mindId, proposalId, position, 'Deterministic emulation perspective; not an independent human or model review.');
     actionsExecuted += 1;
+    const perspectiveInput = { proposalId, position, countedAsIndependentVote: false };
+    const perspectiveOutcome = { voteId: voteRecord.voteId, dispatched: true, countedAsIndependentVote: false };
+    actionProvenance.push({
+      actorId: mindId, personaId: archetype.id, timestamp: new Date().toISOString(),
+      action: 'publish-emulated-perspective', inputs: perspectiveInput,
+      inputsSha256: Consensus.sha256(perspectiveInput), outcome: perspectiveOutcome,
+      outcomeSha256: Consensus.sha256(perspectiveOutcome), ...provenanceContext
+    });
     voteProvenance.push(voteRecord);
   }
 
