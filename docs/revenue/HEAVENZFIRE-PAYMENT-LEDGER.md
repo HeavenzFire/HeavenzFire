@@ -13,7 +13,7 @@ HeavenzFire owns and can develop independently:
 - User interface, data model, storage format, business rules and future transport adapters.
 - Provider-independent accounting calculations. No assumed percentage or fixed processor fee is embedded in the payment model.
 
-The current supported payment evidence categories are bank statement, cleared check, processor dashboard evidence entered by an operator, and cash receipt. These are evidence labels, not network connections. The local journal stores no card numbers, CVV, bank credentials, routing/account numbers, passwords, or raw bank statements.
+The current supported payment evidence categories are bank statement, bank deposit confirmation, cleared check, and cash receipt. These are evidence labels, not network connections. The local journal stores no card numbers, CVV, bank credentials, routing/account numbers, passwords, or raw bank statements.
 
 ## First $79 customer workflow
 
