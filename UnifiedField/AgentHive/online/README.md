@@ -36,7 +36,7 @@ The directory is static-hosting-ready and requires no backend. GitHub Pages is *
 - Ternary admission: +1 ALLOW; 0 ABSTAIN/quarantine; -1 DENY.
 - Unverified output remains `review_required` and cannot satisfy dependent roles.
 - Concurrency, retries, and total dispatch count are bounded.
-- The ledger detects modification relative to its recorded hashes; it is not a signature, trusted timestamp, or truth oracle.
+- The hash chain includes a digest binding the exported state snapshot to its final ledger entry, so ordinary edits to state fields are rejected on import. The ledger is still not a signature, trusted timestamp, or truth oracle; an editor able to recompute the entire chain can forge it.
 
 ## UI workflow
 1. Create a run with a goal and seed.
