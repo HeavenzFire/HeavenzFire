@@ -32,7 +32,7 @@
     "hardware": "none; classical NumPy emulator"
   },
   "classical": {
-    "algorithm": "best-of-eight simulated annealing restarts plus greedy one-bit polish",
+    "algorithm": "best-of-eight annealing restarts plus greedy one-bit polish",
     "objective_evaluations": 4096,
     "restarts": 8,
     "temperature_start": 2.5,
