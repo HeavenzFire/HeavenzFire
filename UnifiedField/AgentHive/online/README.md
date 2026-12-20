@@ -3,7 +3,7 @@
 Attribution: Zachary Dakota Hulse, a.k.a. HeavenzFire.
 
 ## What this is
-A browser-and-Node deterministic state machine for the repository's existing 16 logical roles. It reuses the canonical role IDs, titles, task descriptions, and dependency DAG from \`UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs\`.
+A browser-and-Node deterministic state machine for the repository's existing 16 logical roles. It reuses the canonical role IDs, titles, task descriptions, and dependency DAG from `UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs`.
 
 It records run creation, human approval, ternary admission, dispatch decisions, outcomes, attestation fields, bounded retries, budgets, and a SHA-256 hash-chained ledger. The same seed and inputs reproduce the same initial run ID and ledger hash.
 
@@ -19,11 +19,11 @@ A dispatch entry means only that the state machine recorded an approved, admitte
 ## Run locally
 Requires Node.js with Web Crypto and the built-in test runner; no package installation is required.
 
-\`\`\`sh
+```sh
 node --test UnifiedField/AgentHive/online/swarm16.test.mjs
-\`\`\`
+```
 
-Serve the repository directory with a static file server that does not inject scripts or analytics, then open \`UnifiedField/AgentHive/online/index.html\`. The page imports only sibling \`swarm16.mjs\`. Direct file opening depends on browser support for ES modules and Web Crypto; if module loading is restricted for file URLs, use a local static file server.
+Serve the repository directory with a static file server that does not inject scripts or analytics, then open `UnifiedField/AgentHive/online/index.html`. The page imports only sibling `swarm16.mjs`. Direct file opening depends on browser support for ES modules and Web Crypto; if module loading is restricted for file URLs, use a local static file server.
 
 ## Online/static hosting
 The directory is static-hosting-ready and requires no backend. GitHub Pages is **not enabled** by this change; repository settings and hosting remain under the owner's control. Do not add a CDN, analytics, remote font, external asset, or runtime service.
@@ -34,7 +34,7 @@ The directory is static-hosting-ready and requires no backend. GitHub Pages is *
 - The self-hosted side remains separate; its zero-telemetry and default-deny egress posture are not changed or proven here.
 - Human approval is required before dispatch records can be created.
 - Ternary admission: +1 ALLOW; 0 ABSTAIN/quarantine; -1 DENY.
-- Unverified output remains \`review_required\` and cannot satisfy dependent roles.
+- Unverified output remains `review_required` and cannot satisfy dependent roles.
 - Concurrency, retries, and total dispatch count are bounded.
 - The ledger detects modification relative to its recorded hashes; it is not a signature, trusted timestamp, or truth oracle.
 
@@ -43,11 +43,11 @@ The directory is static-hosting-ready and requires no backend. GitHub Pages is *
 2. Enter a human approval ID and explicitly approve.
 3. Set per-role admission; default is 0 ABSTAIN. Only +1 creates a dispatch record.
 4. Record an outcome. Failures can retry within attempt and total-budget limits.
-5. A successful result without a distinct +1 attestor remains \`review_required\`.
+5. A successful result without a distinct +1 attestor remains `review_required`.
 6. Export state as JSON or import JSON whose ledger verifies.
 
 ## Verification
-The Node suite is committed as \`swarm16.test.mjs\`. Test execution status must be read from the handoff for this branch; existence of test code is not a passing test run. CI is not claimed unless a workflow run for the final commit is observed.
+The Node suite is committed as `swarm16.test.mjs`. Test execution status must be read from the handoff for this branch; existence of test code is not a passing test run. CI is not claimed unless a workflow run for the final commit is observed.
 
 ## Provenance
 Role definitions reuse the in-repository canonical role source. The browser state machine is separate and does not import or modify the existing CommonJS orchestrator.
