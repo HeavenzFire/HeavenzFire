@@ -1,9 +1,12 @@
-#!/usr/bin/env node
+'#!/usr/bin/env node
 'use strict';
 const path = require('node:path');
 const { createPaymentLedger } = require('./src/payment-ledger.cjs');
+const { loadPaymentInstructions, writeInvoiceHtml } = require('./src/invoice-renderer.cjs');
 
-const filePath = process.env.HF_PAYMENT_LEDGER_PATH || path.join(process.cwd(), 'data', 'heavenzfire-receivables.jsonl');
+const baseDir = __dirname;
+const filePath = process.env.HF_PAYMENT_LEDGER_PATH || path.join(baseDir, 'data', 'heavenzfire-receivables.jsonl');
+const instructionsPath = process.env.HF_PAYMENT_INSTRUCTIONS_PATH || path.join(baseDir, 'payment-instructions.local.json');
 const ledger = createPaymentLedger({ filePath });
 const [command, ...args] = process.argv.slice(2);
 function usage() {
@@ -14,12 +17,13 @@ function usage() {
     '  node payment-console.cjs list',
     '  node payment-console.cjs intent <invoiceId> <bank_transfer|check|cash> [reference]',
     '  node payment-console.cjs verify <invoiceId> <amount> <evidenceType> <evidenceReference> <verifiedBy> CONFIRM',
+    '  node payment-console.cjs invoice <invoiceId> [output.html]',
     '  node payment-console.cjs receipt <invoiceId>',
     '  node payment-console.cjs summary',
     '',
-    'Evidence types: bank_statement, bank_deposit_confirmation, cleared_check, cash_receipt',
-    'CONFIRM is an explicit operator assertion that cleared funds were independently checked.',
-    'The tool does not connect to a bank, send payment requests, or detect deposits.'
+    'Invoice instructions are read from payment-instructions.local.json (or HF_PAYMENT_INSTRUCTIONS_PATH).',
+    'No bank connection, payment link, card collection, deposit detection or payment transmission is provided.',
+    'The invoice command refuses to overwrite an existing output file.'
   ].join('\n') + '\n');
 }
 function output(value) { process.stdout.write(JSON.stringify(value, null, 2) + '\n'); }
@@ -35,6 +39,12 @@ try {
       invoiceId: args[0], amount: Number(args[1]), evidenceType: args[2],
       evidenceReference: args[3], verifiedBy: args[4], operatorConfirmed: true
     }));
+  } else if (command === 'invoice' && (args.length === 1 || args.length === 2)) {
+    const invoice = ledger.getInvoice(args[0]);
+    if (!invoice) throw new Error('invoice_not_found');
+    const outputPath = args[1] || path.join(baseDir, 'data', 'invoices', `${invoice.invoiceId}.html`);
+    const instructions = loadPaymentInstructions(instructionsPath);
+    output({ invoiceId: invoice.invoiceId, status: invoice.status, outputPath: writeInvoiceHtml(invoice, outputPath, instructions) });
   } else if (command === 'receipt' && args.length === 1) {
     const receipt = ledger.getReceipt(args[0]);
     if (!receipt) throw new Error('receipt_unavailable_until_settlement_is_verified');
