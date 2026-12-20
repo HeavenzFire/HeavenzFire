@@ -41,8 +41,8 @@ The owner's framing that reality is quantum underneath is recorded as his framin
 
 Four application-shaped synthetic QUBOs are included: council consensus (8 binary variables), ledger recovery (6), PBPK scalar parameter fit (3), and 3x3 topology assignment (9). These are benchmark fixtures, not production records or validated domain models.
 
-Two equal-budget heuristic methods are compared on the exact same objective and seed:
-- Classical baseline: randomized single-bit descent.
+Equal-budget heuristic methods are compared on the exact same objective and seed:
+- Classical baselines: randomized single-bit descent and single-replica classical simulated annealing; report the best objective score of the two.
 - Candidate: four-replica simulated-annealing emulation. It is entirely classical and is labeled quantum-inspired; no qubits, quantum circuit, or physical annealer are used.
 - Exact exhaustive enumeration is reported separately as a small-instance optimality oracle, not as an equal-budget competitor.
 
@@ -60,3 +60,6 @@ Methodology references:
 
 Reproduce the design tests from this directory:
 `python -m unittest -v test_benchmark.py`
+
+
+Classical-baseline limitation: this first suite compares two matched-budget generic heuristics and an exact oracle on small synthetic QUBOs. It does **not** yet compare against best-in-class production solvers. A confirmatory production-scale round must add the strongest appropriate CP-SAT/MIP, ledger constraint-recovery, PBPK optimization, and assignment/topology solvers. Current solver timing excludes import, instance construction, orchestration and external device overhead; it is not end-to-end runtime.
