@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "purpose": "Evidence-backed capability and integration completeness register. This is an inventory of implementation state, not a claim that configured endpoints are live.",
-  "updatedAt": "2026-11-04",
+  "updatedAt": "2026-12-19",
   "lifecycle": [
     "planned",
     "partial",
@@ -743,5 +743,58 @@
         "expired-artifact-rejected"
       ]
     }
-  ]
+  ],
+  "currentVerificationSnapshot": {
+    "asOf": "2026-12-19",
+    "evidencePolicy": "Snapshot of observed GitHub CI and repository state; a green workflow is not proof of live runtime operation. Do not promote capability status without capability-specific execution evidence.",
+    "repositories": {
+      "HeavenzFire/HeavenzFire": {
+        "mainHead": "b911497d4c284c6caa757804eb00a39ae4872c5f",
+        "pushWorkflowRuns": 6,
+        "success": 6,
+        "failure": 0,
+        "queued": 0
+      },
+      "HeavenzFire/EntangledMultimodalSystem-3": {
+        "mainHead": "fe0192a0e655d9b6edb3f47d2daefeec2e111d59",
+        "pushWorkflowRuns": 12,
+        "success": 2,
+        "failure": 9,
+        "queued": 1,
+        "failures": [
+          "Security and Test",
+          "Automated Testing",
+          "CI",
+          "Documentation",
+          "Security Scan",
+          "Framework Validation",
+          "Code Quality",
+          "Tests",
+          "Security Checks"
+        ]
+      }
+    },
+    "orchestration": {
+      "logicalRoles": 16,
+      "configuredMaxConcurrency": 4,
+      "actualWorkerProcesses": "unknown-not-verified",
+      "activeLeases": "unknown-not-verified",
+      "modelRuntimeHealth": "unknown-not-verified"
+    },
+    "serviceWorker": {
+      "mainBranchStatus": "not-found-in-searched-paths-or-indexed-code",
+      "implementationBranch": "fix/entangled-ci-service-worker-20261219",
+      "pullRequest": 361,
+      "lifecycleTestsDefined": 4,
+      "testsExecutedByAuthoringSession": 0,
+      "mergedToMain": false
+    },
+    "counts": {
+      "verified": 1,
+      "partial": 15,
+      "planned": 2,
+      "total": 18,
+      "note": "Counts preserved from the 18 capability records. This snapshot does not promote any capability based on unmerged code or workflow status alone."
+    }
+  }
 }
