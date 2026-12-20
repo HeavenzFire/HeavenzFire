@@ -62,9 +62,16 @@ class EmbodiedAvatarTests(unittest.TestCase):
         self.assertEqual(len(set(block.parents)), 3)
         avatar_keys = {f"avatar__{key}" for key in (
             "posture_alignment_proxy", "energy_proxy", "skin_flush_pallor_proxy",
-            "speech_pace_factor", "tremor_proxy", "ternary_state",
+            "speech_pace_factor", "tremor_proxy", "ternary_state", "time_h",
+            "sample_methotrexate_plasma_mg_L", "sample_methotrexate_tumor_mg_L",
+            "sample_vincristine_plasma_mg_L", "sample_vincristine_tumor_mg_L",
+            "sample_tumor_volume_cm3", "sample_tumor_nadir_cm3",
         )}
         self.assertTrue(avatar_keys.issubset(expected))
+        self.assertEqual(expected["avatar__sample_methotrexate_plasma_mg_L"],
+                         result["body_state"]["input_concentrations_mg_L"]["methotrexate_plasma"])
+        self.assertEqual(expected["avatar__sample_vincristine_tumor_mg_L"],
+                         result["body_state"]["input_concentrations_mg_L"]["vincristine_tumor"])
         self.assertIn("methotrexate__plasma", expected)
         self.assertIn("methotrexate__tumor", expected)
         self.assertIn("vincristine__plasma", expected)
