@@ -7,7 +7,7 @@ const HOST='127.0.0.1',PORT=Number(process.env.HEAVENZFIRE_AVATAR_BODY_PORT||879
 const ORIGINS=new Set(['http://127.0.0.1:8800','http://localhost:8800','http://127.0.0.1:8799','http://localhost:8799']);
 let latestValidatedBodyState=null;
 function send(res,status,value){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'"});res.end(JSON.stringify(value));}
-async function readRaw(req,max=16384){const chunks=[];let total=0;for await(const chunk of req){total+=chunk.length;if(total>max){const e=new Error('request_body_too_large');e.statusCode=413;throw e;}chunks.push(chunk);}return Buffer.concat(chunks,total);}
+async function readRaw(req,max=16384){return new Promise((resolve,reject)=>{const chunks=[];let total=0,tooLarge=false;req.on('data',chunk=>{if(tooLarge)return;total+=chunk.length;if(total>max){tooLarge=true;chunks.length=0;return;}chunks.push(chunk);});req.on('end',()=>{if(tooLarge){const e=new Error('request_body_too_large');e.statusCode=413;reject(e);}else resolve(Buffer.concat(chunks,total));});req.on('error',reject);req.on('aborted',()=>reject(new Error('request_aborted')));});}
 async function readJson(req,max=16384){const raw=await readRaw(req,max);try{return JSON.parse(raw.toString('utf8')||'{}');}catch{const e=new Error('invalid_json');e.statusCode=400;throw e;}}
 const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://'+HOST+':'+PORT),p=url.pathname;
