@@ -21,7 +21,7 @@ If 8799 is occupied, set `$env:HEAVENZFIRE_AVATAR_BODY_PORT = '18879'` before la
 ## Safety and honest status
 
 - Loopback-only listener; Node.js built-ins only, no cloud provider, external API, paid token, or added package.
-- Movement is simulated only. No camera capture, microphone capture, motor driver, physical actuation, or automatic Digital Brain connection is implemented in this first slice.
+- Movement is emulated only. No camera capture, microphone capture, motor driver, physical actuation, or automatic Digital Brain connection is implemented in this first slice.
 - Hardware status is caller-supplied metadata, not device discovery. Never mark a sensor connected without independent verification.
 - Motion steps are limited to 0.25 units, turns to 30 degrees per request, and the virtual body stays inside fixed world bounds.
 - Observation payloads are limited to 8 KiB; event history is bounded.
