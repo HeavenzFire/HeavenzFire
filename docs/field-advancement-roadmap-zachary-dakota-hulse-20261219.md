@@ -136,12 +136,75 @@ Every future advancement record must include:
 
 **Promotion rule:** docs → executable prototype → reproducible tests → independent review → bounded integration → monitored pilot. No stage is skipped because a branch exists, a PR merged, a workflow is green, or an agent reports success.
 
-## 5. Execution record for this directive
+## 5. Clarity doctrine — one-sitting independent verification
+
+**Purpose:** make every prototype understandable and independently checkable by a competent outsider in one sitting, without relying on the author's narration, private context, or implied trust. Clarity is a deliverable, not a presentation layer.
+
+### Required one-sitting evidence packet
+
+Every prototype must publish a concise, versioned packet at its repository/path containing:
+
+1. **Numbers first:** current state, exact commit, test totals (pass/fail/skip/not-run), coverage denominator, benchmark sample size, measured resource use, and known failure counts. Use `0` when zero is verified; use `NOT MEASURED` when no measurement exists. Never substitute test-case count for test execution count.
+2. **Assumptions labeled:** list model assumptions, environmental dependencies, synthetic inputs, proxies, exclusions, and what the system does not model. Distinguish observed, inferred, simulated, and proposed results.
+3. **Honest negatives:** list failed tests, blocked runs, missing datasets, unproven security properties, known limitations, and claims explicitly not supported. Do not bury a failed quality gate beneath aggregate scores.
+4. **Reproducible tests:** provide exact commands, pinned dependencies/runtime, deterministic seeds where applicable, expected outputs, clean-environment instructions, and machine-readable results. Include a minimal smoke path and the full validation path.
+5. **Provenance:** identify source artifacts, licenses/rights basis, data origin and consent, model/version, input and output hashes, workflow/run IDs, environment, author and independent reviewer. A hash proves identity/integrity of bytes, not truth or rights.
+6. **Independent reading path:** provide a short "verify this in 30–60 minutes" checklist with links to the implementation, test entrypoint, latest evidence, and limitations. A reviewer must be able to reproduce the headline number without contacting the author.
+
+### Resolve beyond current understanding
+
+The operational meaning of "resolve beyond current understanding" is to reduce uncertainty through public, free, reproducible validation—not to claim certainty, superiority, or authority before evidence exists.
+
+- Publish non-sensitive test fixtures, test harnesses, schemas, reproducibility instructions, benchmark protocols, and result summaries under clear reuse terms. Keep secrets, personal data, protected recordings, and restricted source material out of public artifacts.
+- Make negative results and incomplete gates as accessible as positive results. Invite independent replication without requiring endorsement, adoption, payment, or access to private infrastructure.
+- Prioritize evidence that addresses high-consequence risks: child safety, privacy, containment, reliability, accessibility, and scientific validity.
+- Design the evidence so a skeptical outsider can reproduce, challenge, or falsify the result. Record disagreements and failed replications rather than smoothing them away.
+- The aspiration is to make non-adoption harder to justify when a freely available, independently reproducible result demonstrates a clear public benefit. This is a research and public-interest objective, **not** a present-day legal conclusion, clinical conclusion, or claim that any person or institution has a legal duty to adopt a prototype.
+- No prototype may claim clinical efficacy, diagnosis, treatment value, legal compliance, certification, zero telemetry, or security guarantees from documentation alone. Such claims require the appropriate independent evidence and qualified review.
+
+### Clarity score rubric
+
+Score each prototype from 0 to 5 for how readily an unfamiliar competent reviewer can verify it in one sitting:
+
+- **0 — Not inspectable:** no accessible implementation/evidence path established.
+- **1 — Locator only:** artifact or repository found, but no self-contained explanation and reproducible verification route.
+- **2 — Partial:** implementation and some explanation/tests exist, but key numbers, assumptions, negatives, or provenance are scattered or incomplete.
+- **3 — Usable:** one can locate implementation, commands, limitations and some evidence, but at least one important reproducibility or provenance gap remains.
+- **4 — Strong:** concise one-sitting packet, exact commands and pinned environment, explicit negative results, provenance and independently checkable outputs.
+- **5 — Independently reproducible:** an outsider can reproduce headline results from a clean environment and independently audit provenance, limitations and negative results without author assistance.
+
+These are **documentation clarity scores**, not readiness, safety, quality, or performance scores. A score does not upgrade the readiness ranking above.
+
+### Per-prototype clarity score and gap register
+
+| Prototype family | Clarity / 5 | Why | Highest-value clarity gap to close |
+|---|---:|---|---|
+| PBPK living topology + oncology compound + embodied avatar | 3 | Source and test paths are identifiable; model boundaries and reported 29/29 are stated. | Publish one reproducible packet with exact test command/environment/results, parameter/unit provenance, synthetic-versus-measured labeling, and independent scientific review. Clarify that 29/29 is a reported verification until independently rerun. |
+| Council Chamber | 2 | Persona source and rights-lane design are visible; branch commit repairs a syntax boundary. | Publish clean parse/test commands and results; per-mind death-date/jurisdiction/work-level rights table with primary-source citations; document abstention and emulation limits. |
+| 16-role agent evaluation / quality gates | 4 | README explains role/case design, independent grading, critical failures, human review and promotion rules. | Add latest exact-head machine-readable run, all 160 case outcomes, grader identities, suite hash, and independent review record. |
+| Integrity Gatekeeper | 2 | Evidence register and CI-reported 28/28 fixture count exist. | Publish exact workflow/run link, fixture inventory, environment and logs; separately specify what 28/28 does not prove. Add independently captured host/OS network-denial evidence before any zero-egress claim. |
+| MicroSandbox | 3 | Implementation, test source and live-smoke entrypoints are named; isolation intent is documented. | Publish actual clean-run transcript and pinned image digest; distinguish unit fixtures from real container tests and independently observed host network behavior. |
+| Capability Independence Layer | 4 | Detailed README covers routing, grants, ledger, loopback discovery, limitations and exact unittest command. | Attach current exact-head result bundle and reviewer reproduction notes; explicitly show integration coverage versus standalone decision-function coverage. |
+| Quantum Lab | 4 | Validation report provides environment, suite counts, seeds, hashes, simulator results and failed model attempts. | Put current branch/head status beside the historical report; link raw artifacts and reproducible commands; label simulated results and outstanding mesh/physical-QPU gaps prominently. |
+| EARS | 3 | Dedicated branch, head and 12/12 CI-reported test count are recorded with the zero-real-clips limitation. | Publish workflow/run artifact and test definitions; add a rights/consent-safe real-data protocol before reporting accuracy. Keep accuracy NOT MEASURED until that run exists. |
+| BrowserBridge service-worker inspection | 2 | Source paths and the distinction between extension and page workers are stated. | Add a standalone lifecycle matrix, exact browser versions/commands, captured expected outputs, offline/update/recovery results, and network evidence boundaries. |
+| Sovereign avatar | 1 | A standalone HTML artifact is located. | Add a README, purpose and non-deception boundary, accessibility/consent threat model, launch instructions, browser compatibility, and executable UI tests. |
+| Elysium Gateway | 4 | README explains local setup, server-side key handling, request limits, loopback-only boundary, build/test commands and missing remote-auth controls. | Publish exact clean-run test/build/bundle-scan results and Android device validation; retain the explicit non-production and no-remote-access warnings. |
+| Unified Field / Deterministic Agent Hive | 3 | Component structure and AgentHive README explain bounded workers and REVIEW_REQUIRED semantics. | Publish one entrypoint map across PeerLink, LocalOrchestrator, AgentHive, MicroSandbox and BrowserBridge; add a reproducible end-to-end run with per-stage counts, failure cases and no-secret fixture. |
+| Guardian | 1 | Four candidate repositories are identified, but no canonical prototype has been selected or audited. | Establish canonical repository and scope with owner confirmation; then add source map, README, threat model, tests and provenance. Do not merge candidate projects by name similarity. |
+| Pantheon | 0 | Repository name is located, but source/README retrieval failed in this pass. | Resolve the correct repository path and accessible source tree first; then inventory implementation, documentation, rights and tests. |
+| EntangledMultimodalSystem-3 | 1 | Repository and default branch are confirmed, but this audit did not inspect prototype-specific source or tests. | Produce a scoped path/PR/workflow inventory and identify the exact prototype(s); then add a one-sitting evidence packet for each distinct subsystem. |
+
+**Clarity improvement order:** first close score-0/1 locator gaps (Pantheon, Guardian, Entangled, sovereign avatar); next close test/provenance gaps on Council Chamber, Gatekeeper, MicroSandbox and BrowserBridge; then make the PBPK, Quantum Lab, EARS and Unified Field evidence reproducible from clean environments. Maintain the distinction between a documentation score and an implementation readiness score.
+
+## 6. Execution record for this directive
+
+
 
 - GitHub inspection: completed for the named prototype families as scoped above.
 - GPT/agent executions: **0**. No agent swarm, model inference, browser action, or runtime task was launched.
 - New test executions in this pass: **0**. Counts in the inventory are source-visible or previously recorded evidence and are labeled accordingly.
-- Repository writes authorized and performed: one new documentation file on the requested feature branch only.
+- Repository writes authorized and performed: this roadmap file was updated on the requested feature branch only; no other files were changed.
 - Main branch writes, merges, PR creation, deletions, deployments, spending, external contact, and credential access: **none**.
 
 ---
