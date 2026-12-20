@@ -3,15 +3,14 @@
 const {spawnSync}=require('node:child_process');
 const path=require('node:path');
 const MAX_BODY_STATE_BYTES=65_536;
-const REPOSITORY_ROOT=path.resolve(__dirname,'..','..','..');
-const CLI_PATH=path.join(REPOSITORY_ROOT,'src','azazel','body_state_cli.py');
+const REPOSITORY_ROOT=path.resolve(__dirname,'..','..');
+const env={...process.env,PYTHONPATH:[path.join(REPOSITORY_ROOT,'src'),process.env.PYTHONPATH].filter(Boolean).join(path.delimiter)};
 
 function validateBodyStatePayload(payload) {
   if(!Buffer.isBuffer(payload))return{ok:false,statusCode:500,error:'validator_payload_must_be_buffer'};
   if(payload.length>MAX_BODY_STATE_BYTES)return{ok:false,statusCode:413,error:'body_state_payload_too_large'};
-  const python=process.env.HEAVENZFIRE_PYTHON|| (process.platform==='win32'?'python':'python3');
-  const env={...process.env,PYTHONPATH:[path.join(REPOSITORY_ROOT,'src'),process.env.PYTHONPATH].filter(Boolean).join(path.delimiter)};
-  const result=spawnSync(python,[CLI_PATH],{input:payload,encoding:'utf8',env,cwd:REPOSITORY_ROOT,timeout:5000,maxBuffer:131072,windowsHide:true});
+  const python=process.env.HEAVENZFIRE_PYTHON||(process.platform==='win32'?'python':'python3');
+  const result=spawnSync(python,['-m','azazel.body_state_cli'],{input:payload,encoding:'utf8',env,cwd:REPOSITORY_ROOT,timeout:5000,maxBuffer:131072,windowsHide:true});
   if(result.error)return{ok:false,statusCode:503,error:'body_state_validator_unavailable'};
   if(result.signal||result.status===null)return{ok:false,statusCode:503,error:'body_state_validator_failed'};
   let response;
