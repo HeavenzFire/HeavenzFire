@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { CouncilChamber, makeIdentity } = require('../src/council-chamber');
+const { CouncilChamber, makeIdentity } = require('../src/council-chamber/index.cjs');
 
 const OWNER = 'Zachary Dakota Hulse';
 let clock = 10;
