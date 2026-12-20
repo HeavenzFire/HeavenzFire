@@ -1,5 +1,5 @@
 import unittest
-from benchmark import (benchmark_instances, classical_local_search, energy,
+from benchmark import (benchmark_instances, classical_local_search, classical_simulated_annealing, energy,
     exhaustive_oracle, quantum_inspired_annealing_emulation, run_comparison)
 
 class BenchmarkDesignTests(unittest.TestCase):
@@ -22,6 +22,12 @@ class BenchmarkDesignTests(unittest.TestCase):
         for x in benchmark_instances():
             self.assertEqual(classical_local_search(x,seed=3,budget=300)["evaluations"],300)
             self.assertEqual(quantum_inspired_annealing_emulation(x,seed=3,budget=300)["evaluations"],300)
+    def test_classical_simulated_annealing_uses_budget_and_repeats(self):
+        x=benchmark_instances()[2]
+        a=classical_simulated_annealing(x,seed=91,budget=333)
+        b=classical_simulated_annealing(x,seed=91,budget=333)
+        self.assertEqual(a["evaluations"],333)
+        self.assertEqual((a["state"],a["energy"]),(b["state"],b["energy"]))
     def test_emulation_reproducible(self):
         x=benchmark_instances()[0]
         a=quantum_inspired_annealing_emulation(x,seed=44,budget=400)
@@ -35,6 +41,7 @@ class BenchmarkDesignTests(unittest.TestCase):
         rows=run_comparison(seed=10,budget=128)
         self.assertEqual(len(rows),4)
         self.assertTrue(all(not r["quantum_advantage_claim"] and r["evaluation_budget_each"]==128 for r in rows))
+        self.assertTrue(all("best_classical_heuristic" in r and "exact_oracle" in r for r in rows))
     def test_invalid_annealing_parameters_rejected(self):
         with self.assertRaises(ValueError):
             quantum_inspired_annealing_emulation(benchmark_instances()[0],seed=1,budget=2,replicas=4)
