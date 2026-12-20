@@ -1,6 +1,6 @@
 {
   "name": "heavenzfire-ai-registry-bus",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Local-first AI registry, equation verifier, council bus, and guarded GitHub sync planner.",
   "engines": {
