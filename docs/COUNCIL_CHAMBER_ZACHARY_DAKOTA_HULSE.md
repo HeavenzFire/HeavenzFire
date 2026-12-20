@@ -40,11 +40,11 @@ These are computational behaviour metaphors, not claims that a geometry determin
 
 ## Seed persona profiles
 
-The seed set contains ten named entries. The abilities are narrow work modes derived from public record or explicitly imagined design briefs; they are not reconstructions of private thought.
+The seed set contains 19 entries: 12 named profiles in personas.cjs and seven additional public-domain packages. The abilities are narrow work modes derived from public record or explicitly imagined design briefs; they are not reconstructions of private thought. The default embodied harness excludes both living-person entries pending separate consent evidence.
 
 | Persona | Status / topology | Seeded ability domains |
 |---|---|---|
-| Nikola Tesla | Deceased / torus | AC systems mapping; induction-principle analysis |
+| Nikola Tesla | Deceased / wave | AC systems mapping; induction-principle analysis |
 | Steve Jobs | Deceased / sphere | Product-experience synthesis; integrated product framing |
 | Sophia | Imagined / gyroid | Cross-domain synthesis; ethical-lens mapping |
 | Albert Einstein | Deceased / hyperbolic | Thought-experiment construction; principle-consistency audit |
@@ -54,6 +54,15 @@ The seed set contains ten named entries. The abilities are narrow work modes der
 | Aristotle | Deceased / polyhedral | Logical form analysis; category and cause mapping |
 | Howard (identity unresolved) | Unknown / unspecified | No abilities seeded; identity must be clarified before attribution |
 | Cleopatra VII | Deceased / tensegrity | Diplomatic constraint mapping; historical-source comparison |
+| Steve Wozniak | Living / lattice | Apple I/II engineering; hardware/software integration (permission-gated) |
+| Sam Altman | Living / braid | AI deployment and compute-scaling public-record analysis (written-consent-gated) |
+| Isaac Newton | Deceased / fractal | Mathematical mechanics; optics and method analysis |
+| James Clerk Maxwell | Deceased / helix | Electromagnetic field modelling; mathematical physics |
+| Michael Faraday | Deceased / wave | Electromagnetic induction; experimental design |
+| Charles Darwin | Deceased / fractal | Natural-selection evidence mapping; comparative biology |
+| Hypatia of Alexandria | Deceased / polyhedral | Historical mathematics; source-critical commentary analysis |
+| Ibn al-Haytham | Deceased / lattice | Optical geometry; experimental method |
+| Alan Turing | Deceased / braid | Computability; formal procedure analysis |
 
 Historical sources are provenance anchors, not proof of personal endorsement or exact personality. Cleopatra's ancient narrative sources are retrospective and politically situated; material evidence is distinguished from later accounts. Howard remains unresolved because only a first name was supplied.
 
@@ -84,7 +93,7 @@ Tests use Node's built-in `node:test` runner:
 node --test test/council-chamber.test.cjs
 ```
 
-The test suite defines 38 cases covering the original room contract, test import path, persona identity/provenance, all 16 topology mappings, ability invocation, ledger recording, kill-switch handling, and PTAH ability counts. Tests were not executed by this GitHub-only editing session; execution count is 0 and no pass claim is made.
+The Council Chamber suite currently defines 52 cases. The embodied integration suite adds three tests; Avatar Body defines seven; the 16-role orchestrator suite defines 67; and the consensus suite defines 13 (142 test definitions across the targeted suites). The dedicated Council workflow runs these suites plus a measured 768-seat emulation and retains a JSON run artifact. Test definitions are not test executions: pass/fail totals must come from completed GitHub Actions runs.
 
 ## Addendum — Tesla exponential resonance and the Two Steves
 
