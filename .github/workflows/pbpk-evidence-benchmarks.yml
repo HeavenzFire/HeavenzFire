@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - fix/pbpk-evidence-verifier-hardening-20261220
+      - feat/pbpk-evidence-service-stage-1
     paths:
       - "benchmarks/evidence-packet-integrity-v1/**"
       - "benchmarks/pbpk-reproducibility-v1/**"
