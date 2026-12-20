@@ -279,11 +279,11 @@ def derive_avatar_state(
         "ternary_state": ternary,
         "ternary_semantics": "+1 lower proxy burden; 0 intermediate; -1 higher proxy burden; label only",
         "mapping_equations": {
-            "occupancy_i": "C_tumor_i / (EC50_i + C_tumor_i)",
+            "occupancy_i": "C_compartment_i / (EC50_i + C_compartment_i), applied to plasma and tumor",
             "burden": "clamp(0.25 * (MTX_plasma_occupancy + MTX_tumor_occupancy + VCR_plasma_occupancy + VCR_tumor_occupancy), 0, 1)",
             "posture": "clamp(1 - 0.20*burden - 0.10*volume_pressure, 0.70, 1.00)",
             "energy": "clamp(1 - 0.35*burden, 0.50, 1.00)",
-            "skin": "clamp(0.50 + 0.20*MTX_occupancy, 0.50, 0.70)",
+            "skin": "clamp(0.50 + 0.20*MTX_mean_occupancy, 0.50, 0.70)",
             "speech_pace": "clamp(1 - 0.25*burden, 0.65, 1.00)",
             "tremor": "clamp(0.02 + 0.12*burden, 0.02, 0.14)",
         },
@@ -491,6 +491,12 @@ def combination_run(
             "tumor_response__volume_cm3": pd_result["trajectory"][-1]["volume_cm3"],
             "tumor_response__nadir_cm3": pd_result["nadir_cm3"],
             "avatar__time_h": body_state["time_h"],
+            "avatar__sample_methotrexate_plasma_mg_L": body_state["input_concentrations_mg_L"]["methotrexate_plasma"],
+            "avatar__sample_methotrexate_tumor_mg_L": body_state["input_concentrations_mg_L"]["methotrexate_tumor"],
+            "avatar__sample_vincristine_plasma_mg_L": body_state["input_concentrations_mg_L"]["vincristine_plasma"],
+            "avatar__sample_vincristine_tumor_mg_L": body_state["input_concentrations_mg_L"]["vincristine_tumor"],
+            "avatar__sample_tumor_volume_cm3": body_state["tumor_volume_cm3"],
+            "avatar__sample_tumor_nadir_cm3": body_state["tumor_nadir_cm3"],
             **{f"avatar__{key}": value for key, value in body_state.items()
                if isinstance(value, (int, float, bool))},
         }
