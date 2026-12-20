@@ -410,6 +410,7 @@ test('all historical profiles retain no-invented-quotation and no-consciousness 
     const mind = makeIdentity(seedPersona(id));
     assert.match(mind.quotePolicy, /no-invented-quotes-source-bound-only/);
     assert.equal(mind.representation, 'emulated_mind_not_a_claim_of_consciousness');
+    assert.equal(mind.preferenceEvidenceStatus, 'unknown-no-inference');
     assert.equal(mind.likes.length, 0);
     assert.equal(mind.dislikes.length, 0);
   }
