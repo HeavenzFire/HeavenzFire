@@ -155,6 +155,24 @@ This is deterministic process-level failure injection against the real hub imple
 
 ### Coordinator process-loss recovery
 
+Run the hard process-crash recovery harness with:
+
+```sh
+node --test UnifiedField/PeerLink/peerlink.process-crash-recovery.test.cjs
+```
+
 The same failure-injection file also launches the coordinator as a child Node.js process, claims a task, terminates the coordinator without its graceful shutdown path, and starts a fresh process against the same journal. It verifies that the leased task is recovered, the prior process's peer session is rejected, the fencing generation advances from 1 to 2, and the newly registered worker can commit the result.
 
 This is an actual local coordinator-process termination/restart test on the CI runner, not a physical host power-loss test or a production network-partition test. It remains single-coordinator recovery; it does not establish multi-coordinator consensus or cross-host fault tolerance.
+
+## TCP response-loss / ambiguous-claim failure injection
+
+Run the real TCP interruption harness with:
+
+\`\`\`sh
+node --test UnifiedField/PeerLink/peerlink.transport-interruption.test.cjs
+\`\`\`
+
+The harness places a raw TCP proxy between a worker and the local HTTP coordinator. It forwards a poll request to the real hub, then drops the TCP connection when the hub sends its response. Because the hub persists the claim before responding, the server has leased the task even though the worker never receives the response or fencing token. A second worker is verified to receive no task before lease expiry, then reclaim it after expiry with fencing token 2. The first worker's stale completion is rejected and the second worker completes the task.
+
+This is a controlled loopback TCP response-loss test with an injected clock. It tests the ambiguous-outcome boundary between durable server-side commit and client-side acknowledgement; it is not a WAN partition, packet-loss distribution study, cross-host test, or production RTO measurement.
