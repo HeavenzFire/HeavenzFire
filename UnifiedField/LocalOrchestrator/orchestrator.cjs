@@ -10,6 +10,7 @@ const { createWorkerLeaseRegistry } = require('./worker-lease-registry.cjs');
 const { evaluate: evaluateUfTcp } = require('../QuantumLab/uf-tcp-policy.cjs');
 const { resolveTrustedApproval } = require('../FieldCore/trusted-approval.cjs');
 const { createDpapiApprovalVerifier } = require('./dpapi-approval-verifier.cjs');
+const { createApprovalVerifierFromEnv } = require('../FieldCore/ed25519-approval-broker.cjs');
 const { ROLES, runSixteenRoleField, callLocalModel } = require('../QuantumLab/sixteen-role-orchestrator.cjs');
 const { createQuantumOrchestratorBridge } = require('../QuantumLab/quantum-orchestrator-bridge.cjs');
 const { invokePeerLinkRuntime, validatePeerLinkUrl } = require('../PeerLink/peerlink-client.cjs');
@@ -310,7 +311,9 @@ function createOrchestrator(options = {}) {
   }
   const approvalVerifier = Object.prototype.hasOwnProperty.call(options, 'approvalVerifier')
     ? (typeof options.approvalVerifier === 'function' ? options.approvalVerifier : null)
-    : (process.env.HF_APPROVAL_HMAC_KEY ? createDpapiApprovalVerifier(process.env.HF_APPROVAL_HMAC_KEY) : null);
+    : (process.env.HF_APPROVAL_PUBLIC_KEY_FILE
+      ? createApprovalVerifierFromEnv({ serviceId: process.env.HF_APPROVAL_SERVICE_ID || 'unified-field' })
+      : (process.env.HF_APPROVAL_HMAC_KEY ? createDpapiApprovalVerifier(process.env.HF_APPROVAL_HMAC_KEY) : null));
   async function readPeerLinkCapacity() {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3000);

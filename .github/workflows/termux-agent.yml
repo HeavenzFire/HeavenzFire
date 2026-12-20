@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - 'UnifiedField/TermuxAgent/**'
+      - 'UnifiedField/FieldCore/ed25519-approval-broker.cjs'
+      - 'UnifiedField/FieldCore/ed25519-approval-broker.test.cjs'
+      - 'UnifiedField/FieldCore/approval-cli.cjs'
+      - 'UnifiedField/LocalOrchestrator/orchestrator.cjs'
       - 'UnifiedField/QuantumLab/uf-remote-task-client.cjs'
       - 'UnifiedField/QuantumLab/uf-handshake-client.cjs'
       - '.github/workflows/termux-agent.yml'
@@ -11,6 +15,10 @@ on:
     branches: [main]
     paths:
       - 'UnifiedField/TermuxAgent/**'
+      - 'UnifiedField/FieldCore/ed25519-approval-broker.cjs'
+      - 'UnifiedField/FieldCore/ed25519-approval-broker.test.cjs'
+      - 'UnifiedField/FieldCore/approval-cli.cjs'
+      - 'UnifiedField/LocalOrchestrator/orchestrator.cjs'
       - 'UnifiedField/QuantumLab/uf-remote-task-client.cjs'
       - 'UnifiedField/QuantumLab/uf-handshake-client.cjs'
       - '.github/workflows/termux-agent.yml'
@@ -38,3 +46,7 @@ jobs:
         run: bash -n UnifiedField/TermuxAgent/setup-and-run.sh
       - name: Run Termux agent syntax and unit tests
         run: bash UnifiedField/TermuxAgent/verify-termux.sh
+      - name: Run GitHub bridge tests
+        run: node --test UnifiedField/TermuxAgent/github-bridge-server.test.cjs
+      - name: Run Ed25519 approval broker tests
+        run: node --test UnifiedField/FieldCore/ed25519-approval-broker.test.cjs
