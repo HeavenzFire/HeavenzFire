@@ -78,9 +78,9 @@ def classical_local_search(instance: Instance, *, seed: int, budget: int) -> dic
     return {"state":best_state,"energy":best,"evaluations":evaluations,"method":"classical randomized single-bit descent"}
 
 
-def classical_simulated_annealing(instance: Instance, *, seed: int, budget: int,
+def classical_annealing(instance: Instance, *, seed: int, budget: int,
         temperature_start: float=3.0, temperature_end: float=.05) -> dict:
-    """Single-replica classical simulated annealing baseline."""
+    """Single-replica classical annealing baseline."""
     if budget<1 or temperature_start<=0 or temperature_end<=0:
         raise ValueError("invalid classical annealing parameters")
     rng=random.Random(seed); state=[rng.randrange(2) for _ in range(instance.variables)]
@@ -94,11 +94,11 @@ def classical_simulated_annealing(instance: Instance, *, seed: int, budget: int,
         if delta<=0 or rng.random()<math.exp(-delta/temp): state,current=candidate,value
         if value<best: best_state,best=tuple(candidate),value
     return {"state":best_state,"energy":best,"evaluations":evaluations,
-            "method":"classical single-replica simulated annealing"}
+            "method":"classical single-replica annealing"}
 
 def quantum_inspired_annealing_emulation(instance: Instance, *, seed: int, budget: int,
         replicas: int=4, temperature_start: float=3.0, temperature_end: float=.05) -> dict:
-    """Classical replica simulated annealing; no quantum hardware or circuit."""
+    """Classical replica annealing; no quantum hardware or circuit."""
     if replicas<1 or budget<replicas or temperature_start<=0 or temperature_end<=0:
         raise ValueError("invalid annealing parameters")
     rng=random.Random(seed)
@@ -113,21 +113,21 @@ def quantum_inspired_annealing_emulation(instance: Instance, *, seed: int, budge
         if delta<=0 or rng.random()<math.exp(-delta/temp): states[k],values[k]=candidate,value
         if value<best: best_state,best=tuple(candidate),value
     return {"state":best_state,"energy":best,"evaluations":evaluations,
-      "method":"quantum-inspired simulated-annealing emulation (classical)",
+      "method":"quantum-inspired annealing emulation (classical)",
       "parameters":{"replicas":replicas,"temperature_start":temperature_start,"temperature_end":temperature_end,"seed":seed}}
 
 def run_comparison(*,seed:int=20261219,budget:int=4096)->list[dict]:
     rows=[]
     for idx,item in enumerate(benchmark_instances()):
         start=time.perf_counter(); descent=classical_local_search(item,seed=seed+idx,budget=budget); descent_time=time.perf_counter()-start
-        start=time.perf_counter(); classical_sa=classical_simulated_annealing(item,seed=seed+idx,budget=budget); classical_sa_time=time.perf_counter()-start
+        start=time.perf_counter(); classical_sa=classical_annealing(item,seed=seed+idx,budget=budget); classical_sa_time=time.perf_counter()-start
         start=time.perf_counter(); emulated=quantum_inspired_annealing_emulation(item,seed=seed+idx,budget=budget); emulated_time=time.perf_counter()-start
         oracle=exhaustive_oracle(item)
         best_classical=min((descent,classical_sa),key=lambda row:row["energy"])
         rows.append({"instance":item.name,"domain":item.domain,"variables":item.variables,"qubo_terms":len(item.qubo),
           "seed":seed+idx,"evaluation_budget_each":budget,
           "classical_local_search":{**descent,"solver_wall_seconds":descent_time},
-          "classical_simulated_annealing":{**classical_sa,"solver_wall_seconds":classical_sa_time},
+          "classical_annealing":{**classical_sa,"solver_wall_seconds":classical_sa_time},
           "best_classical_heuristic":best_classical,
           "quantum_inspired_emulation":{**emulated,"solver_wall_seconds":emulated_time},
           "exact_oracle":oracle,"best_classical_gap_to_oracle":best_classical["energy"]-oracle["energy"],
