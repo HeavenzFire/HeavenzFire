@@ -1,0 +1,54 @@
+name: PBPK loopback service and full regression
+on:
+  push:
+    branches: [feat/pbpk-http-provenance-20261220]
+  pull_request:
+    branches: [main]
+    paths:
+      - "pbpk_http_service.py"
+      - "tests/test_pbpk_http_service.py"
+      - "tests/test_zachary_dakota_hulse_pbpk.py"
+      - "tests/test_zachary_dakota_hulse_oncology_compound.py"
+      - "tests/test_zachary_dakota_hulse_embodied_avatar.py"
+      - "benchmarks/evidence-packet-integrity-v1/**"
+      - "benchmarks/pbpk-reproducibility-v1/**"
+      - "ci/run_pbpk_ci.py"
+      - ".github/workflows/pbpk-service.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pbpk-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PBPK_COMMIT_SHA: ${{ github.sha }}
+      PBPK_SERVICE_TOKEN: ci-only-token-not-a-production-credential-0123456789
+      PBPK_PROVENANCE_PATH: ${{ runner.temp }}/pbpk-provenance.jsonl
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --disable-pip-version-check coverage
+        name: Install coverage reporter
+      - name: Run all PBPK and evidence suites with latency
+        run: |
+          coverage run --branch ci/run_pbpk_ci.py
+          coverage report -m
+          coverage json -o pbpk-coverage.json
+      - name: Verify provenance chain
+        run: |
+          python -c "import json,os; from pbpk_http_service import ProvenanceStore; p=os.environ['PBPK_PROVENANCE_PATH']; r=[json.loads(x) for x in open(p)]; assert r and ProvenanceStore.verify_records(r); print('PROVENANCE_RECORDS='+str(len(r))+' HASH_CHAIN=VALID')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pbpk-ci-evidence-${{ github.sha }}
+          path: |
+            pbpk-coverage.json
+            .coverage
+            ${{ runner.temp }}/pbpk-provenance.jsonl
+          if-no-files-found: warn
+          retention-days: 30
