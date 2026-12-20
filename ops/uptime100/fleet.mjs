@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { closeSync, fsyncSync, openSync, renameSync, writeFileSync } from "node:fs";
 import { performance } from "node:perf_hooks";
 import { Worker } from "node:worker_threads";
 
@@ -13,6 +14,7 @@ export const GOAL = "maintain aligned, independently observable worker capacity"
 export const TERMINOLOGY = "emulation-not-simulation";
 const HEARTBEAT_INTERVAL_MS = 500;
 const HEARTBEAT_STALE_MS = 2500;
+const CHECKPOINT_INTERVAL_MS = 500;
 
 export function checkAlignment(heartbeat) {
   const reasons = [];
@@ -114,6 +116,31 @@ export async function runFleet({ sourceCommit = process.env.GITHUB_SHA } = {}) {
   const records = [];
   const samples = Object.fromEntries(ARCHETYPES.map((name) => [name, { total: 0, quorumUp: 0 }]));
   let sampleTimer;
+  let checkpointTimer;
+  const checkpointPath = process.env.UPTIME100_CHECKPOINT_PATH ?? "uptime100-checkpoint.json";
+  let checkpointWrites = 0;
+  const writeCheckpoint = (phase) => {
+    const snapshot = {
+      schema: "heavenzfire.uptime100.checkpoint.v1",
+      phase, source_commit: sourceCommit, workflow_run_id: process.env.GITHUB_RUN_ID ?? null,
+      checkpointed_at: new Date().toISOString(),
+      workers_started: records.length,
+      active_instance_ids: records.filter((item) => item.active && item.latestHeartbeat && item.alignmentPass).map((item) => item.instanceId),
+      instances: records.map((item) => ({
+        instance_id: item.instanceId, archetype: item.archetype, generation: item.generation,
+        heartbeat_count: item.heartbeatCount, last_heartbeat_at_ms: item.lastHeartbeatAt || null,
+        alignment_pass: item.alignmentPass, alignment_reasons: item.alignmentReasons,
+        quarantined: item.quarantined, source_commit: item.latestHeartbeat?.provenance?.sourceCommit ?? null,
+        provenance_digest: item.latestHeartbeat?.provenance?.digest ?? null, active: item.active
+      }))
+    };
+    const tempPath = checkpointPath + ".tmp";
+    writeFileSync(tempPath, JSON.stringify(snapshot, null, 2));
+    const fd = openSync(tempPath, "r");
+    try { fsyncSync(fd); } finally { closeSync(fd); }
+    renameSync(tempPath, checkpointPath);
+    checkpointWrites += 1;
+  };
 
   try {
     const initial = [];
@@ -126,6 +153,8 @@ export async function runFleet({ sourceCommit = process.env.GITHUB_SHA } = {}) {
     }
     await Promise.all(initial);
     const peakActive = records.filter((item) => item.active).length;
+    writeCheckpoint("initial-heartbeats-accepted");
+    checkpointTimer = setInterval(() => writeCheckpoint("running"), CHECKPOINT_INTERVAL_MS);
 
     sampleTimer = setInterval(() => {
       const now = Date.now();
@@ -202,6 +231,9 @@ export async function runFleet({ sourceCommit = process.env.GITHUB_SHA } = {}) {
       peak_active_workers: peakActive,
       active_workers_at_end: records.filter((item) => item.active).length,
       unique_instance_ids: records.map((item) => item.instanceId),
+      initial_instance_ids: records.filter((item) => item.generation === 0).map((item) => item.instanceId),
+      active_instance_ids: records.filter((item) => item.active).map((item) => item.instanceId),
+      replacement_instance_ids: records.filter((item) => item.generation > 0).map((item) => item.instanceId),
       heartbeat_records: records.reduce((sum, item) => sum + item.heartbeatCount, 0),
       alignment: { pass: alignmentPass, fail: alignmentFail, quarantined, quarantine_reasons: quarantineReasons },
       restart: {
@@ -245,7 +277,7 @@ export async function runFleet({ sourceCommit = process.env.GITHUB_SHA } = {}) {
         alignment: item.latestHeartbeat ? checkAlignment(item.latestHeartbeat) : { aligned: false, reasons: ["no_heartbeat"] },
         source_commit: item.latestHeartbeat?.provenance?.sourceCommit ?? null,
         provenance_digest: item.latestHeartbeat?.provenance?.digest ?? null,
-        final_state: item.active ? "active" : "terminated"
+        quarantined: item.quarantined,\n        quarantine_reasons: item.alignmentReasons,\n        final_state: item.active ? "active" : "terminated"
       }))
     };
 
@@ -259,7 +291,7 @@ export async function runFleet({ sourceCommit = process.env.GITHUB_SHA } = {}) {
     }
     return report;
   } finally {
-    if (sampleTimer) clearInterval(sampleTimer);
+    if (sampleTimer) clearInterval(sampleTimer);\n    if (checkpointTimer) clearInterval(checkpointTimer);
     await Promise.all(records.filter((item) => item.active).map(async (item) => {
       item.active = false;
       await item.worker.terminate();
