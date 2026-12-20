@@ -24,7 +24,7 @@ async function runLiveSmoke(options = {}) {
     }
     const quantumDir = path.join(workspace, 'UnifiedField', 'QuantumLab');
     await fs.mkdir(quantumDir, { recursive: true });
-    for (const name of ['sixteen-role-orchestrator.cjs', 'deterministic-agent-fleet.cjs']) {
+    for (const name of ['sixteen-role-orchestrator.cjs', 'deterministic-agent-fleet.cjs', 'coordination-packet-protocol.cjs']) {
       await fs.copyFile(path.join(repo, 'UnifiedField', 'QuantumLab', name), path.join(quantumDir, name));
     }
     const sandbox = createMicroSandbox({ image });

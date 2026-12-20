@@ -5,6 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { createCoordinationPacket, createCoordinationLedger, verifyJournalFile, sha256: coordinationSha256 } = require('./coordination-packet-protocol.cjs');
 
 const ROLES = Object.freeze([
   { id: 'architect', title: 'Architect', dependsOn: [], task: 'Define boundaries, interfaces, and the smallest viable design.' },
@@ -951,15 +952,22 @@ async function runSixteenRoleField(options = {}) {
     return parsed.toISOString();
   };
   const startedAt = nowIso();
+  const memoryAtStart = process.memoryUsage();
+  const cpuAtStart = process.cpuUsage();
   const checkpointPath = checkpointEnabled
     ? path.join(options.checkpointDir || path.join(__dirname, 'reports', 'runs'), 'sixteen-role-' + runId + '.checkpoints.jsonl')
     : null;
+  const coordinationPath = checkpointEnabled
+    ? path.join(options.checkpointDir || path.join(__dirname, 'reports', 'runs'), 'sixteen-role-' + runId + '.coordination.jsonl')
+    : null;
+  const coordinationLedger = createCoordinationLedger({ runId, now: nowIso, ...(coordinationPath ? { journalPath: coordinationPath } : {}) });
   const canonicalInput = {
     goal, endpoint, model, roleModels, runtimeEvidence,
     runtimeEvidenceSource: options.runtimeEvidenceSource || null,
     systemPrompt, executionMode, maxParallel, maxTokens, timeoutMs
   };
   const canonicalInputSha256 = crypto.createHash('sha256').update(canonicalJson(canonicalInput)).digest('hex');
+  const coordinationErrors = [];
   const checkpointErrors = [];
   let checkpointSequence = 0;
   if (checkpointEnabled) {
@@ -1159,6 +1167,27 @@ async function runSixteenRoleField(options = {}) {
           roleRepair,
           responseSha256: crypto.createHash('sha256').update(response).digest('hex')
         };
+        if (response) {
+          const packet = createCoordinationPacket({
+            task_id: 'role-' + role.id,
+            packet_id: 'packet-' + coordinationSha256(runId + ':' + role.id).slice(7, 31),
+            agent_id: role.id,
+            run_id: runId,
+            logical_tick: coordinationLedger.logicalTick + 1,
+            phase: 'PROPOSE',
+            intent: (role.title + ': ' + role.task + ' Goal: ' + goal).slice(0, 2000),
+            input_hashes: ['sha256:' + canonicalInputSha256, coordinationSha256(prompt), ...dependencyResults.filter(item => item.response).map(item => coordinationSha256(item.response))].slice(0, 64),
+            output_hash: 'sha256:' + records[role.id].responseSha256,
+            dependencies: [],
+            budget: { tokens: maxTokens, time_ms: timeoutMs, retries: roleRepair && roleRepair.attempted ? 1 : 0 },
+            status: 'PROPOSED',
+            attempt: 1,
+            provenance: { model: records[role.id].providerModel || roleModel, prompt_version: coordinationSha256(prompt), previous_packet: null }
+          });
+          coordinationLedger.recordPacket(packet, { role: 'generator', id: role.id });
+          records[role.id].packetId = packet.packet_id;
+          records[role.id].packetHash = packet.packet_hash;
+        }
         persistRoleCheckpoint(records[role.id], usable ? 'role_completed' : 'role_review_required');
         notifyRoleUpdate(records[role.id]);
         emitProgress({
@@ -1205,6 +1234,44 @@ async function runSixteenRoleField(options = {}) {
     else counts.notRun += 1;
   }
   const structuralPassed = counts.completed === ROLES.length;
+  const attemptedRoles = roleRecords.filter(record => !['not_run'].includes(record.status));
+  const repairedRoles = attemptedRoles.filter(record => record.roleRepair && record.roleRepair.attempted);
+  const responseHashCounts = new Map();
+  for (const record of roleRecords) {
+    if (!record.responseSha256 || !record.response) continue;
+    responseHashCounts.set(record.responseSha256, (responseHashCounts.get(record.responseSha256) || 0) + 1);
+  }
+  const duplicateResponseCount = [...responseHashCounts.values()].reduce((sum, count) => sum + Math.max(0, count - 1), 0);
+  const contradictionCount = roleRecords.reduce((sum, record) => sum + (Array.isArray(record.evidenceContradictions) ? record.evidenceContradictions.length : 0), 0);
+  const verifiedRuntimeEvidenceCount = runtimeEvidence.filter(item => item.status === 'VERIFIED').length;
+  const inferenceDurations = roleRecords.map(record => record.durationMs).filter(value => Number.isFinite(value) && value >= 0);
+  const totalInferenceDurationMs = inferenceDurations.reduce((sum, value) => sum + value, 0);
+  const memoryAtEnd = process.memoryUsage();
+  const cpuDelta = process.cpuUsage(cpuAtStart);
+  const coordinationMetrics = {
+    schema: 'heavenzfire.coordination-metrics.v1',
+    completedRoleRate: counts.completed / counts.total,
+    blockedRoleRate: counts.blocked / counts.total,
+    reviewRequiredRate: counts.reviewRequired / counts.total,
+    failedRoleRate: counts.failed / counts.total,
+    repairAttemptRate: attemptedRoles.length ? repairedRoles.length / attemptedRoles.length : 0,
+    duplicateResponseCount,
+    duplicateResponseRate: counts.completed ? duplicateResponseCount / counts.completed : 0,
+    contradictionCount,
+    contradictionRate: attemptedRoles.length ? contradictionCount / attemptedRoles.length : 0,
+    runtimeEvidenceCount: runtimeEvidence.length,
+    verifiedRuntimeEvidenceCount,
+    verifiedEvidenceCoverage: runtimeEvidence.length ? verifiedRuntimeEvidenceCount / runtimeEvidence.length : null,
+    inferenceDurationCount: inferenceDurations.length,
+    totalInferenceDurationMs,
+    meanInferenceDurationMs: inferenceDurations.length ? totalInferenceDurationMs / inferenceDurations.length : null
+  };
+  const resourceMetrics = {
+    schema: 'heavenzfire.resource-metrics.v1',
+    memoryAtStart: { rssBytes: memoryAtStart.rss, heapUsedBytes: memoryAtStart.heapUsed },
+    memoryAtEnd: { rssBytes: memoryAtEnd.rss, heapUsedBytes: memoryAtEnd.heapUsed },
+    cpuDeltaMicros: { user: cpuDelta.user, system: cpuDelta.system }
+  };
   let checkpointIntegrity = { enabled: false, valid: false, path: null, eventCount: 0, terminalRoleCount: 0, sha256: null, errors: [] };
   if (checkpointEnabled) {
     try {
@@ -1215,6 +1282,33 @@ async function runSixteenRoleField(options = {}) {
     }
     if (checkpointErrors.length) checkpointIntegrity.valid = false;
   }
+  const coordinationEvents = coordinationLedger.getEvents();
+  let ledgerCheck = { valid: false, reason: 'not_verified', eventCount: coordinationEvents.length };
+  try { ledgerCheck = coordinationLedger.verifyLedger(); }
+  catch (error) { coordinationErrors.push(String(error && error.message || error).slice(0, 240)); }
+  try { coordinationLedger.close(); }
+  catch (error) { coordinationErrors.push(String(error && error.message || error).slice(0, 240)); }
+  let diskCheck = null;
+  let coordinationJournalSha256 = null;
+  if (coordinationPath) {
+    try {
+      diskCheck = verifyJournalFile(coordinationPath, runId);
+      coordinationJournalSha256 = crypto.createHash('sha256').update(fs.readFileSync(coordinationPath)).digest('hex');
+    } catch (error) { coordinationErrors.push(String(error && error.message || error).slice(0, 240)); }
+  }
+  const coordinationJournalIntegrity = {
+    enabled: true,
+    durable: Boolean(coordinationPath),
+    valid: Boolean(ledgerCheck.valid && (!coordinationPath || (diskCheck && diskCheck.valid)) && coordinationErrors.length === 0),
+    eventCount: coordinationEvents.length,
+    packetCount: roleRecords.filter(record => record.packetId).length,
+    logicalTick: coordinationLedger.logicalTick,
+    headHash: ledgerCheck.headHash || (diskCheck && diskCheck.headHash) || null,
+    path: coordinationPath ? path.relative(__dirname, coordinationPath).split(path.sep).join('/') : null,
+    sha256: coordinationJournalSha256,
+    errors: coordinationErrors,
+    reason: diskCheck && !diskCheck.valid ? diskCheck.reason : ledgerCheck.reason || null
+  };
   emitProgress({ type: 'run_finalizing', status: 'pending', counts });
   await Promise.all(observerPromises);
   const report = {
@@ -1233,11 +1327,14 @@ async function runSixteenRoleField(options = {}) {
     runtimeEvidence,
     runtimeEvidenceSource: options.runtimeEvidenceSource || null,
     checkpointIntegrity,
+    coordinationLedger: { schema: 'heavenzfire.coordination-ledger-report.v1', ...coordinationJournalIntegrity },
+    coordinationMetrics,
+    resourceMetrics,
     executionModel: executionMode === 'deterministic' ? 'deterministic-sequential-dag' : 'classical-concurrent-dag',
     roleCount: ROLES.length, roleRecords, counts,
     modelsUsed: [...new Set(roleRecords.filter(record => ['completed', 'failed', 'review_required'].includes(record.status)).map(record => record.model).filter(Boolean))].sort(),
     qualityGate: {
-      passed: structuralPassed && progressObserverErrors.length === 0 && roleObserverErrors.length === 0 && (!checkpointEnabled || checkpointIntegrity.valid),
+      passed: structuralPassed && progressObserverErrors.length === 0 && roleObserverErrors.length === 0 && (!checkpointEnabled || checkpointIntegrity.valid) && coordinationJournalIntegrity.valid,
       structuralChecksOnly: true,
       semanticReviewRequired: true,
       policy: 'all-16-roles-must-return-nonempty-nonrefusal-untruncated-role-specific-output-and-role-checkpoints-must-persist',
@@ -1317,6 +1414,9 @@ async function main(argv) {
     durationMs: Date.parse(result.finishedAt) - Date.parse(result.startedAt),
     model: result.model, modelsUsed: result.modelsUsed, endpoint: result.endpoint, maxParallel: result.maxParallel, maxTokens: result.maxTokens,
     qualityGate: result.qualityGate,
+    coordinationLedger: result.coordinationLedger,
+    coordinationMetrics: result.coordinationMetrics,
+    resourceMetrics: result.resourceMetrics,
     report: reportPath,
     latestReport: path.join(reportDir, 'latest-sixteen-role-run.json')
   };

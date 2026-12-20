@@ -113,3 +113,5 @@ test('nondeterministic outputs, missing cases, and absent independent approval b
   assert.equal(promotionDecision(qualified, null).state, 'awaiting_independent_review');
   assert.equal(promotionDecision({ qualified: false }, { approved: true, reviewer_id: 'x' }).promoted, false);
 });
+// Include the coordination protocol contract tests in the QuantumLab integration regression run.
+require('./coordination-packet-protocol.test.cjs');
