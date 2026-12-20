@@ -130,7 +130,7 @@ def simulate_methotrexate(
         exchange = q * (cp - ct / kp)
         h_rate = cl_h * cp
         r_rate = cl_r * cp
-        return [-absorption, f * absorption - h_rate - r_rate - exchange,
+        return [-absorption, absorption - h_rate - r_rate - exchange,
                 exchange, h_rate, r_rate]
 
     for i in range(steps + 1):
