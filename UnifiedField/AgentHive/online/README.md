@@ -47,7 +47,7 @@ The directory is static-hosting-ready and requires no backend. GitHub Pages is *
 6. Export state as JSON or import JSON whose ledger verifies.
 
 ## Verification
-The Node suite is committed as `swarm16.test.mjs`. Test execution status must be read from the handoff for this branch; existence of test code is not a passing test run. CI is not claimed unless a workflow run for the final commit is observed.
+The Node suite is committed as `swarm16.test.mjs` and defines 12 tests. `node --test` was not executed in the builder container: Node v22.16.0 was available, but fetching the branch files into that container failed because DNS could not resolve `raw.githubusercontent.com` (`curl` exit 6). A separate V8 harness executed 10 equivalent functional assertion groups against the fetched branch module with a SHA-256 compatibility shim; this is not a Node test-runner result and does not replace the 12 tests. At the final audit there were zero GitHub Actions runs and zero commit status checks for the final commit. Muse should fetch this branch and run the exact command above independently.
 
 ## Provenance
 Role definitions reuse the in-repository canonical role source. The browser state machine is separate and does not import or modify the existing CommonJS orchestrator.
