@@ -770,7 +770,7 @@
         "provenance": "append-only JSONL, fsync, SHA-256 output hash and hash chain",
         "verification": "pending CI",
         "limitations": "not deployed; no clinical validation",
-        "tests": "CI runs 29 PBPK engine/extension tests, 16 HTTP/provenance integration tests, and 17 evidence benchmark tests"
+        "tests": "CI runs 29 PBPK engine/extension tests, 17 HTTP/provenance integration tests, and 17 evidence benchmark tests"
       }
     }
   ],
