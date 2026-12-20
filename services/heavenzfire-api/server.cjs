@@ -3,11 +3,13 @@
 const http = require('node:http');
 const crypto = require('node:crypto');
 const path = require('node:path');
-const { createAgentSwarm } = require('./agent-swarm.cjs');
+const { AGENTS, createAgentSwarm } = require('./agent-swarm.cjs');
+const { DEFAULT_TARGETS, runMesh } = require('./model-mesh.cjs');
 
 const MAX_BODY_BYTES = Number(process.env.HF_MAX_BODY_BYTES || 1024 * 1024);
 const REQUEST_TIMEOUT_MS = Number(process.env.HF_REQUEST_TIMEOUT_MS || 60000);
 const DEFAULT_MODEL = process.env.HF_DEFAULT_MODEL || 'gemini-2.5-flash';
+const SUPPORTED_PROVIDERS = Object.freeze(['gemini', 'ollama', 'openai', 'anthropic', 'mistral', 'qwen', 'groq', 'openrouter', 'custom']);
 
 function json(res, status, value) {
   const body = JSON.stringify(value);
@@ -194,6 +196,51 @@ async function callAnthropic(model, messages, maxOutputTokens) {
   } finally { clearTimeout(timer); }
 }
 
+function defaultModelForProvider(provider) {
+  const defaults = {
+    gemini: DEFAULT_MODEL,
+    ollama: process.env.HF_LOCAL_MODEL || 'llama3.2:1b',
+    openai: process.env.OPENAI_MODEL || 'gpt-6',
+    anthropic: process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-5',
+    mistral: process.env.MISTRAL_MODEL || 'mistral-small-latest',
+    qwen: process.env.QWEN_MODEL || 'qwen-plus',
+    groq: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+    openrouter: process.env.OPENROUTER_MODEL || 'openai/gpt-4.1-mini',
+    custom: process.env.HF_CUSTOM_MODEL || ''
+  };
+  return defaults[provider] || '';
+}
+
+function normalizeAgentRoutes(agentRoutes, fallbackProvider, fallbackModel) {
+  if (!SUPPORTED_PROVIDERS.includes(fallbackProvider)) {
+    throw Object.assign(new Error('Unsupported default provider'), { status: 400, code: 'unsupported_provider' });
+  }
+  if (agentRoutes === undefined) return null;
+  if (!agentRoutes || typeof agentRoutes !== 'object' || Array.isArray(agentRoutes)) {
+    throw Object.assign(new Error('agentRoutes must be an object keyed by known agent IDs'), { status: 400, code: 'invalid_agent_routes' });
+  }
+  const knownAgents = new Set(AGENTS.map(agent => agent.id));
+  const normalized = {};
+  for (const [agentId, route] of Object.entries(agentRoutes)) {
+    if (!knownAgents.has(agentId) || !route || typeof route !== 'object' || Array.isArray(route)) {
+      throw Object.assign(new Error('Each agent route must target a known agent and contain a route object'), { status: 400, code: 'invalid_agent_route' });
+    }
+    if (Object.keys(route).some(key => !['provider', 'model'].includes(key))) {
+      throw Object.assign(new Error('Agent routes accept only provider and model fields'), { status: 400, code: 'invalid_agent_route' });
+    }
+    const selectedProvider = route.provider || fallbackProvider;
+    if (!SUPPORTED_PROVIDERS.includes(selectedProvider)) {
+      throw Object.assign(new Error('Unsupported provider for agent ' + agentId), { status: 400, code: 'unsupported_provider' });
+    }
+    const selectedModel = route.model === undefined ? fallbackModel : route.model;
+    if (selectedModel !== undefined && (typeof selectedModel !== 'string' || !selectedModel.trim() || selectedModel.length > 128)) {
+      throw Object.assign(new Error('Agent model must be a non-empty string of at most 128 characters'), { status: 400, code: 'invalid_agent_model' });
+    }
+    normalized[agentId] = { provider: selectedProvider, model: selectedModel };
+  }
+  return normalized;
+}
+
 async function dispatchProvider(provider, model, messages, maxOutputTokens) {
   if (provider === 'gemini') return callGemini(model, messages, maxOutputTokens);
   if (provider === 'ollama') return callOllama(model, messages, maxOutputTokens);
@@ -248,18 +295,38 @@ function createServer() {
       if (!authorized(req)) return json(res, 401, { error: { code: 'unauthorized', message: 'A valid Bearer API key is required.' } });
       return json(res, 200, { object: 'list', data: configuredProviders().map(m => ({ id: m.id, object: 'model', owned_by: m.provider })) });
     }
-    if (req.method !== 'POST' || !['/v1/chat/completions', '/v1/generate', '/v1/swarm/run'].includes(url.pathname)) {
+    if (req.method !== 'POST' || !['/v1/chat/completions', '/v1/generate', '/v1/swarm/run', '/v1/mesh/run'].includes(url.pathname)) {
       return json(res, 404, { error: { code: 'not_found', message: 'Route not found.' } });
     }
     if (!authorized(req)) return json(res, 401, { error: { code: 'unauthorized', message: 'A valid Bearer API key is required.' } });
     try {
       const input = await readJson(req);
+      if (url.pathname === '/v1/mesh/run') {
+        if (!input || typeof input !== 'object' || Array.isArray(input)) {
+          return json(res, 400, { error: { code: 'invalid_request', message: 'Mesh request must be a JSON object.' } });
+        }
+        const prompt = typeof input.prompt === 'string' ? input.prompt.trim() : '';
+        if (!prompt || prompt.length > 20000) {
+          return json(res, 400, { error: { code: 'invalid_prompt', message: 'prompt must contain 1 to 20000 characters.' } });
+        }
+        const targets = input.targets === undefined ? DEFAULT_TARGETS : input.targets;
+        const result = await runMesh({
+          prompt,
+          mode: input.mode || 'collapse-consensus',
+          targets,
+          synthProvider: input.synthProvider || 'ollama',
+          synthModel: input.synthModel || process.env.SYNTH_MODEL || process.env.QWEN_LOCAL_MODEL || 'qwen2.5:0.5b',
+          dispatch: async (provider, model, messages, maxTokens) => dispatchProvider(provider, model, messages, maxTokens)
+        });
+        return json(res, result.error ? 502 : 200, result);
+      }
       if (url.pathname === '/v1/swarm/run') {
         if (!input || typeof input !== 'object' || Array.isArray(input)) {
           return json(res, 400, { error: { code: 'invalid_request', message: 'Swarm request must be a JSON object.' } });
         }
         const provider = typeof input.provider === 'string' ? input.provider : 'openai';
         const model = typeof input.model === 'string' ? input.model : undefined;
+        const agentRoutes = normalizeAgentRoutes(input.agentRoutes, provider, model);
         const maxOutputTokens = input.maxOutputTokens === undefined ? 512 : input.maxOutputTokens;
         if (!Number.isInteger(maxOutputTokens) || maxOutputTokens < 64 || maxOutputTokens > 2048) {
           return json(res, 400, { error: { code: 'invalid_output_budget', message: 'maxOutputTokens must be an integer between 64 and 2048.' } });
@@ -268,7 +335,12 @@ function createServer() {
           maxAgents: 16,
           maxConcurrency: 16,
           stateDir: process.env.HF_SWARM_STATE_DIR || path.join(process.cwd(), 'state', 'swarm'),
-          dispatch: ({ messages }) => dispatchProvider(provider, model, messages, maxOutputTokens)
+          dispatch: async ({ messages, agent }) => {
+            const route = agentRoutes && agentRoutes[agent.id] ? agentRoutes[agent.id] : { provider, model };
+            const resolvedModel = route.model || defaultModelForProvider(route.provider);
+            const text = await dispatchProvider(route.provider, resolvedModel, messages, maxOutputTokens);
+            return { text, provider: route.provider, model: resolvedModel };
+          }
         });
         const report = await swarm.run(input);
         return json(res, report.status === 'failed' ? 502 : 200, report);
@@ -281,14 +353,12 @@ function createServer() {
       if (messages.reduce((n, m) => n + m.content.length, 0) > 100000) {
         return json(res, 413, { error: { code: 'input_too_large', message: 'Combined message text exceeds 100000 characters.' } });
       }
-      const knownProviders = ['gemini', 'ollama', 'openai', 'anthropic', 'mistral', 'qwen', 'groq', 'openrouter', 'custom'];
-      let provider = knownProviders.includes(input.provider) ? input.provider : '';
+      let provider = SUPPORTED_PROVIDERS.includes(input.provider) ? input.provider : '';
       if (!provider) {
         const requestedModel = String(input.model || '');
         provider = requestedModel.startsWith('llama') ? 'ollama' : requestedModel.startsWith('claude') ? 'anthropic' : requestedModel.startsWith('mistral') ? 'mistral' : requestedModel.startsWith('qwen') ? 'qwen' : requestedModel.startsWith('gpt-') ? 'openai' : 'gemini';
       }
-      const defaults = { gemini: DEFAULT_MODEL, ollama: process.env.HF_LOCAL_MODEL || 'llama3.2:1b', openai: process.env.OPENAI_MODEL || 'gpt-4.1-mini', anthropic: process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-5', mistral: process.env.MISTRAL_MODEL || 'mistral-small-latest', qwen: process.env.QWEN_MODEL || 'qwen-plus', groq: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', openrouter: process.env.OPENROUTER_MODEL || 'openai/gpt-4.1-mini', custom: process.env.HF_CUSTOM_MODEL || '' };
-      const model = String(input.model || defaults[provider]);
+      const model = String(input.model || defaultModelForProvider(provider));
       let output;
       if (provider === 'ollama') output = await callOllama(model, messages);
       else if (provider === 'gemini') output = await callGemini(model, messages);
