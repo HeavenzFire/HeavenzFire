@@ -19,6 +19,22 @@ class CompareRunsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare({"cmax": 10.0}, {"cmax": 10.0}, {})
 
+    def test_boolean_tolerance_is_rejected(self):
+        with self.assertRaises(ValueError):
+            compare({"cmax": 10.0}, {"cmax": 10.0}, {"cmax": True})
+
+    def test_nonfinite_tolerance_is_rejected(self):
+        with self.assertRaises(ValueError):
+            compare({"cmax": 10.0}, {"cmax": 10.0}, {"cmax": float("inf")})
+
+    def test_nonfinite_metric_is_rejected(self):
+        with self.assertRaises(ValueError):
+            compare({"cmax": float("nan")}, {"cmax": 10.0}, {"cmax": 0.1})
+
+    def test_boolean_metric_is_rejected(self):
+        with self.assertRaises(ValueError):
+            compare({"cmax": True}, {"cmax": 1.0}, {"cmax": 0.1})
+
 
 if __name__ == "__main__":
     unittest.main()
