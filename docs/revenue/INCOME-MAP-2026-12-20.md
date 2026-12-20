@@ -556,3 +556,36 @@ Each question is independent. A “yes” to one does not approve any other exte
 
 **First approval question:**  
 **Do you approve the $79 Website Quick-Fix review with the 100% credit toward the $199 pilot, subject to one job at a time and separate approval of every recipient, message, payment request and customer review?**
+
+
+---
+
+## Refinement addendum — 2026-12-20 (current operating decision)
+
+This addendum supersedes earlier references in this map to “$79 Quick-Fix” or a 24-hour delivery promise.
+
+### Better first-dollar offer
+
+Use **Public Website Journey Review** rather than “Quick-Fix”. The deliverable is an evidence-backed review and action list; no repairs are performed. The current worker is a local prototype with no built-in live website fetcher, so the first customer workflow must be described as a manual ordinary-browser review of public pages, not an automated scan.
+
+- $79 Entry Review: one public site, up to 3 public pages, one public contact/booking journey, up to 5 findings if present, concise report and prioritized next steps.
+- $199 Pilot: up to 5 public pages and one journey. The $79 is fully credited within 14 calendar days; only $120 additional is due on upgrade.
+- $399 Standard: up to 15 public pages and two journeys, separately scoped.
+- Delivery target: within 2 business days after cleared payment and complete approved intake.
+- Internal labor target: 60 minutes for the entry review, to be measured on the first authorized job; not a public guarantee.
+- No form submissions, login, active scans, load testing, private endpoints, customer/lead data, credentials, implementation, outreach, lead recovery or outcome guarantees.
+- Use the report/QA template at `services/business-reliability-service/templates/PUBLIC-WEBSITE-JOURNEY-REVIEW-TEMPLATE.md`. Every finding must distinguish observation from hypothesis and include URL, timestamp, limitation and reproducible next step.
+
+### Refined first-dollar execution sequence
+
+1. Verify the Fincher evidence before treating it as a live lead.
+2. Confirm an existing payment route that Zachary can actually access; no bank account or processor account is assumed.
+3. Rehearse the report with synthetic fixtures and independently inspect the report for unsupported claims.
+4. Obtain approval for one exact channel, one recipient/location and one exact script.
+5. Only after separately approved buyer interaction, confirm written authority, public-only scope, delivery window and cleared payment.
+6. Complete one job at a time; QA and Zachary approve the report before delivery.
+7. Record actual labor, fees, refunds and cleared receipts. Actual revenue remains $0 until funds are received.
+
+### Approval boundary
+
+Zachary's provisional “yes unless we can build a better way” authorizes this internal refinement only. It does not authorize any external action. Outreach, calls, walk-ins, recipient selection, payment requests, account setup, customer website review, publication, spending and grant submission remain separately approval-gated.
