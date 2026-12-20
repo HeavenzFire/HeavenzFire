@@ -22,6 +22,7 @@ jobs:
         run: |
           node --check programs/azazel-creation-studio/studio-core.js
           node --check programs/azazel-creation-studio/studio.js
+          node --check programs/azazel-creation-studio/three-body.js
       - name: Verify Node test runner propagates failures
         run: |
           node -e 'const fs=require("node:fs"); const os=require("node:os"); const path=require("node:path"); const {spawnSync}=require("node:child_process"); const dir=fs.mkdtempSync(path.join(os.tmpdir(),"hf-test-runner-")); const file=path.join(dir,"intentional-failure.test.cjs"); fs.writeFileSync(file,`const test=require("node:test"); test("intentional failure probe",()=>{throw new Error("expected failure");});`); const result=spawnSync(process.execPath,["--test",file],{encoding:"utf8"}); if(result.error||result.status===null){console.error("Could not execute Node test runner failure probe",result.error); process.exit(1);} if(result.status===0){console.error("Node test runner swallowed a failure"); process.exit(1);} console.log("Node test runner failure propagation verified; exit status "+result.status);'
