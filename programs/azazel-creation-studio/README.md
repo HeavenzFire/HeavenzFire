@@ -19,6 +19,12 @@ node --test programs/azazel-life-first-breast-health/tests/core.test.cjs
 
 Node's test runner exits nonzero when any test fails.
 
+## Three-dimensional articulated body lane
+
+The 3D lane is a separate Three.js WebGL renderer (`three-body.js`) backed by the vendored Three.js r149 runtime (`vendor/three.min.js`, MIT license). A hierarchical pelvis/spine/chest/neck/head and bilateral shoulder/elbow/wrist/hand and hip/knee/ankle/foot rig drives the rendered meshes. Skin, muscle, bone, and breast-education overlays share those joint transforms and have independent visibility/opacity controls. Procedural walk, wave, bow, reach, and dance actions animate the hierarchy. Pointer gaze can be disabled; drag orbit and wheel zoom operate the camera; mirror mode adds a mirrored second rig. No external asset, runtime download, analytics, or physical actuation is used. The 2D illustration lane remains available independently.
+
+Three.js is Copyright 2010–2023 Three.js Authors, SPDX-License-Identifier: MIT. See the license header in `vendor/three.min.js`.
+
 ## Feature map
 
 - **One-body emulate / turnaround:** `studio-core.js` defines the shared body metadata and `studio.js` renders front, side, and rear SVG views from one renderer and shared proportions. This is a consistent illustration rig, not a 3D reconstruction.

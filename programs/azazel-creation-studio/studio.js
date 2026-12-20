@@ -3,6 +3,8 @@
 const core=window.AzazelCreationStudioCore,$=id=>document.getElementById(id);
 const state={view:'front',layer:'skin',outfit:true,mirror:false,layout:'single',pose:'neutral',autonomous:false,timer:null};
 const views=['front','side','back'];
+let threeLaneReady=false;
+function selectLane(lane){const is3d=lane==='3d';$('stage').hidden=is3d;$('three-lane').hidden=!is3d;$('view-controls').hidden=is3d;$('mirror').hidden=is3d;$('autonomous').hidden=is3d;$('layer').closest('div').hidden=is3d;$('pose').closest('div').hidden=is3d;$('layout').closest('div').hidden=is3d;$('outfit').closest('label').hidden=is3d;$('lane-2d').setAttribute('aria-pressed',String(!is3d));$('lane-3d').setAttribute('aria-pressed',String(is3d));if(is3d&&!threeLaneReady){window.AzazelThreeBody.mount({canvas:$('body3d'),controls:$('anatomy-controls'),status:$('three-status')});threeLaneReady=true;}}
 function renderOne(view){return core.renderSVGDocument({view,layer:state.layer,pose:state.pose,outfit:state.outfit,mirror:state.mirror});}
 function render(){const shown=state.layout==='collage'?views.concat(['front']):[state.view];$('stage').innerHTML=shown.map(v=>'<figure class="view-card">'+renderOne(v)+'<figcaption>'+v+'</figcaption></figure>').join('');$('stage').classList.toggle('collage',state.layout==='collage');$('mirror-status').textContent=state.mirror?'Mirror: on':'Mirror: off';$('pose-status').textContent='Pose: '+state.pose+(state.autonomous?' · autonomous cycle active':'');}
 function permitted(action,extra={}){return core.evaluateStudioAction({action,...extra}).decision===core.DECISION.ALLOW;}
@@ -17,4 +19,5 @@ function download(name,type,content){if(!permitted('export.local',{userApproved:
 $('export-svg').addEventListener('click',()=>download('azazel-creation-studio.svg','image/svg+xml;charset=utf-8',renderOne(state.view)));
 $('export-json').addEventListener('click',()=>download('azazel-studio-state.json','application/json',JSON.stringify({author:core.BODY.author,body:core.bodyMetadata(),state:{...state,timer:null}},null,2)));
 render();
+$('lane-2d').addEventListener('click',()=>selectLane('2d'));$('lane-3d').addEventListener('click',()=>selectLane('3d'));
 })();

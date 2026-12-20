@@ -47,5 +47,13 @@ function renderSVGDocument(options={}){
  return svg;
 }
 function bodyMetadata(){return Object.freeze({...BODY,poses:Object.keys(POSES),layers:[...LAYERS]});}
-return Object.freeze({DECISION,BODY,POSES,LAYERS,ACTIONS,evaluateStudioAction,normalizePose,bodyMetadata,renderSVGDocument});
+const THREE_BODY_RIG=Object.freeze({root:['pelvis'],pelvis:['spine','leftHip','rightHip'],spine:['chest'],chest:['neck','leftShoulder','rightShoulder'],neck:['head'],head:[],leftShoulder:['leftElbow'],leftElbow:['leftWrist'],leftWrist:['leftHand'],rightShoulder:['rightElbow'],rightElbow:['rightWrist'],rightWrist:['rightHand'],leftHip:['leftKnee'],leftKnee:['leftAnkle'],leftAnkle:['leftFoot'],rightHip:['rightKnee'],rightKnee:['rightAnkle'],rightAnkle:['rightFoot']});
+const THREE_ANATOMY_LAYERS=Object.freeze(['skin','muscle','bone','breast']);
+const THREE_MOTION_ACTIONS=Object.freeze(['neutral','walk','wave','bow','reach','dance']);
+function createThreeBodyState(){return {action:'neutral',phase:0,gaze:true,mirror:false,layers:{skin:{visible:true,opacity:1},muscle:{visible:false,opacity:.72},bone:{visible:false,opacity:.9},breast:{visible:false,opacity:.85}}};}
+function setThreeBodyLayer(state,name,patch={}){if(!state||!THREE_ANATOMY_LAYERS.includes(name))throw new Error('Unknown anatomy layer');const old=state.layers[name];state.layers[name]={visible:typeof patch.visible==='boolean'?patch.visible:old.visible,opacity:Number.isFinite(patch.opacity)?Math.max(0,Math.min(1,patch.opacity)):old.opacity};return state;}
+function setThreeBodyAction(state,action){if(!THREE_MOTION_ACTIONS.includes(action))throw new Error('Unknown motion action');state.action=action;state.phase=0;return state;}
+function setThreeBodyGaze(state,enabled){state.gaze=Boolean(enabled);return state;}
+function setThreeBodyMirror(state,enabled){state.mirror=Boolean(enabled);return state;}
+return Object.freeze({DECISION,BODY,POSES,LAYERS,ACTIONS,evaluateStudioAction,normalizePose,bodyMetadata,renderSVGDocument,THREE_BODY_RIG,THREE_ANATOMY_LAYERS,THREE_MOTION_ACTIONS,createThreeBodyState,setThreeBodyLayer,setThreeBodyAction,setThreeBodyGaze,setThreeBodyMirror});
 });
