@@ -93,7 +93,7 @@ class OncologyCompoundTests(unittest.TestCase):
             nadir,
             sorted(nadir, key=lambda x: x["nadir_abs_relative_change"], reverse=True),
         )
-        self.assertEqual(auc[0]["parameter"], "tumor_perfusion_L_h")
+        self.assertEqual(auc[0]["parameter"], "tumor_partition")
         self.assertGreater(nadir[0]["nadir_abs_relative_change"], 0.0)
 
     def test_24_ptah_speech_reports_live_combination_state(self):
