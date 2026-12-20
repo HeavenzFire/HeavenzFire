@@ -1,59 +1,71 @@
-# Draft offer — not approved, not published, not sent
+# Draft offer — internal approval only
 
-## Offer
-**Website Reliability & Customer-Journey Recovery Review**
+**Status:** NOT APPROVED FOR PUBLICATION OR USE. No outreach, send, spend, signup, account creation, payment request or customer work has occurred.  
+**Actual verified revenue:** $0.00.  
+**Product name:** **Public Website Journey Review** (replaces “Quick-Fix” wording; no implementation is included).
 
-## Buyer
-Owner/operator of a small business or small online service that wants a clear, evidence-backed review of publicly visible website journeys and reliability signals.
+## Buyer and job-to-be-done
 
-## Outcome
-A prioritized, reproducible list of website/customer-journey issues and practical next steps. No promise of increased leads, recovered sales, rankings, security, uptime or income.
+Owner/operator of a small service business who wants a clear, limited review of one important public contact or booking journey and practical next steps.
 
-## Deliverables
-- Scope and authorization record.
-- Public-page review and customer-supplied evidence inventory.
-- Findings with severity, evidence, limitations and recommended fixes.
-- Prioritized remediation checklist.
-- Cost/time accounting and a human-reviewed Markdown/PDF report.
-- Optional follow-up review only under a separately approved scope.
+## Entry offer — $79
 
-## Timeline
-Draft estimate: 2 business days after complete intake and agreed scope. Actual delivery time must be measured during pilots; no deadline is committed until capacity is confirmed.
+- One public website.
+- Up to three publicly accessible pages.
+- One public contact/booking journey.
+- Maximum five evidence-backed observations, if present; fewer is acceptable.
+- A concise report with severity, exact URL, direct observation, timestamp, limitation and prioritized next step.
+- One factual clarification round within three calendar days, subject to final approved terms.
+- **No repairs or implementation are included.**
 
-## Draft pricing hypotheses
-- **Pilot:** $199 fixed fee for one website, up to 5 public pages and one customer journey, no active testing.
-- **Standard:** $399 fixed fee for one website, up to 15 public pages and two customer journeys, no active testing.
-- Additional work is separately scoped and requires written approval. These are hypotheses, not approved prices or market-validated rates.
+**Delivery target:** within two business days after cleared payment and complete approved intake. Internal labor target: no more than 60 minutes. The first authorized job must be time-tracked; if scope cannot be completed within that boundary, stop and obtain written approval for a revised scope/timeline before continuing.
 
-## Scope exclusions
-- No penetration testing, vulnerability exploitation, credential testing, denial-of-service testing, social engineering or access-control bypass.
-- No contact with leads/customers, outbound messaging, bulk scraping, purchased lists or unsolicited marketing.
-- No processing of sensitive personal data or payment-card data.
-- No legal, compliance, accessibility certification, SEO ranking, medical or financial advice.
-- No guarantee of security, uptime, conversions, leads, revenue or business results.
+## Upgrade ladder
 
-## Authorization and consent
-- Public-page review is limited to ordinary unauthenticated pages and low-impact checks.
-- Any active testing, authenticated access, non-public data, form submission, customer records or system changes require explicit written authorization defining target, owner, scope, time window, methods and stop conditions.
-- Lead/customer data review requires documented lawful basis/consent, purpose limitation, minimum necessary data, retention/deletion terms, and opt-out suppression evidence. No outreach is performed by this service.
-- If authorization or consent evidence is missing or ambiguous, the job is refused or limited to the public-page-only scope.
+- **$79 Entry Review:** three pages, one journey, evidence report.
+- **$199 Pilot Review:** up to five public pages and one journey; $79 already paid is credited in full if upgraded within 14 calendar days. Customer pays the $120 difference. No double charging.
+- **$399 Standard Review:** up to 15 public pages and two journeys, separately scoped.
 
-## Intake questions
-1. Legal business name and public website URL?
-2. Who is the authorized owner/contact for this engagement?
-3. Which pages and customer journeys are in scope?
-4. Is this public-page-only review, or is any active testing requested?
-5. If active testing is requested, provide written authorization and exact scope/window.
-6. Will any lead/customer data be supplied? If yes, provide consent/lawful-basis and opt-out evidence; otherwise do not upload it.
-7. Are there pages, systems, or data categories explicitly excluded?
-8. What deliverable format and decision deadline are required?
+These are price hypotheses, not validated market rates or approved quotes. No recurring monitoring is offered until live monitoring, alert delivery, privacy controls, support boundaries and operating costs are verified.
 
-## Refund terms — draft only
-If HeavenzFire cannot deliver the agreed report due to its own inability to perform the scoped work, refund the undelivered portion. If work has begun, any partial charge/refund calculation must be disclosed and agreed in the final contract before payment. No outcome-based guarantee. Final terms require professional review and Zachary approval before any payment is accepted.
+## Review method and boundaries
 
-## Approval gates — all blocked pending Zachary approval
-- **Outreach / prospect contact:** NEEDS ZACHARY APPROVAL — no outreach permitted now.
-- **Payment-provider selection/setup:** NEEDS ZACHARY APPROVAL — no account, signup or payment integration activation permitted now.
-- **Publishing / storefront / public offer:** NEEDS ZACHARY APPROVAL — draft remains private in the repository.
-- **Final pricing and terms:** NEEDS ZACHARY APPROVAL.
-- **Customer data intake / any active test:** NEEDS explicit customer authorization and Zachary approval of the operating policy.
+Manual observation of ordinary, unauthenticated public pages in a normal browser. No automated scanning, injected scripts, form submission, login, authenticated access, active security testing, load testing, private endpoint access, system changes, customer/lead records, payment data, health data, scraping or outbound messaging.
+
+The service does not certify security, accessibility, legal compliance, SEO, uptime, conversion or revenue. It does not promise lead recovery or implement fixes. Findings describe what was observed at a stated time and separate facts from hypotheses.
+
+The current local worker is a workflow/report prototype. It has no built-in live website fetcher; synthetic fixture output is not customer evidence. Any future online adapter must be separately reviewed and approved before use. Do not represent the prototype as an automated live scanner.
+
+## Customer authorization and intake
+
+Before accepting work, obtain:
+1. Business name and public website URL.
+2. Confirmation from the owner/authorized representative that they may commission this review.
+3. Exact pages and one public journey in scope.
+4. Confirmation that the requested scope excludes active testing and non-public data.
+5. An agreed delivery window and accepted terms.
+
+Do not accept credentials, PHI, payment-card data, customer/lead lists, analytics exports containing personal data or unrelated sensitive information. If the requested work exceeds the public-only boundary, decline or prepare a separate scope; do not expand it informally.
+
+## Price, payment and refund terms — approval draft
+
+- $79 fixed fee, paid before work begins, only through a payment method Zachary confirms he can actually receive and access.
+- Full $79 credit toward the $199 pilot if upgraded within 14 calendar days; additional amount due is $120.
+- Full refund if canceled before work begins.
+- If work has started and HeavenzFire cannot complete the agreed scope, refund the undelivered portion; full refund if no useful deliverable can be provided.
+- No refund solely because fewer findings exist than expected or the customer does not implement recommendations.
+- No work begins on pending or uncleared payments.
+
+These are draft terms requiring Zachary approval and appropriate legal/tax review. No bank account or existing payment account is assumed.
+
+## Approval gates
+
+- Price, scope, delivery target, upgrade credit and refund terms: **NEEDS ZACHARY APPROVAL**.
+- Payment method and every payment request: **NEEDS ZACHARY APPROVAL**.
+- Each customer, recipient, location, message and conversation: **NEEDS SEPARATE ZACHARY APPROVAL**.
+- Customer intake, public website review and report delivery: **NEEDS ZACHARY APPROVAL**.
+- Any automated online check, active test, data access, publication or deployment: **BLOCKED pending separate technical and explicit approval**.
+
+## Evidence requirements for a completed job
+
+Record the agreed scope, authorization, start/end timestamps, exact public URLs, reproducible observations, QA checklist, actual labor time, payment receipt status, processor fees and delivered report version. Do not count an invoice, verbal agreement, pending transfer or projected dashboard value as revenue. Actual revenue remains $0 until cleared funds are received and verified.
