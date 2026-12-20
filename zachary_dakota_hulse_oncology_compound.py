@@ -481,6 +481,8 @@ def combination_run(
         sample_v["plasma_mg_L"], sample_v["tumor_mg_L"],
         sample_pd["volume_cm3"], pd_result["nadir_cm3"], sample_m["time_h"],
     )
+    # Preserve the exact live trajectory row used for every body proxy.
+    body_state["sample_index"] = peak_index
     block_id = None
     if ledger is not None:
         payload = {
@@ -563,7 +565,7 @@ def ptah_speech(result: dict) -> str:
     mt, vt = m["rows"][-1], v["rows"][-1]
     return (
         f"{OWNER}. Oncology compound emulation at {mt['time_h']:.2f} h. "
-        f"Methotrexate assumed input {m['dose_mg']:.4f} mg; plasma {mt['plasma_mg_L']:.7f} mg/L; "
+        f"methotrexate assumed input {m['dose_mg']:.4f} mg; plasma {mt['plasma_mg_L']:.7f} mg/L; "
         f"tumor {mt['tumor_mg_L']:.7f} mg/L. "
         f"Vincristine assumed IV model input {v['dose_mg']:.4f} mg; plasma {vt['plasma_mg_L']:.7f} mg/L; "
         f"tumor {vt['tumor_mg_L']:.7f} mg/L. "
