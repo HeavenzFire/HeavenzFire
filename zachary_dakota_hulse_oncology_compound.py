@@ -567,7 +567,7 @@ def ptah_speech(result: dict) -> str:
         f"{OWNER}. Oncology compound emulation at {mt['time_h']:.2f} h. "
         f"methotrexate assumed input {m['dose_mg']:.4f} mg; plasma {mt['plasma_mg_L']:.7f} mg/L; "
         f"tumor {mt['tumor_mg_L']:.7f} mg/L. "
-        f"Vincristine assumed IV model input {v['dose_mg']:.4f} mg; plasma {vt['plasma_mg_L']:.7f} mg/L; "
+        f"vincristine assumed IV model input {v['dose_mg']:.4f} mg; plasma {vt['plasma_mg_L']:.7f} mg/L; "
         f"tumor {vt['tumor_mg_L']:.7f} mg/L. "
         f"Tumor-volume state {pd_result['trajectory'][-1]['volume_cm3']:.7f} cm3; "
         f"nadir {pd_result['nadir_cm3']:.7f} cm3 at {pd_result['nadir_time_h']:.2f} h; "
