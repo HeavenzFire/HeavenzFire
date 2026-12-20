@@ -17,7 +17,7 @@ function usage() {
     '  node payment-console.cjs receipt <invoiceId>',
     '  node payment-console.cjs summary',
     '',
-    'Evidence types: bank_statement, cleared_check, processor_dashboard, cash_receipt',
+    'Evidence types: bank_statement, bank_deposit_confirmation, cleared_check, cash_receipt',
     'CONFIRM is an explicit operator assertion that cleared funds were independently checked.',
     'The tool does not connect to a bank, send payment requests, or detect deposits.'
   ].join('\n') + '\n');
