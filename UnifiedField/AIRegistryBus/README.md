@@ -1,6 +1,19 @@
-# HeavenzFire AI Registry Bus 0.1.2
+# HeavenzFire AI Registry Bus 0.1.3
 
 Dependency-free local MCP server for one AI registry and a common message bus. Runtime: Node.js >=20; built and tested with Node v22.16.0, npm 10.9.2. No third-party runtime dependencies.
+
+## Quickstart
+
+Requirements: Node.js 20 or newer.
+
+```bash
+cd UnifiedField/AIRegistryBus
+npm test
+npm run check
+npm start
+```
+
+The MCP server uses stdio. Configure the host with `mcp.json`; do not expose it on a network interface.
 
 ## Architecture
 - Registry importer: JSON/CSV parsing, normalization, schema-equivalent validation, secret-field rejection, id dedupe, conflict reporting, dry-run diff, exact counters.
@@ -24,5 +37,7 @@ Disable the adapter at the caller, route tasks through the existing LocalOrchest
 - equation_register_verify: {equation, logPath}; equation fields include id, source "AI Studio", raw_text, normalized_form, variables (unit + dimension), expected_dimension, sample_points, optional limits, provenance.
 - council_bus_publish: {envelope, handlers, maxAttempts?}; recipient handlers are async functions returning true or {ack:true}.
 - github_sync_plan: {root, files, branch, baseBranch?}; dry-run only.
+- service_intake_validate: validates a public-page review intake; no network access.
+- payment_status_record: validates an operator-entered payment status; it does not connect to PayPal or verify funds.
 
 No credentials are embedded. Local MCP requires read access to selected import/manifest paths and write access only to the operator-selected equation JSONL path.

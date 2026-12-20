@@ -3,9 +3,9 @@ name: ai-registry-bus
 description: Use when importing AI/agent records, validating incoming AI Studio equations, routing Council messages, or preparing guarded branch-only GitHub syncs.
 ---
 
-# HeavenzFire AI Registry Bus
+# HeavenzFire AI Registry Bus 0.1.3
 
-Use the local MCP server configured in mcp.json. It exposes registry_import, equation_register_verify, council_bus_publish, and github_sync_plan.
+Use the local MCP server configured in mcp.json. Version 0.1.3 exposes registry_import, equation_register_verify, council_bus_publish, github_sync_plan, service_intake_validate and payment_status_record. Node.js 20+; run `npm test`, `npm run check`, then `npm start`.
 
 ## Safety
 - Imports and GitHub sync plans default to dry-run.
