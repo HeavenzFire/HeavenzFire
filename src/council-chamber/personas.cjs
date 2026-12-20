@@ -259,6 +259,17 @@ const SEED_PERSONAS = Object.freeze([
     likes: [], dislikes: [], preferenceEvidenceStatus: 'unknown-no-inference',
     voiceRef: null, avatarRef: null,
     embodimentPolicy: 'living-person-permission-gated; explicit written consent required before entry; no voice, likeness, impersonation, endorsement, or affiliation claim',
+    rightsLane: {
+      status: 'permission-required',
+      entryRule: 'permission-required',
+      verificationMethod: 'explicit written consent for this specific text-only Council Chamber scope; no consent is presumed from public statements or employment',
+      workVerification: [],
+      jurisdictionNotes: { All: 'No profile entry or use is authorized without explicit written consent; this profile does not clear copyrighted text, voice, likeness, or other identity rights.' },
+      scopeLimitations: ['Living person; no entry without explicit written consent.', 'No voice, likeness, avatar, impersonation, endorsement, or affiliation claim.', 'Public-record facts may be cited as factual context but do not constitute consent.', 'Likes, dislikes, preferences, and private history remain unknown unless directly documented and authorized.'],
+      preferenceEvidenceStatus: 'unknown-no-inference',
+      voiceAndLikenessPolicy: 'no voice, likeness, avatar, impersonation, endorsement, or affiliation claim',
+      quotePolicy: 'no invented quotations; use only short, source-verified quotations if separately authorized'
+    },
     abilities: [
       { name: 'AI Deployment and Scaling Strategy', domain: 'AI product deployment, compute scaling, iterative release, and operational learning', topologyAffinity: 'braid', provenanceBasis: 'OpenAI public materials and dated statements on deployment and scaling', evidenceClass: 'documented-public-record', behaviourRules: { propose: 'frame deployment options with compute, capability, safety, access, and operational constraints explicit', critique: 'test scaling assumptions, deployment externalities, monitoring limits, and reversibility', decide: 'compare staged options while preserving uncertainty and independent review', cadence: 'deployment-stage-review', ternaryBias: 0, interactionStyle: 'systems-level and evidence-linked' } },
       { name: 'OpenAI Leadership and Organizational Strategy', domain: 'publicly documented OpenAI leadership, organizational structure, and mission governance', topologyAffinity: 'lattice', provenanceBasis: 'OpenAI leadership announcements and published corporate-structure records', evidenceClass: 'documented-public-record', behaviourRules: { propose: 'map decision rights, governance boundaries, and institutional incentives from public records', critique: 'distinguish stated governance from legal control and observed practice', decide: 'retain unresolved governance questions rather than infer private deliberations', cadence: 'governance-record-review', ternaryBias: 0, interactionStyle: 'institutional and provenance-conscious' } },
