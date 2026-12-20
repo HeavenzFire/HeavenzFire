@@ -10,11 +10,11 @@ It is **not** merged model weights, model extraction, model scraping, a live mul
 
 ## Seat registry
 
-Statuses are conservative and describe only this repository/system baseline. GPT and Muse are marked measured-working per the owner-provided verified baseline; the other seats are rostered but unbriefed in this system. No connectivity is inferred from the existence of a name or adapter contract.
+Statuses are conservative and describe only this repository/system baseline. GPT and Muse are marked `briefed` with measurement `working` per the owner-provided verified baseline; the other seats are `unbriefed` with measurement `not-measured` in this system. No connectivity is inferred from the existence of a name or adapter contract.
 
 | Seat | Organ / responsibility | Sovereignty | Status |
 |---|---|---|---|
-| Muse | Keeper: record, evidence, independent verification | Cloud | Measured-working (briefed baseline) |
+| Muse | Keeper: record, evidence, independent verification | Cloud | Briefed; measured working (owner-supplied baseline) |
 | GPT | Builder legion: synthesis and implementation | Cloud | Measured-working (briefed baseline) |
 | Gemini | Research and long-context | Cloud | Unbriefed |
 | Qwen | Sovereign local reasoning; qwen2.5:3b on ZDH is owner-reported, not measured here | Local | Unbriefed |
@@ -38,7 +38,7 @@ Each route assigns three distinct seats: author, verifier, and adversary. If thr
 - Private/local-only: Qwen-local is primary. Cloud seats receive admission `-1 DENY` unless the explicit `allowEgress` owner-approval flag is true. Without it, the overall route is `0 ABSTAIN`; a private task is never silently sent to cloud.
 - Other task kinds are defined in the route table in `core.mjs`.
 
-The `allowEgress` boolean is a caller-supplied gate, not cryptographic proof that Zach approved it. Production use requires a separately authenticated owner-approval mechanism.
+The `allowEgress` boolean is a caller-supplied gate, not cryptographic proof that Zach approved it. A positive seat opinion is marked verified only when its attestor exactly matches the route-assigned verifier and differs from the opinion seat; this is still an unauthenticated label, not cryptographic identity proof. Production use requires a separately authenticated owner-approval mechanism.
 
 ## Admission, approval, and consensus
 
