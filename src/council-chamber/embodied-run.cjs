@@ -1,0 +1,198 @@
+'use strict';
+
+// Bounded, local, classical-hardware emulation harness for the embodied council.
+// Emulated perspectives are never counted as independent reviews or votes.
+const path = require('node:path');
+const fs = require('node:fs');
+const { performance } = require('node:perf_hooks');
+const { CouncilChamber } = require('./index.cjs');
+const { SEED_PERSONAS, seedPersona } = require('./personas.cjs');
+const { createAvatarBody, SENSOR_TYPES } = require('../../UnifiedField/AvatarBody/avatar-body.cjs');
+const Consensus = require('../consensus/index.cjs');
+
+const OWNER_ID = 'Zachary Dakota Hulse';
+const DEFAULT_MIND_COUNT = 768;
+const MAX_MIND_COUNT = 768;
+const POSITIONS = Object.freeze(['support', 'oppose', 'abstain']);
+
+function runEmbodiedCouncil(options = {}) {
+  const mindCount = options.mindCount === undefined ? DEFAULT_MIND_COUNT : options.mindCount;
+  if (!Number.isSafeInteger(mindCount) || mindCount < 1 || mindCount > MAX_MIND_COUNT) {
+    throw new RangeError('mind_count_must_be_between_1_and_768');
+  }
+  const seed = Number.isSafeInteger(options.seed) ? options.seed : 20261219;
+  const archetypes = SEED_PERSONAS.filter(persona => persona.personaStatus !== 'living');
+  if (!archetypes.length) throw new Error('no_consent_eligible_emulation_archetypes');
+  const excludedLivingPersonas = SEED_PERSONAS.filter(persona => persona.personaStatus === 'living').map(persona => persona.id);
+  const started = performance.now();
+  let actionsExecuted = 0;
+  const failures = [];
+  const bodyRecords = [];
+  const voteProvenance = [];
+  const room = new CouncilChamber({ ownerId: OWNER_ID });
+  const proposalId = 'embodied-council-' + seed + '-' + mindCount;
+  const candidateSha256 = Consensus.sha256({ schema: 'HF-COUNCIL-EMULATION-CANDIDATE/1', seed, mindCount });
+  const proposal = Consensus.createProposal({
+    taskId: proposalId,
+    proposerId: OWNER_ID,
+    createdAt: '2026-12-19T00:00:00.000Z',
+    candidate: { revision: 'emulation-run:' + seed, sha256: candidateSha256 },
+    claims: [{
+      id: 'body-actions-recorded',
+      statement: 'Each emulated seat has a body-state record and a bounded action trace.',
+      evidenceRefs: ['council-run:' + proposalId]
+    }]
+  });
+  room.propose(OWNER_ID, proposalId, proposal.claims[0].statement);
+
+  for (let index = 0; index < mindCount; index += 1) {
+    const seat = index + 1;
+    const archetype = archetypes[(index + seed) % archetypes.length];
+    const mindId = 'emulated-seat-' + String(seat).padStart(4, '0');
+    const persona = seedPersona(archetype.id);
+    persona.id = mindId;
+    persona.name = archetype.name + ' — emulated seat ' + seat;
+    persona.provenanceStatus = persona.provenanceStatus || 'imagined-constructed';
+    persona.provenanceRefs = [...(persona.provenanceRefs || [])];
+    persona.voiceRef = null;
+    persona.avatarRef = null;
+    room.setMindPermission(OWNER_ID, mindId, true);
+    room.addMind(OWNER_ID, persona);
+
+    const body = createAvatarBody({ avatarId: mindId });
+    const perception = body.observe({
+      sensorId: 'council-fixture.environment',
+      type: 'environment',
+      data: { fixture: 'council-body-v1', seat, archetypeId: archetype.id, seed }
+    });
+    actionsExecuted += 1;
+    if (!perception.ok) failures.push({ mindId, action: 'observe', error: perception.error });
+
+    const motion = body.move({
+      delta: { x: 0.1, y: 0, z: 0 },
+      source: 'council-emulation-harness'
+    });
+    actionsExecuted += 1;
+    if (!motion.ok) failures.push({ mindId, action: 'move', error: motion.error });
+
+    const rawBodyState = body.getState();
+    const embodiedState = {
+      schema: 'heavenzfire.council-embodied-state.v1',
+      presence: { status: 'present-in-emulation-room', roomId: 'council-chamber-zdh' },
+      senses: {
+        supported: [...SENSOR_TYPES],
+        observations: body.getObservations(1),
+        hardware: rawBodyState.hardware
+      },
+      actionSurface: {
+        mode: 'virtual-only',
+        available: ['observe', 'move'],
+        physicalActuationEnabled: false,
+        lastAction: rawBodyState.motion.lastAction
+      },
+      pose: rawBodyState.pose,
+      memory: {
+        scope: 'in-process-run',
+        eventCount: body.getEvents().length,
+        eventSequence: body.getEvents().map(event => event.sequence),
+        persistence: 'not-persistent'
+      },
+      provenance: {
+        archetypeId: archetype.id,
+        personaStatus: persona.personaStatus,
+        provenanceStatus: persona.provenanceStatus,
+        provenanceRefs: persona.provenanceRefs
+      }
+    };
+    room.bindBody(OWNER_ID, mindId, embodiedState);
+    const binding = room.bodyState(mindId);
+    bodyRecords.push({
+      mindId,
+      archetypeId: archetype.id,
+      personaStatus: persona.personaStatus,
+      presence: binding.state.presence,
+      senses: binding.state.senses.supported,
+      observationCount: binding.state.senses.observations.length,
+      actionSurface: binding.state.actionSurface,
+      memory: binding.state.memory,
+      bodyStateSha256: Consensus.sha256(binding.state),
+      bodyEventCount: body.getEvents().length,
+      bodyActionCount: (perception.ok ? 1 : 0) + (motion.ok ? 1 : 0)
+    });
+
+    const position = POSITIONS[(index + seed) % POSITIONS.length];
+    const voteRecord = {
+      voteId: 'perspective-' + String(seat).padStart(4, '0'),
+      mindId,
+      archetypeId: archetype.id,
+      personaStatus: persona.personaStatus,
+      provenanceStatus: persona.provenanceStatus,
+      provenanceRefs: persona.provenanceRefs,
+      bodyStateSha256: bodyRecords[bodyRecords.length - 1].bodyStateSha256,
+      position,
+      countedAsIndependentVote: false,
+      classification: 'emulated-perspective-not-independent-review'
+    };
+    voteRecord.provenanceSha256 = Consensus.sha256(voteRecord);
+    room.publish(mindId, OWNER_ID, 'vote-provenance', voteRecord);
+    room.votePerspective(mindId, proposalId, position, 'Deterministic emulation perspective; not an independent human or model review.');
+    actionsExecuted += 1;
+    voteProvenance.push(voteRecord);
+  }
+
+  const decision = Consensus.evaluateConsensus(proposal, [], { requiredReviewers: 2 });
+  room.ownerDecision(OWNER_ID, proposalId, decision.label,
+    'No independent reviews were supplied. Emulated perspectives are not independent votes; preserve dissent and abstain.');
+  const ledger = room.verifyLedger();
+  const positions = Object.fromEntries(POSITIONS.map(position => [
+    position, voteProvenance.filter(vote => vote.position === position).length
+  ]));
+  const dissentCount = voteProvenance.filter(vote => vote.position !== 'support').length;
+  const elapsedMs = performance.now() - started;
+  const report = {
+    schema: 'heavenzfire.embodied-council-run.v1',
+    runId: proposalId,
+    seed,
+    hardwareMode: 'classical-hardware-emulation',
+    mindCount,
+    archetypeCount: archetypes.length,
+    archetypeIds: archetypes.map(persona => persona.id),
+    excludedLivingPersonas,
+    bodiesInstantiated: bodyRecords.length,
+    actionsExecuted,
+    failures,
+    failureCount: failures.length,
+    rounds: 1,
+    seconds: elapsedMs / 1000,
+    durationMs: elapsedMs,
+    positionCounts: positions,
+    dissentCount,
+    independentReviewCount: decision.reviewRecords.length,
+    independentReviewsRequired: 2,
+    finalDecision: decision.label,
+    consensusCode: decision.code,
+    decisionSha256: decision.decisionSha256,
+    provenanceRecordCount: voteProvenance.length,
+    provenanceRecordsSha256: Consensus.sha256(voteProvenance.map(vote => vote.provenanceSha256)),
+    bodyRecords,
+    voteProvenance,
+    ledger: { ok: ledger.ok, count: room.ledger.length, headSha256: room.ledger.at(-1)?.hash || null },
+    privacy: { networkCalls: 0, telemetry: 0, externalPersistence: 0, physicalActuation: false }
+  };
+  return report;
+}
+
+function main(argv) {
+  const reportIndex = argv.indexOf('--report');
+  const report = runEmbodiedCouncil();
+  if (reportIndex >= 0 && argv[reportIndex + 1]) {
+    fs.writeFileSync(path.resolve(argv[reportIndex + 1]), JSON.stringify(report, null, 2) + '\n', { flag: 'wx' });
+  }
+  const { bodyRecords, voteProvenance, ...summary } = report;
+  process.stdout.write(JSON.stringify(summary, null, 2) + '\n');
+}
+if (require.main === module) {
+  try { main(process.argv.slice(2)); }
+  catch (error) { process.stderr.write(String(error.stack || error) + '\n'); process.exitCode = 1; }
+}
+module.exports = { runEmbodiedCouncil, DEFAULT_MIND_COUNT, MAX_MIND_COUNT };

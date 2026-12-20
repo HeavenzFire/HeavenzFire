@@ -1,0 +1,41 @@
+name: Council Embodied Emulation
+on:
+  pull_request:
+    paths:
+      - 'src/council-chamber/**'
+      - 'src/consensus/**'
+      - 'UnifiedField/AvatarBody/**'
+      - 'test/council-chamber*.test.cjs'
+      - 'tests/consensus.test.cjs'
+      - '.github/workflows/council-embodied.yml'
+  push:
+    branches:
+      - 'feat/council-chamber-zachary-dakota-hulse'
+    paths:
+      - 'src/council-chamber/**'
+      - 'src/consensus/**'
+      - 'UnifiedField/AvatarBody/**'
+      - 'test/council-chamber*.test.cjs'
+      - 'tests/consensus.test.cjs'
+      - '.github/workflows/council-embodied.yml'
+permissions:
+  contents: read
+jobs:
+  embodied-council:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check src/council-chamber/embodied-run.cjs
+      - run: node --check src/council-chamber/index.cjs
+      - run: node --check UnifiedField/AvatarBody/avatar-body.cjs
+      - run: node src/council-chamber/embodied-run.cjs --report council-embodied-run.json
+      - run: node --test test/council-chamber.test.cjs test/council-chamber-embodied.test.cjs UnifiedField/AvatarBody/avatar-body.test.cjs tests/consensus.test.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: council-embodied-run-report
+          path: council-embodied-run.json
+          if-no-files-found: error
