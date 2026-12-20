@@ -1,0 +1,20 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"HeavenzFire AI registry entry",
+  "type":"object","additionalProperties":false,
+  "required":["id","name","provider","model","kind","capabilities","modalities","endpoint","auth_env_var","context","tools","health","status","owner","tags","provenance","updated_at"],
+  "properties":{
+    "id":{"type":"string","pattern":"^[a-z0-9][a-z0-9._-]{1,127}$"},
+    "name":{"type":"string","minLength":1},"provider":{"type":"string","minLength":1},"model":{"type":"string","minLength":1},
+    "kind":{"type":"string","enum":["model","agent","service","orchestrator","council","tool"]},
+    "capabilities":{"type":"array","items":{"type":"string"},"uniqueItems":true},
+    "modalities":{"type":"array","items":{"type":"string","enum":["text","image","audio","video","embedding","structured"]},"uniqueItems":true},
+    "endpoint":{"type":["string","null"],"pattern":"^(https?://\\S+|stdio:\\S+|local:\\S+)?$"},
+    "auth_env_var":{"type":["string","null"],"pattern":"^([A-Z_][A-Z0-9_]*|)$"},
+    "context":{"type":"object"},"tools":{"type":"array","items":{"type":"string"}},
+    "health":{"type":"object","required":["state"],"properties":{"state":{"type":"string","enum":["unknown","healthy","degraded","unavailable"]},"checked_at":{"type":["string","null"]},"detail":{"type":["string","null"]}},"additionalProperties":false},
+    "status":{"type":"string","enum":["active","paused","planned","retired"]},
+    "owner":{"type":"string","minLength":1},"tags":{"type":"array","items":{"type":"string"},"uniqueItems":true},
+    "provenance":{"type":"object"},"updated_at":{"type":"string","format":"date-time"}
+  }
+}
