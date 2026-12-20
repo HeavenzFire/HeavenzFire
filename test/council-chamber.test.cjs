@@ -129,8 +129,8 @@ test('all sixteen topology profiles are defined with distinct behaviour rules', 
     assert.ok([-1, 0, 1].includes(item.ternaryBias));
   }
 });
-test('seed personas are ten entries and Howard remains unresolved without inferred abilities', () => {
-  assert.equal(SEED_PERSONAS.length, 10);
+test('seed personas include eighteen entries and Howard remains unresolved without inferred abilities', () => {
+  assert.equal(SEED_PERSONAS.length, 18);
   const howard = seedPersona('howard-unresolved');
   assert.equal(howard.personaStatus, 'unknown');
   assert.equal(howard.provenanceStatus, 'identity-unresolved');
@@ -341,3 +341,77 @@ test('PTAH narrates Tesla resonance units and Jobs-Wozniak collaboration from li
   assert.equal(narration.numbers.collaborationLoops, 1);
   assert.match(narration.text, /6 bounded resonance proposal units/);
 });
+
+test('verified public-domain source packages enter without a permission grant and emit a rights audit label', () => {
+  const ids = [
+    'nikola-tesla', 'ada-lovelace', 'marie-curie', 'leonardo-da-vinci',
+    'aristotle', 'cleopatra-vii', 'isaac-newton', 'james-clerk-maxwell',
+    'michael-faraday', 'charles-darwin', 'hypatia', 'ibn-al-haytham'
+  ];
+  for (const id of ids) {
+    const r = room();
+    const mind = seedPersona(id);
+    assert.ok(mind.rightsLane, id + ': rights lane missing');
+    assert.equal(mind.rightsLane.entryRule, 'public-domain-no-permission-gate', id);
+    assert.equal(r.permissions.has(id), false);
+    assert.equal(r.addMind(OWNER, mind).id, id);
+    assert.equal(r.permissions.has(id), false, id + ': permission must not be silently granted');
+    assert.ok(r.gateLog.some(entry => entry.label === 'public-domain-entry-authorized' && entry.detail.mindId === id), id);
+  }
+});
+test('public-domain entry requires every cited work record to be explicitly verified in the US lane', () => {
+  const r = room();
+  const mind = seedPersona('isaac-newton');
+  mind.rightsLane.workVerification[0].jurisdictions = ['EU-EEA'];
+  assert.throws(() => r.addMind(OWNER, mind), /permission_required/);
+  assert.ok(r.gateLog.some(entry => entry.label === 'permission-missing'));
+});
+test('Jobs, Einstein, and Turing remain provenance/permission restricted', () => {
+  for (const id of ['steve-jobs', 'albert-einstein', 'alan-turing']) {
+    const r = room();
+    const mind = seedPersona(id);
+    assert.notEqual(mind.rightsLane && mind.rightsLane.entryRule, 'public-domain-no-permission-gate', id);
+    assert.throws(() => r.addMind(OWNER, mind), /permission_required/);
+    r.setMindPermission(OWNER, id, true);
+    assert.equal(r.addMind(OWNER, mind).id, id);
+  }
+});
+test('all public-domain packages state death year, jurisdiction limits, work evidence, and unknown preferences', () => {
+  const ids = [
+    'nikola-tesla', 'ada-lovelace', 'marie-curie', 'leonardo-da-vinci',
+    'aristotle', 'cleopatra-vii', 'isaac-newton', 'james-clerk-maxwell',
+    'michael-faraday', 'charles-darwin', 'hypatia', 'ibn-al-haytham'
+  ];
+  for (const id of ids) {
+    const mind = seedPersona(id);
+    assert.ok(Number.isInteger(mind.rightsLane.deathYear), id);
+    assert.ok(mind.rightsLane.jurisdictionNotes && mind.rightsLane.jurisdictionNotes.US, id);
+    assert.ok(mind.rightsLane.workVerification.length > 0, id);
+    assert.ok(mind.rightsLane.workVerification.every(work =>
+      work.status === 'public-domain' && work.sourceUrl.startsWith('https://') && work.evidence
+    ), id);
+    assert.equal(mind.preferenceEvidenceStatus, 'unknown-no-inference', id);
+    assert.deepEqual(mind.likes, [], id);
+    assert.deepEqual(mind.dislikes, [], id);
+    assert.equal(mind.representation, undefined, 'seed template is normalized by makeIdentity');
+  }
+});
+test('Curie, Leonardo, Cleopatra, and ancient-source profiles retain explicit reproduction and translation limits', () => {
+  assert.match(seedPersona('marie-curie').rightsLane.jurisdictionNotes.France, /EXPLICIT REVIEW NOTE/);
+  assert.match(seedPersona('leonardo-da-vinci').rightsLane.jurisdictionNotes.UK, /EXPLICIT EXCLUSION/);
+  assert.ok(seedPersona('cleopatra-vii').rightsLane.scopeLimitations.some(x => /museum photographs/i.test(x)));
+  assert.ok(seedPersona('hypatia').rightsLane.scopeLimitations.some(x => /No Hypatia-authored/i.test(x)));
+  assert.ok(seedPersona('ibn-al-haytham').rightsLane.scopeLimitations.some(x => /modern translations/i.test(x)));
+});
+test('all historical profiles retain no-invented-quotation and no-consciousness representation after normalization', () => {
+  for (const id of ['nikola-tesla', 'ada-lovelace', 'leonardo-da-vinci', 'aristotle',
+    'cleopatra-vii', 'marie-curie', 'isaac-newton', 'james-clerk-maxwell',
+    'michael-faraday', 'charles-darwin', 'hypatia', 'ibn-al-haytham', 'alan-turing']) {
+    const mind = makeIdentity(seedPersona(id));
+    assert.match(mind.quotePolicy, /no-invented-quotes-source-bound-only/);
+    assert.equal(mind.representation, 'emulated_mind_not_a_claim_of_consciousness');
+    assert.equal(mind.likes.length, 0);
+    assert.equal(mind.dislikes.length, 0);
+  }
+});
+
