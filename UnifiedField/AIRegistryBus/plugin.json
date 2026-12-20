@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "heavenzfire-ai-registry-bus",
+  "version": "0.1.0",
+  "description": "Local-first registry importer, equation harvest verifier, council message bus, and branch-guarded GitHub sync planner.",
+  "author": { "name": "HeavenzFire" },
+  "keywords": ["registry", "agents", "equations", "council", "local-first", "mcp"],
+  "extensions": { "com.openai": { "interface": {
+    "displayName": "HeavenzFire AI Registry Bus",
+    "shortDescription": "Local-first AI orchestration bus",
+    "longDescription": "Import and validate AI agents, append and verify arriving equations without eval, route acknowledged messages with retries and dead letters, and prepare branch-only GitHub sync manifests. No secrets are stored.",
+    "developerName": "HeavenzFire",
+    "category": "Developer Tools",
+    "capabilities": [],
+    "defaultPrompt": "Help me register AI agents, verify incoming equations, route Council bus messages, or prepare a guarded branch-only sync."
+  } } }
+}
