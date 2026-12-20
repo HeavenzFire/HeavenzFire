@@ -33,3 +33,30 @@ python -m unittest -v test_models.py
 Four tunneling tests alone:
 python -m unittest -v test_models.TunnelingArithmeticTests
 All models are deterministic classical computations. No quantum hardware, quantum advantage, physical validation, deployment, network access, telemetry or external data collection is used.
+
+
+## Quantum-advantage hunt: preregistered benchmark (design, not result)
+
+The owner's framing that reality is quantum underneath is recorded as his framing. The empirical verdict is separate: **quantum advantage is not demonstrated**.
+
+Four application-shaped synthetic QUBOs are included: council consensus (8 binary variables), ledger recovery (6), PBPK scalar parameter fit (3), and 3x3 topology assignment (9). These are benchmark fixtures, not production records or validated domain models.
+
+Two equal-budget heuristic methods are compared on the exact same objective and seed:
+- Classical baseline: randomized single-bit descent.
+- Candidate: four-replica simulated-annealing emulation. It is entirely classical and is labeled quantum-inspired; no qubits, quantum circuit, or physical annealer are used.
+- Exact exhaustive enumeration is reported separately as a small-instance optimality oracle, not as an equal-budget competitor.
+
+Default parameters: seed 20261219; 4,096 objective evaluations per heuristic per instance; 4 replicas; temperature 3.0 to 0.05. The machine-readable preregistration is `advantage_preregistration.json`.
+
+**Gates fixed before results:** minimum 30 published seeds per instance for confirmation; report objective, feasibility, exact gap, mean, standard deviation, worst case, end-to-end runtime and all resources; require at least 10% improvement in the preregistered quality-time metric with 95% confidence and no feasibility/resource regression; require independent replication. Failing a gate is a useful negative result, not a failure of the research process.
+
+**Current empirical result:** 0 benchmark executions; 0 quantum-hardware executions; no measured speedup; no measured quality improvement; no advantage claim. The test suite defines checks only. A later physical quantum run must include queue, compilation, readout, shots, device, calibration, and post-processing overhead.
+
+Methodology references:
+- IBM Quantum Optimization Benchmarking Library emphasizes solution quality, wall time, and all classical/quantum resources, with MIP and QUBO formulations: https://www.ibm.com/quantum/blog/quantum-optimization-benchmarking
+- Bucher et al., *Towards Robust Benchmarking of Quantum Optimization Algorithms*, recommends application-appropriate solvers, hard instances, holistic metrics, and equitable hyperparameter budgets: https://arxiv.org/abs/2405.07624
+- *The Quantum Optimization Benchmarking Library*, Nature Computational Science (2026), provides model-independent optimization classes and reference records: https://www.nature.com/articles/s43588-026-00991-1
+- QAOA vs strong classical solvers on MaxCut illustrates why quality and runtime must both be measured: https://www.nature.com/articles/s41534-023-00718-4
+
+Reproduce the design tests from this directory:
+`python -m unittest -v test_benchmark.py`
