@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.local/schemas/missed-call-event.schema.json",
+  "title": "HeavenzFire Lead Recovery Missed Call Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tenantId",
+    "eventId",
+    "providerEventId",
+    "channel",
+    "receivedAt",
+    "callbackConsent"
+  ],
+  "properties": {
+    "tenantId": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "eventId": { "type": "string", "minLength": 1, "maxLength": 180 },
+    "providerEventId": { "type": "string", "minLength": 1, "maxLength": 180 },
+    "channel": { "const": "INBOUND_VOICE" },
+    "receivedAt": { "type": "string", "format": "date-time" },
+    "callbackConsent": { "enum": ["REQUESTED", "DECLINED", "UNKNOWN"] },
+    "consentCapturedAt": { "type": "string", "format": "date-time" },
+    "consentDisclosureVersion": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "contactToken": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 256,
+      "description": "Opaque random token from a separately reviewed encrypted contact vault; never a phone number or reversible encoding."
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "callbackConsent": { "const": "REQUESTED" } }, "required": ["callbackConsent"] },
+      "then": { "required": ["consentCapturedAt", "consentDisclosureVersion", "contactToken"] },
+      "else": { "not": { "required": ["contactToken"] } }
+    }
+  ]
+}
