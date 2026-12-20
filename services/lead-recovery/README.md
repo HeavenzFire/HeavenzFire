@@ -80,7 +80,7 @@ Before any live pilot:
 
 ## Metrics
 
-- provider_missed_events: distinct provider-confirmed inbound missed-call events.
+- ingested_missed_call_events: distinct missed-call events accepted by this prototype. Production reporting must separately reconcile them against authenticated provider events.
 - callback_requests: events with REQUESTED permission and valid evidence.
 - callback_attempted_leads: distinct callback requests with at least one staff attempt.
 - human_connected_leads: distinct leads with a logged two-way human conversation.
