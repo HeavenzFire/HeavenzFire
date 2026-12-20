@@ -15,12 +15,45 @@ const DEFAULT_MIND_COUNT = 768;
 const MAX_MIND_COUNT = 768;
 const POSITIONS = Object.freeze(['support', 'oppose', 'abstain']);
 
+function resolveProvenanceContext(overrides = {}) {
+  let event = {};
+  try {
+    if (process.env.GITHUB_EVENT_PATH) {
+      event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+    }
+  } catch { event = {}; }
+  const repository = process.env.GITHUB_REPOSITORY || overrides.repository || null;
+  const server = process.env.GITHUB_SERVER_URL || 'https://github.com';
+  const pullRequest = Number(event.pull_request?.number || process.env.CO_COUNCIL_PR_NUMBER ||
+    overrides.pullRequest || 0) || null;
+  const sourceCommit = event.pull_request?.head?.sha || process.env.GITHUB_SHA || overrides.sourceCommit || null;
+  const baseCommit = event.pull_request?.base?.sha || overrides.baseCommit || null;
+  const workflowRunId = process.env.GITHUB_RUN_ID || overrides.workflowRunId || null;
+  const pullRequestUrl = overrides.pullRequestUrl ||
+    (repository && pullRequest ? server + '/' + repository + '/pull/' + pullRequest : null);
+  const workflowRunUrl = overrides.workflowRunUrl ||
+    (repository && workflowRunId ? server + '/' + repository + '/actions/runs/' + workflowRunId : null);
+  return { repository, sourceCommit, baseCommit, pullRequest, pullRequestUrl, workflowRunId, workflowRunUrl };
+}
+
+function makeProvenanceRecord(record, sequence, previousSha256) {
+  const value = {
+    ...record,
+    sequence,
+    previousSha256
+  };
+  delete value.provenanceSha256;
+  value.provenanceSha256 = Consensus.sha256(value);
+  return value;
+}
+
 function runEmbodiedCouncil(options = {}) {
   const mindCount = options.mindCount === undefined ? DEFAULT_MIND_COUNT : options.mindCount;
   if (!Number.isSafeInteger(mindCount) || mindCount < 1 || mindCount > MAX_MIND_COUNT) {
     throw new RangeError('mind_count_must_be_between_1_and_768');
   }
   const seed = Number.isSafeInteger(options.seed) ? options.seed : 20261219;
+  const provenanceContext = resolveProvenanceContext(options.provenanceContext || {});
   const archetypes = SEED_PERSONAS.filter(persona => persona.personaStatus !== 'living');
   if (!archetypes.length) throw new Error('no_consent_eligible_emulation_archetypes');
   const excludedLivingPersonas = SEED_PERSONAS.filter(persona => persona.personaStatus === 'living').map(persona => persona.id);
@@ -29,13 +62,14 @@ function runEmbodiedCouncil(options = {}) {
   const failures = [];
   const bodyRecords = [];
   const voteProvenance = [];
-  const room = new CouncilChamber({ ownerId: OWNER_ID });
+  const actionProvenance = [];
+  const room = new CouncilChamber({ ownerId: OWNER_ID, now: () => new Date().toISOString() });
   const proposalId = 'embodied-council-' + seed + '-' + mindCount;
   const candidateSha256 = Consensus.sha256({ schema: 'HF-COUNCIL-EMULATION-CANDIDATE/1', seed, mindCount });
   const proposal = Consensus.createProposal({
     taskId: proposalId,
     proposerId: OWNER_ID,
-    createdAt: '2026-12-19T00:00:00.000Z',
+    createdAt: new Date().toISOString(),
     candidate: { revision: 'emulation-run:' + seed, sha256: candidateSha256 },
     claims: [{
       id: 'body-actions-recorded',
@@ -60,20 +94,36 @@ function runEmbodiedCouncil(options = {}) {
     room.addMind(OWNER_ID, persona);
 
     const body = createAvatarBody({ avatarId: mindId });
-    const perception = body.observe({
+    const observationInput = {
       sensorId: 'council-fixture.environment',
       type: 'environment',
       data: { fixture: 'council-body-v1', seat, archetypeId: archetype.id, seed }
-    });
+    };
+    const perception = body.observe(observationInput);
     actionsExecuted += 1;
     if (!perception.ok) failures.push({ mindId, action: 'observe', error: perception.error });
+    actionProvenance.push({
+      actorId: mindId, personaId: archetype.id, timestamp: perception.observation?.receivedAt || new Date().toISOString(),
+      action: 'observe', inputs: observationInput, inputsSha256: Consensus.sha256(observationInput),
+      outcome: { ok: perception.ok, observationId: perception.observation?.id || null, error: perception.error || null },
+      outcomeSha256: Consensus.sha256({ ok: perception.ok, observationId: perception.observation?.id || null, error: perception.error || null }),
+      ...provenanceContext
+    });
 
-    const motion = body.move({
+    const movementInput = {
       delta: { x: 0.1, y: 0, z: 0 },
       source: 'council-emulation-harness'
-    });
+    };
+    const motion = body.move(movementInput);
     actionsExecuted += 1;
     if (!motion.ok) failures.push({ mindId, action: 'move', error: motion.error });
+    actionProvenance.push({
+      actorId: mindId, personaId: archetype.id, timestamp: new Date().toISOString(),
+      action: 'move', inputs: movementInput, inputsSha256: Consensus.sha256(movementInput),
+      outcome: { ok: motion.ok, pose: motion.state?.pose || null, error: motion.error || null },
+      outcomeSha256: Consensus.sha256({ ok: motion.ok, pose: motion.state?.pose || null, error: motion.error || null }),
+      ...provenanceContext
+    });
 
     const rawBodyState = body.getState();
     const embodiedState = {
@@ -107,6 +157,12 @@ function runEmbodiedCouncil(options = {}) {
     room.bindBody(OWNER_ID, mindId, embodiedState);
     const binding = room.bodyState(mindId);
     bodyRecords.push({
+      actorId: OWNER_ID,
+      personaId: archetype.id,
+      timestamp: new Date().toISOString(),
+      inputsSha256: Consensus.sha256({ observationInput, movementInput }),
+      outcomeSha256: Consensus.sha256(binding.state),
+      ...provenanceContext,
       mindId,
       archetypeId: archetype.id,
       personaStatus: persona.personaStatus,
@@ -122,6 +178,12 @@ function runEmbodiedCouncil(options = {}) {
 
     const position = POSITIONS[(index + seed) % POSITIONS.length];
     const voteRecord = {
+      actorId: mindId,
+      personaId: archetype.id,
+      timestamp: new Date().toISOString(),
+      inputsSha256: Consensus.sha256({ proposalId, position: POSITIONS[(index + seed) % POSITIONS.length] }),
+      outcomeSha256: Consensus.sha256({ position: POSITIONS[(index + seed) % POSITIONS.length], countedAsIndependentVote: false }),
+      ...provenanceContext,
       voteId: 'perspective-' + String(seat).padStart(4, '0'),
       mindId,
       archetypeId: archetype.id,
@@ -133,7 +195,6 @@ function runEmbodiedCouncil(options = {}) {
       countedAsIndependentVote: false,
       classification: 'emulated-perspective-not-independent-review'
     };
-    voteRecord.provenanceSha256 = Consensus.sha256(voteRecord);
     room.publish(mindId, OWNER_ID, 'vote-provenance', voteRecord);
     room.votePerspective(mindId, proposalId, position, 'Deterministic emulation perspective; not an independent human or model review.');
     actionsExecuted += 1;
@@ -148,6 +209,36 @@ function runEmbodiedCouncil(options = {}) {
     position, voteProvenance.filter(vote => vote.position === position).length
   ]));
   const dissentCount = voteProvenance.filter(vote => vote.position !== 'support').length;
+  const decisionProvenance = {
+    actorId: 'consensus-engine',
+    personaId: 'consensus-engine',
+    timestamp: new Date().toISOString(),
+    action: 'evaluate-consensus',
+    inputs: { proposalId, candidateSha256, independentReviewCount: decision.reviewRecords.length },
+    inputsSha256: Consensus.sha256({ proposalId, candidateSha256, independentReviewCount: decision.reviewRecords.length }),
+    outcome: { decision: decision.label, code: decision.code, decisionSha256: decision.decisionSha256 },
+    outcomeSha256: Consensus.sha256({ decision: decision.label, code: decision.code, decisionSha256: decision.decisionSha256 }),
+    ...provenanceContext
+  };
+  const allProvenanceRecords = [
+    ...bodyRecords.map(record => ({ ...record, action: 'body-instantiated' })),
+    ...actionProvenance,
+    ...voteProvenance,
+    decisionProvenance
+  ];
+  let previousProvenanceSha256 = '0'.repeat(64);
+  for (let index = 0; index < allProvenanceRecords.length; index += 1) {
+    const record = makeProvenanceRecord(allProvenanceRecords[index], index + 1, previousProvenanceSha256);
+    Object.assign(allProvenanceRecords[index], record);
+    previousProvenanceSha256 = record.provenanceSha256;
+  }
+  const completeProvenanceCount = allProvenanceRecords.filter(record =>
+    Boolean(record.actorId && record.personaId && record.timestamp && record.inputsSha256 &&
+      record.sourceCommit && record.pullRequestUrl && record.workflowRunUrl && record.provenanceSha256)
+  ).length;
+  const provenanceCoveragePercent = allProvenanceRecords.length
+    ? (completeProvenanceCount / allProvenanceRecords.length) * 100
+    : 0;
   const elapsedMs = performance.now() - started;
   const report = {
     schema: 'heavenzfire.embodied-council-run.v1',
@@ -172,10 +263,17 @@ function runEmbodiedCouncil(options = {}) {
     finalDecision: decision.label,
     consensusCode: decision.code,
     decisionSha256: decision.decisionSha256,
-    provenanceRecordCount: voteProvenance.length,
-    provenanceRecordsSha256: Consensus.sha256(voteProvenance.map(vote => vote.provenanceSha256)),
+    provenanceRecordCount: allProvenanceRecords.length,
+    completeProvenanceCount,
+    incompleteProvenanceCount: allProvenanceRecords.length - completeProvenanceCount,
+    provenanceCoveragePercent,
+    provenanceChainHeadSha256: previousProvenanceSha256,
+    provenanceRecordsSha256: Consensus.sha256(allProvenanceRecords.map(record => record.provenanceSha256)),
+    provenanceContext,
     bodyRecords,
+    actionProvenance,
     voteProvenance,
+    decisionProvenance,
     ledger: { ok: ledger.ok, count: room.ledger.length, headSha256: room.ledger.at(-1)?.hash || null },
     privacy: { networkCalls: 0, telemetry: 0, externalPersistence: 0, physicalActuation: false }
   };
@@ -188,7 +286,7 @@ function main(argv) {
   if (reportIndex >= 0 && argv[reportIndex + 1]) {
     fs.writeFileSync(path.resolve(argv[reportIndex + 1]), JSON.stringify(report, null, 2) + '\n', { flag: 'wx' });
   }
-  const { bodyRecords, voteProvenance, ...summary } = report;
+  const { bodyRecords, actionProvenance, voteProvenance, decisionProvenance, ...summary } = report;
   process.stdout.write(JSON.stringify(summary, null, 2) + '\n');
 }
 if (require.main === module) {
