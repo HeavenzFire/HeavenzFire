@@ -39,7 +39,8 @@ This protocol is specified for a future, separately authorized offline benchmark
 
 - Use the same algorithm, miner build, OS power mode, memory configuration, and measurement boundary for every comparison.
 - No pool URL, wallet, stratum connection, payout endpoint, or other outbound mining connection.
-- Allow a 15-minute thermal warm-up, then collect at least 60 minutes of samples.
+- XMRig documents an embedded `--bench` mode that runs without an Internet connection and prints a checksum that can reveal computation errors. Use only this offline benchmark mode if a separately authorized benchmark is later approved; do not use its online submission option or its Internet-dependent stress mode. Reference: https://github.com/xmrig/xmrig/blob/master/doc/BENCHMARK.md.
+- Because the embedded benchmark is a finite hash-count run rather than a continuous 60-minute telemetry stream, allow a 15-minute thermal warm-up, then run consecutive offline benchmark rounds until the observation window reaches at least 60 minutes. Preserve each round's output and elapsed time; do not invent per-second samples the tool did not emit.
 - Repeat each configuration at least three times. Alternate baseline and candidate runs (A/B/A/B where practical) to reduce drift.
 - Sample hashrate, wall watts, CPU/GPU temperature, clocks, fan behavior, and throttling at a fixed interval (recommended 5 seconds).
 - Report mean, median, minimum, maximum, standard deviation, and sample count. Preserve raw samples.
