@@ -430,3 +430,39 @@ test('all historical profiles retain no-invented-quotation and no-consciousness 
   }
 });
 
+test('Sam Altman seed profile is living, provenance-labeled, text-only, and leaves preferences unknown', () => {
+  const sam = seedPersona('sam-altman');
+  assert.equal(sam.personaStatus, 'living');
+  assert.equal(sam.preferenceEvidenceStatus, 'unknown-no-inference');
+  assert.deepEqual(sam.likes, []);
+  assert.deepEqual(sam.dislikes, []);
+  assert.equal(sam.voiceRef, null);
+  assert.equal(sam.avatarRef, null);
+  assert.match(sam.embodimentPolicy, /explicit written consent required/);
+  assert.equal(sam.abilities.length, 5);
+  assert.ok(sam.abilities.every(x => x.provenanceBasis && x.evidenceClass === 'documented-public-record'));
+  assert.ok(sam.provenanceRefs.some(x => x.includes('Y Combinator')));
+});
+test('Sam Altman cannot enter or receive permission without explicit written-consent evidence', () => {
+  const r = room();
+  const sam = seedPersona('sam-altman');
+  assert.throws(() => r.addMind(OWNER, sam), /sam_altman_written_consent_required/);
+  assert.throws(() => r.setMindPermission(OWNER, 'sam-altman', true), /written_consent_evidence_required/);
+  assert.throws(() => r.addMind(OWNER, sam), /sam_altman_written_consent_required/);
+  assert.equal(r.minds.has('sam-altman'), false);
+  assert.ok(r.gateLog.filter(x => x.label === 'written-consent-required').length >= 2);
+});
+test('Sam Altman entry accepts an owner-attested written-consent record but labels authentication limits', () => {
+  const r = room();
+  const sam = seedPersona('sam-altman');
+  r.setMindPermission(OWNER, 'sam-altman', true, {
+    type: 'written-consent', grantedBy: 'Sam Altman', grantedTo: 'HeavenzFire Council Chamber',
+    scope: 'Text-only, provenance-labeled Council Chamber profile; no voice, likeness, impersonation, or endorsement.',
+    sourceUrl: 'https://example.org/consent-record',
+    receivedAt: '2026-12-19T12:00:00Z',
+    consentDocumentSha256: 'a'.repeat(64),
+    verifiedBy: OWNER
+  });
+  assert.equal(r.addMind(OWNER, sam).id, 'sam-altman');
+  assert.equal(r.permissionEvidence.get('sam-altman').evidenceStatus, 'owner-attested-not-independently-authenticated');
+});
