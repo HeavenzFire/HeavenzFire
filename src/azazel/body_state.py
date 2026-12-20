@@ -50,11 +50,16 @@ def validate_body_state(state: Any) -> dict[str, Any]:
         path = ".".join(str(part) for part in error.absolute_path) or "$"
         messages.append(f"{path}:{error.message}")
 
-    for index, item in enumerate(state.get("physiology", [])):
-        uncertainty = item.get("uncertainty", {})
-        if uncertainty.get("kind") == "interval":
+    physiology = state.get("physiology", [])
+    if isinstance(physiology, list):
+        for index, item in enumerate(physiology):
+            if not isinstance(item, dict):
+                continue
+            uncertainty = item.get("uncertainty", {})
+            if not isinstance(uncertainty, dict) or uncertainty.get("kind") != "interval":
+                continue
             lower, upper = uncertainty.get("lower"), uncertainty.get("upper")
-            if lower > upper:
+            if type(lower) in (int, float) and type(upper) in (int, float) and lower > upper:
                 messages.append(
                     f"physiology[{index}].uncertainty.lower:must_be_lte_upper"
                 )
