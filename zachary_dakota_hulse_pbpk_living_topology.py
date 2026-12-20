@@ -945,7 +945,7 @@ def multi_emulate(
             }
     return {
         "owner": OWNER,
-        "model_type": "emulation_not_simulation",
+        "model_type": "pbpk_emulation",
         "interaction_enabled": bool(interaction_enabled),
         "interaction_model": "CL_eff_i = CL_base_i / (1 + C_liver_other / Ki_i)",
         "compounds": results,
