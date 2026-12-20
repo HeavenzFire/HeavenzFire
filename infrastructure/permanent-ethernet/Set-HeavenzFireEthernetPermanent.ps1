@@ -69,10 +69,14 @@ if($StaticIP){Assert-StaticAddress $StaticIP $PrefixLength $gateway $ipv4.IPAddr
 $stamp=Get-Date -Format 'yyyyMMdd-HHmmss';$backup=Join-Path $PSScriptRoot "ethernet-backup-$stamp.json"
 $addresses=@(Get-NetIPAddress -InterfaceIndex $eth.ifIndex -ErrorAction SilentlyContinue | Select-Object AddressFamily,IPAddress,PrefixLength,PrefixOrigin,SuffixOrigin,Type,SkipAsSource)
 $dnsAll=Get-DnsClientServerAddress -InterfaceIndex $eth.ifIndex -ErrorAction SilentlyContinue | Select-Object AddressFamily,ServerAddresses
+$adapterPropertiesBefore=@(Get-NetAdapterAdvancedProperty -Name $eth.Name -ErrorAction SilentlyContinue | Select-Object DisplayName,DisplayValue,RegistryKeyword,RegistryValue)
+$powerExport=Join-Path $PSScriptRoot "power-backup-$stamp.pow"
+& powercfg /export $powerExport SCHEME_CURRENT
+if($LASTEXITCODE -ne 0 -or -not(Test-Path -LiteralPath $powerExport)){throw 'Active power scheme export failed; no configuration changes made.'}
 $backupObject=[ordered]@{
  schema=1;created=(Get-Date).ToString('o')
  adapter=[ordered]@{name=$eth.Name;ifIndex=$eth.ifIndex;description=$eth.InterfaceDescription;mac=$eth.MacAddress}
- addresses=$addresses;dns=$dnsAll
+ addresses=$addresses;dns=$dnsAll;adapterAdvancedProperties=$adapterPropertiesBefore;powerSchemeExport=$powerExport
  interface=@(Get-NetIPInterface -InterfaceIndex $eth.ifIndex | Select-Object AddressFamily,Dhcp,AutomaticMetric,InterfaceMetric,ConnectionState)
  wifiInterface=if($wifi){@(Get-NetIPInterface -InterfaceIndex $wifi.ifIndex | Select-Object AddressFamily,Dhcp,AutomaticMetric,InterfaceMetric,ConnectionState)}else{@()}
  profile=$profile.NetworkCategory
@@ -89,7 +93,7 @@ foreach($family in 'IPv4','IPv6'){
 Write-Host 'Metrics configured: Ethernet 10; Wi-Fi 50 (IPv4 + IPv6).'
 if($SetPrivate -and $profile.NetworkCategory -ne 'Private'){Set-NetConnectionProfile -InterfaceIndex $eth.ifIndex -NetworkCategory Private;Write-Host 'Profile set Private by explicit opt-in.'}
 elseif($profile){Write-Host "Profile unchanged: $($profile.NetworkCategory)"}
-$properties=@(Get-NetAdapterAdvancedProperty -Name $eth.Name -ErrorAction SilentlyContinue)
+$properties=$adapterPropertiesBefore
 $knobs=@(
  @{Pattern='Energy Efficient Ethernet';Value='Disabled'},
  @{Pattern='Green Ethernet';Value='Disabled'},
