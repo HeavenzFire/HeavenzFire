@@ -7,7 +7,7 @@ function send(res,status,value){res.writeHead(status,{'Content-Type':'applicatio
 async function readJson(req,max=16384){let raw='';for await(const chunk of req){raw+=chunk.toString('utf8');if(Buffer.byteLength(raw,'utf8')>max){const e=new Error('request_body_too_large');e.statusCode=413;throw e;}}try{return JSON.parse(raw||'{}');}catch{const e=new Error('invalid_json');e.statusCode=400;throw e;}}
 const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://'+HOST+':'+PORT),p=url.pathname;
- if(req.method==='GET'&&p==='/health')return send(res,200,{ok:true,service:'heavenzfire-avatar-body',mode:'simulated',host:HOST,port:PORT,physicalActuationEnabled:false});
+ if(req.method==='GET'&&p==='/health')return send(res,200,{ok:true,service:'heavenzfire-avatar-body',mode:'emulated',host:HOST,port:PORT,physicalActuationEnabled:false});
  if(req.method==='GET'&&p==='/api/state')return send(res,200,{ok:true,state:body.getState()});
  if(req.method==='GET'&&p==='/api/events'){const n=url.searchParams.get('after')||'0';return send(res,200,{ok:true,events:body.getEvents(/^\d+$/.test(n)?Number(n):0)});}
  if(req.method==='GET'&&p==='/api/observations'){const n=url.searchParams.get('limit')||'20';return send(res,200,{ok:true,observations:body.getObservations(/^\d+$/.test(n)?Number(n):20)});}
