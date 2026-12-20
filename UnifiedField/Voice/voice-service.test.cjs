@@ -28,7 +28,7 @@ test('voice service reports missing local engines honestly and keeps text fallba
     const status = await (await fetch(base + '/api/voice/status')).json();
     assert.equal(status.pipeline.networkFallback, false);
     assert.equal(status.pipeline.textFallback, true);
-    assert.equal(status.integrations.digitalBrain, 'endpoint_available_not_wired');
+    assert.equal(status.integrations.digitalBrain, 'loopback_proxy_wired');
     const catalog = await (await fetch(base + '/api/voice/catalog')).json();
     assert.equal(catalog.ok, true);
     const denied = await fetch(base + '/api/voice/status', { method: 'POST' });

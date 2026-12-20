@@ -179,8 +179,10 @@ test('known analytics and beacon hosts and paths are blocked even if allowlisted
 test('strict local-only mode denies every remote egress adapter request', async () => {
   const previous = process.env.HF_EGRESS_STRICT_LOCAL_ONLY;
   process.env.HF_EGRESS_STRICT_LOCAL_ONLY = 'true';
+  const auditDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-egress-strict-'));
   try {
     const gateway = createEgressGateway({
+      auditLogPath: path.join(auditDir, 'audit.jsonl'),
       allowlist: ['example.com'],
       resolver: async () => [{ address: '93.184.216.34' }],
       transport: async () => ({ status: 200, headers: {}, body: Buffer.from('should not run') })
@@ -190,6 +192,7 @@ test('strict local-only mode denies every remote egress adapter request', async 
     assert.equal(result.reason, 'strict_local_only_remote_egress_denied');
     assert.equal(gateway.snapshot().allowed, 0);
   } finally {
+    fs.rmSync(auditDir, { recursive: true, force: true });
     if (previous === undefined) delete process.env.HF_EGRESS_STRICT_LOCAL_ONLY;
     else process.env.HF_EGRESS_STRICT_LOCAL_ONLY = previous;
   }

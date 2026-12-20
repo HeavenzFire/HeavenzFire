@@ -437,7 +437,7 @@ class FileChainStore {
           !event.record || typeof event.record !== 'object' || Array.isArray(event.record) ||
           typeof event.record_hash !== 'string') fail('file_chain_integrity_failure_line_' + (i + 1));
       const expected = sha256Bytes(Buffer.from(FILE_CHAIN_DOMAIN + canonicalize({
-        previous_record_hash: event.previous_record_hash, record: event.record
+        version: event.version, previous_record_hash: event.previous_record_hash, record: event.record
       }), 'utf8'));
       if (event.record_hash !== expected) fail('file_chain_hash_mismatch_line_' + (i + 1));
       if (!this.applyRecord(event.record)) fail('file_chain_sequence_invalid_line_' + (i + 1));

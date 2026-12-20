@@ -1,5 +1,6 @@
 'use strict';
 const http = require('node:http');
+const crypto = require('node:crypto');
 const path = require('node:path');
 const { indexSources } = require('./index-voice-sources.cjs');
 const { createVoicePipeline, createWhisperCppAdapter, createPiperAdapter, MAX_AUDIO_BYTES } = require('./voice-pipeline.cjs');
