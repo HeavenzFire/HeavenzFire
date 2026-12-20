@@ -11,7 +11,7 @@ function escapeXml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'
 function anatomy(view,layer){
  const back=view==='back',side=view==='side';
  const skin=back
- ? '<path id="torso-skin" d="M164 118 Q135 124 126 157 L140 210 Q148 240 158 270 L150 302 L260 302 L252 270 Q262 240 270 210 L284 157 Q275 124 246 118 Q205 132 164 118Z"/>'
+ ? '<path id="torso-skin" d="M164 118 Q137 122 128 155 L138 207 Q146 235 160 270 L152 302 L258 302 L250 270 Q264 235 272 207 L282 155 Q273 122 246 118 Q228 128 205 130 Q182 128 164 118Z"/><path d="M170 157 Q188 143 205 151 Q222 143 240 157 L232 215 Q205 232 178 215Z" fill="#c58f7b" opacity=".34"/>'
  : side
  ? '<path id="torso-skin" d="M205 108 Q180 128 191 158 L197 214 Q190 250 199 280 L190 302 L220 302 L215 280 Q225 250 215 214 L220 158 Q232 128 205 108Z"/>'
  : '<path id="torso-skin" d="M164 118 Q135 124 126 157 L140 210 Q148 240 158 270 L150 302 L260 302 L252 270 Q262 240 270 210 L284 157 Q275 124 246 118 Q205 132 164 118Z"/>';
@@ -42,7 +42,7 @@ function renderSVGDocument(options={}){
  const transform='translate(0 '+(-pose.hip)+') rotate('+pose.lean+' 205 260)';
  const armsTransform='rotate('+pose.arms+' 205 145)';
  const body=anatomy(view,layer);
- const bodyWithOutfit=outfit?body.replace('</g></g>','</g><g id="clothing" fill="#34343c" stroke="#77717d" stroke-width="2"><path d="M145 137Q174 121 205 134Q236 121 265 137L270 216Q238 228 205 220Q172 228 140 216Z"/><path d="M150 290H260L255 330H155Z"/></g></g>'):body;
+ const clothing='<g id="clothing" fill="#34343c" stroke="#77717d" stroke-width="2"><path d="M145 137Q174 121 205 134Q236 121 265 137L270 216Q238 228 205 220Q172 228 140 216Z"/><path d="M150 290H260L255 330H155Z"/></g>'; const bodyWithOutfit=outfit?body.slice(0,-4)+clothing+'</g>':body;
  const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 420 520" role="img" aria-label="'+view+' view of one stylized adult body model"><title>Azazel Creation Studio — '+view+' view</title><desc>Stylized educational character illustration. Attribution: '+BODY.author+'.</desc><style>svg{background:#f7f6f8}text{font-family:system-ui,sans-serif}</style><g id="pose-transform" transform="'+escapeXml(transform)+'"><g id="limb-pose-transform" transform="'+escapeXml(armsTransform)+'"><g'+(mirror?' transform="translate(420 0) scale(-1 1)"':'')+'>'+bodyWithOutfit+'</g></g></g><text x="210" y="510" text-anchor="middle" fill="#6a6270" font-size="12">'+view.toUpperCase()+' · SHARED BODY RIG</text></svg>';
  return svg;
 }
