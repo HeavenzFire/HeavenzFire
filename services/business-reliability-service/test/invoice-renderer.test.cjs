@@ -55,3 +55,10 @@ test('CLI exports an invoice from the ledger without marking it paid and refuses
   assert.equal(r.status, 1);
   assert.match(r.stderr, /EEXIST/);
 });
+test('invoice status distinguishes pending, paid and refunded ledger states', () => {
+  const base = { invoiceId: 'HF-STATUS', currency: 'USD', amount: 79, paidAmount: 79, balanceDue: 0, description: 'Review' };
+  assert.match(renderInvoiceHtml({ ...base, status: 'PAYMENT_PENDING' }), /PAYMENT PENDING/);
+  assert.match(renderInvoiceHtml({ ...base, status: 'PAID' }), />PAID</);
+  assert.match(renderInvoiceHtml({ ...base, status: 'PARTIALLY_REFUNDED' }), /PARTIALLY REFUNDED/);
+  assert.match(renderInvoiceHtml({ ...base, status: 'REFUNDED' }), />REFUNDED</);
+});
