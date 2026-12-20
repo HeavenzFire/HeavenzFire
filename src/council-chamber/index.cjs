@@ -72,6 +72,22 @@ function normalizeAbility(ability, fallbackTopology) {
   };
 }
 
+function hasVerifiedPublicDomainEntry(mind) {
+  if (!mind || mind.personaStatus !== 'deceased') return false;
+  const lane = mind.rightsLane;
+  if (!lane || lane.status !== 'verified-public-domain-sources' ||
+      lane.entryRule !== 'public-domain-no-permission-gate' ||
+      !Array.isArray(lane.workVerification) || lane.workVerification.length === 0) return false;
+  return lane.workVerification.every(work =>
+    work && work.status === 'public-domain' &&
+    Array.isArray(work.jurisdictions) && work.jurisdictions.includes('US') &&
+    typeof work.title === 'string' && work.title.trim().length > 0 &&
+    Number.isInteger(work.publicationYear) || (work && work.publicationYear === null) &&
+    typeof work.sourceUrl === 'string' && work.sourceUrl.startsWith('https://') &&
+    typeof work.evidence === 'string' && work.evidence.trim().length > 0
+  );
+}
+
 function makeIdentity(input) {
   if (!input || typeof input.id !== 'string' || !input.id.trim() ||
       typeof input.name !== 'string' || !input.name.trim()) throw new TypeError('mind_identity_id_and_name_required');
@@ -204,11 +220,23 @@ class CouncilChamber {
   addMind(actorId, identity) {
     this._owner(actorId);
     const mind = makeIdentity(identity);
-    if (!this.permissions.has(mind.id)) this._gate('permission-missing', { mindId: mind.id, action: 'add-mind' });
+    const publicDomainEntry = hasVerifiedPublicDomainEntry(mind);
+    if (!publicDomainEntry && !this.permissions.has(mind.id)) {
+      this._gate('permission-missing', { mindId: mind.id, action: 'add-mind', personaStatus: mind.personaStatus });
+    }
+    if (publicDomainEntry && !this.permissions.has(mind.id)) {
+      this._gate('public-domain-entry-authorized', {
+        mindId: mind.id, action: 'add-mind', deathYear: mind.rightsLane.deathYear,
+        verifiedWorkCount: mind.rightsLane.workVerification.length,
+        jurisdictions: [...new Set(mind.rightsLane.workVerification.flatMap(work => work.jurisdictions))]
+      });
+    }
     if (mind.personaStatus === 'deceased' && mind.provenanceRefs.length === 0) this._gate('deceased-provenance-missing', { mindId: mind.id, action: 'add-mind' });
     if (mind.personaStatus === 'unknown') this._gate('persona-identity-unknown', { mindId: mind.id, action: 'add-mind' });
     for (const ability of mind.abilities) if (!topologyProfile(ability.topologyAffinity)) this._gate('unknown-topology-affinity', { mindId: mind.id, abilityName: ability.name, topologyAffinity: ability.topologyAffinity });
-    if (!this.permissions.has(mind.id)) throw new Error('living_mind_permission_required');
+    if (!publicDomainEntry && !this.permissions.has(mind.id)) {
+      throw new Error(mind.personaStatus === 'living' ? 'living_mind_permission_required' : 'permission_required');
+    }
     if (this.minds.has(mind.id)) throw new Error('mind_id_already_present');
     this.minds.set(mind.id, mind);
     this._event('mind-enter', { mindId: mind.id, name: mind.name, provenanceStatus: mind.provenanceStatus });
