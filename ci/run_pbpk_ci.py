@@ -6,7 +6,7 @@ class TimedRunner(unittest.TextTestRunner):
  resultclass=TimedResult
  def _makeResult(self):
   r=super()._makeResult();r.test_timings=[];return r
-def discover(start,pattern):return unittest.defaultTestLoader.discover(start_dir=start,pattern=pattern,top_level_dir=".")
+def discover(start,pattern):return unittest.defaultTestLoader.discover(start_dir=start,pattern=pattern)
 def main():
  groups=[("PBPK engine",discover("tests","test_zachary_dakota_hulse_pbpk.py")),("Oncology",discover("tests","test_zachary_dakota_hulse_oncology_compound.py")),("Avatar",discover("tests","test_zachary_dakota_hulse_embodied_avatar.py")),("HTTP integration",discover("tests","test_pbpk_http_service.py")),("Evidence integrity",discover("benchmarks/evidence-packet-integrity-v1","test_*.py")),("Reproducibility",discover("benchmarks/pbpk-reproducibility-v1","test_*.py"))]
  suite=unittest.TestSuite();counts=[]
