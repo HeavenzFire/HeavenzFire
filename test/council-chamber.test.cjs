@@ -231,3 +231,113 @@ test('seeded persona ability names are distinct across the seed catalogue', () =
   assert.equal(new Set(names).size, names.length);
   assert.ok(SEED_PERSONAS.filter(persona => persona.id !== 'howard-unresolved').every(persona => persona.abilities.length >= 2));
 });
+
+test('Tesla has eleven provenance-labeled engineering domains and exponential resonance metadata', () => {
+  const tesla = seedPersona('nikola-tesla');
+  assert.equal(tesla.abilities.length, 11);
+  const domains = tesla.abilities.map(x => x.domain);
+  for (const expected of ['alternating current', 'induction motors', 'polyphase', 'wireless transmission',
+    'Q factor', 'high-voltage', 'Tesla coil', 'radio-frequency', 'bladeless turbine',
+    'mechanical oscillation', 'energy and frequency']) {
+    assert.ok(domains.some(domain => domain.toLowerCase().includes(expected.toLowerCase())), expected);
+  }
+  assert.ok(tesla.abilities.every(x => x.provenanceBasis && x.evidenceClass));
+  assert.equal(tesla.resonanceProfile.growthFactorPerRound, 2);
+  assert.equal(tesla.resonanceProfile.resonanceCouplingPerOtherMind, 0.25);
+  assert.equal(tesla.resonanceProfile.capPerChannel, 64);
+  assert.match(tesla.resonanceProfile.capLabel, /ASSUMPTION/);
+});
+test('Tesla rights lane records death date, expired historical patents, scoped public-domain sources and no impersonation', () => {
+  const tesla = seedPersona('nikola-tesla');
+  assert.equal(tesla.rightsLane.deathDate, '1943-01-07');
+  assert.match(tesla.rightsLane.patentStatus, /expired/);
+  assert.match(tesla.rightsLane.writingsStatus, /before 1931/);
+  assert.match(tesla.rightsLane.voiceAndLikenessPolicy, /no impersonation/);
+  assert.match(tesla.rightsLane.quotePolicy, /No invented quotations/);
+});
+test('Tesla resonance follows an exponential curve and exceeds a linear baseline before cap', () => {
+  const r = room();
+  addSeed(r, 'nikola-tesla');
+  const curve = [];
+  const linear = [];
+  for (let round = 0; round <= 5; round++) {
+    const result = r.invokeAbility('nikola-tesla', 'Alternating Current Systems', { councilRound: round });
+    curve.push(result.resonance.proposalUnits);
+    linear.push(result.resonance.linearBaselineProposalUnits);
+  }
+  assert.deepEqual(curve, [1, 2, 4, 8, 16, 32]);
+  assert.deepEqual(linear, [1, 2, 3, 4, 5, 6]);
+  assert.ok(curve[5] > linear[5]);
+});
+test('Tesla resonance couples to other minds and reports the live coupling count', () => {
+  const r = room();
+  addSeed(r, 'nikola-tesla');
+  addSeed(r, 'sophia-imagined');
+  const result = r.invokeAbility('nikola-tesla', 'Resonance and Q-Factor Analysis', { councilRound: 1 });
+  assert.equal(result.resonance.activeOtherMindCount, 1);
+  assert.equal(result.resonance.couplingMultiplier, 1.25);
+  assert.equal(result.resonance.proposalUnits, 2.5);
+});
+test('Tesla resonance cap is explicit and prevents unbounded work-unit expansion', () => {
+  const r = room();
+  addSeed(r, 'nikola-tesla');
+  const result = r.invokeAbility('nikola-tesla', 'Tesla Coil Systems', { councilRound: 7 });
+  assert.equal(result.resonance.proposalUnits, 64);
+  assert.equal(result.resonance.critiqueUnits, 64);
+  assert.equal(result.resonance.proposalCapApplied, true);
+  assert.equal(result.resonance.countedAsActualMessageFanout, false);
+});
+test('only Zachary Dakota Hulse can override Tesla resonance parameters', () => {
+  const r = room();
+  addSeed(r, 'nikola-tesla');
+  assert.throws(() => r.ownerOverrideAbilityParameters('not-owner', 'nikola-tesla',
+    'Alternating Current Systems', { growthFactorPerRound: 3 }), /owner_authority_required/);
+  r.ownerOverrideAbilityParameters(OWNER, 'nikola-tesla', 'Alternating Current Systems',
+    { growthFactorPerRound: 3, capPerChannel: 10 });
+  const result = r.invokeAbility('nikola-tesla', 'Alternating Current Systems', { councilRound: 3 });
+  assert.equal(result.resonance.proposalUnits, 10);
+  assert.equal(result.resonance.growthFactorPerRound, 3);
+});
+test('Wozniak living persona remains permission-gated', () => {
+  const r = room();
+  const woz = seedPersona('steve-wozniak');
+  assert.equal(woz.personaStatus, 'living');
+  assert.throws(() => r.addMind(OWNER, woz), /living_mind_permission_required/);
+  r.setMindPermission(OWNER, woz.id, true);
+  assert.equal(r.addMind(OWNER, woz).personaStatus, 'living');
+});
+test('Jobs profile honors Archive voice decline and makes no voice or likeness claim', () => {
+  const jobs = makeIdentity(seedPersona('steve-jobs'));
+  assert.equal(jobs.archiveVoiceStatus, 'declined');
+  assert.equal(jobs.voiceRef, null);
+  assert.equal(jobs.avatarRef, null);
+  assert.match(jobs.embodimentPolicy, /no-voice-or-likeness-claim/);
+  assert.equal(jobs.collaborationRole.role, 'integrator-and-shipper');
+});
+test('Wozniak builds and Jobs integrates in a ledger-recorded critique loop with dissent preserved', () => {
+  const r = room();
+  addSeed(r, 'steve-wozniak');
+  addSeed(r, 'steve-jobs');
+  const result = r.runJobsWozniakLoop('build a compact personal computer prototype');
+  assert.equal(result.builderId, 'steve-wozniak');
+  assert.equal(result.integratorId, 'steve-jobs');
+  assert.equal(result.critiqueCount, 2);
+  assert.ok(result.dissent.length >= 2);
+  assert.equal(result.emulatedPerspectivesOnly, true);
+  assert.equal(result.countedAsIndependentVotes, false);
+  assert.deepEqual(result.messageSequences, [...result.messageSequences].sort((a, b) => a - b));
+  assert.ok(r.ledger.some(x => x.type === 'jobs-wozniak-collaboration-loop'));
+  assert.equal(r.verifyLedger().ok, true);
+});
+test('PTAH narrates Tesla resonance units and Jobs-Wozniak collaboration from live room state', () => {
+  const r = room();
+  addSeed(r, 'nikola-tesla');
+  addSeed(r, 'steve-wozniak');
+  addSeed(r, 'steve-jobs');
+  r.invokeAbility('nikola-tesla', 'Alternating Current Systems', { councilRound: 2 });
+  r.runJobsWozniakLoop('test a product integration cycle');
+  const narration = r.narratePTAH();
+  assert.equal(narration.numbers.resonanceProposalUnits, 6);
+  assert.equal(narration.numbers.collaborationLoops, 1);
+  assert.match(narration.text, /6 bounded resonance proposal units/);
+});

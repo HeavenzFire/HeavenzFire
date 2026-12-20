@@ -67,6 +67,7 @@ function normalizeAbility(ability, fallbackTopology) {
       interactionStyle: rules.interactionStyle || (topology && topology.interactionStyle) || 'explicit and evidence-seeking'
     },
     provenanceBasis: ability.provenanceBasis || 'unknown',
+    evidenceClass: ability.evidenceClass || 'unspecified',
     heuristicLabel: 'designed_emulation_heuristic_not_historical_personality'
   };
 }
@@ -93,6 +94,11 @@ function makeIdentity(input) {
     likes: [...(input.likes || [])], dislikes: [...(input.dislikes || [])],
     history: [...(input.history || [])], voiceRef: input.voiceRef || null,
     avatarRef: input.avatarRef || null, ternaryState: state, abilities,
+    resonanceProfile: input.resonanceProfile ? structuredClone(input.resonanceProfile) : null,
+    rightsLane: input.rightsLane ? structuredClone(input.rightsLane) : null,
+    archiveVoiceStatus: input.archiveVoiceStatus || null,
+    embodimentPolicy: input.embodimentPolicy || null,
+    collaborationRole: input.collaborationRole ? structuredClone(input.collaborationRole) : null,
     representation: 'emulated_mind_not_a_claim_of_consciousness'
   });
 }
@@ -116,6 +122,8 @@ class CouncilChamber {
     this.gateLog = [];
     this.ownerOverrides = [];
     this.abilityInvocations = [];
+    this.abilityParameterOverrides = new Map();
+    this.collaborationLoops = [];
     this.queue = [];
     this.dispatching = false;
   }
@@ -167,6 +175,27 @@ class CouncilChamber {
     this._event('owner-override', entry);
     return entry;
   }
+  ownerOverrideAbilityParameters(actorId, mindId, abilityName, overrides = {}) {
+    this._owner(actorId);
+    const mind = this.minds.get(mindId);
+    if (!mind || !mind.resonanceProfile) throw new Error('resonance_profile_not_found');
+    if (!mind.abilities.some(item => item.name === abilityName)) throw new Error('ability_not_found');
+    const allowed = ['growthFactorPerRound', 'resonanceCouplingPerOtherMind', 'capPerChannel', 'baseProposalUnits', 'baseCritiqueUnits'];
+    const next = { ...(this.abilityParameterOverrides.get(mindId) || {}) };
+    for (const key of Object.keys(overrides)) {
+      if (!allowed.includes(key) || !Number.isFinite(overrides[key])) throw new TypeError('resonance_override_invalid');
+      next[key] = overrides[key];
+    }
+    const params = { ...mind.resonanceProfile, ...next };
+    if (!(params.growthFactorPerRound > 1) || !(params.resonanceCouplingPerOtherMind >= 0) ||
+        !(params.capPerChannel >= 1) || !(params.baseProposalUnits > 0) || !(params.baseCritiqueUnits > 0)) {
+      throw new RangeError('resonance_override_out_of_range');
+    }
+    this.abilityParameterOverrides.set(mindId, next);
+    return this.ownerOverride(actorId, 'resonance:' + mindId + ':' + abilityName, next,
+      'Owner-adjusted bounded exponential resonance parameters');
+  }
+
   setMindPermission(actorId, mindId, allowed) {
     this._owner(actorId);
     if (allowed) this.permissions.add(mindId); else this.permissions.delete(mindId);
@@ -289,15 +318,45 @@ class CouncilChamber {
     }
     const topology = topologyProfile(ability.topologyAffinity) || topologyProfile(mind.topology);
     const rules = ability.behaviourRules;
+    let resonance = null;
+    if (mind.resonanceProfile) {
+      const params = { ...mind.resonanceProfile, ...(this.abilityParameterOverrides.get(mindId) || {}) };
+      const councilRound = input.councilRound === undefined ? 0 : input.councilRound;
+      if (!Number.isSafeInteger(councilRound) || councilRound < 0) throw new TypeError('council_round_must_be_nonnegative_integer');
+      const activeOtherMindCount = Math.max(0, this.minds.size - 1);
+      const couplingMultiplier = 1 + params.resonanceCouplingPerOtherMind * activeOtherMindCount;
+      const exponent = Math.pow(params.growthFactorPerRound, councilRound);
+      const proposalRaw = params.baseProposalUnits * exponent * couplingMultiplier;
+      const critiqueRaw = params.baseCritiqueUnits * exponent * couplingMultiplier;
+      const proposalUnits = Math.min(params.capPerChannel, proposalRaw);
+      const critiqueUnits = Math.min(params.capPerChannel, critiqueRaw);
+      resonance = {
+        model: params.model, councilRound, growthFactorPerRound: params.growthFactorPerRound,
+        resonanceCouplingPerOtherMind: params.resonanceCouplingPerOtherMind,
+        activeOtherMindCount, couplingMultiplier, capPerChannel: params.capPerChannel,
+        capLabel: params.capLabel, ownerOverrideAllowed: params.ownerOverrideAllowed,
+        proposalUnits, critiqueUnits,
+        linearBaselineProposalUnits: params.baseProposalUnits * (councilRound + 1) * couplingMultiplier,
+        linearBaselineCritiqueUnits: params.baseCritiqueUnits * (councilRound + 1) * couplingMultiplier,
+        proposalCapApplied: proposalRaw > params.capPerChannel,
+        critiqueCapApplied: critiqueRaw > params.capPerChannel,
+        formula: params.formula,
+        interpretation: params.interpretation,
+        countedAsActualMessageFanout: false
+      };
+    }
     const invocation = {
       sequence: this.abilityInvocations.length + 1, mindId, mindName: mind.name,
       abilityName: ability.name, domain: ability.domain, topologyAffinity: ability.topologyAffinity,
       topologyBehaviour: topology ? topology.behaviour : 'unspecified-topology',
-      behaviourRules: structuredClone(rules), input: structuredClone(input),
+      behaviourRules: structuredClone(rules), resonance,
+      input: structuredClone(input),
       output: {
         proposalGuidance: rules.propose, critiqueGuidance: rules.critique,
         decisionGuidance: rules.decide, cadence: rules.cadence,
         ternaryBias: rules.ternaryBias, interactionStyle: rules.interactionStyle,
+        proposalUnits: resonance ? resonance.proposalUnits : 1,
+        critiqueUnits: resonance ? resonance.critiqueUnits : 1,
         result: 'perspective-guidance-only-no-autonomous-external-action'
       },
       emulatedPerspective: true, countedAsIndependentVote: false, at: this.now()
@@ -308,19 +367,62 @@ class CouncilChamber {
     return structuredClone(invocation);
   }
 
+  runJobsWozniakLoop(task) {
+    if (this.killSwitchEngaged) throw new Error('owner_kill_switch_engaged');
+    const builder = this.minds.get('steve-wozniak');
+    const integrator = this.minds.get('steve-jobs');
+    if (!builder || !integrator) throw new Error('jobs_wozniak_pair_not_in_room');
+    const proposalId = 'jobs-woz-loop-' + (this.ledger.length + 1);
+    const builderAbility = builder.abilities.find(item => item.name === 'Hardware Software Integration');
+    const integratorAbility = integrator.abilities.find(item => item.name === 'Product Integration');
+    if (!builderAbility || !integratorAbility) throw new Error('jobs_wozniak_pair_abilities_missing');
+    const buildPerspective = this.invokeAbility(builder.id, builderAbility.name, { task, collaborationRole: 'builder' });
+    const integrationPerspective = this.invokeAbility(integrator.id, integratorAbility.name, { task, collaborationRole: 'integrator' });
+    this.propose(builder.id, proposalId, 'Builder implementation proposal: ' + String(task));
+    this.critique(integrator.id, proposalId,
+      'Integrator review: check end-to-end coherence, usability, scope, and shippability; preserve implementation constraints.',
+      'concern');
+    this.critique(builder.id, proposalId,
+      'Builder response: retain circuit and implementation evidence; identify any integration trade-off that remains unresolved.',
+      'response');
+    const builderMessage = this.publish(builder.id, integrator.id, 'builder-contribution', {
+      proposalId, task, role: 'build', emulatedPerspective: true, countedAsIndependentVote: false
+    });
+    const integratorMessage = this.publish(integrator.id, builder.id, 'integrator-critique', {
+      proposalId, focus: 'product-integration-and-shipping', emulatedPerspective: true, countedAsIndependentVote: false
+    });
+    const responseMessage = this.publish(builder.id, integrator.id, 'builder-response', {
+      proposalId, focus: 'implementation-evidence-and-trade-offs', emulatedPerspective: true, countedAsIndependentVote: false
+    });
+    const proposal = this.proposals.get(proposalId);
+    const loop = {
+      proposalId, builderId: builder.id, integratorId: integrator.id,
+      buildPerspective, integrationPerspective,
+      messageSequences: [builderMessage.sequence, integratorMessage.sequence, responseMessage.sequence],
+      critiqueCount: proposal.critiques.length, dissent: structuredClone(proposal.dissent),
+      emulatedPerspectivesOnly: true, countedAsIndependentVotes: false
+    };
+    this.collaborationLoops.push(loop);
+    this._event('jobs-wozniak-collaboration-loop', loop);
+    return structuredClone(loop);
+  }
+
   narratePTAH() {
     const bodyBindings = [...this.bodyBindings.values()];
     const abilityCountByMind = Object.fromEntries([...this.minds.keys()].map(id => [id, this.abilityInvocations.filter(x => x.mindId === id).length]));
     const topologyCounts = {};
     for (const invocation of this.abilityInvocations) topologyCounts[invocation.topologyAffinity] = (topologyCounts[invocation.topologyAffinity] || 0) + 1;
+    const resonanceProposalUnits = this.abilityInvocations.reduce((sum, x) => sum + (x.resonance ? x.resonance.proposalUnits : 0), 0);
+    const resonanceCritiqueUnits = this.abilityInvocations.reduce((sum, x) => sum + (x.resonance ? x.resonance.critiqueUnits : 0), 0);
     const countByState = { '-1': 0, '0': 0, '1': 0 };
     for (const mind of this.minds.values()) countByState[String(mind.ternaryState)]++;
     return {
       narrator: 'PTAH', mode: 'live-room-state-narration',
-      text: `PTAH: ${this.minds.size} emulated minds present; ${this.messages.length} messages dispatched; ${this.proposals.size} proposals; ${this.ledger.length} ledger interactions; ${bodyBindings.length} embodied state bindings; ${this.abilityInvocations.length} ability invocations. Ternary distribution -1/0/+1: ${countByState['-1']}/${countByState['0']}/${countByState['1']}.`,
+      text: `PTAH: ${this.minds.size} emulated minds present; ${this.messages.length} messages dispatched; ${this.proposals.size} proposals; ${this.ledger.length} ledger interactions; ${bodyBindings.length} embodied state bindings; ${this.abilityInvocations.length} ability invocations; ${resonanceProposalUnits} bounded resonance proposal units and ${resonanceCritiqueUnits} critique units. Ternary distribution -1/0/+1: ${countByState['-1']}/${countByState['0']}/${countByState['1']}.`,
       numbers: { mindsPresent: this.minds.size, messagesDispatched: this.messages.length, proposals: this.proposals.size,
         ledgerInteractions: this.ledger.length, bodyBindings: bodyBindings.length, abilityInvocations: this.abilityInvocations.length,
-        abilityCountByMind, topologyInvocationCounts: topologyCounts, ternaryStateCounts: countByState,
+        abilityCountByMind, topologyInvocationCounts: topologyCounts, resonanceProposalUnits, resonanceCritiqueUnits,
+        collaborationLoops: this.collaborationLoops.length, ternaryStateCounts: countByState,
         ownerPresent: this.ownerPresent, killSwitchEngaged: this.killSwitchEngaged }
     };
   }
