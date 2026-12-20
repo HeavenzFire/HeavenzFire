@@ -1,0 +1,48 @@
+{
+  "schema": "heavenzfire.quantum-advantage-preregistration.v1",
+  "status": "preregistered-design-not-executed",
+  "owner_framing": {
+    "attribution": "Zachary's framing: 'truth all this is quantum underneath'",
+    "scientific_verdict": "separate from owner framing; no empirical quantum advantage demonstrated"
+  },
+  "scope": ["council consensus", "ledger recovery", "PBPK parameter search", "topology mapping"],
+  "benchmark_instance_status": "synthetic toy QUBOs; not production or customer records",
+  "methods": {
+    "classical_baseline": "seeded randomized single-bit descent",
+    "quantum_inspired_candidate": "replica ensemble simulated annealing; classical emulation, no qubits, quantum device, quantum circuit, or annealer",
+    "exact_reference": "exhaustive classical enumeration on small instances; optimality oracle, not an equal-budget competitor"
+  },
+  "fixed_parameters": {
+    "default_seed": 20261219,
+    "evaluation_budget_per_heuristic_per_instance": 4096,
+    "replicas": 4,
+    "temperature_start": 3.0,
+    "temperature_end": 0.05,
+    "random_seed_policy": "seed + stable instance index",
+    "instance_count": 4,
+    "variable_counts": {"council-consensus-8": 8, "ledger-recovery-6": 6, "pbpk-parameter-fit-3": 3, "topology-assignment-3x3": 9}
+  },
+  "preregistered_gates": {
+    "fairness": "identical QUBO objective, initial seed, and energy-evaluation budget for classical heuristic and emulation; report all preprocessing and runtime",
+    "repetitions": "minimum 30 fixed, published seeds per instance for a confirmatory run; current smoke design has one seed only",
+    "quality": "report raw objective, feasibility, gap to exact oracle, mean, standard deviation, and worst case",
+    "runtime": "report end-to-end wall time including preprocessing, solver setup, and decoding on same hardware; no timing claim from this design alone",
+    "parameter_count": "publish all tunable parameters and total parameter evaluations; no post-result tuning",
+    "advantage_threshold": "candidate must improve the preregistered quality-time metric by at least 10% with 95% confidence across the confirmatory suite, without lower feasibility or hidden resource overhead",
+    "independent_replication": "second clean environment and independent reviewer must reproduce results",
+    "negative_result": "if gates fail, report no advantage; that is a successful falsification/characterization outcome"
+  },
+  "resource_accounting": [
+    "objective evaluations", "wall-clock seconds", "CPU model and core count", "peak memory",
+    "preprocessing seconds", "solver parameters", "seed", "failed runs", "feasibility violations",
+    "for future physical quantum runs: device/backend, logical and physical qubits, circuit depth, two-qubit gates, shots, queue, compile, readout and post-processing time, calibration and cost"
+  ],
+  "empirical_results": {
+    "runs_executed": 0,
+    "quantum_hardware_runs": 0,
+    "quantum_advantage": "not demonstrated",
+    "measured_speedup": null,
+    "measured_quality_improvement": null
+  },
+  "prohibited_inference": "A classical simulated-annealing or QAOA-style simulation is not quantum computation and cannot establish quantum advantage."
+}
