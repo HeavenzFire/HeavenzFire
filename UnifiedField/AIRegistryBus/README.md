@@ -1,4 +1,4 @@
-# HeavenzFire AI Registry Bus 0.1.1
+# HeavenzFire AI Registry Bus 0.1.2
 
 Dependency-free local MCP server for one AI registry and a common message bus. Runtime: Node.js >=20; built and tested with Node v22.16.0, npm 10.9.2. No third-party runtime dependencies.
 
