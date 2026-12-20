@@ -3,20 +3,35 @@ on:
   push:
     paths:
       - 'UnifiedField/AvatarBody/**'
+      - 'src/azazel/**'
+      - 'schemas/azazel/**'
+      - 'requirements-azazel-body.txt'
       - '.github/workflows/avatar-body.yml'
   pull_request:
     paths:
       - 'UnifiedField/AvatarBody/**'
+      - 'src/azazel/**'
+      - 'schemas/azazel/**'
+      - 'requirements-azazel-body.txt'
       - '.github/workflows/avatar-body.yml'
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Install pinned local schema validator
+        run: python -m pip install --disable-pip-version-check -r requirements-azazel-body.txt
       - run: node --check UnifiedField/AvatarBody/avatar-body.cjs
       - run: node --check UnifiedField/AvatarBody/avatar-body-server.cjs
+      - run: node --check UnifiedField/AvatarBody/azazel-body-state-bridge.cjs
       - run: node --test UnifiedField/AvatarBody/avatar-body.test.cjs
       - run: node --test UnifiedField/QuantumLab/unified-field-dashboard.test.cjs
