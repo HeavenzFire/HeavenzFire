@@ -36,7 +36,7 @@ function verifiedLane(deathYear, workVerification, jurisdictionNotes, scopeLimit
 
 const RIGHTS_LANE_OVERRIDES = Object.freeze({
   'nikola-tesla': verifiedLane(1943, [
-    { title: 'My Inventions', publicationYear: 1919, status: 'public-domain', jurisdictions: ['US'], sourceUrl: 'https://library.si.edu/digital-library/book/nikolateslapape00tesl', evidence: 'Smithsonian Libraries identifies the digitized Tesla papers as CC0 / No Copyright - United States; use the cited 1919 edition only.' },
+    { title: 'My Inventions', publicationYear: 1919, status: 'public-domain', jurisdictions: ['US'], sourceUrl: 'https://openlibrary.org/books/OL25661719M/My_Inventions', evidence: 'Open Library identifies the 1919 Electrical Experimenter magazine edition; the U.S. pre-1931 publication rule applies to that edition.' },
     { title: 'U.S. Patent 613809, Method of and Apparatus for Controlling Mechanism of Moving Vessels or Vehicles', publicationYear: 1898, status: 'public-domain', jurisdictions: ['US'], sourceUrl: 'https://patents.google.com/patent/US613809A/en', evidence: 'Published U.S. patent document; patent disclosure is a public government record, distinct from later reproductions.' }
   ], {
     US: 'The cited 1919 edition is within the pre-1931 U.S. public-domain cohort; the cited U.S. patent is a public patent record.',
@@ -66,8 +66,8 @@ const RIGHTS_LANE_OVERRIDES = Object.freeze({
     UK: 'EXPLICIT EXCLUSION: the British Library record notes an unpublished-manuscript exception in the UK; obtain institution-specific reuse guidance for UK use.'
   }, ['Modern digitization, photography, catalog text, restoration images, and institutional access terms are not automatically public domain.']),
   'aristotle': verifiedLane(-322, [
-    { title: 'Organon (ancient Aristotelian logical works; original text corpus only)', publicationYear: null, status: 'public-domain', jurisdictions: ['US', 'EU-EEA'], sourceUrl: 'https://en.wikisource.org/wiki/Organon', evidence: 'Ancient source work; this record covers the underlying text only, not modern translations, critical apparatus, or editorial additions.' },
-    { title: 'Nicomachean Ethics (ancient work; original text corpus only)', publicationYear: null, status: 'public-domain', jurisdictions: ['US', 'EU-EEA'], sourceUrl: 'https://en.wikisource.org/wiki/Nicomachean_Ethics', evidence: 'Ancient source work; modern translations and editions remain separately reviewable.' }
+    { title: 'Organon, 1837 Greek edition (Bekker)', publicationYear: 1837, status: 'public-domain', jurisdictions: ['US', 'EU-EEA'], sourceUrl: 'https://commons.wikimedia.org/wiki/File:Aristotelis_Organon_(IA_aristotelisorga01bekkgoog).pdf', evidence: 'Bibliographic record identifies the 1837 Greek-language edition; modern translations and digital presentation layers are excluded.' },
+    { title: 'Nicomachean Ethics, 1894 Greek edition (Bywater)', publicationYear: 1894, status: 'public-domain', jurisdictions: ['US', 'EU-EEA'], sourceUrl: 'https://catalog.perseus.org/catalog/urn:cts:greekLit:tlg0086.tlg010.perseus-grc1', evidence: 'Perseus catalog identifies the 1894 Greek edition; only the public-domain printed edition is in scope, not Tufts digital markup or later translations.' }
   ], {
     US: 'Underlying ancient works are public domain; use only independently verified public-domain source texts.',
     EU_EEA: 'Aristotle died in antiquity; copyright in the original works has expired.',
@@ -97,7 +97,7 @@ const PUBLIC_DOMAIN_MIND_PACKAGES = Object.freeze([
     ],
     rightsLane: verifiedLane(1727, [
       { title: 'Philosophiae Naturalis Principia Mathematica', publicationYear: 1687, status: 'public-domain', jurisdictions: ['US', 'EU-EEA'], sourceUrl: 'https://library.si.edu/digital-library/book/philosophiaenat00newt', evidence: 'Smithsonian Libraries identifies the 1687 edition and CC0 / No Copyright - United States.' },
-      { title: 'Opticks', publicationYear: 1704, status: 'public-domain', jurisdictions: ['US', 'EU-EEA'], sourceUrl: 'https://archive.org/search?query=creator%3A%22Isaac+Newton%22+title%3AOpticks', evidence: 'Original 1704 publication; use the original edition, not modern commentary.' }
+      { title: 'Opticks, first edition', publicationYear: 1704, status: 'public-domain', jurisdictions: ['US', 'EU-EEA'], sourceUrl: 'https://library.si.edu/digital-library/book/optickstreatise00newta', evidence: 'Smithsonian Libraries identifies the 1704 first edition and labels the digitized work CC0 / No Copyright - United States.' }
     ], { US: 'The cited original editions are public domain.', EU_EEA: 'Newton died in 1727; the original works are far beyond life-plus-70.', All: 'Modern critical editions, introductions, and annotations are excluded.' })
   },
   {
@@ -144,7 +144,8 @@ const PUBLIC_DOMAIN_MIND_PACKAGES = Object.freeze([
     ],
     rightsLane: verifiedLane(1882, [
       { title: 'On the Origin of Species, first edition', publicationYear: 1859, status: 'public-domain', jurisdictions: ['US', 'EU-EEA'], sourceUrl: 'https://www.biodiversitylibrary.org/page/42663071', evidence: 'Biodiversity Heritage Library identifies the 1859 first edition and explicitly labels it public domain.' },
-      { title: 'On the Origin of Species, Smithsonian digitized edition', publicationYear: 1859, status: 'public-domain', jurisdictions: ['US'], sourceUrl: 'https://library.si.edu/digital-library/book/onoriginofspec00darw', evidence: 'Smithsonian Libraries identifies the edition as CC0 / No Copyright - United States.' }
+      { title: 'On the Origin of Species, Smithsonian digitized edition', publicationYear: 1859, status: 'public-domain', jurisdictions: ['US'], sourceUrl: 'https://library.si.edu/digital-library/book/onoriginofspec00darw', evidence: 'Smithsonian Libraries identifies the edition as CC0 / No Copyright - United States.' },
+      { title: 'The Descent of Man, first edition', publicationYear: 1871, status: 'public-domain', jurisdictions: ['US', 'EU-EEA'], sourceUrl: 'https://www.biodiversitylibrary.org/item/18387', evidence: 'Biodiversity Heritage Library identifies the 1871 edition and explicitly labels it public domain.' }
     ], { US: 'BHL and Smithsonian identify the cited 1859 edition as public domain.', EU_EEA: 'Darwin died in 1882; ordinary life-plus-70 protection expired after 1952.', All: 'Modern annotations, scholarly editions, and photographs are separately scoped.' })
   },
   {
