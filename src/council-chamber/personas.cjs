@@ -7,7 +7,9 @@ const { PUBLIC_DOMAIN_MIND_PACKAGES, RIGHTS_LANE_OVERRIDES, LEGACY_PROFILE_ENRIC
 
 function teslaAbility(name, domain, topologyAffinity, provenanceBasis, evidenceClass = 'documented-public-record') {
   return {
-    name, domain, topologyAffinity, provenanceBasis, evidenceClass,
+    name, domain, domainLabel: domain, topologyAffinity, provenanceBasis,
+    provenanceLabel: provenanceBasis, evidenceClass,
+    sourceScope: 'documented-public-record-or-explicitly-labeled-engineering-interpretation',
     behaviourRules: {
       propose: 'derive a bounded engineering proposal from documented electromagnetic, mechanical, or measurement principles; state assumptions and units',
       critique: 'test phase, resonance, coupling, losses, stability, safety margins, and measurement limits; separate measured results from extrapolation',
@@ -65,9 +67,14 @@ const SEED_PERSONAS = Object.freeze([
     },
     resonanceProfile: {
       model: 'bounded-exponential-council-resonance-v1',
+      curveType: 'exponential',
       growthFactorPerRound: 2,
+      exponentialFormula: 'baseUnits * 2^councilRound',
+      linearComparator: 'baseUnits * (councilRound + 1)',
       resonanceCouplingPerOtherMind: 0.25,
       capPerChannel: 64,
+      capScope: 'separate proposal and critique work-unit channels',
+      unitSemantics: 'bounded planning and critique work units; not physical energy, message fanout, or measured resonance',
       capLabel: 'ASSUMPTION: 64 proposal/critique work units per round; owner may override.',
       baseProposalUnits: 1,
       baseCritiqueUnits: 1,
