@@ -27,7 +27,8 @@ test('synthetic invoices identify one duplicate key and one $17 discrepancy', ()
   assert.equal(mismatch.difference_cents, 1700);
   assert.equal(mismatch.gate, -1);
   assert.equal(result.human_approval, 'PENDING');
-  assert.equal(result.external_transmission, false);
+  assert.equal(result.harness_network_policy, 'LOOPBACK_ONLY');
+  assert.equal(result.host_wide_external_transmission, 'NOT_MEASURED');
 });
 
 test('duplicate group marks every member blocked, even when arithmetic reconciles', () => {

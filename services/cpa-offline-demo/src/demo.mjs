@@ -97,7 +97,7 @@ export function validateInvoices(extracted) {
     verified_records: rows.filter((r) => r.gate === 1).length,
     blocked_records: rows.filter((r) => r.gate === -1).length
   };
-  return { label: 'SYNTHETIC_ONLY_NOT_ACCOUNTING_ADVICE', counts, rows, human_approval: 'PENDING', external_transmission: false };
+  return { label: 'SYNTHETIC_ONLY_NOT_ACCOUNTING_ADVICE', counts, rows, human_approval: 'PENDING', harness_network_policy: 'LOOPBACK_ONLY', host_wide_external_transmission: 'NOT_MEASURED' };
 }
 
 export async function extractWithOllama({ text, model, fetchImpl = fetch, timeoutMs = 60000 }) {

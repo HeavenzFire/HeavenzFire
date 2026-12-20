@@ -2,7 +2,7 @@
 
 **Status:** prototype code and acceptance harness; not a production accounting product.  
 **Data:** four synthetic invoice text files only.  
-**External services:** none. The optional model path calls only `http://127.0.0.1:11434/api/generate` (local Ollama). No cloud fallback is implemented.  
+**Remote inference:** no cloud fallback is implemented. The optional model path calls only `http://127.0.0.1:11434/api/generate` (local Ollama). Host-wide egress and runtime telemetry are not measured by this program.  
 **Accounting boundary:** extraction and arithmetic/duplicate triage only; no tax classification, authenticity determination, ledger posting, payment, or accounting advice.
 
 ## What is actually implemented
