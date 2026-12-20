@@ -1,0 +1,641 @@
+{
+  "entries": [
+    {
+      "id": "role-discovery",
+      "name": "Discovery",
+      "provider": "HeavenzFire",
+      "model": "sequential-stage-v1",
+      "kind": "agent",
+      "capabilities": [
+        "service-workflow-stage"
+      ],
+      "modalities": [
+        "text",
+        "structured"
+      ],
+      "endpoint": null,
+      "auth_env_var": null,
+      "context": {
+        "execution": "sequential",
+        "concurrency": 1
+      },
+      "tools": [],
+      "health": {
+        "state": "unknown"
+      },
+      "status": "planned",
+      "owner": "HeavenzFire",
+      "tags": [
+        "service-worker",
+        "role"
+      ],
+      "provenance": {
+        "type": "configuration-seed",
+        "note": "Role definition only; not an independently running agent."
+      },
+      "updated_at": "2026-12-20T00:00:00.000Z"
+    },
+    {
+      "id": "role-buyer-requirements",
+      "name": "Buyer requirements",
+      "provider": "HeavenzFire",
+      "model": "sequential-stage-v1",
+      "kind": "agent",
+      "capabilities": [
+        "service-workflow-stage"
+      ],
+      "modalities": [
+        "text",
+        "structured"
+      ],
+      "endpoint": null,
+      "auth_env_var": null,
+      "context": {
+        "execution": "sequential",
+        "concurrency": 1
+      },
+      "tools": [],
+      "health": {
+        "state": "unknown"
+      },
+      "status": "planned",
+      "owner": "HeavenzFire",
+      "tags": [
+        "service-worker",
+        "role"
+      ],
+      "provenance": {
+        "type": "configuration-seed",
+        "note": "Role definition only; not an independently running agent."
+      },
+      "updated_at": "2026-12-20T00:00:00.000Z"
+    },
+    {
+      "id": "role-public-page-inspection",
+      "name": "Public-page inspection",
+      "provider": "HeavenzFire",
+      "model": "sequential-stage-v1",
+      "kind": "agent",
+      "capabilities": [
+        "service-workflow-stage"
+      ],
+      "modalities": [
+        "text",
+        "structured"
+      ],
+      "endpoint": null,
+      "auth_env_var": null,
+      "context": {
+        "execution": "sequential",
+        "concurrency": 1
+      },
+      "tools": [],
+      "health": {
+        "state": "unknown"
+      },
+      "status": "planned",
+      "owner": "HeavenzFire",
+      "tags": [
+        "service-worker",
+        "role"
+      ],
+      "provenance": {
+        "type": "configuration-seed",
+        "note": "Role definition only; not an independently running agent."
+      },
+      "updated_at": "2026-12-20T00:00:00.000Z"
+    },
+    {
+      "id": "role-reliability-analysis",
+      "name": "Reliability analysis",
+      "provider": "HeavenzFire",
+      "model": "sequential-stage-v1",
+      "kind": "agent",
+      "capabilities": [
+        "service-workflow-stage"
+      ],
+      "modalities": [
+        "text",
+        "structured"
+      ],
+      "endpoint": null,
+      "auth_env_var": null,
+      "context": {
+        "execution": "sequential",
+        "concurrency": 1
+      },
+      "tools": [],
+      "health": {
+        "state": "unknown"
+      },
+      "status": "planned",
+      "owner": "HeavenzFire",
+      "tags": [
+        "service-worker",
+        "role"
+      ],
+      "provenance": {
+        "type": "configuration-seed",
+        "note": "Role definition only; not an independently running agent."
+      },
+      "updated_at": "2026-12-20T00:00:00.000Z"
+    },
+    {
+      "id": "role-security-evidence",
+      "name": "Security evidence",
+      "provider": "HeavenzFire",
+      "model": "sequential-stage-v1",
+      "kind": "agent",
+      "capabilities": [
+        "service-workflow-stage"
+      ],
+      "modalities": [
+        "text",
+        "structured"
+      ],
+      "endpoint": null,
+      "auth_env_var": null,
+      "context": {
+        "execution": "sequential",
+        "concurrency": 1
+      },
+      "tools": [],
+      "health": {
+        "state": "unknown"
+      },
+      "status": "planned",
+      "owner": "HeavenzFire",
+      "tags": [
+        "service-worker",
+        "role"
+      ],
+      "provenance": {
+        "type": "configuration-seed",
+        "note": "Role definition only; not an independently running agent."
+      },
+      "updated_at": "2026-12-20T00:00:00.000Z"
+    },
+    {
+      "id": "role-performance-review",
+      "name": "Performance review",
+      "provider": "HeavenzFire",
+      "model": "sequential-stage-v1",
+      "kind": "agent",
+      "capabilities": [
+        "service-workflow-stage"
+      ],
+      "modalities": [
+        "text",
+        "structured"
+      ],
+      "endpoint": null,
+      "auth_env_var": null,
+      "context": {
+        "execution": "sequential",
+        "concurrency": 1
+      },
+      "tools": [],
+      "health": {
+        "state": "unknown"
+      },
+      "status": "planned",
+      "owner": "HeavenzFire",
+      "tags": [
+        "service-worker",
+        "role"
+      ],
+      "provenance": {
+        "type": "configuration-seed",
+        "note": "Role definition only; not an independently running agent."
+      },
+      "updated_at": "2026-12-20T00:00:00.000Z"
+    },
+    {
+      "id": "role-customer-journey",
+      "name": "Customer journey",
+      "provider": "HeavenzFire",
+      "model": "sequential-stage-v1",
+      "kind": "agent",
+      "capabilities": [
+        "service-workflow-stage"
+      ],
+      "modalities": [
+        "text",
+        "structured"
+      ],
+      "endpoint": null,
+      "auth_env_var": null,
+      "context": {
+        "execution": "sequential",
+        "concurrency": 1
+      },
+      "tools": [],
+      "health": {
+        "state": "unknown"
+      },
+      "status": "planned",
+      "owner": "HeavenzFire",
+      "tags": [
+        "service-worker",
+        "role"
+      ],
+      "provenance": {
+        "type": "configuration-seed",
+        "note": "Role definition only; not an independently running agent."
+      },
+      "updated_at": "2026-12-20T00:00:00.000Z"
+    },
+    {
+      "id": "role-consented-lead-data-review",
+      "name": "Consented lead-data review",
+      "provider": "HeavenzFire",
+      "model": "sequential-stage-v1",
+      "kind": "agent",
+      "capabilities": [
+        "service-workflow-stage"
+      ],
+      "modalities": [
+        "text",
+        "structured"
+      ],
+      "endpoint": null,
+      "auth_env_var": null,
+      "context": {
+        "execution": "sequential",
+        "concurrency": 1
+      },
+      "tools": [],
+      "health": {
+        "state": "unknown"
+      },
+      "status": "planned",
+      "owner": "HeavenzFire",
+      "tags": [
+        "service-worker",
+        "role"
+      ],
+      "provenance": {
+        "type": "configuration-seed",
+        "note": "Role definition only; not an independently running agent."
+      },
+      "updated_at": "2026-12-20T00:00:00.000Z"
+    },
+    {
+      "id": "role-remediation-planning",
+      "name": "Remediation planning",
+      "provider": "HeavenzFire",
+      "model": "sequential-stage-v1",
+      "kind": "agent",
+      "capabilities": [
+        "service-workflow-stage"
+      ],
+      "modalities": [
+        "text",
+        "structured"
+      ],
+      "endpoint": null,
+      "auth_env_var": null,
+      "context": {
+        "execution": "sequential",
+        "concurrency": 1
+      },
+      "tools": [],
+      "health": {
+        "state": "unknown"
+      },
+      "status": "planned",
+      "owner": "HeavenzFire",
+      "tags": [
+        "service-worker",
+        "role"
+      ],
+      "provenance": {
+        "type": "configuration-seed",
+        "note": "Role definition only; not an independently running agent."
+      },
+      "updated_at": "2026-12-20T00:00:00.000Z"
+    },
+    {
+      "id": "role-report-generation",
+      "name": "Report generation",
+      "provider": "HeavenzFire",
+      "model": "sequential-stage-v1",
+      "kind": "agent",
+      "capabilities": [
+        "service-workflow-stage"
+      ],
+      "modalities": [
+        "text",
+        "structured"
+      ],
+      "endpoint": null,
+      "auth_env_var": null,
+      "context": {
+        "execution": "sequential",
+        "concurrency": 1
+      },
+      "tools": [],
+      "health": {
+        "state": "unknown"
+      },
+      "status": "planned",
+      "owner": "HeavenzFire",
+      "tags": [
+        "service-worker",
+        "role"
+      ],
+      "provenance": {
+        "type": "configuration-seed",
+        "note": "Role definition only; not an independently running agent."
+      },
+      "updated_at": "2026-12-20T00:00:00.000Z"
+    },
+    {
+      "id": "role-independent-qa",
+      "name": "Independent QA",
+      "provider": "HeavenzFire",
+      "model": "sequential-stage-v1",
+      "kind": "agent",
+      "capabilities": [
+        "service-workflow-stage"
+      ],
+      "modalities": [
+        "text",
+        "structured"
+      ],
+      "endpoint": null,
+      "auth_env_var": null,
+      "context": {
+        "execution": "sequential",
+        "concurrency": 1
+      },
+      "tools": [],
+      "health": {
+        "state": "unknown"
+      },
+      "status": "planned",
+      "owner": "HeavenzFire",
+      "tags": [
+        "service-worker",
+        "role"
+      ],
+      "provenance": {
+        "type": "configuration-seed",
+        "note": "Role definition only; not an independently running agent."
+      },
+      "updated_at": "2026-12-20T00:00:00.000Z"
+    },
+    {
+      "id": "role-documentation",
+      "name": "Documentation",
+      "provider": "HeavenzFire",
+      "model": "sequential-stage-v1",
+      "kind": "agent",
+      "capabilities": [
+        "service-workflow-stage"
+      ],
+      "modalities": [
+        "text",
+        "structured"
+      ],
+      "endpoint": null,
+      "auth_env_var": null,
+      "context": {
+        "execution": "sequential",
+        "concurrency": 1
+      },
+      "tools": [],
+      "health": {
+        "state": "unknown"
+      },
+      "status": "planned",
+      "owner": "HeavenzFire",
+      "tags": [
+        "service-worker",
+        "role"
+      ],
+      "provenance": {
+        "type": "configuration-seed",
+        "note": "Role definition only; not an independently running agent."
+      },
+      "updated_at": "2026-12-20T00:00:00.000Z"
+    },
+    {
+      "id": "role-cost-accounting",
+      "name": "Cost accounting",
+      "provider": "HeavenzFire",
+      "model": "sequential-stage-v1",
+      "kind": "agent",
+      "capabilities": [
+        "service-workflow-stage"
+      ],
+      "modalities": [
+        "text",
+        "structured"
+      ],
+      "endpoint": null,
+      "auth_env_var": null,
+      "context": {
+        "execution": "sequential",
+        "concurrency": 1
+      },
+      "tools": [],
+      "health": {
+        "state": "unknown"
+      },
+      "status": "planned",
+      "owner": "HeavenzFire",
+      "tags": [
+        "service-worker",
+        "role"
+      ],
+      "provenance": {
+        "type": "configuration-seed",
+        "note": "Role definition only; not an independently running agent."
+      },
+      "updated_at": "2026-12-20T00:00:00.000Z"
+    },
+    {
+      "id": "role-risk-and-policy-review",
+      "name": "Risk and policy review",
+      "provider": "HeavenzFire",
+      "model": "sequential-stage-v1",
+      "kind": "agent",
+      "capabilities": [
+        "service-workflow-stage"
+      ],
+      "modalities": [
+        "text",
+        "structured"
+      ],
+      "endpoint": null,
+      "auth_env_var": null,
+      "context": {
+        "execution": "sequential",
+        "concurrency": 1
+      },
+      "tools": [],
+      "health": {
+        "state": "unknown"
+      },
+      "status": "planned",
+      "owner": "HeavenzFire",
+      "tags": [
+        "service-worker",
+        "role"
+      ],
+      "provenance": {
+        "type": "configuration-seed",
+        "note": "Role definition only; not an independently running agent."
+      },
+      "updated_at": "2026-12-20T00:00:00.000Z"
+    },
+    {
+      "id": "role-revenue-verification",
+      "name": "Revenue verification",
+      "provider": "HeavenzFire",
+      "model": "sequential-stage-v1",
+      "kind": "agent",
+      "capabilities": [
+        "service-workflow-stage"
+      ],
+      "modalities": [
+        "text",
+        "structured"
+      ],
+      "endpoint": null,
+      "auth_env_var": null,
+      "context": {
+        "execution": "sequential",
+        "concurrency": 1
+      },
+      "tools": [],
+      "health": {
+        "state": "unknown"
+      },
+      "status": "planned",
+      "owner": "HeavenzFire",
+      "tags": [
+        "service-worker",
+        "role"
+      ],
+      "provenance": {
+        "type": "configuration-seed",
+        "note": "Role definition only; not an independently running agent."
+      },
+      "updated_at": "2026-12-20T00:00:00.000Z"
+    },
+    {
+      "id": "role-delivery-readiness",
+      "name": "Delivery readiness",
+      "provider": "HeavenzFire",
+      "model": "sequential-stage-v1",
+      "kind": "agent",
+      "capabilities": [
+        "service-workflow-stage"
+      ],
+      "modalities": [
+        "text",
+        "structured"
+      ],
+      "endpoint": null,
+      "auth_env_var": null,
+      "context": {
+        "execution": "sequential",
+        "concurrency": 1
+      },
+      "tools": [],
+      "health": {
+        "state": "unknown"
+      },
+      "status": "planned",
+      "owner": "HeavenzFire",
+      "tags": [
+        "service-worker",
+        "role"
+      ],
+      "provenance": {
+        "type": "configuration-seed",
+        "note": "Role definition only; not an independently running agent."
+      },
+      "updated_at": "2026-12-20T00:00:00.000Z"
+    },
+    {
+      "id": "service-worker",
+      "name": "Business Reliability Service Worker",
+      "provider": "HeavenzFire",
+      "model": "worker.cjs",
+      "kind": "service",
+      "capabilities": [
+        "public-journey-review",
+        "report-generation"
+      ],
+      "modalities": [
+        "text",
+        "structured"
+      ],
+      "endpoint": "local:services/business-reliability-service/src/worker.cjs",
+      "auth_env_var": null,
+      "context": {
+        "concurrency": 1
+      },
+      "tools": [
+        "service_intake_validate"
+      ],
+      "health": {
+        "state": "unknown"
+      },
+      "status": "planned",
+      "owner": "HeavenzFire",
+      "tags": [
+        "service"
+      ],
+      "provenance": {
+        "type": "configuration-seed",
+        "note": "Local service worker code record."
+      },
+      "updated_at": "2026-12-20T00:00:00.000Z"
+    },
+    {
+      "id": "ai-registry-bus-plugin",
+      "name": "HeavenzFire AI Registry Bus Plugin",
+      "provider": "HeavenzFire",
+      "model": "0.1.3",
+      "kind": "tool",
+      "capabilities": [
+        "registry-import",
+        "equation-verification",
+        "payment-status-record"
+      ],
+      "modalities": [
+        "text",
+        "structured"
+      ],
+      "endpoint": "stdio:node server.cjs",
+      "auth_env_var": null,
+      "context": {
+        "version": "0.1.3"
+      },
+      "tools": [
+        "registry_import",
+        "equation_register_verify",
+        "service_intake_validate",
+        "payment_status_record"
+      ],
+      "health": {
+        "state": "unknown"
+      },
+      "status": "active",
+      "owner": "HeavenzFire",
+      "tags": [
+        "plugin",
+        "local-first"
+      ],
+      "provenance": {
+        "type": "configuration-seed",
+        "note": "Plugin manifest record; not a live process health check."
+      },
+      "updated_at": "2026-12-20T00:00:00.000Z"
+    }
+  ]
+}
