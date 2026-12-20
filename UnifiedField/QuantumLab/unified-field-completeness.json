@@ -749,11 +749,12 @@
     "evidencePolicy": "Snapshot of observed GitHub CI and repository state; a green workflow is not proof of live runtime operation. Do not promote capability status without capability-specific execution evidence.",
     "repositories": {
       "HeavenzFire/HeavenzFire": {
-        "mainHead": "b911497d4c284c6caa757804eb00a39ae4872c5f",
-        "pushWorkflowRuns": 6,
-        "success": 6,
+        "mainHead": "40f61bab5c0e15253ac867b6b220141f24fedcce",
+        "pushWorkflowRuns": 5,
+        "success": 0,
         "failure": 0,
-        "queued": 0
+        "queued": 5,
+        "note": "All five push-triggered workflow runs were queued in the first post-register-merge snapshot; no conclusion available yet."
       },
       "HeavenzFire/EntangledMultimodalSystem-3": {
         "mainHead": "d83a034de3fe5ea3a9480ef8a60aa718fb5eee3e",
@@ -761,7 +762,7 @@
         "success": 0,
         "failure": 0,
         "queued": 12,
-        "note": "All 12 workflow runs were queued in the first post-merge snapshot; no conclusion available yet."
+        "note": "All twelve push-triggered workflow runs were queued in the first post-service-worker-merge snapshot; no conclusion available yet."
       }
     },
     "orchestration": {
