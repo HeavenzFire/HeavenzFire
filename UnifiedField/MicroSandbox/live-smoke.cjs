@@ -28,16 +28,34 @@ async function runLiveSmoke(options = {}) {
       timeoutMs: 120000
     });
     if (!tests.passed) throw new Error('microsandbox_live_tests_failed:exit=' + tests.exitCode + ':' + String(tests.stderr || '').slice(0, 1000));
+
+    const timeoutTestPath = path.join(targetDir, 'timeout.test.cjs');
+    await fs.writeFile(timeoutTestPath,
+      "const test = require('node:test'); setInterval(() => {}, 1000); test('must be terminated by the host timeout', async () => new Promise(() => {}));\n",
+      { mode: 0o444, flag: 'wx' });
+    const timeout = await sandbox.run({
+      workspace,
+      profile: 'node-test',
+      paths: ['UnifiedField/MicroSandbox/timeout.test.cjs'],
+      timeoutMs: 1000
+    });
+    if (timeout.exitCode !== 124 || timeout.cleanup !== 'removed' || timeout.passed) {
+      throw new Error('microsandbox_timeout_cleanup_failed:exit=' + timeout.exitCode + ':cleanup=' + timeout.cleanup);
+    }
+
     const worker = await runSandboxedWorkerTask({
       image,
       task: { schema: 'heavenzfire.worker-task.v1', taskId: 'live-smoke-001',
         handler: 'sha256.v1', seed: 'heavenzfire-live-smoke', iterations: 128 },
       timeoutMs: 30000
     });
-    return Object.freeze({ schema: 'heavenzfire.microsandbox-live-acceptance.v1',
+    return Object.freeze({
+      schema: 'heavenzfire.microsandbox-live-acceptance.v1',
       image, testExitCode: tests.exitCode, testsPassed: tests.passed,
+      timeoutExitCode: timeout.exitCode, timeoutCleanup: timeout.cleanup,
       workerTaskId: worker.taskId, workerOutputSha256: worker.outputSha256,
-      workerIsolation: worker.isolation, workerPassed: worker.status === 'completed' });
+      workerIsolation: worker.isolation, workerPassed: worker.status === 'completed'
+    });
   } finally {
     await fs.rm(workspace, { recursive: true, force: true });
   }
