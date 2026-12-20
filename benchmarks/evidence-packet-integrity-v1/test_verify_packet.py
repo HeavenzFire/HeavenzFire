@@ -38,6 +38,26 @@ class PacketIntegrityTests(unittest.TestCase):
         self.manifest["artifacts"][0]["path"] = "missing.txt"
         self.assertFalse(verify(self.manifest, self.root)["pass"])
 
+    def test_nonzero_command_exit_fails(self):
+        self.manifest["exit_code"] = 1
+        self.assertFalse(verify(self.manifest, self.root)["pass"])
+
+    def test_boolean_count_is_rejected(self):
+        self.manifest["test_counts"]["passed"] = True
+        self.assertFalse(verify(self.manifest, self.root)["pass"])
+
+    def test_failed_count_cannot_pass(self):
+        self.manifest["test_counts"].update({"failed": 1, "passed": 1})
+        self.assertFalse(verify(self.manifest, self.root)["pass"])
+
+    def test_path_traversal_is_rejected(self):
+        self.manifest["artifacts"][0]["path"] = "../outside.txt"
+        self.assertFalse(verify(self.manifest, self.root)["pass"])
+
+    def test_malformed_artifact_is_rejected(self):
+        self.manifest["artifacts"] = ["stdout.txt"]
+        self.assertFalse(verify(self.manifest, self.root)["pass"])
+
 
 if __name__ == "__main__":
     unittest.main()
