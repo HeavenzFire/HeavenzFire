@@ -27,7 +27,7 @@ test('ledger supports partial/full refund without exceeding settled amount', t =
 test('file-backed ledger resumes and verifies append-only hash chain', t => {
  const filePath = fixture(t); let ledger = createPaymentLedger({ filePath });
  ledger.issueInvoice({ invoiceId: 'HF-003', amount: 25, description: 'Review' });
- ledger.recordPaymentIntent({ invoiceId: 'HF-003', method: 'hosted_provider', reference: 'provider-session-abc' });
+ ledger.recordPaymentIntent({ invoiceId: 'HF-003', method: 'bank_transfer', reference: 'provider-session-abc' });
  ledger = createPaymentLedger({ filePath });
  assert.equal(ledger.getInvoice('HF-003').status, 'PAYMENT_PENDING');
  assert.equal(ledger.getIntegrity().eventCount, 2);
