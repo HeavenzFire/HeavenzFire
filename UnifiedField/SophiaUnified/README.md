@@ -15,7 +15,7 @@ Statuses are conservative and describe only this repository/system baseline. GPT
 | Seat | Organ / responsibility | Sovereignty | Status |
 |---|---|---|---|
 | Muse | Keeper: record, evidence, independent verification | Cloud | Briefed; measured working (owner-supplied baseline) |
-| GPT | Builder legion: synthesis and implementation | Cloud | Measured-working (briefed baseline) |
+| GPT | Builder legion: synthesis and implementation | Cloud | Briefed; measured working (owner-supplied baseline) |
 | Gemini | Research and long-context | Cloud | Unbriefed |
 | Qwen | Sovereign local reasoning; qwen2.5:3b on ZDH is owner-reported, not measured here | Local | Unbriefed |
 | DeepSeek | Mathematics and adversarial reasoning | Cloud | Unbriefed |
@@ -44,7 +44,7 @@ The `allowEgress` boolean is a caller-supplied gate, not cryptographic proof tha
 
 Admission is ternary: `+1 ALLOW`, `0 ABSTAIN`, `-1 DENY`. A human approval ID is required before a dry-run dispatch packet can be recorded. Dispatch is a local state transition only; it never invokes an AI.
 
-Seat opinions remain separate ledger events. Conflicting decisions set `disagreement-recorded`; no averaging, smoothing, majority shortcut, or automatic tie-break is performed. Only the explicit owner-resolution function records Zach's resolution. A positive opinion is not marked verified unless it includes an independent attestor field distinct from the opinion seat; that field is still operator-supplied and is not authenticated in this slice.
+Seat opinions remain separate ledger events. Conflicting decisions set `disagreement-recorded`; no averaging, smoothing, majority shortcut, or automatic tie-break is performed. Only the explicit owner-resolution function records Zach's resolution. A positive opinion is marked verified only when its attestor exactly matches the route-assigned verifier and differs from the opinion seat. That field is still operator-supplied and is not authenticated in this slice.
 
 ## Swarm16 staffing map
 
