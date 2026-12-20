@@ -51,5 +51,12 @@ class EthernetScriptSafeguards(unittest.TestCase):
         self.assertIn("-InterfaceMetric 50", SOURCE)
 
 
+    def test_backup_captures_driver_and_power_restore_state(self):
+        self.assertIn("adapterAdvancedProperties=$adapterPropertiesBefore", SOURCE)
+        self.assertIn("powerSchemeExport=$powerExport", SOURCE)
+        self.assertIn("powercfg /export $powerExport SCHEME_CURRENT", SOURCE)
+        self.assertIn("DisplayName,DisplayValue,RegistryKeyword,RegistryValue", SOURCE)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
