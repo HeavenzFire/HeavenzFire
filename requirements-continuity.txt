@@ -1,2 +1,1 @@
-# AES-GCM is provided by the maintained cryptography package; no custom crypto.
-cryptography==46.0.3
+cryptography>=42.0.0
