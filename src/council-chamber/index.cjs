@@ -109,6 +109,7 @@ function makeIdentity(input) {
     id: input.id, name: input.name, topology,
     topologyBehaviour: topologyProfile(topologyId),
     provenanceStatus, personaStatus, provenanceRefs, quotePolicy,
+    preferenceEvidenceStatus: input.preferenceEvidenceStatus || 'unknown-no-inference',
     likes: [...(input.likes || [])], dislikes: [...(input.dislikes || [])],
     history: [...(input.history || [])], voiceRef: input.voiceRef || null,
     avatarRef: input.avatarRef || null, ternaryState: state, abilities,
