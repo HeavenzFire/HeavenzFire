@@ -107,7 +107,7 @@ def classical_baseline(x,seed=20261219,evaluations=4096,restarts=8):
                 if used>=evaluations: break
         if local<best: best,best_bits=local,local_bits
         if used>=evaluations: break
-    return {"method":"best-of-restarts simulated annealing + greedy polish",
+    return {"method":"best-of-restarts annealing + greedy polish",
       "best_energy":best,"best_state":best_bits,"objective_evaluations":used,
       "restarts":restarts,"parameters":{"temperature_start":2.5,"temperature_end":.03,"restarts":restarts},
       "parameter_count":3}
