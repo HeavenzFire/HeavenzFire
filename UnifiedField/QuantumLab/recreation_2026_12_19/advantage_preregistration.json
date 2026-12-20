@@ -64,5 +64,5 @@
     "measured_quality_improvement": null,
     "quantum_advantage": "not demonstrated"
   },
-  "prohibited_inference": "Classical simulated annealing or QAOA-style simulation is not quantum computation and cannot establish quantum advantage."
+  "prohibited_inference": "Classical simulated annealing or QAOA-style exact statevector emulation is not quantum computation and cannot establish quantum advantage."
 }
