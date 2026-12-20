@@ -356,26 +356,23 @@
       "activation": "manual-unverified"
     },
     {
-      "id": "species-continuity",
-      "name": "Species Continuity Assessment Contract",
+      "id": "evidence-anchor-manifest",
+      "name": "Unified Field SHA3-256 Evidence Anchor Manifest",
       "repository": "HeavenzFire/HeavenzFire",
-      "sourcePath": "tools/species_continuity.py",
-      "schemaPath": "programs/species-continuity-v0.1/assessment.schema.json",
-      "tabletopEnginePath": "tools/species_continuity_tabletop.py",
-      "tabletopScenarioPath": "programs/species-continuity-v0.1/examples/synthetic-tabletop-scenario.json",
-      "kind": "research-and-governance",
+      "sourcePath": "UnifiedField/FieldCore/anchor-manifest.cjs",
+      "kind": "provenance-control",
       "integration": "in-repository",
-      "status": "prototype; generalized eight-domain assessment contract and deterministic synthetic tabletop replay; no real-data ingestion, prediction, or intervention",
-      "dependencies": [],
-      "capabilities": [
-        "continuity-domain-assessment-records",
-        "evidence-provenance-fields",
-        "generalized-geographic-scope",
-        "fail-closed-contract-validation",
-        "deterministic-synthetic-disruption-replay",
-        "domain-specific-recovery-timelines"
+      "status": "implemented on feature branch; deterministic SHA3-256 Merkle manifest; independent external anchoring and operational adoption pending",
+      "dependencies": [
+        "evidence-ledger"
       ],
-      "activation": "disabled-until-reviewed"
+      "capabilities": [
+        "sha3-256-merkle-root",
+        "artifact-manifest",
+        "tamper-detection",
+        "offline-verification"
+      ],
+      "activation": "operator-local"
     }
   ]
 }
