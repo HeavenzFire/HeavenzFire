@@ -47,6 +47,7 @@ async function withServer(t, options = {}) {
     allowedOwners: ['HeavenzFire'],
     approvalVerifier: testApprovalVerifier,
     readAuthorizer: () => true,
+    readAuthVerifier: async () => ({ authorized: true, principal: 'test-reader' }),
     ...serverOptions
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -70,6 +71,7 @@ test('health reports verifier-backed write capability state', async t => {
   assert.equal(data.githubAuth, 'github-cli-authenticated');
   assert.equal(data.approvalVerifierConfigured, true);
   assert.equal(data.writesEnabled, true);
+  assert.equal(data.localReadAuthenticatorConfigured, true);
   assert.equal(data.defaultBranchWrites, false);
   assert.ok(data.capabilities.includes('issues-write'));
 });
@@ -225,7 +227,8 @@ test('task intake minimizes durable audit data and keeps replay results bounded 
 
   const restarted = createGitHubBridgeServer({
     port: 0, auditPath, tokenProvider: () => 'test-token-that-is-long-enough',
-    allowedOwners: ['HeavenzFire'], approvalVerifier, readAuthorizer: () => true, fetchImpl
+    allowedOwners: ['HeavenzFire'], approvalVerifier, readAuthorizer: () => true,
+    readAuthVerifier: async () => ({ authorized: true, principal: 'test-reader' }), fetchImpl
   });
   await new Promise(resolve => restarted.listen(0, '127.0.0.1', resolve));
   try {
@@ -373,8 +376,7 @@ test('rejects non-JSON writes and invalid host headers', async t => {
 
 test('read verifier fails closed when missing, rejects invalid decisions, and authorizes task/audit reads', async t => {
   const taskId = '00000000-0000-4000-8000-000000000301';
-  const missing = await withServer(t);
-  const missingTask = await fetch(missing.base + '/api/tasks/' + taskId);
+  const missing = await withServer(t, { readAuthVerifier: null });  const missingTask = await fetch(missing.base + '/api/tasks/' + taskId);
   assert.equal(missingTask.status, 503);
   assert.equal((await missingTask.json()).error, 'local_read_authenticator_not_configured');
   const missingAudit = await fetch(missing.base + '/api/audit/recent');
@@ -403,8 +405,7 @@ test('completed-task result replay requires read verifier and never restores leg
     { timestamp: '2026-11-10T00:00:00.000Z', type: 'task_submitted', taskId, goalHash: 'a'.repeat(64) },
     { timestamp: '2026-11-10T00:01:00.000Z', type: 'task_execution_completed', taskId, orchestratorTaskId: taskId, resultSha256: 'b'.repeat(64) }
   ];
-  const missing = await withServer(t, { initialAuditEvents });
-  const blocked = await fetch(missing.base + '/api/tasks/' + taskId + '/run', {
+  const missing = await withServer(t, { initialAuditEvents, readAuthVerifier: null });  const blocked = await fetch(missing.base + '/api/tasks/' + taskId + '/run', {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
   });
   assert.equal(blocked.status, 503);
