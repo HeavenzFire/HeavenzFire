@@ -175,3 +175,12 @@ test('recovered lead cannot be counted through later duplicate callback attempts
   ledger.recordHumanCallback(callback());
   assert.throws(() => ledger.recordHumanCallback(callback({attemptId:'attempt-2',outcome:'NO_ANSWER',contactedAt:undefined,humanConfirmedQualifiedIntent:undefined,evidenceRef:undefined})), /lead_already_recovered/);
 });
+
+test('invalid contact is terminal and removed from the pending callback backlog', () => {
+  const ledger = createLedger();
+  ledger.ingestMissedCall(event());
+  ledger.recordHumanCallback(callback({outcome:'INVALID_CONTACT',contactedAt:undefined,humanConfirmedQualifiedIntent:undefined,evidenceRef:undefined}));
+  assert.equal(ledger.getEvent('event-1').state, 'INVALID_CONTACT');
+  assert.equal(ledger.snapshotMetrics(T3).pendingCallbackLeads, 0);
+  assert.throws(() => ledger.recordHumanCallback(callback({attemptId:'attempt-2',outcome:'NO_ANSWER',contactedAt:undefined,humanConfirmedQualifiedIntent:undefined,evidenceRef:undefined})), /callback_suppressed_invalid_contact/);
+});
