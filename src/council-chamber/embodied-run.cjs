@@ -229,7 +229,7 @@ function runEmbodiedCouncil(options = {}) {
     ...provenanceContext
   };
   const allProvenanceRecords = [
-    ...bodyRecords.map(record => ({ ...record, action: 'body-instantiated' })),
+    ...bodyRecords.map(record => Object.assign(record, { action: 'body-instantiated' })),
     ...actionProvenance,
     ...voteProvenance,
     decisionProvenance
