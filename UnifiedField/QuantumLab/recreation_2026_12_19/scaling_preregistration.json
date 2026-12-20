@@ -1,14 +1,79 @@
 {
- "schema":"heavenzfire.exact-statevector-advantage-preregistration.v1",
- "owner_framing":{"attribution":"Zachary's framing: truth all this is quantum underneath","empirical_verdict":"separate; this framing is not evidence of quantum advantage"},
- "status":"design-preregistered-results-not-run",
- "families":["council_consensus","topology_mapping","parameter_search"],
- "scaling_n":[8,12,16,20,24],"seeds":[11,22,33],
- "candidate":{"algorithm":"p=1 QAOA-style exact statevector simulation","gamma":0.7,"beta":0.3,"shots":4096,"parameters_counted":2,"parameter_search_evaluations":0,"hardware":"none; classical NumPy emulator"},
- "classical":{"algorithm":"best-of-eight simulated annealing restarts plus greedy one-bit polish","objective_evaluations":4096,"restarts":8,"temperature_start":2.5,"temperature_end":0.03,"parameters_counted":3},
- "ternary":{"ALLOW":1,"ABSTAIN":0,"DENY":-1,"rule":"candidate objective beats classical by >1e-12 => ALLOW; tie within tolerance => ABSTAIN; otherwise DENY"},
- "metrics":["best sampled objective","expected objective","exact optimum and gaps for n<=20","wall time","statevector dimension and bytes","objective evaluations","shots","parameter count","peak memory","seed"],
- "gates":{"initial_screen":"3 seeds per family and n","confirmatory":"at least 30 seeds per claimed family/scale cell","advantage":">=10% improvement in preregistered quality-time metric with 95% confidence and no accuracy/feasibility regression","fairness":"same QUBO and seed; disclose all objective evaluations, shots, parameters and memory","timing":"same host; include objective vector, circuit evolution, sampling, decoding; classical includes restarts and polish","negative_result":"failed gates are reported as no advantage and count as successful characterization","independent_replication":"required"},
- "limitations":"Exact statevector simulation is classical exponential computation of a quantum circuit model; it is not a quantum computer and cannot establish physical quantum speedup.",
- "results":{"executions":0,"quantum_hardware_executions":0,"speedup":null,"accuracy_delta":null,"verdict":"not demonstrated"}
+  "schema": "heavenzfire.exact-statevector-advantage-preregistration.v1",
+  "owner_framing": {
+    "attribution": "Zachary's framing: truth all this is quantum underneath",
+    "empirical_verdict": "separate; this framing is not evidence of quantum advantage"
+  },
+  "status": "design-preregistered-results-not-run",
+  "families": [
+    "council_consensus",
+    "topology_mapping",
+    "parameter_search"
+  ],
+  "scaling_n": [
+    8,
+    12,
+    16,
+    20,
+    24
+  ],
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "candidate": {
+    "algorithm": "p=1 QAOA-style exact statevector simulation",
+    "gamma": 0.7,
+    "beta": 0.3,
+    "shots": 4096,
+    "parameters_counted": 2,
+    "parameter_search_evaluations": 0,
+    "hardware": "none; classical NumPy emulator"
+  },
+  "classical": {
+    "algorithm": "best-of-eight simulated annealing restarts plus greedy one-bit polish",
+    "objective_evaluations": 4096,
+    "restarts": 8,
+    "temperature_start": 2.5,
+    "temperature_end": 0.03,
+    "parameters_counted": 3,
+    "exact_baseline": "exhaustive enumeration of all 2^n binary states, reported separately and included as best-classical incumbent; exact for these QUBO fixtures"
+  },
+  "ternary": {
+    "ALLOW": 1,
+    "ABSTAIN": 0,
+    "DENY": -1,
+    "rule": "candidate objective beats classical by >1e-12 => ALLOW; tie within tolerance => ABSTAIN; otherwise DENY"
+  },
+  "metrics": [
+    "best sampled objective",
+    "expected objective",
+    "exact optimum and gaps for n<=20",
+    "wall time",
+    "statevector dimension and bytes",
+    "objective evaluations",
+    "shots",
+    "parameter count",
+    "peak memory",
+    "seed",
+    "exact classical optimum and sampled candidate gap for every n<=24"
+  ],
+  "gates": {
+    "initial_screen": "3 seeds per family and n",
+    "confirmatory": "at least 30 seeds per claimed family/scale cell",
+    "advantage": ">=10% improvement in preregistered quality-time metric with 95% confidence and no accuracy/feasibility regression",
+    "fairness": "Report heuristic baseline with fixed 4096 evaluations and exact classical enumeration (2^n objective evaluations) as the best-possible reference; no candidate may claim advantage over an unreported oracle.",
+    "timing": "same host; include objective vector, circuit evolution, sampling, decoding; classical includes restarts and polish",
+    "negative_result": "failed gates are reported as no advantage and count as successful characterization",
+    "independent_replication": "required"
+  },
+  "limitations": "Exact statevector simulation is classical exponential computation of a quantum circuit model; it is not a quantum computer and cannot establish physical quantum speedup.",
+  "results": {
+    "executions": 0,
+    "quantum_hardware_executions": 0,
+    "speedup": null,
+    "accuracy_delta": null,
+    "verdict": "not demonstrated"
+  }
 }

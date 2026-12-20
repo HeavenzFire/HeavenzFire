@@ -68,7 +68,7 @@ def exact_statevector_qaoa(x,gamma=.7,beta=.3,shots=4096,seed=20261219):
     draws=np.random.default_rng(seed).choice(size,size=shots,p=probs)
     samples=[(energy(x.qubo,tuple((int(k)>>i)&1 for i in range(n))),int(k)) for k in draws]
     best,k=min(samples,key=lambda y:y[0])
-    optimum=float(np.min(costs)) if n<=20 else None
+    optimum=float(np.min(costs))
     return {"method":"exact p=1 QAOA statevector emulation (classical)",
       "statevector_dimension":size,"statevector_bytes":int(state.nbytes),
       "statevector_objective_evaluations":size,"shots":shots,
@@ -108,6 +108,17 @@ def classical_baseline(x,seed=20261219,evaluations=4096,restarts=8):
       "restarts":restarts,"parameters":{"temperature_start":2.5,"temperature_end":.03,"restarts":restarts},
       "parameter_count":3}
 
+def classical_exact_enumeration(x):
+    """Exact classical baseline: evaluate every one of the 2^n binary states."""
+    t0=time.perf_counter()
+    costs=energy_vector(x.qubo,x.n)
+    k=int(np.argmin(costs))
+    bits=tuple((k>>i)&1 for i in range(x.n))
+    return {"method":"exact classical exhaustive enumeration",
+      "best_energy":float(costs[k]),"best_state":bits,
+      "objective_evaluations":1<<x.n,"wall_seconds":time.perf_counter()-t0,
+      "parameter_count":0}
+
 def run_scaling(families=("council_consensus","topology_mapping","parameter_search"),
                 sizes=(8,12,16,20,24),seeds=(11,22,33),shots=4096,
                 classical_evaluations=4096,gamma=.7,beta=.3):
@@ -117,12 +128,15 @@ def run_scaling(families=("council_consensus","topology_mapping","parameter_sear
             for seed in seeds:
                 x=make_instance(f,n,seed)
                 t=time.perf_counter(); c=classical_baseline(x,seed,evaluations=classical_evaluations); ct=time.perf_counter()-t
+                exact=classical_exact_enumeration(x)
+                best_classical=exact if exact["best_energy"]<=c["best_energy"] else {**c,"wall_seconds":ct}
                 t=time.perf_counter(); q=exact_statevector_qaoa(x,gamma,beta,shots,seed); qt=time.perf_counter()-t
-                gate=ternary_gate(q["best_sample_energy"],c["best_energy"])
+                gate=ternary_gate(q["best_sample_energy"],best_classical["best_energy"])
                 rows.append({"family":f,"n":n,"seed":seed,"qubo_terms":len(x.qubo),
-                  "classical":{**c,"wall_seconds":ct},
+                  "classical_heuristic":{**c,"wall_seconds":ct},
+                  "classical_exact":exact,"best_classical":best_classical,
                   "statevector":{**q,"wall_seconds":qt},
-                  "classical_optimality_gap":c["best_energy"]-q["exact_optimum_energy"] if q["exact_optimum_energy"] is not None else None,
+                  "candidate_optimality_gap":q["best_sample_energy"]-exact["best_energy"],
                   "ternary":gate,"ternary_label":{1:"ALLOW",0:"ABSTAIN",-1:"DENY"}[gate],
                   "advantage_claim":False})
     return rows
