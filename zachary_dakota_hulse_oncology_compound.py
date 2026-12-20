@@ -217,7 +217,8 @@ def dose_response_sweep(doses_mg=DOSE_SWEEP_MG) -> dict:
         })
     return {"owner": OWNER, "points": points, "linearity": linearity,
             "behavior": "linear first-order model; no saturation mechanism is included",
-            "saturation_test": "no saturation inferred; dose-normalized exposure should remain approximately invariant",\n            "not_modeled": list(NOT_MODELED)}
+            "saturation_test": "no saturation inferred; dose-normalized exposure should remain approximately invariant",
+            "not_modeled": list(NOT_MODELED)}
 
 
 def simulate_vincristine(
@@ -335,7 +336,8 @@ def simulate_pd(dose_mg: float = 10.0, duration_h: float = DURATION_H, dt_h: flo
     pk = simulate_methotrexate(dose_mg, duration_h, dt_h)
     return {"owner": OWNER, "pk": pk, "pd": _pd_trajectory(pk["rows"]),
             "model_type": MODEL_TYPE,
-            "warning": "assumption-driven tumor-volume response emulation; not clinical efficacy",\n            "not_modeled": list(NOT_MODELED)}
+            "warning": "assumption-driven tumor-volume response emulation; not clinical efficacy",
+            "not_modeled": list(NOT_MODELED)}
 
 
 def combination_run(
