@@ -1,0 +1,47 @@
+name: Uptime100 Worker Fleet Emulation
+
+on:
+  pull_request:
+    paths:
+      - "ops/uptime100/**"
+      - ".github/workflows/uptime100-worker-fleet.yml"
+  push:
+    branches:
+      - "feat/uptime100-worker-fleet-20261219"
+    paths:
+      - "ops/uptime100/**"
+      - ".github/workflows/uptime100-worker-fleet.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime100-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fleet:
+    name: 104-worker execution and failover
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@v4
+      - name: Verify Node runtime
+        run: node --version
+      - name: Run alignment and quorum tests
+        run: node --test ops/uptime100/fleet.test.mjs
+      - name: Execute 104-worker fleet and controlled failover
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: |
+          node ops/uptime100/fleet.mjs > uptime100-report.json
+          cat uptime100-report.json
+      - name: Preserve execution report
+        uses: actions/upload-artifact@v4
+        with:
+          name: uptime100-execution-report
+          path: uptime100-report.json
+          if-no-files-found: error
+          retention-days: 14
