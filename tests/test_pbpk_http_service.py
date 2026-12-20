@@ -5,6 +5,13 @@ TOKEN="pbpk-test-token-with-at-least-24-chars"
 class PBPKHTTPIntegrationTests(unittest.TestCase):
  @classmethod
  def setUpClass(cls):cls.latencies=[]
+ @classmethod
+ def tearDownClass(cls):
+  rows=cls.latencies
+  if rows:
+   ordered=sorted(x[3] for x in rows); mid=len(ordered)//2
+   print(f"HTTP_LATENCY count={len(rows)} p50_ms={ordered[mid]:.3f} max_ms={max(ordered):.3f}")
+   for method,path,status,ms in rows:print(f"HTTP_REQUEST method={method} path={path} status={status} latency_ms={ms:.3f}")
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory(); self.path=os.path.join(self.tmp.name,"prov.jsonl")
   self.server=service.create_server("127.0.0.1",0,store_path=self.path,token=TOKEN); self.thread=threading.Thread(target=self.server.serve_forever,daemon=True); self.thread.start()
@@ -52,3 +59,9 @@ class PBPKHTTPIntegrationTests(unittest.TestCase):
   with open(self.path) as f:rows=[json.loads(x) for x in f]
   rows[0]["actor"]="changed";self.assertFalse(service.ProvenanceStore.verify_records(rows))
 if __name__=="__main__":unittest.main(verbosity=2)
+
+ def test_46_provenance_endpoint_lists_records(self):
+  with mock.patch.object(service,"current_commit",return_value="e"*40):
+   self.req("POST","/v1/emulations",{"duration_h":0.2,"dt_h":0.1})
+  status,body,_=self.req("GET","/v1/provenance")
+  self.assertEqual(status,200);self.assertEqual(body["count"],1);self.assertEqual(len(body["records"]),1)
