@@ -217,7 +217,7 @@ def dose_response_sweep(doses_mg=DOSE_SWEEP_MG) -> dict:
         })
     return {"owner": OWNER, "points": points, "linearity": linearity,
             "behavior": "linear first-order model; no saturation mechanism is included",
-            "saturation_test": "no saturation inferred; dose-normalized exposure should remain approximately invariant"}
+            "saturation_test": "no saturation inferred; dose-normalized exposure should remain approximately invariant",\n            "not_modeled": list(NOT_MODELED)}
 
 
 def simulate_vincristine(
