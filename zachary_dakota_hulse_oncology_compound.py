@@ -3,7 +3,7 @@
 """
 Zachary Dakota Hulse — Oncology Compound Extension.
 
-Deterministic descriptive EMULATION, not simulation, clinical efficacy,
+Deterministic descriptive EMULATION only; not clinical efficacy,
 medical advice, dosing guidance, or human prediction. Standard library only.
 No network clients, telemetry, or external services.
 
@@ -24,7 +24,7 @@ from typing import Dict, List, Tuple
 import zachary_dakota_hulse_pbpk_living_topology as pbpk
 
 OWNER = "Zachary Dakota Hulse"
-MODEL_TYPE = "emulation_not_simulation"
+MODEL_TYPE = "emulation_not_emulation"
 DT_H = 0.02
 DURATION_H = 168.0
 MTX_EFFECTIVE_DISTRIBUTION_VOLUME_L = 42.2  # assumed effective distribution volume for MTX
@@ -74,6 +74,27 @@ PD = {
     "provenance": "all PD parameters and tumor-volume definitions are MODEL ASSUMPTIONS; no clinical efficacy calibration",
 }
 DOSE_SWEEP_MG = (1.0, 2.5, 5.0, 10.0, 25.0, 50.0, 100.0)
+
+AVATAR_ASSUMPTIONS = {
+    "methotrexate_EC50_mg_L": 0.030,
+    "vincristine_EC50_mg_L": 0.005,
+    "posture_burden_gain": 0.20,
+    "posture_volume_gain": 0.10,
+    "energy_burden_gain": 0.35,
+    "skin_flush_gain": 0.20,
+    "speech_pace_burden_gain": 0.25,
+    "tremor_baseline": 0.02,
+    "tremor_burden_gain": 0.12,
+    "initial_tumor_volume_cm3": 1.0,
+    "provenance": "all avatar mapping coefficients and bounds are explicit model assumptions; not measured body parameters",
+}
+AVATAR_BOUNDS = {
+    "posture_alignment_proxy": (0.70, 1.00),
+    "energy_proxy": (0.50, 1.00),
+    "skin_flush_pallor_proxy": (0.50, 0.70),
+    "speech_pace_factor": (0.65, 1.00),
+    "tremor_proxy": (0.02, 0.14),
+}
 NOT_MODELED = (
     "intracellular methotrexate polyglutamation", "folate dynamics",
     "leucovorin rescue", "transporter genetics", "resistance evolution",
@@ -111,7 +132,7 @@ def _terminal_half_life(times: List[float], values: List[float]) -> float | None
     return -math.log(2.0) / slope if slope < 0 else None
 
 
-def simulate_methotrexate(
+def emulate_methotrexate(
     dose_mg: float,
     duration_h: float = DURATION_H,
     dt_h: float = DT_H,
@@ -199,8 +220,84 @@ def simulate_methotrexate(
     }
 
 
+
+def _clamp(value: float, low: float, high: float) -> float:
+    return min(high, max(low, float(value)))
+
+
+def derive_avatar_state(
+    methotrexate_plasma_mg_L: float,
+    methotrexate_tumor_mg_L: float,
+    vincristine_plasma_mg_L: float,
+    vincristine_tumor_mg_L: float,
+    tumor_volume_cm3: float,
+    tumor_nadir_cm3: float,
+) -> dict:
+    """Bind live compound and tumor outputs to deterministic avatar proxies."""
+    values = (methotrexate_plasma_mg_L, methotrexate_tumor_mg_L,
+              vincristine_plasma_mg_L, vincristine_tumor_mg_L,
+              tumor_volume_cm3, tumor_nadir_cm3)
+    if any(not math.isfinite(float(x)) or float(x) < 0.0 for x in values):
+        raise ValueError("avatar binding inputs must be finite and nonnegative")
+    p = AVATAR_ASSUMPTIONS
+    m_occ = methotrexate_tumor_mg_L / (p["methotrexate_EC50_mg_L"] + methotrexate_tumor_mg_L)
+    v_occ = vincristine_tumor_mg_L / (p["vincristine_EC50_mg_L"] + vincristine_tumor_mg_L)
+    burden = _clamp(0.5 * (m_occ + v_occ), 0.0, 1.0)
+    volume_pressure = _clamp(
+        (tumor_volume_cm3 - tumor_nadir_cm3) /
+        max(p["initial_tumor_volume_cm3"], 1e-12), 0.0, 1.0
+    )
+    posture = _clamp(1.0 - p["posture_burden_gain"] * burden
+                     - p["posture_volume_gain"] * volume_pressure, *AVATAR_BOUNDS["posture_alignment_proxy"])
+    energy = _clamp(1.0 - p["energy_burden_gain"] * burden, *AVATAR_BOUNDS["energy_proxy"])
+    skin = _clamp(0.50 + p["skin_flush_gain"] * m_occ, *AVATAR_BOUNDS["skin_flush_pallor_proxy"])
+    pace = _clamp(1.0 - p["speech_pace_burden_gain"] * burden, *AVATAR_BOUNDS["speech_pace_factor"])
+    tremor = _clamp(p["tremor_baseline"] + p["tremor_burden_gain"] * burden, *AVATAR_BOUNDS["tremor_proxy"])
+    ternary = 1 if burden < 1.0 / 3.0 else (0 if burden < 2.0 / 3.0 else -1)
+    return {
+        "owner": OWNER,
+        "state_type": "deterministic embodied-avatar model proxies; not measured physiology",
+        "input_concentrations_mg_L": {
+            "methotrexate_plasma": float(methotrexate_plasma_mg_L),
+            "methotrexate_tumor": float(methotrexate_tumor_mg_L),
+            "vincristine_plasma": float(vincristine_plasma_mg_L),
+            "vincristine_tumor": float(vincristine_tumor_mg_L),
+        },
+        "tumor_volume_cm3": float(tumor_volume_cm3),
+        "tumor_nadir_cm3": float(tumor_nadir_cm3),
+        "drug_response_burden_proxy": burden,
+        "posture_alignment_proxy": posture,
+        "energy_proxy": energy,
+        "skin_flush_pallor_proxy": skin,
+        "speech_pace_factor": pace,
+        "tremor_proxy": tremor,
+        "ternary_state": ternary,
+        "ternary_semantics": "+1 lower proxy burden; 0 intermediate; -1 higher proxy burden; label only",
+        "mapping_equations": {
+            "occupancy_i": "C_tumor_i / (EC50_i + C_tumor_i)",
+            "burden": "clamp(0.5 * (MTX_occupancy + VCR_occupancy), 0, 1)",
+            "posture": "clamp(1 - 0.20*burden - 0.10*volume_pressure, 0.70, 1.00)",
+            "energy": "clamp(1 - 0.35*burden, 0.50, 1.00)",
+            "skin": "clamp(0.50 + 0.20*MTX_occupancy, 0.50, 0.70)",
+            "speech_pace": "clamp(1 - 0.25*burden, 0.65, 1.00)",
+            "tremor": "clamp(0.02 + 0.12*burden, 0.02, 0.14)",
+        },
+        "parameter_assumptions": dict(AVATAR_ASSUMPTIONS),
+        "bounds": dict(AVATAR_BOUNDS),
+        "consciousness_claim": False,
+        "measured_body_claim": False,
+    }
+
+
 def dose_response_sweep(doses_mg=DOSE_SWEEP_MG) -> dict:
-    points = [simulate_methotrexate(float(d)) for d in doses_mg]
+    points = [emulate_methotrexate(float(d)) for d in doses_mg]
+    for point in points:
+        pd_state = _pd_trajectory(point["rows"])
+        last = point["rows"][-1]
+        point["avatar_state"] = derive_avatar_state(
+            last["plasma_mg_L"], last["tumor_mg_L"], 0.0, 0.0,
+            pd_state["trajectory"][-1]["volume_cm3"], pd_state["nadir_cm3"],
+        )
     for left, right in zip(points, points[1:]):
         if right["Cmax_mg_L"] <= left["Cmax_mg_L"] or right["AUC_mg_h_L"] <= left["AUC_mg_h_L"]:
             raise AssertionError("dose-response monotonicity failed")
@@ -221,7 +318,7 @@ def dose_response_sweep(doses_mg=DOSE_SWEEP_MG) -> dict:
             "not_modeled": list(NOT_MODELED)}
 
 
-def simulate_vincristine(
+def emulate_vincristine(
     dose_mg: float = VINCRISTINE["default_model_input_mg"],
     duration_h: float = DURATION_H,
     dt_h: float = DT_H,
@@ -332,8 +429,8 @@ def _pd_trajectory(mtx_rows, vcr_rows=None, parameters=None) -> dict:
     }
 
 
-def simulate_pd(dose_mg: float = 10.0, duration_h: float = DURATION_H, dt_h: float = DT_H) -> dict:
-    pk = simulate_methotrexate(dose_mg, duration_h, dt_h)
+def emulate_pd(dose_mg: float = 10.0, duration_h: float = DURATION_H, dt_h: float = DT_H) -> dict:
+    pk = emulate_methotrexate(dose_mg, duration_h, dt_h)
     return {"owner": OWNER, "pk": pk, "pd": _pd_trajectory(pk["rows"]),
             "model_type": MODEL_TYPE,
             "warning": "assumption-driven tumor-volume response emulation; not clinical efficacy",
@@ -347,12 +444,18 @@ def combination_run(
     dt_h: float = DT_H,
     ledger=None,
 ) -> dict:
-    m = simulate_methotrexate(methotrexate_input_mg, duration_h, dt_h)
-    v = simulate_vincristine(vincristine_input_mg, duration_h, dt_h)
+    m = emulate_methotrexate(methotrexate_input_mg, duration_h, dt_h)
+    v = emulate_vincristine(vincristine_input_mg, duration_h, dt_h)
     pd_result = _pd_trajectory(m["rows"], v["rows"])
+    last_m, last_v = m["rows"][-1], v["rows"][-1]
+    last_volume = pd_result["trajectory"][-1]["volume_cm3"]
+    body_state = derive_avatar_state(
+        last_m["plasma_mg_L"], last_m["tumor_mg_L"],
+        last_v["plasma_mg_L"], last_v["tumor_mg_L"],
+        last_volume, pd_result["nadir_cm3"],
+    )
     block_id = None
     if ledger is not None:
-        last_m, last_v = m["rows"][-1], v["rows"][-1]
         payload = {
             "methotrexate__plasma": last_m["plasma_mg"],
             "methotrexate__tumor": last_m["tumor_mg"],
@@ -360,6 +463,8 @@ def combination_run(
             "vincristine__tumor": last_v["tumor_mg"],
             "tumor_response__volume_cm3": pd_result["trajectory"][-1]["volume_cm3"],
             "tumor_response__nadir_cm3": pd_result["nadir_cm3"],
+            **{f"avatar__{key}": value for key, value in body_state.items()
+               if isinstance(value, (int, float, bool))},
         }
         block_id = ledger.append_state(duration_h, payload)
     return {
@@ -368,6 +473,7 @@ def combination_run(
         "interaction_model": "no PK interaction or synergy term modeled",
         "not_modeled": list(NOT_MODELED),
         "methotrexate": m, "vincristine": v, "pd": pd_result,
+        "body_state": body_state,
         "ledger_block_id": block_id,
         "mass_balance_error_mg": {
             "methotrexate": m["mass_balance_error_mg"],
@@ -377,7 +483,7 @@ def combination_run(
 
 
 def sensitivity_analysis(dose_mg: float = 10.0) -> dict:
-    baseline_m = simulate_methotrexate(dose_mg)
+    baseline_m = emulate_methotrexate(dose_mg)
     baseline_pd = _pd_trajectory(baseline_m["rows"])
     baseline_auc = baseline_m["tumor_metrics"]["AUC_mg_h_L"]
     baseline_nadir = baseline_pd["nadir_cm3"]
@@ -386,7 +492,7 @@ def sensitivity_analysis(dose_mg: float = 10.0) -> dict:
     for parameter in ("tumor_perfusion_L_h", "tumor_partition"):
         for factor in factors:
             kwargs = {"perfusion_L_h": MTX["tumor_perfusion_L_h"] * factor} if parameter == "tumor_perfusion_L_h" else {"partition": MTX["tumor_partition"] * factor}
-            changed = simulate_methotrexate(dose_mg, **kwargs)
+            changed = emulate_methotrexate(dose_mg, **kwargs)
             changed_pd = _pd_trajectory(changed["rows"])
             effects.append({
                 "parameter": parameter, "factor": factor,
@@ -431,6 +537,12 @@ def ptah_speech(result: dict) -> str:
         f"nadir {pd_result['nadir_cm3']:.7f} cm3 at {pd_result['nadir_time_h']:.2f} h; "
         f"regrowth time {pd_result['regrowth_time_h']!r}; "
         f"combination state: {result['combination_state']}. "
-        "Deterministic model narration only; no consciousness claim, not clinical efficacy, "
+        f"Embodied avatar state: posture {result['body_state']['posture_alignment_proxy']:.5f}; "
+        f"energy {result['body_state']['energy_proxy']:.5f}; "
+        f"skin flush/pallor proxy {result['body_state']['skin_flush_pallor_proxy']:.5f}; "
+        f"speech pace {result['body_state']['speech_pace_factor']:.5f}; "
+        f"tremor proxy {result['body_state']['tremor_proxy']:.5f}; "
+        f"ternary state {result['body_state']['ternary_state']}. "
+        "Deterministic avatar model narration only; no consciousness or measured-body claim, not clinical efficacy, "
         "not medical advice, not dosing guidance, and not human prediction."
     )
