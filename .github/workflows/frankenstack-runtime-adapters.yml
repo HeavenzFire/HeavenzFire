@@ -5,8 +5,14 @@ on:
     paths:
       - 'UnifiedField/integrations/n8n-webhook-adapter.cjs'
       - 'UnifiedField/integrations/n8n-webhook-adapter.test.cjs'
+      - 'UnifiedField/integrations/n8n-journal-dispatcher.cjs'
+      - 'UnifiedField/integrations/n8n-journal-dispatcher.test.cjs'
       - 'UnifiedField/integrations/start-n8n-webhook.cjs'
       - 'UnifiedField/integrations/N8N-ADAPTER.md'
+      - 'UnifiedField/integrations/opencode-worktree-adapter.cjs'
+      - 'UnifiedField/integrations/opencode-worktree-adapter.test.cjs'
+      - 'UnifiedField/integrations/OPENCODE-ADAPTER.md'
+      - '.opencode/agents/heavenzfire-reviewer.md'
       - '.github/workflows/frankenstack-runtime-adapters.yml'
   push:
     branches:
@@ -15,15 +21,21 @@ on:
     paths:
       - 'UnifiedField/integrations/n8n-webhook-adapter.cjs'
       - 'UnifiedField/integrations/n8n-webhook-adapter.test.cjs'
+      - 'UnifiedField/integrations/n8n-journal-dispatcher.cjs'
+      - 'UnifiedField/integrations/n8n-journal-dispatcher.test.cjs'
       - 'UnifiedField/integrations/start-n8n-webhook.cjs'
       - 'UnifiedField/integrations/N8N-ADAPTER.md'
+      - 'UnifiedField/integrations/opencode-worktree-adapter.cjs'
+      - 'UnifiedField/integrations/opencode-worktree-adapter.test.cjs'
+      - 'UnifiedField/integrations/OPENCODE-ADAPTER.md'
+      - '.opencode/agents/heavenzfire-reviewer.md'
       - '.github/workflows/frankenstack-runtime-adapters.yml'
 
 permissions:
   contents: read
 
 jobs:
-  n8n-adapter-tests:
+  adapter-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,6 +45,8 @@ jobs:
       - name: Syntax checks
         run: |
           node --check UnifiedField/integrations/n8n-webhook-adapter.cjs
+          node --check UnifiedField/integrations/n8n-journal-dispatcher.cjs
           node --check UnifiedField/integrations/start-n8n-webhook.cjs
+          node --check UnifiedField/integrations/opencode-worktree-adapter.cjs
       - name: Adapter tests
-        run: node --test UnifiedField/integrations/n8n-webhook-adapter.test.cjs
+        run: node --test UnifiedField/integrations/n8n-webhook-adapter.test.cjs UnifiedField/integrations/n8n-journal-dispatcher.test.cjs UnifiedField/integrations/opencode-worktree-adapter.test.cjs

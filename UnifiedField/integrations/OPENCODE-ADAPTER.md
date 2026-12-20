@@ -1,6 +1,6 @@
 # OpenCode scoped worktree adapter
 
-The HeavenzFire adapter launches OpenCode's documented non-interactive `opencode run` command inside a newly created detached Git worktree. It supplies a temporary primary agent whose ordered permissions deny every tool by default, then allow only read, glob, grep, and in-worktree edit operations. Shell, network, subagents, external directories, and all other tools remain denied.
+The HeavenzFire adapter requires OpenCode v2 or newer and launches its documented non-interactive `opencode run` command inside a newly created detached Git worktree. It supplies a temporary primary agent whose ordered permissions deny every tool by default, then allow only read, glob, grep, and in-worktree edit operations. Shell, network, subagents, external directories, and all other tools remain denied.
 
 Official CLI reference: https://opencode.ai/docs/cli/commands/
 Official agent and permission references: https://opencode.ai/docs/agents/ and https://opencode.ai/docs/permissions/
@@ -11,13 +11,15 @@ Official agent and permission references: https://opencode.ai/docs/agents/ and h
 
 `adapter.run({ taskId, intent, baseRef })`
 
-- The repository root and worktree parent must be existing canonical non-symlink directories.
+- The repository root and worktree parent must be existing canonical non-symlink directories; the worktree parent must be outside the repository.
+- The adapter checks the CLI version and fails closed unless OpenCode v2 or newer is present.
 - The base ref is resolved to an immutable commit SHA before worktree creation.
 - Git creates a detached worktree beneath the configured worktree parent.
 - OpenCode runs with `--standalone --format json --agent <temporary-agent-id>`.
 - The temporary agent config is removed after the run.
 - The worktree is preserved for human inspection.
-- The adapter captures model output, Git diff, status, and `git diff --check`.
+- The adapter captures model output, tracked Git diff, bounded untracked file contents, status, and `git diff --check`.
+- Sensitive environment files, Git metadata, and the temporary agent configuration are denied to the agent.
 - It does not stage, commit, push, merge, deploy, or run tests.
 - The report explicitly sets verification to `NOT_RUN` and release state to `HOLD`.
 

@@ -41,7 +41,7 @@ JSON body:
 }
 ```
 
-Only `schema`, `event_id`, `idempotency_key`, and `task` are accepted. Task fields are limited to `intent`, `source`, and `budget`. Command, shell, script, URL, path, and arbitrary tool arguments are rejected.
+Only `schema`, `event_id`, `idempotency_key`, and `task` are accepted. Task fields are limited to `intent`, `source`, `budget`, `risk_class`, and `scope`. Command, shell, script, URL, and arbitrary tool arguments are rejected. Scope is a bounded list of relative paths and rejects absolute paths and parent traversal.
 
 ## Response semantics
 
@@ -64,7 +64,7 @@ A handoff failure is recorded as `failed`; duplicate delivery does not silently 
 - Request size, task intent length, identifiers, and budgets are bounded.
 - Strict field allowlists reject command-shaped payloads.
 - Idempotency records are created with mode 0600 and directory mode 0700 where supported.
-- The callback receives a normalized `heavenzfire.packet.v1`; it must still apply the orchestrator's authorization, budget, verification, and release policies.
+- The callback receives a normalized `heavenzfire.packet.v1`. The supplied starter composes it with the existing `OfflineTaskJournal` through `n8n-journal-dispatcher.cjs`, recording a QUEUED task in the append-only JSONL ledger. This is task intake only: it does not start a worker or grant execution authority. The normal orchestrator authorization, budget, verification, and release policies still apply.
 
 ## Adapter API
 
@@ -72,4 +72,4 @@ A handoff failure is recorded as `failed`; duplicate delivery does not silently 
 
 `createFileIdempotencyStore(directory)`
 
-The runtime composition root supplies the actual HeavenzFire task dispatcher. The starter service intentionally does not invent a dispatcher or bypass the existing orchestrator. Until that dispatcher is explicitly wired, do not run the starter with a placeholder callback in production.
+The runtime composition root supplies the existing `OfflineTaskJournal` and the `createN8nJournalDispatcher` adapter. The journal is append-only task metadata storage; worker execution remains a separate, approval-gated operation.

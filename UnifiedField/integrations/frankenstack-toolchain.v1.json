@@ -23,7 +23,9 @@
       "default_endpoint": "http://127.0.0.1:11434",
       "gateway": "UnifiedField/QuantumLab/heavenzfire-ai-gateway.cjs",
       "status": "implemented-existing",
-      "permissions": ["inference"],
+      "permissions": [
+        "inference"
+      ],
       "execution_authority": "none",
       "notes": "The existing gateway supports Ollama and OpenAI-compatible backends. Model availability and live health remain host-dependent."
     },
@@ -31,24 +33,37 @@
       "id": "n8n",
       "name": "n8n",
       "capability": "workflow-automation-and-event-routing",
-      "integration": "webhook-adapter-planned",
+      "integration": "authenticated-webhook-ingress",
       "endpoint_env": "N8N_BASE_URL",
       "default_endpoint": "http://127.0.0.1:5678",
-      "status": "planned",
-      "permissions": ["submit-approved-task", "receive-task-status"],
-      "execution_authority": "no-direct-repository-or-host-execution",
-      "notes": "n8n may trigger and route approved task packets. HeavenzFire remains the policy and release authority."
+      "status": "implemented-ingress-only",
+      "permissions": [
+        "authenticated-task-ingress",
+        "bounded-packet-normalization",
+        "durable-single-host-idempotency",
+        "append-only-task-journal-enqueue"
+      ],
+      "execution_authority": "task-intake-only; no-worker-execution",
+      "notes": "Authenticated loopback ingress and dispatcher enqueue metadata into the existing OfflineTaskJournal. Does not start workers or grant execution authority. Live n8n connection remains unverified.",
+      "component": "UnifiedField/integrations/n8n-webhook-adapter.cjs + n8n-journal-dispatcher.cjs + QuantumLab/uf-bridge-journal.cjs"
     },
     {
       "id": "opencode",
       "name": "OpenCode",
       "capability": "repository-coding-agent",
-      "integration": "scoped-cli-adapter-planned",
+      "integration": "detached-worktree-cli-adapter",
       "command": "opencode",
-      "status": "planned",
-      "permissions": ["read-scoped-repository", "propose-branch-diff", "run-allowlisted-tests"],
-      "execution_authority": "sandboxed-branch-only",
-      "notes": "Must run in a scoped worktree/sandbox. No unrestricted shell, credential access, merge, deployment, or direct main-branch writes."
+      "status": "implemented-proposal-only",
+      "permissions": [
+        "read-scoped-worktree",
+        "edit-scoped-worktree",
+        "no-shell",
+        "no-network",
+        "no-external-directory"
+      ],
+      "execution_authority": "disposable-worktree-proposal-only",
+      "notes": "Runner requires OpenCode v2+, resolves an immutable base commit, and uses a temporary primary agent that denies all tools except read, glob, grep, and in-worktree edit. It preserves the worktree for review and does not run tests, commit, push, merge, or deploy. OpenCode installation and provider authentication remain host-dependent.",
+      "component": "UnifiedField/integrations/opencode-worktree-adapter.cjs"
     },
     {
       "id": "notebooklm",
@@ -56,7 +71,9 @@
       "capability": "source-grounded-research",
       "integration": "human-mediated-source-ingest",
       "status": "discovered",
-      "permissions": ["read-approved-research-material"],
+      "permissions": [
+        "read-approved-research-material"
+      ],
       "execution_authority": "none",
       "notes": "Use approved exports or source documents as inputs. Do not assume an unsupported public automation API."
     },
@@ -66,7 +83,9 @@
       "capability": "text-to-diagram",
       "integration": "human-mediated-visual-export",
       "status": "discovered",
-      "permissions": ["read-approved-architecture-notes"],
+      "permissions": [
+        "read-approved-architecture-notes"
+      ],
       "execution_authority": "none",
       "notes": "Visual exports are presentation artifacts, not executable architecture or verification evidence."
     },
@@ -76,7 +95,9 @@
       "capability": "image-and-graphic-generation",
       "integration": "approved-asset-ingest",
       "status": "discovered",
-      "permissions": ["generate-or-import-approved-assets"],
+      "permissions": [
+        "generate-or-import-approved-assets"
+      ],
       "execution_authority": "none",
       "notes": "Generated assets are treated as untrusted inputs and scanned/approved before repository use."
     },
@@ -86,7 +107,9 @@
       "capability": "meeting-notes-and-action-extraction",
       "integration": "human-mediated-action-ingest",
       "status": "discovered",
-      "permissions": ["read-user-approved-meeting-notes"],
+      "permissions": [
+        "read-user-approved-meeting-notes"
+      ],
       "execution_authority": "none",
       "notes": "Only user-approved notes may become task proposals; attendee consent and data-retention requirements remain applicable."
     }
