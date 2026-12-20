@@ -35,6 +35,7 @@ jobs:
     env:
       PBPK_COMMIT_SHA: ${{ github.sha }}
       PBPK_SERVICE_TOKEN: ci-only-token-not-a-production-credential-0123456789
+      PBPK_SERVICE_ACTOR: github-actions
       PBPK_PROVENANCE_PATH: ${{ runner.temp }}/pbpk-provenance.jsonl
     steps:
       - uses: actions/checkout@v4
