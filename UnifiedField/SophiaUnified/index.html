@@ -16,7 +16,7 @@
 <p class="sub">Frankenstein is a spine connecting distinct AI seats as organs in one form. This page demonstrates deterministic routing, human approval, ternary admission, and an exportable evidence ledger. It does not merge model weights, extract models, or call any AI.</p>
 <section class="panel">
 <h2>The seats / Sophia's organs</h2>
-<p class="muted">Status is deliberately conservative. Only GPT and Muse are marked measured-working in the supplied baseline; the other roster seats remain unbriefed in this system.</p>
+<p class="muted">Status is deliberately conservative. GPT and Muse are marked briefed / working in the supplied baseline; the other roster seats are unbriefed / not measured in this system.</p>
 <div id="seats" class="grid"></div>
 </section>
 <section class="panel">
@@ -46,7 +46,7 @@
 import {SEATS,TASK_KINDS,routeTask,createRun,approveRun,dispatchDryRun,verifyLedger,exportRunState,importRunState,ledgerHead} from "./core.mjs";
 const $=id=>document.getElementById(id);
 let state=null;
-$("seats").innerHTML=SEATS.map(s=>'<article class="seat"><strong>'+escapeHtml(s.name)+'</strong><span>'+escapeHtml(s.organ)+'</span><br><span class="muted">Capabilities: '+escapeHtml(s.capabilities.join(", "))+'</span><br><span class="muted">Sovereignty: '+escapeHtml(s.sovereignty)+'</span><br><span class="status">'+escapeHtml(s.status)+'</span></article>').join("");
+$("seats").innerHTML=SEATS.map(s=>'<article class="seat"><strong>'+escapeHtml(s.name)+'</strong><span>'+escapeHtml(s.organ)+'</span><br><span class="muted">Capabilities: '+escapeHtml(s.capabilities.join(", "))+'</span><br><span class="muted">Sovereignty: '+escapeHtml(s.sovereignty)+'</span><br><span class="status">'+escapeHtml(s.status+' / '+s.measurement)+'</span></article>').join("");
 $("kind").innerHTML=TASK_KINDS.map(k=>'<option value="'+k+'">'+k+'</option>').join("");
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function preview(){const r=routeTask({kind:$("kind").value,seed:$("seed").value||"seed",allowEgress:$("egress").checked});$("route").innerHTML='<p><b>Primary:</b> '+escapeHtml(r.author||"none")+' · <b>Verifier:</b> '+escapeHtml(r.verifier||"none")+' · <b>Adversary:</b> '+escapeHtml(r.adversary||"none")+'</p><p><b>Route admission:</b> '+r.decision+' ('+escapeHtml(r.reason||"eligible for approval")+')</p><p class="muted">Per-seat admission: '+escapeHtml(JSON.stringify(r.admissions||{}))+'</p>'+(r.sovereignty?.cloudDenied?.length?'<p class="warning">Cloud seats denied without Zach-approved egress: '+escapeHtml(r.sovereignty.cloudDenied.join(", "))+'</p>':"");}
