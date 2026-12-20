@@ -1,4 +1,4 @@
-"""Exact p=1 QAOA statevector simulation versus deterministic classical heuristics.
+"""Exact p=1 QAOA statevector emulation versus deterministic classical heuristics.
 All statevector work is performed on a classical CPU using NumPy; no quantum hardware.
 """
 import math, random, time
