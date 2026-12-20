@@ -114,6 +114,7 @@ function createLedger(options = {}) {
     if (!event) throw new Error('lead_event_not_found');
     if (event.state === 'SUPPRESSED' || event.state === 'REVIEW_REQUIRED') throw new Error('callback_not_authorized_for_event_state');
     if (event.state === 'CALLBACK_DECLINED') throw new Error('callback_suppressed_after_withdrawal');
+    if (event.state === 'INVALID_CONTACT') throw new Error('callback_suppressed_invalid_contact');
     if (attemptIds.has(attemptId)) {
       if (attemptIds.get(attemptId) !== eventId) throw new Error('attemptId_conflict');
       return { accepted: false, duplicate: true, event: structuredClone(event) };
@@ -142,6 +143,7 @@ function createLedger(options = {}) {
     event.callbackAttempts.push(attempt);
     attemptIds.set(attemptId, eventId);
     if (outcome === 'CALLBACK_DECLINED') event.state = 'CALLBACK_DECLINED';
+    else if (outcome === 'INVALID_CONTACT') event.state = 'INVALID_CONTACT';
     else if (outcome === 'RECONNECTED_QUALIFIED' && !event.recoveredAt) {
       event.recoveredAt = input.contactedAt;
       event.recoveryEvidenceRef = input.evidenceRef;
@@ -183,7 +185,7 @@ function createLedger(options = {}) {
       const first = x.callbackAttempts.filter(a => a.contactedAt).map(a => Date.parse(a.contactedAt)).sort((a, b) => a - b)[0];
       return Math.max(0, (first - Date.parse(x.receivedAt)) / 60000);
     });
-    const pending = eligible.filter(x => !x.callbackAttempts.some(a => a.contactedAt) && x.state !== 'CALLBACK_DECLINED');
+    const pending = eligible.filter(x => !x.callbackAttempts.some(a => a.contactedAt) && x.state !== 'CALLBACK_DECLINED' && x.state !== 'INVALID_CONTACT');
     const backlogAges = pending.map(x => Math.max(0, (Date.parse(at) - Date.parse(x.receivedAt)) / 60000));
     return {
       metricsAt: at,
