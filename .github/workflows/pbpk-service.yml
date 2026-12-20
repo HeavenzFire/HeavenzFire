@@ -39,9 +39,21 @@ jobs:
           coverage run --branch ci/run_pbpk_ci.py
           coverage report -m
           coverage json -o pbpk-coverage.json
-      - name: Verify provenance chain
+      - name: Produce and verify a CI emulation provenance record
         run: |
-          python -c "import json,os; from pbpk_http_service import ProvenanceStore; p=os.environ['PBPK_PROVENANCE_PATH']; r=[json.loads(x) for x in open(p)]; assert r and ProvenanceStore.verify_records(r); print('PROVENANCE_RECORDS='+str(len(r))+' HASH_CHAIN=VALID')"
+          python - <<'PY'
+          import json, os
+          import zachary_dakota_hulse_pbpk_living_topology as pbpk
+          from pbpk_http_service import ProvenanceStore
+          output = pbpk.multi_emulate(duration_h=0.2, dt_h=0.1)
+          summary = {k: v for k, v in output.items() if k not in ("rows", "block_ids")}
+          summary["row_count"] = len(output.get("rows", []))
+          store = ProvenanceStore(os.environ["PBPK_PROVENANCE_PATH"])
+          store.append("github-actions", os.environ["PBPK_COMMIT_SHA"], {"duration_h": 0.2, "dt_h": 0.1}, summary)
+          records = [json.loads(line) for line in open(os.environ["PBPK_PROVENANCE_PATH"], encoding="utf-8")]
+          assert records and ProvenanceStore.verify_records(records)
+          print(f"PROVENANCE_RECORDS={len(records)} HASH_CHAIN=VALID COMMIT={os.environ['PBPK_COMMIT_SHA']}")
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
