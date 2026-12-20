@@ -47,7 +47,7 @@ Pairing is an assignment scheme, not proof of independence. To reduce correlated
 1. Stage A — deterministic core: pure ternary policy function, canonical input manifest, unit tests and replay test.
 2. Stage B — role registry: 144 named seats, assignment constraints, explicit NOT_RUN state, and separate execution provenance.
 3. Stage C — cross-examination queue: each claim receives a proposal report and counter-report; disagreements create a test request.
-4. Stage D — dashboard: show all 144 seats as NOT_CONFIGURED, QUEUED, RUNNING, ACCEPT, ABSTAIN, REJECT, or ERROR; distinguish simulated role assignments from actual model/process executions.
+4. Stage D — dashboard: show all 144 seats as NOT_CONFIGURED, QUEUED, RUNNING, ACCEPT, ABSTAIN, REJECT, or ERROR; distinguish emulated role assignments from actual model/process executions.
 5. Stage E — resilient worker: local-first, least privilege, bounded retries, durable queue, idempotent task IDs, crash recovery, signed or otherwise integrity-protected audit records.
 
 Do not label the council consensus achieved if a required seat did not run or the independence requirement is unverified. The dashboard must display coverage and missing reviewers.
@@ -60,7 +60,7 @@ Do not label the council consensus achieved if a required seat did not run or th
 - Missing evidence or reviewer disagreement yields 0.
 - Replaying the same canonical manifest and policy version yields the same result.
 - Re-review after a commit change is required.
-- Simulated seats are visually and programmatically distinguishable from actual executions.
+- Emulated seats are visually and programmatically distinguishable from actual executions.
 - If one worker crashes, its seat is ERROR or NOT_RUN, not positive.
 
 ## Safety boundary
