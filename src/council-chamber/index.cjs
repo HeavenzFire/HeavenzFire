@@ -133,6 +133,7 @@ class CouncilChamber {
     this.killSwitchEngaged = false;
     this.minds = new Map();
     this.permissions = new Set();
+    this.permissionEvidence = new Map();
     this.bodyBindings = new Map();
     this.messages = [];
     this.messageSequence = 0;
@@ -215,15 +216,45 @@ class CouncilChamber {
       'Owner-adjusted bounded exponential resonance parameters');
   }
 
-  setMindPermission(actorId, mindId, allowed) {
+  setMindPermission(actorId, mindId, allowed, writtenConsent = null) {
     this._owner(actorId);
-    if (allowed) this.permissions.add(mindId); else this.permissions.delete(mindId);
-    return this._event('mind-permission-set', { mindId, allowed: !!allowed });
+    if (allowed && mindId === 'sam-altman') {
+      const validConsent = writtenConsent &&
+        writtenConsent.type === 'written-consent' &&
+        writtenConsent.grantedBy === 'Sam Altman' &&
+        writtenConsent.grantedTo === 'HeavenzFire Council Chamber' &&
+        typeof writtenConsent.scope === 'string' && writtenConsent.scope.trim().length > 0 &&
+        typeof writtenConsent.sourceUrl === 'string' && writtenConsent.sourceUrl.startsWith('https://') &&
+        typeof writtenConsent.receivedAt === 'string' && !Number.isNaN(Date.parse(writtenConsent.receivedAt)) &&
+        typeof writtenConsent.consentDocumentSha256 === 'string' && /^[a-f0-9]{64}$/i.test(writtenConsent.consentDocumentSha256) &&
+        writtenConsent.verifiedBy === actorId;
+      if (!validConsent) {
+        this._gate('written-consent-required', { mindId, action: 'set-permission', persona: 'Sam Altman' });
+        throw new Error('written_consent_evidence_required');
+      }
+      this.permissionEvidence.set(mindId, {
+        ...structuredClone(writtenConsent),
+        evidenceStatus: 'owner-attested-not-independently-authenticated'
+      });
+    }
+    if (allowed) this.permissions.add(mindId);
+    else {
+      this.permissions.delete(mindId);
+      this.permissionEvidence.delete(mindId);
+    }
+    return this._event('mind-permission-set', { mindId, allowed: !!allowed,
+      writtenConsentRecorded: allowed && this.permissionEvidence.has(mindId) });
   }
   addMind(actorId, identity) {
     this._owner(actorId);
     const mind = makeIdentity(identity);
     const publicDomainEntry = hasVerifiedPublicDomainEntry(mind);
+    const isSamAltman = mind.id === 'sam-altman' || mind.name.trim().toLowerCase() === 'sam altman';
+    const samWrittenConsentPresent = this.permissions.has(mind.id) && this.permissionEvidence.has(mind.id);
+    if (isSamAltman && !samWrittenConsentPresent) {
+      this._gate('written-consent-required', { mindId: mind.id, action: 'add-mind', persona: 'Sam Altman' });
+      throw new Error('sam_altman_written_consent_required');
+    }
     if (!publicDomainEntry && !this.permissions.has(mind.id)) {
       this._gate('permission-missing', { mindId: mind.id, action: 'add-mind', personaStatus: mind.personaStatus });
     }
