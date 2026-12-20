@@ -10,11 +10,11 @@ const OUTCOMES = Object.freeze([
   'INVALID_CONTACT'
 ]);
 const FORBIDDEN_KEYS = new Set([
-  'phone', 'phoneNumber', 'callerNumber', 'fromNumber', 'toNumber',
-  'email', 'emailAddress', 'address', 'streetAddress', 'rawAudio',
-  'recording', 'transcript', 'freeText', 'messageBody', 'ssn',
-  'taxId', 'bankAccount', 'paymentCard', 'diagnosis', 'medicalRecord',
-  'caseFacts', 'legalNarrative'
+  'phone', 'phonenumber', 'callernumber', 'fromnumber', 'tonumber',
+  'email', 'emailaddress', 'address', 'streetaddress', 'rawaudio',
+  'recording', 'transcript', 'freetext', 'messagebody', 'ssn',
+  'taxid', 'bankaccount', 'paymentcard', 'diagnosis', 'medicalrecord',
+  'casefacts', 'legalnarrative'
 ]);
 
 function assertIso(value, field) {
@@ -31,7 +31,8 @@ function requiredString(value, field, max = 160) {
 function rejectSensitiveFields(value, path = 'input') {
   if (!value || typeof value !== 'object') return;
   for (const [key, child] of Object.entries(value)) {
-    if (FORBIDDEN_KEYS.has(key)) throw new TypeError(path + '.' + key + ' is prohibited; use an approved opaque contact token');
+    const normalizedKey = key.replace(/[^a-z]/gi, '').toLowerCase();
+    if (FORBIDDEN_KEYS.has(normalizedKey)) throw new TypeError(path + '.' + key + ' is prohibited; use an approved opaque contact token');
     rejectSensitiveFields(child, path + '.' + key);
   }
 }
@@ -45,7 +46,8 @@ function percentile(values, p) {
 function createLedger(options = {}) {
   const now = options.now || (() => new Date().toISOString());
   const leads = new Map();
-  const providerEventIds = new Set();
+  const providerEventIds = new Map();
+  let boundTenantId = options.tenantId ? requiredString(options.tenantId, 'tenantId', 100) : null;
   const attemptIds = new Set();
   const conversionIds = new Set();
 
@@ -53,6 +55,8 @@ function createLedger(options = {}) {
     rejectSensitiveFields(input);
     if (!input || typeof input !== 'object' || Array.isArray(input)) throw new TypeError('event must be an object');
     const tenantId = requiredString(input.tenantId, 'tenantId', 100);
+    if (boundTenantId === null) boundTenantId = tenantId;
+    if (tenantId !== boundTenantId) throw new Error('tenant_scope_mismatch');
     const eventId = requiredString(input.eventId, 'eventId', 180);
     const providerEventId = requiredString(input.providerEventId, 'providerEventId', 180);
     const channel = requiredString(input.channel, 'channel', 40);
@@ -60,13 +64,15 @@ function createLedger(options = {}) {
     assertIso(input.receivedAt, 'receivedAt');
     if (!CONSENT.includes(input.callbackConsent)) throw new TypeError('callbackConsent must be REQUESTED, DECLINED, or UNKNOWN');
 
-    if (providerEventIds.has(tenantId + ':' + providerEventId)) {
-      return { accepted: false, duplicate: true, event: leads.get(eventId) || null };
+    const providerKey = tenantId + ':' + providerEventId;
+    if (providerEventIds.has(providerKey)) {
+      return { accepted: false, duplicate: true, event: structuredClone(leads.get(providerEventIds.get(providerKey))) };
     }
     if (leads.has(eventId)) throw new Error('eventId_conflict');
     let state;
     if (input.callbackConsent === 'REQUESTED') {
       requiredString(input.contactToken, 'contactToken', 256);
+      if (/^\\+?\\d[\\d\\s().-]{6,}$/.test(input.contactToken)) throw new TypeError('contactToken must be opaque, not a phone number');
       requiredString(input.consentDisclosureVersion, 'consentDisclosureVersion', 80);
       assertIso(input.consentCapturedAt, 'consentCapturedAt');
       if (Date.parse(input.consentCapturedAt) < Date.parse(input.receivedAt) - 300000) {
@@ -93,7 +99,7 @@ function createLedger(options = {}) {
       conversion: null
     };
     leads.set(eventId, event);
-    providerEventIds.add(tenantId + ':' + providerEventId);
+    providerEventIds.set(providerKey, eventId);
     return { accepted: true, duplicate: false, event: structuredClone(event) };
   }
 
@@ -108,10 +114,13 @@ function createLedger(options = {}) {
     if (!event) throw new Error('lead_event_not_found');
     if (event.state === 'SUPPRESSED' || event.state === 'REVIEW_REQUIRED') throw new Error('callback_not_authorized_for_event_state');
     if (event.state === 'CALLBACK_DECLINED') throw new Error('callback_suppressed_after_withdrawal');
+    if (event.recoveredAt) throw new Error('lead_already_recovered');
     if (attemptIds.has(attemptId)) return { accepted: false, duplicate: true, event: structuredClone(event) };
     if (!OUTCOMES.includes(outcome)) throw new TypeError('unsupported callback outcome');
     assertIso(input.attemptedAt, 'attemptedAt');
-    const connected = outcome === 'RECONNECTED_NOT_QUALIFIED' || outcome === 'RECONNECTED_QUALIFIED';
+    const connected = outcome === 'RECONNECTED_NOT_QUALIFIED' || outcome === 'RECONNECTED_QUALIFIED' || outcome === 'CALLBACK_DECLINED';
+    assertIso(input.attemptedAt, 'attemptedAt');
+    if (Date.parse(input.attemptedAt) < Date.parse(event.receivedAt)) throw new TypeError('attemptedAt cannot precede receivedAt');
     if (connected) {
       assertIso(input.contactedAt, 'contactedAt');
       if (Date.parse(input.contactedAt) < Date.parse(input.attemptedAt)) throw new TypeError('contactedAt cannot precede attemptedAt');
@@ -172,7 +181,7 @@ function createLedger(options = {}) {
     const backlogAges = pending.map(x => Math.max(0, (Date.parse(at) - Date.parse(x.receivedAt)) / 60000));
     return {
       metricsAt: at,
-      providerMissedEvents: all.length,
+      ingestedMissedCallEvents: all.length,
       callbackRequests: eligible.length,
       callbackDeclined: all.filter(x => x.callbackConsent === 'DECLINED' || x.state === 'CALLBACK_DECLINED').length,
       consentUnknown: all.filter(x => x.callbackConsent === 'UNKNOWN').length,
