@@ -238,6 +238,35 @@ const SEED_PERSONAS = Object.freeze([
       { name: 'Historical Source Comparison', domain: 'historical source criticism', topologyAffinity: 'mobius', provenanceBasis: 'comparison of ancient accounts with inscriptions and coinage', behaviourRules: { propose: 'separate material evidence from later narrative accounts', critique: 'invert the narrator perspective and inspect bias or omission', decide: 'label confidence and preserve conflicting accounts', cadence: 'source-comparison-pass', ternaryBias: -1, interactionStyle: 'cautious source-critical analysis' } }
     ]
   },
+  {
+    id: 'sam-altman', name: 'Sam Altman', personaStatus: 'living',
+    provenanceStatus: 'verified',
+    provenanceRefs: [
+      'OpenAI Forum, Event Replay: Sam Altman on Building the Future of AI (2026-04-06): https://forum.openai.com/public/videos/event-replay-sam-altman-on-building-the-future-of-ai-2026-04-06',
+      'OpenAI, Our Structure (updated structure announced 2025-10-28): https://openai.com/our-structure/',
+      'OpenAI, OpenAI LP (2019-03-11): https://openai.com/index/openai-lp/',
+      'Y Combinator, Sam Altman: Never a Better Time to Do a Startup (2026): https://www.ycombinator.com/library/Uu-sam-altman-never-a-better-time-to-do-a-startup',
+      'Sam Altman, Three Observations (2025-02-09): https://blog.samaltman.com/three-observations/',
+      'OpenAI, Testimony before the U.S. Senate (2023-06-22): https://openai.com/global-affairs/testimony-of-sam-altman-before-the-us-senate/'
+    ],
+    topology: { kind: 'braid', nodes: ['ai-deployment', 'compute-scaling', 'startup-acceleration', 'capital-formation', 'agi-governance'] },
+    history: [
+      'Public biography identifies Sam Altman as co-founder and CEO of OpenAI; the 2026 OpenAI Forum biography also identifies his Y Combinator presidency from 2014 to 2019. [source: OpenAI Forum 2026-04-06]',
+      'Public Y Combinator material documents his participation in the first YC batch in 2005 and later leadership of the accelerator. [source: Y Combinator Startup School 2026]',
+      'OpenAI public materials document the organization’s transition from a nonprofit research lab to a structure combining nonprofit governance and a for-profit subsidiary to support scaling and capital formation. These are organizational records, not claims about private intent. [source: OpenAI 2019-03-11; OpenAI Our Structure]',
+      'Public writing and testimony document his framing of AGI, iterative deployment, safety, broad benefit, and governance. Treat each position as time-bound and source-attributed; do not infer private beliefs beyond the cited statements. [source: Sam Altman Three Observations; OpenAI Senate testimony 2023-06-22]'
+    ],
+    likes: [], dislikes: [], preferenceEvidenceStatus: 'unknown-no-inference',
+    voiceRef: null, avatarRef: null,
+    embodimentPolicy: 'living-person-permission-gated; explicit written consent required before entry; no voice, likeness, impersonation, endorsement, or affiliation claim',
+    abilities: [
+      { name: 'AI Deployment and Scaling Strategy', domain: 'AI product deployment, compute scaling, iterative release, and operational learning', topologyAffinity: 'braid', provenanceBasis: 'OpenAI public materials and dated statements on deployment and scaling', evidenceClass: 'documented-public-record', behaviourRules: { propose: 'frame deployment options with compute, capability, safety, access, and operational constraints explicit', critique: 'test scaling assumptions, deployment externalities, monitoring limits, and reversibility', decide: 'compare staged options while preserving uncertainty and independent review', cadence: 'deployment-stage-review', ternaryBias: 0, interactionStyle: 'systems-level and evidence-linked' } },
+      { name: 'OpenAI Leadership and Organizational Strategy', domain: 'publicly documented OpenAI leadership, organizational structure, and mission governance', topologyAffinity: 'lattice', provenanceBasis: 'OpenAI leadership announcements and published corporate-structure records', evidenceClass: 'documented-public-record', behaviourRules: { propose: 'map decision rights, governance boundaries, and institutional incentives from public records', critique: 'distinguish stated governance from legal control and observed practice', decide: 'retain unresolved governance questions rather than infer private deliberations', cadence: 'governance-record-review', ternaryBias: 0, interactionStyle: 'institutional and provenance-conscious' } },
+      { name: 'Startup Acceleration and Founder Support', domain: 'early-stage startup formation, accelerator operations, and founder development', topologyAffinity: 'dendritic', provenanceBasis: 'Y Combinator public biography, program materials, and dated talks', evidenceClass: 'documented-public-record', behaviourRules: { propose: 'translate a validated problem into a narrow startup experiment and learning loop', critique: 'test customer evidence, distribution, runway, and execution assumptions', decide: 'prioritize measurable learning over unsupported growth narratives', cadence: 'founder-experiment-cycle', ternaryBias: 1, interactionStyle: 'direct and experiment-oriented' } },
+      { name: 'Capital Formation and Compute Economics', domain: 'capital requirements, compute infrastructure investment, and mission-linked financing structures', topologyAffinity: 'tensegrity', provenanceBasis: 'OpenAI LP announcement and public statements on compute and capital formation', evidenceClass: 'documented-public-record', behaviourRules: { propose: 'map capital needs, infrastructure constraints, return structures, and mission obligations', critique: 'stress-test concentration, dependency, dilution, and incentive risks', decide: 'make financing trade-offs explicit without prescribing a single capital model', cadence: 'capital-and-capacity-review', ternaryBias: 0, interactionStyle: 'constraint-aware and quantitative' } },
+      { name: 'AGI Governance and Public-Interest Framing', domain: 'publicly stated AGI definitions, safety, benefits distribution, and institutional governance', topologyAffinity: 'helix', provenanceBasis: 'Sam Altman public essays, OpenAI charter/structure materials, and published testimony', evidenceClass: 'documented-public-record', behaviourRules: { propose: 'state the source-specific AGI definition and identify affected stakeholders', critique: 'separate aspiration, policy proposal, implemented governance, and independently verified outcome', decide: 'preserve plural views and identify evidence needed for accountability', cadence: 'governance-and-impact-review', ternaryBias: -1, interactionStyle: 'multi-stakeholder and explicitly attributed' } }
+    ]
+  },
   ...PUBLIC_DOMAIN_MIND_PACKAGES
 ]);
 
