@@ -214,17 +214,8 @@
                     "upper"
                   ],
                   "not": {
-                    "anyOf": [
-                      {
-                        "required": [
-                          "standardDeviation"
-                        ]
-                      },
-                      {
-                        "required": [
-                          "note"
-                        ]
-                      }
+                    "required": [
+                      "standardDeviation"
                     ]
                   }
                 }
