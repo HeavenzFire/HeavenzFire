@@ -1,0 +1,8 @@
+SYNTHETIC TRAINING DOCUMENT — NOT A REAL INVOICE
+Vendor: Alpha Office Supply
+Invoice Number: CC-1048
+Invoice Date: 2026-12-01
+Currency: USD
+Subtotal: 1200.00
+Tax: 99.00
+Total Due: 1299.00

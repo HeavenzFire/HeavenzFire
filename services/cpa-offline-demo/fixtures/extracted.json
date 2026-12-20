@@ -1,0 +1,6 @@
+[
+  {"source":"01-alpha-office.txt","vendor":"Alpha Office Supply","invoice_number":"CC-1048","invoice_date":"2026-12-01","currency":"USD","subtotal":"1200.00","tax":"99.00","declared_total":"1299.00"},
+  {"source":"02-bluebird-it.txt","vendor":"Bluebird IT Services","invoice_number":"CC-1049","invoice_date":"2026-12-02","currency":"USD","subtotal":"850.00","tax":"70.13","declared_total":"920.13"},
+  {"source":"03-lone-star-paper.txt","vendor":"Lone Star Paper Co.","invoice_number":"CC-1050","invoice_date":"2026-12-03","currency":"USD","subtotal":"400.00","tax":"33.00","declared_total":"450.00"},
+  {"source":"04-bluebird-duplicate.txt","vendor":"Bluebird IT Services","invoice_number":"CC-1049","invoice_date":"2026-12-02","currency":"USD","subtotal":"850.00","tax":"70.13","declared_total":"920.13"}
+]

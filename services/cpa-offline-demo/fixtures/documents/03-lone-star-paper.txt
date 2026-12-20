@@ -1,0 +1,8 @@
+SYNTHETIC TRAINING DOCUMENT — NOT A REAL INVOICE
+Vendor: Lone Star Paper Co.
+Invoice Number: CC-1050
+Invoice Date: 2026-12-03
+Currency: USD
+Subtotal: 400.00
+Tax: 33.00
+Total Due: 450.00

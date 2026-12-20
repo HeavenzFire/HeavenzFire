@@ -1,0 +1,24 @@
+name: CPA offline demo validation
+on:
+  push:
+    branches: [feat/cpa-offline-demo-2026-12-20]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-demo-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/cpa-offline-demo-2026-12-20
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run CPA offline demo tests
+        working-directory: services/cpa-offline-demo
+        run: |
+          node --version
+          npm test
+          npm run demo:fixture
+          node -e "const r=require('./reports/offline-demo-report.json');if(r.counts.records!==4||r.counts.duplicate_groups!==1||r.counts.arithmetic_exception_records!==1||r.counts.verified_records!==1||r.counts.blocked_records!==3)process.exit(1);console.log(JSON.stringify(r.counts));"

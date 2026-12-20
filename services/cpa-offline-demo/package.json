@@ -1,0 +1,13 @@
+{
+  "name": "heavenzfire-cpa-offline-demo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Synthetic-only local invoice extraction and deterministic review demo",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "demo:fixture": "node src/demo.mjs --fixture-only",
+    "demo:ollama": "node src/demo.mjs --model qwen2.5:3b"
+  }
+}
