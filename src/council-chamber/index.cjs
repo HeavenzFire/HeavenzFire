@@ -78,14 +78,16 @@ function hasVerifiedPublicDomainEntry(mind) {
   if (!lane || lane.status !== 'verified-public-domain-sources' ||
       lane.entryRule !== 'public-domain-no-permission-gate' ||
       !Array.isArray(lane.workVerification) || lane.workVerification.length === 0) return false;
-  return lane.workVerification.every(work =>
-    work && work.status === 'public-domain' &&
-    Array.isArray(work.jurisdictions) && work.jurisdictions.includes('US') &&
-    typeof work.title === 'string' && work.title.trim().length > 0 &&
-    Number.isInteger(work.publicationYear) || (work && work.publicationYear === null) &&
-    typeof work.sourceUrl === 'string' && work.sourceUrl.startsWith('https://') &&
-    typeof work.evidence === 'string' && work.evidence.trim().length > 0
-  );
+  return lane.workVerification.every(work => {
+    const validPublicationYear = Number.isInteger(work && work.publicationYear) ||
+      (work && work.publicationYear === null);
+    return !!work && work.status === 'public-domain' &&
+      Array.isArray(work.jurisdictions) && work.jurisdictions.includes('US') &&
+      typeof work.title === 'string' && work.title.trim().length > 0 &&
+      validPublicationYear &&
+      typeof work.sourceUrl === 'string' && work.sourceUrl.startsWith('https://') &&
+      typeof work.evidence === 'string' && work.evidence.trim().length > 0;
+  });
 }
 
 function makeIdentity(input) {
