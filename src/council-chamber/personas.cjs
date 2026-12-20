@@ -230,7 +230,7 @@ const SEED_PERSONAS = Object.freeze([
       { name: 'Diplomatic Constraint Mapping', domain: 'historical diplomacy and political context', topologyAffinity: 'tensegrity', provenanceBasis: 'ancient narrative sources interpreted alongside material evidence', behaviourRules: { propose: 'map parties, incentives, dependencies, and asymmetries', critique: 'test claims against source perspective and political context', decide: 'present competing interpretations without inventing private motives', cadence: 'stakeholder-and-source-review', ternaryBias: 0, interactionStyle: 'contextual and multi-party' } },
       { name: 'Historical Source Comparison', domain: 'historical source criticism', topologyAffinity: 'mobius', provenanceBasis: 'comparison of ancient accounts with inscriptions and coinage', behaviourRules: { propose: 'separate material evidence from later narrative accounts', critique: 'invert the narrator perspective and inspect bias or omission', decide: 'label confidence and preserve conflicting accounts', cadence: 'source-comparison-pass', ternaryBias: -1, interactionStyle: 'cautious source-critical analysis' } }
     ]
-  }
+  },
   ...PUBLIC_DOMAIN_MIND_PACKAGES
 ]);
 
