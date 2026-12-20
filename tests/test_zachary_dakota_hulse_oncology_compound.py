@@ -25,8 +25,8 @@ class OncologyCompoundTests(unittest.TestCase):
         self.assertIn("no saturation", result["saturation_test"])
 
     def test_20_pd_nadir_regrowth_mass_state_and_reproducibility(self):
-        first = oncology.simulate_pd(10.0, duration_h=168.0, dt_h=0.02)
-        second = oncology.simulate_pd(10.0, duration_h=168.0, dt_h=0.02)
+        first = oncology.emulate_pd(10.0, duration_h=168.0, dt_h=0.02)
+        second = oncology.emulate_pd(10.0, duration_h=168.0, dt_h=0.02)
         pd1, pd2 = first["pd"], second["pd"]
         self.assertEqual(pd1, pd2)
         self.assertLess(pd1["nadir_cm3"], pd1["initial_volume_cm3"])
@@ -40,7 +40,7 @@ class OncologyCompoundTests(unittest.TestCase):
         self.assertFalse(pd1["clinical_efficacy_model"])
 
     def test_21_vincristine_context_route_and_mass_balance(self):
-        result = oncology.simulate_vincristine()
+        result = oncology.emulate_vincristine()
         self.assertLessEqual(abs(result["mass_balance_error_mg"]), 1e-8)
         self.assertGreater(result["hepatic_biliary_eliminated_mg"], 0.0)
         self.assertGreater(result["renal_eliminated_mg"], 0.0)
