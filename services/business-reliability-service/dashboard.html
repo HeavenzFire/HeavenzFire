@@ -13,23 +13,23 @@
 <section class="card" style="margin-top:14px"><h2>Calculated projections</h2><div id="outputs" class="outputs"></div></section>
 <p class="note">Model: gross price less platform fees/refunds, labor and compute/API cost. Monthly job count = jobs/week × 52/12 × close rate. Break-even assumes contribution per job is positive. Excludes tax, insurance, chargebacks and unmodelled overhead.</p>
 <section class="card" style="margin-top:14px" id="payment-lane">
-<h2>Payment lane · PayPal estimate + actual ledger</h2>
-<p class="note">Illustrative fee assumptions only. Actual receipts stay at $0 until you personally confirm cleared funds and record them.</p>
+<h2>Payment lane · HeavenzFire native accounting</h2>
+<p class="note">HeavenzFire accounting estimates. Actual receipts stay at $0 until cleared funds are independently verified and recorded.</p>
 <div class="fields" id="payment-inputs"></div>
 <div class="outputs" id="payment-outputs" style="margin-top:12px"></div>
-<p class="note">Fee formula: gross × percentage + fixed fee per transaction. Values persist in this browser only; no payment account connection or network calls.</p>
+<p class="note">Operating costs are entered by HeavenzFire; no third-party processor pricing is assumed. Values persist in this browser only; no payment account connection or network calls.</p>
 </section>
 <script>
 (function(){'use strict';
  const P=window.HFProfitability,KEY='hf-payment-lane-v1';
- const fields=[['price','Review price ($)',79],['feePct','Fee percentage (%)',2.99],['fixedFee','Fixed fee per transaction ($)',0.49],['paidJobs','Paid jobs (verified)',0],['actualGrossReceived','Actual gross received ($)',0],['refunds','Refunds ($)',0]];
+ const fields=[['price','Review price ($)',79],['transactionOperatingCost','HeavenzFire operating cost per cleared transaction ($)',0],['paidJobs','Paid jobs (verified)',0],['actualGrossReceived','Actual gross received ($)',0],['refunds','Refunds ($)',0]];
  let v={...P.PAYMENT_DEFAULTS};
  try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object')v={...v,...s};}catch{}
  const root=document.getElementById('payment-inputs'),out=document.getElementById('payment-outputs');
  const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n);
  fields.forEach(([k,label])=>{const w=document.createElement('div'),l=document.createElement('label'),i=document.createElement('input');l.textContent=label;i.type='number';i.min='0';i.step='any';i.value=v[k];w.append(l,i);root.append(w);i.addEventListener('input',()=>{v[k]=i.value===''?0:Number(i.value);try{localStorage.setItem(KEY,JSON.stringify(v));}catch{}render();});});
  function render(){let r;try{r=P.calculatePaymentLane(v);}catch(e){out.textContent='Invalid payment input: '+e.message;return;}
- const rows=[['Estimated PayPal fee / $79',money(r.estimatedFee)],['Estimated net / $79',money(r.estimatedNetPerJob)],['Fee calculation',r.feeFormula],['Verified paid jobs',String(r.paidJobs)],['Actual gross received',money(r.actualGrossReceived)],['Estimated actual fees',money(r.estimatedActualFees)],['Refunds recorded',money(r.refunds)],['Actual net received',money(r.actualNetReceived)],['Projected gross at paid-job count',money(r.projectedGrossAtPaidJobs)]];
+ const rows=[['Estimated operating cost / transaction',money(r.estimatedOperatingCost)],['Estimated net / $79',money(r.estimatedNetPerJob)],['Cost basis',r.costFormula],['Verified paid jobs',String(r.paidJobs)],['Actual gross received',money(r.actualGrossReceived)],['Estimated actual fees',money(r.estimatedActualFees)],['Refunds recorded',money(r.refunds)],['Actual net received',money(r.actualNetReceived)],['Projected gross at paid-job count',money(r.projectedGrossAtPaidJobs)]];
  out.replaceChildren();rows.forEach(([k,val])=>{const d=document.createElement('div');d.className='out';const s=document.createElement('span');s.className='note';s.textContent=k;const b=document.createElement('strong');b.textContent=val;d.append(s,b);out.append(d);});
  }
  render();
