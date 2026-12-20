@@ -1,5 +1,5 @@
 import unittest
-from benchmark_scaling import make_instance,energy,ternary_gate,exact_statevector_qaoa,classical_baseline,run_scaling
+from benchmark_scaling import make_instance,energy,ternary_gate,exact_statevector_qaoa,classical_baseline,classical_exact_enumeration,run_scaling
 class ScalingTests(unittest.TestCase):
     def test_three_families_and_n8_to24(self):
         for f in ("council_consensus","topology_mapping","parameter_search"):
@@ -24,9 +24,15 @@ class ScalingTests(unittest.TestCase):
         a=classical_baseline(x,seed=19,evaluations=256,restarts=4); b=classical_baseline(x,seed=19,evaluations=256,restarts=4)
         self.assertEqual((a["objective_evaluations"],a["best_energy"]),(b["objective_evaluations"],b["best_energy"]))
         self.assertLessEqual(a["objective_evaluations"],256)
+    def test_exact_classical_oracle_is_no_worse_than_heuristic(self):
+        x=make_instance("parameter_search",8,31)
+        oracle=classical_exact_enumeration(x)
+        heuristic=classical_baseline(x,seed=31,evaluations=128,restarts=4)
+        self.assertEqual(oracle["objective_evaluations"],256)
+        self.assertLessEqual(oracle["best_energy"],heuristic["best_energy"]+1e-12)
     def test_scaling_smoke_returns_three_families(self):
         rows=run_scaling(sizes=(8,),seeds=(11,),shots=32,classical_evaluations=64)
-        self.assertEqual(len(rows),3); self.assertTrue(all(not r["advantage_claim"] for r in rows))
+        self.assertEqual(len(rows),3); self.assertTrue(all(not r["advantage_claim"] and "classical_exact" in r for r in rows))
     def test_size_limit(self):
         with self.assertRaises(ValueError): make_instance("parameter_search",25,1)
     def test_shot_limit(self):
