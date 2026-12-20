@@ -42,8 +42,8 @@ The owner's framing that reality is quantum underneath is recorded as his framin
 Four application-shaped synthetic QUBOs are included: council consensus (8 binary variables), ledger recovery (6), PBPK scalar parameter fit (3), and 3x3 topology assignment (9). These are benchmark fixtures, not production records or validated domain models.
 
 Equal-budget heuristic methods are compared on the exact same objective and seed:
-- Classical baselines: randomized single-bit descent and single-replica classical simulated annealing; report the best objective score of the two.
-- Candidate: four-replica simulated-annealing emulation. It is entirely classical and is labeled quantum-inspired; no qubits, quantum circuit, or physical annealer are used.
+- Classical baselines: randomized single-bit descent and single-replica classical annealing; report the best objective score of the two.
+- Candidate: four-replica annealing emulation. It is entirely classical and is labeled quantum-inspired; no qubits, quantum circuit, or physical annealer are used.
 - Exact exhaustive enumeration is reported separately as a small-instance optimality oracle, not as an equal-budget competitor.
 
 Default parameters: seed 20261219; 4,096 objective evaluations per heuristic per instance; 4 replicas; temperature 3.0 to 0.05. The machine-readable preregistration is `advantage_preregistration.json`.
@@ -68,7 +68,7 @@ Classical-baseline limitation: this first suite compares two matched-budget gene
 
 Three synthetic QUBO families: council consensus, topology mapping, and binary-coded parameter search. The complete initial screen executed all 45 planned rows: n=8,12,16,20,24; seeds 11,22,33; 4,096 shots and a 4,096-evaluation heuristic budget per row.
 
-Candidate: p=1 QAOA-style **exact classical statevector emulation** (gamma=0.7, beta=0.3), two parameters, zero parameter-search evaluations, no quantum hardware. Classical comparators: best-of-eight simulated-annealing restarts plus greedy one-bit polish (4,096 evaluations, three configuration parameters), and exact exhaustive enumeration of all 2^n states (zero tunable parameters).
+Candidate: p=1 QAOA-style **exact classical statevector emulation** (gamma=0.7, beta=0.3), two parameters, zero parameter-search evaluations, no quantum hardware. Classical comparators: best-of-eight annealing restarts plus greedy one-bit polish (4,096 evaluations, three configuration parameters), and exact exhaustive enumeration of all 2^n states (zero tunable parameters).
 
 ### Initial-screen measurements
 
