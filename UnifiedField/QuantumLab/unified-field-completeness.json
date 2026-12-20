@@ -755,7 +755,7 @@
           "pbpk_http_service.py",
           "tests/test_pbpk_http_service.py",
           "ci/run_pbpk_ci.py",
-          ".github/workflows/pbpk-service.yml"
+          ".github/workflows/pbpk-evidence-benchmarks.yml"
         ],
         "endpoints": [
           "GET /health",
