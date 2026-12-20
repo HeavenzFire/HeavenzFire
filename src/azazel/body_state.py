@@ -94,7 +94,7 @@ def parse_body_state(payload: bytes | bytearray | memoryview | str) -> dict[str,
         )
     except BodyStateInputError:
         raise
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError, ValueError) as exc:
         raise BodyStateInputError("body_state_payload_invalid_json") from exc
 
     return validate_body_state(state)
