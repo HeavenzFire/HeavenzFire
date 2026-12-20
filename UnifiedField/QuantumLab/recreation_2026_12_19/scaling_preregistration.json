@@ -4,7 +4,7 @@
     "attribution": "Zachary's framing: truth all this is quantum underneath",
     "empirical_verdict": "separate; this framing is not evidence of quantum advantage"
   },
-  "status": "design-preregistered-results-not-run",
+  "status": "initial-screen-complete-confirmatory-not-run",
   "families": [
     "council_consensus",
     "topology_mapping",
@@ -71,10 +71,21 @@
   },
   "limitations": "Exact statevector simulation is classical exponential computation of a quantum circuit model; it is not a quantum computer and cannot establish physical quantum speedup.",
   "results": {
-    "executions": 0,
+    "executions": 45,
     "quantum_hardware_executions": 0,
-    "speedup": null,
-    "accuracy_delta": null,
-    "verdict": "not demonstrated"
+    "measured_speedup": null,
+    "measured_quality_improvement": null,
+    "ternary_counts": {
+      "ALLOW": 0,
+      "ABSTAIN": 3,
+      "DENY": 42
+    },
+    "heuristic_exact_optimum_hits": 45,
+    "candidate_slower_than_heuristic_rows": 43,
+    "candidate_slower_than_exact_rows": 45,
+    "median_candidate_to_heuristic_runtime_ratio": 2.614933,
+    "median_candidate_to_exact_runtime_ratio": 17.079818,
+    "verdict": "quantum advantage not demonstrated",
+    "confirmatory_status": "pending; >=30 seeds per claimed family/scale cell and independent replication required"
   }
 }
