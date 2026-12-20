@@ -1,0 +1,29 @@
+name: Azazel Body State Contract Tests
+on:
+  push:
+    branches:
+      - feat/azazel-body-state-contract-tests
+  pull_request:
+    paths:
+      - 'schemas/azazel/body-state.schema.json'
+      - 'tests/azazel-body-state/**'
+      - 'requirements-azazel-body.txt'
+      - '.github/workflows/azazel-body-state-contracts.yml'
+permissions:
+  contents: read
+concurrency:
+  group: azazel-body-state-contracts-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  body-state-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Install pinned schema validator
+        run: python -m pip install --disable-pip-version-check -r requirements-azazel-body.txt
+      - name: Validate schema and execute contract tests
+        run: python -m unittest discover -s tests/azazel-body-state -v
