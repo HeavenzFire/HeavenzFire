@@ -159,6 +159,46 @@ function createPaymentLedger({ filePath, now = () => new Date().toISOString() } 
       return Object.freeze({ ...inv, amount: money(inv.amountCents), paidAmount: money(inv.paidCents), refundedAmount: money(inv.refundedCents), balanceDue: money(inv.amountCents - inv.paidCents) });
     },
     listInvoices() { return [...invoices.keys()].map(id => this.getInvoice(id)); },
+    getReceipt(invoiceId) {
+      const inv = invoices.get(requiredText(invoiceId, 'invoiceId', 80));
+      if (!inv || !['PAID', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(inv.status)) return null;
+      const settlement = events.find(event => event.invoiceId === inv.invoiceId && event.type === 'PAYMENT_VERIFIED');
+      if (!settlement) throw new Error('settlement_event_missing');
+      return Object.freeze({
+        receiptNumber: 'HF-R-' + inv.invoiceId,
+        invoiceId: inv.invoiceId,
+        issuedAt: inv.paidAt,
+        currency: inv.currency,
+        description: inv.description,
+        customerRef: inv.customerRef,
+        amountReceived: money(inv.paidCents),
+        amountRefunded: money(inv.refundedCents),
+        netRetained: money(inv.paidCents - inv.refundedCents),
+        settlementEvidenceType: settlement.verification.evidenceType,
+        settlementEvidenceReference: settlement.verification.evidenceReference,
+        verifiedBy: settlement.verification.verifiedBy,
+        settlementEventHash: settlement.hash,
+        status: inv.status
+      });
+    },
+    listReceipts() { return [...invoices.keys()].map(id => this.getReceipt(id)).filter(Boolean); },
+    getReceivableSummary() {
+      let issuedCents = 0, pendingCents = 0, paidCents = 0, refundedCents = 0;
+      for (const inv of invoices.values()) {
+        if (['ISSUED', 'PAYMENT_PENDING'].includes(inv.status)) issuedCents += inv.amountCents;
+        if (inv.status === 'PAYMENT_PENDING') pendingCents += inv.amountCents;
+        paidCents += inv.paidCents;
+        refundedCents += inv.refundedCents;
+      }
+      return Object.freeze({
+        invoiceCount: invoices.size,
+        outstanding: money(issuedCents - pendingCents),
+        pending: money(pendingCents),
+        grossCleared: money(paidCents),
+        refundsVerified: money(refundedCents),
+        netCleared: money(paidCents - refundedCents)
+      });
+    },
     listEvents() { return events.map(event => Object.freeze({ ...event })); },
     getIntegrity() { return Object.freeze({ valid: true, eventCount: events.length, headHash: previousHash }); }
   });
