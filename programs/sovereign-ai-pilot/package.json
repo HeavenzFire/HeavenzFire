@@ -6,9 +6,7 @@
   "description": "Quote-first product catalog and fail-closed checkout readiness for the Sovereign AI Pilot and Great Work offers.",
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/catalog.mjs && node --check src/pricing.mjs && node --check src/checkout-policy.mjs && node --check store/store.mjs && node --check test/commerce.test.mjs && node --check test/security-surface.test.mjs"
+    "check": "node --check src/catalog.mjs && node --check src/pricing.mjs && node --check src/checkout-policy.mjs && node --check src/local-pilot.mjs && node --check store/store.mjs && node --check test/commerce.test.mjs && node --check test/security-surface.test.mjs && node --check test/local-pilot.test.mjs"
   },
-  "engines": {
-    "node": ">=18"
-  }
+  "engines": { "node": ">=18" }
 }
