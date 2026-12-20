@@ -1,4 +1,4 @@
-"""JSON-lines-free stdin/stdout adapter for the local Avatar Body service."""
+"""Strict stdin adapter for the local Avatar Body service."""
 from __future__ import annotations
 
 import json
