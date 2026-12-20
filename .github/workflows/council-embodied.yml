@@ -1,4 +1,5 @@
 name: Council Embodied Emulation
+run-name: 768-seat embodied emulation evidence / PR #393
 on:
   pull_request:
     paths:
@@ -25,6 +26,8 @@ permissions:
 jobs:
   embodied-council:
     runs-on: ubuntu-latest
+    env:
+      CO_COUNCIL_PR_NUMBER: '393'
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
