@@ -48,8 +48,8 @@ function createLedger(options = {}) {
   const leads = new Map();
   const providerEventIds = new Map();
   let boundTenantId = options.tenantId ? requiredString(options.tenantId, 'tenantId', 100) : null;
-  const attemptIds = new Set();
-  const conversionIds = new Set();
+  const attemptIds = new Map();
+  const conversionIds = new Map();
 
   function ingestMissedCall(input) {
     rejectSensitiveFields(input);
@@ -72,7 +72,7 @@ function createLedger(options = {}) {
     let state;
     if (input.callbackConsent === 'REQUESTED') {
       requiredString(input.contactToken, 'contactToken', 256);
-      if (/^\\+?\\d[\\d\\s().-]{6,}$/.test(input.contactToken)) throw new TypeError('contactToken must be opaque, not a phone number');
+      if (/^\+?\d[\d\s().-]{6,}$/.test(input.contactToken)) throw new TypeError('contactToken must be opaque, not a phone number');
       requiredString(input.consentDisclosureVersion, 'consentDisclosureVersion', 80);
       assertIso(input.consentCapturedAt, 'consentCapturedAt');
       if (Date.parse(input.consentCapturedAt) < Date.parse(input.receivedAt) - 300000) {
@@ -114,8 +114,11 @@ function createLedger(options = {}) {
     if (!event) throw new Error('lead_event_not_found');
     if (event.state === 'SUPPRESSED' || event.state === 'REVIEW_REQUIRED') throw new Error('callback_not_authorized_for_event_state');
     if (event.state === 'CALLBACK_DECLINED') throw new Error('callback_suppressed_after_withdrawal');
+    if (attemptIds.has(attemptId)) {
+      if (attemptIds.get(attemptId) !== eventId) throw new Error('attemptId_conflict');
+      return { accepted: false, duplicate: true, event: structuredClone(event) };
+    }
     if (event.recoveredAt) throw new Error('lead_already_recovered');
-    if (attemptIds.has(attemptId)) return { accepted: false, duplicate: true, event: structuredClone(event) };
     if (!OUTCOMES.includes(outcome)) throw new TypeError('unsupported callback outcome');
     const connected = outcome === 'RECONNECTED_NOT_QUALIFIED' || outcome === 'RECONNECTED_QUALIFIED' || outcome === 'CALLBACK_DECLINED';
     assertIso(input.attemptedAt, 'attemptedAt');
@@ -137,7 +140,7 @@ function createLedger(options = {}) {
       humanConfirmedQualifiedIntent: outcome === 'RECONNECTED_QUALIFIED'
     };
     event.callbackAttempts.push(attempt);
-    attemptIds.add(attemptId);
+    attemptIds.set(attemptId, eventId);
     if (outcome === 'CALLBACK_DECLINED') event.state = 'CALLBACK_DECLINED';
     else if (outcome === 'RECONNECTED_QUALIFIED' && !event.recoveredAt) {
       event.recoveredAt = input.contactedAt;
@@ -156,12 +159,15 @@ function createLedger(options = {}) {
     const event = leads.get(eventId);
     if (!event) throw new Error('lead_event_not_found');
     if (!event.recoveredAt) throw new Error('conversion_requires_recovered_lead');
+    if (conversionIds.has(conversionId)) {
+      if (conversionIds.get(conversionId) !== eventId) throw new Error('conversionId_conflict');
+      return { accepted: false, duplicate: true, event: structuredClone(event) };
+    }
     if (event.conversion) throw new Error('conversion_already_recorded');
-    if (conversionIds.has(conversionId)) return { accepted: false, duplicate: true, event: structuredClone(event) };
     assertIso(input.convertedAt, 'convertedAt');
     requiredString(input.evidenceRef, 'evidenceRef', 240);
     event.conversion = { conversionId, actorId, convertedAt: input.convertedAt, evidenceRef: input.evidenceRef };
-    conversionIds.add(conversionId);
+    conversionIds.set(conversionId, eventId);
     return { accepted: true, duplicate: false, event: structuredClone(event) };
   }
 
