@@ -27,7 +27,7 @@ OWNER = "Zachary Dakota Hulse"
 MODEL_TYPE = "emulation_not_simulation"
 DT_H = 0.02
 DURATION_H = 168.0
-PLASMA_VOLUME_L = 42.2  # assumed effective distribution volume for MTX
+MTX_EFFECTIVE_DISTRIBUTION_VOLUME_L = 42.2  # assumed effective distribution volume for MTX
 TUMOR_VOLUME_L = 0.50   # assumed shared tumor compartment volume
 MTX = {
     "oral_bioavailability": 0.60,
@@ -138,7 +138,7 @@ def simulate_methotrexate(
 
     def deriv(s):
         gut, plasma, tumor, hepatic, renal = s
-        cp = plasma / PLASMA_VOLUME_L
+        cp = plasma / MTX_EFFECTIVE_DISTRIBUTION_VOLUME_L
         ct = tumor / TUMOR_VOLUME_L
         absorption = ka * gut
         exchange = q * (cp - ct / kp)
@@ -152,7 +152,7 @@ def simulate_methotrexate(
         gut, plasma, tumor, hepatic, renal = state
         rows.append({
             "time_h": t,
-            "plasma_mg_L": plasma / PLASMA_VOLUME_L,
+            "plasma_mg_L": plasma / MTX_EFFECTIVE_DISTRIBUTION_VOLUME_L,
             "tumor_mg_L": tumor / TUMOR_VOLUME_L,
             "gut_mg": gut, "plasma_mg": plasma, "tumor_mg": tumor,
             "hepatic_eliminated_mg": hepatic, "renal_eliminated_mg": renal,
