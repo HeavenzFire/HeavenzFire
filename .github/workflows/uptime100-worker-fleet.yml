@@ -38,10 +38,13 @@ jobs:
         run: |
           node ops/uptime100/fleet.mjs > uptime100-report.json
           cat uptime100-report.json
-      - name: Preserve execution report
+      - name: Preserve execution report and fsynced checkpoint
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: uptime100-execution-report
-          path: uptime100-report.json
-          if-no-files-found: error
+          name: uptime100-execution-evidence
+          path: |
+            uptime100-report.json
+            uptime100-checkpoint.json
+          if-no-files-found: warn
           retention-days: 14
