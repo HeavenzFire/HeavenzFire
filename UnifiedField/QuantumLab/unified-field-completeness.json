@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "purpose": "Evidence-backed capability and integration completeness register. This is an inventory of implementation state, not a claim that configured endpoints are live.",
-  "updatedAt": "2026-11-04",
+  "updatedAt": "2026-12-20",
   "lifecycle": [
     "planned",
     "partial",
@@ -743,5 +743,70 @@
         "expired-artifact-rejected"
       ]
     }
-  ]
+  ],
+  "currentVerificationSnapshot": {
+    "asOf": "2026-12-20",
+    "evidencePolicy": "Snapshot of observed GitHub CI and repository state; a green workflow is not proof of live runtime operation. Do not promote capability status without capability-specific execution evidence.",
+    "repositories": {
+      "HeavenzFire/HeavenzFire": {
+        "mainHead": "b911497d4c284c6caa757804eb00a39ae4872c5f",
+        "pushWorkflowRuns": 6,
+        "success": 6,
+        "failure": 0,
+        "queued": 0
+      },
+      "HeavenzFire/EntangledMultimodalSystem-3": {
+        "mainHead": "d83a034de3fe5ea3a9480ef8a60aa718fb5eee3e",
+        "pushWorkflowRuns": 12,
+        "success": 0,
+        "failure": 0,
+        "queued": 12,
+        "note": "All 12 workflow runs were queued in the first post-merge snapshot; no conclusion available yet."
+      }
+    },
+    "orchestration": {
+      "logicalRoles": 16,
+      "configuredMaxConcurrency": 4,
+      "actualWorkerProcesses": "unknown-not-verified",
+      "activeLeases": "unknown-not-verified",
+      "modelRuntimeHealth": "unknown-not-verified"
+    },
+    "serviceWorker": {
+      "mainBranchStatus": "implemented-on-main-after-PR-361-merge",
+      "mergeCommit": "d83a034de3fe5ea3a9480ef8a60aa718fb5eee3e",
+      "lifecycle": "install-activate-fetch-navigation-offline-fallback-static-cache-update-message",
+      "testsDefined": 7,
+      "testsExecutedByAuthoringSession": 0,
+      "postMergeWorkflowRuns": 12,
+      "postMergeWorkflowSuccess": 0,
+      "postMergeWorkflowFailure": 0,
+      "postMergeWorkflowQueued": 12
+    },
+    "counts": {
+      "verified": 1,
+      "partial": 15,
+      "planned": 2,
+      "total": 18,
+      "note": "Counts preserved from the 18 capability records. This snapshot does not promote any capability based on unmerged code or workflow status alone."
+    },
+    "pbpkEvidenceService": {
+      "repository": "HeavenzFire/HeavenzFire",
+      "branch": "feat/pbpk-evidence-service-stage-1",
+      "head": "588aceaff1cd97e1f73c6f5352d878b7f51e5da4",
+      "pullRequest": 390,
+      "filesChanged": 13,
+      "benchmarkPackages": 2,
+      "benchmarkTestsDefined": 8,
+      "benchmarkTestsExecuted": 0,
+      "publicSafeDraftAssets": 3,
+      "pricingHypothesis": "$1,500-$3,000 evidence baseline; $4,000-$8,000 validation sprint; $8,000-$15,000 release-readiness package",
+      "status": "draft-branch-only-not-merged-not-published-not-offered"
+    },
+    "council": {
+      "museReportedVerified": "49/49",
+      "repositoryTestsDefined": 52,
+      "discrepancy": "49 Muse-verified versus 52 repository-defined; 3-test difference unresolved",
+      "testsExecutedByThisSession": 0
+    }
+  }
 }
