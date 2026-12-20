@@ -88,6 +88,8 @@ class BodyStateContractTests(unittest.TestCase):
         state = valid_state()
         del state["physiology"][0]["uncertainty"]["upper"]
         self.assertTrue(validate_state(state))
+        with self.assertRaises(BodyStateInputError):
+            validate_body_state(state)
 
     def test_reversed_interval_is_rejected(self):
         state = valid_state()
@@ -147,6 +149,12 @@ class BodyStateContractTests(unittest.TestCase):
     def test_schema_array_limits_are_enforced(self):
         state = valid_state()
         state["physiology"] = [dict(state["physiology"][0]) for _ in range(129)]
+        with self.assertRaises(BodyStateInputError):
+            validate_body_state(state)
+
+    def test_malformed_physiology_entries_fail_closed(self):
+        state = valid_state()
+        state["physiology"] = ["not-an-object"]
         with self.assertRaises(BodyStateInputError):
             validate_body_state(state)
 
