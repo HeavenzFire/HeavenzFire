@@ -456,4 +456,4 @@ $('holoPause').addEventListener('click',()=>{paused=!paused;$('holoPause').textC
 $('holoReset').addEventListener('click',()=>{q.phase.value=100;q.freq.value=5;q.depth.value=72;q.trails.value=68;ptr={x:0,y:0};sync();});
 c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();ptr.x=(e.clientX-r.left)/r.width-.5;ptr.y=(e.clientY-r.top)/r.height-.5;});c.addEventListener('pointerleave',()=>ptr={x:0,y:0});
 if('ResizeObserver'in window)new ResizeObserver(resize).observe(c);else window.addEventListener('resize',resize);resize();sync();raf=requestAnimationFrame(frame);
-})();</script></body></html>
+})();</script><section class="card span12" id="revenueEngineCard" style="margin-top:14px"><h2>Revenue engine · service profitability</h2><p class="detail">Offline-first website reliability review prototype. Financial inputs are stored in this browser; projections are not actual revenue.</p><iframe title="HeavenzFire service profitability dashboard" src="/services/business-reliability-service/dashboard.html" loading="lazy" style="width:100%;height:980px;border:1px solid var(--line);border-radius:10px;background:#080d14"></iframe></section></body></html>

@@ -504,6 +504,18 @@ const server=http.createServer(async(req,res)=>{
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self' https://api.github.com; connect-src 'self' http://127.0.0.1:* https://api.github.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-src 'self' http://127.0.0.1:8797; frame-ancestors 'none'"});
   return fs.createReadStream(DASH).pipe(res);
  }
+ if(req.method==='GET'&&req.url==='/services/business-reliability-service/dashboard.html'){
+  const file=path.join(ROOT,'services','business-reliability-service','dashboard.html');
+  if(!fs.existsSync(file)){res.writeHead(404);return res.end('Revenue dashboard file missing');}
+  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
+  return fs.createReadStream(file).pipe(res);
+ }
+ if(req.method==='GET'&&req.url==='/services/business-reliability-service/src/profitability.js'){
+  const file=path.join(ROOT,'services','business-reliability-service','src','profitability.js');
+  if(!fs.existsSync(file)){res.writeHead(404);return res.end('Profitability module missing');}
+  res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+  return fs.createReadStream(file).pipe(res);
+ }
  res.writeHead(404,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:'Not found'}));
 });
 server.listen(PORT,HOST,()=>console.log('HeavenzFire Unified Field Dashboard listening at http://'+HOST+':'+PORT));
