@@ -22,10 +22,12 @@ const { runPixelDensitySweep, runHyperOscillationSweep } = optionalRequire('../F
 const { createGuardianWatch } = optionalRequire('../FieldCore/guardian-watch.cjs');
 const { runRDCycle } = optionalRequire('../FieldCore/rd-pipeline.cjs');
 const { runTask: runBrowserTask, validateTask: validateBrowserTask } = require('./browser-task-runner.cjs');
+const { assertLoopbackUrl, strictLocalOnly } = require('../EgressGateway/strict-local-policy.cjs');
 
 const HOME = path.resolve(process.env.USERPROFILE || os.homedir(), 'HeavenzFire');
 const PORT = Number(process.env.HF_BROWSER_BRIDGE_PORT || 18795);
 const INFERENCE_URL = process.env.HF_UNIFIED_FIELD_INFERENCE_URL || 'http://127.0.0.1:11801';
+if (strictLocalOnly()) assertLoopbackUrl(INFERENCE_URL, 'browser_bridge_inference');
 const FIELD_MODEL = process.env.HF_UNIFIED_FIELD_MODEL || 'heavenzfire-qwen-0.5b';
 const FIELD_REPORTS = process.env.HF_UNIFIED_FIELD_REPORT_DIR || path.join(__dirname, '..', 'FieldCore', 'reports', 'runs');
 const HOST = '127.0.0.1';
@@ -78,6 +80,7 @@ function decodeXml(value) {
     .replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(Number(n)));
 }
 async function webResearch(query) {
+  if (strictLocalOnly()) throw new Error('external_web_research_disabled_in_strict_local_only_mode');
   if (typeof query !== 'string' || query.trim().length < 2 || query.length > 300) throw new Error('Search query must be 2-300 characters.');
   const target = 'https://www.bing.com/search?format=rss&q=' + encodeURIComponent(query.trim());
   const response = await fetch(target, { headers: { 'User-Agent': 'HeavenzFire-144A-Research/1.0' }, signal: AbortSignal.timeout(12000) });

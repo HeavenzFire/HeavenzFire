@@ -1,6 +1,7 @@
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const ROOT=__dirname,HOST='127.0.0.1',PORT=8797,MODEL='heavenzfire-qwen-0.5b';
+const ROOT=__dirname,HOST='127.0.0.1',PORT=Number(process.env.HEAVENZFIRE_DIGITAL_BRAIN_PORT||8797),MODEL='heavenzfire-qwen-0.5b';
+const ALLOWED_ORIGINS=new Set(['http://127.0.0.1:'+PORT,'http://localhost:'+PORT]);
 const INFERENCE='http://127.0.0.1:11800/v1/chat/completions',MEMORY=path.join(ROOT,'brain-memory.jsonl'),STATEFILE=path.join(ROOT,'brain-state.json');
 let tick=0,requests=0,lastEvent='boot',lastInference=null,goals=[],workingMemory=[],lastPlan=[],lastSensorAt=null,lastSensorSummary='No sensor observations yet';
 const regions=['SENSORY','ASSOCIATION','PLANNING','EVALUATION','MEMORY','LANGUAGE','AVATAR','HEART'];
@@ -35,10 +36,29 @@ function terms(s){return String(s).toLowerCase().match(/[a-z0-9]{3,}/g)||[]}
 function retrieve(q){const qs=new Set(terms(q));return readMemory().filter(r=>(r.role==='user'||r.role==='assistant'||r.role==='sensor')&&!/\b(?:TEST|PASS|CANARY|ACCEPTANCE)\b/i.test(String(r.content||''))).map(r=>{const ts=terms(r.content);return {r,score:ts.reduce((n,t)=>n+(qs.has(t)?1:0),0)}}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,4).map(x=>({role:x.r.role,content:x.r.content,at:x.r.at,score:x.score}))}
 async function infer(messages,opts={}){const started=Date.now();const response=await fetch(INFERENCE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,stream:false,messages,temperature:opts.temperature??.25,max_tokens:Math.min(320,opts.num_predict??320)}),signal:AbortSignal.timeout(120000)});if(!response.ok)throw Error('HeavenzFire gateway HTTP '+response.status);const data=await response.json(),answer=String(data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content||'').trim();if(!answer)throw Error('Empty local model response');return {answer,duration_ms:Date.now()-started}}
 const server=http.createServer(async(req,res)=>{
+ const requestHost=String(req.headers.host||'').toLowerCase();
+ if(!/^(127\.0\.0\.1|localhost)(?::[0-9]{1,5})?$/.test(requestHost))return send(res,403,{ok:false,error:'loopback_host_required'});
+ if(req.headers.origin&&!ALLOWED_ORIGINS.has(req.headers.origin))return send(res,403,{ok:false,error:'origin_not_allowed'});
  if(req.method==='GET'&&(req.url==='/selene'||req.url==='/selene/')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return fs.createReadStream(path.join(ROOT,'Selene-World.html')).pipe(res)}
  if(req.method==='GET'&&req.url==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return fs.createReadStream(path.join(ROOT,'HeavenzFire-DigitalBrain.html')).pipe(res)}
  if(req.method==='GET'&&req.url==='/api/health')return send(res,200,{ok:true,service:'HeavenzFire Cognitive Runtime',model:MODEL,inference:'http://127.0.0.1:11800/v1',memoryFile:MEMORY,requests,graphNodes:nodes.length,graphEdges:edges.length});
  if(req.method==='GET'&&req.url==='/api/state')return send(res,200,state());
+ if(req.url.startsWith('/api/voice/')){
+  const voicePath=new URL(req.url,'http://127.0.0.1').pathname;
+  const allowedVoicePaths=new Set(['/api/voice/status','/api/voice/catalog','/api/voice/consent/challenge','/api/voice/consent/authorize','/api/voice/transcribe','/api/voice/speak','/api/voice/interrupt']);
+  if(!allowedVoicePaths.has(voicePath)||!['GET','POST'].includes(req.method))return send(res,404,{ok:false,error:'Voice route not allowed'});
+  try{
+   const chunks=[];let size=0;
+   for await(const chunk of req){size+=chunk.length;if(size>12582912)return send(res,413,{ok:false,error:'Voice request too large'});chunks.push(chunk)}
+   const headers={};
+   if(req.headers['content-type'])headers['content-type']=req.headers['content-type'];
+   if(req.headers['x-hf-voice-consent'])headers['x-hf-voice-consent']=req.headers['x-hf-voice-consent'];
+   const upstream=await fetch('http://127.0.0.1:'+(process.env.HEAVENZFIRE_VOICE_PORT||8793)+req.url,{method:req.method,headers,body:req.method==='POST'?Buffer.concat(chunks):undefined,redirect:'error',signal:AbortSignal.timeout(35000)});
+   const payload=Buffer.from(await upstream.arrayBuffer());
+   res.writeHead(upstream.status,{'Content-Type':upstream.headers.get('content-type')||'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+   return res.end(payload);
+  }catch(error){return send(res,503,{ok:false,error:'Local voice service unavailable: '+String(error.message||error).slice(0,160)})}
+ }
  if(req.method==='GET'&&(/^\/api\/body\/(state|events|observations)(\?.*)?$/.test(req.url))){
   try{const br=await fetch('http://127.0.0.1:8799'+req.url.replace(/^\/api\/body/,'/api'),{signal:AbortSignal.timeout(1800)});let bd;try{bd=await br.json()}catch{bd={ok:false,error:'invalid_body_response'}};return send(res,br.status,{...bd,via:'digital-brain-body-proxy'})}
   catch(e){return send(res,503,{ok:false,error:'avatar_body_unavailable: '+String(e.message||e).slice(0,120)})}

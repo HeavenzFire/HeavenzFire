@@ -46,3 +46,13 @@ test('reported numeric claims remain explicitly unverified', () => {
 test('no source item is marked migrated without an imported source packet', () => {
   assert.ok(packet.items.every(item => item.status !== 'migrated'));
 });
+
+
+test('follow-up integration evidence does not falsely mark the source workspace migrated', () => {
+  const readme = fs.readFileSync(path.join(__dirname, '..', 'MIGRATION', '2026-12-13', 'README.md'), 'utf8');
+  assert.match(readme, /PR #334/);
+  assert.match(readme, /not evidence that the unavailable source workspace was exported or completely migrated/);
+  assert.match(readme, /No item in the 14-item inventory has been marked migrated/);
+  assert.equal(packet.source_workspace_export_available, false);
+  assert.equal(packet.migration_status, 'intake_only_source_packet_required');
+});
