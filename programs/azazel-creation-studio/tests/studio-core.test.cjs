@@ -1,0 +1,11 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const core=require('../studio-core.js');
+test('ternary gate is exactly deny -1, abstain 0, allow +1',()=>assert.deepEqual(core.DECISION,{DENY:-1,ABSTAIN:0,ALLOW:1}));
+test('known local view and pose actions are allowed',()=>{assert.equal(core.evaluateStudioAction({action:'view.change'}).decision,1);assert.equal(core.evaluateStudioAction({action:'pose.change'}).decision,1);});
+test('local export requires explicit user action',()=>{assert.equal(core.evaluateStudioAction({action:'export.local'}).decision,0);assert.equal(core.evaluateStudioAction({action:'export.local',userApproved:true}).decision,1);});
+test('telemetry, upload, payment, and network are denied',()=>{for(const key of ['telemetry','upload','payment','network'])assert.equal(core.evaluateStudioAction({action:'export.local',userApproved:true,[key]:true}).decision,-1);});
+test('unknown actions deny and incomplete verification abstains',()=>{assert.equal(core.evaluateStudioAction({action:'unknown'}).decision,-1);assert.equal(core.evaluateStudioAction({action:'view.change',verified:false}).decision,0);});
+test('single shared body metadata describes all anatomy layers and poses',()=>{const m=core.bodyMetadata();assert.equal(m.author,'Zachary Dakota Hulse, a.k.a. HeavenzFire');assert.deepEqual(m.layers,['skin','muscle','bone','breast']);assert.ok(m.poses.includes('rear'));assert.ok(m.poses.includes('profile'));});
+test('pose normalization is deterministic and bounded',()=>{assert.deepEqual(core.normalizePose('contrapposto'),{yaw:0,arms:8,hip:7});assert.deepEqual(core.normalizePose('not-a-pose'),{yaw:0,arms:0,hip:0});});
