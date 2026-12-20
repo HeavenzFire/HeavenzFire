@@ -24,6 +24,7 @@ class EmbodiedAvatarTests(unittest.TestCase):
                 self.assertGreaterEqual(state[key], low)
                 self.assertLessEqual(state[key], high)
         for left, right in zip(states, states[1:]):
+            self.assertLessEqual(right["posture_alignment_proxy"], left["posture_alignment_proxy"])
             self.assertLessEqual(right["energy_proxy"], left["energy_proxy"])
             self.assertLessEqual(right["speech_pace_factor"], left["speech_pace_factor"])
             self.assertGreaterEqual(right["skin_flush_pallor_proxy"], left["skin_flush_pallor_proxy"])
