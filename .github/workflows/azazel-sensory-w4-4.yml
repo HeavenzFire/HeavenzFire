@@ -1,0 +1,35 @@
+name: Azazel Sensory Engine W4-4
+on:
+  push:
+    branches:
+      - agent/w4-4-azazel-sensory-engine-20261214
+    paths:
+      - 'UnifiedField/SensoryEngine/**'
+      - 'UnifiedField/AvatarBody/**'
+      - '.github/workflows/azazel-sensory-w4-4.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'UnifiedField/SensoryEngine/**'
+      - 'UnifiedField/AvatarBody/**'
+      - '.github/workflows/azazel-sensory-w4-4.yml'
+permissions:
+  contents: read
+jobs:
+  sensory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Syntax check sensory core and Avatar Body integration
+        run: |
+          node --check UnifiedField/SensoryEngine/sensory-engine.cjs
+          node --check UnifiedField/AvatarBody/avatar-body-server.cjs
+      - name: Syntax check browser adapter as ES module
+        run: node --input-type=module --check < UnifiedField/SensoryEngine/browser-sensors.js
+      - name: Run sensory engine tests
+        run: node --test UnifiedField/SensoryEngine/sensory-engine.test.cjs
+      - name: Run Avatar Body regression tests
+        run: node --test UnifiedField/AvatarBody/avatar-body.test.cjs
