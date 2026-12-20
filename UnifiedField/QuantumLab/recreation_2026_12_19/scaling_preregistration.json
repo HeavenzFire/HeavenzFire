@@ -23,7 +23,7 @@
     33
   ],
   "candidate": {
-    "algorithm": "p=1 QAOA-style exact statevector simulation",
+    "algorithm": "p=1 QAOA-style exact statevector emulation",
     "gamma": 0.7,
     "beta": 0.3,
     "shots": 4096,
@@ -69,7 +69,7 @@
     "independent_replication": "required",
     "accuracy": "Exact classical enumeration computes the true optimum for every tested n<=24; report candidate and heuristic optimality gaps against it."
   },
-  "limitations": "Exact statevector simulation is classical exponential computation of a quantum circuit model; it is not a quantum computer and cannot establish physical quantum speedup.",
+  "limitations": "Exact statevector emulation is classical exponential computation of a quantum circuit model; it is not a quantum computer and cannot establish physical quantum speedup.",
   "results": {
     "executions": 45,
     "quantum_hardware_executions": 0,
