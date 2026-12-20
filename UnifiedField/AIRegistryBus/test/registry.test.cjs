@@ -4,3 +4,5 @@ test('registry dedupe and conflicting duplicate id',()=>{const a=entry('local-or
 test('secret-like field rejected',()=>{const r=importRegistry({input:[{...entry('secret-test'),api_key:'do-not-store'}]});assert.equal(r.stats.rejected,1);});
 test('CSV quoted comma',()=>assert.equal(parseCsv('id,name\na,"Alpha, One"')[0].name,'Alpha, One'));
 test('three repository-shaped synthetic component records import',()=>{const f=JSON.parse(fs.readFileSync(path.join(__dirname,'..','examples','synthetic-registry.json')));const r=importRegistry({input:f});assert.equal(r.stats.read,3);assert.equal(r.stats.valid,3);assert.deepEqual(r.changes.map(x=>x.entry.name),['LocalOrchestrator','FieldCore','Council']);});
+
+test('nested secret-like registry fields are rejected',()=>{const r=importRegistry({input:[{...entry('nested-secret'),context:{api_key:'never'}}]});assert.equal(r.stats.rejected,1);});
