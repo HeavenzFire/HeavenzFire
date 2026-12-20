@@ -55,7 +55,7 @@ The reported warning is that `adversary` and `consensus` verify each other. This
 | Swarm16 is not connected to the other named components. | Integration owner | Define versioned contracts and narrow adapters with tests; do not imply current connectivity. |
 | No live LLM worker execution exists in this artifact. | Zach / runtime owner | If needed, design a separately reviewed execution boundary without weakening this static boundary. |
 | Browser compatibility and hosted deployment are unmeasured. | Zach / Muse | Run Node/browser tests and separately approved static-host check. Pages remains owner-controlled. |
-| Hash chain is unsigned and externally unanchored. | Security / evidence owner | Add independent signatures/anchors and tamper/replay verification before treating exports as authoritative. |
+| Hash chain includes a final state-snapshot digest but remains unsigned and externally unanchored. | Security / evidence owner | Add independent signatures/anchors and tamper/replay verification before treating exports as authoritative. |
 
 ## Acceptance boundary
 Passing Node tests establish only the tested deterministic state-machine invariants. They do not prove factual correctness, human identity, independent verification, local-registry wiring, hosted availability, or production security.
