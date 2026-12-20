@@ -370,11 +370,25 @@ test('Jobs, Einstein, and Turing remain provenance/permission restricted', () =>
   for (const id of ['steve-jobs', 'albert-einstein', 'alan-turing']) {
     const r = room();
     const mind = seedPersona(id);
-    assert.notEqual(mind.rightsLane && mind.rightsLane.entryRule, 'public-domain-no-permission-gate', id);
+    assert.ok(mind.rightsLane, id + ': explicit rights lane missing');
+    assert.equal(mind.rightsLane.entryRule, 'permission-required', id);
+    assert.notEqual(mind.rightsLane.status, 'verified-public-domain-sources', id);
     assert.throws(() => r.addMind(OWNER, mind), /permission_required/);
     r.setMindPermission(OWNER, id, true);
     assert.equal(r.addMind(OWNER, mind).id, id);
   }
+});
+
+test('every seeded profile has an explicit rights lane and the expected classification counts', () => {
+  const profiles = SEED_PERSONAS.map(persona => seedPersona(persona.id));
+  assert.equal(profiles.length, 18);
+  assert.ok(profiles.every(profile => profile.rightsLane), 'every profile must state a rights lane');
+  assert.equal(profiles.filter(profile => profile.rightsLane.status === 'verified-public-domain-sources').length, 12);
+  assert.equal(profiles.filter(profile => profile.personaStatus === 'deceased' &&
+    profile.rightsLane.entryRule === 'permission-required').length, 3);
+  assert.equal(profiles.filter(profile => profile.personaStatus === 'living').length, 1);
+  assert.equal(profiles.filter(profile => profile.personaStatus === 'imagined').length, 1);
+  assert.equal(profiles.filter(profile => profile.personaStatus === 'unknown').length, 1);
 });
 test('all public-domain packages state death year, jurisdiction limits, work evidence, and unknown preferences', () => {
   const ids = [
