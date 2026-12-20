@@ -83,3 +83,20 @@ test('dashboard uses the same profitability module and exposes all nine financia
  assert.match(dashboard,/src="\.\/src\/profitability\.js"/);assert.match(dashboard,/localStorage\.setItem/);
  for(const key of ['pricePerJob','jobsPerWeek','closeRatePct','hoursPerJob','hourlyCost','computeApiCostPerJob','platformFeePct','fixedMonthlyCosts','refundRatePct'])assert.ok(dashboard.includes(key),key+' input missing');
 });
+
+test('file-backed job store resumes queued jobs after service recreation',async()=>{
+ const dir=await temp(),store=path.join(dir,'jobs.json');
+ const first=createService({reportDir:dir,storePath:store});
+ const {job}=first.enqueue(base,{fixture:{page:{missingTitle:true}}});
+ // The queue/store is written synchronously before the worker begins.
+ assert.ok(fs.existsSync(store));
+ const saved=JSON.parse(await fs.readFile(store,'utf8'));assert.equal(saved.jobs.length,1);assert.equal(saved.jobs[0].job.id,job.id);
+ const resumed=createService({reportDir:dir,storePath:store});
+ assert.ok(resumed.getJob(job.id));const finished=await resumed.waitForJob(job.id);
+ assert.equal(finished.state,'SUCCEEDED');assert.equal(finished.stageResults.length,16);
+ await fs.rm(dir,{recursive:true,force:true});
+});
+test('report contains evidence provenance, timestamp, severity rationale and limitations',async()=>{
+ const dir=await temp(),svc=createService({reportDir:dir});const {done}=svc.enqueue(base,{fixture:{page:{missingTitle:true}}});const job=await done;const report=await fs.readFile(job.reportPath,'utf8');
+ assert.match(report,/Evidence and reproducibility/);assert.match(report,/supplied; not fetched/);assert.match(report,/Severity rationale/);assert.match(report,/Limitations/);await fs.rm(dir,{recursive:true,force:true});
+});

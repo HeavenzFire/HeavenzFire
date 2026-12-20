@@ -1,5 +1,6 @@
 'use strict';
 const fs = require('node:fs/promises');
+const fsSync = require('node:fs');
 const path = require('node:path');
 const net = require('node:net');
 const { randomUUID } = require('node:crypto');
@@ -33,7 +34,7 @@ function validateIntake(input) {
   if (scope === 'consented_lead_data_review' && input.consentEvidence !== true) throw Object.assign(new Error('consent_evidence_required'), { code:'CONSENT_REQUIRED' });
   return Object.freeze({ businessName, url:url.toString(), contact, authorization:input.authorization, scope, consentEvidence:input.consentEvidence === true, onlinePublicCheckApproved:input.onlinePublicCheckApproved === true });
 }
-function finding(id,severity,title,evidence,fix) { return { id,severity,title,evidence,fix }; }
+function finding(id,severity,title,evidence,fix) { const rationale=severity==='HIGH'?'Potentially blocks a key journey or creates a significant consent/control risk.':severity==='MEDIUM'?'May impair usability or reliability; verify scope and frequency.':'Lower-impact improvement; prioritize after blocking issues.'; return { id,severity,title,evidence,evidenceUrl:null,observedAt:new Date().toISOString(),severityRationale:rationale,reproducibleNextStep:fix,fix }; }
 function buildStages(ctx) {
   const fixture = ctx.fixture || {};
   const findings = ctx.findings;
@@ -58,7 +59,7 @@ function buildStages(ctx) {
 }
 function md(value) { return String(value ?? '').replace(/[|]/g,'\\|').replace(/[\r\n]+/g,' '); }
 function renderReport(job) {
-  const rows=job.findings.map(f=>`| ${md(f.severity)} | ${md(f.id)} | ${md(f.title)} | ${md(f.evidence)} | ${md(f.fix)} |`).join('\n');
+  const rows=job.findings.map(f=>`| ${md(f.severity)} | ${md(f.id)} | ${md(f.title)} | ${md(f.evidence)} | ${md(job.intake.url)} (supplied; not fetched) | ${md(f.observedAt)} | ${md(f.severityRationale)} | ${md(f.reproducibleNextStep)} |`).join('\n');
   return `# Website Reliability & Customer-Journey Review\n\n**Status:** ${job.state==='FAILED'?'FAILED / DRAFT — NOT CUSTOMER-READY':'SYNTHETIC DEMONSTRATION — NOT A CUSTOMER ASSESSMENT'}  \n**Business:** ${md(job.intake.businessName)}  \n**URL supplied:** ${md(job.intake.url)}  \n**Scope:** ${md(job.intake.scope)}  \n**Job:** ${md(job.id)}\n\n## Findings\n\n| Severity | ID | Finding | Evidence | Prioritized action |\n|---|---|---|---|---|\n${rows || '| — | — | No fixture findings | No findings in this synthetic fixture | No action generated |'}\n\n## Prioritized remediation\n\n${job.findings.length ? job.findings.map((f,i)=>`${i+1}. **${f.severity} — ${f.title}:** ${f.fix}`).join('\n') : 'No fixes generated from the supplied fixture.'}\n\n## Limitations\n\n- Synthetic fixture data only; no real business was targeted.\n- No active testing, authenticated access, customer contact, lead messaging or data export.\n- Security observations are evidence prompts, not a certification or guarantee.\n- Performance values are fixture estimates, not field measurements.\n- No conversion, revenue or recovery outcome is promised.\n\n## Job accounting\n\n- Duration: ${job.durationMs} ms\n- Estimated compute/API cost: $${job.computeApiCostEstimate.toFixed(4)}\n- Draft service price: $${job.pricePerJob.toFixed(2)}\n- Actual revenue recorded: $${job.actualRevenue.toFixed(2)}\n`;
 }
 function createService(options={}) {
@@ -68,6 +69,10 @@ function createService(options={}) {
   const queue=[]; let active=0;
   const now=options.now||(()=>Date.now());
   const jobs=new Map();
+  const waiters=new Map();
+  const storePath=options.storePath||null;
+  function persistStore(){ if(!storePath)return; const records=[...jobs.values()].map(job=>({job:Object.fromEntries(Object.entries(job).filter(([k])=>k!=='__context')),ctx:job.__context||{intake:job.intake,fixture:{}}})); fsSync.mkdirSync(path.dirname(storePath),{recursive:true}); const tmp=storePath+'.tmp'; fsSync.writeFileSync(tmp,JSON.stringify({version:1,jobs:records},null,2)); fsSync.renameSync(tmp,storePath); }
+  if(storePath&&fsSync.existsSync(storePath)){ try{ const saved=JSON.parse(fsSync.readFileSync(storePath,'utf8')); for(const rec of saved.jobs||[]){const job=rec.job;if(['QUEUED','RUNNING'].includes(job.state)){job.state='QUEUED';job.stageResults=[];job.stageTimings=[];job.startedAt=null;job.endedAt=null;const ctx={...(rec.ctx||{}),intake:job.intake,fixture:(rec.ctx||{}).fixture||{},findings:[]};job.__context=ctx;jobs.set(job.id,job);queue.push({job,ctx,resolveDone:()=>{}});}else jobs.set(job.id,job);} }catch(e){throw new Error('job store could not be loaded: '+e.message);} }
   async function persistReport(job) {
     await fs.mkdir(reportDir,{recursive:true});
     const file=path.join(reportDir,job.id+'.md');
@@ -76,7 +81,7 @@ function createService(options={}) {
   }
   async function execute(item) {
     const {job,ctx}=item;
-    active++; job.state='RUNNING'; job.startedAt=new Date(now()).toISOString();
+    active++; job.state='RUNNING'; job.startedAt=new Date(now()).toISOString(); persistStore();
     const start=now();
     try {
       const stages=buildStages(ctx);
@@ -120,7 +125,7 @@ function createService(options={}) {
       try { await persistReport(job); } catch(reportError) { job.reportError=reportError.message; }
     } finally {
       active--;
-      item.resolveDone(job);
+      persistStore(); item.resolveDone(job); const listeners=waiters.get(job.id)||[]; for(const resolve of listeners)resolve(job); waiters.delete(job.id);
       pump();
     }
   }
@@ -135,11 +140,12 @@ function createService(options={}) {
     const ctx={...context,intake,fixture:context.fixture||{},findings:[]};
     let resolveDone;
     const done=new Promise(resolve=>{resolveDone=resolve;});
-    jobs.set(job.id,job);
-    queue.push({job,ctx,resolveDone});
+    job.__context=ctx; jobs.set(job.id,job);
+    queue.push({job,ctx,resolveDone}); persistStore();
     pump();
     return {job,done};
   }
-  return { enqueue, getJob:id=>jobs.get(id)||null, snapshot:()=>({concurrency,active,queued:queue.length,jobs:[...jobs.values()]}) };
+  pump();
+  return { enqueue, getJob:id=>jobs.get(id)||null, waitForJob:id=>{const job=jobs.get(id);if(!job)return Promise.reject(new Error('job not found'));if(['SUCCEEDED','FAILED'].includes(job.state))return Promise.resolve(job);return new Promise(resolve=>{const a=waiters.get(id)||[];a.push(resolve);waiters.set(id,a);});}, snapshot:()=>({concurrency,active,queued:queue.length,jobs:[...jobs.values()].map(j=>({...j,__context:undefined}))}) };
 }
 module.exports={ROLES,STATES,validateIntake,renderReport,createService};
