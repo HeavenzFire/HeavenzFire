@@ -1,0 +1,500 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.org/schemas/azazel/body-state.schema.json",
+  "title": "Azazel Body State",
+  "description": "Versioned, provenance-aware embodiment state. Not a clinical record or validated digital twin.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "agentId",
+    "embodimentId",
+    "modelVersion",
+    "timestamp",
+    "posture",
+    "governance"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "agentId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "embodimentId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "modelVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "posture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "poseId"
+      ],
+      "properties": {
+        "poseId": {
+          "type": "string",
+          "enum": [
+            "anatomical",
+            "neutral-standing",
+            "supine",
+            "prone",
+            "left-lateral",
+            "right-lateral",
+            "seated",
+            "custom",
+            "unknown"
+          ]
+        },
+        "motionClip": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "activityLevel": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "jointTransforms": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "jointId",
+              "translation",
+              "rotation"
+            ],
+            "properties": {
+              "jointId": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "translation": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "number"
+                }
+              },
+              "rotation": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": {
+                  "type": "number"
+                }
+              },
+              "scale": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "physiology": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field",
+          "value",
+          "unit",
+          "sourceKind",
+          "sourceRef",
+          "modelId",
+          "timestamp",
+          "uncertainty",
+          "validationState"
+        ],
+        "properties": {
+          "field": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "value": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "sourceKind": {
+            "enum": [
+              "observed",
+              "user-entered",
+              "literature-derived",
+              "simulated",
+              "inferred"
+            ]
+          },
+          "sourceRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "modelId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "uncertainty": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "none-declared",
+                  "standard-deviation",
+                  "interval",
+                  "qualitative"
+                ]
+              },
+              "lower": {
+                "type": "number"
+              },
+              "upper": {
+                "type": "number"
+              },
+              "standardDeviation": {
+                "type": "number",
+                "minimum": 0
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 512
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "interval"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "lower",
+                    "upper"
+                  ],
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "standardDeviation"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "note"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "standard-deviation"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "standardDeviation"
+                  ],
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "lower"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "upper"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "qualitative"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "note"
+                  ],
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "lower"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "upper"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "standardDeviation"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "none-declared"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                },
+                "then": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "lower"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "upper"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "standardDeviation"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "validationState": {
+            "enum": [
+              "unvalidated",
+              "research-validated",
+              "clinically-validated",
+              "rejected"
+            ]
+          }
+        }
+      }
+    },
+    "surface": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "temperatureMapRef": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "skinConditionAnnotations": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "$ref": "#/$defs/finding"
+          }
+        },
+        "appearanceParameters": {
+          "type": "object",
+          "maxProperties": 64,
+          "additionalProperties": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "maxItems": 512,
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "governance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "purpose",
+        "consentScope",
+        "accessClass",
+        "retentionClass",
+        "auditEventRef"
+      ],
+      "properties": {
+        "purpose": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "consentScope": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "accessClass": {
+          "enum": [
+            "public-demo",
+            "internal-research",
+            "restricted-research",
+            "sensitive-clinical"
+          ]
+        },
+        "retentionClass": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "auditEventRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    }
+  },
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "findingId",
+        "anatomyId",
+        "findingType",
+        "sourceKind",
+        "sourceRef",
+        "confidence",
+        "status"
+      ],
+      "properties": {
+        "findingId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "anatomyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "findingType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "severity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scale",
+            "value"
+          ],
+          "properties": {
+            "scale": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "value": {
+              "type": "number"
+            }
+          }
+        },
+        "spatialExtentRef": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "sourceKind": {
+          "enum": [
+            "observed",
+            "user-entered",
+            "literature-derived",
+            "simulated",
+            "inferred"
+          ]
+        },
+        "sourceRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "status": {
+          "enum": [
+            "proposed",
+            "reviewed",
+            "confirmed-for-study",
+            "rejected",
+            "unknown"
+          ]
+        }
+      }
+    }
+  }
+}
