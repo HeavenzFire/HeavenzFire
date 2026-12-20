@@ -1,0 +1,56 @@
+name: Unified Field 16-role local inference execution
+
+on:
+  push:
+    branches: ["ci/*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  execute-sixteen-role-dag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Start local Ollama inference server
+        run: |
+          docker run -d --name ollama -p 11434:11434 ollama/ollama:latest
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
+      - name: Pull local model
+        run: |
+          docker exec ollama ollama pull qwen2.5:1.5b
+          docker exec ollama ollama show qwen2.5:1.5b
+      - name: Validate the DAG runner and its unit suite
+        run: |
+          node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
+          node --test UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs
+      - name: Execute all 16 roles against local loopback inference
+        env:
+          HF_UNIFIED_FIELD_INFERENCE_URL: http://127.0.0.1:11434
+          HF_UNIFIED_FIELD_MODEL: qwen2.5:1.5b
+          HF_UNIFIED_FIELD_MAX_PARALLEL: "1"
+          HF_UNIFIED_FIELD_MAX_TOKENS: "512"
+          HF_UNIFIED_FIELD_TIMEOUT_MS: "120000"
+        run: |
+          node UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs "Audit this repository and the live CI run. Report repository-backed facts, exact test evidence, defects, missing proof, and safe next steps. Do not claim files changed or tests passed unless an artifact proves it."
+      - name: Retain role execution records
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-field-sixteen-role-execution
+          path: UnifiedField/QuantumLab/reports/
+          if-no-files-found: warn
+          retention-days: 14
