@@ -466,3 +466,36 @@ test('Sam Altman entry accepts an owner-attested written-consent record but labe
   assert.equal(r.addMind(OWNER, sam).id, 'sam-altman');
   assert.equal(r.permissionEvidence.get('sam-altman').evidenceStatus, 'owner-attested-not-independently-authenticated');
 });
+
+test('Sam Altman scaling abilities are consent-gated and each invocation is ledger-recorded emulation only', () => {
+  const r = room();
+  const sam = seedPersona('sam-altman');
+  assert.throws(() => r.addMind(OWNER, sam), /sam_altman_written_consent_required/);
+  assert.equal(r.abilityInvocations.length, 0);
+  // Synthetic fixture only: this is not real consent and never authorizes production entry.
+  r.setMindPermission(OWNER, 'sam-altman', true, {
+    type: 'written-consent', grantedBy: 'Sam Altman', grantedTo: 'HeavenzFire Council Chamber',
+    scope: 'TEST FIXTURE ONLY; text-only analytical profile.',
+    sourceUrl: 'https://example.org/synthetic-test-fixture',
+    receivedAt: '2026-12-19T12:00:00Z',
+    consentDocumentSha256: 'b'.repeat(64), verifiedBy: OWNER
+  });
+  r.addMind(OWNER, sam);
+  const expected = [
+    'AI Deployment and Scaling Strategy',
+    'OpenAI Leadership and Organizational Strategy',
+    'Startup Acceleration and Founder Support',
+    'Capital Formation and Compute Economics',
+    'AGI Governance and Public-Interest Framing'
+  ];
+  for (const name of expected) {
+    const invocation = r.invokeAbility('sam-altman', name, { task: 'evaluate a bounded HeavenzFire scaling decision', mode: 'emulation' });
+    assert.equal(invocation.emulatedPerspective, true);
+    assert.equal(invocation.countedAsIndependentVote, false);
+    assert.equal(invocation.output.result, 'perspective-guidance-only-no-autonomous-external-action');
+  }
+  const events = r.ledger.filter(x => x.type === 'ability-invoked' && x.detail.mindId === 'sam-altman');
+  assert.equal(events.length, 5);
+  assert.equal(r.abilityInvocations.length, 5);
+  assert.equal(r.verifyLedger().ok, true);
+});
