@@ -93,6 +93,7 @@ test('file-backed job store resumes queued jobs after service recreation',async(
  const resumed=createService({reportDir:dir,storePath:store});
  assert.ok(resumed.getJob(job.id));const finished=await resumed.waitForJob(job.id);
  assert.equal(finished.state,'SUCCEEDED');assert.equal(finished.stageResults.length,16);
+ await pending.done;
  await fs.rm(dir,{recursive:true,force:true});
 });
 test('report contains evidence provenance, timestamp, severity rationale and limitations',async()=>{
