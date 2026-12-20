@@ -5,7 +5,10 @@
   "description": "Offline-first, authorization-gated website reliability review prototype",
   "scripts": {
     "test": "node --test test/*.test.cjs",
-    "demo": "node run-synthetic.cjs"
+    "demo": "node run-synthetic.cjs",
+    "payments": "node payment-console.cjs"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }
