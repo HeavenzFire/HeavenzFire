@@ -28,21 +28,35 @@ function verifiedLane(deathYear, workVerification, jurisdictionNotes, scopeLimit
     workVerification,
     jurisdictionNotes,
     scopeLimitations,
+    reproductionPolicy: 'Reproduction is limited to the specifically identified public-domain source work and jurisdiction; no blanket clearance for scans, photographs, archival objects, or derivative reproductions.',
+    translationPolicy: 'Modern translations are excluded unless the translator, edition, publication date, and jurisdiction are independently verified.',
+    editionPolicy: 'Later editions, annotations, editorial matter, catalog text, and critical apparatus require separate rights review.',
+    imagePolicy: 'Museum photographs, manuscript photography, digitized images, and restoration images are not cleared merely because the underlying historical object or text is public domain.',
     preferenceEvidenceStatus: 'unknown-no-inference',
-    voiceAndLikenessPolicy: 'text-only honouring emulation; no voice, likeness, endorsement, or impersonation claim',
-    quotePolicy: 'no invented quotations; exact quotation only after primary-source verification'
+    voiceAndLikenessPolicy: 'Text-only honouring emulation; no impersonation, no voice, likeness, endorsement, or identity simulation claim.',
+    quotePolicy: 'No invented quotations; exact quotations only after primary-source verification.'
   };
 }
 
 const RIGHTS_LANE_OVERRIDES = Object.freeze({
-  'nikola-tesla': verifiedLane(1943, [
-    { title: 'My Inventions', publicationYear: 1919, status: 'public-domain', jurisdictions: ['US'], sourceUrl: 'https://openlibrary.org/books/OL25661719M/My_Inventions', evidence: 'Open Library identifies the 1919 Electrical Experimenter magazine edition; the U.S. pre-1931 publication rule applies to that edition.' },
-    { title: 'U.S. Patent 613809, Method of and Apparatus for Controlling Mechanism of Moving Vessels or Vehicles', publicationYear: 1898, status: 'public-domain', jurisdictions: ['US'], sourceUrl: 'https://patents.google.com/patent/US613809A/en', evidence: 'Published U.S. patent document; patent disclosure is a public government record, distinct from later reproductions.' }
-  ], {
-    US: 'The cited 1919 edition is within the pre-1931 U.S. public-domain cohort; the cited U.S. patent is a public patent record.',
-    EU_EEA: 'Tesla died in 1943; ordinary life-plus-70 protection expired after 2013 for authorial works, subject to national exceptions and edition-specific rights.',
-    France: 'Do not generalize from the EU baseline; verify any claimed wartime extension or special national term for the exact work.'
-  }, ['Later recordings, photographs, edited collections, new editions, translations, and derivative media are not cleared by this lane.']),
+  'nikola-tesla': {
+    ...verifiedLane(1943, [
+      { title: 'My Inventions', publicationYear: 1919, status: 'public-domain', jurisdictions: ['US'], sourceUrl: 'https://openlibrary.org/books/OL25661719M/My_Inventions', evidence: 'Open Library identifies the 1919 Electrical Experimenter magazine edition; the U.S. pre-1931 publication rule applies to that edition.' },
+      { title: 'U.S. Patent 613809, Method of and Apparatus for Controlling Mechanism of Moving Vessels or Vehicles', publicationYear: 1898, status: 'public-domain', jurisdictions: ['US'], sourceUrl: 'https://patents.google.com/patent/US613809A/en', evidence: 'Published U.S. patent document; patent disclosure is a public government record, distinct from later reproductions.' },
+      { title: 'U.S. Patent 416193, Electro-Magnetic Motor', publicationYear: 1889, status: 'public-domain', jurisdictions: ['US'], sourceUrl: 'https://patents.google.com/patent/US416193A/en', evidence: 'Historical U.S. patent record; patent term long expired, separate from copyright in later reproductions.' },
+      { title: 'U.S. Patent 645576, System of Transmission of Electrical Energy', publicationYear: 1900, status: 'public-domain', jurisdictions: ['US'], sourceUrl: 'https://patents.google.com/patent/US645576A/en', evidence: 'Historical U.S. patent record; patent term long expired, separate from copyright in later reproductions.' },
+      { title: 'U.S. Patent 454622, System of Electric Lighting', publicationYear: 1891, status: 'public-domain', jurisdictions: ['US'], sourceUrl: 'https://patents.google.com/patent/US454622A/en', evidence: 'Historical U.S. patent record; patent term long expired, separate from copyright in later reproductions.' }
+    ], {
+      US: 'The cited 1919 edition is within the pre-1931 U.S. public-domain cohort; cited U.S. patent disclosures are public government records.',
+      EU_EEA: 'Tesla died in 1943; ordinary life-plus-70 protection expired after 2013 for authorial works, subject to national exceptions and edition-specific rights.',
+      France: 'Do not generalize from the EU baseline; verify any claimed wartime extension or special national term for the exact work.'
+    }, ['Later recordings, photographs, edited collections, new editions, translations, and derivative media are not cleared by this lane.']),
+    deathDate: '1943-01-07',
+    patentStatus: 'Tesla-era U.S. patents identified here are expired; patent expiration is separate from copyright and does not clear later patent images or reproductions.',
+    writingsStatus: 'Only specifically identified U.S. works published before 1931 are treated as public-domain source candidates; later writings, editions, translations, and non-U.S. rights require individual review.',
+    voiceAndLikenessPolicy: 'Honouring emulation only; no impersonation, no authentic-voice or likeness claim, and no voice/avatar asset by default.',
+    quotePolicy: 'No invented quotations; exact quotations must be verified against a cited primary source.'
+  },
   'ada-lovelace': verifiedLane(1852, [
     { title: 'Notes by the Translator to Menabrea’s Memoir on the Analytical Engine', publicationYear: 1843, status: 'public-domain', jurisdictions: ['US', 'EU-EEA'], sourceUrl: 'https://en.wikisource.org/wiki/Author:Ada_Lovelace', evidence: 'Wikisource author record identifies the 1843 Scientific Memoirs text and distinguishes later translations and editions.' }
   ], {
@@ -57,14 +71,14 @@ const RIGHTS_LANE_OVERRIDES = Object.freeze({
     US: 'The specifically cited 1903 thesis edition is public domain; later works must be checked by publication date and status.',
     EU_EEA: 'Curie died in 1934; the ordinary life-plus-70 term expired after 2004, but national implementation and special extensions still require review.',
     France: 'EXPLICIT REVIEW NOTE: do not blanket-clear the Curie corpus. Check the exact work, first-publication facts, and any French wartime/special-term provisions before use.'
-  }, ['This lane clears only the cited 1903 thesis source record; it does not clear all Curie writings, correspondence, notebooks, photographs, or later editions.']),
+  }, ['This lane clears only the cited 1903 thesis source record; it does not clear all Curie writings, correspondence, notebooks, photographs, or later editions.', 'Reproduction is limited to the identified 1903 thesis edition; manuscript photographs, notebook images, archival scans, and institutional reproductions are excluded unless separately licensed.', 'Modern translations and later editions are not included; verify translator authorship, edition, publication date, and jurisdiction individually.']),
   'leonardo-da-vinci': verifiedLane(1519, [
     { title: 'Codex Arundel, Arundel MS 263 (selected Leonardo manuscript leaves)', publicationYear: null, status: 'public-domain', jurisdictions: ['US'], sourceUrl: 'https://artsandculture.google.com/asset/codex-arundel-arundel-ms-263-ff-157v-158r-leonardo-da-vinci/-QH_4JfPLl61TA', evidence: 'British Library catalog record identifies Leonardo as creator and labels the manuscript public domain in most countries other than the UK; this package excludes the UK manuscript-reuse claim.' }
   ], {
     US: 'Underlying Leonardo manuscript is public domain; only the historical work, not a modern photograph or scan with separate terms, is included.',
     EU_EEA: 'Leonardo died in 1519; the ordinary copyright term for the original work has expired.',
     UK: 'EXPLICIT EXCLUSION: the British Library record notes an unpublished-manuscript exception in the UK; obtain institution-specific reuse guidance for UK use.'
-  }, ['Modern digitization, photography, catalog text, restoration images, and institutional access terms are not automatically public domain.']),
+  }, ['Modern digitization, photography, catalog text, restoration images, and institutional access terms are not automatically public domain.', 'Reproduction is limited to the identified underlying Codex Arundel manuscript leaves; manuscript photographs, facsimiles, digitized scans, and restoration images require separate rights review.', 'Modern translations, transcriptions, annotations, and later editions are excluded unless their individual rights are verified.']),
   'aristotle': verifiedLane(-322, [
     { title: 'Organon, 1837 Greek edition (Bekker)', publicationYear: 1837, status: 'public-domain', jurisdictions: ['US', 'EU-EEA'], sourceUrl: 'https://commons.wikimedia.org/wiki/File:Aristotelis_Organon_(IA_aristotelisorga01bekkgoog).pdf', evidence: 'Bibliographic record identifies the 1837 Greek-language edition; modern translations and digital presentation layers are excluded.' },
     { title: 'Nicomachean Ethics, 1894 Greek edition (Bywater)', publicationYear: 1894, status: 'public-domain', jurisdictions: ['US', 'EU-EEA'], sourceUrl: 'https://catalog.perseus.org/catalog/urn:cts:greekLit:tlg0086.tlg010.perseus-grc1', evidence: 'Perseus catalog identifies the 1894 Greek edition; only the public-domain printed edition is in scope, not Tufts digital markup or later translations.' }
@@ -80,7 +94,7 @@ const RIGHTS_LANE_OVERRIDES = Object.freeze({
     US: 'Ancient source texts and the coin as an object are public-domain historical material; no museum image rights are claimed.',
     EU_EEA: 'The underlying ancient works and artifact are outside modern copyright terms.',
     All: 'Cleopatra’s private thoughts and authored writings are not reconstructed; surviving narrative accounts are retrospective and politically situated.'
-  }, ['No extant personal writings are assumed. Museum photographs, modern translations, and modern scholarship are excluded.']),
+  }, ['No extant personal writings are assumed. Museum photographs, modern translations, and modern scholarship are excluded.', 'Reproduction of the ancient coin or artifact record does not grant rights to museum photographs, object photography, or digitized collection images.', 'Modern translations of Plutarch, Cassius Dio, inscriptions, and scholarly editions are excluded unless translator and edition rights are independently verified.']),
   'steve-jobs': {
     status: 'permission-or-provenance-restricted',
     entryRule: 'permission-required',
