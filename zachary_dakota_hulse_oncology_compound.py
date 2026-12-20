@@ -232,11 +232,12 @@ def derive_avatar_state(
     vincristine_tumor_mg_L: float,
     tumor_volume_cm3: float,
     tumor_nadir_cm3: float,
+    time_h: float = 0.0,
 ) -> dict:
     """Bind live compound and tumor outputs to deterministic avatar proxies."""
     values = (methotrexate_plasma_mg_L, methotrexate_tumor_mg_L,
               vincristine_plasma_mg_L, vincristine_tumor_mg_L,
-              tumor_volume_cm3, tumor_nadir_cm3)
+              tumor_volume_cm3, tumor_nadir_cm3, time_h)
     if any(not math.isfinite(float(x)) or float(x) < 0.0 for x in values):
         raise ValueError("avatar binding inputs must be finite and nonnegative")
     p = AVATAR_ASSUMPTIONS
@@ -266,6 +267,7 @@ def derive_avatar_state(
             "vincristine_plasma": float(vincristine_plasma_mg_L),
             "vincristine_tumor": float(vincristine_tumor_mg_L),
         },
+        "time_h": float(time_h),
         "tumor_volume_cm3": float(tumor_volume_cm3),
         "tumor_nadir_cm3": float(tumor_nadir_cm3),
         "drug_response_burden_proxy": burden,
@@ -296,10 +298,18 @@ def dose_response_sweep(doses_mg=DOSE_SWEEP_MG) -> dict:
     points = [emulate_methotrexate(float(d)) for d in doses_mg]
     for point in points:
         pd_state = _pd_trajectory(point["rows"])
-        last = point["rows"][-1]
+        peak_index = max(
+            range(len(point["rows"])),
+            key=lambda i: point["rows"][i]["plasma_mg_L"] /
+                (AVATAR_ASSUMPTIONS["methotrexate_EC50_mg_L"] + point["rows"][i]["plasma_mg_L"]) +
+                point["rows"][i]["tumor_mg_L"] /
+                (AVATAR_ASSUMPTIONS["methotrexate_EC50_mg_L"] + point["rows"][i]["tumor_mg_L"]),
+        )
+        sample = point["rows"][peak_index]
+        sample_pd = pd_state["trajectory"][peak_index]
         point["avatar_state"] = derive_avatar_state(
-            last["plasma_mg_L"], last["tumor_mg_L"], 0.0, 0.0,
-            pd_state["trajectory"][-1]["volume_cm3"], pd_state["nadir_cm3"],
+            sample["plasma_mg_L"], sample["tumor_mg_L"], 0.0, 0.0,
+            sample_pd["volume_cm3"], pd_state["nadir_cm3"], sample["time_h"],
         )
     for left, right in zip(points, points[1:]):
         if right["Cmax_mg_L"] <= left["Cmax_mg_L"] or right["AUC_mg_h_L"] <= left["AUC_mg_h_L"]:
@@ -451,11 +461,25 @@ def combination_run(
     v = emulate_vincristine(vincristine_input_mg, duration_h, dt_h)
     pd_result = _pd_trajectory(m["rows"], v["rows"])
     last_m, last_v = m["rows"][-1], v["rows"][-1]
-    last_volume = pd_result["trajectory"][-1]["volume_cm3"]
+    peak_index = max(
+        range(len(m["rows"])),
+        key=lambda i: (
+            m["rows"][i]["plasma_mg_L"] /
+            (AVATAR_ASSUMPTIONS["methotrexate_EC50_mg_L"] + m["rows"][i]["plasma_mg_L"]) +
+            m["rows"][i]["tumor_mg_L"] /
+            (AVATAR_ASSUMPTIONS["methotrexate_EC50_mg_L"] + m["rows"][i]["tumor_mg_L"]) +
+            v["rows"][i]["plasma_mg_L"] /
+            (AVATAR_ASSUMPTIONS["vincristine_EC50_mg_L"] + v["rows"][i]["plasma_mg_L"]) +
+            v["rows"][i]["tumor_mg_L"] /
+            (AVATAR_ASSUMPTIONS["vincristine_EC50_mg_L"] + v["rows"][i]["tumor_mg_L"])
+        ),
+    )
+    sample_m, sample_v = m["rows"][peak_index], v["rows"][peak_index]
+    sample_pd = pd_result["trajectory"][peak_index]
     body_state = derive_avatar_state(
-        last_m["plasma_mg_L"], last_m["tumor_mg_L"],
-        last_v["plasma_mg_L"], last_v["tumor_mg_L"],
-        last_volume, pd_result["nadir_cm3"],
+        sample_m["plasma_mg_L"], sample_m["tumor_mg_L"],
+        sample_v["plasma_mg_L"], sample_v["tumor_mg_L"],
+        sample_pd["volume_cm3"], pd_result["nadir_cm3"], sample_m["time_h"],
     )
     block_id = None
     if ledger is not None:
@@ -466,6 +490,7 @@ def combination_run(
             "vincristine__tumor": last_v["tumor_mg"],
             "tumor_response__volume_cm3": pd_result["trajectory"][-1]["volume_cm3"],
             "tumor_response__nadir_cm3": pd_result["nadir_cm3"],
+            "avatar__time_h": body_state["time_h"],
             **{f"avatar__{key}": value for key, value in body_state.items()
                if isinstance(value, (int, float, bool))},
         }
