@@ -35,7 +35,11 @@ class EmbodiedAvatarTests(unittest.TestCase):
     def test_27_combination_emits_body_state_from_live_compound_and_tumor_values(self):
         result = oncology.combination_run(duration_h=24.0, dt_h=0.1)
         body = result["body_state"]
-        sample_index = round(body["time_h"] / 0.02)
+        sample_index = body["sample_index"]
+        self.assertGreaterEqual(sample_index, 0)
+        self.assertLess(sample_index, len(result["methotrexate"]["rows"]))
+        self.assertLess(sample_index, len(result["vincristine"]["rows"]))
+        self.assertLess(sample_index, len(result["pd"]["trajectory"]))
         sample_m = result["methotrexate"]["rows"][sample_index]
         sample_v = result["vincristine"]["rows"][sample_index]
         sample_pd = result["pd"]["trajectory"][sample_index]
