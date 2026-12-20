@@ -589,3 +589,11 @@ Use **Public Website Journey Review** rather than “Quick-Fix”. The deliverab
 ### Approval boundary
 
 Zachary's provisional “yes unless we can build a better way” authorizes this internal refinement only. It does not authorize any external action. Outreach, calls, walk-ins, recipient selection, payment requests, account setup, customer website review, publication, spending and grant submission remain separately approval-gated.
+
+
+## Payment and lead-state update — 2026-12-20
+
+- PayPal: account existence is user-reported; account type, phone confirmation, receiving eligibility and current fee schedule remain unverified. The local payment calculator uses a 2.99% + $0.49 assumption only; no PayPal connection exists.
+- Current first offer: **Public Website Journey Review**, $79, not Quick-Fix. It covers up to three public pages and one public contact/booking journey; manual evidence review only; no logins, form submissions, active scans or implementation. Two-business-day target starts after cleared payment and complete intake. Full $79 credit toward the $199 pilot within 14 days.
+- Fincher & Co.: unverified lead. The separate follow-up draft contains placeholders and is not authorized to send. Confirm the original thread and get approval for the exact recipient and message first.
+- Verified revenue remains **$0.00** until cleared funds are received and reconciled.

@@ -89,7 +89,6 @@ test('file-backed job store resumes queued jobs after service recreation',async(
  const first=createService({reportDir:dir,storePath:store});
  const {job}=first.enqueue(base,{fixture:{page:{missingTitle:true}}});
  // The queue/store is written synchronously before the worker begins.
- assert.ok(fs.existsSync(store));
  const saved=JSON.parse(await fs.readFile(store,'utf8'));assert.equal(saved.jobs.length,1);assert.equal(saved.jobs[0].job.id,job.id);
  const resumed=createService({reportDir:dir,storePath:store});
  assert.ok(resumed.getJob(job.id));const finished=await resumed.waitForJob(job.id);
