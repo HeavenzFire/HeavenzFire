@@ -6,7 +6,7 @@ const crypto = require('node:crypto');
 
 const SCHEMA = 'heavenzfire.council-chamber.v1';
 const STATES = new Set([-1, 0, 1]);
-const PROVENANCE = new Set(['verified', 'owner-attested', 'unverified', 'unknown', 'disputed']);
+const PROVENANCE = new Set(['verified', 'owner-attested', 'unverified', 'unknown', 'disputed', 'historical-public-record', 'imagined-constructed', 'identity-unresolved']);
 
 function canonical(value) {
   if (value === null || typeof value === 'string' || typeof value === 'boolean') return JSON.stringify(value);
@@ -24,6 +24,53 @@ const xor = (a, b) => {
   return out;
 };
 
+
+const TOPOLOGIES = Object.freeze([
+  { id:'gyroid', behaviour:'continuous-flow', propose:'connect related ideas into a continuous path', critique:'trace discontinuities and hidden boundaries', decide:'prefer coherent flow while documenting breaks', cadence:'continuous-small-steps', ternaryBias:0, interactionStyle:'fluid connective exploration' },
+  { id:'sphere', behaviour:'holistic-synthesis', propose:'frame the whole system before its parts', critique:'test whether parts fit the whole', decide:'synthesize compatible evidence and retain unresolved edges', cadence:'periodic-whole-system-review', ternaryBias:0, interactionStyle:'integrative and concise' },
+  { id:'torus', behaviour:'recurrence-and-feedback', propose:'identify cycles and feedback loops', critique:'inspect recurrence, drift, and reinforcing loops', decide:'prefer reversible feedback-aware steps', cadence:'recurring-review-cycles', ternaryBias:0, interactionStyle:'iterative and reflective' },
+  { id:'tensegrity', behaviour:'tension-balancing', propose:'map competing forces and dependencies', critique:'stress-test load distribution and imbalance', decide:'balance constraints without erasing minority tensions', cadence:'review-at-each-load-change', ternaryBias:0, interactionStyle:'balanced constructive challenge' },
+  { id:'knot', behaviour:'constraint-solving', propose:'identify binding constraints and dependencies', critique:'search for entanglement, contradiction, and failure paths', decide:'resolve constraints in dependency order', cadence:'stepwise-constraint-checks', ternaryBias:-1, interactionStyle:'precise and constraint-focused' },
+  { id:'braid', behaviour:'parallel-thread-weaving', propose:'develop parallel work threads with explicit joins', critique:'compare thread consistency and provenance', decide:'combine compatible strands and preserve conflicts', cadence:'parallel-then-join', ternaryBias:0, interactionStyle:'multi-threaded collaborative' },
+  { id:'lattice', behaviour:'structured-decomposition', propose:'decompose work into a traceable grid of parts', critique:'check adjacency, coverage, and missing cells', decide:'select the best-supported connected structure', cadence:'cell-by-cell-review', ternaryBias:1, interactionStyle:'systematic and tabular' },
+  { id:'fractal', behaviour:'scale-invariant-patterning', propose:'identify patterns that recur across scales', critique:'test whether local patterns hold globally', decide:'prefer rules that remain coherent at multiple scales', cadence:'nested-scale-review', ternaryBias:0, interactionStyle:'recursive and pattern-oriented' },
+  { id:'spiral', behaviour:'progressive-refinement', propose:'advance from a baseline through successive refinements', critique:'compare each iteration with its prior state', decide:'choose the next reversible refinement', cadence:'incremental-iterations', ternaryBias:1, interactionStyle:'developmental and forward-moving' },
+  { id:'helix', behaviour:'paired-strand-correlation', propose:'pair complementary evidence or work streams', critique:'test alignment and divergence between strands', decide:'retain paired evidence with explicit mismatch notes', cadence:'paired-checkpoints', ternaryBias:0, interactionStyle:'comparative and evidence-linked' },
+  { id:'mobius', behaviour:'perspective-inversion', propose:'reframe the problem from its opposite side', critique:'look for assumptions that change under inversion', decide:'record both orientations before selecting a path', cadence:'alternate-perspective-passes', ternaryBias:-1, interactionStyle:'counter-perspective and reframing' },
+  { id:'hyperbolic', behaviour:'nonlinear-expansion', propose:'explore boundary cases and nonlinear consequences', critique:'probe sensitivity, edge conditions, and runaway effects', decide:'prefer robust choices across varied conditions', cadence:'boundary-focused-review', ternaryBias:-1, interactionStyle:'exploratory but risk-aware' },
+  { id:'polyhedral', behaviour:'multi-facet-analysis', propose:'partition a question into distinct facets', critique:'inspect each facet and the interfaces between them', decide:'assemble a decision from facet-level evidence', cadence:'facet-by-facet-review', ternaryBias:0, interactionStyle:'analytical and multidimensional' },
+  { id:'dendritic', behaviour:'branching-exploration', propose:'generate branches from a shared trunk question', critique:'prune unsupported branches while recording why', decide:'select a supported branch and retain alternatives', cadence:'branch-and-prune', ternaryBias:1, interactionStyle:'divergent then convergent' },
+  { id:'wave', behaviour:'signal-and-phase-analysis', propose:'identify signal, phase, and interference patterns', critique:'separate signal from noise and phase mismatch', decide:'synchronize only where evidence aligns', cadence:'phase-aligned-checkpoints', ternaryBias:0, interactionStyle:'signal-focused and rhythmic' },
+  { id:'cellular', behaviour:'local-rule-emergence', propose:'define local interactions and expected emergent patterns', critique:'test local rules for unexpected global effects', decide:'prefer transparent local rules with observable outcomes', cadence:'local-step-global-review', ternaryBias:1, interactionStyle:'modular and emergence-aware' }
+]);
+const TOPOLOGY_BY_ID = new Map(TOPOLOGIES.map(item => [item.id, item]));
+function topologyProfile(value) {
+  const id = typeof value === 'string' ? value : value && (value.id || value.kind);
+  return TOPOLOGY_BY_ID.get(id) || null;
+}
+function normalizeAbility(ability, fallbackTopology) {
+  if (!ability || typeof ability.name !== 'string' || !ability.name.trim() ||
+      typeof ability.domain !== 'string' || !ability.domain.trim()) throw new TypeError('ability_name_and_domain_required');
+  const affinity = ability.topologyAffinity || fallbackTopology || 'unspecified';
+  const topology = topologyProfile(affinity);
+  const rules = ability.behaviourRules || {};
+  const ternaryBias = rules.ternaryBias === undefined ? (topology ? topology.ternaryBias : 0) : rules.ternaryBias;
+  if (!STATES.has(ternaryBias)) throw new TypeError('ability_ternary_bias_invalid');
+  return {
+    name: ability.name, domain: ability.domain, topologyAffinity: affinity,
+    behaviourRules: {
+      propose: rules.propose || (topology && topology.propose) || 'state a bounded proposal and its assumptions',
+      critique: rules.critique || (topology && topology.critique) || 'identify evidence gaps and counterexamples',
+      decide: rules.decide || (topology && topology.decide) || 'summarize options without claiming decision authority',
+      cadence: rules.cadence || (topology && topology.cadence) || 'on-demand',
+      ternaryBias,
+      interactionStyle: rules.interactionStyle || (topology && topology.interactionStyle) || 'explicit and evidence-seeking'
+    },
+    provenanceBasis: ability.provenanceBasis || 'unknown',
+    heuristicLabel: 'designed_emulation_heuristic_not_historical_personality'
+  };
+}
+
 function makeIdentity(input) {
   if (!input || typeof input.id !== 'string' || !input.id.trim() ||
       typeof input.name !== 'string' || !input.name.trim()) throw new TypeError('mind_identity_id_and_name_required');
@@ -31,11 +78,21 @@ function makeIdentity(input) {
   if (!STATES.has(state)) throw new TypeError('mind_ternary_state_invalid');
   const provenanceStatus = input.provenanceStatus || 'unknown';
   if (!PROVENANCE.has(provenanceStatus)) throw new TypeError('mind_provenance_status_invalid');
+  const topology = input.topology || { kind: 'unspecified', nodes: [] };
+  const topologyId = topology && (topology.id || topology.kind);
+  const personaStatus = input.personaStatus || 'unknown';
+  if (!['living','deceased','imagined','unknown'].includes(personaStatus)) throw new TypeError('persona_status_invalid');
+  const abilities = (input.abilities || []).map(item => normalizeAbility(item, topologyId));
+  const provenanceRefs = [...(input.provenanceRefs || [])];
+  const quotePolicy = personaStatus === 'deceased' ? 'no-invented-quotes-source-bound-only' :
+    personaStatus === 'imagined' ? 'imagined-persona-no-historical-claims' : 'no-attribution-without-source';
   return Object.freeze({
-    id: input.id, name: input.name, topology: input.topology || { kind: 'unspecified', nodes: [] },
-    provenanceStatus, likes: [...(input.likes || [])], dislikes: [...(input.dislikes || [])],
+    id: input.id, name: input.name, topology,
+    topologyBehaviour: topologyProfile(topologyId),
+    provenanceStatus, personaStatus, provenanceRefs, quotePolicy,
+    likes: [...(input.likes || [])], dislikes: [...(input.dislikes || [])],
     history: [...(input.history || [])], voiceRef: input.voiceRef || null,
-    avatarRef: input.avatarRef || null, ternaryState: state,
+    avatarRef: input.avatarRef || null, ternaryState: state, abilities,
     representation: 'emulated_mind_not_a_claim_of_consciousness'
   });
 }
@@ -58,6 +115,7 @@ class CouncilChamber {
     this.ledger = [];
     this.gateLog = [];
     this.ownerOverrides = [];
+    this.abilityInvocations = [];
     this.queue = [];
     this.dispatching = false;
   }
@@ -118,6 +176,9 @@ class CouncilChamber {
     this._owner(actorId);
     const mind = makeIdentity(identity);
     if (!this.permissions.has(mind.id)) this._gate('permission-missing', { mindId: mind.id, action: 'add-mind' });
+    if (mind.personaStatus === 'deceased' && mind.provenanceRefs.length === 0) this._gate('deceased-provenance-missing', { mindId: mind.id, action: 'add-mind' });
+    if (mind.personaStatus === 'unknown') this._gate('persona-identity-unknown', { mindId: mind.id, action: 'add-mind' });
+    for (const ability of mind.abilities) if (!topologyProfile(ability.topologyAffinity)) this._gate('unknown-topology-affinity', { mindId: mind.id, abilityName: ability.name, topologyAffinity: ability.topologyAffinity });
     if (!this.permissions.has(mind.id)) throw new Error('living_mind_permission_required');
     if (this.minds.has(mind.id)) throw new Error('mind_id_already_present');
     this.minds.set(mind.id, mind);
@@ -217,15 +278,49 @@ class CouncilChamber {
     return proposal ? structuredClone(proposal) : null;
   }
 
+  invokeAbility(mindId, abilityName, input = {}) {
+    if (this.killSwitchEngaged) throw new Error('owner_kill_switch_engaged');
+    const mind = this.minds.get(mindId);
+    if (!mind) throw new Error('emulated_mind_not_in_room');
+    const ability = mind.abilities.find(item => item.name === abilityName);
+    if (!ability) {
+      this._gate('ability-not-found', { mindId, abilityName });
+      throw new Error('ability_not_found');
+    }
+    const topology = topologyProfile(ability.topologyAffinity) || topologyProfile(mind.topology);
+    const rules = ability.behaviourRules;
+    const invocation = {
+      sequence: this.abilityInvocations.length + 1, mindId, mindName: mind.name,
+      abilityName: ability.name, domain: ability.domain, topologyAffinity: ability.topologyAffinity,
+      topologyBehaviour: topology ? topology.behaviour : 'unspecified-topology',
+      behaviourRules: structuredClone(rules), input: structuredClone(input),
+      output: {
+        proposalGuidance: rules.propose, critiqueGuidance: rules.critique,
+        decisionGuidance: rules.decide, cadence: rules.cadence,
+        ternaryBias: rules.ternaryBias, interactionStyle: rules.interactionStyle,
+        result: 'perspective-guidance-only-no-autonomous-external-action'
+      },
+      emulatedPerspective: true, countedAsIndependentVote: false, at: this.now()
+    };
+    this.abilityInvocations.push(invocation);
+    this.publish(mindId, '*', 'ability-invocation', invocation);
+    this._event('ability-invoked', invocation);
+    return structuredClone(invocation);
+  }
+
   narratePTAH() {
     const bodyBindings = [...this.bodyBindings.values()];
+    const abilityCountByMind = Object.fromEntries([...this.minds.keys()].map(id => [id, this.abilityInvocations.filter(x => x.mindId === id).length]));
+    const topologyCounts = {};
+    for (const invocation of this.abilityInvocations) topologyCounts[invocation.topologyAffinity] = (topologyCounts[invocation.topologyAffinity] || 0) + 1;
     const countByState = { '-1': 0, '0': 0, '1': 0 };
     for (const mind of this.minds.values()) countByState[String(mind.ternaryState)]++;
     return {
       narrator: 'PTAH', mode: 'live-room-state-narration',
-      text: `PTAH: ${this.minds.size} emulated minds present; ${this.messages.length} messages dispatched; ${this.proposals.size} proposals; ${this.ledger.length} ledger interactions; ${bodyBindings.length} embodied state bindings. Ternary distribution -1/0/+1: ${countByState['-1']}/${countByState['0']}/${countByState['1']}.`,
+      text: `PTAH: ${this.minds.size} emulated minds present; ${this.messages.length} messages dispatched; ${this.proposals.size} proposals; ${this.ledger.length} ledger interactions; ${bodyBindings.length} embodied state bindings; ${this.abilityInvocations.length} ability invocations. Ternary distribution -1/0/+1: ${countByState['-1']}/${countByState['0']}/${countByState['1']}.`,
       numbers: { mindsPresent: this.minds.size, messagesDispatched: this.messages.length, proposals: this.proposals.size,
-        ledgerInteractions: this.ledger.length, bodyBindings: bodyBindings.length, ternaryStateCounts: countByState,
+        ledgerInteractions: this.ledger.length, bodyBindings: bodyBindings.length, abilityInvocations: this.abilityInvocations.length,
+        abilityCountByMind, topologyInvocationCounts: topologyCounts, ternaryStateCounts: countByState,
         ownerPresent: this.ownerPresent, killSwitchEngaged: this.killSwitchEngaged }
     };
   }
@@ -252,4 +347,4 @@ class CouncilChamber {
   }
 }
 
-module.exports = { SCHEMA, CouncilChamber, makeIdentity, canonical };
+module.exports = { SCHEMA, CouncilChamber, makeIdentity, canonical, TOPOLOGIES, topologyProfile, normalizeAbility };
