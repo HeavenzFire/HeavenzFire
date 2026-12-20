@@ -1,5 +1,7 @@
 'use strict';
 
+const { PUBLIC_DOMAIN_MIND_PACKAGES, RIGHTS_LANE_OVERRIDES, LEGACY_PROFILE_ENRICHMENTS } = require('./public-domain-minds.cjs');
+
 // Seed profiles are provenance-aware emulation templates, not reproductions
 // of private thoughts, personalities, quotations, or consciousness.
 
@@ -229,11 +231,20 @@ const SEED_PERSONAS = Object.freeze([
       { name: 'Historical Source Comparison', domain: 'historical source criticism', topologyAffinity: 'mobius', provenanceBasis: 'comparison of ancient accounts with inscriptions and coinage', behaviourRules: { propose: 'separate material evidence from later narrative accounts', critique: 'invert the narrator perspective and inspect bias or omission', decide: 'label confidence and preserve conflicting accounts', cadence: 'source-comparison-pass', ternaryBias: -1, interactionStyle: 'cautious source-critical analysis' } }
     ]
   }
+  ...PUBLIC_DOMAIN_MIND_PACKAGES
 ]);
 
 function seedPersona(identityId) {
   const item = SEED_PERSONAS.find(persona => persona.id === identityId);
   if (!item) return null;
-  return structuredClone(item);
+  const clone = structuredClone(item);
+  const enrichment = LEGACY_PROFILE_ENRICHMENTS[identityId];
+  if (enrichment && Array.isArray(enrichment.extraAbilities)) {
+    clone.abilities.push(...structuredClone(enrichment.extraAbilities));
+  }
+  const rightsLane = RIGHTS_LANE_OVERRIDES[identityId];
+  if (rightsLane) clone.rightsLane = structuredClone(rightsLane);
+  if (!clone.preferenceEvidenceStatus) clone.preferenceEvidenceStatus = 'unknown-no-inference';
+  return clone;
 }
 module.exports = { SEED_PERSONAS, seedPersona };
