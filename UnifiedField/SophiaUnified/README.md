@@ -44,7 +44,7 @@ The `allowEgress` boolean is a caller-supplied gate, not cryptographic proof tha
 
 Admission is ternary: `+1 ALLOW`, `0 ABSTAIN`, `-1 DENY`. A human approval ID is required before a dry-run dispatch packet can be recorded. Dispatch is a local state transition only; it never invokes an AI.
 
-Seat opinions remain separate ledger events. Conflicting decisions set `disagreement-recorded`; no averaging, smoothing, majority shortcut, or automatic tie-break is performed. Only the explicit owner-resolution function records Zach's resolution. A positive opinion is marked verified only when its attestor exactly matches the route-assigned verifier and differs from the opinion seat. That field is still operator-supplied and is not authenticated in this slice.
+Seat opinions remain separate ledger events. Conflicting decisions set `disagreement-recorded`; no averaging, smoothing, majority shortcut, or automatic tie-break is performed. Only the explicit owner-resolution function records Zach's resolution. A positive opinion is marked verified only when its attestor exactly matches the route-assigned verifier and differs from the opinion seat. The `opinionSatisfiesDependency()` predicate returns true only for such a verified +1 opinion; unverified output remains `review_required`. The attestor field is still operator-supplied and is not authenticated in this slice.
 
 ## Swarm16 staffing map
 
@@ -76,4 +76,4 @@ The SHA-256 hash chain records state transitions and binds the exported state sn
 
 ## Test status
 
-The committed Node suite contains 15 tests. At the time of this commit, `node --test` has **not been run** in the build environment. Do not treat authored tests or static inspection as passing tests. Muse must fetch this branch and run the exact command independently; report the test count, pass/fail totals, runtime version, and exact HEAD SHA. No CI result is claimed until a run for the final commit is observed.
+The committed Node suite contains 16 tests. At the time of this commit, `node --test` has **not been run** in the build environment. Do not treat authored tests or static inspection as passing tests. Muse must fetch this branch and run the exact command independently; report the test count, pass/fail totals, runtime version, and exact HEAD SHA. No CI result is claimed until a run for the final commit is observed.
