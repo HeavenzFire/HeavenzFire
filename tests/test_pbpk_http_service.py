@@ -14,7 +14,7 @@ class PBPKHTTPIntegrationTests(unittest.TestCase):
    for method,path,status,ms in rows:print(f"HTTP_REQUEST method={method} path={path} status={status} latency_ms={ms:.3f}")
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory(); self.path=os.path.join(self.tmp.name,"prov.jsonl")
-  self.server=service.create_server("127.0.0.1",0,store_path=self.path,token=TOKEN); self.thread=threading.Thread(target=self.server.serve_forever,daemon=True); self.thread.start()
+  self.server=service.create_server("127.0.0.1",0,store_path=self.path,token=TOKEN,actor_identity="ci.integration"); self.thread=threading.Thread(target=self.server.serve_forever,daemon=True); self.thread.start()
   self.base=f"http://127.0.0.1:{self.server.server_port}"; self.headers={"Authorization":"Bearer "+TOKEN,"X-PBPK-Actor":"ci.integration"}
  def tearDown(self):self.server.shutdown(); self.server.server_close(); self.thread.join(2); self.tmp.cleanup()
  def req(self,method,path,body=None,headers=None):
@@ -63,5 +63,9 @@ class PBPKHTTPIntegrationTests(unittest.TestCase):
    self.req("POST","/v1/emulations",{"duration_h":0.2,"dt_h":0.1})
   status,body,_=self.req("GET","/v1/provenance")
   self.assertEqual(status,200);self.assertEqual(body["count"],1);self.assertEqual(len(body["records"]),1)
+
+ def test_47_actor_must_match_credential_identity(self):
+  status,body,_=self.req("GET","/v1/capabilities",headers={"X-PBPK-Actor":"different.actor"})
+  self.assertEqual(status,403);self.assertEqual(body["error"],"actor_identity_mismatch")
 
 if __name__=="__main__":unittest.main(verbosity=2)
