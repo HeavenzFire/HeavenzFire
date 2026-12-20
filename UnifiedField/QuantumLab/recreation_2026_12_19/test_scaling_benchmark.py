@@ -21,9 +21,12 @@ class ScalingTests(unittest.TestCase):
         self.assertEqual((a["best_sample_energy"],a["best_sample_state"]),(b["best_sample_energy"],b["best_sample_state"]))
     def test_classical_baseline_reproducible_and_bounded(self):
         x=make_instance("topology_mapping",8,5)
-        a=classical_baseline(x,seed=19,evaluations=256,restarts=4); b=classical_baseline(x,seed=19,evaluations=256,restarts=4)
-        self.assertEqual((a["objective_evaluations"],a["best_energy"]),(b["objective_evaluations"],b["best_energy"]))
-        self.assertLessEqual(a["objective_evaluations"],256)
+        for budget,restarts in ((17,4),(65,4),(256,4),(257,8)):
+            a=classical_baseline(x,seed=19,evaluations=budget,restarts=restarts)
+            b=classical_baseline(x,seed=19,evaluations=budget,restarts=restarts)
+            self.assertEqual((a["objective_evaluations"],a["best_energy"]),(b["objective_evaluations"],b["best_energy"]))
+            self.assertGreater(a["objective_evaluations"],0)
+            self.assertLessEqual(a["objective_evaluations"],budget)
     def test_exact_classical_oracle_is_no_worse_than_heuristic(self):
         x=make_instance("parameter_search",8,31)
         oracle=classical_exact_enumeration(x)

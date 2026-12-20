@@ -85,9 +85,13 @@ def classical_baseline(x,seed=20261219,evaluations=4096,restarts=8):
     r=random.Random(seed); best=math.inf; best_bits=None; used=0
     per=evaluations//restarts
     for _ in range(restarts):
+        if used >= evaluations:
+            break
         bits=[r.randrange(2) for _ in range(x.n)]
         cur=energy(x.qubo,tuple(bits)); used+=1; local=cur; local_bits=tuple(bits)
         for step in range(per-1):
+            if used >= evaluations:
+                break
             t=step/max(1,per-2); temp=2.5*(.03/2.5)**t
             cand=bits.copy(); cand[r.randrange(x.n)]^=1
             val=energy(x.qubo,tuple(cand)); used+=1
