@@ -60,14 +60,18 @@ class AdaptiveFieldRuntime extends EventEmitter {
   #agents = new Map();
   #intents = new Map();
   #active = new Map();
-  constructor({ ledgerPath, maxAttempts = 2, now = () => Date.now(), authorizationRequired = false, authorize = null } = {}) {
+  constructor({ ledgerPath, maxAttempts = 2, maxObservationBytes = 16 * 1024, now = () => Date.now(), authorizationRequired = false, authorize = null } = {}) {
     super();
     if (!ledgerPath) throw new TypeError('ledgerPath is required');
     if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 10) {
       throw new RangeError('maxAttempts must be an integer from 1 to 10');
     }
+    if (!Number.isInteger(maxObservationBytes) || maxObservationBytes < 256 || maxObservationBytes > 65536) {
+      throw new RangeError('maxObservationBytes must be an integer from 256 to 65536');
+    }
     this.ledgerPath = path.resolve(ledgerPath);
     this.maxAttempts = maxAttempts;
+    this.maxObservationBytes = maxObservationBytes;
     if (typeof authorizationRequired !== 'boolean') throw new TypeError('authorizationRequired must be boolean');
     if (authorizationRequired && typeof authorize !== 'function') throw new TypeError('authorize callback is required when authorizationRequired is true');
     this.#authorizationRequired = authorizationRequired;
@@ -150,7 +154,16 @@ class AdaptiveFieldRuntime extends EventEmitter {
   observe(type, data = {}) {
     this.#assertOpen();
     if (typeof type !== 'string' || !/^[a-zA-Z0-9._:-]{1,100}$/.test(type)) throw new TypeError('invalid observation type');
-    const event = { type: 'observation', observationType: type, data, at: this.now() };
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new TypeError('observation data must be a JSON object');
+    let serializedData;
+    try { serializedData = JSON.stringify(data); } catch { throw new TypeError('observation data must be JSON-serializable'); }
+    if (typeof serializedData !== 'string') throw new TypeError('observation data must be JSON-serializable');
+    if (Buffer.byteLength(serializedData, 'utf8') > this.maxObservationBytes) throw new RangeError('observation data exceeds maxObservationBytes (' + this.maxObservationBytes + ')');
+    const normalizedData = JSON.parse(serializedData);
+    if (!normalizedData || typeof normalizedData !== 'object' || Array.isArray(normalizedData)) {
+      throw new TypeError('observation data must serialize to a JSON object');
+    }
+    const event = { type: 'observation', observationType: type, data: normalizedData, at: this.now() };
     this.#append(event);
     this.#notify('observation', structuredClone(event));
     this.#notify('field_signal', structuredClone(event));
