@@ -290,12 +290,40 @@ function runEmbodiedCouncil(options = {}) {
 
 function main(argv) {
   const reportIndex = argv.indexOf('--report');
-  const report = runEmbodiedCouncil();
+  const repeatIndex = argv.indexOf('--repeat');
+  const repeatCount = repeatIndex >= 0 ? Number(argv[repeatIndex + 1]) : 3;
+  if (!Number.isSafeInteger(repeatCount) || repeatCount < 2 || repeatCount > 5) {
+    throw new RangeError('repeat_count_must_be_between_2_and_5');
+  }
+  const runs = [];
+  for (let index = 0; index < repeatCount; index += 1) {
+    runs.push(runEmbodiedCouncil({ seed: 20261219 + index }));
+  }
+  const durations = runs.map(run => run.seconds);
+  const sorted = [...durations].sort((a, b) => a - b);
+  const timing = {
+    samplesSeconds: durations,
+    minSeconds: sorted[0],
+    medianSeconds: sorted[Math.floor(sorted.length / 2)],
+    maxSeconds: sorted[sorted.length - 1],
+    meanSeconds: durations.reduce((sum, value) => sum + value, 0) / durations.length
+  };
+  const report = {
+    schema: 'heavenzfire.embodied-council-repeat-report.v1',
+    repeatCount,
+    mindCountPerRun: DEFAULT_MIND_COUNT,
+    totalMindRuns: repeatCount * DEFAULT_MIND_COUNT,
+    timing,
+    runs
+  };
   if (reportIndex >= 0 && argv[reportIndex + 1]) {
     fs.writeFileSync(path.resolve(argv[reportIndex + 1]), JSON.stringify(report, null, 2) + '\n', { flag: 'wx' });
   }
-  const { bodyRecords, actionProvenance, voteProvenance, decisionProvenance, ...summary } = report;
-  process.stdout.write(JSON.stringify(summary, null, 2) + '\n');
+  const summaries = runs.map(run => {
+    const { bodyRecords, actionProvenance, voteProvenance, decisionProvenance, ...summary } = run;
+    return summary;
+  });
+  process.stdout.write(JSON.stringify({ ...report, runs: summaries }, null, 2) + '\n');
 }
 if (require.main === module) {
   try { main(process.argv.slice(2)); }
