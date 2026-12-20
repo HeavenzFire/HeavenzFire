@@ -24,7 +24,7 @@ from typing import Dict, List, Tuple
 import zachary_dakota_hulse_pbpk_living_topology as pbpk
 
 OWNER = "Zachary Dakota Hulse"
-MODEL_TYPE = "emulation_not_emulation"
+MODEL_TYPE = "embodied_emulation"
 DT_H = 0.02
 DURATION_H = 168.0
 MTX_EFFECTIVE_DISTRIBUTION_VOLUME_L = 42.2  # assumed effective distribution volume for MTX
