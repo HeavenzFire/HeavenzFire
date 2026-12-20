@@ -366,6 +366,7 @@ def combination_run(
         "owner": OWNER, "model_type": MODEL_TYPE,
         "combination_state": "both compounds present; independent PK routes; additive assumed PD kill terms",
         "interaction_model": "no PK interaction or synergy term modeled",
+        "not_modeled": list(NOT_MODELED),
         "methotrexate": m, "vincristine": v, "pd": pd_result,
         "ledger_block_id": block_id,
         "mass_balance_error_mg": {
