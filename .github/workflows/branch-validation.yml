@@ -1,0 +1,31 @@
+name: Branch validation
+on:
+  push:
+    branches: [feat/ai-registry-bus-2026-12-20]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/ai-registry-bus-2026-12-20
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: AI Registry Bus tests
+        working-directory: UnifiedField/AIRegistryBus
+        run: |
+          node --version
+          npm test
+          npm run check
+      - name: Service worker tests
+        working-directory: services/business-reliability-service
+        run: |
+          node --version
+          npm test
+      - name: Registry and harvest invariants
+        run: |
+          node -e "const fs=require('fs');const seed=JSON.parse(fs.readFileSync('UnifiedField/AIRegistryBus/data/service-registry-seed.json'));if(seed.entries.length!==18)process.exit(1);if(seed.entries.filter(x=>x.kind==='agent').length!==16)process.exit(1);const n=fs.readFileSync('UnifiedField/AIRegistryBus/data/equation-harvest-2026-12-20.jsonl','utf8').trim().split(/\n/).length;if(n!==12)process.exit(2);console.log(JSON.stringify({seedEntries:seed.entries.length,roleAgents:16,harvestEntries:n}));"
