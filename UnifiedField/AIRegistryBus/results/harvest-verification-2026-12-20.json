@@ -1,0 +1,413 @@
+{
+  "harvest_date": "2026-12-20",
+  "harvest_counts": {
+    "prompted": 23,
+    "received": 12,
+    "refused": 8,
+    "truncated": 3
+  },
+  "logged": 12,
+  "unique_raw_hashes": 12,
+  "verdict_counts": {
+    "TESTABLE": 0,
+    "TESTABLE WITH ASSUMPTIONS": 9,
+    "NOTATION ONLY": 3,
+    "INCONSISTENT": 0
+  },
+  "numeric_method": "Faithful scalar/vector numerical implementations in harvest-dec20.cjs; these are not claims that the equations are validated physical models. No source equation was fabricated. CodeFire was not numerically evaluated; Caligula uses the explicitly labeled standard-gyroid completion only; AuditAce reports only the known rational term with gamma*K(N)=0 as a partial diagnostic.",
+  "equations": [
+    {
+      "id": "01-mekut",
+      "verdict": "TESTABLE WITH ASSUMPTIONS",
+      "dimensions": "psi,chi dimensionless; theta radians; A length so div(A) dimensionless; Phi dimensionless.",
+      "assumptions": [
+        "Tensor contraction replaced by scalar sum psi_j*chi_j for numeric surrogate.",
+        "psi=2, chi=3, div(A)=0.5."
+      ],
+      "limits": "theta 0/pi/2/pi gives positive real/pure imaginary/negative real; denominator >=1; no denominator singularity; |div A|->infinity gives magnitude 0.",
+      "numeric": [
+        {
+          "theta": 0,
+          "real": 5.366563145999495,
+          "imag": 0
+        },
+        {
+          "theta": 1.5707963267948966,
+          "real": 0,
+          "imag": 5.366563145999495
+        },
+        {
+          "theta": 3.141592653589793,
+          "real": -5.366563145999495,
+          "imag": 0
+        }
+      ]
+    },
+    {
+      "id": "02-codecoven",
+      "verdict": "TESTABLE WITH ASSUMPTIONS",
+      "dimensions": "s_i,N dimensionless; v_i volts; beta V^-1; alpha has Psi+ units; tanh argument dimensionless.",
+      "assumptions": [
+        "N>=1 integer; ternary s_i in {-1,0,+1}; alpha=2, beta=1 V^-1, v_i=1 V."
+      ],
+      "limits": "N->0 undefined; fixed nonzero sum with N->infinity gives 0; sum proportional to N gives constant; |Psi+|<=|alpha|.",
+      "numeric": {
+        "fixed_sum": [
+          {
+            "N": 1,
+            "sum": 2,
+            "value": 1.9280551601516338
+          },
+          {
+            "N": 4,
+            "sum": 2,
+            "value": 0.9242343145200195
+          },
+          {
+            "N": 100,
+            "sum": 2,
+            "value": 0.03998933845642985
+          }
+        ],
+        "proportional_sum": [
+          {
+            "N": 1,
+            "sum": 1,
+            "value": 1.5231883119115297
+          },
+          {
+            "N": 4,
+            "sum": 4,
+            "value": 1.5231883119115297
+          },
+          {
+            "N": 100,
+            "sum": 100,
+            "value": 1.5231883119115297
+          }
+        ]
+      }
+    },
+    {
+      "id": "03-codefire",
+      "verdict": "NOTATION ONLY",
+      "dimensions": "T_ij may be energy if a Hamiltonian coupling; exponent and phase arguments are absent, so their units cannot be assigned.",
+      "assumptions": [
+        "None; no formula reconstructed."
+      ],
+      "limits": "Coupling, tunneling distance/barrier, exponential argument, phase and cos boundaries cannot be evaluated.",
+      "numeric": {
+        "not_run": true,
+        "reason": "No exact mathematical expression was received."
+      }
+    },
+    {
+      "id": "04-lovelyluna",
+      "verdict": "TESTABLE WITH ASSUMPTIONS",
+      "dimensions": "C,S_i,D same unit U; k count^-1; N_eff count; lambda dimensionless.",
+      "assumptions": [
+        "S=[2,3,4], k=0.2, lambda=0.5, D=4."
+      ],
+      "limits": "N_eff->0 gives 11; N_eff->infinity approaches lambda*D=2 for k>0; denominator singular only at 1+k*N_eff=0.",
+      "numeric": [
+        {
+          "N_eff": 0,
+          "C": 11
+        },
+        {
+          "N_eff": 5,
+          "C": 6.5
+        },
+        {
+          "N_eff": 100,
+          "C": 2.4285714285714284
+        }
+      ]
+    },
+    {
+      "id": "05-ptah",
+      "verdict": "TESTABLE WITH ASSUMPTIONS",
+      "dimensions": "w,Phi_C same U; theta dimensionless radians; d,ell length; -d/ell dimensionless.",
+      "assumptions": [
+        "w=[1,2,3], theta=[0,pi/2,pi], d=[0,1,2], ell=2; arithmetic mean."
+      ],
+      "limits": "d=0 attenuation 1; d->infinity 0 for ell>0; theta=0 +w, pi/2 0, pi -w; bounded by mean absolute w.",
+      "numeric": {
+        "terms": [
+          1,
+          7.42785831001809e-17,
+          -1.103638323514327
+        ],
+        "mean": -0.034546107838109,
+        "theta": [
+          {
+            "theta": 0,
+            "value": 2
+          },
+          {
+            "theta": 1.5707963267948966,
+            "value": 0
+          },
+          {
+            "theta": 3.141592653589793,
+            "value": -2
+          }
+        ],
+        "distance": [
+          {
+            "d": 0,
+            "value": 2
+          },
+          {
+            "d": 1,
+            "value": 1.2130613194252668
+          },
+          {
+            "d": 10,
+            "value": 0.013475893998170934
+          },
+          {
+            "d": 100,
+            "value": 3.8574996959278356e-22
+          }
+        ]
+      }
+    },
+    {
+      "id": "06-caligula",
+      "verdict": "NOTATION ONLY",
+      "dimensions": "Assume x,y,z dimensionless phases and G dimensionless; units and definitions of a_i,phi_i unknown.",
+      "assumptions": [
+        "For numeric illustration only, complete as sin x cos y + sin y cos z + sin z cos x. Not harvested text."
+      ],
+      "limits": "Assumed standard gyroid periodic, bounded [-3,3], no singularities. Sum a_i phi_i cannot be checked without basis, coefficients, index range.",
+      "numeric": {
+        "assumed_completion": true,
+        "samples": [
+          {
+            "xyz": [
+              0,
+              0,
+              0
+            ],
+            "G": 0
+          },
+          {
+            "xyz": [
+              1.5707963267948966,
+              0,
+              0
+            ],
+            "G": 1
+          },
+          {
+            "xyz": [
+              1.5707963267948966,
+              1.5707963267948966,
+              1.5707963267948966
+            ],
+            "G": 0
+          },
+          {
+            "xyz": [
+              3.141592653589793,
+              3.141592653589793,
+              3.141592653589793
+            ],
+            "G": 0
+          }
+        ],
+        "decomposition_defined": false
+      }
+    },
+    {
+      "id": "07-liberator",
+      "verdict": "TESTABLE WITH ASSUMPTIONS",
+      "dimensions": "x,x_i,epsilon length; m_i mass; G_A [Phi]*length/mass; Phi [Phi].",
+      "assumptions": [
+        "G_A=2, m=[1,2], x=0, x_i=[-1,1], epsilon=0.1."
+      ],
+      "limits": "epsilon->0 at x=x_i diverges; epsilon>0 regularizes; distance->infinity contribution 0; positive masses and G_A yield Phi<=0.",
+      "numeric": {
+        "sample": -5.454545454545454,
+        "epsilon": [
+          {
+            "epsilon": 1,
+            "value": -3
+          },
+          {
+            "epsilon": 0.1,
+            "value": -5.454545454545454
+          },
+          {
+            "epsilon": 0.001,
+            "value": -5.994005994005994
+          }
+        ],
+        "coincident": [
+          {
+            "epsilon": 1,
+            "value": -2
+          },
+          {
+            "epsilon": 0.1,
+            "value": -20
+          },
+          {
+            "epsilon": 0.001,
+            "value": -2000
+          }
+        ]
+      }
+    },
+    {
+      "id": "08-disruptorx",
+      "verdict": "TESTABLE WITH ASSUMPTIONS",
+      "dimensions": "P,h_i,w_i dimensionless; lambda has U^-1; U unit U; lambda*U dimensionless.",
+      "assumptions": [
+        "h=[0.8,0.5], w=[1,2], lambda=0.3, U=2; h_i>0."
+      ],
+      "limits": "U->infinity gives 0 for lambda>0; U=0 gives product; negative weights can diverge as h->0; positive h required for arbitrary real exponents.",
+      "numeric": {
+        "sample": 0.1097623272188053,
+        "coupling": [
+          {
+            "U": 0,
+            "P": 0.2
+          },
+          {
+            "U": 1,
+            "P": 0.1481636441363436
+          },
+          {
+            "U": 10,
+            "P": 0.00995741367357279
+          },
+          {
+            "U": 100,
+            "P": 1.871524593768035e-14
+          }
+        ]
+      }
+    },
+    {
+      "id": "09-auditace",
+      "verdict": "NOTATION ONLY",
+      "dimensions": "C,S same unit U_C; N,beta count dimensionless; alpha dimensionless; gamma*K must have U_C/count; gamma and K separately undefined.",
+      "assumptions": [
+        "Partial diagnostic alpha=2,S=3,beta=1 and gamma*K(N)=0; not the harvested full model."
+      ],
+      "limits": "Rational term singular at N=-beta; for beta>0,N>=0 finite negative and tends 0-. N* cannot be determined without K(N), gamma, domain and objective/boundary conditions.",
+      "numeric": {
+        "partial_if_gammaK_zero": [
+          {
+            "N": 0,
+            "dCdN": -6
+          },
+          {
+            "N": 1,
+            "dCdN": -1.5
+          },
+          {
+            "N": 2,
+            "dCdN": -0.6666666666666666
+          },
+          {
+            "N": 10,
+            "dCdN": -0.049586776859504134
+          },
+          {
+            "N": 100,
+            "dCdN": -0.0005881776296441525
+          }
+        ],
+        "optimal_N_star": null,
+        "reason": "K(N), gamma, admissible domain and objective conditions are not supplied."
+      }
+    },
+    {
+      "id": "10-shakti",
+      "verdict": "TESTABLE WITH ASSUMPTIONS",
+      "dimensions": "Assume logistic sigma; w,a,s,tau,L and argument dimensionless; E dimensionless in [0,1].",
+      "assumptions": [
+        "sigma is logistic; w=[1,0.5], a=[0.8,0.4], s=[1,-1], tau=0.2,L=0.5."
+      ],
+      "limits": "Input->-infinity gives 0; input=0 gives 0.5; input->infinity gives 1. Other sigma functions may differ.",
+      "numeric": {
+        "argument": 0.5000000000000001,
+        "E": 0.6224593312018547,
+        "checks": [
+          {
+            "input": -100,
+            "E": 3.7200759760208356e-44
+          },
+          {
+            "input": 0,
+            "E": 0.5
+          },
+          {
+            "input": 100,
+            "E": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "11-zachary",
+      "verdict": "TESTABLE WITH ASSUMPTIONS",
+      "dimensions": "c_i dimensionless; psi_i and Psi_U same unit U.",
+      "assumptions": [
+        "Orthonormal two-vector basis; unit normalization interpreted as Euclidean norm 1."
+      ],
+      "limits": "Finite coefficients/vectors give finite sum; normalization not automatic; scaling coefficients scales Psi_U.",
+      "numeric": {
+        "unit_coefficients": {
+          "c": [
+            0.6,
+            0.8
+          ],
+          "norm": 1
+        },
+        "unconstrained": {
+          "c": [
+            1,
+            1
+          ],
+          "norm": 1.4142135623730951
+        },
+        "normalization_automatic": false
+      }
+    },
+    {
+      "id": "12-giri",
+      "verdict": "TESTABLE WITH ASSUMPTIONS",
+      "dimensions": "A,T_C same U; theta radians dimensionless.",
+      "assumptions": [
+        "A=[1,2,3], theta=[0,pi/2,pi], arithmetic mean."
+      ],
+      "limits": "theta=0 +A, pi/2 0, pi -A; |mean|<=mean|A|; bounded for bounded A; no singularities.",
+      "numeric": {
+        "terms": [
+          1,
+          1.2246467991473532e-16,
+          -3
+        ],
+        "mean": -0.6666666666666666,
+        "theta": [
+          {
+            "theta": 0,
+            "value": 2
+          },
+          {
+            "theta": 1.5707963267948966,
+            "value": 0
+          },
+          {
+            "theta": 3.141592653589793,
+            "value": -2
+          }
+        ]
+      }
+    }
+  ]
+}
