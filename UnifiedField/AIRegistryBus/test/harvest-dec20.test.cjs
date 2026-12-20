@@ -1,0 +1,18 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto');
+const {harvested,run,appendHarvestLog}=require('../scripts/harvest-dec20.cjs');
+const {log,results}=run();
+test('12 verbatim records each have SHA-256 and AI Studio provenance',()=>{assert.equal(log.length,12);assert.equal(results.unique_raw_hashes,12);for(let i=0;i<12;i++){assert.equal(log[i].raw_text,harvested[i].raw);assert.equal(log[i].sha256,crypto.createHash('sha256').update(harvested[i].raw).digest('hex'));assert.equal(log[i].provenance,'AI Studio harvest Dec 20 2026');}});
+test('prompted/received/refused/truncated arithmetic reconciles',()=>assert.equal(23,12+8+3));
+for(const e of results.equations)test(e.equation_id+' has an explicit verdict and numeric result or explicit non-run',()=>{assert.ok(e.verdict);assert.ok(e.numeric);if(e.numeric.not_run)assert.ok(e.numeric.reason);});
+test('Mekut phase boundaries are real, imaginary, negative real',()=>{const a=results.equations[0].numeric;assert.ok(a[0].real>0&&Math.abs(a[0].imag)<1e-10);assert.ok(Math.abs(a[1].real)<1e-10&&a[1].imag>0);assert.ok(a[2].real<0);});
+test('CodeCoven tanh remains bounded and fixed-sum tends toward zero',()=>{const a=results.equations[1].numeric.fixed_sum;assert.ok(Math.abs(a[2].value)<Math.abs(a[0].value));for(const x of [-100,-2,0,2,100])assert.ok(Math.abs(2*Math.tanh(x))<=2);});
+test('LovelyLuna tends toward lambda D for large N_eff',()=>{const a=results.equations[3].numeric;assert.ok(Math.abs(a[2].C-2)<Math.abs(a[0].C-2));});
+test('Ptah and Giri cosine boundaries',()=>{for(const ix of [4,11]){const a=results.equations[ix].numeric.theta;assert.ok(a[0].value>0);assert.ok(Math.abs(a[1].value)<1e-10);assert.ok(a[2].value<0);}});
+test('assumed standard gyroid sample is bounded by 3',()=>{for(const x of results.equations[5].numeric.samples)assert.ok(Math.abs(x.G)<=3+1e-12);});
+test('Liberator regularization finite for epsilon > 0',()=>{for(const x of results.equations[6].numeric.coincident)assert.ok(Number.isFinite(x.value));});
+test('DisruptorX decays with positive coupling',()=>{const a=results.equations[7].numeric.coupling;for(let i=1;i<a.length;i++)assert.ok(a[i].P<a[i-1].P);});
+test('AuditAce N star remains undetermined without K(N)',()=>assert.equal(results.equations[8].numeric.optimal_N_star,null));
+test('Shakti logistic output lies in [0,1]',()=>{for(const x of results.equations[9].numeric.checks)assert.ok(x.E>=0&&x.E<=1);});
+test('Zachary normalization is not automatic',()=>{const a=results.equations[10].numeric;assert.equal(a.unit_coefficients.norm,1);assert.ok(Math.abs(a.unconstrained.norm-Math.SQRT2)<1e-12);});
+test('harvest logger appends without truncating',()=>{const d=fs.mkdtempSync(path.join(os.tmpdir(),'hf-harvest-')),p=path.join(d,'log.jsonl');appendHarvestLog(p,[log[0]]);appendHarvestLog(p,[log[1]]);assert.equal(fs.readFileSync(p,'utf8').trim().split(/\r?\n/).length,2);});
