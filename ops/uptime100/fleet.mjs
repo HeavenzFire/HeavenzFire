@@ -51,7 +51,7 @@ function spawnInstance(archetype, sourceCommit, generation = 0) {
   const record = {
     instanceId, archetype, generation, worker, active: true,
     heartbeatCount: 0, lastHeartbeatAt: 0, latestHeartbeat: null,
-    alignmentPass: false, alignmentReasons: []
+    alignmentPass: false, alignmentReasons: [], quarantined: false
   };
   let resolveFirst;
   let rejectFirst;
@@ -67,9 +67,20 @@ function spawnInstance(archetype, sourceCommit, generation = 0) {
     const result = checkAlignment(message);
     record.alignmentPass = result.aligned;
     record.alignmentReasons = result.reasons;
+    if (!result.aligned) {
+      record.quarantined = true;
+      record.active = false;
+      if (rejectFirst) {
+        rejectFirst(new Error("misaligned worker quarantined: " + result.reasons.join(",")));
+        rejectFirst = null;
+      }
+      void worker.terminate();
+      return;
+    }
     if (resolveFirst) {
       resolveFirst(record);
       resolveFirst = null;
+      rejectFirst = null;
     }
   });
   worker.once("error", (error) => {
@@ -78,7 +89,7 @@ function spawnInstance(archetype, sourceCommit, generation = 0) {
   });
   worker.once("exit", () => {
     record.active = false;
-    if (rejectFirst) rejectFirst(new Error("worker exited before first heartbeat"));
+    if (rejectFirst) { rejectFirst(new Error("worker exited before first heartbeat")); rejectFirst = null; }
   });
   return record;
 }
@@ -175,7 +186,7 @@ export async function runFleet({ sourceCommit = process.env.GITHUB_SHA } = {}) {
     const totalQuorumUp = Object.values(samples).reduce((sum, item) => sum + item.quorumUp, 0);
     const windowMs = Number((performance.now() - startedClock).toFixed(3));
     const alignmentPass = records.filter((item) => item.latestHeartbeat && item.alignmentPass).length;
-    const alignmentFail = records.filter((item) => item.latestHeartbeat && !item.alignmentPass).length;
+    const alignmentFail = records.filter((item) => item.latestHeartbeat && !item.alignmentPass).length;\n    const quarantined = records.filter((item) => item.quarantined).length;\n    const quarantineReasons = records.filter((item) => item.quarantined).flatMap((item) => item.alignmentReasons);
 
     const report = {
       schema: "heavenzfire.uptime100.execution-report.v1",
@@ -191,7 +202,7 @@ export async function runFleet({ sourceCommit = process.env.GITHUB_SHA } = {}) {
       active_workers_at_end: records.filter((item) => item.active).length,
       unique_instance_ids: records.map((item) => item.instanceId),
       heartbeat_records: records.reduce((sum, item) => sum + item.heartbeatCount, 0),
-      alignment: { pass: alignmentPass, fail: alignmentFail, quarantined: alignmentFail },
+      alignment: { pass: alignmentPass, fail: alignmentFail, quarantined, quarantine_reasons: quarantineReasons },
       restart: {
         controlled_kill_tests: 1,
         restarted_instances: restartedCount,
