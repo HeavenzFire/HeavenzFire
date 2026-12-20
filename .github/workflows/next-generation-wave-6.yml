@@ -7,6 +7,9 @@ on:
       - "services/next-generation/**"
       - "tests/nextgen.test.cjs"
       - "tests/test_next_generation_pbpk_adapter.py"
+      - "benchmarks/evidence-packet-integrity-v1/**"
+      - "benchmarks/pbpk-reproducibility-v1/**"
+      - "tests/test_zachary_dakota_hulse_pbpk.py"
       - ".github/workflows/next-generation-wave-6.yml"
 
 concurrency:
@@ -27,15 +30,49 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Initialize evidence packet
+        run: |
+          mkdir -p artifacts/next-generation
+          {
+            echo "repository=${GITHUB_REPOSITORY}"
+            echo "commit=${GITHUB_SHA}"
+            echo "ref=${GITHUB_REF}"
+            echo "actor=${GITHUB_ACTOR}"
+            echo "run_id=${GITHUB_RUN_ID}"
+            echo "run_attempt=${GITHUB_RUN_ATTEMPT}"
+            echo "run_url=https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo "pr_number=${{ github.event.pull_request.number }}"
+            echo "pr_url=https://github.com/${GITHUB_REPOSITORY}/pull/${{ github.event.pull_request.number }}"
+          } | tee artifacts/next-generation/run-metadata.txt
       - name: Syntax check
-        run: node --check src/nextgen/index.cjs
+        run: |
+          set -o pipefail
+          node --check src/nextgen/index.cjs 2>&1 | tee artifacts/next-generation/node-syntax.log
       - name: Node integration tests
-        run: node --test tests/nextgen.test.cjs
+        run: |
+          set -o pipefail
+          node --test tests/nextgen.test.cjs 2>&1 | tee artifacts/next-generation/node-integration.log
       - name: Evidence packet integrity tests
-        run: python -m unittest discover -s benchmarks/evidence-packet-integrity-v1 -p 'test_*.py' -v
+        run: |
+          set -o pipefail
+          python -m unittest discover -s benchmarks/evidence-packet-integrity-v1 -p 'test_*.py' -v 2>&1 | tee artifacts/next-generation/evidence-integrity.log
       - name: PBPK reproducibility benchmark tests
-        run: python -m unittest discover -s benchmarks/pbpk-reproducibility-v1 -p 'test_*.py' -v
+        run: |
+          set -o pipefail
+          python -m unittest discover -s benchmarks/pbpk-reproducibility-v1 -p 'test_*.py' -v 2>&1 | tee artifacts/next-generation/pbpk-reproducibility.log
       - name: PBPK model regression tests
-        run: python -m unittest discover -s tests -p 'test_zachary_dakota_hulse_pbpk.py' -v
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests -p 'test_zachary_dakota_hulse_pbpk.py' -v 2>&1 | tee artifacts/next-generation/pbpk-regression.log
       - name: Next-generation PBPK adapter tests
-        run: python -m unittest tests.test_next_generation_pbpk_adapter -v
+        run: |
+          set -o pipefail
+          python -m unittest tests.test_next_generation_pbpk_adapter -v 2>&1 | tee artifacts/next-generation/pbpk-adapter.log
+      - name: Upload immutable execution evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: next-generation-evidence-${{ github.sha }}-run-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: artifacts/next-generation/
+          if-no-files-found: error
+          retention-days: 30
