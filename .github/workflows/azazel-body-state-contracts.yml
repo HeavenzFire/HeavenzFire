@@ -6,6 +6,7 @@ on:
   pull_request:
     paths:
       - 'schemas/azazel/body-state.schema.json'
+      - 'src/azazel/**'
       - 'tests/azazel-body-state/**'
       - 'requirements-azazel-body.txt'
       - '.github/workflows/azazel-body-state-contracts.yml'
