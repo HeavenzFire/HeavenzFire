@@ -63,3 +63,15 @@ Reproduce the design tests from this directory:
 
 
 Classical-baseline limitation: this first suite compares two matched-budget generic heuristics and an exact oracle on small synthetic QUBOs. It does **not** yet compare against best-in-class production solvers. A confirmatory production-scale round must add the strongest appropriate CP-SAT/MIP, ledger constraint-recovery, PBPK optimization, and assignment/topology solvers. Current solver timing excludes import, instance construction, orchestration and external device overhead; it is not end-to-end runtime.
+
+## Exact statevector scaling benchmark (preregistered; not run)
+
+Three synthetic families: council consensus, topology mapping, and binary-coded parameter search. Scale n=8,12,16,20,24 with seeds 11,22,33 (45 planned rows). These are synthetic objective landscapes, not production data or a physiological PBPK model.
+
+Candidate: p=1 QAOA-style circuit in an **exact classical NumPy statevector simulator**; gamma=0.7, beta=0.3, 4,096 deterministic shots, two circuit parameters, zero parameter-search evaluations. No quantum hardware.
+
+Classical baseline: best-of-eight seeded simulated-annealing restarts plus greedy one-bit polish; 4,096 objective-evaluation budget; three counted configuration parameters. Ternary gate: +1 ALLOW if candidate energy improves by >1e-12, 0 ABSTAIN on tie, -1 DENY if worse.
+
+Report expected and best sampled energy, exact optimum and optimality gaps for n<=20, wall time, statevector dimension/bytes, objective evaluations, shots, parameter counts, and seed. At n=24, the complex128 statevector alone occupies 268,435,456 bytes before working arrays. Peak memory is not yet instrumented.
+
+Results file currently records 0 executions and 0 rows. Run tests with unittest on test_scaling_benchmark.py; run full experiment by calling run_scaling() in benchmark_scaling.py. Advantage requires >=10% quality-time improvement with 95% confidence, >=30 seeds per claimed cell, no accuracy/feasibility regression, full resource accounting, and independent replication. A negative result is a successful outcome.
