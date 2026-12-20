@@ -60,6 +60,7 @@ class ProvenanceStore:
     try:
      r=json.loads(line); claimed=r.pop("record_hash")
      if r["previous_hash"]!=prev or not hmac.compare_digest(hashlib.sha256(canon(r)).hexdigest(),claimed): raise ValueError("chain mismatch")
+     if not hmac.compare_digest(hashlib.sha256(canon(r["output"])).hexdigest(),r["output_sha256"]): raise ValueError("output digest mismatch")
      r["record_hash"]=claimed; prev=claimed; self.records[r["run_id"]]=r
     except Exception as e: raise RuntimeError(f"invalid provenance at line {n}: {e}") from e
  def append(self,actor,commit,inputs,output):
@@ -86,6 +87,7 @@ class ProvenanceStore:
    r=dict(item); claimed=r.pop("record_hash",None)
    if r.get("previous_hash")!=prev or not isinstance(claimed,str): return False
    if not hmac.compare_digest(hashlib.sha256(canon(r)).hexdigest(),claimed): return False
+   if not hmac.compare_digest(hashlib.sha256(canon(r["output"])).hexdigest(),r["output_sha256"]): return False
    prev=claimed
   return True
 def create_handler(store,token,commit_provider=current_commit):
