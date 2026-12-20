@@ -1063,3 +1063,65 @@ test('architect prompt distinguishes logical specialist roles from worker proces
   assert.match(prompt, /distinguish specialist roles from worker processes/);
   assert.match(prompt, /Never infer process count from role count/);
 });
+
+
+test('deterministic mode fixes sequential DAG order, clock, run identity, and canonical input hash', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'heavenzfire-deterministic-'));
+  const started = [];
+  const fixedTime = '2026-12-13T00:00:00.000Z';
+  try {
+    const result = await runSixteenRoleField({
+      goal: 'Test a deterministic sequential local orchestration run using the dashboard and mesh bridge.',
+      executionMode: 'deterministic',
+      runId: 'deterministic-fixture-0001',
+      persistCheckpoints: true,
+      checkpointDir: root,
+      now: () => fixedTime,
+      onProgress: event => { if (event.type === 'role_started') started.push(event.roleId); },
+      invoke: async ({ roleId }) => ({ response: roleSpecificResponse(roleId), finishReason: 'stop', durationMs: 3 })
+    });
+    assert.equal(result.runId, 'deterministic-fixture-0001');
+    assert.equal(result.executionMode, 'deterministic');
+    assert.equal(result.executionModel, 'deterministic-sequential-dag');
+    assert.equal(result.maxParallel, 1);
+    assert.equal(result.startedAt, fixedTime);
+    assert.equal(result.finishedAt, fixedTime);
+    assert.match(result.determinism.canonicalInputSha256, /^[a-f0-9]{64}$/);
+    assert.equal(result.determinism.modelOutputBitwiseGuaranteed, false);
+    assert.deepEqual(started, ROLES.map(role => role.id));
+    assert.equal(result.counts.completed, 16);
+    assert.equal(result.qualityGate.passed, true);
+    assert.equal(result.checkpointIntegrity.valid, true);
+
+    let duplicateInvocationCount = 0;
+    await assert.rejects(runSixteenRoleField({
+      goal: 'Test a deterministic sequential local orchestration run using the dashboard and mesh bridge.',
+      executionMode: 'deterministic',
+      runId: 'deterministic-fixture-0001',
+      persistCheckpoints: true,
+      checkpointDir: root,
+      now: () => fixedTime,
+      invoke: async () => { duplicateInvocationCount += 1; return { response: 'must not run' }; }
+    }), /EEXIST/);
+    assert.equal(duplicateInvocationCount, 0);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('deterministic mode fails closed without a durable unique run ID and sequential concurrency', async () => {
+  const base = {
+    goal: 'Test a deterministic sequential local orchestration run using the dashboard and mesh bridge.',
+    executionMode: 'deterministic',
+    persistCheckpoints: true,
+    checkpointDir: fs.mkdtempSync(path.join(os.tmpdir(), 'heavenzfire-deterministic-invalid-')),
+    invoke: async ({ roleId }) => ({ response: roleSpecificResponse(roleId), finishReason: 'stop' })
+  };
+  try {
+    await assert.rejects(runSixteenRoleField(base), /caller-supplied runId/);
+    await assert.rejects(runSixteenRoleField({ ...base, runId: 'deterministic-fixture-0002', maxParallel: 2 }), /maxParallel=1/);
+    await assert.rejects(runSixteenRoleField({ ...base, runId: 'deterministic-fixture-0002', persistCheckpoints: false }), /persistCheckpoints=true/);
+  } finally {
+    fs.rmSync(base.checkpointDir, { recursive: true, force: true });
+  }
+});

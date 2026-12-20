@@ -902,6 +902,14 @@ function makeRoleRepairPrompt(role, goal, previousResponse, runtimeEvidence = []
   ].join('\n');
 }
 
+function canonicalJson(value) {
+  if (Array.isArray(value)) return '[' + value.map(canonicalJson).join(',') + ']';
+  if (value && typeof value === 'object') {
+    return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonicalJson(value[key])).join(',') + '}';
+  }
+  return JSON.stringify(value);
+}
+
 async function runSixteenRoleField(options = {}) {
   const goal = String(options.goal || '').trim();
   if (!goal) throw new TypeError('goal is required');
@@ -912,7 +920,11 @@ async function runSixteenRoleField(options = {}) {
   if (!model || model.length > 128) throw new TypeError('model must be non-empty text up to 128 characters');
   const roleIds = new Set(ROLES.map(role => role.id));
   const roleModels = normalizeRoleModels(options.roleModels, roleIds);
-  const maxParallel = Number(options.maxParallel === undefined ? 2 : options.maxParallel);
+  const executionMode = options.executionMode === undefined ? 'concurrent' : String(options.executionMode);
+  if (!['deterministic', 'concurrent'].includes(executionMode)) throw new TypeError('executionMode must be deterministic or concurrent');
+  const requestedParallel = Number(options.maxParallel === undefined ? (executionMode === 'deterministic' ? 1 : 2) : options.maxParallel);
+  if (executionMode === 'deterministic' && requestedParallel !== 1) throw new RangeError('deterministic execution requires maxParallel=1');
+  const maxParallel = requestedParallel;
   const maxTokens = Number(options.maxTokens === undefined ? 256 : options.maxTokens);
   const timeoutMs = Number(options.timeoutMs === undefined ? 90000 : options.timeoutMs);
   if (typeof goal !== 'string' || !goal.trim() || goal.length > 1200) throw new RangeError('goal must contain 1..1200 characters so mandatory constraints fit the bounded role prompt');
@@ -921,21 +933,46 @@ async function runSixteenRoleField(options = {}) {
   if (!Number.isInteger(maxTokens) || maxTokens < 16 || maxTokens > 512) throw new RangeError('maxTokens must be 16..512');
   const systemPrompt = String(options.systemPrompt || 'You are a strict engineering specialist. Follow exact role labels and line count. Use only supplied facts and prerequisite findings. Never invent components, files, measurements, ports, tests, or completed actions. If unavailable, write UNKNOWN. Output only requested fields, no summary or preamble.');
   const invoke = options.invoke || (request => callLocalModel(request));
-  const runId = crypto.randomUUID();
-  const startedAt = new Date().toISOString();
   const checkpointEnabled = options.persistCheckpoints === true;
+  const suppliedRunId = options.runId === undefined ? null : String(options.runId);
+  if (executionMode === 'deterministic' && (!suppliedRunId || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{7,127}$/.test(suppliedRunId))) {
+    throw new TypeError('deterministic execution requires a caller-supplied runId of 8..128 safe characters');
+  }
+  if (executionMode === 'deterministic' && !checkpointEnabled) {
+    throw new TypeError('deterministic execution requires persistCheckpoints=true for duplicate-run protection');
+  }
+  if (suppliedRunId && !/^[a-zA-Z0-9][a-zA-Z0-9._-]{7,127}$/.test(suppliedRunId)) throw new TypeError('runId must contain 8..128 safe characters');
+  const runId = suppliedRunId || crypto.randomUUID();
+  const clock = typeof options.now === 'function' ? options.now : () => new Date().toISOString();
+  const nowIso = () => {
+    const value = clock();
+    const parsed = value instanceof Date ? value : new Date(value);
+    if (!Number.isFinite(parsed.getTime())) throw new TypeError('now must return a valid date or ISO timestamp');
+    return parsed.toISOString();
+  };
+  const startedAt = nowIso();
   const checkpointPath = checkpointEnabled
     ? path.join(options.checkpointDir || path.join(__dirname, 'reports', 'runs'), 'sixteen-role-' + runId + '.checkpoints.jsonl')
     : null;
+  const canonicalInput = {
+    goal, endpoint, model, roleModels, runtimeEvidence,
+    runtimeEvidenceSource: options.runtimeEvidenceSource || null,
+    systemPrompt, executionMode, maxParallel, maxTokens, timeoutMs
+  };
+  const canonicalInputSha256 = crypto.createHash('sha256').update(canonicalJson(canonicalInput)).digest('hex');
   const checkpointErrors = [];
   let checkpointSequence = 0;
-  if (checkpointEnabled) fs.mkdirSync(path.dirname(checkpointPath), { recursive: true });
+  if (checkpointEnabled) {
+    fs.mkdirSync(path.dirname(checkpointPath), { recursive: true });
+    const initialFd = fs.openSync(checkpointPath, 'wx', 0o600);
+    fs.closeSync(initialFd);
+  }
   const persistRoleCheckpoint = (record, eventType) => {
     if (!checkpointEnabled || !record) return;
     try {
       const event = {
         schema: 'heavenzfire.role-checkpoint.v1', runId, seq: ++checkpointSequence,
-        at: new Date().toISOString(), eventType, roleId: record.roleId,
+        at: nowIso(), eventType, roleId: record.roleId,
         status: record.status, model: record.model || null,
         dependencyIds: Array.isArray(record.dependencyIds) ? record.dependencyIds : [],
         responseSha256: record.responseSha256 || null
@@ -970,7 +1007,7 @@ async function runSixteenRoleField(options = {}) {
   };
   const emitProgress = event => {
     if (!onProgress) return;
-    trackObserver(onProgress, Object.freeze({ runId, at: new Date().toISOString(), ...event }), progressObserverErrors, 200);
+    trackObserver(onProgress, Object.freeze({ runId, at: nowIso(), ...event }), progressObserverErrors, 200);
   }
   emitProgress({ type: 'run_started', roleCount: ROLES.length, maxParallel, timeoutMs });
 
@@ -1182,12 +1219,21 @@ async function runSixteenRoleField(options = {}) {
   await Promise.all(observerPromises);
   const report = {
     schema: 'heavenzfire.sixteen-role-run-report.v1',
-    runId, startedAt, finishedAt: new Date().toISOString(),
+    runId, startedAt, finishedAt: nowIso(),
     goal, model, endpoint, maxParallel, maxTokens, timeoutMs,
+    executionMode,
+    determinism: {
+      mode: executionMode,
+      canonicalInputSha256,
+      scope: executionMode === 'deterministic'
+        ? 'canonical inputs, sequential DAG dispatch order, validation decisions, and checkpoint sequence'
+        : 'best-effort concurrent DAG; completion/event ordering may vary',
+      modelOutputBitwiseGuaranteed: false
+    },
     runtimeEvidence,
     runtimeEvidenceSource: options.runtimeEvidenceSource || null,
     checkpointIntegrity,
-    executionModel: 'classical-concurrent-dag',
+    executionModel: executionMode === 'deterministic' ? 'deterministic-sequential-dag' : 'classical-concurrent-dag',
     roleCount: ROLES.length, roleRecords, counts,
     modelsUsed: [...new Set(roleRecords.filter(record => ['completed', 'failed', 'review_required'].includes(record.status)).map(record => record.model).filter(Boolean))].sort(),
     qualityGate: {
@@ -1219,13 +1265,13 @@ async function main(argv) {
   const flags = {};
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
-    const match = /^--(endpoint|model|max-parallel|max-tokens|timeout-ms|role-models-json|runtime-evidence-json|runtime-evidence-file)=(.*)$/.exec(arg);
+    const match = /^--(endpoint|model|max-parallel|max-tokens|timeout-ms|role-models-json|runtime-evidence-json|runtime-evidence-file|execution-mode|run-id)=(.*)$/.exec(arg);
     if (match) flags[match[1]] = match[2];
     else if (arg.startsWith('--')) throw new Error('Unknown option: ' + arg);
     else goalParts.push(arg);
   }
   const goal = goalParts.join(' ').trim();
-  if (!goal) throw new Error('Usage: node sixteen-role-orchestrator.cjs "goal" [--endpoint=http://127.0.0.1:11800] [--model=NAME] [--role-models-json=JSON] [--runtime-evidence-json=JSON_ARRAY] [--max-parallel=2] [--max-tokens=256] [--timeout-ms=90000 (default; 0 disables)]');
+  if (!goal) throw new Error('Usage: node sixteen-role-orchestrator.cjs "goal" [--endpoint=http://127.0.0.1:11800] [--model=NAME] [--role-models-json=JSON] [--runtime-evidence-json=JSON_ARRAY] [--max-parallel=2] [--max-tokens=256] [--timeout-ms=90000 (default; 0 disables)] [--execution-mode=concurrent|deterministic] [--run-id=ID]');
   const endpoint = flags.endpoint || process.env.HF_UNIFIED_FIELD_INFERENCE_URL || 'http://127.0.0.1:11800';
   const model = flags.model || process.env.HF_UNIFIED_FIELD_MODEL || 'heavenzfire-qwen-0.5b';
   const roleModels = parseRoleModelsJson(flags, process.env.HF_UNIFIED_FIELD_ROLE_MODELS);
@@ -1235,8 +1281,10 @@ async function main(argv) {
   const result = await runSixteenRoleField({
     goal, endpoint, model, roleModels, runtimeEvidence,
     runtimeEvidenceSource: evidenceFile ? { path: evidenceFile.source, sha256: evidenceFile.sha256 } : null,
+    executionMode: flags['execution-mode'] || 'concurrent',
+    runId: flags['run-id'],
     persistCheckpoints: true, checkpointDir: path.join(__dirname, 'reports', 'runs'),
-    maxParallel: Number(flags['max-parallel'] || process.env.HF_UNIFIED_FIELD_MAX_PARALLEL || 2),
+    maxParallel: Number(flags['max-parallel'] || process.env.HF_UNIFIED_FIELD_MAX_PARALLEL || (flags['execution-mode'] === 'deterministic' ? 1 : 2)),
     maxTokens: Number(flags['max-tokens'] || process.env.HF_UNIFIED_FIELD_MAX_TOKENS || 256),
     timeoutMs: Number(flags['timeout-ms'] ?? process.env.HF_UNIFIED_FIELD_TIMEOUT_MS ?? 90000),
     onProgress: event => {
@@ -1259,6 +1307,9 @@ async function main(argv) {
   fs.writeFileSync(path.join(reportDir, 'latest-sixteen-role-run.json'), json, 'utf8');
   const summary = {
     ok: false,
+    runId: result.runId,
+    executionMode: result.executionMode,
+    canonicalInputSha256: result.determinism.canonicalInputSha256,
     status: result.status,
     executionStarted: result.executionStarted,
     roleCount: result.roleCount,
