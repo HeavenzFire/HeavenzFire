@@ -42,8 +42,8 @@ This protocol is specified for a future, separately authorized offline benchmark
 - XMRig documents an embedded `--bench` mode that runs without an Internet connection and prints a checksum that can reveal computation errors. Use only this offline benchmark mode if a separately authorized benchmark is later approved; do not use its online submission option or its Internet-dependent stress mode. Reference: https://github.com/xmrig/xmrig/blob/master/doc/BENCHMARK.md.
 - Because the embedded benchmark is a finite hash-count run rather than a continuous 60-minute telemetry stream, allow a 15-minute thermal warm-up, then run consecutive offline benchmark rounds until the observation window reaches at least 60 minutes. Preserve each round's output and elapsed time; do not invent per-second samples the tool did not emit.
 - Repeat each configuration at least three times. Alternate baseline and candidate runs (A/B/A/B where practical) to reduce drift.
-- Sample hashrate, wall watts, CPU/GPU temperature, clocks, fan behavior, and throttling at a fixed interval (recommended 5 seconds).
-- Report mean, median, minimum, maximum, standard deviation, and sample count. Preserve raw samples.
+- Record each completed benchmark round's reported hashrate and elapsed time. Separately sample wall watts, CPU/GPU temperature, clocks, fan behavior, and throttling at a fixed interval (recommended 5 seconds) using local-only instrumentation. Do not claim per-second hashrate samples unless the benchmark actually emits them.
+- Report per-round hashrate statistics and telemetry statistics separately: mean, median, minimum, maximum, standard deviation, and sample count. Preserve raw samples.
 - A short run is screening evidence, not a sustained-performance or profitability claim.
 
 ### Stage 2 — pool-side validation (not authorized)
