@@ -749,25 +749,25 @@
     "evidencePolicy": "Observed source/CI evidence only. Queued is not green; local tests are not live-service evidence; classical emulation is not quantum hardware. Capability status is not promoted without capability-specific execution evidence.",
     "repositories": {
       "HeavenzFire/HeavenzFire": {
-        "mainHead": "bf88394b8273a6461fead3f0a5200dd795f58e9d",
+        "mainHead": "6840020a999102b22ec5db414908c89ec8a27875",
         "pushWorkflowRuns": 4,
         "success": 0,
         "failure": 0,
         "queued": 4,
         "runIds": [
-          50567646143,
-          50567646160,
-          50567646159,
-          50567646136
+          50568682612,
+          50568682553,
+          50568682581,
+          50568682631
         ],
-        "note": "Four push-triggered runs were queued on the main head after PBPK PR #390 merged; no conclusion was available at refresh."
+        "note": "Four push-triggered workflows on the current main head were queued at capture; none had a conclusion."
       },
       "HeavenzFire/EntangledMultimodalSystem-3": {
         "mainHead": "504192ed652616280d48e63021181a274a3c27dc",
         "pushWorkflowRuns": 12,
         "success": 0,
-        "failure": 0,
-        "queued": 12,
+        "failure": 1,
+        "queued": 11,
         "runIds": [
           50564285960,
           50564285935,
@@ -782,7 +782,7 @@
           50564285818,
           50564285791
         ],
-        "note": "Twelve push-triggered runs on current main were queued in the captured snapshot. Earlier PR #361 repair-branch checks still contained failures; see linked run reports."
+        "note": "Twelve push-triggered workflows on current main: eleven queued and Tests failed. The failed Tests run reported 84 collection errors; this is not evidence that the separate Jest service-worker tests ran."
       }
     },
     "orchestration": {
@@ -800,16 +800,16 @@
       "testsExecutedByAuthoringSession": 0,
       "postMergeWorkflowRuns": 12,
       "postMergeWorkflowSuccess": 0,
-      "postMergeWorkflowFailure": 0,
-      "postMergeWorkflowQueued": 12,
+      "postMergeWorkflowFailure": 1,
+      "postMergeWorkflowQueued": 11,
       "pendingDeployRun": {
-        "id": 50564093196,
+        "id": 50564285960,
         "status": "queued-at-last-observed",
         "workflow": "Deploy IDE System",
-        "headSha": "d83a034de3fe5ea3a9480ef8a60aa718fb5eee3e",
+        "headSha": "504192ed652616280d48e63021181a274a3c27dc",
         "cancellationToolAvailable": false
       },
-      "futureDeployGate": "PR #362 merged explicit opt-in; no deployment performed or authorized"
+      "futureDeployGate": "PR #362 merged explicit opt-in; deployment remains unauthorized and is not claimed"
     },
     "counts": {
       "verified": 1,
