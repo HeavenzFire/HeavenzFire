@@ -33,7 +33,7 @@ function verifiedLane(deathYear, workVerification, jurisdictionNotes, scopeLimit
     editionPolicy: 'Later editions, annotations, editorial matter, catalog text, and critical apparatus require separate rights review.',
     imagePolicy: 'Museum photographs, manuscript photography, digitized images, and restoration images are not cleared merely because the underlying historical object or text is public domain.',
     preferenceEvidenceStatus: 'unknown-no-inference',
-    voiceAndLikenessPolicy: 'Text-only honouring emulation; no impersonation, no voice, likeness, endorsement, or identity simulation claim.',
+    voiceAndLikenessPolicy: 'Text-only honouring emulation; no impersonation, no voice, likeness, endorsement, or identity emulation claim.',
     quotePolicy: 'No invented quotations; exact quotations only after primary-source verification.'
   };
 }
