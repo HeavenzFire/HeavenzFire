@@ -1,6 +1,6 @@
 import unittest
 from graph_metrics import (
-    audit_control_match, degree_preserving_rewire, degree_signature, edge_shuffle, label_shuffle,
+    audit_control_match, degree_preserving_rewire, degree_signature, edge_shuffle, label_shuffle,\n    weighted_degree_preserving_rewire, weighted_edge_shuffle,
     build_transition_counts, full_transition_edges, sparse_top_k_edges,
     random_phase_permutation, recurrent_components, retention_metrics,
     rotate_phases, simple_cycles,
@@ -35,6 +35,21 @@ class GraphMetricTests(unittest.TestCase):
         self.assertTrue(audit["matched_for_requested_structural_constraints"])
         self.assertIsNone(audit["weight_distribution_match"])
         self.assertIsNone(audit["adjacency_spectrum_match"])
+    def test_weighted_controls_preserve_weight_marginal(self):
+        weighted={(0,1):.2,(1,2):.3,(2,0):.4,(2,3):.5,(3,4):.6,(4,3):.7,(4,5):.8}
+        rewired=weighted_degree_preserving_rewire(self.nodes,weighted,2,41)
+        self.assertEqual(sorted(weighted.values()),sorted(rewired.values()))
+        self.assertEqual(degree_signature(self.nodes,set(weighted)),degree_signature(self.nodes,set(rewired)))
+        shuffled=weighted_edge_shuffle(self.nodes,weighted,17)
+        self.assertEqual(sorted(weighted.values()),sorted(shuffled.values()))
+    def test_weight_and_spectrum_audit_on_identity_graph(self):
+        weighted={(0,1):.2,(1,2):.3,(2,0):.4,(2,3):.5,(3,4):.6,(4,3):.7,(4,5):.8}
+        audit=audit_control_match(self.nodes,set(weighted),set(weighted),
+            reference_weights=weighted,control_weights=weighted,
+            require_weight_distribution=True,require_spectrum=True)
+        self.assertTrue(audit["matched_for_requested_structural_constraints"])
+        self.assertTrue(audit["weight_distribution_match"])
+        self.assertTrue(audit["adjacency_spectrum_match"])
     def test_edge_shuffle_preserves_edge_count(self):
         self.assertEqual(len(edge_shuffle(self.nodes,self.edges,17)),len(self.edges))
     def test_label_shuffle_preserves_edge_count(self):
