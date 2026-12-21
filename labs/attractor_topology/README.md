@@ -66,7 +66,7 @@ A “surpassed everyone” claim additionally requires a documented search for t
 
 ## Current implementation
 
-`graph_metrics.py` provides deterministic SCC, recurrent-edge, bounded simple-cycle, retention, degree-preserving rewiring, label-shuffle, and phase-rotation primitives. It is a metric evaluator and control primitive, **not** the candidate reconstruction algorithm. No packet data, trajectory files, or confirmatory experiment results were supplied in this task. The packet numbers are therefore not run through this code.
+`graph_metrics.py` provides deterministic SCC, recurrent-edge, bounded simple-cycle, retention, degree-preserving rewiring, edge-shuffle, label-shuffle, phase-rotation/permutation, and a structural control-match audit. The audit explicitly returns NULL for weight-distribution and adjacency-spectrum matching because this evaluator currently accepts unweighted edge sets. Those checks require a weighted/spectral extension before any such null can count as fully matched. It is a metric evaluator and control primitive, **not** the candidate reconstruction algorithm. No packet data, trajectory files, or confirmatory experiment results were supplied in this task. The packet numbers are therefore not run through this code.
 
 Run locally:
 
@@ -85,4 +85,4 @@ Reject the topology claim if it disappears under matched degree/spectrum/cycle c
 - Packet values reproduced by GPT: no.
 - Physical hardware measurements: 0.
 - Candidate reconstruction algorithm: not yet implemented.
-- Metric harness unit tests: to be recorded after execution.
+- Metric harness unit tests: 11/11 passed locally with `python -m unittest -v` (standard library only); no GitHub Actions run is claimed.
