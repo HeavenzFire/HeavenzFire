@@ -1,0 +1,101 @@
+{
+  "schema": "heavenzfire.attractor-topology-preregistration.v1",
+  "status": "PREREGISTERED_DESIGN_NOT_CONFIRMATORY_EVIDENCE",
+  "attribution": "Zachary Dakota Hulse a.k.a. HeavenzFire",
+  "repository": "HeavenzFire/HeavenzFire",
+  "branch": "feat/attractor-topology-preregistered-20261221",
+  "provenance_packet": {
+    "source": "user-supplied packet in conversation on 2026-12-21",
+    "attractor_topology_retention_sparse": {"value": 0.778, "comparator": "shuffled control", "comparator_value": 0.544, "status": "PACKET_SUPPLIED_NOT_GPT_REPRODUCED_NOT_INDEPENDENTLY_VERIFIED"},
+    "attractor_topology_retention_full": {"value": 0.983, "comparator": null, "status": "PACKET_SUPPLIED_NO_FULL_SHUFFLED_VALUE_SUPPLIED"},
+    "cycle_retention": {"value": 0.3198, "comparator": "shuffled control", "comparator_value": 0.1310, "status": "PACKET_SUPPLIED_NOT_GPT_REPRODUCED_NOT_INDEPENDENTLY_VERIFIED"},
+    "phase_radix": {"branch": "feat/phase-radix-poc-20261221", "head_prefix": "e699258", "test_result": "5/5", "status": "MUSE_REPORTED_NOT_VERIFIED_IN_THIS_TURN"}
+  },
+  "scope_and_limits": {
+    "domain": "classical deterministic/stochastic graph emulation and attractor-topology retention",
+    "not_claimed": ["literal resurrection", "restored identity", "personhood", "consciousness", "physical quantum advantage"],
+    "confirmatory_claims_allowed_before_execution": false
+  },
+  "graph_construction": {
+    "state_definition": "A node is a quantized state vector x_t. Fit a fixed quantizer on training-only trajectories; freeze bin boundaries before test trajectories are processed.",
+    "sizes_state_bins": [64, 128, 256, 512, 1024],
+    "transition_definition": "A directed edge i->j exists when a consecutive observed state transition moves from quantized state i at t to state j at t+1. Edge weight is the transition count and normalized outgoing transition probability.",
+    "full_graph": "All observed directed transitions with count >= 2, with no top-k truncation. This is not a complete graph; report density and degree distributions.",
+    "sparse_graph_primary": "For each source node retain its top 4 outgoing transitions by count; deterministic tie-break by destination node ID.",
+    "sparse_graph_secondary_top_k": [2, 8, 16],
+    "empty_or_unoccupied_bins": "Keep the frozen state-space size in metadata; omit unoccupied nodes from graph metrics and report occupancy."
+  },
+  "retention_definitions": {
+    "attractor_topology_retention": "Build recurrent components as strongly connected components (SCCs) of size >=2 or singleton SCCs with a self-loop. Define recurrent edges as directed edges whose endpoints lie in the same recurrent SCC. Retention is |baseline recurrent edge set intersect recovered recurrent edge set| / |baseline recurrent edge set|. If baseline has no recurrent edges, report NULL.",
+    "cycle_retention": "Enumerate canonical directed simple cycles of lengths 2 through 8 in the baseline and recovered graphs. Retention is the fraction of baseline cycles present exactly in recovered graph. If baseline has no enumerated cycles, report NULL. Also report cycle counts and length histograms.",
+    "full_vs_sparse": "Compute the same metrics separately for full and sparse representations from the same raw trajectory pair. Never substitute a full value for a sparse value or infer a missing control.",
+    "ceiling_and_triviality": "Report unperturbed identity-recovery ceiling, graph density, edge count, recurrent edge count, node occupancy, baseline cycle inventory, and matched null distribution. A high full retention alone is not evidence if dense connectivity makes it trivial."
+  },
+  "perturbation_and_recovery": {
+    "reference": "Independent uncorrupted reference trajectories define baseline graph; reconstruction input is a disjoint held-out trajectory set.",
+    "perturbations": {
+      "edge_dropout_fraction": [0.05, 0.10, 0.20, 0.30],
+      "lognormal_weight_noise_sigma": [0.0, 0.10, 0.25],
+      "state_observation_dropout_fraction": [0.0, 0.10]
+    },
+    "recovery": "Freeze the candidate reconstruction algorithm and all hyperparameters before test seeds. Recover graph only from perturbed held-out observations. No use of baseline graph edges, labels, or hidden state transitions in reconstruction.",
+    "equal_resource_budget": "One CPU core, 4 GiB RAM ceiling, fixed wall-clock budget of 60 seconds per seed/condition; same hardware, software versions, input observations, and stopping budget for candidate and every baseline. Record actual wall time and peak resident memory."
+  },
+  "controls": {
+    "label_shuffle": "Randomly permute node identities with a recorded seed; preserves graph topology, edge count, degree sequence, weights, spectrum, sparsity, and cycle inventory but destroys semantic state alignment. Treat as an alignment/leakage control, not an independent topology null.",
+    "edge_shuffle": "Randomly sample directed edges at fixed edge count from admissible node pairs; preserves node count and edge count but not degrees. Report degree mismatch and do not use as the sole primary control.",
+    "degree_preserving_rewire": "Directed double-edge swaps preserving each node's in-degree and out-degree exactly; additionally match edge-weight multiset, density, and cycle-length histogram where applicable.",
+    "phase_random_rotation": "Only for phase-bearing state/edge attributes. Apply preregistered independent random phase offsets or phase permutation while preserving magnitudes and the phase marginal; mark NOT_APPLICABLE for phase-free graphs.",
+    "spectral_marginal_matched_null": "Use constrained rewiring/optimization to match adjacency spectrum within relative tolerance 1e-3 and preserve edge/weight marginals. If matching fails, label that control UNMATCHED and exclude it from confirmatory ranking.",
+    "cycle_matched_null": "Match cycle count and length histogram exactly where feasible. If exact matching fails, report mismatch and do not claim a fully matched control.",
+    "strongest_control_rule": "The primary comparison is against the strongest valid matched null/baseline by the same primary metric, not an average of weaker controls. Preserve per-control results."
+  },
+  "sampling_and_seeds": {
+    "independent_seeds_per_cell": 30,
+    "transitions_per_reference_seed": 100000,
+    "transitions_per_recovery_seed": 100000,
+    "seed_schedule": "Integer seeds 20261221 through 20261250 inclusive; publish all seeds and failed runs.",
+    "bootstrap_resamples": 10000,
+    "bootstrap_unit": "paired seed cluster; candidate and each control share the same seed, trajectory split, perturbation, and resource budget."
+  },
+  "metrics": {
+    "primary": ["sparse_attractor_topology_retention", "sparse_cycle_retention", "full_attractor_topology_retention", "full_cycle_retention"],
+    "secondary": ["node_occupancy", "edge_density", "recurrent_component_count", "recurrent_edge_count", "cycle_length_histogram", "weight_distribution_distance", "adjacency_spectrum_distance", "wall_time_seconds", "peak_memory_bytes", "retention_per_second", "retention_per_gibibyte"],
+    "uncertainty": "Paired cluster bootstrap 95% confidence intervals for candidate-minus-strongest-matched-control effects; publish raw paired seed values.",
+    "multiple_comparisons": "Holm-Bonferroni correction at family-wise alpha 0.05 across the four primary metrics; no post-hoc endpoint substitution."
+  },
+  "effect_size_bars": {
+    "sparse_attractor": "At least +0.05 absolute and +10% relative retention over strongest matched control, with Holm-adjusted 95% CI lower bound > 0 at two consecutive state-space sizes.",
+    "cycle_retention": "At least +0.05 absolute and +10% relative retention over strongest cycle/degree/spectrum-matched control, adjusted 95% CI lower bound > 0 at two consecutive sizes.",
+    "full_attractor": "Same effect bars as sparse; additionally must beat density/degree/spectrum/cycle-matched controls and pass the full-graph ceiling/triviality checks.",
+    "resource_adjusted": "The advantage must remain positive under identical compute/memory budgets and when reporting retention per second and per GiB. A higher raw score that consumes more resources is not a win."
+  },
+  "scaling": {
+    "state_sizes": [64, 128, 256, 512, 1024],
+    "primary_scaling_requirement": "Bars must pass at two consecutive sizes and include at least 256 and 512 state bins. Report failures and timeouts as outcomes, not silently dropped."
+  },
+  "six_internal_lanes": [
+    {"id": "A", "name": "topology retention replication/scaling", "hypothesis": "Sparse topology retention exceeds adversarial matched controls at fixed graph density and resources.", "method": "Run all sizes, top-k sparsity levels, perturbation levels, 30 paired seeds, 10000 paired bootstrap resamples.", "kill": "Adjusted lower confidence bound <= 0 or effect below preregistered bars at either required consecutive size.", "next": "Run held-out seed replication and test a second independent state-trajectory generator."},
+    {"id": "B", "name": "cycle retention mechanism", "hypothesis": "Cycle retention is not explained solely by degree sequence, cycle inventory, or edge density.", "method": "Compare exact cycle sets and length histograms against degree-preserving and cycle-matched nulls.", "kill": "Advantage disappears after matching cycle count/length or spectrum.", "next": "Ablate cycle lengths and test whether specific recurrent cycles predict held-out recovery."},
+    {"id": "C", "name": "sparse/full tradeoff and resource cost", "hypothesis": "Sparse representation preserves useful attractor structure at lower memory/time cost without full-graph ceiling effects.", "method": "Compare top-k 2/4/8/16 against all observed edges; record density, retention, time, peak memory.", "kill": "Sparse advantage vanishes after equal-resource accounting or full score is explained by density/ceiling.", "next": "Plot retention-vs-resource Pareto front and preregister a useful operating point."},
+    {"id": "D", "name": "strongest classical attack/baselines", "hypothesis": "Candidate beats classical Markov transition estimation, spectral reconstruction, and matched random graph baselines on the same task.", "method": "Freeze comparators, tune only on training seeds, evaluate same held-out data and resource limits.", "kill": "Any better or statistically tied classical baseline under equal resources.", "next": "Complete literature/baseline inventory before making a state-of-the-art claim."},
+    {"id": "E", "name": "phase-radix integration or non-integration", "hypothesis": "Integration helps only if a defined phase-valued graph input measurably improves topology retention after phase-reference and photon/resource costs.", "method": "Keep phase-radix separate by default; add a phase-bearing interface only with a frozen metric and same-task baseline.", "kill": "No reproducible incremental gain or gain disappears after reference/noise costs.", "next": "Do not integrate unless the phase-valued state representation is part of the actual task data."},
+    {"id": "V", "name": "independent verification", "hypothesis": "An independent rerun reproduces raw metrics and detects no leakage or protocol deviations.", "method": "Separate verifier receives frozen code, preregistration, raw inputs, seeds, and output hashes; reruns from clean environment and audits claims.", "kill": "Any unexplained mismatch, leakage, seed omission, or control mismatch.", "next": "Verifier publishes its own run log and hash comparison; implementer does not self-certify."}
+  ],
+  "stopping_and_kill_criteria": [
+    "Stop confirmatory interpretation if state quantizer or metric changes after test data are viewed.",
+    "Kill an advantage claim if it fails against any stronger valid resource-matched classical comparator.",
+    "Kill topology-specific interpretation if label/edge/degree/spectrum/cycle-matched controls explain the effect.",
+    "Report NULL when the baseline has no recurrent edges/cycles or when required control matching fails.",
+    "Report ceiling/triviality if full retention is near 1 because nearly every possible edge is present or graph is too dense.",
+    "Stop a run on resource cap; record timeout/OOM as a failure and include it in resource comparisons."
+  ],
+  "beating_best_comparator": "Only claim superiority after a documented search identifies the strongest published/classical comparator for the same graph reconstruction task, data regime, metric, and compute/memory budget; candidate must exceed it by the preregistered effect bars with adjusted confidence intervals on held-out seeds, replicate independently, and release raw data/code/hashes. Until then, 'surpassed everyone' is a target, not a result.",
+  "current_execution_status": {
+    "confirmatory_experiments_run": 0,
+    "packet_values_reproduced_by_gpt": false,
+    "physical_hardware_measurements": 0,
+    "candidate_reconstruction_algorithm_implemented": false,
+    "metric_evaluator_tests": "to_be_run_after_commit"
+  }
+}
