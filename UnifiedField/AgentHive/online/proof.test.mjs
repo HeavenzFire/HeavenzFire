@@ -2,7 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const page = await readFile(new URL("./proof.html", import.meta.url), "utf8");
+const here = new URL("./", import.meta.url);
+const page = await readFile(new URL("proof.html", here), "utf8");
+const index = await readFile(new URL("index.html", here), "utf8");
+const readme = await readFile(new URL("README.md", here), "utf8");
 const VERIFIED = Object.freeze({
   swarm16: "12/12",
   freshMain: "28/28",
@@ -10,7 +13,7 @@ const VERIFIED = Object.freeze({
   main: "599e8db4"
 });
 
-test("page contains exactly the approved numeric evidence values", () => {
+test("page contains only approved quantitative evidence and the exact verified record", () => {
   const visible = page.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
     .replace(/<[^>]+>/g, " ")
@@ -21,14 +24,17 @@ test("page contains exactly the approved numeric evidence values", () => {
   for (const evidence of Object.values(VERIFIED)) assert.ok(visible.includes(evidence), "missing verified evidence: " + evidence);
 });
 
-test("page contains no external URLs or endpoint references", () => {
-  assert.doesNotMatch(page, /https?:\\/\\//i);
-  assert.doesNotMatch(page, /\\bwww\\./i);
-  assert.doesNotMatch(page, /(?:src|href)\\s*=\\s*["']\\/\\//i);
+test("page contains no external URLs or external endpoint references", () => {
+  assert.equal(/https?:\/\//i.test(page), false);
+  assert.equal(page.toLowerCase().includes("www."), false);
+  assert.equal(/(?:src|href)\s*=\s*["']\/\//i.test(page), false);
 });
 
 test("page contains no telemetry, analytics, tracking, or beacon code", () => {
-  assert.doesNotMatch(page, /sendBeacon|google-analytics|gtag\\s*\\(|analytics|telemetry|tracking\\s+pixel/i);
+  const lower = page.toLowerCase();
+  for (const token of ["sendbeacon", "google-analytics", "gtag(", "analytics", "telemetry", "tracking pixel"]) {
+    assert.equal(lower.includes(token), false, "unexpected telemetry marker: " + token);
+  }
 });
 
 test("all required honest abstains remain visible", () => {
@@ -40,13 +46,46 @@ test("all required honest abstains remain visible", () => {
   ]) assert.ok(page.toLowerCase().includes(phrase.toLowerCase()), "missing honest abstain: " + phrase);
 });
 
-test("the three-way truth gate is explicit", () => {
-  for (const token of ["+1", "0", "-1", "ALLOW", "ABSTAIN", "DENY"]) assert.ok(page.includes(token));
+test("the ternary gate and Triad roles are explicit", () => {
+  for (const token of ["+1", "0", "-1", "ALLOW", "ABSTAIN", "DENY", "Ada Lovelace", "Alan Turing", "John von Neumann"]) {
+    assert.ok(page.includes(token), "missing gate or Triad token: " + token);
+  }
 });
 
-test("life-first purpose is described without claiming achieved impact", () => {
+test("each content section has a measured, claimed, or abstain classification", () => {
+  const sections = [...page.matchAll(/<section\b[^>]*>([\s\S]*?)<\/section>/gi)].map(m => m[1]);
+  assert.ok(sections.length >= 6);
+  for (const [index, section] of sections.entries()) {
+    assert.match(section, /class="tag (?:measured|claimed|abstain)"/i, "unlabelled section " + index);
+  }
+  assert.match(page, /class="tag (?:measured|claimed|abstain)"/i);
+});
+
+test("life-first purpose is framed as mission, not achieved impact", () => {
   assert.match(page, /protect children and families/i);
   assert.match(page, /bring soldiers home safely/i);
   assert.match(page, /not outcomes claimed as already achieved/i);
   assert.match(page, /No client deployment, revenue, lives saved, or families served is claimed/i);
+});
+
+test("proof page meets baseline accessibility and responsive-layout checks", () => {
+  assert.match(page, /<html lang="en">/i);
+  assert.match(page, /name="viewport"/i);
+  assert.match(page, /href="#main"/i);
+  assert.match(page, /id="main"/i);
+  assert.match(page, /:focus-visible/i);
+  assert.match(page, /<main\b/i);
+  assert.match(page, /<caption>/i);
+  assert.match(page, /scope="col"/i);
+  assert.match(page, /overflow-x:auto/i);
+  assert.match(page, /repeat\(auto-fit/i);
+});
+
+test("existing Swarm16 index links to the proof page", () => {
+  assert.match(index, /href="\.\/*proof\.html"/i);
+});
+
+test("online README links to the proof page and exact test command", () => {
+  assert.match(readme, /proof\.html/i);
+  assert.match(readme, /node --test UnifiedField\/AgentHive\/online\/proof\.test\.mjs/);
 });
