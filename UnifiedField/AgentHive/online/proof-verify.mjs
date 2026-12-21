@@ -20,7 +20,7 @@ const visible = page
   .replace(/<[^>]+>/g, " ")
   .replace(/&[a-z]+;/gi, " ");
 const numericText = visible.replace(/\b[0-9a-f]{8,40}\b/gi, " ");
-const numericValues = [...numericText.matchAll(/(?<![A-Za-z])[-+]?\d+(?:\.\d+)?(?![A-Za-z])/g)].map(match => match[0]);
+const numericValues = [...numericText.matchAll(/(?<![A-Za-z0-9])[-+]?\d+(?:\.\d+)?(?![A-Za-z0-9])/g)].map(match => match[0]);
 const allowed = new Set(["16", "12", "28", "8", "+1", "0", "-1"]);
 for (const value of new Set(numericValues)) {
   if (!allowed.has(value)) errors.push("unapproved numeric claim: " + value);
