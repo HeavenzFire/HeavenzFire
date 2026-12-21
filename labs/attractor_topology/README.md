@@ -87,4 +87,4 @@ Reject the topology claim if it disappears under matched degree/spectrum/cycle c
 - Packet values reproduced by GPT: no.
 - Physical hardware measurements: 0.
 - Candidate reconstruction algorithm: not yet implemented.
-- Metric harness unit tests: 13/13 passed locally with `python -m unittest -v` (standard library only); no GitHub Actions run is claimed.
+- Metric harness unit tests: 15/15 passed locally with `python -m unittest -v` (standard library only); no GitHub Actions run is claimed.
