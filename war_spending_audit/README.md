@@ -18,7 +18,7 @@ python -m unittest tests.test_war_spending_audit -v
 
 Ledger event types: `appropriation`, `authorization`, `contract`, `modification`, `outlay`, `recipient`, `district_benefit`, `outcome`.
 
-Each ledger event must include `source.url` (HTTP(S)) and `source.published_at`. Each stored record adds a UTC `recorded_at`, monotonically increasing `sequence`, `previous_hash`, and SHA-256 `record_hash` over canonical JSON. `verify()` checks source presence, sequence, chain continuity, and content hash.
+Every ledger event must include `source.url` (HTTP(S)) and `source.published_at`. Authorization events must additionally include a valid ISO expiry date (`expires_on`). Each stored record adds a UTC `recorded_at`, monotonically increasing `sequence`, `previous_hash`, and SHA-256 `record_hash` over canonical JSON. `verify()` checks source presence, sequence, chain continuity, and content hash.
 
 This is **tamper-evident, not tamper-proof**. A person able to rewrite the complete file can recompute the chain. Periodically export and independently sign/anchor the head hash; use a separate custodian or immutable external archive for stronger custody. The implementation assumes one writer per ledger file; add an inter-process lock or transactional store before concurrent writes.
 
@@ -34,11 +34,11 @@ A HOLD is not a soft PASS. A FAIL is not a criminal finding.
 
 ## Sunset policy
 
-Every authorization/program record should carry an ISO-8601 expiry date. `sunset_gate` flags records within the configured warning window (default 180 days). Expired authority defaults to expire. Even strong renewal evidence yields HOLD and requires a separate human reauthorization; evidence never silently extends legal authority. A production importer should reject records without an expiry date rather than invent one.
+Every authorization/program record should carry an ISO-8601 expiry date. The ledger rejects an authorization event without `expires_on`. `sunset_gate` flags records within the configured warning window (default 180 days). Expired authority defaults to expire. Even strong renewal evidence yields HOLD and requires a separate human reauthorization; evidence never silently extends legal authority. A production importer should reject records without an expiry date rather than invent one.
 
 ## Incentive signals
 
-`incentive_signals` emits review prompts for cost-plus terms, government-to-contractor role transitions, reported lobbying alignment, agency spend-down incentives, political-benefit indicators, unverified jobs claims, contractor-benefit concentration, and benefit records spanning multiple districts. These are **signals for audit**, not findings of corruption, illegality, improper influence, or intent. Thresholds are explicit and configurable. Before interpretation, normalize award dollars, subcontracting, ownership, jobs, district boundaries, dates, and person-role records; retain source-level provenance and give named parties a fair opportunity to correct data.
+`incentive_signals` emits review prompts for cost-plus terms, government-to-contractor role transitions, reported lobbying alignment, agency spend-down incentives, political-benefit indicators, unverified jobs claims, contractor-benefit concentration, and benefit records spanning multiple districts. Each input record must carry a dated source; unsourced inputs are explicitly flagged and not interpreted. These are **signals for audit**, not findings of corruption, illegality, improper influence, or intent. Thresholds are explicit and configurable. Before interpretation, normalize award dollars, subcontracting, ownership, jobs, district boundaries, dates, and person-role records; retain source-level provenance and give named parties a fair opportunity to correct data.
 
 The current core accepts structured records and flags patterns. It does not infer beneficial ownership, lobbying influence, campaign contributions, conflicts of interest, or causal political benefit from incomplete data.
 
@@ -50,7 +50,7 @@ Every claim must be classified as one of:
 - `scenario`: conditional arithmetic under explicit assumptions; never describe as a realized saving or outcome.
 - `opinion`: value judgment or interpretation; label it as opinion.
 
-Numeric claims require a source URL, publication date, as-of date, scope/definition, and uncertainty. The guard rejects uncited numeric claims, rejects uncited facts/estimates, and HOLDs incomplete context or overstated fact certainty. The UI/reporting layer should render the classification next to every claim and never aggregate unlike scopes or fiscal years without an explicit reconciliation.
+Numeric claims require a source URL, publication date, as-of date, scope/definition, and uncertainty. The guard rejects any numeric claim without a source, rejects uncited facts/estimates, and HOLDs incomplete context or overstated fact certainty. The UI/reporting layer should render the classification next to every claim and never aggregate unlike scopes or fiscal years without an explicit reconciliation.
 
 ## Peaceful redirection scenarios
 
