@@ -64,3 +64,24 @@ test("all six open enigmas remain abstentions pending formal definitions", () =>
     waveMatrix: 0, pyramid432: 0, consciousness: 0
   });
 });
+
+
+test("24-wheel residues contain every prime greater than three", async () => {
+  const { passes24WheelCandidateFilter, PRIME_RESIDUES_MOD24 } = await import("./verifier.mjs");
+  assert.deepEqual(PRIME_RESIDUES_MOD24, [1, 5, 7, 11, 13, 17, 19, 23]);
+  for (let n = 5; n < 10000; n++) if (isPrime(n)) assert.equal(passes24WheelCandidateFilter(n), true, String(n));
+});
+
+test("24-wheel filter is only a candidate filter; composites can pass", async () => {
+  const { passes24WheelCandidateFilter, isPrimeBy24WheelTrialDivision } = await import("./verifier.mjs");
+  assert.equal(passes24WheelCandidateFilter(25), true);
+  assert.equal(isPrimeBy24WheelTrialDivision(25), false);
+  assert.equal(isPrimeBy24WheelTrialDivision(9973), true);
+});
+
+test("Grant-Ghannam Q-grid product set agrees with independent primality baseline below 10000", async () => {
+  const { audit24Wheel } = await import("./verifier.mjs");
+  const result = audit24Wheel(10000);
+  assert.equal(result.ternary, 1, JSON.stringify(result.mismatches.slice(0, 20)));
+  assert.deepEqual(result.mismatches, []);
+});
