@@ -39,23 +39,27 @@ def phase_noise_metrics(radix: int, sigma: float) -> dict[str, float]:
     bits = int(math.log2(radix))
     ser = 0.0
     ber = 0.0
+    transition = [0.0] * radix
     # Gaussian tails outside +/- 8*radix sectors are negligible at this precision.
     for sector in range(-8 * radix, 8 * radix + 1):
         lo = (sector - 0.5) * 2.0 * math.pi / radix
         hi = (sector + 0.5) * 2.0 * math.pi / radix
         probability = normal_interval(lo, hi, sigma)
         decoded = sector % radix
+        transition[decoded] += probability
         if decoded != 0:
             ser += probability
         gray = decoded ^ (decoded >> 1)
         ber += probability * gray.bit_count() / bits
     gross_good_bits = bits * (1.0 - ser)
-    ideal_bsc_rate_bound = max(0.0, 1.0 - binary_entropy(ber))
+    transition_entropy = -sum(p * math.log2(p) for p in transition if p > 0.0)
+    mutual_information = max(0.0, bits - transition_entropy)
     return {
         "symbol_error": ser,
         "bit_error": ber,
         "gross_good_bits_per_symbol": gross_good_bits,
-        "ideal_bsc_rate_bound": ideal_bsc_rate_bound,
+        "mutual_information_bits_per_symbol": mutual_information,
+        "ideal_symbol_code_rate": mutual_information / bits,
     }
 
 
@@ -67,16 +71,15 @@ def accounting(radix: int, sigma: float, detector_efficiency: float = 1.0,
         raise ValueError("overhead must be nonnegative")
     m = phase_noise_metrics(radix, sigma)
     bits_per_launched_photon = (
-        detector_efficiency * m["gross_good_bits_per_symbol"]
-        * m["ideal_bsc_rate_bound"] / (1.0 + overhead_photons_per_symbol)
+        detector_efficiency * m["mutual_information_bits_per_symbol"]
+        / (1.0 + overhead_photons_per_symbol)
     )
     return {
         **m,
         "bits_per_launched_photon_ideal_fec": bits_per_launched_photon,
         "photon_equivalents_per_good_bit": (
             (1.0 + overhead_photons_per_symbol)
-            / (detector_efficiency * m["gross_good_bits_per_symbol"]
-               * m["ideal_bsc_rate_bound"])
+            / (detector_efficiency * m["mutual_information_bits_per_symbol"])
         ),
     }
 
@@ -91,7 +94,8 @@ def main() -> None:
     writer = csv.writer(sys.stdout)
     writer.writerow(["sigma_rad", "radix", "bits_per_symbol", "symbol_error",
                      "bit_error", "gross_good_bits_per_photon",
-                     "ideal_fec_rate_upper_bound", "net_good_bits_per_launched_photon",
+                     "mutual_information_bits_per_symbol", "ideal_symbol_code_rate",
+                     "net_good_bits_per_launched_photon",
                      "photon_equivalents_per_good_bit"])
     for sigma in (float(x) for x in args.sigmas.split(",")):
         for radix in RADICES:
@@ -101,7 +105,8 @@ def main() -> None:
                 f"{sigma:.6g}", radix, int(math.log2(radix)),
                 f"{m['symbol_error']:.12g}", f"{m['bit_error']:.12g}",
                 f"{m['gross_good_bits_per_symbol']:.12g}",
-                f"{m['ideal_bsc_rate_bound']:.12g}",
+                f"{m['mutual_information_bits_per_symbol']:.12g}",
+                f"{m['ideal_symbol_code_rate']:.12g}",
                 f"{a['bits_per_launched_photon_ideal_fec']:.12g}",
                 f"{a['photon_equivalents_per_good_bit']:.12g}",
             ])
