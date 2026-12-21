@@ -1,0 +1,169 @@
+{
+  "assumptions": {
+    "array": "nine relay elements in a bidirectional ring",
+    "beyond_5m": "zero transfer; outside supplied calibration envelope",
+    "carrier": 33144.0,
+    "eta_2m": "assumed unity cap; not measured",
+    "eta_3m": 0.187,
+    "eta_5m": 0.009,
+    "interpolation": "log-linear between supplied distance anchors",
+    "not_included": [
+      "Maxwell-field propagation",
+      "antenna impedance/matching",
+      "regulatory limits",
+      "rectifier nonlinearities",
+      "thermal losses beyond fixed eta",
+      "measured instrument uncertainty",
+      "battery/storage effects"
+    ],
+    "phase_lock": "discrete baseband Kuramoto neighbor coupling plus common PLL; seeded frequency offsets",
+    "phase_reference": "7.83 Hz Schumann signal sets phase epoch only; zero watts",
+    "power_model": "Pout = Pin * mean(distance_eta) * normalized phase coherence * 0.9025",
+    "quadrupler": "two cascaded idealized doublers; total efficiency fixed at 0.9025"
+  },
+  "claim_boundary": "No free-power, over-unity, physical wireless-transfer, or hardware-performance claim.",
+  "classification": "PURE_NUMPY_EMULATION_NOT_HARDWARE_MEASUREMENT",
+  "runs": {
+    "2m_uniform": {
+      "carrier_hz": 33144.0,
+      "distances_m": [
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0
+      ],
+      "efficiency": 0.9013759838953637,
+      "final_phase_rad": [
+        0.07418344099399148,
+        0.009387008124255402,
+        -0.005433715874004591,
+        0.020821535305953227,
+        0.009742061611074498,
+        -0.05457749802521249,
+        0.01240470732173108,
+        0.058728677280057894,
+        0.03806105685229765
+      ],
+      "harmonic_convergence": 0.9907210160417516,
+      "input_watts": 10.0,
+      "mean_link_eta": 1.0,
+      "output_watts": 9.013759838953636,
+      "phase_coherence": 0.9987545527926468,
+      "quadrupled_carrier_hz": 132576.0,
+      "relay_count": 9,
+      "schumann_power_watts": 0.0,
+      "schumann_reference_hz": 7.83
+    },
+    "3m_uniform": {
+      "carrier_hz": 33144.0,
+      "distances_m": [
+        3.0,
+        3.0,
+        3.0,
+        3.0,
+        3.0,
+        3.0,
+        3.0,
+        3.0,
+        3.0
+      ],
+      "efficiency": 0.16855730898843294,
+      "final_phase_rad": [
+        0.07418344099399148,
+        0.009387008124255402,
+        -0.005433715874004591
+        0.020821535305953227,
+        0.009742061611074498,
+        -0.05457749802521249,
+        0.01240470732173108,
+        0.058728677280057894,
+        0.03806105685229765
+      ],
+      "harmonic_convergence": 0.9907210160417516,
+      "input_watts": 10.0,
+      "mean_link_eta": 0.187,
+      "output_watts": 1.6855730898843293,
+      "phase_coherence": 0.9987545527926464,
+      "quadrupled_carrier_hz": 132576.0,
+      "relay_count": 9,
+      "schumann_power_watts": 0.0,
+      "schumann_reference_hz": 7.83
+    },
+    "5m_uniform": {
+      "carrier_hz": 33144.0,
+      "distances_m": [
+        5.0,
+        5.0,
+        5.0,
+        5.0,
+        5.0,
+        5.0,
+        5.0,
+        5.0,
+        5.0
+      ],
+      "efficiency": 0.008112383855058273,
+      "final_phase_rad": [
+        0.07418344099399148,
+        0.009387008124255402,
+        -0.005433715874004591,
+        0.020821535305953227,
+        0.009742061611074498,
+        -0.05457749802521249,
+        0.01240470732173108,
+        0.058728677280057894,
+        0.03806105685229765
+      ],
+      "harmonic_convergence": 0.9907210160417516,
+      "input_watts": 10.0,
+      "mean_link_eta": 0.009,
+      "output_watts": 0.08123383855058274,
+      "phase_coherence": 0.9987545527926469,
+      "quadrupled_carrier_hz": 132576.0,
+      "relay_count": 9,
+      "schumann_power_watts": 0.0,
+      "schumann_reference_hz": 7.83
+    },
+    "mixed_2_3_5m": {
+      "carrier_hz": 33144.0,
+      "distances_m": [
+        2.0,
+        2.0,
+        2.0,
+        3.0,
+        3.0,
+        3.0,
+        5.0,
+        5.0,
+        5.0
+      ],
+      "efficiency": 0.35930344739809195,
+      "final_phase_rad": [
+        0.07418344099399148,
+        0.009387008124255402,
+        -0.005433715874004591,
+        0.020821535305953227,
+        0.009742061611074498,
+        -0.05457749802521249,
+        0.01240470732173108,
+        0.058728677280057894,
+        0.03806105685229765
+      ],
+      "harmonic_convergence": 0.9907210160417516,
+      "input_watts": 10.0,
+      "mean_link_eta": 0.3986666666666667,
+      "output_watts": 3.5930344739809197,
+      "phase_coherence": 0.9986291722123383,
+      "quadrupled_carrier_hz": 132576.0,
+      "relay_count": 9,
+      "schumann_power_watts": 0.0,
+      "schumann_reference_hz": 7.83
+    }
+  },
+  "schema": "heavenzfire.tesla_mesh_emulation.v1"
+}
