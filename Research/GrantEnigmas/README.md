@@ -66,8 +66,10 @@ The paper defines the 24-wheel prime residue classes as 1, 5, 7, 11, 13, 17, 19,
 Independent mathematical status:
 - Every prime p > 3 is coprime to 6, and its residue modulo 24 is one of the eight listed residues. This is a necessary candidate filter, not sufficient for primality.
 - Example: 25 ≡ 1 (mod 24), but 25 is composite. Therefore residue membership alone cannot prove primality.
-- The Q-grid is a multiplication construction. This implementation materializes prime/semiprime basis products and cross-checks them against a separate trial-division reference for finite ranges.
-- Finite agreement is not proof of the paper's infinite claims, nor a benchmark of the paper's optimized indexing method. No speed superiority or no-division property is claimed by this verifier.
+- The Q-grid is described as a multiplication construction with prime and semiprime axes. This implementation materializes those literal basis products and cross-checks them against a separate trial-division reference.
+- The literal two-axis construction misses composites with more than four prime factors counted with multiplicity. For example, 3125 = 5^5 is a composite in a prime residue class modulo 24, but cannot be represented as a product of two prime-or-semiprime axis entries. Other counterexamples below 10,000 include 4375, 6125, 6875, 8125, 8575, and 9625.
+- Under the literal finite Q-grid definition, the claim that every composite in the prime moduli appears as a grid product fails. This does not rule out a different recursive or expanded interpretation; such an interpretation must be explicitly specified and tested.
+- Finite tests do not prove or disprove the paper's separate infinite claims, nor benchmark its optimized indexing method. No speed superiority or no-division property is claimed by this verifier.
 - The paper's Appendix A claim p² ≡ 1 (mod 24) for every prime p > 3 follows from the eight unit residues modulo 24; test this as an identity separately.
 
 The finite audit is a reproducibility check of the described classification, not a validation of every theorem or application in the paper.
