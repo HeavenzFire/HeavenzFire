@@ -1,7 +1,8 @@
 import unittest
 from graph_metrics import (
     audit_control_match, degree_preserving_rewire, degree_signature, edge_shuffle, label_shuffle,
-    build_transition_counts, full_transition_edges, sparse_top_k_edges,\n    random_phase_permutation, recurrent_components, retention_metrics,
+    build_transition_counts, full_transition_edges, sparse_top_k_edges,
+    random_phase_permutation, recurrent_components, retention_metrics,
     rotate_phases, simple_cycles,
 )
 
