@@ -76,6 +76,11 @@ class AuditLedger:
             raise ValueError("event_must_be_object")
         if event.get("event_type") not in EVENT_TYPES:
             raise ValueError("unsupported_event_type")
+        if event.get("event_type") == "authorization":
+            try:
+                date.fromisoformat(event.get("expires_on", ""))
+            except (TypeError, ValueError) as exc:
+                raise ValueError("authorization_expiry_date_required") from exc
         if not _source_is_valid(event.get("source")):
             raise ValueError("source_url_and_published_at_required")
         normalized = json.loads(_canonical(event))
@@ -172,9 +177,7 @@ def claims_guard(claim: dict[str, Any]) -> GateResult:
     if kind not in allowed:
         return GateResult(Gate.FAIL, "CLAIM_KIND_INVALID", ("kind_must_be_explicit",))
     text = str(claim.get("text", ""))
-    numeric = bool(re.search(
-        r"(?:\$\s?\d|\b\d[\d,.]*\s?(?:trillion|billion|million|thousand|%|percent)\b)",
-        text, re.I))
+    numeric = bool(re.search(r"\d", text))
     has_source = _source_is_valid(claim.get("source"))
     missing = [field for field in ("as_of", "scope", "uncertainty") if not claim.get(field)]
     if numeric and not has_source:
@@ -199,6 +202,11 @@ def incentive_signals(records: Iterable[dict[str, Any]], *,
     items = list(records)
     flags: list[dict[str, str]] = []
     for item in items:
+        if not _source_is_valid(item.get("source")):
+            flags.append({"signal": "SIGNAL_INPUT_UNSOURCED",
+                          "subject": str(item.get("program_id", "unknown")),
+                          "meaning": "pattern input lacks a dated source; do not interpret until provenance is supplied"})
+            continue
         if item.get("contract_type") == "cost_plus":
             flags.append({"signal": "COST_PLUS_INCENTIVE",
                           "subject": str(item.get("program_id", "unknown")),
@@ -231,6 +239,8 @@ def incentive_signals(records: Iterable[dict[str, Any]], *,
     totals: dict[str, float] = {}
     districts: dict[str, set[str]] = {}
     for item in items:
+        if not _source_is_valid(item.get("source")):
+            continue
         program = str(item.get("program_id", "unknown"))
         amount = item.get("benefit_amount")
         if isinstance(amount, (int, float)) and amount >= 0:
@@ -239,7 +249,8 @@ def incentive_signals(records: Iterable[dict[str, Any]], *,
                 districts.setdefault(program, set()).add(str(item["district"]))
     for program, total in totals.items():
         contractor_total = sum(float(x.get("benefit_amount", 0)) for x in items
-                               if str(x.get("program_id", "unknown")) == program
+                               if _source_is_valid(x.get("source"))
+                               and str(x.get("program_id", "unknown")) == program
                                and x.get("recipient_type") == "contractor"
                                and isinstance(x.get("benefit_amount"), (int, float)))
         if total and contractor_total / total >= concentration_threshold:
