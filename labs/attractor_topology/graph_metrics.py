@@ -196,8 +196,9 @@ def cycle_length_histogram(edges: set[Edge], max_length: int = 8) -> dict[int, i
     return dict(sorted(Counter(map(len, simple_cycles(edges, 2, max_length))).items()))
 
 def adjacency_spectrum_eigenvalues(nodes: Iterable[int], edges: set[Edge],
-                                         weights: dict[Edge, float] | None = None) -> float | None:
-    """Relative sorted-eigenvalue distance; returns NULL if NumPy is unavailable."""
+                                         weights: dict[Edge, float] | None = None) -> object | None:
+    """Return sorted adjacency eigenvalues; returns NULL if NumPy is unavailable."""
+
     try:
         import numpy as np
     except ImportError:
