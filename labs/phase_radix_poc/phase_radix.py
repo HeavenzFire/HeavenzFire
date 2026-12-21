@@ -9,8 +9,14 @@ RADICES = (2, 4, 8, 16, 32)
 SIGMAS = (0.02, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50)
 
 
-def normal_cdf(x: float, sigma: float) -> float:
-    return 0.5 * (1.0 + math.erf(x / (sigma * math.sqrt(2.0))))
+def normal_interval(lo: float, hi: float, sigma: float) -> float:
+    """Stable Gaussian probability for [lo, hi], including tiny far-tail events."""
+    scale = sigma * math.sqrt(2.0)
+    if lo >= 0.0:
+        return 0.5 * (math.erfc(lo / scale) - math.erfc(hi / scale))
+    if hi <= 0.0:
+        return 0.5 * (math.erfc(-hi / scale) - math.erfc(-lo / scale))
+    return 0.5 * (math.erf(hi / scale) - math.erf(lo / scale))
 
 
 def binary_entropy(p: float) -> float:
@@ -37,7 +43,7 @@ def phase_noise_metrics(radix: int, sigma: float) -> dict[str, float]:
     for sector in range(-8 * radix, 8 * radix + 1):
         lo = (sector - 0.5) * 2.0 * math.pi / radix
         hi = (sector + 0.5) * 2.0 * math.pi / radix
-        probability = normal_cdf(hi, sigma) - normal_cdf(lo, sigma)
+        probability = normal_interval(lo, hi, sigma)
         decoded = sector % radix
         if decoded != 0:
             ser += probability
