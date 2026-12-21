@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 
 const page = await readFile(new URL("./proof.html", import.meta.url), "utf8");
 const errors = [];
-const expected = ["12/12", "28/28", "8/8", "599e8db4"];
+const expected = ["12/12", "28/28", "8/8", "0a1ee63d6ff8b576988f47e8810d02dcd4084f06"];
 const honest = [
   "not sixteen live LLMs",
   "local core is not connected",
