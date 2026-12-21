@@ -65,9 +65,11 @@ export function validateRegistry(registry) {
     }
   }
   for (const id of byId.keys()) if (!index.has(id)) visit(id);
+  const adversaryDeps = byId.get("adversary")?.depends_on;
+  const consensusDeps = byId.get("consensus")?.depends_on;
   const mutualComponent = MUTUAL.every(id=>byId.has(id)) &&
-    byId.get("adversary").depends_on.includes("consensus") &&
-    byId.get("consensus").depends_on.includes("adversary");
+    Array.isArray(adversaryDeps) && Array.isArray(consensusDeps) &&
+    adversaryDeps.includes("consensus") && consensusDeps.includes("adversary");
   if (!mutualComponent) add(errors,"MUTUAL_PAIR_MISSING","Known adversary/consensus mutual-verifier pair must remain explicitly visible.");
   let mutualWarnings = 0;
   for (const group of cycles) {
