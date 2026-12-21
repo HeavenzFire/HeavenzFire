@@ -123,3 +123,69 @@ export const ENIGMA_STATUS = Object.freeze({
   pyramid432: 0,
   consciousness: 0
 });
+
+// Grant-Ghannam 24-wheel: a candidate filter, not a primality proof by itself.
+export const PRIME_RESIDUES_MOD24 = Object.freeze([1, 5, 7, 11, 13, 17, 19, 23]);
+
+export function passes24WheelCandidateFilter(n) {
+  if (!Number.isSafeInteger(n) || n < 2) return false;
+  if (n === 2 || n === 3) return true;
+  return n % 24 === 1 || n % 24 === 5 || n % 24 === 7 || n % 24 === 11 ||
+    n % 24 === 13 || n % 24 === 17 || n % 24 === 19 || n % 24 === 23;
+}
+
+export function isPrimeBy24WheelTrialDivision(n) {
+  if (!Number.isSafeInteger(n) || n < 2) return false;
+  if (n === 2 || n === 3) return true;
+  if (!passes24WheelCandidateFilter(n)) return false;
+  for (let d = 5; d * d <= n; d += 2) {
+    if (n % d === 0) return false;
+  }
+  return true;
+}
+
+export function qGridProductsBelow(limitExclusive) {
+  if (!Number.isSafeInteger(limitExclusive) || limitExclusive < 0) {
+    throw new RangeError("limitExclusive must be a nonnegative safe integer");
+  }
+  const basis = [];
+  for (let n = 5; n < limitExclusive; n++) {
+    if (gcd(n, 6) !== 1) continue;
+    // Prime or semiprime basis rows/columns, matching the paper's Q-grid description.
+    let remaining = n;
+    let factors = 0;
+    for (let d = 5; d * d <= remaining && factors <= 2; d += 2) {
+      while (remaining % d === 0) { remaining /= d; factors++; }
+    }
+    if (remaining > 1) factors++;
+    if (factors === 1 || factors === 2) basis.push(n);
+  }
+  const products = new Set();
+  for (const a of basis) {
+    for (const b of basis) {
+      const product = a * b;
+      if (product >= limitExclusive) break;
+      products.add(product);
+    }
+  }
+  return products;
+}
+
+export function audit24Wheel(limitExclusive = 10000) {
+  const qGrid = qGridProductsBelow(limitExclusive);
+  const mismatches = [];
+  for (let n = 2; n < limitExclusive; n++) {
+    const referencePrime = isPrime(n);
+    const wheelPrime = isPrimeBy24WheelTrialDivision(n);
+    if (referencePrime !== wheelPrime) mismatches.push(n);
+    const inPrimeResidue = passes24WheelCandidateFilter(n);
+    if (n > 3 && referencePrime && !inPrimeResidue) mismatches.push(n);
+    if (n > 3 && !referencePrime && inPrimeResidue && !qGrid.has(n)) mismatches.push(n);
+  }
+  return Object.freeze({
+    limitExclusive,
+    qGridCompositeCount: qGrid.size,
+    mismatches,
+    ternary: mismatches.length === 0 ? 1 : -1
+  });
+}
