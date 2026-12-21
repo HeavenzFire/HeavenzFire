@@ -1,0 +1,88 @@
+# Attractor topology retention — preregistered emulation harness
+
+Attribution: Zachary Dakota Hulse a.k.a. HeavenzFire  
+Repository: `HeavenzFire/HeavenzFire`  
+Branch: `feat/attractor-topology-preregistered-20261221`
+
+## Status: protocol + metric evaluator, not a confirmatory result
+
+This lane models attractor topology and cycle retention in directed state-transition graphs. It is classical graph emulation. It is **not** literal resurrection, restoration of identity/personhood/consciousness, or evidence of physical quantum advantage.
+
+The user-supplied packet reports:
+
+| Quantity | Packet value | Provenance |
+|---|---:|---|
+| Sparse attractor topology retention | 0.778 | User-supplied packet |
+| Sparse shuffled control | 0.544 | User-supplied packet |
+| Full attractor topology retention | 0.983 | User-supplied packet; **no full shuffled value supplied** |
+| Cycle retention | 0.3198 | User-supplied packet |
+| Cycle shuffled control | 0.1310 | User-supplied packet |
+
+These values have not been reproduced by this GPT run or independently verified here. The phase-radix branch `feat/phase-radix-poc-20261221` at prefix `e699258` is reported by the user as having a Muse 5/5 rerun; that is **Muse-reported**, not rerun or independently verified in this task.
+
+## Exact metric definitions
+
+A graph is a directed set of state transitions. A recurrent component is an SCC with at least two nodes, or a singleton with a self-loop. Recurrent edges are edges internal to such components.
+
+- **Attractor topology retention:** intersection size of baseline and recovered recurrent-edge sets divided by the number of baseline recurrent edges. If the baseline has none, result is NULL.
+- **Cycle retention:** fraction of canonical baseline directed simple cycles of lengths 2–8 that appear exactly in the recovered graph. If there are no baseline cycles, result is NULL.
+- **Sparse graph:** top 4 outgoing transitions per source state, ordered by transition count with destination ID as deterministic tie-break. Secondary k values: 2, 8, 16.
+- **Full graph:** all observed transitions with count at least 2, without top-k truncation. It is not assumed to be a complete graph.
+
+The full 0.983 figure requires a ceiling/triviality audit: density, occupied states, edge count, recurrent-edge count, cycle inventory, identity-recovery ceiling, and matched shuffled controls must be published side-by-side.
+
+## Six internal research lanes
+
+A. **Topology replication/scaling:** state bins 64/128/256/512/1024, 30 paired seeds, four dropout levels, weight-noise sweep, top-k and full representations.  
+B. **Cycle mechanism:** exact cycle sets and length histograms; compare degree-preserving and cycle-matched nulls.  
+C. **Sparse/full tradeoff:** retention versus wall time, peak memory, edge count, and density.  
+D. **Classical attack:** compare against transition-count/Markov estimation, spectral reconstruction, degree-preserving rewiring, and strongest documented same-task baselines.  
+E. **Phase-radix integration:** separate by default. Integrate only if the task has phase-valued graph inputs and a frozen metric demonstrates incremental benefit after reference/noise/resource costs.  
+V. **Independent verifier:** clean rerun by a separate verifier using frozen code, raw data, seeds, hashes, and preregistration. Implementer cannot self-certify.
+
+## Adversarial controls
+
+- Label shuffle: preserves graph structure but destroys state-label alignment; use as a leakage/alignment check, not as the only topology null.
+- Edge shuffle: preserve edge count, report degree mismatch; insufficient alone.
+- Directed degree-preserving double-edge rewiring: preserve every node's in/out degree.
+- Phase randomization/rotation: only for phase-bearing graph attributes; preserve magnitudes and phase marginals.
+- Spectrum/marginal-matched null: target relative adjacency-spectrum tolerance 1e-3 plus edge/weight marginals.
+- Cycle-matched null: exact cycle count and length histogram where feasible.
+
+A control that fails its matching conditions is labeled UNMATCHED and excluded from confirmatory ranking. The primary comparison is against the strongest valid matched null, not an average of weaker controls.
+
+## Preregistered sample, bars, uncertainty
+
+- 30 paired seeds: 20261221–20261250.
+- 100,000 transitions per reference and recovery seed.
+- State bins: 64, 128, 256, 512, 1024.
+- Edge dropout: 5%, 10%, 20%, 30%; lognormal weight noise sigma 0, 0.10, 0.25; state observation dropout 0%, 10%.
+- 10,000 paired cluster-bootstrap resamples; 95% CIs; candidate and controls share seed/data split/perturbation/resource budget.
+- Holm-Bonferroni across four primary metrics, family-wise alpha 0.05.
+- Sparse and cycle effects must each exceed the strongest valid matched control by at least +0.05 absolute and +10% relative, with adjusted CI lower bound above zero at two consecutive sizes, including 256 and 512.
+- Equal compute budget: one CPU core, 4 GiB RAM, 60 seconds per seed/condition. Record actual runtime and peak memory. Timeouts/OOM remain failures in the results.
+
+A “surpassed everyone” claim additionally requires a documented search for the strongest published/classical comparator on the same task and resource budget, held-out evaluation, preregistered effect bars, and independent replication. It is not asserted here.
+
+## Current implementation
+
+`graph_metrics.py` provides deterministic SCC, recurrent-edge, bounded simple-cycle, retention, degree-preserving rewiring, label-shuffle, and phase-rotation primitives. It is a metric evaluator and control primitive, **not** the candidate reconstruction algorithm. No packet data, trajectory files, or confirmatory experiment results were supplied in this task. The packet numbers are therefore not run through this code.
+
+Run locally:
+
+```bash
+python -m unittest -v
+python graph_metrics.py baseline.json recovered.json
+```
+
+## Kill criteria
+
+Reject the topology claim if it disappears under matched degree/spectrum/cycle controls, if the adjusted paired CI includes zero, if effect sizes miss the bars, or if the strongest classical baseline ties/beats the candidate at equal resources. Reject a full-graph claim if density/ceiling explains the score. Preserve NULLs for absent recurrent edges/cycles or unmatched controls.
+
+## Execution status
+
+- Confirmatory experiments: 0.
+- Packet values reproduced by GPT: no.
+- Physical hardware measurements: 0.
+- Candidate reconstruction algorithm: not yet implemented.
+- Metric harness unit tests: to be recorded after execution.
