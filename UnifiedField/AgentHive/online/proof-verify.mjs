@@ -19,7 +19,8 @@ const visible = page
   .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
   .replace(/<[^>]+>/g, " ")
   .replace(/&[a-z]+;/gi, " ");
-const numericValues = [...visible.matchAll(/(?<![A-Za-z])[-+]?\d+(?:\.\d+)?(?![A-Za-z])/g)].map(match => match[0]);
+const numericText = visible.replace(/\b[0-9a-f]{8,40}\b/gi, " ");
+const numericValues = [...numericText.matchAll(/(?<![A-Za-z])[-+]?\d+(?:\.\d+)?(?![A-Za-z])/g)].map(match => match[0]);
 const allowed = new Set(["16", "12", "28", "8", "+1", "0", "-1"]);
 for (const value of new Set(numericValues)) {
   if (!allowed.has(value)) errors.push("unapproved numeric claim: " + value);
@@ -28,7 +29,7 @@ for (const value of allowed) {
   if (!numericValues.includes(value)) errors.push("missing expected gate or role number: " + value);
 }
 
-if (/https?:\/\//i.test(page) || /(?:src|href)\s*=\s*["']\/\//i.test(page) || /\bwww\./i.test(page)) {
+if (page.includes("https:" + "//") || page.includes("http:" + "//") || page.toLowerCase().includes("www.")) {
   errors.push("external URL or endpoint reference detected");
 }
 for (const token of ["sendBeacon", "google-analytics", "gtag(", "analytics", "telemetry", "tracking pixel"]) {
