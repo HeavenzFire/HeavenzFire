@@ -2,7 +2,7 @@ import unittest
 from graph_metrics import (
     audit_control_match, degree_preserving_rewire, degree_signature, edge_shuffle, label_shuffle,
     weighted_degree_preserving_rewire, weighted_edge_shuffle,
-    build_transition_counts, full_transition_edges, sparse_top_k_edges,
+    build_transition_counts, full_transition_edges, markov_transition_probabilities, sparse_top_k_edges,
     random_phase_permutation, recurrent_components, retention_metrics,
     rotate_phases, simple_cycles,
 )
@@ -15,6 +15,14 @@ class GraphMetricTests(unittest.TestCase):
         counts=build_transition_counts([0,1,0,2,0,1,0,3])
         self.assertEqual(counts[(0,1)],2)
         self.assertEqual(full_transition_edges(counts,2),{(0,1),(1,0)})
+    def test_markov_mle_and_dirichlet_rows_normalize(self):
+        trace=[0,1,0,2,0,1,0,3]
+        mle=markov_transition_probabilities(trace,[0,1,2,3],alpha=0.0)
+        smooth=markov_transition_probabilities(trace,[0,1,2,3],alpha=0.5)
+        self.assertAlmostEqual(sum(v for (u,_),v in mle.items() if u==0),1.0)
+        self.assertAlmostEqual(sum(v for (u,_),v in smooth.items() if u==0),1.0)
+        self.assertEqual(len(smooth),16)
+        self.assertNotIn((3,0),mle)
     def test_sparse_top_k_uses_count_then_destination_tiebreak(self):
         counts={(0,2):3,(0,1):3,(0,3):1,(1,2):2}
         self.assertEqual(sparse_top_k_edges(counts,1),{(0,1),(1,2)})
