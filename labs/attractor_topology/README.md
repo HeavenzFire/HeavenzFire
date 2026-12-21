@@ -24,6 +24,8 @@ These values have not been reproduced by this GPT run or independently verified 
 
 A graph is a directed set of state transitions. A recurrent component is an SCC with at least two nodes, or a singleton with a self-loop. Recurrent edges are edges internal to such components.
 
+**State construction gate:** a node is a quantized state vector. Normalize features using training-only mean and standard deviation (zero-variance scale = 1), then fit deterministic Lloyd k-means with k-means++ initialization, paired experiment seed, 20 restarts, maximum 300 iterations, tolerance 1e-6, and lexicographic centroid tie-break. Freeze centroids before test trajectories. The source dynamical system, feature schema, sampling interval, and units must be named and hash-frozen before confirmatory runs; without those inputs, no confirmatory claim is allowed.
+
 - **Attractor topology retention:** intersection size of baseline and recovered recurrent-edge sets divided by the number of baseline recurrent edges. If the baseline has none, result is NULL.
 - **Cycle retention:** fraction of canonical baseline directed simple cycles of lengths 2–8 that appear exactly in the recovered graph. If there are no baseline cycles, result is NULL.
 - **Sparse graph:** top 4 outgoing transitions per source state, ordered by transition count with destination ID as deterministic tie-break. Secondary k values: 2, 8, 16.
