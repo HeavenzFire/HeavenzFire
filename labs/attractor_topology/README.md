@@ -46,10 +46,10 @@ V. **Independent verifier:** clean rerun by a separate verifier using frozen cod
 
 - Label shuffle: preserves graph structure but destroys state-label alignment; use as a leakage/alignment check, not as the only topology null.
 - Edge shuffle: preserve edge count, report degree mismatch; insufficient alone.
-- Directed degree-preserving double-edge rewiring: preserve every node's in/out degree.
+- Directed degree-preserving double-edge rewiring: preserve every node's in/out degree; weighted variant carries edge weights and preserves the exact weight multiset.
 - Phase randomization/rotation: only for phase-bearing graph attributes; preserve magnitudes and phase marginals.
-- Spectrum/marginal-matched null: target relative adjacency-spectrum tolerance 1e-3 plus edge/weight marginals.
-- Cycle-matched null: exact cycle count and length histogram where feasible.
+- Spectrum/marginal-matched null: evaluator computes relative sorted adjacency-eigenvalue distance with NumPy; require <= 1e-3 plus edge/weight marginals. A null generator that misses this is UNMATCHED.
+- Cycle-matched null: exact cycle count and length histogram where feasible; generator/solver remains pending.
 
 A control that fails its matching conditions is labeled UNMATCHED and excluded from confirmatory ranking. The primary comparison is against the strongest valid matched null, not an average of weaker controls.
 
@@ -68,7 +68,7 @@ A “surpassed everyone” claim additionally requires a documented search for t
 
 ## Current implementation
 
-`graph_metrics.py` provides transition counting, deterministic full/top-k graph construction, SCC/recurrent-edge metrics, bounded simple-cycle retention, degree-preserving rewiring, edge-shuffle, label-shuffle, phase-rotation/permutation, and a structural control-match audit. The audit explicitly returns NULL for weight-distribution and adjacency-spectrum matching because this evaluator currently accepts unweighted edge sets. Those checks require a weighted/spectral extension before any such null can count as fully matched. The current code is therefore not yet a full adversarial-control suite; this is a visible implementation blocker, not an assumed PASS. It is a metric evaluator and control primitive, **not** the candidate reconstruction algorithm. No packet data, trajectory files, or confirmatory experiment results were supplied in this task. The packet numbers are therefore not run through this code.
+`graph_metrics.py` provides transition counting, deterministic full/top-k graph construction, SCC/recurrent-edge metrics, bounded simple-cycle retention, degree-preserving rewiring, edge-shuffle, label-shuffle, phase-rotation/permutation, and a structural control-match audit. The audit checks exact weight-multiset equality when weighted edge maps are supplied and computes relative sorted adjacency-spectrum distance with NumPy when requested (target <= 1e-3). The weighted degree-preserving and weighted edge-shuffle generators preserve the weight multiset. Cycle-matched null generation is still pending, and resource instrumentation is specified but not yet implemented. Therefore not every preregistered adversarial control is operational yet; this remains a visible blocker, not an assumed PASS. It is a metric evaluator and control primitive, **not** the candidate reconstruction algorithm. No packet data, trajectory files, or confirmatory experiment results were supplied in this task. The packet numbers are therefore not run through this code.
 
 Run locally:
 
