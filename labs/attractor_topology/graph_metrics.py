@@ -85,6 +85,28 @@ def build_transition_counts(state_sequence: Iterable[int]) -> dict[Edge, int]:
     counts: Counter[Edge] = Counter(zip(states, states[1:]))
     return dict(counts)
 
+def markov_transition_probabilities(state_sequence: Iterable[int], state_space: Iterable[int],
+                                      alpha: float = 0.0) -> dict[Edge, float]:
+    """Classical MLE or symmetric-Dirichlet-smoothed Markov transition baseline."""
+    import math
+    if alpha < 0 or not math.isfinite(alpha): raise ValueError("alpha must be finite and >= 0")
+    states = sorted(set(int(s) for s in state_space))
+    if not states: raise ValueError("state_space must not be empty")
+    counts = build_transition_counts(state_sequence)
+    if any(u not in states or v not in states for u, v in counts):
+        raise ValueError("observed state outside frozen state_space")
+    outgoing = Counter()
+    for (source, _), count in counts.items(): outgoing[source] += count
+    probabilities = {}
+    for source in states:
+        denominator = outgoing[source] + alpha * len(states)
+        if denominator == 0: continue
+        targets = states if alpha > 0 else sorted(v for (u, v) in counts if u == source)
+        for target in targets:
+            numerator = counts.get((source, target), 0) + alpha
+            if numerator > 0: probabilities[(source, target)] = numerator / denominator
+    return probabilities
+
 def full_transition_edges(weighted_edges: dict[Edge, int], min_count: int = 2) -> set[Edge]:
     """Full representation: every observed transition meeting the frozen count floor."""
     if min_count < 1: raise ValueError("min_count must be >= 1")
