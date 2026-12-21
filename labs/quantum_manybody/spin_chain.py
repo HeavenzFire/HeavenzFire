@@ -50,7 +50,7 @@ def make_instance(n: int, seed: int, shuffled: bool = False) -> SpinChain:
 def diagonal_energies(model: SpinChain) -> np.ndarray:
     """Diagonal ZZ + longitudinal-field contribution in little-endian basis order."""
     states = np.arange(1 << model.n, dtype=np.uint64)
-    z = 1.0 - 2.0 * ((states[:, None] >> np.arange(model.n)) & 1).astype(np.float64)
+    z = 1.0 - 2.0 * ((states[:, None] >> np.arange(model.n, dtype=np.uint64)) & 1).astype(np.float64)
     out = z @ model.hz
     out += np.sum(model.jz[None, :] * z[:, :-1] * z[:, 1:], axis=1)
     out += np.sum(model.j2[None, :] * z[:, :-2] * z[:, 2:], axis=1)
