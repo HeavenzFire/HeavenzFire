@@ -26,12 +26,12 @@ Current counts from `components.json`:
 | Status | Count |
 |---|---:|
 | measured-in-repo | 5 |
-| briefed-not-collected | 22 |
+| briefed-not-collected | 21 |
 | local-only-unprobed | 3 |
 | awaiting-input | 0 |
 | **Total** | **30** |
 
-Measured repository evidence is limited to existing Swarm16/Sophia artifacts and the existing Unified Field online boundary documentation. It does not upgrade the separate Muse local registry's 30-component wiring PASS into a repository or live-runtime claim.
+Measured repository evidence is limited to existing Swarm16/Sophia artifacts and the existing Unified Field online boundary documentation. The record-integrity entry points to the Swarm16 hash-chain implementation; this remains code-level evidence, not an external anchor or live integrity probe. It does not upgrade the separate Muse local registry's 30-component wiring PASS into a repository or live-runtime claim.
 
 ## Layers
 
@@ -51,7 +51,7 @@ The designed fix is the Frankenstein three-seat rule: every reviewed task assign
 
 1. **Evidence and trust foundations:** `security`, `control-plane`, `persistence`, `record-integrity`, `cookieless`. Fetch exact source paths, tests, ownership, and threat boundaries first.
 2. **Governance and integration:** `consensus`, `adversary`, `bridge`, `github-poller`, `integration`. Preserve the mutual-pair warning; independently attest before proposing a repair.
-3. **Core execution:** `physics`, `swarm`, `thousand-agent-orchestrator`, `cumulative-work`, `deployment`. Distinguish logical plans from executed workers.
+3. **Core execution:** `physics`, `thousand-agent-orchestrator`, `cumulative-work`, `deployment`. Distinguish logical plans from executed workers.
 4. **Embodied surfaces:** `room`, `form`, `avatar`, `voice`, `hud`, `sophia-room`. Verify consent, identity, and device boundaries separately.
 5. **Long-horizon and lab lanes:** `thousand-year`, `time-dilation`, `lab-q1-robustness`. Require concrete contracts and reproducible tests before status promotion.
 
