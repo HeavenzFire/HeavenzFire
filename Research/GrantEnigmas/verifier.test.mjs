@@ -1,0 +1,66 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  TERNARY, gcd, isPrime, countCoprimeTo6Below, countPrimesBelow,
+  countPrimesCoprimeTo6Below, pendulumHalfPeriodSeconds,
+  sameDimensions, auditKnownClaims, ENIGMA_STATUS
+} from "./verifier.mjs";
+
+test("ternary contract is explicit", () => {
+  assert.deepEqual(TERNARY, { PASS: 1, ABSTAIN: 0, FAIL: -1 });
+});
+
+test("rotation arithmetic is exact", () => {
+  assert.equal(7200 * 12, 86400);
+});
+
+test("cycle arithmetic is exact", () => {
+  assert.equal(2592000 / 7200, 360);
+});
+
+test("reverse-built pi expression is not 86400", () => {
+  const value = 86400 * (Math.sqrt(Math.PI) - 1);
+  assert.ok(Math.abs(value - 66740.0127) < 0.001);
+  assert.notEqual(value, 86400);
+});
+
+test("coprime-to-six count excludes 1 and is 332 below 1000", () => {
+  assert.equal(countCoprimeTo6Below(1000), 332);
+  assert.equal(gcd(1, 6), 1);
+});
+
+test("168 counts all primes below 1000, not primes coprime to six", () => {
+  assert.equal(countPrimesBelow(1000), 168);
+  assert.equal(countPrimesCoprimeTo6Below(1000), 166);
+  assert.equal(isPrime(2), true);
+  assert.equal(isPrime(3), true);
+  assert.equal(gcd(2, 6), 2);
+  assert.equal(gcd(3, 6), 3);
+  assert.equal(isPrime(997), true);
+});
+
+test("simple pendulum half-period follows the stated small-angle formula", () => {
+  const seconds = pendulumHalfPeriodSeconds(1, 9.80665);
+  assert.ok(Math.abs(seconds - Math.PI * Math.sqrt(1 / 9.80665)) < 1e-12);
+  assert.ok(seconds > 1 && seconds < 1.01);
+  assert.throws(() => pendulumHalfPeriodSeconds(0, 9.80665), RangeError);
+});
+
+test("dimensionless factors cannot change dimensions of G into time", () => {
+  const gDimensions = { M: -1, L: 3, T: -2 };
+  assert.equal(sameDimensions(gDimensions, { T: 1 }), false);
+});
+
+test("audit ledger separates prime-count interpretations", () => {
+  const result = auditKnownClaims();
+  assert.equal(result.primesCoprimeTo6.value, 166);
+  assert.equal(result.allPrimesBelow1000.value, 168);
+  assert.equal(result.printedGExpressionDimensions.ternary, -1);
+});
+
+test("all six open enigmas remain abstentions pending formal definitions", () => {
+  assert.deepEqual(ENIGMA_STATUS, {
+    alphaGeometry: 0, gtc: 0, quasiPrimeMusic: 0,
+    waveMatrix: 0, pyramid432: 0, consciousness: 0
+  });
+});
