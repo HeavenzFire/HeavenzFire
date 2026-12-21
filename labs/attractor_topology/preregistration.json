@@ -178,7 +178,7 @@
       "id": "D",
       "name": "strongest classical attack/baselines",
       "hypothesis": "Candidate beats classical Markov transition estimation, spectral reconstruction, and matched random graph baselines on the same task.",
-      "method": "Compare unsmoothed and Dirichlet-smoothed maximum-likelihood Markov transition estimates, sparse regularized transition estimators, low-rank/spectral graph reconstruction, degree-preserving configuration nulls, and documented same-task published baselines. Tune only on training seeds; evaluate same held-out data and resource limits.",
+      "method": "Build a task-matched comparator ladder: (1) raw maximum-likelihood Markov transition counts and Dirichlet-smoothed Markov estimator; (2) correlation, Granger-causality, mutual-information and transfer-entropy inference where assumptions fit; (3) sparse/minimum-norm or L1-regularized network reconstruction; (4) Bayesian/system-identification and uncertainty-aware neural network inference; (5) compressive-sensing and discrete-state reconstruction methods where applicable; (6) low-rank/spectral and degree/cycle/spectrum-matched nulls. Freeze comparator selection and tuning on training seeds; evaluate same held-out trajectories, metrics, and compute/memory budget. Literature scan is an initial inventory, not a claim of exhaustive state-of-the-art coverage.",
       "kill": "Any better or statistically tied classical baseline under equal resources.",
       "next": "Complete literature/baseline inventory before making a state-of-the-art claim."
     },
@@ -207,7 +207,7 @@
     "Report ceiling/triviality if full retention is near 1 because nearly every possible edge is present or graph is too dense.",
     "Stop a run on resource cap; record timeout/OOM as a failure and include it in resource comparisons."
   ],
-  "beating_best_comparator": "Only claim superiority after a documented search identifies the strongest published/classical comparator for the same graph reconstruction task, data regime, metric, and compute/memory budget; candidate must exceed it by the preregistered effect bars with adjusted confidence intervals on held-out seeds, replicate independently, and release raw data/code/hashes. Until then, 'surpassed everyone' is a target, not a result.",
+  "beating_best_comparator": "Only claim superiority after a documented search identifies the strongest published/classical comparator for the same graph reconstruction task, data regime, metric, and compute/memory budget; candidate must exceed it by the preregistered effect bars with adjusted confidence intervals on held-out seeds, replicate independently, and release raw data/code/hashes. Until then, 'surpassed everyone' is a target, not a result. Comparator families must be selected by the exact task/data assumptions; there is no universal winner across continuous/discrete, observed/hidden, linear/nonlinear, or sparse/dense regimes.",
   "current_execution_status": {
     "confirmatory_experiments_run": 0,
     "packet_values_reproduced_by_gpt": false,
