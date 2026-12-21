@@ -245,7 +245,7 @@ def audit_control_match(nodes: Iterable[int], reference_edges: Iterable[Iterable
         "degree_sequence_match": degree_match,
         "cycle_length_histogram_match": cycle_match,
         "weight_distribution_match": weight_match,
-        "adjacency_spectrum_eigenvalues": spectrum_distance,
+        "adjacency_spectrum_relative_distance": spectrum_distance,
         "adjacency_spectrum_match": (spectrum_distance <= spectrum_rtol) if spectrum_distance is not None else None,
         "matched_for_requested_structural_constraints": all(required),
         "unavailable_checks": [name for name, value in (("weight_distribution", weight_match), ("adjacency_spectrum", spectrum_distance)) if value is None],
