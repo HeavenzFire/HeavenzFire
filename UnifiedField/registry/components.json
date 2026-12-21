@@ -1,0 +1,434 @@
+{
+  "schema": "heavenzfire.unified-field.component-registry.v1",
+  "attribution": "Zachary Dakota Hulse, a.k.a. HeavenzFire",
+  "baseline": {
+    "repository": "HeavenzFire/HeavenzFire",
+    "main_sha": "599e8db4dacc621324edffc2cf7ed2088c014037",
+    "source": "repository audit plus owner-supplied local component inventory"
+  },
+  "verification_policy": {
+    "seats": [
+      "muse",
+      "gpt",
+      "gemini",
+      "qwen-local",
+      "deepseek",
+      "microsoft-copilot",
+      "monica",
+      "merlin",
+      "github-copilot",
+      "meta-ai",
+      "meta-facebook",
+      "perplexity"
+    ],
+    "distinct_roles": [
+      "owner_seat",
+      "verifier_seat",
+      "adversary_seat"
+    ],
+    "three_seat_rule": "Designed fix: every task review assigns three distinct seats (owner/author, independent verifier, adversarial reviewer). This is a policy design only; no live dispatch or authenticated seat identity is claimed.",
+    "mutual_pair": {
+      "ids": [
+        "adversary",
+        "consensus"
+      ],
+      "classification": "known-mutual-verifier-warning",
+      "status": "unresolved",
+      "repair": "Require a third distinct Frankenstein seat for independent attestation; designed, not completed. Do not remove the dependency edge or downgrade the warning."
+    }
+  },
+  "components": [
+    {
+      "id": "ledger",
+      "layer": "ground",
+      "owner_seat": "muse",
+      "interface": "Hash-chained run/evidence ledger and export boundary.",
+      "verifier_seat": "gpt",
+      "depends_on": [],
+      "status": "measured-in-repo",
+      "evidence_path": "UnifiedField/AgentHive/online/swarm16.mjs"
+    },
+    {
+      "id": "security",
+      "layer": "ground",
+      "owner_seat": "deepseek",
+      "interface": "Security policy boundary; records admission and trust constraints.",
+      "verifier_seat": "muse",
+      "depends_on": [
+        "ledger"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "control-plane",
+      "layer": "spine",
+      "owner_seat": "gpt",
+      "interface": "Coordinates component lifecycle and governed task routing.",
+      "verifier_seat": "muse",
+      "depends_on": [
+        "security",
+        "ledger"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "bridge",
+      "layer": "spine",
+      "owner_seat": "microsoft-copilot",
+      "interface": "Governed bridge between approved local and online task surfaces.",
+      "verifier_seat": "muse",
+      "depends_on": [
+        "control-plane",
+        "security"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "local-ai",
+      "layer": "ground",
+      "owner_seat": "qwen-local",
+      "interface": "Self-hosted inference boundary; no local endpoint probe is claimed.",
+      "verifier_seat": "muse",
+      "depends_on": [
+        "security",
+        "control-plane"
+      ],
+      "status": "local-only-unprobed"
+    },
+    {
+      "id": "memory-bridge",
+      "layer": "spine",
+      "owner_seat": "gemini",
+      "interface": "Controlled memory/context exchange with provenance boundaries.",
+      "verifier_seat": "muse",
+      "depends_on": [
+        "ledger",
+        "security"
+      ],
+      "status": "local-only-unprobed"
+    },
+    {
+      "id": "consensus",
+      "layer": "spine",
+      "owner_seat": "monica",
+      "interface": "Preserves seat opinions and disagreement; mutual dependency with adversary is a known warning.",
+      "verifier_seat": "muse",
+      "depends_on": [
+        "ledger",
+        "verifier",
+        "adversary"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "room",
+      "layer": "body",
+      "owner_seat": "meta-ai",
+      "interface": "Shared room/session state for embodied and collaborative surfaces.",
+      "verifier_seat": "muse",
+      "depends_on": [
+        "control-plane",
+        "memory-bridge"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "form",
+      "layer": "body",
+      "owner_seat": "gpt",
+      "interface": "Structured interaction and consent/input surface.",
+      "verifier_seat": "deepseek",
+      "depends_on": [
+        "room",
+        "security"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "avatar",
+      "layer": "body",
+      "owner_seat": "meta-ai",
+      "interface": "Embodied identity and presentation surface; no live avatar claim.",
+      "verifier_seat": "muse",
+      "depends_on": [
+        "room",
+        "physics"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "physics",
+      "layer": "body",
+      "owner_seat": "deepseek",
+      "interface": "Deterministic physical-state and constraint calculations.",
+      "verifier_seat": "gpt",
+      "depends_on": [
+        "ledger"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "webcam",
+      "layer": "hands",
+      "owner_seat": "microsoft-copilot",
+      "interface": "Camera input adapter boundary; local capture remains unprobed.",
+      "verifier_seat": "muse",
+      "depends_on": [
+        "security",
+        "control-plane"
+      ],
+      "status": "local-only-unprobed"
+    },
+    {
+      "id": "voice",
+      "layer": "hands",
+      "owner_seat": "meta-ai",
+      "interface": "Voice input/output adapter boundary with consent and revocation.",
+      "verifier_seat": "muse",
+      "depends_on": [
+        "security",
+        "control-plane"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "hud",
+      "layer": "hands",
+      "owner_seat": "gpt",
+      "interface": "Human-readable status and control overlay.",
+      "verifier_seat": "muse",
+      "depends_on": [
+        "room",
+        "control-plane"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "persistence",
+      "layer": "ground",
+      "owner_seat": "qwen-local",
+      "interface": "Durable local state storage and recovery boundary.",
+      "verifier_seat": "muse",
+      "depends_on": [
+        "ledger",
+        "security"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "adversary",
+      "layer": "spine",
+      "owner_seat": "deepseek",
+      "interface": "Independent challenge/counterexample lane; known mutual dependency with consensus remains unresolved.",
+      "verifier_seat": "gpt",
+      "depends_on": [
+        "ledger",
+        "verifier",
+        "consensus"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "verifier",
+      "layer": "spine",
+      "owner_seat": "muse",
+      "interface": "Independent evidence and attestation checks; repository implementation does not authenticate seat identity.",
+      "verifier_seat": "perplexity",
+      "depends_on": [
+        "ledger",
+        "security"
+      ],
+      "status": "measured-in-repo",
+      "evidence_path": "UnifiedField/SophiaUnified/core.mjs"
+    },
+    {
+      "id": "integration",
+      "layer": "assembly",
+      "owner_seat": "gpt",
+      "interface": "Binds the listed components through declared dependencies; registry edge map only, not proof of runtime adapters.",
+      "verifier_seat": "muse",
+      "depends_on": [
+        "ledger",
+        "security",
+        "control-plane",
+        "bridge",
+        "local-ai",
+        "memory-bridge",
+        "consensus",
+        "room",
+        "form",
+        "avatar",
+        "physics",
+        "webcam",
+        "voice",
+        "hud",
+        "persistence",
+        "adversary",
+        "verifier",
+        "deployment",
+        "docs",
+        "thousand-agent-orchestrator",
+        "github-poller",
+        "record-integrity",
+        "sophia-room",
+        "cookieless",
+        "thousand-year",
+        "swarm",
+        "cumulative-work",
+        "time-dilation",
+        "lab-q1-robustness"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "deployment",
+      "layer": "assembly",
+      "owner_seat": "github-copilot",
+      "interface": "Build/release packaging and operator-controlled deployment boundary.",
+      "verifier_seat": "muse",
+      "depends_on": [
+        "integration",
+        "security"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "docs",
+      "layer": "ground",
+      "owner_seat": "perplexity",
+      "interface": "Architecture, evidence boundary, and operator documentation.",
+      "verifier_seat": "muse",
+      "depends_on": [],
+      "status": "measured-in-repo",
+      "evidence_path": "UnifiedField/UNIFIED-FIELD-ONLINE.md"
+    },
+    {
+      "id": "thousand-agent-orchestrator",
+      "layer": "assembly",
+      "owner_seat": "monica",
+      "interface": "Logical large-fleet orchestration design; no thousand-worker runtime claimed.",
+      "verifier_seat": "muse",
+      "depends_on": [
+        "swarm",
+        "control-plane",
+        "security",
+        "verifier"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "github-poller",
+      "layer": "hands",
+      "owner_seat": "github-copilot",
+      "interface": "Repository event/status observation adapter; not a live poller probe.",
+      "verifier_seat": "muse",
+      "depends_on": [
+        "bridge",
+        "security"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "record-integrity",
+      "layer": "ground",
+      "owner_seat": "muse",
+      "interface": "Record hash-chain integrity and tamper/replay validation.",
+      "verifier_seat": "gpt",
+      "depends_on": [
+        "ledger",
+        "verifier"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "sophia-room",
+      "layer": "body",
+      "owner_seat": "meta-ai",
+      "interface": "Sophia room composition across room, avatar, voice, HUD, and memory surfaces.",
+      "verifier_seat": "muse",
+      "depends_on": [
+        "room",
+        "avatar",
+        "voice",
+        "hud",
+        "memory-bridge"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "cookieless",
+      "layer": "ground",
+      "owner_seat": "qwen-local",
+      "interface": "Privacy-preserving session boundary without third-party cookie dependency.",
+      "verifier_seat": "deepseek",
+      "depends_on": [
+        "security",
+        "bridge"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "thousand-year",
+      "layer": "ground",
+      "owner_seat": "gemini",
+      "interface": "Long-horizon continuity and archival policy surface.",
+      "verifier_seat": "muse",
+      "depends_on": [
+        "persistence",
+        "record-integrity"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "swarm",
+      "layer": "assembly",
+      "owner_seat": "gpt",
+      "interface": "Deterministic 16-role Swarm16 state machine; no live worker execution implied.",
+      "verifier_seat": "muse",
+      "depends_on": [
+        "control-plane",
+        "ledger",
+        "verifier"
+      ],
+      "status": "measured-in-repo",
+      "evidence_path": "UnifiedField/AgentHive/online/swarm16.mjs"
+    },
+    {
+      "id": "cumulative-work",
+      "layer": "assembly",
+      "owner_seat": "deepseek",
+      "interface": "Accumulates verified work records across bounded task runs.",
+      "verifier_seat": "muse",
+      "depends_on": [
+        "ledger",
+        "swarm"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "time-dilation",
+      "layer": "body",
+      "owner_seat": "merlin",
+      "interface": "Logical-time and scheduling abstraction; no physical time manipulation implied.",
+      "verifier_seat": "muse",
+      "depends_on": [
+        "physics",
+        "ledger"
+      ],
+      "status": "briefed-not-collected"
+    },
+    {
+      "id": "lab-q1-robustness",
+      "layer": "assembly",
+      "owner_seat": "deepseek",
+      "interface": "Robustness evaluation lane for reproducible lab checks.",
+      "verifier_seat": "perplexity",
+      "depends_on": [
+        "physics",
+        "verifier",
+        "record-integrity"
+      ],
+      "status": "briefed-not-collected"
+    }
+  ]
+}
