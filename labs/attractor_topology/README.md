@@ -53,6 +53,8 @@ V. **Independent verifier:** clean rerun by a separate verifier using frozen cod
 
 A control that fails its matching conditions is labeled UNMATCHED and excluded from confirmatory ranking. The primary comparison is against the strongest valid matched null, not an average of weaker controls.
 
+**Energy/resource accounting:** the packet contains no physical energy data, and transition counts are not joules. For emulation-level equal-weight controls, preserve the exact edge-weight multiset and total transition count; publish weight sum and histogram. Measure CPU time and peak memory under the fixed cap. Physical energy claims require an actual instrumented system and are not inferred from this graph model.
+
 ## Preregistered sample, bars, uncertainty
 
 - 30 paired seeds: 20261221–20261250.
@@ -87,4 +89,4 @@ Reject the topology claim if it disappears under matched degree/spectrum/cycle c
 - Packet values reproduced by GPT: no.
 - Physical hardware measurements: 0.
 - Candidate reconstruction algorithm: not yet implemented.
-- Metric harness unit tests: 15/15 passed locally with `python -m unittest -v` (standard library only); no GitHub Actions run is claimed.
+- Metric harness unit tests: 17/17 passed locally with `python -m unittest -v` (standard library only); no GitHub Actions run is claimed.
