@@ -13,7 +13,7 @@ class GraphMetricTests(unittest.TestCase):
     def test_transition_counts_and_full_threshold(self):
         counts=build_transition_counts([0,1,0,2,0,1,0,3])
         self.assertEqual(counts[(0,1)],2)
-        self.assertEqual(full_transition_edges(counts,2),{(0,1)})
+        self.assertEqual(full_transition_edges(counts,2),{(0,1),(1,0)})
     def test_sparse_top_k_uses_count_then_destination_tiebreak(self):
         counts={(0,2):3,(0,1):3,(0,3):1,(1,2):2}
         self.assertEqual(sparse_top_k_edges(counts,1),{(0,1),(1,2)})
