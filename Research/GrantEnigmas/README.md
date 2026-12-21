@@ -73,3 +73,8 @@ Independent mathematical status:
 - The paper's Appendix A claim p² ≡ 1 (mod 24) for every prime p > 3 follows from the eight unit residues modulo 24; test this as an identity separately.
 
 The finite audit is a reproducibility check of the described classification, not a validation of every theorem or application in the paper.
+
+
+## Fine-structure constant audit
+
+The December 2025 Grant alpha equation has been transcribed and tested independently. The printed three-term equation does not reproduce the paper's reported sum or final value; its literal projected result is approximately 137.035992998594. The claimed final value is within CODATA 2022 uncertainty, but that does not repair the equation's internal arithmetic discrepancies or establish a physical derivation. See [RESEARCH-NOTE-002-ALPHA-AUDIT.md](./RESEARCH-NOTE-002-ALPHA-AUDIT.md) and the standalone Node.js verifier/tests. The physical origin of alpha remains 0 UNKNOWN.
