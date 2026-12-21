@@ -30,8 +30,8 @@ class PhaseRadixTests(unittest.TestCase):
                            sixteen["mutual_information_bits_per_symbol"])
 
     def test_efficiency_and_overhead_are_explicit_multipliers(self):
-        base = accounting(8, 0.15, 1.0, 0.0)["bits_per_launched_photon_ideal_fec"]
-        adjusted = accounting(8, 0.15, 0.8, 0.25)["bits_per_launched_photon_ideal_fec"]
+        base = accounting(8, 0.15, 1.0, 0.0)["information_bits_per_launched_photon_ideal_code"]
+        adjusted = accounting(8, 0.15, 0.8, 0.25)["information_bits_per_launched_photon_ideal_code"]
         self.assertAlmostEqual(adjusted, base * 0.8 / 1.25, places=12)
 
     def test_invalid_radix_rejected(self):
