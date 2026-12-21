@@ -17,7 +17,7 @@ Scope: analytic classical M-PSK phase-noise benchmark; no optical hardware, no q
 
 *The arithmetic uses log2(M) bits per symbol, one launched photon-equivalent per data symbol, and counts all bits in a symbol only when the symbol is decoded correctly. This is a deliberately narrow phase-jitter-only metric, not Shannon mutual information and not a physical bits/photon measurement. The binary result rounds to 1.0.
 
-The requested 2.97 vs 1.0 target is reproduced under these stated assumptions. It is **not** evidence that an optical link can physically deliver 2.97 information bits per photon.
+The requested 2.97 vs 1.0 *gross success-score* target is reproduced under these stated assumptions. The proper M-ary mutual information is 2.918121 vs 1.000000 bits/symbol in this same phase-noise-only model. Neither is evidence that an optical link can physically deliver that many information bits per photon.
 
 ## Error model and reproducibility
 
@@ -26,9 +26,10 @@ The requested 2.97 vs 1.0 target is reproduced under these stated assumptions. I
 - Phase error is unwrapped Gaussian N(0, sigma^2), in radians.
 - Receiver selects nearest phase sector; exact sector probabilities are integrated with the Gaussian CDF (error function), not Monte Carlo.
 - Gray labeling is used for bit-error accounting.
-- Gross good bits/symbol = log2(M) * (1 - symbol_error).
+- Gross success score = log2(M) * (1 - symbol_error); it credits all payload bits only when the decoded symbol is correct and is not mutual information.
+- M-ary mutual information = log2(M) - H(transition probabilities), calculated from the complete nearest-sector transition distribution for the symmetric discrete memoryless channel.
 - For the table above, launched data-photon equivalents/symbol = 1, detection efficiency = 1, and reference/source/detector overhead = 0.
-- The optional ideal-FEC factor is 1 - H2(BER), the binary-symmetric-channel capacity bound. It is an optimistic rate ceiling, not an implemented code and not necessarily tight for correlated Gray-mapped errors.
+- The ideal symbol-code rate is mutual_information_bits_per_symbol / log2(M), the asymptotic channel-coding limit for this phase-noise-only M-ary channel. It is not an implemented code; finite-block coding, residual error, decoder energy, and latency remain unmeasured.
 - Optional loss accounting multiplies by detector efficiency eta. Optional per-symbol overhead divides by (1 + overhead photon-equivalents). Run: `python phase_radix.py --efficiency 0.8 --overhead 0.25`.
 - Sweep: `python phase_radix.py`. Tests: `python -m unittest -v`.
 
@@ -37,7 +38,7 @@ The requested 2.97 vs 1.0 target is reproduced under these stated assumptions. I
 ### 1. Noise and radix sweep
 
 **Hypothesis:** at fixed phase jitter, increasing radix initially raises payload, then decision-sector narrowing causes a crossover.  
-The script sweeps sigma = 0.02, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50 radians and radix 2/4/8/16/32. At sigma 0.15, gross good bits/symbol increase through radix 16, then fall at radix 32. The base-8 point is robust in this model, but radix 16 has a higher gross score while carrying 19.1% symbol error and 4.77% bit error. A metric that rewards a symbol's entire payload only on correct decoding can hide the cost of large raw error rates.
+The script sweeps sigma = 0.02, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50 radians and radix 2/4/8/16/32. At sigma 0.15, gross good bits/symbol increase through radix 16, then fall at radix 32. The gross success score peaks at radix 16 in the requested set, then falls at radix 32. But M-ary mutual information continues rising through radix 32 (3.1058 to 3.2451 bits/symbol), because the decoder can extract information from which wrong sector was selected. Extended calculation approaches a plateau near 3.341 bits/symbol by radix 256–512 at sigma 0.15; the crossover is diminishing returns, not a drop by radix 32. This distinction shows why the gross score is not a reliable information-rate metric.
 
 **Kill criterion:** reject a radix advantage if it disappears under mutual information, equal post-FEC error, equal optical mode/photon budget, or measured end-to-end energy.  
 **Next test:** run the full sigma/radix sweep with mutual information, paired uncertainty, and a fixed total-photon/mode ledger.
@@ -45,7 +46,7 @@ The script sweeps sigma = 0.02, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50 r
 ### 2. Error correction
 
 **Hypothesis:** 8-PSK retains a net gain after realistic FEC only if its raw BER remains below the chosen code's operating threshold and the rate/decoder penalties stay small.  
-At sigma 0.15, 8-PSK raw Gray BER is 0.0029483. The ideal BSC capacity upper bound is code rate about 0.97097, giving about 2.887 idealized net good bits per launched photon before optical loss and reference overhead. This is not a practical FEC result: correlated symbol errors, finite block length, decoder energy, latency, and code implementation are not measured. At radix 16 the same idealized bound reduces its net gross score to about 2.343 bits/symbol-photon; radix 32 to about 1.200.
+At sigma 0.15, 8-PSK raw Gray BER is 0.0029483 and the full M-ary mutual information is 2.91812 bits/symbol. The asymptotic ideal symbol-code rate is 0.972707 (2.73% coding redundancy at the Shannon limit), before optical loss and reference overhead. At sigma 0.20, it falls to 2.66576 bits/symbol and rate 0.888588. These are channel limits, not practical FEC results: finite block length, residual error, decoder energy, latency, and implementation gap are not measured. At sigma 0.15, radix 16 yields 3.10579 and radix 32 yields 3.24512 bits/symbol by mutual information, despite the gross-score reversal.
 
 **Kill criterion:** if an implemented code's rate, residual error, decoder energy, and latency erase the binary-relative gain, the FEC-adjusted advantage fails.  
 **Next test:** implement a finite-block code and measure post-FEC BER, code rate, decoder energy, and latency against binary under the same target error.
@@ -54,8 +55,8 @@ At sigma 0.15, 8-PSK raw Gray BER is 0.0029483. The ideal BSC capacity upper bou
 
 **Hypothesis:** 8-PSK can reduce energy per delivered bit only if payload gain survives matched error and complete photon/electrical overhead accounting.  
 Accounting identity in this POC:
-`net = eta * R * log2(M) * (1 - SER) / (1 + O)`
-where eta is total probability of detecting a launched data photon, R is code rate, and O is reference/source/detector overhead measured in photon-equivalents per data symbol. Energy per good bit is proportional to `(1+O)/(eta*R*log2(M)*(1-SER))` at a fixed wavelength.
+`net = eta * I_MPSK / (1 + O)`
+where eta is total probability of detecting a launched data photon, I_MPSK is M-ary mutual information (or a measured practical code rate below it), and O is reference/source/detector overhead measured in photon-equivalents per data symbol. Energy per delivered information bit is proportional to `(1+O)/(eta*I_MPSK)` at a fixed wavelength.
 
 At equal eta and equal O, these common multipliers do not change the radix ratio. If the high-radix system needs more reference photons, calibration pulses, detector power, or lower-efficiency hardware, its apparent gain shrinks. No equal-error-rate optical comparison is established: this phase-noise-only model has no photon shot noise or receiver discrimination model.
 
@@ -106,8 +107,8 @@ Geometry/frequency channel count can multiply total throughput when channels are
 
 ## Status
 
-- Analytic phase-jitter arithmetic target: PASS (restricted assumptions only).
-- POC unit tests: 4/4 passed in a local standard-library test run using the branch source mirrored into a temporary runtime; no GitHub Actions run is claimed. Tests do not validate hardware.
-- Physical 2.97 good information bits/photon: NOT ESTABLISHED; under N=1 photon/mode, contradicted by the 2-bit/mode Holevo upper bound.
+- Analytic phase-jitter gross-score target: PASS (restricted assumptions only); M-ary mutual information at the same point is 2.918121 bits/symbol.
+- POC unit tests: pending rerun after M-ary mutual-information refinement; no GitHub Actions run is claimed. Tests do not validate hardware.
+- Physical 2.97 information bits/photon: NOT ESTABLISHED; under N=1 photon/mode, contradicted by the 2-bit/mode Holevo upper bound.
 - Hardware measurements, equal-error-rate comparison, implemented FEC, measured joules/bit, and multiplexing compounding: NOT RUN / UNKNOWN.
 - No hardware was operated, no equipment purchased, no spend, no contact, no public post, no external worker/service/account used.
