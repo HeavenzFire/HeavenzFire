@@ -208,6 +208,6 @@
     "packet_values_reproduced_by_gpt": false,
     "physical_hardware_measurements": 0,
     "candidate_reconstruction_algorithm_implemented": false,
-    "metric_evaluator_tests": "11/11 local tests passed with python -m unittest -v; no CI run"
+    "metric_evaluator_tests": "13/13 local tests passed with python -m unittest -v; exact GitHub blob source re-read and hash-matched; no CI run"
   }
 }
