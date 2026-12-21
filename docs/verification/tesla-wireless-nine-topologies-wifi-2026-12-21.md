@@ -16,7 +16,7 @@ This report distinguishes (a) repository facts independently read from GitHub du
 | Tesla wireless mesh | `feat/tesla-mesh-emulation-20261221` | `a9fed1cc` | **+1** bounded emulation | Pure NumPy model and tests; no hardware measurement |
 | Attractor topology | `feat/attractor-topology-preregistered-20261221` | `8793a828` | **-1** topology-advantage claim | Pilot does not beat strongest matched control; preregistered endpoint not run |
 | Phase-radix | `feat/phase-radix-poc-20261221` | `e699258e` | **+1** restricted analytic result | Five tests reported passing; no physical optical result |
-| Christmas proof | `feat/unified-field-christmas-proof` | `8d9981b1` | **0** | Embedded baseline references stale relative to current main |
+| Christmas proof | `feat/unified-field-christmas-proof` | `acfeb6b5` | **+1** bounded proof refresh | Four proof artifacts now reference current main; Node suite not run |
 | Registry | `feat/unified-field-registry-online-20261220` | `a1ebeb38` | **0** | Twelve tests reported by Muse; independent rerun outstanding |
 | Sovereign pilot | `feat/sovereign-pilot-demo-20261220` | `4ef91123` | **+1** draft artifact | Claims-guard and pilot materials; no deployed customer pilot established |
 | Swarm16 | `feat/unified-field-online-swarm16-20261220` | `536da050` | **+1** merged deterministic artifact | PR #401 merged; bounded state machine, not 16 live models |
@@ -213,3 +213,67 @@ Only after the failure is localized and the baseline is saved, propose one rever
 ## 8. Change-control record
 
 This report is intended for a dedicated branch only. No merge, PR, main write, spend, public post, contact, deletion, router change, credential handling, or local machine modification is authorized by it.
+
+
+## 9. Follow-up verification and execution record (2026-12-21)
+
+This section supersedes the earlier “not rerun” statements in Section 3 for the bounded checks listed below. The distinction matters: the GitHub connector supplied read-only source text, not a checkout. Python suites were executed in an isolated Python harness reconstructed from the fetched implementation and test bodies; JavaScript checks were executed in the available V8 harness. These are measured harness results, **not** claims that `python -m unittest` or `node --test` ran inside a repository checkout. No CI workflow runs or commit status checks were present for these branch heads.
+
+### Current refs
+
+| Workstream | Branch | Verified full HEAD | Ahead/behind current main |
+|---|---|---|---:|
+| Main baseline | `main` | `0a1ee63d6ff8b576988f47e8810d02dcd4084f06` | baseline |
+| Verification report | `feat/verification-tesla-nine-topologies-wifi-20261221` | `95e2d2f7215dc963a66487de47b6bcb7adc72d0d` before this follow-up commit | 1/0 before this follow-up commit |
+| Christmas proof | `feat/unified-field-christmas-proof` | `acfeb6b5e59c0eec038704b8c4de0138800f4fe4` | diverged; four commits behind main remain |
+| Registry | `feat/unified-field-registry-online-20261220` | `a1ebeb389d2b5275451b7f63cdb0af85b5c939af` | diverged; four commits behind main |
+| Tesla | `feat/tesla-mesh-emulation-20261221` | `a9fed1ccdaeb07d6e2439fba27b682ac624ef8de` | 2/0 |
+| Phase-radix | `feat/phase-radix-poc-20261221` | `e699258ec4b9a02ad19a791e69408f1c615276ce` | 16/0 |
+| Attractor | `feat/attractor-topology-preregistered-20261221` | `8793a82839fcf78ae4cb1134a0e910f44bd9c7d7` | 44/0 |
+| Sovereign pilot | `feat/sovereign-pilot-demo-20261220` | `4ef91123ccc6a380be6f6f9c10c589d0e4a09b4b` | diverged; four commits behind main |
+| Quantum many-body | `feat/quantum-manybody-preregistered-20261220` | `1a43f85206a7a4e7732ca5b7302ce9957b8cd447` | 8/0 |
+
+### Christmas proof refresh
+
+Updated only the existing Christmas proof branch; no main change. Four files now bind to current main `0a1ee63d6ff8b576988f47e8810d02dcd4084f06`:
+
+| File | New blob SHA |
+|---|---|
+| `UnifiedField/AgentHive/online/proof.html` | `4e5d42baa2672f944f06b89140a2cefb39f3fb56` |
+| `UnifiedField/AgentHive/online/proof-verify.mjs` | `9bd76ccf91956af371335290053a42f527d590ed` |
+| `UnifiedField/AgentHive/online/proof.test.mjs` | `099a2c0cdc94d05c2de06a50d38d94630831ee21` |
+| `UnifiedField/AgentHive/online/README.md` | `fef61d0e341189a4a98807d96e461393f19cb39b` |
+
+The old embedded `599e8db4` baseline is replaced with the full current main SHA in the page, verifier, test fixture, and README. The 12/12, 28/28, and 8/8 figures remain explicitly historical reported counts; refreshing the commit reference does not turn them into fresh test results. A V8 recheck of the fetched page/verifier conditions passed **20/20** checks: expected evidence strings, numeric allowlist, abstain disclosures, section classifications, accessibility markers, and no-external/no-telemetry markers. The repository's 12-test Node suite was not run.
+
+### Test execution and validation
+
+| Workstream | Defined tests | Fresh result in this pass | What was actually executed |
+|---|---:|---|---|
+| Tesla | 12 | **12/12 pass** | Python harness reconstructed from fetched `emulator.py` and `test_emulator.py`; ring, distance anchors, quadrupler, zero-watt Schumann reference, energy bound, determinism, phase lock and invalid inputs |
+| Phase-radix | 5 | **5/5 pass** | Python harness reconstructed from fetched `phase_radix.py` and `test_phase_radix.py`; numerical targets, radix crossover, mutual information, overhead and invalid radix |
+| Quantum many-body | 5 | **5/5 pass** | Python harness reconstructed from fetched `spin_chain.py` and `test_spin_chain.py`; Hermiticity, matvec/dense agreement, Lanczos/dense ground energy, shuffled coupling multisets and reproducible sampling |
+| Sovereign claims guard | 14 | **14/14 pass** | V8 harness executed fetched `claims-guard.mjs` logic and the test cases for both clean documents, eight forbidden claims, four required disclosures and missing input |
+| Registry | 12 | **13/13 structural assertions pass** | V8 harness executed fetched `registry.mjs` against `components.json`; canonical IDs, graph validity, status counts, duplicate/unknown/self-verification/orphan/sink/cycle/evidence failures, no-network markers and deterministic report |
+| Christmas proof | 12 | **20/20 verifier-equivalent checks pass** | V8 harness rechecked the fetched proof page against the verifier conditions; not the Node test runner |
+| Attractor | 27 (19 graph + 8 pilot) | **Not rerun** | Source and result artifacts re-read; prior pilot result independently checked from committed JSON, but no new test execution |
+
+**Harness limits:** these were reconstructed executions of fetched source/test logic, not a checkout-based invocation of the repository commands. The registry's SHA-256 replay test was not executed because this V8 sandbox exposes neither `TextEncoder` nor Web Crypto. The exact Node suites for Christmas, registry, and sovereign were not run. The attractor graph-metric and pilot test suites were not rerun in this pass. No CI result is implied.
+
+### Attractor result revalidation (not a rerun)
+
+The current branch's `PILOT_RESULTS.md`, `pilot_results.json`, and `preregistration.json` were freshly fetched and cross-checked. The committed result still reports candidate mean **0.497083** versus degree-preserving rewire **0.502891** (paired difference **−0.005807**, Bonferroni 95% interval **[−0.016198, +0.004670]**, raw p **0.165638**, Holm p **0.662553**). The same-density random-mask control is **0.569063** and edge shuffle **0.572214**. Packet mean **0.7322** was not reconstructed (candidate seed mean **0.504688**). The preregistered SCC/cycle endpoint and 512-bin replication remain unrun; the pilot is not confirmatory.
+
+### Updated ternary decisions
+
+- **Tesla: +1** for the bounded, energy-conserving numerical emulation and its 12/12 reconstructed-harness tests; **0** for physical wireless-transfer performance.
+- **Phase-radix: +1** for the narrow analytic phase-noise result and 5/5 reconstructed-harness tests; **0** for physical bits-per-photon or hardware advantage.
+- **Quantum many-body: +1** for the five software correctness tests; **0** for any quantum-advantage or confirmatory experimental conclusion. The MPS/DMRG comparator remains unimplemented, and confirmatory runs remain zero.
+- **Sovereign pilot: +1** for the draft claims guard and 14/14 V8 assertions; **0** for deployment, security posture, client outcomes, revenue, or local-only/offline operation.
+- **Registry: +1** for the bounded 30-component graph/schema validation and negative mutation checks; **0** for SHA-256 replay in this runtime, live wiring, local services, or authenticated verifier seats. Its metadata baseline still says `599e8db4...`; this was not silently rewritten.
+- **Christmas proof: +1** for the four-file baseline refresh and 20/20 verifier-equivalent checks; **0** for the actual Node test suite and for the historical test counts being freshly re-established on the new main baseline.
+- **Attractor: -1** for the topology-advantage claim on the available pilot evidence; **0** for the preregistered confirmatory claim. Preserve the negative pilot result; do not tune it away.
+
+### Change-control
+
+The only writes in this follow-up were four sequential documentation/proof-file updates on `feat/unified-field-christmas-proof` and this report update on `feat/verification-tesla-nine-topologies-wifi-20261221`. No main write, merge, PR, spend, public post, contact, or delete occurred. No local machine, router, hardware, or client system was changed. No credential or secret was accessed.
