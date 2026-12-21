@@ -337,7 +337,8 @@
         "ledger",
         "verifier"
       ],
-      "status": "briefed-not-collected"
+      "status": "measured-in-repo",
+      "evidence_path": "UnifiedField/AgentHive/online/swarm16.mjs"
     },
     {
       "id": "sophia-room",
