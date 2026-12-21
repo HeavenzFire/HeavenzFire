@@ -36,7 +36,7 @@ The full 0.983 figure requires a ceiling/triviality audit: density, occupied sta
 A. **Topology replication/scaling:** state bins 64/128/256/512/1024, 30 paired seeds, four dropout levels, weight-noise sweep, top-k and full representations.  
 B. **Cycle mechanism:** exact cycle sets and length histograms; compare degree-preserving and cycle-matched nulls.  
 C. **Sparse/full tradeoff:** retention versus wall time, peak memory, edge count, and density.  
-D. **Classical attack:** compare against transition-count/Markov estimation, spectral reconstruction, degree-preserving rewiring, and strongest documented same-task baselines.  
+D. **Classical attack:** compare against unsmoothed and Dirichlet-smoothed maximum-likelihood Markov transition estimates, sparse regularized transition estimators, low-rank/spectral graph reconstruction, degree-preserving configuration nulls, and strongest documented same-task baselines.  
 E. **Phase-radix integration:** separate by default. Integrate only if the task has phase-valued graph inputs and a frozen metric demonstrates incremental benefit after reference/noise/resource costs.  
 V. **Independent verifier:** clean rerun by a separate verifier using frozen code, raw data, seeds, hashes, and preregistration. Implementer cannot self-certify.
 
@@ -54,7 +54,7 @@ A control that fails its matching conditions is labeled UNMATCHED and excluded f
 ## Preregistered sample, bars, uncertainty
 
 - 30 paired seeds: 20261221–20261250.
-- 100,000 transitions per reference and recovery seed.
+- Per seed: 100,000 quantizer-fit training transitions, 100,000 independent baseline-reference transitions, and 100,000 held-out recovery transitions.
 - State bins: 64, 128, 256, 512, 1024.
 - Edge dropout: 5%, 10%, 20%, 30%; lognormal weight noise sigma 0, 0.10, 0.25; state observation dropout 0%, 10%.
 - 10,000 paired cluster-bootstrap resamples; 95% CIs; candidate and controls share seed/data split/perturbation/resource budget.
@@ -66,7 +66,7 @@ A “surpassed everyone” claim additionally requires a documented search for t
 
 ## Current implementation
 
-`graph_metrics.py` provides transition counting, deterministic full/top-k graph construction, SCC/recurrent-edge metrics, bounded simple-cycle retention, degree-preserving rewiring, edge-shuffle, label-shuffle, phase-rotation/permutation, and a structural control-match audit. The audit explicitly returns NULL for weight-distribution and adjacency-spectrum matching because this evaluator currently accepts unweighted edge sets. Those checks require a weighted/spectral extension before any such null can count as fully matched. It is a metric evaluator and control primitive, **not** the candidate reconstruction algorithm. No packet data, trajectory files, or confirmatory experiment results were supplied in this task. The packet numbers are therefore not run through this code.
+`graph_metrics.py` provides transition counting, deterministic full/top-k graph construction, SCC/recurrent-edge metrics, bounded simple-cycle retention, degree-preserving rewiring, edge-shuffle, label-shuffle, phase-rotation/permutation, and a structural control-match audit. The audit explicitly returns NULL for weight-distribution and adjacency-spectrum matching because this evaluator currently accepts unweighted edge sets. Those checks require a weighted/spectral extension before any such null can count as fully matched. The current code is therefore not yet a full adversarial-control suite; this is a visible implementation blocker, not an assumed PASS. It is a metric evaluator and control primitive, **not** the candidate reconstruction algorithm. No packet data, trajectory files, or confirmatory experiment results were supplied in this task. The packet numbers are therefore not run through this code.
 
 Run locally:
 
