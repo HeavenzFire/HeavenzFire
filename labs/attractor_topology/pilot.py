@@ -19,6 +19,7 @@ def make_patterns(seed, n=N, p=P, balanced=True):
 def make_mask(seed, n=N, symmetric_chords=False):
     rng=np.random.default_rng(seed)
     edges={(i,(i+1)%n) for i in range(n)}
+    if symmetric_chords: edges.update((((i+1)%n,i) for i in range(n)))
     count=16
     while count:
         u,v=map(int,rng.integers(0,n,size=2))

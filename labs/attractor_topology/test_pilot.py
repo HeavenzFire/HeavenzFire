@@ -11,6 +11,11 @@ class PilotTests(unittest.TestCase):
         e=make_mask(20261221)
         self.assertEqual(len(e),272); self.assertEqual(len(set(e)),272)
         self.assertTrue(all((i,(i+1)%256) in set(e) for i in range(256)))
+    def test_symmetric_ring_variant_is_bidirectional(self):
+        e=set(make_mask(20261221,symmetric_chords=True))
+        self.assertEqual(len(e),544)
+        self.assertTrue(all(((i+1)%256,i) in e for i in range(256)))
+
     def test_degree_rewire_preserves_in_out_degrees(self):
         e=make_mask(5); w=hebbian_weights(make_patterns(5),e); r,rw,_=weighted_degree_preserving(e,w,9)
         def sig(es):

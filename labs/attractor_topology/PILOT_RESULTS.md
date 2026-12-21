@@ -24,7 +24,7 @@ The deterministic reconstruction had to choose details absent from the summary:
 | `flip_30pct_each_step` | `0.519531, 0.441406, 0.484375, 0.546875, 0.488281` | 0.496094 |
 | `gaussian_initial_sigma_0_3` | `0.507812, 0.476562, 0.476562, 0.515625, 0.453125` | 0.485938 |
 | `iid_unbalanced_bipolar_patterns` | `0.531250, 0.484375, 0.574219, 0.539062, 0.527344` | 0.531250 |
-| `undirected_ring_plus_16_chords` | `0.527344, 0.515625, 0.457031, 0.488281, 0.523438` | 0.502344 |
+| `undirected_ring_plus_16_chords` | `0.605469, 0.695313, 0.621094, 0.667969, 0.660156` | 0.650000 |
 | `uniform_positive_edge_weights` | `0.496094, 0.523438, 0.496094, 0.570312, 0.554688` | 0.528125 |
 
 These are deliberately distinct interpretations, not a search for the closest match. The main packet-seed reconstruction is shown separately below. Asynchronous updates, uniform positive weights, and iid unbalanced bipolar patterns are also sensitivity variants. Other possible meanings of `cycle+16` (for example, 16 extra nodes rather than 16 chords) remain untested because the summary does not define them.
@@ -95,7 +95,7 @@ Edge shuffle and same-density random mask are density/edge-count matched but **n
 
 An equal-edge-count classical baseline is the same Hebbian rule applied to a same-density random mask: it retains 272 directed edges and the same 15 steps. It reaches mean retention 0.569063 versus candidate 0.497083 (candidate Δ −0.071979; adjusted 95% CI [−0.080894, −0.063194]; Holm p=0.000060). This is a strong negative result for the special `cycle+16` topology under the chosen model.
 
-The dense Hebbian-Hopfield comparator reaches 1.000000 mean retention for this synthetic task, but uses 65,280 directed edges (240× the candidate’s 272) and 4,896,000 versus 20,400 edge-MACs per seed across five patterns and 15 steps. It is a higher-compute classical ceiling comparator, **not** equal-compute. Peak RSS was not measured. Total wall time for the 30-seed run was approximately 7.33 seconds in this execution environment; no per-condition wall-time or memory claim is made.
+The dense Hebbian-Hopfield comparator reaches 1.000000 mean retention for this synthetic task, but uses 65,280 directed edges (240× the candidate’s 272) and 4,896,000 versus 20,400 edge-MACs per seed across five patterns and 15 steps. It is a higher-compute classical ceiling comparator, **not** equal-compute. Peak RSS was not measured. Total wall time for the 30-seed run was approximately 7.24 seconds in this execution environment; no per-condition wall-time or memory claim is made.
 
 ## Preregistration deviations and verdict
 
@@ -114,6 +114,14 @@ The current lead is killed for this reconstruction if the candidate remains tied
 
 For the preregistered claim, next obtain the original raw trajectories and source-system definition, freeze their hashes, then run the exact preregistered 30 paired seeds at 256 and 512 state bins (and the full 64/128/256/512/1024 sweep), with 100k train/reference/recovery transitions per seed, top-k 2/4/8/16 and full graph, all specified perturbations, cycle/degree/spectrum matched null generators, peak RSS/time instrumentation, and an independent verifier. Add a second independent trajectory generator. If adjusted CIs include zero, effects miss +0.05 absolute or +10% relative, or a stronger same-resource classical comparator ties/beats the candidate at either required consecutive size, the topology-advantage lead is killed.
 
+## Next replication needed (proposed, not yet preregistered)
+
+Keep this bit-pattern model separate from the frozen graph-SCC/cycle preregistration. Before the next run, freeze a new protocol for `n` units = 256/512/1024; pattern counts = 5/10/20/40; initial bit-flip noise = 0/0.10/0.20/0.30/0.40; 15 updates fixed; and 30 paired seeds per `(n, pattern-count, noise)` cell. To preserve mean degree while scaling, use a directed ring plus `n/16` directed shortcuts (16/32/64 at the three sizes). Pair exact noise realizations across candidate, degree-preserving rewire, edge shuffle, label/pattern alignment controls, weight shuffle, and same-density random masks. Run a second independent pattern generator as a separate replication. Record per-condition wall time and peak RSS. Keep the dense Hopfield comparator, but label it higher-compute unless an equal-operation budget is imposed. This is a proposed expansion, not evidence already collected.
+
+The candidate lead is killed if it fails to beat the strongest degree/weight/density-matched control by at least +0.05 absolute and +10% relative with multiplicity-adjusted 95% CI lower bound above zero at two consecutive `n` values (including 256 and 512), or if a same-resource classical method ties/beats it. Any post-hoc pattern/noise/mask/metric selection invalidates the claim.
+
+For the separate preregistered graph experiment, the next indispensable input remains the original raw state-trajectory arrays plus source-system/feature/sampling definition so the frozen quantizer and SCC/cycle metrics can be run on the actual source data.
+
 ## Reproducibility
 
 Executed in the local run environment:
@@ -123,7 +131,7 @@ python -m unittest -v
 python pilot.py results
 ```
 
-Observed test result: **7/7 passed, 0 failed**. The experiment ran 30 paired seeds × 5 patterns × candidate + 6 sparse controls + dense Hopfield comparator. `pilot_results.json` contains 1,200 raw per-seed/per-pattern/method integer bit counts (divide by 256 for retention) plus assumptions, summaries, paired effects, uncertainty, p-values, resource counts, and deviations.
+Observed test result: **8/8 passed, 0 failed**. The experiment ran 30 paired seeds × 5 patterns × candidate + 6 sparse controls + dense Hopfield comparator. `pilot_results.json` contains 1,200 raw per-seed/per-pattern/method integer bit counts (divide by 256 for retention) plus assumptions, summaries, paired effects, uncertainty, p-values, resource counts, and deviations.
 
 ## Boundaries
 
