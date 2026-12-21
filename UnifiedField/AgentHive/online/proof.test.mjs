@@ -6,6 +6,8 @@ const here = new URL("./", import.meta.url);
 const page = await readFile(new URL("proof.html", here), "utf8");
 const index = await readFile(new URL("index.html", here), "utf8");
 const readme = await readFile(new URL("README.md", here), "utf8");
+const verifier = await readFile(new URL("proof-verify.mjs", here), "utf8");
+const nextSlices = await readFile(new URL("NEXT-SLICES.md", here), "utf8");
 const VERIFIED = Object.freeze({
   swarm16: "12/12",
   freshMain: "28/28",
@@ -88,4 +90,23 @@ test("existing Swarm16 index links to the proof page", () => {
 test("online README links to the proof page and exact test command", () => {
   assert.match(readme, /proof\.html/i);
   assert.match(readme, /node --test UnifiedField\/AgentHive\/online\/proof\.test\.mjs/);
+});
+
+test("local verifier is read-only and has no network or third-party dependencies", () => {
+  assert.match(verifier, /node:fs\/promises/);
+  assert.doesNotMatch(verifier, /fetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|child_process|https?:\/\//i);
+  assert.doesNotMatch(verifier, /from\s+["'](?!node:|\.\/)/);
+});
+
+test("next-slices queue ranks follow-up work and states evidence limits", () => {
+  for (const phrase of [
+    "Independent proof-page verification",
+    "Browser and accessibility review",
+    "TUF host audit and Ethernet state measurement",
+    "Local-core boundary specification",
+    "Human approval and attestation identity",
+    "Egress and telemetry enforcement",
+    "Registry reconciliation and component integration",
+    "not a claim that any item below is complete"
+  ]) assert.ok(nextSlices.includes(phrase), "missing next-slice item: " + phrase);
 });
