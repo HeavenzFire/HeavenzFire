@@ -12,25 +12,37 @@ def normalize_edges(edges: Iterable[Iterable[int]]) -> set[Edge]:
     return result
 
 def strongly_connected_components(nodes: Iterable[int], edges: set[Edge]) -> list[tuple[int, ...]]:
+    """Iterative Kosaraju SCCs; safe for the preregistered 1024-state scale."""
     adjacency = {n: [] for n in nodes}
+    reverse = {n: [] for n in adjacency}
     for u, v in edges:
         adjacency.setdefault(u, []).append(v); adjacency.setdefault(v, [])
+        reverse.setdefault(v, []).append(u); reverse.setdefault(u, [])
     for row in adjacency.values(): row.sort()
-    index = 0; stack = []; on_stack = set(); indices = {}; low = {}; components = []
-    def visit(v):
-        nonlocal index
-        indices[v] = low[v] = index; index += 1; stack.append(v); on_stack.add(v)
-        for w in adjacency[v]:
-            if w not in indices: visit(w); low[v] = min(low[v], low[w])
-            elif w in on_stack: low[v] = min(low[v], indices[w])
-        if low[v] == indices[v]:
-            comp = []
-            while True:
-                w = stack.pop(); on_stack.remove(w); comp.append(w)
-                if w == v: break
-            components.append(tuple(sorted(comp)))
-    for node in sorted(adjacency):
-        if node not in indices: visit(node)
+    for row in reverse.values(): row.sort()
+    visited = set(); order = []
+    for start in sorted(adjacency):
+        if start in visited: continue
+        visited.add(start); stack = [(start, False)]
+        while stack:
+            node, exiting = stack.pop()
+            if exiting:
+                order.append(node)
+                continue
+            stack.append((node, True))
+            for nxt in reversed(adjacency[node]):
+                if nxt not in visited:
+                    visited.add(nxt); stack.append((nxt, False))
+    visited.clear(); components = []
+    for start in reversed(order):
+        if start in visited: continue
+        component = []; stack = [start]; visited.add(start)
+        while stack:
+            node = stack.pop(); component.append(node)
+            for nxt in reverse[node]:
+                if nxt not in visited:
+                    visited.add(nxt); stack.append(nxt)
+        components.append(tuple(sorted(component)))
     return sorted(components)
 
 def recurrent_components(nodes: Iterable[int], edges: set[Edge]) -> list[tuple[int, ...]]:
@@ -183,7 +195,7 @@ def weighted_edge_shuffle(nodes: Iterable[int], weighted_edges: dict[Edge, float
 def cycle_length_histogram(edges: set[Edge], max_length: int = 8) -> dict[int, int]:
     return dict(sorted(Counter(map(len, simple_cycles(edges, 2, max_length))).items()))
 
-def adjacency_spectrum_relative_distance(nodes: Iterable[int], edges: set[Edge],
+def adjacency_spectrum_eigenvalues(nodes: Iterable[int], edges: set[Edge],
                                          weights: dict[Edge, float] | None = None) -> float | None:
     """Relative sorted-eigenvalue distance; returns NULL if NumPy is unavailable."""
     try:
@@ -217,8 +229,8 @@ def audit_control_match(nodes: Iterable[int], reference_edges: Iterable[Iterable
         weight_match = len(a) == len(b) and all(math.isclose(x, y, rel_tol=1e-12, abs_tol=1e-15) for x, y in zip(a, b))
     spectrum_distance = None
     if require_spectrum:
-        ref_spectrum = adjacency_spectrum_relative_distance(node_set, reference, reference_weights)
-        ctl_spectrum = adjacency_spectrum_relative_distance(node_set, control, control_weights)
+        ref_spectrum = adjacency_spectrum_eigenvalues(node_set, reference, reference_weights)
+        ctl_spectrum = adjacency_spectrum_eigenvalues(node_set, control, control_weights)
         if ref_spectrum is not None and ctl_spectrum is not None and len(ref_spectrum) == len(ctl_spectrum):
             import numpy as np
             scale = max(1.0, float(np.max(np.abs(ref_spectrum))) if len(ref_spectrum) else 1.0)
@@ -233,7 +245,7 @@ def audit_control_match(nodes: Iterable[int], reference_edges: Iterable[Iterable
         "degree_sequence_match": degree_match,
         "cycle_length_histogram_match": cycle_match,
         "weight_distribution_match": weight_match,
-        "adjacency_spectrum_relative_distance": spectrum_distance,
+        "adjacency_spectrum_eigenvalues": spectrum_distance,
         "adjacency_spectrum_match": (spectrum_distance <= spectrum_rtol) if spectrum_distance is not None else None,
         "matched_for_requested_structural_constraints": all(required),
         "unavailable_checks": [name for name, value in (("weight_distribution", weight_match), ("adjacency_spectrum", spectrum_distance)) if value is None],
