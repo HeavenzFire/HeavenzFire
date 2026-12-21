@@ -31,12 +31,13 @@ class LedgerTests(unittest.TestCase):
             path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
             self.assertEqual(ledger.verify().state, Gate.FAIL)
 
-    def test_ledger_rejects_entries_without_provenance(self):
+    def test_ledger_rejects_entries_without_provenance_or_authorization_expiry(self):
         with tempfile.TemporaryDirectory() as tmp:
+            ledger = AuditLedger(Path(tmp) / "ledger.jsonl")
             with self.assertRaisesRegex(ValueError, "source_url_and_published_at_required"):
-                AuditLedger(Path(tmp) / "ledger.jsonl").append(
-                    {"event_type": "appropriation", "amount_usd": 100}
-                )
+                ledger.append({"event_type": "appropriation", "amount_usd": 100})
+            with self.assertRaisesRegex(ValueError, "authorization_expiry_date_required"):
+                ledger.append({"event_type": "authorization", "source": SOURCE})
 
 
 class SunsetTests(unittest.TestCase):
@@ -87,22 +88,26 @@ class TernaryAndClaimsTests(unittest.TestCase):
 
 
 class IncentiveAndScenarioTests(unittest.TestCase):
-    def test_cost_plus_revolving_door_and_district_spread_signals(self):
+    def test_cost_plus_revolving_door_lobbying_jobs_and_district_signals(self):
         records = [
-            {"program_id": "P1", "contract_type": "cost_plus"},
-            {"program_id": "P1", "person_id": "PERSON-REDACTED", "revolving_door": True},
-            {"program_id": "P1", "lobbyist_id": "LOBBYIST-REDACTED"},
-            {"program_id": "P1", "agency_id": "AGENCY-01", "agency_spend_down_incentive": True},
-            {"program_id": "P1", "jobs_claimed": 500},
-            {"program_id": "P1", "benefit_amount": 80, "recipient_type": "contractor", "district": "TX-01"},
-            {"program_id": "P1", "benefit_amount": 10, "recipient_type": "community", "district": "TX-02"},
-            {"program_id": "P1", "benefit_amount": 10, "recipient_type": "community", "district": "TX-03"},
+            {"program_id": "P1", "contract_type": "cost_plus", "source": SOURCE},
+            {"program_id": "P1", "person_id": "PERSON-REDACTED", "revolving_door": True, "source": SOURCE},
+            {"program_id": "P1", "lobbyist_id": "LOBBYIST-REDACTED", "source": SOURCE},
+            {"program_id": "P1", "agency_id": "AGENCY-01", "agency_spend_down_incentive": True, "source": SOURCE},
+            {"program_id": "P1", "jobs_claimed": 500, "source": SOURCE},
+            {"program_id": "P1", "benefit_amount": 80, "recipient_type": "contractor", "district": "TX-01", "source": SOURCE},
+            {"program_id": "P1", "benefit_amount": 10, "recipient_type": "community", "district": "TX-02", "source": SOURCE},
+            {"program_id": "P1", "benefit_amount": 10, "recipient_type": "community", "district": "TX-03", "source": SOURCE},
         ]
         signals = {item["signal"] for item in incentive_signals(records)}
         self.assertTrue({"COST_PLUS_INCENTIVE", "REVOLVING_DOOR_REVIEW",
                          "LOBBYING_ALIGNMENT_REVIEW", "AGENCY_SPEND_INCENTIVE_REVIEW",
                          "JOBS_CLAIM_UNVERIFIED", "CONCENTRATED_CONTRACTOR_BENEFIT",
                          "DISTRICT_SPREAD_PATTERN"} <= signals)
+
+    def test_unsourced_incentive_input_is_not_interpreted(self):
+        signals = incentive_signals([{"program_id": "P2", "contract_type": "cost_plus"}])
+        self.assertEqual([item["signal"] for item in signals], ["SIGNAL_INPUT_UNSOURCED"])
 
     def test_redirect_scenario_arithmetic_and_assumptions(self):
         result = redirect_scenario(1000, {"children": 0.4, "veteran_transition": 0.35})
