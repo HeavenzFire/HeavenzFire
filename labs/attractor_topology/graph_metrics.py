@@ -127,25 +127,60 @@ def degree_preserving_rewire(nodes: Iterable[int], edges: Iterable[Iterable[int]
 def cycle_length_histogram(edges: set[Edge], max_length: int = 8) -> dict[int, int]:
     return dict(sorted(Counter(map(len, simple_cycles(edges, 2, max_length))).items()))
 
+def adjacency_spectrum_relative_distance(nodes: Iterable[int], edges: set[Edge],
+                                         weights: dict[Edge, float] | None = None) -> float | None:
+    """Relative sorted-eigenvalue distance; returns NULL if NumPy is unavailable."""
+    try:
+        import numpy as np
+    except ImportError:
+        return None
+    node_list = sorted(set(nodes)); index = {node: i for i, node in enumerate(node_list)}
+    matrix = np.zeros((len(node_list), len(node_list)), dtype=float)
+    for edge in edges:
+        matrix[index[edge[0]], index[edge[1]]] = float(weights[edge]) if weights is not None else 1.0
+    eigenvalues = np.sort_complex(np.linalg.eigvals(matrix))
+    return eigenvalues
+
 def audit_control_match(nodes: Iterable[int], reference_edges: Iterable[Iterable[int]],
                         control_edges: Iterable[Iterable[int]], require_degree: bool = True,
-                        require_cycle_histogram: bool = True, cycle_max: int = 8) -> dict:
-    """Audit structural matches; weighted/spectral checks are explicitly unavailable here."""
+                        require_cycle_histogram: bool = True, cycle_max: int = 8,
+                        reference_weights: dict[Edge, float] | None = None,
+                        control_weights: dict[Edge, float] | None = None,
+                        require_weight_distribution: bool = False,
+                        require_spectrum: bool = False, spectrum_rtol: float = 1e-3) -> dict:
+    """Audit edge, degree, cycle, optional weight-marginal and optional spectrum matches."""
+    import math
     node_set = set(nodes); reference = normalize_edges(reference_edges); control = normalize_edges(control_edges)
     edge_match = len(reference) == len(control)
     degree_match = degree_signature(node_set, reference) == degree_signature(node_set, control)
     cycle_match = cycle_length_histogram(reference, cycle_max) == cycle_length_histogram(control, cycle_max)
+    weight_match = None
+    if reference_weights is not None and control_weights is not None:
+        a = sorted(float(v) for v in reference_weights.values())
+        b = sorted(float(v) for v in control_weights.values())
+        weight_match = len(a) == len(b) and all(math.isclose(x, y, rel_tol=1e-12, abs_tol=1e-15) for x, y in zip(a, b))
+    spectrum_distance = None
+    if require_spectrum:
+        ref_spectrum = adjacency_spectrum_relative_distance(node_set, reference, reference_weights)
+        ctl_spectrum = adjacency_spectrum_relative_distance(node_set, control, control_weights)
+        if ref_spectrum is not None and ctl_spectrum is not None and len(ref_spectrum) == len(ctl_spectrum):
+            import numpy as np
+            scale = max(1.0, float(np.max(np.abs(ref_spectrum))) if len(ref_spectrum) else 1.0)
+            spectrum_distance = float(np.max(np.abs(ref_spectrum - ctl_spectrum)) / scale) if len(ref_spectrum) else 0.0
     required = [edge_match]
     if require_degree: required.append(degree_match)
     if require_cycle_histogram: required.append(cycle_match)
+    if require_weight_distribution: required.append(weight_match is True)
+    if require_spectrum: required.append(spectrum_distance is not None and spectrum_distance <= spectrum_rtol)
     return {
         "edge_count_match": edge_match,
         "degree_sequence_match": degree_match,
         "cycle_length_histogram_match": cycle_match,
-        "weight_distribution_match": None,
-        "adjacency_spectrum_match": None,
+        "weight_distribution_match": weight_match,
+        "adjacency_spectrum_relative_distance": spectrum_distance,
+        "adjacency_spectrum_match": (spectrum_distance <= spectrum_rtol) if spectrum_distance is not None else None,
         "matched_for_requested_structural_constraints": all(required),
-        "unavailable_checks": ["weight_distribution", "adjacency_spectrum"],
+        "unavailable_checks": [name for name, value in (("weight_distribution", weight_match), ("adjacency_spectrum", spectrum_distance)) if value is None],
     }
 
 def edge_shuffle(nodes: Iterable[int], edges: Iterable[Iterable[int]], seed: int) -> set[Edge]:
