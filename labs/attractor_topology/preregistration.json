@@ -6,23 +6,58 @@
   "branch": "feat/attractor-topology-preregistered-20261221",
   "provenance_packet": {
     "source": "user-supplied packet in conversation on 2026-12-21",
-    "attractor_topology_retention_sparse": {"value": 0.778, "comparator": "shuffled control", "comparator_value": 0.544, "status": "PACKET_SUPPLIED_NOT_GPT_REPRODUCED_NOT_INDEPENDENTLY_VERIFIED"},
-    "attractor_topology_retention_full": {"value": 0.983, "comparator": null, "status": "PACKET_SUPPLIED_NO_FULL_SHUFFLED_VALUE_SUPPLIED"},
-    "cycle_retention": {"value": 0.3198, "comparator": "shuffled control", "comparator_value": 0.1310, "status": "PACKET_SUPPLIED_NOT_GPT_REPRODUCED_NOT_INDEPENDENTLY_VERIFIED"},
-    "phase_radix": {"branch": "feat/phase-radix-poc-20261221", "head_prefix": "e699258", "test_result": "5/5", "status": "MUSE_REPORTED_NOT_VERIFIED_IN_THIS_TURN"}
+    "attractor_topology_retention_sparse": {
+      "value": 0.778,
+      "comparator": "shuffled control",
+      "comparator_value": 0.544,
+      "status": "PACKET_SUPPLIED_NOT_GPT_REPRODUCED_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    "attractor_topology_retention_full": {
+      "value": 0.983,
+      "comparator": null,
+      "status": "PACKET_SUPPLIED_NO_FULL_SHUFFLED_VALUE_SUPPLIED"
+    },
+    "cycle_retention": {
+      "value": 0.3198,
+      "comparator": "shuffled control",
+      "comparator_value": 0.131,
+      "status": "PACKET_SUPPLIED_NOT_GPT_REPRODUCED_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    "phase_radix": {
+      "branch": "feat/phase-radix-poc-20261221",
+      "head_prefix": "e699258",
+      "test_result": "5/5",
+      "status": "MUSE_REPORTED_NOT_VERIFIED_IN_THIS_TURN"
+    }
   },
   "scope_and_limits": {
     "domain": "classical deterministic/stochastic graph emulation and attractor-topology retention",
-    "not_claimed": ["literal resurrection", "restored identity", "personhood", "consciousness", "physical quantum advantage"],
+    "not_claimed": [
+      "literal resurrection",
+      "restored identity",
+      "personhood",
+      "consciousness",
+      "physical quantum advantage"
+    ],
     "confirmatory_claims_allowed_before_execution": false
   },
   "graph_construction": {
     "state_definition": "A node is a quantized state vector x_t. Fit a fixed quantizer on training-only trajectories; freeze bin boundaries before test trajectories are processed.",
-    "sizes_state_bins": [64, 128, 256, 512, 1024],
+    "sizes_state_bins": [
+      64,
+      128,
+      256,
+      512,
+      1024
+    ],
     "transition_definition": "A directed edge i->j exists when a consecutive observed state transition moves from quantized state i at t to state j at t+1. Edge weight is the transition count and normalized outgoing transition probability.",
     "full_graph": "All observed directed transitions with count >= 2, with no top-k truncation. This is not a complete graph; report density and degree distributions.",
     "sparse_graph_primary": "For each source node retain its top 4 outgoing transitions by count; deterministic tie-break by destination node ID.",
-    "sparse_graph_secondary_top_k": [2, 8, 16],
+    "sparse_graph_secondary_top_k": [
+      2,
+      8,
+      16
+    ],
     "empty_or_unoccupied_bins": "Keep the frozen state-space size in metadata; omit unoccupied nodes from graph metrics and report occupancy."
   },
   "retention_definitions": {
@@ -34,9 +69,21 @@
   "perturbation_and_recovery": {
     "reference": "Independent uncorrupted reference trajectories define baseline graph; reconstruction input is a disjoint held-out trajectory set.",
     "perturbations": {
-      "edge_dropout_fraction": [0.05, 0.10, 0.20, 0.30],
-      "lognormal_weight_noise_sigma": [0.0, 0.10, 0.25],
-      "state_observation_dropout_fraction": [0.0, 0.10]
+      "edge_dropout_fraction": [
+        0.05,
+        0.1,
+        0.2,
+        0.3
+      ],
+      "lognormal_weight_noise_sigma": [
+        0,
+        0.1,
+        0.25
+      ],
+      "state_observation_dropout_fraction": [
+        0,
+        0.1
+      ]
     },
     "recovery": "Freeze the candidate reconstruction algorithm and all hyperparameters before test seeds. Recover graph only from perturbed held-out observations. No use of baseline graph edges, labels, or hidden state transitions in reconstruction.",
     "equal_resource_budget": "One CPU core, 4 GiB RAM ceiling, fixed wall-clock budget of 60 seconds per seed/condition; same hardware, software versions, input observations, and stopping budget for candidate and every baseline. Record actual wall time and peak resident memory."
@@ -59,8 +106,25 @@
     "bootstrap_unit": "paired seed cluster; candidate and each control share the same seed, trajectory split, perturbation, and resource budget."
   },
   "metrics": {
-    "primary": ["sparse_attractor_topology_retention", "sparse_cycle_retention", "full_attractor_topology_retention", "full_cycle_retention"],
-    "secondary": ["node_occupancy", "edge_density", "recurrent_component_count", "recurrent_edge_count", "cycle_length_histogram", "weight_distribution_distance", "adjacency_spectrum_distance", "wall_time_seconds", "peak_memory_bytes", "retention_per_second", "retention_per_gibibyte"],
+    "primary": [
+      "sparse_attractor_topology_retention",
+      "sparse_cycle_retention",
+      "full_attractor_topology_retention",
+      "full_cycle_retention"
+    ],
+    "secondary": [
+      "node_occupancy",
+      "edge_density",
+      "recurrent_component_count",
+      "recurrent_edge_count",
+      "cycle_length_histogram",
+      "weight_distribution_distance",
+      "adjacency_spectrum_distance",
+      "wall_time_seconds",
+      "peak_memory_bytes",
+      "retention_per_second",
+      "retention_per_gibibyte"
+    ],
     "uncertainty": "Paired cluster bootstrap 95% confidence intervals for candidate-minus-strongest-matched-control effects; publish raw paired seed values.",
     "multiple_comparisons": "Holm-Bonferroni correction at family-wise alpha 0.05 across the four primary metrics; no post-hoc endpoint substitution."
   },
@@ -71,16 +135,64 @@
     "resource_adjusted": "The advantage must remain positive under identical compute/memory budgets and when reporting retention per second and per GiB. A higher raw score that consumes more resources is not a win."
   },
   "scaling": {
-    "state_sizes": [64, 128, 256, 512, 1024],
+    "state_sizes": [
+      64,
+      128,
+      256,
+      512,
+      1024
+    ],
     "primary_scaling_requirement": "Bars must pass at two consecutive sizes and include at least 256 and 512 state bins. Report failures and timeouts as outcomes, not silently dropped."
   },
   "six_internal_lanes": [
-    {"id": "A", "name": "topology retention replication/scaling", "hypothesis": "Sparse topology retention exceeds adversarial matched controls at fixed graph density and resources.", "method": "Run all sizes, top-k sparsity levels, perturbation levels, 30 paired seeds, 10000 paired bootstrap resamples.", "kill": "Adjusted lower confidence bound <= 0 or effect below preregistered bars at either required consecutive size.", "next": "Run held-out seed replication and test a second independent state-trajectory generator."},
-    {"id": "B", "name": "cycle retention mechanism", "hypothesis": "Cycle retention is not explained solely by degree sequence, cycle inventory, or edge density.", "method": "Compare exact cycle sets and length histograms against degree-preserving and cycle-matched nulls.", "kill": "Advantage disappears after matching cycle count/length or spectrum.", "next": "Ablate cycle lengths and test whether specific recurrent cycles predict held-out recovery."},
-    {"id": "C", "name": "sparse/full tradeoff and resource cost", "hypothesis": "Sparse representation preserves useful attractor structure at lower memory/time cost without full-graph ceiling effects.", "method": "Compare top-k 2/4/8/16 against all observed edges; record density, retention, time, peak memory.", "kill": "Sparse advantage vanishes after equal-resource accounting or full score is explained by density/ceiling.", "next": "Plot retention-vs-resource Pareto front and preregister a useful operating point."},
-    {"id": "D", "name": "strongest classical attack/baselines", "hypothesis": "Candidate beats classical Markov transition estimation, spectral reconstruction, and matched random graph baselines on the same task.", "method": "Freeze comparators, tune only on training seeds, evaluate same held-out data and resource limits.", "kill": "Any better or statistically tied classical baseline under equal resources.", "next": "Complete literature/baseline inventory before making a state-of-the-art claim."},
-    {"id": "E", "name": "phase-radix integration or non-integration", "hypothesis": "Integration helps only if a defined phase-valued graph input measurably improves topology retention after phase-reference and photon/resource costs.", "method": "Keep phase-radix separate by default; add a phase-bearing interface only with a frozen metric and same-task baseline.", "kill": "No reproducible incremental gain or gain disappears after reference/noise costs.", "next": "Do not integrate unless the phase-valued state representation is part of the actual task data."},
-    {"id": "V", "name": "independent verification", "hypothesis": "An independent rerun reproduces raw metrics and detects no leakage or protocol deviations.", "method": "Separate verifier receives frozen code, preregistration, raw inputs, seeds, and output hashes; reruns from clean environment and audits claims.", "kill": "Any unexplained mismatch, leakage, seed omission, or control mismatch.", "next": "Verifier publishes its own run log and hash comparison; implementer does not self-certify."}
+    {
+      "id": "A",
+      "name": "topology retention replication/scaling",
+      "hypothesis": "Sparse topology retention exceeds adversarial matched controls at fixed graph density and resources.",
+      "method": "Run all sizes, top-k sparsity levels, perturbation levels, 30 paired seeds, 10000 paired bootstrap resamples.",
+      "kill": "Adjusted lower confidence bound <= 0 or effect below preregistered bars at either required consecutive size.",
+      "next": "Run held-out seed replication and test a second independent state-trajectory generator."
+    },
+    {
+      "id": "B",
+      "name": "cycle retention mechanism",
+      "hypothesis": "Cycle retention is not explained solely by degree sequence, cycle inventory, or edge density.",
+      "method": "Compare exact cycle sets and length histograms against degree-preserving and cycle-matched nulls.",
+      "kill": "Advantage disappears after matching cycle count/length or spectrum.",
+      "next": "Ablate cycle lengths and test whether specific recurrent cycles predict held-out recovery."
+    },
+    {
+      "id": "C",
+      "name": "sparse/full tradeoff and resource cost",
+      "hypothesis": "Sparse representation preserves useful attractor structure at lower memory/time cost without full-graph ceiling effects.",
+      "method": "Compare top-k 2/4/8/16 against all observed edges; record density, retention, time, peak memory.",
+      "kill": "Sparse advantage vanishes after equal-resource accounting or full score is explained by density/ceiling.",
+      "next": "Plot retention-vs-resource Pareto front and preregister a useful operating point."
+    },
+    {
+      "id": "D",
+      "name": "strongest classical attack/baselines",
+      "hypothesis": "Candidate beats classical Markov transition estimation, spectral reconstruction, and matched random graph baselines on the same task.",
+      "method": "Freeze comparators, tune only on training seeds, evaluate same held-out data and resource limits.",
+      "kill": "Any better or statistically tied classical baseline under equal resources.",
+      "next": "Complete literature/baseline inventory before making a state-of-the-art claim."
+    },
+    {
+      "id": "E",
+      "name": "phase-radix integration or non-integration",
+      "hypothesis": "Integration helps only if a defined phase-valued graph input measurably improves topology retention after phase-reference and photon/resource costs.",
+      "method": "Keep phase-radix separate by default; add a phase-bearing interface only with a frozen metric and same-task baseline.",
+      "kill": "No reproducible incremental gain or gain disappears after reference/noise costs.",
+      "next": "Do not integrate unless the phase-valued state representation is part of the actual task data."
+    },
+    {
+      "id": "V",
+      "name": "independent verification",
+      "hypothesis": "An independent rerun reproduces raw metrics and detects no leakage or protocol deviations.",
+      "method": "Separate verifier receives frozen code, preregistration, raw inputs, seeds, and output hashes; reruns from clean environment and audits claims.",
+      "kill": "Any unexplained mismatch, leakage, seed omission, or control mismatch.",
+      "next": "Verifier publishes its own run log and hash comparison; implementer does not self-certify."
+    }
   ],
   "stopping_and_kill_criteria": [
     "Stop confirmatory interpretation if state quantizer or metric changes after test data are viewed.",
@@ -96,6 +208,6 @@
     "packet_values_reproduced_by_gpt": false,
     "physical_hardware_measurements": 0,
     "candidate_reconstruction_algorithm_implemented": false,
-    "metric_evaluator_tests": "to_be_run_after_commit"
+    "metric_evaluator_tests": "11/11 local tests passed with python -m unittest -v; no CI run"
   }
 }
