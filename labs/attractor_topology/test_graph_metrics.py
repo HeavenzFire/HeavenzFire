@@ -1,7 +1,7 @@
 import unittest
 from graph_metrics import (
     audit_control_match, degree_preserving_rewire, degree_signature, edge_shuffle, label_shuffle,
-    random_phase_permutation, recurrent_components, retention_metrics,
+    build_transition_counts, full_transition_edges, sparse_top_k_edges,\n    random_phase_permutation, recurrent_components, retention_metrics,
     rotate_phases, simple_cycles,
 )
 
@@ -9,6 +9,13 @@ class GraphMetricTests(unittest.TestCase):
     def setUp(self):
         self.nodes = list(range(6))
         self.edges = {(0,1),(1,2),(2,0),(2,3),(3,4),(4,3),(4,5)}
+    def test_transition_counts_and_full_threshold(self):
+        counts=build_transition_counts([0,1,0,2,0,1,0,3])
+        self.assertEqual(counts[(0,1)],2)
+        self.assertEqual(full_transition_edges(counts,2),{(0,1)})
+    def test_sparse_top_k_uses_count_then_destination_tiebreak(self):
+        counts={(0,2):3,(0,1):3,(0,3):1,(1,2):2}
+        self.assertEqual(sparse_top_k_edges(counts,1),{(0,1),(1,2)})
     def test_recurrent_sccs_exclude_transient_tail(self):
         self.assertEqual(recurrent_components(self.nodes,self.edges),[(0,1,2),(3,4)])
     def test_cycle_enumeration_is_canonical(self):
