@@ -83,7 +83,9 @@ Geometry/frequency multiplexing creates additional channels only if modes remain
 - Detector: calibrated single-photon detector or coherent receiver selected before preregistration; record efficiency, dark counts, dead time, afterpulsing, saturation, and timing jitter.
 - Calibration: independently measure launched photons/mode, detected counts, insertion loss, detector efficiency, phase-noise PSD/RMS, frequency drift, and reference overhead.
 - Protocol: preregister at least 10^6 symbols per radix per condition; sweep calibrated sigma including 0.15 rad; include randomized phase and shuffled controls; use the same mean photon number per mode and bandwidth; publish raw counts and uncertainty; run independent decode and analysis.
-- Pass bars: (i) measured 8-PSK net information bits per *total launched photon* exceed binary with 95% CI excluding zero; (ii) matched post-FEC error rate; (iii) reference photons, detector loss, and all overhead charged; (iv) result repeats on a second calibration day and independent analysis. The specific 2.97 target passes only if measured net value is within 1% of 2.97 under a fully specified photon/mode definition. Otherwise report the measured value, including nulls.
+- Pass bars: (i) measured 8-PSK net information bits per *total launched photon* exceed binary with 95% CI excluding zero; (ii) matched post-FEC error rate; (iii) reference photons, detector loss, and all overhead charged; (iv) result repeats on a second calibration day and independent analysis. The specific 2.97 target passes only if measured net value is within 1% of 2.97 under a fully specified photon/mode definition. Otherwise report the measured value, including nulls.  
+**Kill criterion:** no reproducible positive lower confidence bound, unmatched error rate, or incomplete photon ledger.  
+**Next test:** freeze the calibration and analysis protocol, then execute the bench matrix only after hardware is independently available and approved; this repository change authorizes no purchase.
 
 ### 6. Strongest classical counterexplanation / attempt to kill
 
@@ -92,6 +94,8 @@ This is ordinary M-PSK under phase jitter. Three label bits per 8-PSK symbol are
 
 The bosonic pure-loss channel Holevo capacity for mean photon number N per temporal mode is `g(N)=(1+N)log2(1+N)-Nlog2(N)` bits/mode. At N=1, `g(1)=2` bits/mode. Thus 2.97 bits per photon cannot be a physically delivered information rate if the claim means one mean photon per temporal mode and one mode per symbol: it exceeds this channel upper bound before implementation losses. A different sparse-mode definition (N<1, many vacuum modes) changes the bound per photon, but then time/bandwidth/mode accounting must be included. Coherent binary/QPSK and conventional 8-PSK are the correct baselines, not an unspecified binary idealization.
 
+**Kill criterion:** any physical bits/photon claim exceeding the relevant Holevo bound, or any claimed gain that disappears against a matched coherent receiver with complete mode and photon accounting, is rejected.  
+**Next test:** preregister the optical mode definition and mean photons/mode, then compare coherent BPSK/QPSK and 8-PSK using mutual information and total launched-photon counts.  
 **What survives:** only the narrow mathematical statement that under a Gaussian phase-jitter-only nearest-sector model at sigma=0.15, the gross symbol-success score for 8-PSK is 2.9735 vs 1.0 for binary. No novel coding, quantum, physical photon-efficiency, or compounded advantage is established.
 
 ## Synthesis: does it compound?
