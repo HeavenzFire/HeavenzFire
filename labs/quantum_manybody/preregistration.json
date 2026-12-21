@@ -1,0 +1,150 @@
+{
+  "schema": "heavenzfire.many-body-advantage-preregistration.v1",
+  "attribution": "Zachary Dakota Hulse, a.k.a. HeavenzFire",
+  "status": "protocol-frozen-confirmatory-not-executed",
+  "dependencies": {
+    "runtime": [
+      "Python 3.11+",
+      "NumPy"
+    ],
+    "forbidden": [
+      "Qiskit",
+      "SciPy",
+      "Numba",
+      "network",
+      "telemetry",
+      "cloud"
+    ]
+  },
+  "model": {
+    "name": "open-boundary disordered frustrated XXZ chain",
+    "hamiltonian": "-sum_i Jxy_i (X_i X_{i+1}+Y_i Y_{i+1})/2 + sum_i Jz_i Z_i Z_{i+1} + sum_i K_i Z_i Z_{i+2} + sum_i h_i Z_i",
+    "nominal": {
+      "jxy": 1,
+      "jz": 1.2,
+      "j2": 0.35,
+      "staggered_field": 0.17
+    },
+    "disorder_std": {
+      "nearest_bonds": 0.05,
+      "next_nearest": 0.03,
+      "field": 0.02
+    },
+    "boundary": "open"
+  },
+  "design": {
+    "sizes": [
+      8,
+      10,
+      12,
+      14
+    ],
+    "seeds": [
+      1000,
+      1001,
+      1002,
+      1003,
+      1004,
+      1005,
+      1006,
+      1007,
+      1008,
+      1009,
+      1010,
+      1011,
+      1012,
+      1013,
+      1014,
+      1015,
+      1016,
+      1017,
+      1018,
+      1019,
+      1020,
+      1021,
+      1022,
+      1023,
+      1024,
+      1025,
+      1026,
+      1027,
+      1028,
+      1029
+    ],
+    "instances": [
+      "structured",
+      "shuffled"
+    ],
+    "cells": 240,
+    "shuffled_control": "independently permute each coupling array within interaction range; preserve exact coefficient multisets",
+    "shot_counts": [
+      1024,
+      4096,
+      16384
+    ]
+  },
+  "tasks": [
+    "ground-state energy",
+    "ground-state fidelity when state vector available",
+    "Z-basis sampling",
+    "one- and two-site marginals"
+  ],
+  "controls": {
+    "exact": "fully reorthogonalized matrix-free Lanczos; residual <=1e-10",
+    "mps": {
+      "algorithm": "two-site finite DMRG",
+      "bond_dimensions": [
+        4,
+        8,
+        16,
+        32
+      ],
+      "max_sweeps": 20,
+      "initialization": "deterministic product state per seed",
+      "status": "required but not implemented in initial protocol"
+    },
+    "nulls": [
+      "zero-interaction product limit",
+      "zero-field symmetry check",
+      "randomized bitstring baseline"
+    ]
+  },
+  "gates": {
+    "energy_error_max": 0.001,
+    "largest_sizes": [
+      12,
+      14
+    ],
+    "energy_improvement_ci": "95% paired-seed bootstrap CI excludes zero at both largest sizes",
+    "sampling_improvement_min_fraction": 0.1,
+    "sampling_ci": "95% paired-seed bootstrap CI excludes zero at both largest sizes",
+    "bootstrap_resamples": 10000,
+    "bootstrap_seed": 20261220,
+    "exact_residual_max": 1e-10,
+    "all_controls_required": true,
+    "all_resources_required": true
+  },
+  "ternary": {
+    "ALLOW": "+1: software gates and controls pass; bounded algorithmic comparison only",
+    "ABSTAIN": "0: missing comparator, convergence, samples, confidence interval, or resource accounting",
+    "DENY": "-1: candidate worse, indistinguishable, or invalid"
+  },
+  "physical_advantage_requirements": [
+    "real quantum device execution",
+    "queue and compilation time",
+    "calibration",
+    "logical and physical qubits",
+    "circuit depth and two-qubit gates",
+    "shots",
+    "readout and mitigation",
+    "end-to-end wall time",
+    "energy and monetary cost",
+    "independent replication"
+  ],
+  "empirical_results": {
+    "confirmatory_runs": 0,
+    "hardware_runs": 0,
+    "quantum_advantage": "not demonstrated"
+  },
+  "null_policy": "A NULL is a result. Preserve it; do not tune parameters after inspecting outcomes."
+}
