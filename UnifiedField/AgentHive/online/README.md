@@ -2,6 +2,15 @@
 
 Attribution: Zachary Dakota Hulse, a.k.a. HeavenzFire.
 
+## Christmas proof page
+The [Unified Field Christmas proof page](./proof.html) is a static, evidence-bounded introduction. It distinguishes measured repository test results from architectural intent and explicit abstains. It does not connect the local core, deploy a client system, enable Pages, or claim real-world impact.
+
+Run its content guard with:
+
+```sh
+node --test UnifiedField/AgentHive/online/proof.test.mjs
+```
+
 ## What this is
 A browser-and-Node deterministic state machine for the repository's existing 16 logical roles. It reuses the canonical role IDs, titles, task descriptions, and dependency DAG from `UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs`.
 
