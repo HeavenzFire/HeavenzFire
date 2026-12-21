@@ -1,0 +1,223 @@
+{
+  "schema": "heavenzfire.continuous-quantum-rd.v1",
+  "attribution": "Zachary Dakota Hulse, a.k.a. HeavenzFire",
+  "created_utc_date": "2026-12-21",
+  "status": "preregistered-not-executed",
+  "constraints": {
+    "branch_only": true,
+    "merge": false,
+    "spend": false,
+    "post": false,
+    "contact": false,
+    "delete": false,
+    "external_queries_consumed": 0
+  },
+  "baseline_user_reported_not_independently_verified": {
+    "vortex_phase_lock": {
+      "structured": 0.018,
+      "shuffled": 0.017,
+      "difference": 0.001,
+      "interpretation": "null-sized; metric definition, source revision, seed count, and raw data not independently verified"
+    },
+    "toroidal_plasmoid_coherence": {
+      "structured": 0.947,
+      "shuffled": 0.946,
+      "difference": 0.001,
+      "interpretation": "null-sized; metric definition, source revision, seed count, and raw data not independently verified"
+    },
+    "boson_permanent_n8": {
+      "runtime_seconds": 0.26,
+      "baseline": "factorial-time baseline mentioned",
+      "accuracy": "unknown",
+      "machine": "unknown",
+      "algorithm": "unknown"
+    },
+    "orchestration": {
+      "selected": "service-worker swarm",
+      "free_queries_remaining": 38,
+      "source": "user report",
+      "dispatched": false
+    }
+  },
+  "shared_design": {
+    "paired_seeds_minimum": 30,
+    "bootstrap_resamples": 10000,
+    "bootstrap_seed": 20261221,
+    "sizes": [
+      8,
+      10,
+      12,
+      14
+    ],
+    "null_policy": "preserve all nulls and failed trials",
+    "resource_accounting": [
+      "wall time",
+      "peak memory",
+      "optimizer evaluations",
+      "sweeps",
+      "shots",
+      "calibration",
+      "readout",
+      "mitigation",
+      "failures",
+      "measured energy when available"
+    ],
+    "independent_verifier_required": true
+  },
+  "experiments": {
+    "topology_vs_shuffled": {
+      "pairing": "same coefficient arrays and exact coefficient multisets; independently shuffled controls",
+      "equal_energy_tolerance_absolute": 1e-10,
+      "metrics": {
+        "phase_lock": "abs(mean(exp(i theta)))",
+        "toroidal_coherence": "normalized first azimuthal Fourier-mode magnitude"
+      },
+      "metric_source_hash_freeze_required": true,
+      "pass": {
+        "absolute_effect_min": 0.01,
+        "relative_effect_min_fraction": 0.1,
+        "ci": "two-sided 95% paired bootstrap lower bound > 0",
+        "required_sizes": [
+          12,
+          14
+        ]
+      },
+      "baseline_differences": {
+        "phase_lock": 0.001,
+        "toroidal_coherence": 0.001
+      },
+      "baseline_status": "null-sized; no topology advantage established"
+    },
+    "photonic_loss_vs_mps": {
+      "transmissivity": [
+        0.5,
+        0.55,
+        0.6,
+        0.65,
+        0.7,
+        0.75,
+        0.8,
+        0.85,
+        0.9,
+        0.95,
+        1
+      ],
+      "matched_error_max": 0.001,
+      "mps": {
+        "algorithm": "two-site finite DMRG",
+        "bond_dimensions": [
+          4,
+          8,
+          16,
+          32
+        ],
+        "max_sweeps": 20
+      },
+      "crossover": "lowest eta with lower paired median end-to-end cost than best converged MPS at matched error; 95% paired CI excludes zero at eta and next higher eta",
+      "resource_ledger": [
+        "wall time",
+        "calibration",
+        "sampling",
+        "readout",
+        "mitigation",
+        "failures",
+        "peak memory",
+        "measured energy"
+      ],
+      "status": "unknown-not-run"
+    },
+    "energy_first_crossover": {
+      "sizes": [
+        8,
+        10,
+        12,
+        14,
+        16
+      ],
+      "error_max": 0.001,
+      "resource_cost_improvement_min_fraction": 0.2,
+      "crossover": "two consecutive sizes with >=20% lower end-to-end cost at matched error and paired 95% CI excluding zero",
+      "measured_energy_required_for_energy_efficiency_claim": true,
+      "status": "unknown-not-run"
+    },
+    "boson_permanent_bounded_error": {
+      "initial_n": 8,
+      "exact_algorithms": [
+        "Ryser",
+        "Glynn"
+      ],
+      "exact_agreement_abs_max": 1e-12,
+      "independent_trials": 10000,
+      "epsilon": "max(1e-6, 0.01*abs(exact_permanent))",
+      "confidence_level": 0.99,
+      "allow": "entire 99% CI inside exact +/- epsilon for every preregistered matrix instance; both exact methods agree",
+      "abstain": "CI intersects bound, exact references disagree, or insufficient evidence",
+      "deny": "CI outside bound or systematic error exceeds epsilon",
+      "prior_user_reported_runtime_seconds": 0.26,
+      "prior_runtime_is_accuracy_evidence": false,
+      "status": "unknown-not-run"
+    }
+  },
+  "ternary": {
+    "ALLOW": "+1 only when every preregistered validity, effect, uncertainty, and resource gate passes",
+    "ABSTAIN": "0 for incomplete evidence, unverified metric, missing comparator, or inconclusive CI",
+    "DENY": "-1 for failed bounded-error or matched-cost criteria"
+  },
+  "empirical_results": {
+    "new_runs": 0,
+    "tests_run": 0,
+    "topology_advantage": "not established",
+    "photonic_loss_threshold": "unknown",
+    "energy_first_crossover": "unknown",
+    "permanent_bounded_error": "unknown",
+    "physical_quantum_advantage": "not demonstrated"
+  },
+  "next_workers": [
+    {
+      "id": "A",
+      "lane": "topology audit",
+      "tasks": [
+        "freeze metric source hashes",
+        "equal-energy pairing",
+        "metric invariance"
+      ]
+    },
+    {
+      "id": "B",
+      "lane": "photonic versus MPS",
+      "tasks": [
+        "transmissivity sweep",
+        "matched accuracy",
+        "resource ledger",
+        "MPS convergence"
+      ]
+    },
+    {
+      "id": "C",
+      "lane": "energy-first crossover",
+      "tasks": [
+        "common benchmark harness",
+        "exact/MPS/HVA comparisons",
+        "resource capture"
+      ]
+    },
+    {
+      "id": "D",
+      "lane": "boson permanent",
+      "tasks": [
+        "Ryser/Glynn exact references",
+        "bounded-error estimator",
+        "timing harness"
+      ]
+    },
+    {
+      "id": "V",
+      "lane": "independent verification",
+      "tasks": [
+        "re-run frozen tests",
+        "inspect raw data",
+        "claimed-versus-measured audit"
+      ]
+    }
+  ]
+}
