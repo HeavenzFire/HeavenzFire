@@ -42,7 +42,8 @@ test("168 counts all primes below 1000, not primes coprime to six", () => {
 test("simple pendulum half-period follows the stated small-angle formula", () => {
   const seconds = pendulumHalfPeriodSeconds(1, 9.80665);
   assert.ok(Math.abs(seconds - Math.PI * Math.sqrt(1 / 9.80665)) < 1e-12);
-  assert.ok(seconds > 1 && seconds < 1.01);\n  assert.ok(Math.abs(seconds - 1.003205) < 0.000001);
+  assert.ok(seconds > 1 && seconds < 1.01);
+  assert.ok(Math.abs(seconds - 1.003205) < 0.000001);
   assert.throws(() => pendulumHalfPeriodSeconds(0, 9.80665), RangeError);
 });
 
