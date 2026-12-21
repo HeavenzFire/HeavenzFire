@@ -42,7 +42,7 @@
     "confirmatory_claims_allowed_before_execution": false
   },
   "graph_construction": {
-    "state_definition": "A node is a quantized state vector x_t. Fit a fixed quantizer on training-only trajectories; freeze bin boundaries before test trajectories are processed.",
+    "state_definition": "A node is a quantized state vector x_t. Before any test trajectory is inspected, normalize each feature using training-only mean and standard deviation (zero-variance scale=1), then fit deterministic Lloyd k-means with k-means++ initialization, seed equal to the paired experiment seed, 20 restarts, max 300 iterations, tolerance 1e-6, and lexicographic centroid tie-break. Freeze centroids and assignments before test trajectories.",
     "sizes_state_bins": [
       64,
       128,
@@ -58,7 +58,8 @@
       8,
       16
     ],
-    "empty_or_unoccupied_bins": "Keep the frozen state-space size in metadata; omit unoccupied nodes from graph metrics and report occupancy."
+    "empty_or_unoccupied_bins": "Keep the frozen state-space size in metadata; omit unoccupied nodes from graph metrics and report occupancy.",
+    "source_system_gate": "The dynamical system/data generator, state-vector feature schema, sampling interval, and units must be named and hash-frozen before confirmatory runs. If these are absent, no confirmatory claim is allowed."
   },
   "retention_definitions": {
     "attractor_topology_retention": "Build recurrent components as strongly connected components (SCCs) of size >=2 or singleton SCCs with a self-loop. Define recurrent edges as directed edges whose endpoints lie in the same recurrent SCC. Retention is |baseline recurrent edge set intersect recovered recurrent edge set| / |baseline recurrent edge set|. If baseline has no recurrent edges, report NULL.",
@@ -101,9 +102,10 @@
     "independent_seeds_per_cell": 30,
     "transitions_per_reference_seed": 100000,
     "transitions_per_recovery_seed": 100000,
-    "seed_schedule": "Integer seeds 20261221 through 20261250 inclusive; publish all seeds and failed runs.",
+    "seed_schedule": "Paired integer seeds 20261221 through 20261250 inclusive. Each seed has separate 100000-transition quantizer-fit, baseline-reference, and held-out-recovery trajectories; publish all seeds and failed runs.",
     "bootstrap_resamples": 10000,
-    "bootstrap_unit": "paired seed cluster; candidate and each control share the same seed, trajectory split, perturbation, and resource budget."
+    "bootstrap_unit": "paired seed cluster; candidate and each control share the same seed, trajectory split, perturbation, and resource budget.",
+    "quantizer_fit_transitions_per_seed": 100000
   },
   "metrics": {
     "primary": [
@@ -123,7 +125,10 @@
       "wall_time_seconds",
       "peak_memory_bytes",
       "retention_per_second",
-      "retention_per_gibibyte"
+      "retention_per_gibibyte",
+      "transition_weight_histogram",
+      "total_transition_count",
+      "self_loop_fraction"
     ],
     "uncertainty": "Paired cluster bootstrap 95% confidence intervals for candidate-minus-strongest-matched-control effects; publish raw paired seed values.",
     "multiple_comparisons": "Holm-Bonferroni correction at family-wise alpha 0.05 across the four primary metrics; no post-hoc endpoint substitution."
@@ -173,7 +178,7 @@
       "id": "D",
       "name": "strongest classical attack/baselines",
       "hypothesis": "Candidate beats classical Markov transition estimation, spectral reconstruction, and matched random graph baselines on the same task.",
-      "method": "Freeze comparators, tune only on training seeds, evaluate same held-out data and resource limits.",
+      "method": "Compare unsmoothed and Dirichlet-smoothed maximum-likelihood Markov transition estimates, sparse regularized transition estimators, low-rank/spectral graph reconstruction, degree-preserving configuration nulls, and documented same-task published baselines. Tune only on training seeds; evaluate same held-out data and resource limits.",
       "kill": "Any better or statistically tied classical baseline under equal resources.",
       "next": "Complete literature/baseline inventory before making a state-of-the-art claim."
     },
@@ -208,6 +213,7 @@
     "packet_values_reproduced_by_gpt": false,
     "physical_hardware_measurements": 0,
     "candidate_reconstruction_algorithm_implemented": false,
-    "metric_evaluator_tests": "13/13 local tests passed with python -m unittest -v; exact GitHub blob source re-read and hash-matched; no CI run"
+    "metric_evaluator_tests": "13/13 local tests passed with python -m unittest -v; exact GitHub blob source re-read and hash-matched; no CI run",
+    "control_match_audit": "edge count, degree sequence, and bounded cycle-length histogram implemented; weighted and spectral matching return NULL/unavailable pending weighted/spectral extension"
   }
 }
