@@ -1,0 +1,24 @@
+{
+  "schema": "heavenzfire.attractor-packet-provenance.v1",
+  "received": "2026-12-21",
+  "provenance": "USER_SUPPLIED_PACKET_NOT_GPT_REPRODUCED_NOT_INDEPENDENTLY_VERIFIED",
+  "values": {
+    "attractor_topology_retention_sparse": 0.778,
+    "attractor_topology_retention_sparse_shuffled": 0.544,
+    "attractor_topology_retention_full": 0.983,
+    "attractor_topology_retention_full_shuffled": null,
+    "cycle_retention": 0.3198,
+    "cycle_retention_shuffled": 0.1310
+  },
+  "phase_radix": {
+    "branch": "feat/phase-radix-poc-20261221",
+    "head_prefix": "e699258",
+    "muse_test_rerun": "5/5",
+    "provenance": "MUSE_REPORTED_NOT_VERIFIED_BY_GPT_IN_THIS_TURN"
+  },
+  "notes": [
+    "No full shuffled-control value was supplied; it is intentionally null.",
+    "Definitions, raw inputs, seeds, sample sizes, uncertainty, scaling, and resource accounting are not included in the packet.",
+    "No superiority claim follows from these values alone."
+  ]
+}
