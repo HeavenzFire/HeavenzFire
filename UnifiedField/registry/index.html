@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unified Field Component Registry</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#10151d;color:#e8edf5}
+body{margin:0;padding:24px;max-width:1200px;margin-inline:auto}
+h1,h2{line-height:1.2}p,.muted{color:#aab7c8}.warning{border:1px solid #d69b39;background:#332713;padding:14px;border-radius:10px;margin:18px 0}
+.summary{display:flex;gap:10px;flex-wrap:wrap}.stat{border:1px solid #344153;border-radius:9px;padding:10px 14px;min-width:110px}
+.layer{margin:24px 0}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+article{border:1px solid #344153;border-radius:10px;padding:13px;background:#18212d}
+article h3{margin:0 0 6px;font-size:1rem}small{color:#aab7c8}.tag{display:inline-block;border:1px solid #52657d;border-radius:99px;padding:2px 8px;margin:3px 4px 3px 0;font-size:.78rem}
+.status-measured-in-repo{border-color:#39866a}.status-briefed-not-collected{border-color:#8a7a43}.status-local-only-unprobed{border-color:#a36a42}.status-awaiting-input{border-color:#9b5967}
+code{overflow-wrap:anywhere;color:#d6e6ff}footer{margin-top:32px;color:#aab7c8}
+</style>
+</head>
+<body>
+<h1>Unified Field component registry</h1>
+<p>Attribution: Zachary Dakota Hulse, a.k.a. HeavenzFire. Static wiring inventory; not a live runtime dashboard.</p>
+<div id="summary" class="summary" aria-live="polite"></div>
+<section class="warning" role="alert">
+<strong>Known unresolved warning: adversary ↔ consensus</strong>
+<p>These two components depend on each other. That is circular verification, not independent attestation. The designed Frankenstein fix assigns three distinct seats — owner/author, verifier, adversarial reviewer — but the repair is not implemented. The cycle remains visible.</p>
+</section>
+<div id="layers"></div>
+<h2>Validation report</h2>
+<pre id="report">Loading local registry…</pre>
+<footer>Evidence statuses describe repository artifacts or unprobed local claims. No network calls, local endpoints, external assets, or telemetry.</footer>
+<script type="module">
+import registry from "./components.json" with { type: "json" };
+import { buildRegistryReport } from "./registry.mjs";
+const labels={"ground":"Ground","spine":"Spine","body":"Body","hands":"Hands","assembly":"Assembly"};
+const summary=document.querySelector("#summary"),layers=document.querySelector("#layers"),report=document.querySelector("#report");
+const result=await buildRegistryReport(registry);
+for(const [key,value] of Object.entries(result.status_counts)){const d=document.createElement("div");d.className="stat";d.textContent=key+": "+value;summary.append(d);}
+for(const layer of ["ground","spine","body","hands","assembly"]){
+ const section=document.createElement("section");section.className="layer";
+ const h=document.createElement("h2");h.textContent=labels[layer];section.append(h);
+ const grid=document.createElement("div");grid.className="cards";
+ for(const c of registry.components.filter(x=>x.layer===layer)){
+  const card=document.createElement("article");
+  const title=document.createElement("h3");title.textContent=c.id;card.append(title);
+  const status=document.createElement("span");status.className="tag status-"+c.status;status.textContent=c.status;card.append(status);
+  const seats=document.createElement("p");seats.innerHTML="<small>Owner: </small>";const owner=document.createElement("code");owner.textContent=c.owner_seat;seats.append(owner);seats.append(document.createTextNode("  "));seats.append(document.createTextNode("Verifier: "));const verifier=document.createElement("code");verifier.textContent=c.verifier_seat;seats.append(verifier);card.append(seats);
+  const desc=document.createElement("p");desc.textContent=c.interface;card.append(desc);
+  const deps=document.createElement("p");deps.innerHTML="<small>Depends on: </small>";const depText=document.createElement("code");depText.textContent=c.depends_on.length?c.depends_on.join(", "):"none";deps.append(depText);card.append(deps);
+  if(c.evidence_path){const ev=document.createElement("p");ev.innerHTML="<small>Evidence: </small>";const path=document.createElement("code");path.textContent=c.evidence_path;ev.append(path);card.append(ev);}
+  grid.append(card);
+ }
+ section.append(grid);layers.append(section);
+}
+report.textContent=JSON.stringify(result,null,2);
+</script>
+</body>
+</html>
