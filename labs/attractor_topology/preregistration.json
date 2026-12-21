@@ -91,10 +91,10 @@
   },
   "controls": {
     "label_shuffle": "Randomly permute node identities with a recorded seed; preserves graph topology, edge count, degree sequence, weights, spectrum, sparsity, and cycle inventory but destroys semantic state alignment. Treat as an alignment/leakage control, not an independent topology null.",
-    "edge_shuffle": "Randomly sample directed edges at fixed edge count from admissible node pairs; preserves node count and edge count but not degrees. Report degree mismatch and do not use as the sole primary control.",
-    "degree_preserving_rewire": "Directed double-edge swaps preserving each node's in-degree and out-degree exactly; additionally match edge-weight multiset, density, and cycle-length histogram where applicable.",
+    "edge_shuffle": "Randomly sample directed edges at fixed edge count. Weighted variant permutes the original weight multiset across sampled endpoints. Preserves node count, edge count, and weight marginal but not degrees; report degree mismatch.",
+    "degree_preserving_rewire": "Directed double-edge swaps preserve each node's in-degree and out-degree exactly. Weighted variant carries edge weights across swaps and preserves the exact weight multiset; cycle histogram and adjacency spectrum are separately audited.",
     "phase_random_rotation": "Only for phase-bearing state/edge attributes. Apply preregistered independent random phase offsets or phase permutation while preserving magnitudes and the phase marginal; mark NOT_APPLICABLE for phase-free graphs.",
-    "spectral_marginal_matched_null": "Use constrained rewiring/optimization to match adjacency spectrum within relative tolerance 1e-3 and preserve edge/weight marginals. If matching fails, label that control UNMATCHED and exclude it from confirmatory ranking.",
+    "spectral_marginal_matched_null": "The evaluator computes relative sorted adjacency-eigenvalue distance using NumPy; require <=1e-3 and preserve edge/weight marginals. A generator that fails the threshold is UNMATCHED and excluded from confirmatory ranking.",
     "cycle_matched_null": "Match cycle count and length histogram exactly where feasible. If exact matching fails, report mismatch and do not claim a fully matched control.",
     "strongest_control_rule": "The primary comparison is against the strongest valid matched null/baseline by the same primary metric, not an average of weaker controls. Preserve per-control results."
   },
@@ -214,6 +214,7 @@
     "physical_hardware_measurements": 0,
     "candidate_reconstruction_algorithm_implemented": false,
     "metric_evaluator_tests": "13/13 local tests passed with python -m unittest -v; exact GitHub blob source re-read and hash-matched; no CI run",
-    "control_match_audit": "edge count, degree sequence, and bounded cycle-length histogram implemented; weighted and spectral matching return NULL/unavailable pending weighted/spectral extension"
-  }
+    "control_match_audit": "Implemented edge-count, per-node in/out-degree, bounded cycle-length histogram, exact weight-multiset, and optional NumPy adjacency-spectrum audit (relative tolerance 1e-3). Cycle-matched null generation and end-to-end resource instrumentation remain pending."
+  },
+  "energy_accounting": "No physical energy is represented by the packet or current graph evaluator. In emulation, an equal-weight control must preserve exact transition-weight multiset and total transition count; report weight sum and histogram. Physical joules cannot be inferred from transition counts and must be measured separately if a physical system is ever tested."
 }
