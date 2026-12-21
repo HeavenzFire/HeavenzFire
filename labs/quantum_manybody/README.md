@@ -20,6 +20,11 @@ The XY exchange is noncommuting with the Z interactions. The next-nearest-neighb
 
 Nominal values: Jxy=1.0, Jz=1.2, K=0.35, staggered field magnitude h=0.17; nearest-bond jitter 0.05, next-nearest jitter 0.03, field jitter 0.02. Open boundaries. Sizes n=8,10,12,14. Seeds 1000–1029. Structured and shuffled instances for every (n, seed): 240 cells.
 
+## Candidate fixed before confirmatory runs
+The software candidate is a depth-2 Hamiltonian variational ansatz (HVA-p2) in a pure-NumPy statevector emulator: initialize |0...0>, apply one global RY layer, then two repetitions of (nearest-neighbor XY-exchange layer, nearest- and next-nearest-neighbor ZZ layer, longitudinal-Z layer). Each operator family uses one shared angle per layer, giving seven real parameters total. Initialize angles from a seeded uniform distribution on [-0.1, 0.1]. Optimize expected energy with deterministic coordinate-pattern search and a hard cap of 4,096 objective evaluations per seed/instance. Reuse the optimized state for the preregistered Z-basis sampling task. Report all optimizer evaluations and statevector memory/time.
+
+This is an algorithm candidate under classical emulation, not a quantum processor. A later physical-device study must freeze transpilation, native gates, depth, shots, and calibration before collecting device results. No post-result ansatz changes count as confirmatory.
+
 ## Tasks and controls
 1. Ground-state energy: candidate E0 and absolute error against converged matrix-free Lanczos.
 2. Ground-state quality: fidelity when a normalized candidate state exists; otherwise report energy and correlator error separately. Never infer fidelity from energy alone.
