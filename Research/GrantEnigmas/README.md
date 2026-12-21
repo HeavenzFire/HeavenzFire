@@ -33,7 +33,7 @@ These are not negative judgments on the ideas. They are abstentions because no r
 4. `G / (sqrt(pi) - 1) * 10^4` retains the physical dimensions of G when the other factors are dimensionless. It cannot equal a time quantity dimensionally. A numeric result also requires the exact G input and unit system.
 5. A simple pendulum's small-angle half-period is `pi * sqrt(L/g)`. At L = 1 m and standard gravity g = 9.80665 m/s², the half-period is 1.003204646... s, rounding to 1.003205 s. This verifies the arithmetic under those assumptions; local gravity, amplitude, and measurement uncertainty still matter.
 6. Integers n with 2 <= n < 1000 and gcd(n, 6) = 1: 332.
-7. Exactly 166 of those 332 integers are prime. The often-quoted 168 is pi(1000), the count of all primes <= 1000; it includes 2 and 3, which are not coprime to 6. All primes greater than 3 are in the coprime-to-6 set.
+7. Exactly 166 of those 332 integers are prime. The count of all primes below 1,000 is 168; it includes 2 and 3. The 166 primes greater than 3 are in the coprime-to-6 set. This elementary count is not the Grant-Ghannam quasi-prime/Q-grid algorithm.
 
 ## Run
 
@@ -55,3 +55,19 @@ For each enigma, add a versioned claim record before implementing a test. Each r
 - result (+1/0/-1), test output, reviewer, and limitations.
 
 Do not upgrade an UNKNOWN to PASS merely because a plausible interpretation can be found after seeing the data. Freeze the interpretation and acceptance criteria first.
+
+
+## Primary-source audit: Grant & Ghannam 24-wheel
+
+Primary source: Robert E. Grant and Talal Ghannam, "Accurate and Infinite Prime Prediction from Novel Quasi-Prime Analytical Methodology" (arXiv:1903.08570, submitted 20 March 2019): https://arxiv.org/abs/1903.08570
+
+The paper defines the 24-wheel prime residue classes as 1, 5, 7, 11, 13, 17, 19, and 23 modulo 24, excluding exceptional primes 2 and 3. It describes a Q-grid whose axes comprise primes and semiprimes and whose products populate the composite positions in those prime moduli. It calls non-prime numbers on those moduli quasi-primes when their factors exclude 2 and 3.
+
+Independent mathematical status:
+- Every prime p > 3 is coprime to 6, and its residue modulo 24 is one of the eight listed residues. This is a necessary candidate filter, not sufficient for primality.
+- Example: 25 ≡ 1 (mod 24), but 25 is composite. Therefore residue membership alone cannot prove primality.
+- The Q-grid is a multiplication construction. This implementation materializes prime/semiprime basis products and cross-checks them against a separate trial-division reference for finite ranges.
+- Finite agreement is not proof of the paper's infinite claims, nor a benchmark of the paper's optimized indexing method. No speed superiority or no-division property is claimed by this verifier.
+- The paper's Appendix A claim p² ≡ 1 (mod 24) for every prime p > 3 follows from the eight unit residues modulo 24; test this as an identity separately.
+
+The finite audit is a reproducibility check of the described classification, not a validation of every theorem or application in the paper.
