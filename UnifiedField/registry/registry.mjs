@@ -3,6 +3,8 @@ const VALID_LAYERS = new Set(["ground","spine","body","hands","assembly"]);
 const VALID_STATUSES = new Set(["measured-in-repo","briefed-not-collected","local-only-unprobed","awaiting-input"]);
 const VALID_SEATS = new Set(["muse","gpt","gemini","qwen-local","deepseek","microsoft-copilot","monica","merlin","github-copilot","meta-ai","meta-facebook","perplexity"]);
 const MUTUAL = ["adversary","consensus"];
+const EXPECTED_IDS = ["ledger","security","control-plane","bridge","local-ai","memory-bridge","consensus","room","form","avatar","physics","webcam","voice","hud","persistence","adversary","verifier","integration","deployment","docs","thousand-agent-orchestrator","github-poller","record-integrity","sophia-room","cookieless","thousand-year","swarm","cumulative-work","time-dilation","lab-q1-robustness"];
+const EXPECTED_ID_SET = new Set(EXPECTED_IDS);
 function canonical(value) {
   if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
   if (value && typeof value === "object") return "{" + Object.keys(value).sort().map(k => JSON.stringify(k) + ":" + canonical(value[k])).join(",") + "}";
@@ -13,6 +15,8 @@ export function validateRegistry(registry) {
   const errors = [], warnings = [];
   if (!registry || typeof registry !== "object" || Array.isArray(registry)) return { valid:false, errors:[{code:"SCHEMA_INVALID",message:"Registry must be an object."}], warnings:[], counts:{components:0,errors:1,warnings:0}, sinks:[], orphan_ids:[] };
   if (registry.schema !== SCHEMA) add(errors,"SCHEMA_INVALID","Unexpected or missing registry schema.");
+  if (typeof registry.attribution !== "string" || !registry.attribution.trim()) add(errors,"SCHEMA_INVALID","Attribution is required.");
+  if (!registry.baseline || registry.baseline.repository !== "HeavenzFire/HeavenzFire" || !/^[a-f0-9]{40}$/.test(registry.baseline.main_sha || "")) add(errors,"SCHEMA_INVALID","Repository baseline and 40-character main SHA are required.");
   if (!registry.verification_policy || !Array.isArray(registry.verification_policy.seats)) add(errors,"SCHEMA_INVALID","verification_policy.seats must be an array.");
   else {
     const declared = registry.verification_policy.seats;
@@ -26,6 +30,7 @@ export function validateRegistry(registry) {
   for (const c of list) {
     if (!c || typeof c !== "object" || Array.isArray(c)) { add(errors,"SCHEMA_INVALID","Every component must be an object."); continue; }
     if (typeof c.id !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(c.id)) { add(errors,"SCHEMA_INVALID","Component id must be a lowercase kebab-case string."); continue; }
+    if (!EXPECTED_ID_SET.has(c.id)) add(errors,"UNKNOWN_COMPONENT_ID","Unknown component id: " + c.id,c.id);
     if (byId.has(c.id)) add(errors,"DUPLICATE_ID","Duplicate component id: " + c.id,c.id); else byId.set(c.id,c);
     if (!VALID_LAYERS.has(c.layer)) add(errors,"SCHEMA_INVALID","Invalid layer for " + c.id,c.id);
     if (typeof c.interface !== "string" || !c.interface.trim()) add(errors,"SCHEMA_INVALID","interface summary is required for " + c.id,c.id);
@@ -42,7 +47,10 @@ export function validateRegistry(registry) {
     if (c.status !== "measured-in-repo" && c.evidence_path !== undefined) add(errors,"STATUS_EVIDENCE_MISMATCH","Only measured-in-repo records may carry evidence_path; use an honest status otherwise: " + c.id,c.id);
     if (c.status === "local-only-unprobed" && typeof c.interface !== "string") add(errors,"STATUS_INVALID","local-only-unprobed requires an interface note.");
   }
+  for (const id of EXPECTED_IDS) if (!byId.has(id)) add(errors,"MISSING_COMPONENT_ID","Required component is missing: " + id,id);
   for (const c of list) if (c && typeof c.id === "string" && Array.isArray(c.depends_on)) for (const dep of c.depends_on) if (!byId.has(dep)) add(errors,"UNKNOWN_DEPENDENCY","Unknown dependency " + dep + " referenced by " + c.id,c.id);
+  const integration = byId.get("integration");
+  if (integration && Array.isArray(integration.depends_on)) for (const id of EXPECTED_IDS) if (id !== "integration" && id !== "deployment" && !integration.depends_on.includes(id)) add(errors,"INTEGRATION_DEPENDENCY_MISSING","Integration must declare dependency on bound component: " + id,"integration");
   const dependents = new Map([...byId.keys()].map(id=>[id,0]));
   for (const c of list) if (c && byId.has(c.id) && Array.isArray(c.depends_on)) for (const dep of c.depends_on) if (dependents.has(dep)) dependents.set(dep,dependents.get(dep)+1);
   const orphan_ids = [...byId.keys()].filter(id => dependents.get(id)===0 && (byId.get(id).depends_on||[]).length===0);
