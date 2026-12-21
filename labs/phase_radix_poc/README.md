@@ -7,13 +7,13 @@ Scope: analytic classical M-PSK phase-noise benchmark; no optical hardware, no q
 
 **Restricted-model target: PASS.** At Gaussian phase jitter sigma = 0.15 radians, the analytic nearest-sector model gives:
 
-| Modulation | Symbol error | Gray bit error | Gross good bits / launched photon* |
-|---|---:|---:|---:|
-| Binary (2-PSK) | ~1.16e-25 | ~0 | 1.000000 |
-| 4-PSK | 1.64e-7 | 8.21e-8 | 2.000000 |
-| 8-PSK | 0.00884484 | 0.00294828 | **2.973465** |
-| 16-PSK | 0.19053539 | 0.04765535 | 3.237858 |
-| 32-PSK | 0.51279071 | 0.11247587 | 2.436046 |
+| Modulation | Symbol error | Gray bit error | Gross success score* | M-ary mutual information (bits/symbol) |
+|---|---:|---:|---:|---:|
+| Binary (2-PSK) | ~1.16e-25 | ~0 | 1.000000 | 1.000000 |
+| 4-PSK | 1.64e-7 | 8.21e-8 | 2.000000 | 1.999996 |
+| 8-PSK | 0.00884484 | 0.00294828 | **2.973465** | **2.918121** |
+| 16-PSK | 0.19053539 | 0.04765535 | 3.237858 | 3.105795 |
+| 32-PSK | 0.51279071 | 0.11247587 | 2.436046 | 3.245119 |
 
 *The arithmetic uses log2(M) bits per symbol, one launched photon-equivalent per data symbol, and counts all bits in a symbol only when the symbol is decoded correctly. This is a deliberately narrow phase-jitter-only metric, not Shannon mutual information and not a physical bits/photon measurement. The binary result rounds to 1.0.
 
@@ -108,7 +108,7 @@ Geometry/frequency channel count can multiply total throughput when channels are
 ## Status
 
 - Analytic phase-jitter gross-score target: PASS (restricted assumptions only); M-ary mutual information at the same point is 2.918121 bits/symbol.
-- POC unit tests: pending rerun after M-ary mutual-information refinement; no GitHub Actions run is claimed. Tests do not validate hardware.
+- POC unit tests: 5/5 passed in a local standard-library test run using the branch source mirrored into a temporary runtime; no GitHub Actions run is claimed. Tests do not validate hardware.
 - Physical 2.97 information bits/photon: NOT ESTABLISHED; under N=1 photon/mode, contradicted by the 2-bit/mode Holevo upper bound.
 - Hardware measurements, equal-error-rate comparison, implemented FEC, measured joules/bit, and multiplexing compounding: NOT RUN / UNKNOWN.
 - No hardware was operated, no equipment purchased, no spend, no contact, no public post, no external worker/service/account used.
