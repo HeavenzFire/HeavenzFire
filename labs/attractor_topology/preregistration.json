@@ -213,7 +213,7 @@
     "packet_values_reproduced_by_gpt": false,
     "physical_hardware_measurements": 0,
     "candidate_reconstruction_algorithm_implemented": false,
-    "metric_evaluator_tests": "18/18 local tests passed with python -m unittest -v; exact GitHub blob sources re-read and SHA-1 matched; NumPy 2.3.5 used for spectral audit tests; no CI run",
+    "metric_evaluator_tests": "19/19 local tests passed with python -m unittest -v; exact GitHub blob sources re-read and SHA-1 matched; NumPy 2.3.5 used for spectral audit tests; iterative SCC validated on a 1500-node chain; no CI run",
     "control_match_audit": "Implemented edge-count, per-node in/out-degree, bounded cycle-length histogram, exact weight-multiset, and optional NumPy adjacency-spectrum audit (relative tolerance 1e-3). Cycle-matched null generation and end-to-end resource instrumentation remain pending.",
     "classical_baseline": "maximum-likelihood and symmetric-Dirichlet-smoothed Markov transition estimators implemented and unit-tested; no dataset benchmark run"
   },
