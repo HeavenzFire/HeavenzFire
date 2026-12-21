@@ -40,6 +40,7 @@ class GraphMetricTests(unittest.TestCase):
         weighted={(0,1):.2,(1,2):.3,(2,0):.4,(2,3):.5,(3,4):.6,(4,3):.7,(4,5):.8}
         rewired=weighted_degree_preserving_rewire(self.nodes,weighted,2,41)
         self.assertEqual(sorted(weighted.values()),sorted(rewired.values()))
+        self.assertNotEqual(set(weighted),set(rewired))
         self.assertEqual(degree_signature(self.nodes,set(weighted)),degree_signature(self.nodes,set(rewired)))
         shuffled=weighted_edge_shuffle(self.nodes,weighted,17)
         self.assertEqual(sorted(weighted.values()),sorted(shuffled.values()))
@@ -51,6 +52,20 @@ class GraphMetricTests(unittest.TestCase):
         self.assertTrue(audit["matched_for_requested_structural_constraints"])
         self.assertTrue(audit["weight_distribution_match"])
         self.assertTrue(audit["adjacency_spectrum_match"])
+    def test_spectral_audit_rejects_different_spectrum(self):
+        reference={(0,1),(1,0)}
+        control={(0,1),(1,2)}
+        audit=audit_control_match([0,1,2],reference,control,
+            require_degree=False,require_cycle_histogram=False,require_spectrum=True)
+        self.assertFalse(audit["adjacency_spectrum_match"])
+        self.assertGreater(audit["adjacency_spectrum_relative_distance"],1e-3)
+    def test_weight_audit_rejects_different_weight_marginal(self):
+        weighted={(0,1):.2,(1,2):.3}
+        changed={(0,1):.2,(1,2):.9}
+        audit=audit_control_match([0,1,2],set(weighted),set(changed),
+            reference_weights=weighted,control_weights=changed,require_weight_distribution=True)
+        self.assertFalse(audit["weight_distribution_match"])
+        self.assertFalse(audit["matched_for_requested_structural_constraints"])
     def test_edge_shuffle_preserves_edge_count(self):
         self.assertEqual(len(edge_shuffle(self.nodes,self.edges,17)),len(self.edges))
     def test_label_shuffle_preserves_edge_count(self):
