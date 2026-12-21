@@ -1,0 +1,139 @@
+"""Directed-graph retention metrics and null controls for attractor emulation."""
+from __future__ import annotations
+import argparse, json
+from collections import Counter
+from pathlib import Path
+from typing import Iterable
+Edge = tuple[int, int]
+
+def normalize_edges(edges: Iterable[Iterable[int]]) -> set[Edge]:
+    result = {(int(u), int(v)) for u, v in edges}
+    if any(u < 0 or v < 0 for u, v in result): raise ValueError("node IDs must be nonnegative")
+    return result
+
+def strongly_connected_components(nodes: Iterable[int], edges: set[Edge]) -> list[tuple[int, ...]]:
+    adjacency = {n: [] for n in nodes}
+    for u, v in edges:
+        adjacency.setdefault(u, []).append(v); adjacency.setdefault(v, [])
+    for row in adjacency.values(): row.sort()
+    index = 0; stack = []; on_stack = set(); indices = {}; low = {}; components = []
+    def visit(v):
+        nonlocal index
+        indices[v] = low[v] = index; index += 1; stack.append(v); on_stack.add(v)
+        for w in adjacency[v]:
+            if w not in indices: visit(w); low[v] = min(low[v], low[w])
+            elif w in on_stack: low[v] = min(low[v], indices[w])
+        if low[v] == indices[v]:
+            comp = []
+            while True:
+                w = stack.pop(); on_stack.remove(w); comp.append(w)
+                if w == v: break
+            components.append(tuple(sorted(comp)))
+    for node in sorted(adjacency):
+        if node not in indices: visit(node)
+    return sorted(components)
+
+def recurrent_components(nodes: Iterable[int], edges: set[Edge]) -> list[tuple[int, ...]]:
+    return [c for c in strongly_connected_components(nodes, edges) if len(c) > 1 or (c[0], c[0]) in edges]
+
+def recurrent_edges(nodes: Iterable[int], edges: set[Edge]) -> set[Edge]:
+    result = set()
+    for comp in recurrent_components(nodes, edges):
+        members = set(comp); result.update((u, v) for u, v in edges if u in members and v in members)
+    return result
+
+def canonical_cycle(cycle: tuple[int, ...]) -> tuple[int, ...]:
+    return min(cycle[i:] + cycle[:i] for i in range(len(cycle)))
+
+def simple_cycles(edges: set[Edge], min_length: int = 2, max_length: int = 8, cap: int = 100_000) -> set[tuple[int, ...]]:
+    if min_length < 1 or max_length < min_length or cap < 1: raise ValueError("invalid cycle bounds")
+    adjacency = {}; nodes = set()
+    for u, v in edges: nodes.update((u, v)); adjacency.setdefault(u, []).append(v)
+    for row in adjacency.values(): row.sort()
+    found = set()
+    for start in sorted(nodes):
+        path = [start]; used = {start}
+        def walk(current):
+            if len(found) >= cap: raise RuntimeError(f"cycle cap {cap} exceeded")
+            for nxt in adjacency.get(current, []):
+                if nxt == start and len(path) >= min_length: found.add(canonical_cycle(tuple(path)))
+                elif nxt > start and nxt not in used and len(path) < max_length:
+                    used.add(nxt); path.append(nxt); walk(nxt); path.pop(); used.remove(nxt)
+        walk(start)
+    return found
+
+def retention_metrics(nodes: Iterable[int], baseline_edges: Iterable[Iterable[int]], recovered_edges: Iterable[Iterable[int]], cycle_min: int = 2, cycle_max: int = 8) -> dict:
+    node_set = set(map(int, nodes)); base = normalize_edges(baseline_edges); recovered = normalize_edges(recovered_edges)
+    if not base: raise ValueError("baseline graph must contain at least one edge")
+    base_rec = recurrent_edges(node_set, base); recovered_rec = recurrent_edges(node_set, recovered)
+    base_cycles = simple_cycles(base, cycle_min, cycle_max); recovered_cycles = simple_cycles(recovered, cycle_min, cycle_max)
+    return {
+        "node_count": len(node_set), "baseline_edge_count": len(base), "recovered_edge_count": len(recovered),
+        "baseline_density": len(base) / max(1, len(node_set) * (len(node_set)-1)),
+        "baseline_recurrent_component_count": len(recurrent_components(node_set, base)),
+        "baseline_recurrent_edge_count": len(base_rec), "recovered_recurrent_edge_count": len(recovered_rec),
+        "baseline_cycle_count": len(base_cycles), "recovered_cycle_count": len(recovered_cycles),
+        "attractor_topology_retention": len(base_rec & recovered_rec) / len(base_rec) if base_rec else None,
+        "cycle_retention": len(base_cycles & recovered_cycles) / len(base_cycles) if base_cycles else None,
+        "cycle_length_histogram_baseline": dict(sorted(Counter(map(len, base_cycles)).items())),
+        "cycle_length_histogram_recovered": dict(sorted(Counter(map(len, recovered_cycles)).items())),
+    }
+
+def degree_signature(nodes: Iterable[int], edges: set[Edge]) -> tuple[tuple[int, int, int], ...]:
+    indeg = Counter(v for _, v in edges); outdeg = Counter(u for u, _ in edges)
+    return tuple((n, indeg[n], outdeg[n]) for n in sorted(set(nodes)))
+
+def degree_preserving_rewire(nodes: Iterable[int], edges: Iterable[Iterable[int]], swaps: int, seed: int) -> set[Edge]:
+    """Directed double-edge swaps; preserves each node's in/out degree."""
+    import random
+    rng = random.Random(seed); node_set = set(nodes); current = normalize_edges(edges)
+    original_sig = degree_signature(node_set, current)
+    if swaps < 0: raise ValueError("swaps must be nonnegative")
+    ordered = sorted(current); attempts = max(100, swaps * 30); done = 0
+    for _ in range(attempts):
+        if done >= swaps or len(ordered) < 2: break
+        i, j = rng.sample(range(len(ordered)), 2); a, b = ordered[i]; c, d = ordered[j]
+        if a == c or b == d or a == d or c == b: continue
+        e1, e2 = (a, d), (c, b)
+        if e1 == e2 or e1 in current or e2 in current: continue
+        current.remove((a,b)); current.remove((c,d)); current.add(e1); current.add(e2)
+        ordered = sorted(current); done += 1
+    if degree_signature(node_set, current) != original_sig: raise AssertionError("degree sequence changed")
+    return current
+
+def edge_shuffle(nodes: Iterable[int], edges: Iterable[Iterable[int]], seed: int) -> set[Edge]:
+    """Uniform edge-count-preserving sample over admissible non-self directed pairs."""
+    import random
+    node_list = sorted(set(nodes)); base = normalize_edges(edges)
+    possible = [(u,v) for u in node_list for v in node_list if u != v]
+    if len(base) > len(possible): raise ValueError("more edges than admissible pairs")
+    return set(random.Random(seed).sample(possible, len(base)))
+
+def label_shuffle(nodes: Iterable[int], edges: Iterable[Iterable[int]], seed: int) -> set[Edge]:
+    """Permute node labels; preserves unlabeled topology and all graph invariants."""
+    import random
+    ordered = sorted(set(nodes)); permuted = ordered[:]; random.Random(seed).shuffle(permuted)
+    mapping = dict(zip(ordered, permuted))
+    return {(mapping[u], mapping[v]) for u, v in normalize_edges(edges)}
+
+def rotate_phases(phases: dict[str, float], radians: float) -> dict[str, float]:
+    """Common phase rotation; preserves all relative phase differences."""
+    import math
+    return {key: (value + radians) % (2.0 * math.pi) for key, value in phases.items()}
+
+def random_phase_permutation(phases: dict[str, float], seed: int) -> dict[str, float]:
+    """Permute phase values among edge keys; preserves exact phase marginal."""
+    import random
+    keys = sorted(phases); values = [phases[k] for k in keys]; random.Random(seed).shuffle(values)
+    return dict(zip(keys, values))
+
+def load_graph(path: str):
+    payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    return [int(n) for n in payload["nodes"]], [(int(u), int(v)) for u, v in payload["edges"]]
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__); parser.add_argument("baseline"); parser.add_argument("recovered"); parser.add_argument("--cycle-max", type=int, default=8); args = parser.parse_args()
+    nodes, base = load_graph(args.baseline); rec_nodes, recovered = load_graph(args.recovered)
+    if set(nodes) != set(rec_nodes): raise SystemExit("node sets differ; refusing comparison")
+    print(json.dumps(retention_metrics(nodes, base, recovered, 2, args.cycle_max), indent=2))
+if __name__ == "__main__": main()
