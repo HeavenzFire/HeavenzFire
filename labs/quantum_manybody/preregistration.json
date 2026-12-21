@@ -146,5 +146,21 @@
     "hardware_runs": 0,
     "quantum_advantage": "not demonstrated"
   },
-  "null_policy": "A NULL is a result. Preserve it; do not tune parameters after inspecting outcomes."
+  "null_policy": "A NULL is a result. Preserve it; do not tune parameters after inspecting outcomes.",
+  "candidate": {
+    "algorithm": "depth-2 Hamiltonian variational ansatz (HVA-p2), pure-NumPy statevector emulation",
+    "initialization": "|0...0> followed by one global RY layer",
+    "layers": [
+      "nearest-neighbor XY-exchange",
+      "nearest- and next-nearest-neighbor ZZ",
+      "longitudinal-Z"
+    ],
+    "repetitions": 2,
+    "parameters": "one shared angle per operator family per layer plus one global RY angle; seven real parameters total",
+    "angle_initialization": "seeded uniform [-0.1, 0.1]",
+    "optimizer": "deterministic coordinate-pattern search",
+    "objective_evaluation_budget_per_instance_seed": 4096,
+    "sampling": "reuse optimized normalized state for Z-basis samples",
+    "hardware": "none in software phase; classical emulation only"
+  }
 }
