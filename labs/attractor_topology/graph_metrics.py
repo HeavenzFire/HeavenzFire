@@ -101,6 +101,30 @@ def degree_preserving_rewire(nodes: Iterable[int], edges: Iterable[Iterable[int]
     if degree_signature(node_set, current) != original_sig: raise AssertionError("degree sequence changed")
     return current
 
+def cycle_length_histogram(edges: set[Edge], max_length: int = 8) -> dict[int, int]:
+    return dict(sorted(Counter(map(len, simple_cycles(edges, 2, max_length))).items()))
+
+def audit_control_match(nodes: Iterable[int], reference_edges: Iterable[Iterable[int]],
+                        control_edges: Iterable[Iterable[int]], require_degree: bool = True,
+                        require_cycle_histogram: bool = True, cycle_max: int = 8) -> dict:
+    """Audit structural matches; weighted/spectral checks are explicitly unavailable here."""
+    node_set = set(nodes); reference = normalize_edges(reference_edges); control = normalize_edges(control_edges)
+    edge_match = len(reference) == len(control)
+    degree_match = degree_signature(node_set, reference) == degree_signature(node_set, control)
+    cycle_match = cycle_length_histogram(reference, cycle_max) == cycle_length_histogram(control, cycle_max)
+    required = [edge_match]
+    if require_degree: required.append(degree_match)
+    if require_cycle_histogram: required.append(cycle_match)
+    return {
+        "edge_count_match": edge_match,
+        "degree_sequence_match": degree_match,
+        "cycle_length_histogram_match": cycle_match,
+        "weight_distribution_match": None,
+        "adjacency_spectrum_match": None,
+        "matched_for_requested_structural_constraints": all(required),
+        "unavailable_checks": ["weight_distribution", "adjacency_spectrum"],
+    }
+
 def edge_shuffle(nodes: Iterable[int], edges: Iterable[Iterable[int]], seed: int) -> set[Edge]:
     """Uniform edge-count-preserving sample over admissible non-self directed pairs."""
     import random
