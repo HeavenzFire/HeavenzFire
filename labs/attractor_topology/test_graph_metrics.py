@@ -28,6 +28,10 @@ class GraphMetricTests(unittest.TestCase):
         self.assertEqual(sparse_top_k_edges(counts,1),{(0,1),(1,2)})
     def test_recurrent_sccs_exclude_transient_tail(self):
         self.assertEqual(recurrent_components(self.nodes,self.edges),[(0,1,2),(3,4)])
+    def test_scc_handles_more_than_python_recursion_depth(self):
+        nodes=list(range(1500))
+        chain={(i,i+1) for i in range(1499)}
+        self.assertEqual(recurrent_components(nodes,chain),[])
     def test_cycle_enumeration_is_canonical(self):
         self.assertEqual(simple_cycles(self.edges),{(0,1,2),(3,4)})
     def test_identity_recovery_has_unit_retention(self):
