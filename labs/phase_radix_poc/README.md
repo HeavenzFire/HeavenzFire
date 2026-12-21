@@ -36,36 +36,46 @@ The requested 2.97 vs 1.0 target is reproduced under these stated assumptions. I
 
 ### 1. Noise and radix sweep
 
+**Hypothesis:** at fixed phase jitter, increasing radix initially raises payload, then decision-sector narrowing causes a crossover.  
 The script sweeps sigma = 0.02, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50 radians and radix 2/4/8/16/32. At sigma 0.15, gross good bits/symbol increase through radix 16, then fall at radix 32. The base-8 point is robust in this model, but radix 16 has a higher gross score while carrying 19.1% symbol error and 4.77% bit error. A metric that rewards a symbol's entire payload only on correct decoding can hide the cost of large raw error rates.
 
-**Kill criterion:** reject a radix advantage if it disappears under mutual information, equal post-FEC error, equal optical mode/photon budget, or measured end-to-end energy.
+**Kill criterion:** reject a radix advantage if it disappears under mutual information, equal post-FEC error, equal optical mode/photon budget, or measured end-to-end energy.  
+**Next test:** run the full sigma/radix sweep with mutual information, paired uncertainty, and a fixed total-photon/mode ledger.
 
 ### 2. Error correction
 
+**Hypothesis:** 8-PSK retains a net gain after realistic FEC only if its raw BER remains below the chosen code's operating threshold and the rate/decoder penalties stay small.  
 At sigma 0.15, 8-PSK raw Gray BER is 0.0029483. The ideal BSC capacity upper bound is code rate about 0.97097, giving about 2.887 idealized net good bits per launched photon before optical loss and reference overhead. This is not a practical FEC result: correlated symbol errors, finite block length, decoder energy, latency, and code implementation are not measured. At radix 16 the same idealized bound reduces its net gross score to about 2.343 bits/symbol-photon; radix 32 to about 1.200.
 
-**Kill criterion:** if an implemented code's rate, residual error, decoder energy, and latency erase the binary-relative gain, the FEC-adjusted advantage fails.
+**Kill criterion:** if an implemented code's rate, residual error, decoder energy, and latency erase the binary-relative gain, the FEC-adjusted advantage fails.  
+**Next test:** implement a finite-block code and measure post-FEC BER, code rate, decoder energy, and latency against binary under the same target error.
 
 ### 3. Energy / photon
 
+**Hypothesis:** 8-PSK can reduce energy per delivered bit only if payload gain survives matched error and complete photon/electrical overhead accounting.  
 Accounting identity in this POC:
 `net = eta * R * log2(M) * (1 - SER) / (1 + O)`
 where eta is total probability of detecting a launched data photon, R is code rate, and O is reference/source/detector overhead measured in photon-equivalents per data symbol. Energy per good bit is proportional to `(1+O)/(eta*R*log2(M)*(1-SER))` at a fixed wavelength.
 
 At equal eta and equal O, these common multipliers do not change the radix ratio. If the high-radix system needs more reference photons, calibration pulses, detector power, or lower-efficiency hardware, its apparent gain shrinks. No equal-error-rate optical comparison is established: this phase-noise-only model has no photon shot noise or receiver discrimination model.
 
-**Kill criterion:** compare binary and 8-PSK at matched end-to-end information error, same launched and detected photon budgets, same optical bandwidth/time modes, and measured electrical/optical overhead. Fail if joules per delivered information bit are not lower.
+**Equal-error illustration:** in this phase-only model, 1% symbol error requires sigma = pi/(M*2.5758): about 0.610 rad for binary and 0.152 rad for 8-PSK. With one photon-equivalent per symbol and identical eta/overhead, gross good payload is 0.99 vs 2.97 bits/symbol. This is not a physical equal-energy result because shot noise and receiver discrimination are omitted.  
+**Kill criterion:** compare binary and 8-PSK at matched end-to-end information error, same launched and detected photon budgets, same optical bandwidth/time modes, and measured electrical/optical overhead. Fail if joules per delivered information bit are not lower.  
+**Next test:** perform that matched-error optical experiment while independently calibrating photons/mode and charging pilot, detector, and decoder overhead.
 
 ### 4. Geometry / frequency
 
+**Hypothesis:** geometry/frequency channels improve aggregate throughput only when orthogonality survives without disproportionate synchronization and reference overhead.  
 Phase separation is 2pi/M and the decision half-margin is pi/M. Timing-jitter equivalent is `sigma_t = sigma_phi/(2*pi*f)`; path-length equivalent is `delta_L = lambda*sigma_phi/(2*pi)`. For sigma=0.15 rad, 10 GHz gives 2.39 ps RMS timing jitter; at 1550 nm the equivalent path fluctuation is 37.0 nm. These are conversions, not tolerance measurements.
 
 Geometry/frequency multiplexing creates additional channels only if modes remain orthogonal and crosstalk, guard bands, phase-reference, filtering, and detector costs are accounted for. Independent channels multiply aggregate throughput, not bits/photon per channel; no multiplicative radix compounding follows automatically.
 
-**Kill criterion:** if cross-channel leakage or synchronization overhead grows enough to reduce net information per launched photon, geometry/frequency adds capacity but not radix efficiency.
+**Kill criterion:** if cross-channel leakage or synchronization overhead grows enough to reduce net information per launched photon, geometry/frequency adds capacity but not radix efficiency.  
+**Next test:** measure a two-channel pilot/data setup, then increase channels while tracking crosstalk, guard-band loss, reference photons, and net bits per total photon.
 
 ### 5. Hardware POC design (design only; no purchase/spend)
 
+**Hypothesis:** a calibrated phase-modulated bench can reproduce the phase-noise curve, but only full photon and reference accounting can test a physical efficiency advantage.  
 - Source: attenuated narrow-linewidth laser with calibrated mean photon number per temporal mode; include a calibrated power meter and independent photon-number calibration.
 - Modulator: phase modulator driven by a low-jitter pattern generator; generate binary, QPSK, 8-PSK, 16-PSK and 32-PSK with identical symbol rate and pulse shape.
 - Phase reference: pilot/reference tone or time-multiplexed pilot; measure and charge its photons, optical power, and time slots to the overhead ledger.
@@ -77,6 +87,7 @@ Geometry/frequency multiplexing creates additional channels only if modes remain
 
 ### 6. Strongest classical counterexplanation / attempt to kill
 
+**Hypothesis under attack:** high-radix phase encoding delivers more information per total photon than coherent binary/QPSK under a fair bandwidth, mode, and receiver comparison.  
 This is ordinary M-PSK under phase jitter. Three label bits per 8-PSK symbol are not three reliably decoded information bits. The present gross metric awards all three only when the symbol is right; it is not mutual information. A coherent receiver's shot noise, phase-reference estimation, and finite photons alter the error distribution. Detector efficiency and loss reduce detected photons. FEC consumes rate and adds decoder cost.
 
 The bosonic pure-loss channel Holevo capacity for mean photon number N per temporal mode is `g(N)=(1+N)log2(1+N)-Nlog2(N)` bits/mode. At N=1, `g(1)=2` bits/mode. Thus 2.97 bits per photon cannot be a physically delivered information rate if the claim means one mean photon per temporal mode and one mode per symbol: it exceeds this channel upper bound before implementation losses. A different sparse-mode definition (N<1, many vacuum modes) changes the bound per photon, but then time/bandwidth/mode accounting must be included. Coherent binary/QPSK and conventional 8-PSK are the correct baselines, not an unspecified binary idealization.
@@ -92,7 +103,7 @@ Geometry/frequency channel count can multiply total throughput when channels are
 ## Status
 
 - Analytic phase-jitter arithmetic target: PASS (restricted assumptions only).
-- POC unit tests: see recorded run status in branch validation; tests do not validate hardware.
+- POC unit tests: 4/4 passed in a local standard-library test run using the branch source mirrored into a temporary runtime; no GitHub Actions run is claimed. Tests do not validate hardware.
 - Physical 2.97 good information bits/photon: NOT ESTABLISHED; under N=1 photon/mode, contradicted by the 2-bit/mode Holevo upper bound.
 - Hardware measurements, equal-error-rate comparison, implemented FEC, measured joules/bit, and multiplexing compounding: NOT RUN / UNKNOWN.
 - No hardware was operated, no equipment purchased, no spend, no contact, no public post, no external worker/service/account used.
