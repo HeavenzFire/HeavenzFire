@@ -26,7 +26,7 @@ Current counts from `components.json`:
 | Status | Count |
 |---|---:|
 | measured-in-repo | 5 |
-| briefed-not-collected | 21 |
+| briefed-not-collected | 22 |
 | local-only-unprobed | 3 |
 | awaiting-input | 0 |
 | **Total** | **30** |
