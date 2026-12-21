@@ -79,6 +79,29 @@ def retention_metrics(nodes: Iterable[int], baseline_edges: Iterable[Iterable[in
         "cycle_length_histogram_recovered": dict(sorted(Counter(map(len, recovered_cycles)).items())),
     }
 
+def build_transition_counts(state_sequence: Iterable[int]) -> dict[Edge, int]:
+    """Count consecutive directed state transitions from a discrete state trace."""
+    states = [int(state) for state in state_sequence]
+    counts: Counter[Edge] = Counter(zip(states, states[1:]))
+    return dict(counts)
+
+def full_transition_edges(weighted_edges: dict[Edge, int], min_count: int = 2) -> set[Edge]:
+    """Full representation: every observed transition meeting the frozen count floor."""
+    if min_count < 1: raise ValueError("min_count must be >= 1")
+    return {edge for edge, count in weighted_edges.items() if int(count) >= min_count}
+
+def sparse_top_k_edges(weighted_edges: dict[Edge, int], k: int) -> set[Edge]:
+    """Per-source top-k transitions; ties break by destination node ID."""
+    if k < 1: raise ValueError("k must be >= 1")
+    outgoing: dict[int, list[tuple[int, int]]] = {}
+    for (source, target), count in weighted_edges.items():
+        outgoing.setdefault(int(source), []).append((int(target), int(count)))
+    chosen = set()
+    for source, rows in outgoing.items():
+        for target, _ in sorted(rows, key=lambda row: (-row[1], row[0]))[:k]:
+            chosen.add((source, target))
+    return chosen
+
 def degree_signature(nodes: Iterable[int], edges: set[Edge]) -> tuple[tuple[int, int, int], ...]:
     indeg = Counter(v for _, v in edges); outdeg = Counter(u for u, _ in edges)
     return tuple((n, indeg[n], outdeg[n]) for n in sorted(set(nodes)))
