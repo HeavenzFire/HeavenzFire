@@ -5,7 +5,7 @@ from pathlib import Path
 
 from war_spending_audit import (
     AuditLedger, Gate, claims_guard, evaluate_gate, incentive_signals,
-    redirect_scenario, sunset_gate,
+    redirect_scenario, sunset_gate, sunset_scan,
 )
 
 
@@ -31,13 +31,16 @@ class LedgerTests(unittest.TestCase):
             path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
             self.assertEqual(ledger.verify().state, Gate.FAIL)
 
-    def test_ledger_rejects_entries_without_provenance_or_authorization_expiry(self):
+    def test_ledger_rejects_entries_without_provenance(self):
         with tempfile.TemporaryDirectory() as tmp:
-            ledger = AuditLedger(Path(tmp) / "ledger.jsonl")
             with self.assertRaisesRegex(ValueError, "source_url_and_published_at_required"):
-                ledger.append({"event_type": "appropriation", "amount_usd": 100})
+                AuditLedger(Path(tmp) / "ledger.jsonl").append(
+                    {"event_type": "appropriation", "amount_usd": 100}
+                )
             with self.assertRaisesRegex(ValueError, "authorization_expiry_date_required"):
-                ledger.append({"event_type": "authorization", "source": SOURCE})
+                AuditLedger(Path(tmp) / "ledger.jsonl").append(
+                    {"event_type": "authorization", "source": SOURCE}
+                )
 
 
 class SunsetTests(unittest.TestCase):
@@ -50,6 +53,15 @@ class SunsetTests(unittest.TestCase):
         result = sunset_gate("2026-04-01", as_of="2026-01-01", warning_days=180)
         self.assertEqual(result.state, Gate.HOLD)
         self.assertIn("renewal_case_missing", result.reasons)
+
+    def test_sunset_scan_flags_missing_and_approaching_expiry(self):
+        results = sunset_scan([
+            {"program_id": "MISSING", "record_type": "program"},
+            {"program_id": "NEAR", "record_type": "authorization", "expires_on": "2026-04-01"},
+        ], as_of="2026-01-01")
+        self.assertEqual(results[0]["result"]["state"], int(Gate.HOLD))
+        self.assertEqual(results[0]["result"]["code"], "SUNSET_EXPIRY_MISSING")
+        self.assertEqual(results[1]["result"]["state"], int(Gate.HOLD))
 
     def test_renewal_evidence_never_auto_extends_authority(self):
         evidence = [{"source": SOURCE, "finding": "outcomes independently reviewed",
@@ -95,6 +107,8 @@ class IncentiveAndScenarioTests(unittest.TestCase):
             {"program_id": "P1", "lobbyist_id": "LOBBYIST-REDACTED", "source": SOURCE},
             {"program_id": "P1", "agency_id": "AGENCY-01", "agency_spend_down_incentive": True, "source": SOURCE},
             {"program_id": "P1", "jobs_claimed": 500, "source": SOURCE},
+            {"program_id": "P1", "conflict_of_interest_indicator": True, "source": SOURCE},
+            {"program_id": "P1", "benefit_share": 0.8, "cost_share": 0.2, "source": SOURCE},
             {"program_id": "P1", "benefit_amount": 80, "recipient_type": "contractor", "district": "TX-01", "source": SOURCE},
             {"program_id": "P1", "benefit_amount": 10, "recipient_type": "community", "district": "TX-02", "source": SOURCE},
             {"program_id": "P1", "benefit_amount": 10, "recipient_type": "community", "district": "TX-03", "source": SOURCE},
@@ -102,7 +116,8 @@ class IncentiveAndScenarioTests(unittest.TestCase):
         signals = {item["signal"] for item in incentive_signals(records)}
         self.assertTrue({"COST_PLUS_INCENTIVE", "REVOLVING_DOOR_REVIEW",
                          "LOBBYING_ALIGNMENT_REVIEW", "AGENCY_SPEND_INCENTIVE_REVIEW",
-                         "JOBS_CLAIM_UNVERIFIED", "CONCENTRATED_CONTRACTOR_BENEFIT",
+                         "JOBS_CLAIM_UNVERIFIED", "CONFLICT_OF_INTEREST_REVIEW",
+                         "CONCENTRATED_BENEFITS_DIFFUSE_COSTS", "CONCENTRATED_CONTRACTOR_BENEFIT",
                          "DISTRICT_SPREAD_PATTERN"} <= signals)
 
     def test_unsourced_incentive_input_is_not_interpreted(self):
