@@ -19,12 +19,6 @@ def normal_interval(lo: float, hi: float, sigma: float) -> float:
     return 0.5 * (math.erf(hi / scale) - math.erf(lo / scale))
 
 
-def binary_entropy(p: float) -> float:
-    if p <= 0.0 or p >= 1.0:
-        return 0.0
-    return -p * math.log2(p) - (1.0 - p) * math.log2(1.0 - p)
-
-
 def phase_noise_metrics(radix: int, sigma: float) -> dict[str, float]:
     """Exact Gaussian phase-noise integrals over nearest-neighbor decision sectors.
 
