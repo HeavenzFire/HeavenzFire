@@ -124,6 +124,40 @@ def degree_preserving_rewire(nodes: Iterable[int], edges: Iterable[Iterable[int]
     if degree_signature(node_set, current) != original_sig: raise AssertionError("degree sequence changed")
     return current
 
+def weighted_degree_preserving_rewire(nodes: Iterable[int], weighted_edges: dict[Edge, float],
+                                          swaps: int, seed: int) -> dict[Edge, float]:
+    """Directed double-edge swaps preserving in/out degrees and exact weight multiset."""
+    import random
+    rng = random.Random(seed); current = dict(weighted_edges)
+    original_signature = degree_signature(nodes, set(current))
+    original_weights = sorted(float(v) for v in current.values())
+    if swaps < 0: raise ValueError("swaps must be nonnegative")
+    ordered = sorted(current); done = 0
+    for _ in range(max(100, swaps * 30)):
+        if done >= swaps or len(ordered) < 2: break
+        i, j = rng.sample(range(len(ordered)), 2); a, b = ordered[i]; c, d = ordered[j]
+        if a == c or b == d or a == d or c == b: continue
+        e1, e2 = (a, d), (c, b)
+        if e1 == e2 or e1 in current or e2 in current: continue
+        w1, w2 = current.pop((a, b)), current.pop((c, d))
+        current[e1], current[e2] = w1, w2
+        ordered = sorted(current); done += 1
+    if degree_signature(nodes, set(current)) != original_signature:
+        raise AssertionError("weighted rewire changed degree sequence")
+    if sorted(float(v) for v in current.values()) != original_weights:
+        raise AssertionError("weighted rewire changed weight multiset")
+    return current
+
+def weighted_edge_shuffle(nodes: Iterable[int], weighted_edges: dict[Edge, float],
+                          seed: int) -> dict[Edge, float]:
+    """Randomize endpoints while preserving edge count and exact weight multiset."""
+    import random
+    node_list = sorted(set(nodes)); possible = [(u, v) for u in node_list for v in node_list if u != v]
+    if len(weighted_edges) > len(possible): raise ValueError("more edges than admissible pairs")
+    rng = random.Random(seed); selected = rng.sample(possible, len(weighted_edges))
+    weights = [float(v) for v in weighted_edges.values()]; rng.shuffle(weights)
+    return dict(zip(selected, weights))
+
 def cycle_length_histogram(edges: set[Edge], max_length: int = 8) -> dict[int, int]:
     return dict(sorted(Counter(map(len, simple_cycles(edges, 2, max_length))).items()))
 
