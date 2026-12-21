@@ -2,6 +2,8 @@
 
 Attribution: Zachary Dakota Hulse, a.k.a. HeavenzFire.
 
+**Refreshed baseline (2026-12-21):** `main` is `0a1ee63d6ff8b576988f47e8810d02dcd4084f06`. The 12/12, 28/28, and 8/8 counts below remain historical reported results; this baseline refresh does not rerun those suites.
+
 ## Christmas proof page
 The [Unified Field Christmas proof page](./proof.html) is a static, evidence-bounded introduction. It distinguishes measured repository test results from architectural intent and explicit abstains. It does not connect the local core, deploy a client system, enable Pages, or claim real-world impact.
 
