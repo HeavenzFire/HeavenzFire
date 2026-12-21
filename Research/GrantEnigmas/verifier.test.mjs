@@ -79,9 +79,11 @@ test("24-wheel filter is only a candidate filter; composites can pass", async ()
   assert.equal(isPrimeBy24WheelTrialDivision(9973), true);
 });
 
-test("Grant-Ghannam Q-grid product set agrees with independent primality baseline below 10000", async () => {
+test("literal prime/semiprime-axis Q-grid has finite-range counterexamples", async () => {
   const { audit24Wheel } = await import("./verifier.mjs");
   const result = audit24Wheel(10000);
-  assert.equal(result.ternary, 1, JSON.stringify(result.mismatches.slice(0, 20)));
-  assert.deepEqual(result.mismatches, []);
+  assert.equal(result.ternary, -1);
+  for (const counterexample of [3125, 4375, 6125, 6875, 8125, 8575, 9625]) {
+    assert.ok(result.mismatches.includes(counterexample), String(counterexample));
+  }
 });
