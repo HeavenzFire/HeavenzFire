@@ -6,7 +6,7 @@ Attribution: Zachary Dakota Hulse, a.k.a. HeavenzFire.
 
 This is the repository-resident, machine-checkable wiring map for the 30 components reported in the local Unified Field inventory. It reuses the existing Swarm16 and SophiaUnified work as evidence where paths were inspected; it does not duplicate either implementation.
 
-The registry records component ID, layer, owner seat, interface summary, distinct verifier seat, dependency edges, and conservative evidence status. `integration` explicitly depends on the components it binds. The validator rejects unknown dependencies, duplicate IDs, self-verification, orphan nodes, missing sinks, unexpected cycles, and dishonest evidence-status combinations.
+The registry records component ID, layer, owner seat, interface summary, distinct verifier seat, dependency edges, and conservative evidence status. Its repository baseline was refreshed to main `0a1ee63d6ff8b576988f47e8810d02dcd4084f06` on 2026-12-21; this metadata refresh does not promote any component to a live-runtime claim. `integration` explicitly depends on the components it binds. The validator rejects unknown dependencies, duplicate IDs, self-verification, orphan nodes, missing sinks, unexpected cycles, and dishonest evidence-status combinations.
 
 ## What it proves — and does not prove
 
