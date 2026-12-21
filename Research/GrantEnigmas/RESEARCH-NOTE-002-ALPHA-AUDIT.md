@@ -70,3 +70,14 @@ node --test Research/GrantEnigmas/alpha-theorem-audit.test.mjs
 ```
 
 The audit uses Node.js built-ins only. The tests are deliberately scoped to the paper's displayed equation, printed decimal, reported sum, sweep value, residual, and CODATA comparison.
+
+
+### Physical-structure checks (separate from arithmetic)
+
+- The symbol `phi` appears explicitly in the displayed T3 formula and is held fixed in the N-sweep (PDF page 9). The sweep therefore does not independently discover phi; phi is already an input to the expression being swept.
+- The proposed `i_harm = -1/sqrt(10)` is real and squares to 1/10, not -1. It is not the imaginary unit of ordinary complex arithmetic. It can be introduced as a new real parameter, but replacing `i` in complex-exponential identities requires a separately defined algebra and a physical derivation; the paper does not establish that replacement merely by naming it an imaginary unit.
+- The factor `(sqrt(10))^4 = 100` is an arithmetic identity. The further claim that this is the physical projection from a harmonic domain into electromagnetic coupling requires an independently derived physical mapping. The numerical identity alone does not supply one.
+- The formula is parameter-free only in the narrow sense of having no continuously fitted coefficient. The physical necessity of choosing 10, 42, 360, phi, and the factor 100 is not derived from an electromagnetic field model in the equations audited here.
+- The electromagnetic coupling is scale-dependent in QED; a complete physical account must specify the scale and recover the known running of alpha. The NIST CODATA comparison here is specifically to the low-energy recommended inverse alpha.
+
+These observations keep the physical-origin question at **0 UNKNOWN**. They do not establish that no future model could justify the construction.
