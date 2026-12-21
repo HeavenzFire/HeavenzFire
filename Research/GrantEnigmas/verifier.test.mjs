@@ -87,3 +87,10 @@ test("literal prime/semiprime-axis Q-grid has finite-range counterexamples", asy
     assert.ok(result.mismatches.includes(counterexample), String(counterexample));
   }
 });
+
+
+test("every prime greater than three has square congruent to one modulo 24", () => {
+  for (let p = 5; p < 10000; p++) {
+    if (isPrime(p)) assert.equal((p * p) % 24, 1, String(p));
+  }
+});
