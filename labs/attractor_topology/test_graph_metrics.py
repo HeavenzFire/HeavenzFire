@@ -1,0 +1,39 @@
+import unittest
+from graph_metrics import (
+    degree_preserving_rewire, degree_signature, edge_shuffle, label_shuffle,
+    random_phase_permutation, recurrent_components, retention_metrics,
+    rotate_phases, simple_cycles,
+)
+
+class GraphMetricTests(unittest.TestCase):
+    def setUp(self):
+        self.nodes = list(range(6))
+        self.edges = {(0,1),(1,2),(2,0),(2,3),(3,4),(4,3),(4,5)}
+    def test_recurrent_sccs_exclude_transient_tail(self):
+        self.assertEqual(recurrent_components(self.nodes,self.edges),[(0,1,2),(3,4)])
+    def test_cycle_enumeration_is_canonical(self):
+        self.assertEqual(simple_cycles(self.edges),{(0,1,2),(3,4)})
+    def test_identity_recovery_has_unit_retention(self):
+        m=retention_metrics(self.nodes,self.edges,self.edges)
+        self.assertEqual(m["attractor_topology_retention"],1.0); self.assertEqual(m["cycle_retention"],1.0)
+    def test_removed_cycle_edges_reduce_both_metrics(self):
+        m=retention_metrics(self.nodes,self.edges,self.edges-{(1,2),(4,3)})
+        self.assertLess(m["attractor_topology_retention"],1.0); self.assertLess(m["cycle_retention"],1.0)
+    def test_degree_preserving_rewire_keeps_each_in_out_degree(self):
+        r=degree_preserving_rewire(self.nodes,self.edges,2,41)
+        self.assertEqual(degree_signature(self.nodes,r),degree_signature(self.nodes,self.edges))
+    def test_edge_shuffle_preserves_edge_count(self):
+        self.assertEqual(len(edge_shuffle(self.nodes,self.edges,17)),len(self.edges))
+    def test_label_shuffle_preserves_edge_count(self):
+        self.assertEqual(len(label_shuffle(self.nodes,self.edges,9)),len(self.edges))
+    def test_common_phase_rotation_preserves_pairwise_differences(self):
+        phases={"a":.2,"b":1.1,"c":2.4}; r=rotate_phases(phases,.7)
+        for x,y in (("a","b"),("b","c")):
+            before=(phases[y]-phases[x])%(2*3.141592653589793); after=(r[y]-r[x])%(2*3.141592653589793)
+            self.assertAlmostEqual(before,after)
+    def test_phase_permutation_preserves_marginal(self):
+        p={"a":.2,"b":1.1,"c":2.4}; self.assertEqual(sorted(p.values()),sorted(random_phase_permutation(p,13).values()))
+    def test_empty_baseline_rejected(self):
+        with self.assertRaises(ValueError): retention_metrics(self.nodes,[],self.edges)
+
+if __name__ == "__main__": unittest.main()
