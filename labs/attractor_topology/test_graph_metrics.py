@@ -1,6 +1,6 @@
 import unittest
 from graph_metrics import (
-    degree_preserving_rewire, degree_signature, edge_shuffle, label_shuffle,
+    audit_control_match, degree_preserving_rewire, degree_signature, edge_shuffle, label_shuffle,
     random_phase_permutation, recurrent_components, retention_metrics,
     rotate_phases, simple_cycles,
 )
@@ -22,6 +22,11 @@ class GraphMetricTests(unittest.TestCase):
     def test_degree_preserving_rewire_keeps_each_in_out_degree(self):
         r=degree_preserving_rewire(self.nodes,self.edges,2,41)
         self.assertEqual(degree_signature(self.nodes,r),degree_signature(self.nodes,self.edges))
+    def test_control_audit_reports_unavailable_weight_and_spectrum_checks(self):
+        audit=audit_control_match(self.nodes,self.edges,self.edges)
+        self.assertTrue(audit["matched_for_requested_structural_constraints"])
+        self.assertIsNone(audit["weight_distribution_match"])
+        self.assertIsNone(audit["adjacency_spectrum_match"])
     def test_edge_shuffle_preserves_edge_count(self):
         self.assertEqual(len(edge_shuffle(self.nodes,self.edges,17)),len(self.edges))
     def test_label_shuffle_preserves_edge_count(self):
