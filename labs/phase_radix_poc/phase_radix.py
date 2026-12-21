@@ -70,7 +70,7 @@ def accounting(radix: int, sigma: float, detector_efficiency: float = 1.0,
     )
     return {
         **m,
-        "bits_per_launched_photon_ideal_fec": bits_per_launched_photon,
+        "information_bits_per_launched_photon_ideal_code": bits_per_launched_photon,
         "photon_equivalents_per_good_bit": (
             (1.0 + overhead_photons_per_symbol)
             / (detector_efficiency * m["mutual_information_bits_per_symbol"])
@@ -101,7 +101,7 @@ def main() -> None:
                 f"{m['gross_good_bits_per_symbol']:.12g}",
                 f"{m['mutual_information_bits_per_symbol']:.12g}",
                 f"{m['ideal_symbol_code_rate']:.12g}",
-                f"{a['bits_per_launched_photon_ideal_fec']:.12g}",
+                f"{a['information_bits_per_launched_photon_ideal_code']:.12g}",
                 f"{a['photon_equivalents_per_good_bit']:.12g}",
             ])
 
