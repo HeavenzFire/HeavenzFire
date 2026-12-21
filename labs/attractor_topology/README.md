@@ -90,7 +90,7 @@ A “surpassed everyone” claim additionally requires a documented search for t
 
 ## Current implementation
 
-`graph_metrics.py` provides transition counting, deterministic full/top-k graph construction, SCC/recurrent-edge metrics, bounded simple-cycle retention, degree-preserving rewiring, edge-shuffle, label-shuffle, phase-rotation/permutation, and a structural control-match audit. The audit checks exact weight-multiset equality when weighted edge maps are supplied and computes relative sorted adjacency-spectrum distance with NumPy when requested (target <= 1e-3). The weighted degree-preserving and weighted edge-shuffle generators preserve the weight multiset. Cycle-matched null generation is still pending, and resource instrumentation is specified but not yet implemented. Therefore not every preregistered adversarial control is operational yet; this remains a visible blocker, not an assumed PASS. It is a metric evaluator and control primitive, **not** the candidate reconstruction algorithm. No packet data, trajectory files, or confirmatory experiment results were supplied in this task. The packet numbers are therefore not run through this code.
+`graph_metrics.py` provides transition counting, deterministic full/top-k graph construction, classical maximum-likelihood and Dirichlet-smoothed Markov transition baselines, SCC/recurrent-edge metrics, bounded simple-cycle retention, degree-preserving rewiring, weighted degree-preserving and weighted edge-shuffle nulls, label-shuffle, phase-rotation/permutation, and edge/degree/cycle/weight/spectral control audits. The audit checks exact weight-multiset equality when weighted edge maps are supplied and computes relative sorted adjacency-spectrum distance with NumPy when requested (target <= 1e-3). The weighted degree-preserving and weighted edge-shuffle generators preserve the weight multiset. Cycle-matched null generation is still pending, and resource instrumentation is specified but not yet implemented. Therefore not every preregistered adversarial control is operational yet; this remains a visible blocker, not an assumed PASS. It is a metric evaluator and control primitive, **not** the candidate reconstruction algorithm. No packet data, trajectory files, or confirmatory experiment results were supplied in this task. The packet numbers are therefore not run through this code.
 
 Run locally:
 
@@ -109,4 +109,4 @@ Reject the topology claim if it disappears under matched degree/spectrum/cycle c
 - Packet values reproduced by GPT: no.
 - Physical hardware measurements: 0.
 - Candidate reconstruction algorithm: not yet implemented.
-- Metric harness unit tests: 17/17 passed locally with `python -m unittest -v` (standard library only); no GitHub Actions run is claimed.
+- Metric harness unit tests: 18/18 passed locally with `python -m unittest -v` (standard library only); no GitHub Actions run is claimed.
