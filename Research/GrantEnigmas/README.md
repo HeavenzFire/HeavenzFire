@@ -31,7 +31,7 @@ These are not negative judgments on the ideas. They are abstentions because no r
 2. 2,592,000 ÷ 7,200 = 360.
 3. `86400 * (sqrt(pi) - 1)` is approximately 66,740.0127, not 86,400.
 4. `G / (sqrt(pi) - 1) * 10^4` retains the physical dimensions of G when the other factors are dimensionless. It cannot equal a time quantity dimensionally. A numeric result also requires the exact G input and unit system.
-5. A simple pendulum's small-angle half-period is `pi * sqrt(L/g)`. The exact result depends on L, g, and the small-angle assumption; the claimed 1.003205 s is not accepted without those inputs.
+5. A simple pendulum's small-angle half-period is `pi * sqrt(L/g)`. At L = 1 m and standard gravity g = 9.80665 m/s², the half-period is 1.003204646... s, rounding to 1.003205 s. This verifies the arithmetic under those assumptions; local gravity, amplitude, and measurement uncertainty still matter.
 6. Integers n with 2 <= n < 1000 and gcd(n, 6) = 1: 332.
 7. Exactly 166 of those 332 integers are prime. The often-quoted 168 is pi(1000), the count of all primes <= 1000; it includes 2 and 3, which are not coprime to 6. All primes greater than 3 are in the coprime-to-6 set.
 
