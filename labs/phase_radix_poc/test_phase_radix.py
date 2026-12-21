@@ -7,6 +7,7 @@ class PhaseRadixTests(unittest.TestCase):
     def test_target_at_sigma_015(self):
         b = phase_noise_metrics(2, 0.15)
         eight = phase_noise_metrics(8, 0.15)
+        self.assertAlmostEqual(b["symbol_error"], 1.1619247664e-25, delta=1e-34)
         self.assertAlmostEqual(b["gross_good_bits_per_symbol"], 1.0, places=8)
         self.assertAlmostEqual(eight["gross_good_bits_per_symbol"], 2.9734654824, places=8)
         self.assertAlmostEqual(eight["symbol_error"], 0.00884483919, places=9)
