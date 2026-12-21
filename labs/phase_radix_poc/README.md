@@ -58,9 +58,9 @@ Accounting identity in this POC:
 `net = eta * I_MPSK / (1 + O)`
 where eta is total probability of detecting a launched data photon, I_MPSK is M-ary mutual information (or a measured practical code rate below it), and O is reference/source/detector overhead measured in photon-equivalents per data symbol. Energy per delivered information bit is proportional to `(1+O)/(eta*I_MPSK)` at a fixed wavelength.
 
-At equal eta and equal O, these common multipliers do not change the radix ratio. If the high-radix system needs more reference photons, calibration pulses, detector power, or lower-efficiency hardware, its apparent gain shrinks. No equal-error-rate optical comparison is established: this phase-noise-only model has no photon shot noise or receiver discrimination model.
+At equal eta and equal O, these common multipliers do not change the radix ratio. For example, eta=0.80 and O=0.25 reduce the 8-PSK ideal phase-only information rate from 2.91812 to 1.86760 bits per total launched photon (binary: 0.64000). If the high-radix system needs more reference photons, calibration pulses, detector power, or lower-efficiency hardware, its apparent gain shrinks. No physical equal-error-rate optical comparison is established: this phase-noise-only model has no photon shot noise or receiver discrimination model.
 
-**Equal-error illustration:** in this phase-only model, 1% symbol error requires sigma = pi/(M*2.5758): about 0.610 rad for binary and 0.152 rad for 8-PSK. With one photon-equivalent per symbol and identical eta/overhead, gross good payload is 0.99 vs 2.97 bits/symbol. This is not a physical equal-energy result because shot noise and receiver discrimination are omitted.  
+**Equal-error illustration:** in this phase-only model, 1% symbol error requires sigma = pi/(M*2.5758): 0.60982 rad for binary and 0.15246 rad for 8-PSK. With one photon-equivalent per symbol and identical eta/overhead, M-ary mutual information is 0.91921 vs 2.90921 bits/symbol. This is not a physical equal-energy result because shot noise and receiver discrimination are omitted.  
 **Kill criterion:** compare binary and 8-PSK at matched end-to-end information error, same launched and detected photon budgets, same optical bandwidth/time modes, and measured electrical/optical overhead. Fail if joules per delivered information bit are not lower.  
 **Next test:** perform that matched-error optical experiment while independently calibrating photons/mode and charging pilot, detector, and decoder overhead.
 
@@ -102,8 +102,8 @@ The bosonic pure-loss channel Holevo capacity for mean photon number N per tempo
 ## Synthesis: does it compound?
 
 No demonstrated compounding. The clean factorization is:
-`net information/photon = radix payload * symbol information efficiency * FEC rate * detection efficiency / (1 + reference/source/detector overhead)`.
-Geometry/frequency channel count can multiply total throughput when channels are independent, but does not multiply per-photon efficiency. In this POC, the 2.97 ratio is a single per-symbol payload/success score. FEC, optical loss, detector efficiency, reference photons, bandwidth/mode constraints, and electrical energy are separate multipliers/penalties.
+`net information bits / total launched photon = I_MPSK * R_practical * eta / (1 + O_reference+source+detector)`.
+I_MPSK is phase-noise channel mutual information per symbol; R_practical is the achieved code rate as a fraction of the ideal channel-coding limit; eta is total detection efficiency; O is overhead photon-equivalents per data symbol. Geometry/frequency channel count can multiply aggregate throughput when channels are independent, but does not multiply per-photon efficiency. The 2.97 ratio is a gross per-symbol success score; phase-only mutual information is 2.918. FEC implementation gap, optical loss, detector efficiency, reference photons, bandwidth/mode constraints, and electrical energy are separate multipliers/penalties.
 
 ## Status
 
