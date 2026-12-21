@@ -213,7 +213,7 @@
     "packet_values_reproduced_by_gpt": false,
     "physical_hardware_measurements": 0,
     "candidate_reconstruction_algorithm_implemented": false,
-    "metric_evaluator_tests": "15/15 local tests passed with python -m unittest -v; exact GitHub blob sources re-read and SHA-1 matched; NumPy 2.3.5 available for spectral audit test; no CI run",
+    "metric_evaluator_tests": "17/17 local tests passed with python -m unittest -v; exact GitHub blob sources re-read and SHA-1 matched; NumPy 2.3.5 used for spectral audit tests; no CI run",
     "control_match_audit": "Implemented edge-count, per-node in/out-degree, bounded cycle-length histogram, exact weight-multiset, and optional NumPy adjacency-spectrum audit (relative tolerance 1e-3). Cycle-matched null generation and end-to-end resource instrumentation remain pending."
   },
   "energy_accounting": "No physical energy is represented by the packet or current graph evaluator. In emulation, an equal-weight control must preserve exact transition-weight multiset and total transition count; report weight sum and histogram. Physical joules cannot be inferred from transition counts and must be measured separately if a physical system is ever tested."
