@@ -66,6 +66,26 @@ A control that fails its matching conditions is labeled UNMATCHED and excluded f
 - Sparse and cycle effects must each exceed the strongest valid matched control by at least +0.05 absolute and +10% relative, with adjusted CI lower bound above zero at two consecutive sizes, including 256 and 512.
 - Equal compute budget: one CPU core, 4 GiB RAM, 60 seconds per seed/condition. Record actual runtime and peak memory. Timeouts/OOM remain failures in the results.
 
+### Initial classical comparator inventory
+
+This is a starting inventory, not a completed ranking of state of the art. The strongest comparator depends on whether the source is discrete or continuous, whether variables are hidden, and whether the task is topology reconstruction or functional-dependency inference.
+
+- Transition-count maximum-likelihood Markov estimator and Dirichlet-smoothed Markov estimator.
+- Correlation and partial-correlation baselines; Granger causality, mutual information, and transfer entropy when their assumptions fit.
+- Sparse/minimum-norm coupling reconstruction, L1-regularized regression, and compressive-sensing methods.
+- Bayesian system identification/network inference and uncertainty-aware neural inference.
+- Low-rank/spectral reconstruction and matched configuration/degree/cycle/spectrum nulls.
+- Discrete-state reconstruction methods, including resetting-based and statistical-inference approaches where applicable.
+
+The 2026 review surveys correlation, causal-inference and Bayesian approaches; the neural network-inference work discusses OLS, sampling-based and uncertainty-aware neural approaches; the Nature network-inference review describes minimal-norm coupling reconstruction; and the discrete-state review catalogs compressive-sensing, resetting and statistical-inference approaches. These references establish comparator families, not a winner for this specific task.
+
+References:
+- [Prediction and inference in complex networks: A brief review and perspectives (2026)](https://iopscience.iop.org/article/10.1209/0295-5075/ae2950)
+- [Inferring networks from time series: A neural approach](https://pmc.ncbi.nlm.nih.gov/articles/PMC10978060/)
+- [Statistical inference links data and theory in network science](https://www.nature.com/articles/s41467-022-34267-9)
+- [Reconstructing networks via discrete state dynamical data: A mini-review](https://iopscience.iop.org/article/10.1209/0295-5075/ad07b2)
+- [Complex network approaches to nonlinear time series analysis](https://doi.org/10.1016/j.physrep.2018.10.005)
+
 A “surpassed everyone” claim additionally requires a documented search for the strongest published/classical comparator on the same task and resource budget, held-out evaluation, preregistered effect bars, and independent replication. It is not asserted here.
 
 ## Current implementation
