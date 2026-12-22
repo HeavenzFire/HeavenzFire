@@ -4,7 +4,6 @@
 **Repository:** `HeavenzFire/HeavenzFire`  
 **Ledger branch:** `feat/joint-muse-ledger-20261222`  
 **Baseline:** `main` at `22b8d7a6f91a8f218a8decf3e7af510966ce15f8`  
-**Current HEAD:** `e733eb6647794e0958720127ce455052a3a5afaf`  
 **Policy:** Branch-only. No merge, post, spend, or contact.
 
 ## Counting rules
