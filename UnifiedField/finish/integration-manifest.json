@@ -116,7 +116,28 @@
       "workflow_run_id": 50570832214,
       "workflow_conclusion": "failure",
       "unit_validation_step": "success",
-      "sixteen_role_local_inference_step": "failure"
+      "sixteen_role_local_inference_step": "failure",
+      "unit_test_summary": {
+        "tests": 21,
+        "pass": 21,
+        "fail": 0,
+        "cancelled": 0
+      },
+      "runtime_attempt": {
+        "model": "qwen2.5:1.5b",
+        "roles_with_pass_output": [
+          "architect",
+          "planner",
+          "researcher"
+        ],
+        "blocked_role": "test-engineer",
+        "blocked_reason": "One or more prerequisites did not produce usable output",
+        "role_count": 16,
+        "failed_role_count": 0,
+        "overall_passed": false,
+        "role_specificity_passed": false,
+        "interpretation": "Partial local-inference execution only; not a complete 16-role pass and not evidence of the user's local core."
+      }
     },
     {
       "lane": "sixteen-role-local-inference-v3",
@@ -135,7 +156,14 @@
       "selective_files_imported": 0,
       "workflow_run_id": 41301151079,
       "workflow_conclusion": "success",
-      "limitation": "Integration tests passed; does not prove sixteen live model instances."
+      "limitation": "Integration tests passed; does not prove sixteen live model instances.",
+      "workflow_date": "2026-11-01",
+      "test_summary": {
+        "tests": 58,
+        "pass": 58,
+        "fail": 0,
+        "cancelled": 0
+      }
     }
   ],
   "inference_engine_v2": {
