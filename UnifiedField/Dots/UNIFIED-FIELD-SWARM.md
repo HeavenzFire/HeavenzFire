@@ -33,7 +33,7 @@ It does not restart services, kill processes, change configuration, claim remote
 ## Bottleneck and systemic-risk model
 
 - **Capacity bottleneck:** active workers / declared capacity crosses the configured warning ratio.
-- **Queue pressure:** queue depth is recorded as a signal; service-specific queue limits should be supplied by adapters before it becomes a hard threshold.
+- **Queue pressure:** queue depth above the configured `queueWarningDepth` threshold degrades the service; the current default is 100, and adapters may override it for service-specific limits.
 - **Latency:** probe latency above the configured threshold degrades the service.
 - **Error pressure:** reported error rate above threshold degrades the service.
 - **Dependency propagation:** a service whose prerequisite is down or unknown is marked unknown and identifies the blocking dependency.
