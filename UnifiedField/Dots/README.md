@@ -1,6 +1,6 @@
-# HeavenzFire Dots — Core v0.1
+# HeavenzFire Dots — Core v0.2
 
-HeavenzFire Dots is the proposed persistent, self-hosted agent supervisor for the HeavenzFire hybrid system. This first increment is deliberately a **local durable task core**, not an autonomous tool executor.
+HeavenzFire Dots is the proposed persistent, self-hosted agent supervisor for the HeavenzFire hybrid system. This increment provides a local durable task core and authenticated loopback API. It is **not yet an autonomous tool executor**.
 
 ## Existing system integration
 
@@ -25,50 +25,71 @@ Dots should call existing subsystems through narrow adapters. It must not duplic
 - Cancellation and task/status inspection.
 - Node.js built-ins only; no external network calls, analytics, telemetry, or hosted dependency.
 
+`dots-server.cjs` and `dots.cjs` provide:
+
+- A loopback-only HTTP API (default `127.0.0.1:18799`).
+- A required bearer token of at least 32 characters from `HF_DOTS_TOKEN`.
+- An unauthenticated `GET /health` that reports process liveness only.
+- Authenticated task create/list/approve/cancel, lease claim, completion/failure, and status routes.
+- Bounded 64 KiB request bodies, JSON-only request parsing, and no-store responses.
+- A local journal path override through `HF_DOTS_JOURNAL`.
+
+## Run locally
+
+Generate a token in a protected local shell; do not commit it or paste it into chat.
+
+PowerShell:
+
+```powershell
+$env:HF_DOTS_TOKEN = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+node UnifiedField/Dots/dots.cjs
+```
+
+The default journal is `UnifiedField/Dots/state/dots-events.jsonl`. Override it with `HF_DOTS_JOURNAL`. Optional bind settings are `HF_DOTS_HOST` (loopback only) and `HF_DOTS_PORT` (default `18799`).
+
+## API routes
+
+All routes except `GET /health` require `Authorization: Bearer $HF_DOTS_TOKEN`.
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/health` | Process liveness only |
+| GET | `/v1/status` | Task counts and journal head |
+| GET | `/v1/tasks` | List task records |
+| POST | `/v1/tasks` | Create an approval-pending task |
+| POST | `/v1/tasks/{id}/approve` | Record explicit operator approval |
+| POST | `/v1/tasks/{id}/cancel` | Cancel a nonterminal task |
+| POST | `/v1/leases/claim` | Claim the next due approved task |
+| POST | `/v1/tasks/{id}/complete` | Complete a task held by the caller's worker ID |
+| POST | `/v1/tasks/{id}/fail` | Fail a task held by the caller's worker ID |
+
+The API does not execute task payloads. A separate worker adapter must claim and process them.
+
 ## Run tests
 
 ```sh
-node --test UnifiedField/Dots/dots-core.test.cjs
-```
-
-## Example
-
-```js
-const { createDotsCore } = require('./dots-core.cjs');
-const dots = createDotsCore({ journalPath: './state/dots-events.jsonl' });
-const task = dots.createTask({
-  title: 'Review a local project',
-  type: 'review',
-  input: { project: 'HeavenzFire' }
-});
-dots.approveTask(task.id, {
-  approvedBy: 'local-operator',
-  reason: 'Explicitly approved read-only review'
-});
-const lease = dots.claimNext('local-worker-1');
-// A separate, bounded adapter performs the approved work.
-// The core itself does not execute shell commands, browse, or modify repositories.
-dots.close();
+node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs
 ```
 
 ## Security and evidence boundaries
 
-- Approval metadata in v0.1 is an operator assertion, **not a cryptographic identity proof**. Production adapters must require the existing trusted-approval/DPAPI or equivalent independently validated approval path before dispatching side effects.
+- Approval metadata in v0.2 is an operator assertion protected by possession of the local bearer token, **not a cryptographic identity proof**. Production adapters must require the existing trusted-approval/DPAPI or equivalent independently validated approval path before dispatching side effects.
+- The API must remain loopback-only. Do not expose port 18799 directly to a LAN or the public internet. A local bearer token is not a substitute for OS account isolation.
 - The journal is hash-chained, not digitally signed. A local attacker able to rewrite the entire journal can recompute the chain; use signed checkpoints or independent anchoring before claiming tamper-proof custody.
 - Journal records are append-only in this increment. Logical task cancellation does not erase historical events. Retention, compaction, encrypted-at-rest storage, and user-directed memory deletion require a separately reviewed design.
 - No automatic network dispatch, GitHub writes, shell execution, browser actions, spending, outreach, publication, credential access, or destructive operation is implemented.
-- Scheduled work is due-time eligible, not a real-time guarantee. A supervisor must be running and poll `claimNext` for work to start.
+- Scheduled work is due-time eligible, not a real-time guarantee. A supervisor must be running and a worker must poll `claimNext` for work to start.
+- `GET /health` is process liveness only; it does not prove the journal, worker, model, or dependent services are healthy.
 - This module does not prove worker isolation, machine availability, model quality, or real-world task completion.
 
 ## Next increments
 
-1. Add a loopback-only supervisor service and health/status endpoint.
-2. Add adapter contracts for PeerLink and LocalOrchestrator with capability allowlists and bounded concurrency.
-3. Bind side-effecting capabilities to cryptographically verifiable, task-digest-scoped, expiring human approvals; implement owner-only pause/kill control and exercise it.
-4. Add explicit-consent memory records with retention and deletion semantics that do not confuse tombstones with physical erasure.
-5. Add an independent verifier that checks journal records, source commit, test outputs, CI runs, and worker evidence.
-6. Add a dashboard only after the service API and threat model stabilize.
+1. Add narrow adapters to PeerLink and LocalOrchestrator with capability allowlists and bounded concurrency.
+2. Bind side-effecting capabilities to cryptographically verifiable, task-digest-scoped, expiring human approvals; implement owner-only pause/kill control and exercise it.
+3. Add explicit-consent memory records with retention and deletion semantics that do not confuse tombstones with physical erasure.
+4. Add an independent verifier that checks journal records, source commit, test outputs, CI runs, and worker evidence.
+5. Add a dashboard only after the service API and threat model stabilize.
 
 ## Verification status
 
-The unit tests cover local queue lifecycle, approval gating, due-time scheduling, idempotency, lease ownership/expiry, recovery, and journal tamper detection. They do not prove production deployment, multi-machine behavior, cryptographic approval identity, OS isolation, or independent verification.
+The local unit tests cover task lifecycle, approval gating, due-time scheduling, idempotency, lease ownership/expiry, recovery, journal tamper detection, loopback binding, API authentication, and bounded request parsing. They do not prove production deployment, multi-machine behavior, cryptographic approval identity, OS isolation, or independent verification.
