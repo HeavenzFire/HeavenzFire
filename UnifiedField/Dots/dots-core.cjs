@@ -63,6 +63,7 @@ function createDotsCore(options = {}) {
   let previousHash = GENESIS_HASH;
   let closed = false;
   let paused = false;
+  let lastOwnerControlIssuedAt = 0;
 
   fs.mkdirSync(path.dirname(path.resolve(journalPath)), { recursive: true });
   if (!fs.existsSync(journalPath)) fs.closeSync(fs.openSync(journalPath, 'wx', 0o600));
@@ -77,6 +78,7 @@ function createDotsCore(options = {}) {
       if (task) { task.approved = true; task.approval = p.approval; task.status = 'queued'; }
     } else if (record.type === 'control.run_state') {
       paused = p.paused;
+      lastOwnerControlIssuedAt = p.control.issuedAt;
     } else if (record.type === 'task.claimed') {
       const task = tasks.get(p.id);
       if (task) { task.status = 'leased'; task.workerId = p.workerId; task.leaseUntil = p.leaseUntil; task.leaseGeneration = p.leaseGeneration; }
@@ -238,6 +240,8 @@ function createDotsCore(options = {}) {
     if (typeof control.reason !== 'string' || !control.reason.trim() || control.reason.length > 500) fail('owner_reason_required', 'Owner control requires a reason');
     const payload = controlPayload(control);
     validateOwnerWindow(payload);
+    validateOwnerWindow(payload);
+    if (payload.issuedAt <= lastOwnerControlIssuedAt) fail('owner_control_replay', 'Owner control timestamp must be newer than the last accepted control');
     verifyOwnerSignature(payload, control.signature);
     append('control.run_state', {
       paused: control.action === 'pause',
@@ -290,7 +294,7 @@ function createDotsCore(options = {}) {
   function status() {
     const counts = {};
     for (const task of tasks.values()) counts[task.status] = (counts[task.status] || 0) + 1;
-    return { schemaVersion: 1, sequence, headHash: previousHash, taskCount: tasks.size, paused, counts };
+    return { schemaVersion: 1, sequence, headHash: previousHash, taskCount: tasks.size, paused, lastOwnerControlIssuedAt, counts };
   }
 
   function close() { closed = true; }
