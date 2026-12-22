@@ -109,8 +109,8 @@ test('PeerLink worker propagates cooperative cancellation and never records succ
   controller.abort();
   const result = await pending;
   assert.equal(receivedSignal, true);
-  assert.equal(result.status, 'failed');
-  assert.equal(core.listTasks()[0].status, 'failed');
-  assert.equal(core.listTasks()[0].error, 'peerlink_cancelled');
+  assert.equal(result.status, 'cancelled');
+  assert.equal(core.listTasks()[0].status, 'cancelled');
+  assert.equal(core.listTasks()[0].error, null);
 });
 
