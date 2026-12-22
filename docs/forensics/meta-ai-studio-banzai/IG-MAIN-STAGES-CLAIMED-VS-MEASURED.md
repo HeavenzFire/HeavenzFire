@@ -5,7 +5,7 @@
 
 ## 1. Summary and verdict
 
-All eight new observation records remain STILL OPEN. The sequence below is a reported timeline hypothesis only; it does not establish causal order, data flow, common code, or common purpose without timestamped artifacts.
+All eleven observation records remain STILL OPEN. The sequence below is a reported timeline hypothesis only; it does not establish causal order, data flow, common code, or common purpose without timestamped artifacts.
 
 - No new item is CLOSED or PARTIALLY CLOSED.
 - No legal element is upgraded by these observations alone; criminality findings: zero.
@@ -24,8 +24,9 @@ All eight new observation records remain STILL OPEN. The sequence below is a rep
 | 3 | Screen time | 1,885,229 ms; earlier separate screen_time snapshot 74,000 | STILL OPEN | Same field/unit/window/counter, active viewing time, behavioral or emotional inference |
 | 4 | Cross-site user info / obid | ig_xsite_user_info / obid | STILL OPEN | Cross-site transfer, identity linkage, recipient, actual use |
 | 5 | Logout ghost heartbeat | Post-logout heartbeat claim; dpr / wd field names only | STILL OPEN | Successful logout, background execution, server receipt, retention, or use |
+| 6 | Relinking (reported sequence hypothesis only) | OIDC CAA present; converged screen 2,893,172 ms; opaque epoch labels rv0nz6 / q5fgz9 | STILL OPEN | Identity/account relinking, issuer or claims semantics, epoch rotation/order/scope, convergence semantics, causality |
 
-Arithmetic only: 1,885,229 ms / 1,000 = 1,885.229 seconds. This does not validate the unit or semantics. Keep 74,000 and 1,885,229 ms in separate records; do not subtract or compare them without matching field path, unit, capture window, and reset semantics.
+Arithmetic only: 1,885,229 ms / 1,000 = 1,885.229 seconds; 2,893,172 ms / 1,000 = 2,893.172 seconds. These conversions do not validate the unit or semantics. Keep 74,000, 1,885,229 ms, and 2,893,172 ms in separate records; do not subtract, trend, or compute a growth rate across them without matching field path, unit, capture window, reset semantics, and convergence definition. The reported relinking stage follows logout ghost heartbeat only in the claimed sequence hypothesis; chronology and causality are unverified.
 
 ## 3. Claimed vs measured ledger
 
@@ -39,6 +40,9 @@ Arithmetic only: 1,885,229 ms / 1,000 = 1,885.229 seconds. This does not validat
 | Earlier screen_time 74,000 | Separate prior snapshot; units/window unknown | No artifact | Field path/type and unit/window evidence for that specific snapshot | Equivalence to 1,885,229 ms or a trend/delta | Separate timestamped record, field path/type, unit source, window/reset semantics; omit value | STILL OPEN |
 | ig_xsite_user_info / obid | Both names present | None | Exact visible names and broad types; endpoint path if visibly associated; source/initiator and timestamp/count | Cross-site transfer, identity resolution, recipient, advertising use | Name/path/type only; script/initiator host/path + line; endpoint path; timestamp/count; consent/GPC | STILL OPEN |
 | Logout ghost heartbeat (dpr / wd) | Post-logout heartbeat claimed; field names only | No pre-/post-logout timeline or sample series | Defined logout marker plus timestamped repeated visible post-logout events in same ordinary session; sanitized endpoint path and names/types | That it is a heartbeat, background process, platform-caused, server-received, or retained/used | Relative pre-logout / user-initiated logout / post-logout timestamps; sample count/intervals; endpoint path only; dpr/wd names + types; initiator host/path; consent/GPC; no values/IDs/cookies/tokens | STILL OPEN |
+| OIDC CAA in relinking flow | Present; expansion and role intentionally unspecified | None | Exact visible field/key name and broad type; ordinary visible endpoint path/host; timestamp relative to logout/relink; source/initiator provenance and count | Expansion of CAA, issuer, claims, authentication result, account identity, account linkage, or relinking | Endpoint host/path only; field/key names + types with values redacted; relative logout/relink timestamps; count; consent/GPC; initiator/script host/path + line; no tokens, claims, values, or credential material | STILL OPEN |
+| Converged screen 2,893,172 ms | User-reported duration-like value; unit/window/convergence meaning TBD | None | Exact field path/name + broad type; independent unit documentation; capture timestamp; aggregation window/reset rules and documented convergence definition | Equivalence to screen_time 74,000 or 1,885,229 ms; a trend/growth rate; active viewing time or identity convergence | Field path/name + type; independent unit source; relative timestamp; aggregation window/reset semantics and definition if documented; endpoint path only; consent/GPC; omit numeric value | STILL OPEN |
+| Epoch labels rv0nz6 / q5fgz9 | Two opaque labels reported; order, scope, rotation, linkage TBD | None | That each label appears in a particular ordinary own-session surface/context, with sanitized timestamp, count, field name/type, and source provenance | Expansion, resolution, use for access, order, shared scope, rotation, issuer, identity mapping, account linkage, or causal relationship | Redacted screenshot/local note showing context only; field/key name + type; occurrence count; relative logout/relink timestamps; endpoint host/path only if visible; initiator/script provenance; consent/GPC; labels remain opaque and must not be queried/resolved | STILL OPEN |
 
 ## 4. Testable relationships only
 
@@ -49,6 +53,8 @@ These are hypotheses, not current findings:
 - Screen-time fields ↔ screen_time / pigeon_state / signal_flush_timestamp: require matching schema/path and source operations.
 - ig_xsite_user_info / obid ↔ login_sync iframe: require visible source/initiator and endpoint association. Do not inspect cross-origin frame documents or messages.
 - Logout heartbeat ↔ mutex_banzai / Falco / Banzai / login_sync: require reproducible timestamped own-session sequence and source provenance.
+- OIDC CAA / reported epoch labels ↔ ig_xsite_user_info / obid and login_sync: test only exact field/key names, broad types, visible endpoint host/path, source/initiator provenance, and relative logout/relink timestamps. Do not infer CAA expansion, issuer, claims, epoch ordering/rotation/scope, identity resolution, or account linkage.
+- OIDC CAA / epoch field names ↔ Banzai / Falco / pigeon_state: compare only sanitized name/type inventories and verified source operations/call paths; co-occurrence or timing alone does not establish shared subsystem, purpose, or relinking.
 
 No current artifact demonstrates these linkages.
 
@@ -56,13 +62,15 @@ No current artifact demonstrates these linkages.
 
 Keep originals local. Paste only sanitized derivatives. Never provide values, tokens, cookies, authorization headers, account/device IDs, private content, full URLs with query/fragment, or raw HAR/request/response bodies.
 
-**Name inventory:** UTC timestamp, exact page surface, storage namespace or field path, exact key/field names only, broad types, counts, nesting, and SHA-256. Include graph logging, unified_cvc, Vulture, ig_xsite_user_info, obid, and previously tracked Banzai/Falco/pigeon_state names. QPL is not a search term and must not be resolved.
+**Name inventory:** UTC timestamp, exact page surface, storage namespace or field path, exact key/field names only, broad types, counts, nesting, and SHA-256. Include graph logging, unified_cvc, Vulture, ig_xsite_user_info, obid, OIDC CAA and epoch *field/key names* if ordinarily visible, and previously tracked Banzai/Falco/pigeon_state names. Do not search for, resolve, or query the opaque labels rv0nz6 / q5fgz9 or QPL 516759801.
 
 **Source/initiator provenance:** sanitized script host/path, line number, browser-visible source location, classification STRING_ONLY / DEFINE / READ / WRITE / DELETE / CALL_PATH, manually verified operation, endpoint path only, method if visible, count and timestamp. Heuristic string matching alone is insufficient.
 
 **Screen-time schema:** keep both snapshots separate; field path/name + type; timestamp; independent unit source; accumulation window and reset/rollover semantics if documented. Do not include numeric values. If unit/window is unknown, say UNKNOWN.
 
 **Logout chronology:** define the visible event before capture; manually mark a pre-logout observation, ordinary user-initiated logout action, and each independently visible post-logout event. Record monotonic relative timestamps, sample count, intervals and min/median/p95/max, observation window, endpoint path only, dpr/wd names/types, initiator host/path/line, consent/GPC state, and any normal logout confirmation/navigation. Do not automate logout, keep a session alive, replay traffic, or trigger a hidden process. Manual marks are not a reliable 10 ms timer measurement.
+
+**Relinking chronology:** provide relative timestamps around the ordinary user-initiated logout and relinking actions; exact field/key names + types; endpoint host/path only; occurrence counts; visible context for each opaque epoch label without resolving it; source/initiator script host/path + line; consent/GPC state. No token, claim, field value, account/device identifier, or raw request/response content.
 
 **Consent/GPC:** record visible privacy/consent state, browser GPC boolean where ordinarily exposed, notice version/effective date if known. Client-side GPC state does not prove server receipt or legal compliance.
 
@@ -72,7 +80,8 @@ The read-only helper now:
 - Expands keyNameInventory matching for Falco/mutex, Banzai, pigeon_state, graph logging, unified_cvc, ig_xsite_user_info, obid, and Vulture. It enumerates names only and does not read storage values.
 - Recognizes the new names in manually supplied, already-visible response schema capture; it still exports field paths/types only.
 - Adds startLogoutHeartbeatSampler(), markLogoutHeartbeat(phase), and stopLogoutHeartbeatSampler() for manual relative-time marks: pre_logout, logout_action, post_logout. It does not initiate logout, inspect network traffic, or inspect hidden/background activity.
-- Deliberately excludes QPL 516759801 from helper targets, search terms, and lookup behavior.
+- Adds name-only matching for an exact `oidc_caa` field/key and epoch-named fields; it does not collect field values or treat opaque epoch labels as keys/queries.
+- Deliberately excludes QPL 516759801 and the opaque labels rv0nz6 / q5fgz9 from helper targets, search terms, and lookup behavior.
 
 This helper is a local DevTools aid. Outputs are user-collected, not independently measured by this repository. Manual marks are subject to observer timing error. No browser/runtime test was performed.
 
@@ -82,12 +91,14 @@ No legal verdict changes are warranted. These reported names and sequence do not
 
 - Criminal theory rows: 5 UNKNOWN; 0 SUPPORTED; 0 findings of criminality.
 - Civil/regulatory theory rows: 6 UNKNOWN; 0 SUPPORTED; 0 established violations.
-- New observation records: 8 STILL OPEN; 0 PARTIALLY CLOSED; 0 CLOSED.
+- Observation records: 11 STILL OPEN; 0 PARTIALLY CLOSED; 0 CLOSED.
 - Mercury continuity: UNKNOWN.
 - No-Google finding: one-session bounded only.
 
 ## 8. Draft-only and external-action controls
 
 DSAR/access/deletion/opt-out templates and regulator referral materials remain DRAFT ONLY. Nothing was sent, filed, emailed, posted, or submitted. Any future external action requires explicit approval of exact final text, exact recipient, attachments, and submission method.
+
+The OIDC CAA, converged-screen, and opaque-epoch observations add no supported legal element. The criminal and civil/regulatory matrix remains unchanged: all rows UNKNOWN, with zero supported elements and zero findings of criminality.
 
 An item may become PARTIALLY CLOSED only when a sanitized artifact directly supports a limited observation. It may become CLOSED only for that narrow claim after provenance, method, timestamps, and limitations are independently reviewed and reproducible. A closed technical observation does not close a legal element.

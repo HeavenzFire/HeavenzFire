@@ -5,7 +5,7 @@
 (() => {
 "use strict";
 const PREFIX="for(;;);";
-const TARGETS=["ds_user_id","banzai:last_storage_flush","signal_flush_timestamp","mutex_banzai","screen_time","pigeon_state","graph_logging","unified_cvc","ig_xsite_user_info","obid","vulture","dpr","wd"];
+const TARGETS=["ds_user_id","banzai:last_storage_flush","signal_flush_timestamp","mutex_banzai","screen_time","pigeon_state","graph_logging","unified_cvc","ig_xsite_user_info","obid","vulture","dpr","wd","oidc_caa","epoch"];
 const safeKey=k=>{const s=String(k);return (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)||/^\d{6,}$/.test(s)||/^[a-f0-9]{16,}$/i.test(s)||/^[a-f0-9]{8}-[a-f0-9-]{27,}$/i.test(s)||/^(?:bearer\s+)?[A-Za-z0-9_-]{32,}\.?[A-Za-z0-9_-]*$/i.test(s))?"[dynamic-key-redacted]":s;};
 const type=v=>v===null?"null":Array.isArray(v)?"array":typeof v;
 const urlSafe=s=>{try{const u=new URL(s,location.href);return {host:u.host,path:u.pathname.split("/").map(p=>/^\d{6,}$/.test(p)||/^[a-f0-9]{16,}$/i.test(p)?":redacted":p).join("/")};}catch{return {host:"unparseable",path:":redacted"};}};
@@ -16,7 +16,7 @@ function provenanceCapture(){const u=prompt("Paste the visible Sources script UR
 function gpcRunCapture(){const condition=prompt("Condition: GPC_ON or GPC_OFF");if(!["GPC_ON","GPC_OFF"].includes(condition))return;const pair=prompt("Pair number 1–5"),run=prompt("Run label, e.g. P1-A"),req=prompt("Visible Network request count (number only)"),bz=prompt("/ajax/bz count (number only)"),scripts=prompt("document.scripts.length (number only)");console.log({schema:"meta-ai-studio-gpc-run.v1",capturedAt:new Date().toISOString(),pair,run,condition,navigatorGlobalPrivacyControl:typeof navigator.globalPrivacyControl==="boolean"?navigator.globalPrivacyControl:null,visibleRequests:/^\d+$/.test(req||"")?Number(req):null,ajaxBzCount:/^\d+$/.test(bz||"")?Number(bz):null,scriptElementCount:/^\d+$/.test(scripts||"")?Number(scripts):null,note:"Counts manually transcribed; helper does not inspect network payloads."});}
 
 function keyNameInventory(){
- const terms=/falco|mutex|pigeon_state|banzai|signal_flush_timestamp|graph_logging|graph.?logging|unified_cvc|ig_xsite_user_info|\bobid\b|vulture|^dpr$|^wd$/i;
+ const terms=/falco|mutex|pigeon_state|banzai|signal_flush_timestamp|graph_logging|graph.?logging|unified_cvc|ig_xsite_user_info|\bobid\b|vulture|^dpr$|^wd$|oidc.?caa|(?:^|[_-])epoch(?:$|[_-])/i;
  const out=[];
  for(const [storeName,store] of [["localStorage",window.localStorage],["sessionStorage",window.sessionStorage]]){
   try{for(let i=0;i<store.length;i++){const k=store.key(i);if(k&&terms.test(k))out.push({storage:storeName,keyName:safeKey(k)});}}

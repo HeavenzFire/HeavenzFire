@@ -638,3 +638,8 @@ A separate draft-only screening document now covers criminal vs civil/regulatory
 ## Instagram main-stage observations
 
 The new user-reported sequence (graph logging → unified_cvc/QPL/Vulture → screen-time snapshots → ig_xsite_user_info/obid → reported logout ghost heartbeat) is documented as a timeline hypothesis only. All eight observation records remain STILL OPEN pending sanitized artifacts; no legal matrix verdict is upgraded. See [IG-MAIN-STAGES-CLAIMED-VS-MEASURED.md](./IG-MAIN-STAGES-CLAIMED-VS-MEASURED.md). The QPL 516759801 label is recorded only as reported, not resolved or used. Mercury continuity remains UNKNOWN.
+
+
+## Instagram relinking-stage observations
+
+Three additional user-reported observations (OIDC CAA, a separate converged-screen duration claim, and two opaque epoch labels) are appended after the reported logout ghost heartbeat as a sequence hypothesis only. They are not evidence of identity/account relinking, issuer/claims semantics, epoch rotation, or causality. The 2,893,172 ms arithmetic conversion is 2,893.172 seconds only; it remains distinct from the earlier screen_time snapshots. All eleven observation records remain STILL OPEN; legal elements remain UNKNOWN, zero criminality findings, and Mercury continuity remains UNKNOWN. Opaque labels are not resolved or queried. See [IG-MAIN-STAGES-CLAIMED-VS-MEASURED.md](./IG-MAIN-STAGES-CLAIMED-VS-MEASURED.md).
