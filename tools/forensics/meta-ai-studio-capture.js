@@ -34,7 +34,7 @@
       const path = u.pathname.split("/").map(part => {
         if (/^[0-9a-f]{16,}$/i.test(part)) return ":redacted";
         if (/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(part)) return ":redacted";
-        if (/^\\d{6,}$/.test(part)) return ":redacted";
+        if (/^\d{6,}$/.test(part)) return ":redacted";
         return part;
       }).join("/");
       return { origin: u.origin, path };
@@ -106,21 +106,21 @@
   }
 
   function classifySourceText(scriptUrl, sourceText) {
-    const lines = String(sourceText).split(/\\r?\\n/);
+    const lines = String(sourceText).split(/\r?\n/);
     const matches = [];
     const literal = /signal_flush_timestamp/;
     const readPatterns = [
-      /\\.getItem\\s*\\(/,
-      /\\[['"]signal_flush_timestamp['"]\\]/,
-      /\\bsignal_flush_timestamp\\b\\s*(?:\\)|,|;|\\])/,
-      /\\bget\\s*\\(/
+      /\.getItem\s*\(/,
+      /\[['"]signal_flush_timestamp['"]\]/,
+      /\bsignal_flush_timestamp\b\s*(?:\)|,|;|\])/,
+      /\bget\s*\(/
     ];
     const writePatterns = [
-      /\\.setItem\\s*\\(/,
-      /\\[['"]signal_flush_timestamp['"]\\]\\s*=/,
-      /\\bsignal_flush_timestamp\\b\\s*=(?!=|>)/
+      /\.setItem\s*\(/,
+      /\[['"]signal_flush_timestamp['"]\]\s*=/,
+      /\bsignal_flush_timestamp\b\s*=(?!=|>)/
     ];
-    const deletePatterns = [/\\.removeItem\\s*\\(/, /\\bdelete\\s+/];
+    const deletePatterns = [/\.removeItem\s*\(/, /\bdelete\s+/];
 
     for (let i = 0; i < lines.length; i += 1) {
       const line = lines[i];
@@ -166,7 +166,7 @@
     }
 
     const bz = resources
-      .filter(resource => /\\/ajax\\/bz\\/?$/.test(resource.path))
+      .filter(resource => /\/ajax\/bz\/?$/.test(resource.path))
       .map(({ origin, path, initiatorType, startTimeMs, durationMs }) =>
         ({ origin, path, initiatorType, startTimeMs, durationMs }));
 
