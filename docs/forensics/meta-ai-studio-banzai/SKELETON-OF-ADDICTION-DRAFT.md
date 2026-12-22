@@ -57,6 +57,7 @@ The following are **user-reported labels, stages, or observations**, not finding
 - **Innocent / alternative explanations:** Session integrity; CSRF and anti-abuse protections; concurrency control; event batching; diagnostics; performance instrumentation; polling/heartbeat; rendering/timer cadence; reliability; and ordinary authentication or synchronization. These are candidate explanations, not findings.
 - **Artifact gate:** For each row, a sanitized capture should show only literal name, broad type if visible, surface, timestamp, method/measurement context, and source/initiator host/path without query strings. No values, cookies, tokens, payloads, or raw HAR upload.
 - **Status summary:** All listed items remain USER-REPORTED / STILL OPEN pending claim-specific sanitized artifacts. A presence artifact closes only presence in that particular capture, not meaning or purpose.
+- **Telemetry inventory count:** 17 distinct reported label/group rows; **0 CLOSED / 0 PARTIALLY CLOSED / 17 STILL OPEN**. Grouped rows (for example, Banzai/Falco and Facebook c_user/comet_loggedout) are not separate counts for each name.
 
 ### 4. Persistence bone
 
