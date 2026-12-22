@@ -1,0 +1,225 @@
+'use strict';
+
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const GENESIS_HASH = '0'.repeat(64);
+const MAX_RECORD_BYTES = 64 * 1024;
+const TASK_TYPES = new Set(['research', 'review', 'maintenance', 'inference']);
+const WORKER_ID = /^[A-Za-z0-9._-]{1,64}$/;
+
+function fail(code, message) {
+  const error = new Error(message);
+  error.code = code;
+  throw error;
+}
+
+function canonicalize(value) {
+  if (Array.isArray(value)) return value.map(canonicalize);
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const key of Object.keys(value).sort()) out[key] = canonicalize(value[key]);
+    return out;
+  }
+  return value;
+}
+
+function canonicalJson(value) {
+  return JSON.stringify(canonicalize(value));
+}
+
+function sha256(value) {
+  return crypto.createHash('sha256').update(value).digest('hex');
+}
+
+function safeJson(value, label) {
+  let encoded;
+  try { encoded = JSON.stringify(value); }
+  catch { fail('invalid_json', label + ' must be JSON-serializable'); }
+  if (typeof encoded !== 'string' || Buffer.byteLength(encoded, 'utf8') > MAX_RECORD_BYTES) {
+    fail('record_too_large', label + ' exceeds the 64 KiB limit');
+  }
+  return JSON.parse(encoded);
+}
+
+function createDotsCore(options = {}) {
+  const journalPath = options.journalPath;
+  if (typeof journalPath !== 'string' || !journalPath.trim()) {
+    fail('journal_path_required', 'A local journalPath is required');
+  }
+  const now = typeof options.now === 'function' ? options.now : Date.now;
+  const idFactory = typeof options.idFactory === 'function' ? options.idFactory : crypto.randomUUID;
+  const leaseMs = Math.max(1000, Math.min(Number(options.leaseMs || 60000), 300000));
+  const tasks = new Map();
+  const idempotency = new Map();
+  let sequence = 0;
+  let previousHash = GENESIS_HASH;
+  let closed = false;
+
+  fs.mkdirSync(path.dirname(path.resolve(journalPath)), { recursive: true });
+  if (!fs.existsSync(journalPath)) fs.closeSync(fs.openSync(journalPath, 'wx', 0o600));
+
+  function apply(record) {
+    const p = record.payload;
+    if (record.type === 'task.created') {
+      tasks.set(p.task.id, { ...p.task, status: 'awaiting_approval', approved: false, workerId: null, leaseUntil: null, result: null, error: null });
+      idempotency.set(p.task.idempotencyKey, p.task.id);
+    } else if (record.type === 'task.approved') {
+      const task = tasks.get(p.id);
+      if (task) { task.approved = true; task.approval = p.approval; task.status = 'queued'; }
+    } else if (record.type === 'task.claimed') {
+      const task = tasks.get(p.id);
+      if (task) { task.status = 'leased'; task.workerId = p.workerId; task.leaseUntil = p.leaseUntil; }
+    } else if (record.type === 'task.lease_expired') {
+      const task = tasks.get(p.id);
+      if (task && task.status === 'leased') { task.status = 'queued'; task.workerId = null; task.leaseUntil = null; }
+    } else if (record.type === 'task.completed') {
+      const task = tasks.get(p.id);
+      if (task) { task.status = 'completed'; task.result = p.result; task.workerId = null; task.leaseUntil = null; }
+    } else if (record.type === 'task.failed') {
+      const task = tasks.get(p.id);
+      if (task) { task.status = 'failed'; task.error = p.error; task.workerId = null; task.leaseUntil = null; }
+    } else if (record.type === 'task.cancelled') {
+      const task = tasks.get(p.id);
+      if (task) { task.status = 'cancelled'; task.workerId = null; task.leaseUntil = null; }
+    } else {
+      fail('unknown_event_type', 'Journal contains an unsupported event type');
+    }
+  }
+
+  function validateAndReplay() {
+    const content = fs.readFileSync(journalPath, 'utf8');
+    if (!content) return;
+    const lines = content.split('\n');
+    if (lines[lines.length - 1] === '') lines.pop();
+    for (const line of lines) {
+      if (!line || Buffer.byteLength(line, 'utf8') > MAX_RECORD_BYTES) fail('journal_corrupt', 'Journal contains an empty or oversized record');
+      let record;
+      try { record = JSON.parse(line); } catch { fail('journal_corrupt', 'Journal contains malformed JSON; refusing recovery'); }
+      const { hash, ...unsigned } = record || {};
+      if (!Number.isSafeInteger(record?.sequence) || record.sequence !== sequence + 1 ||
+          record.previousHash !== previousHash || typeof hash !== 'string' ||
+          !/^[a-f0-9]{64}$/.test(hash) || sha256(canonicalJson(unsigned)) !== hash ||
+          typeof record.type !== 'string' || !record.payload || typeof record.payload !== 'object') {
+        fail('journal_integrity_failure', 'Journal sequence or hash-chain verification failed; refusing recovery');
+      }
+      apply(record);
+      sequence = record.sequence;
+      previousHash = hash;
+    }
+  }
+
+  function append(type, payload) {
+    if (closed) fail('core_closed', 'Dots Core is closed');
+    const unsigned = { sequence: sequence + 1, at: new Date(now()).toISOString(), type, payload, previousHash };
+    const record = { ...unsigned, hash: sha256(canonicalJson(unsigned)) };
+    const line = JSON.stringify(record) + '\n';
+    const fd = fs.openSync(journalPath, 'a', 0o600);
+    try {
+      fs.writeSync(fd, line);
+      fs.fsyncSync(fd);
+    } finally { fs.closeSync(fd); }
+    apply(record);
+    sequence = record.sequence;
+    previousHash = record.hash;
+    return record;
+  }
+
+  validateAndReplay();
+
+  function getTask(id) {
+    const task = tasks.get(id);
+    if (!task) fail('task_not_found', 'Task does not exist');
+    return task;
+  }
+
+  function publicTask(task) {
+    return JSON.parse(JSON.stringify(task));
+  }
+
+  function createTask(input = {}) {
+    if (typeof input.title !== 'string' || !input.title.trim() || input.title.length > 200) fail('invalid_title', 'Task title must be 1–200 characters');
+    if (!TASK_TYPES.has(input.type)) fail('invalid_task_type', 'Task type must be research, review, maintenance, or inference');
+    const idempotencyKey = typeof input.idempotencyKey === 'string' && input.idempotencyKey.trim() ? input.idempotencyKey.trim() : idFactory();
+    if (idempotencyKey.length > 128) fail('invalid_idempotency_key', 'Idempotency key is too long');
+    const existingId = idempotency.get(idempotencyKey);
+    if (existingId) return publicTask(getTask(existingId));
+    const runAt = input.runAt === undefined ? now() : Number(input.runAt);
+    if (!Number.isSafeInteger(runAt) || runAt < 0) fail('invalid_run_at', 'runAt must be a non-negative Unix timestamp in milliseconds');
+    const task = {
+      id: String(idFactory()),
+      idempotencyKey,
+      title: input.title.trim(),
+      type: input.type,
+      input: safeJson(input.input === undefined ? {} : input.input, 'task input'),
+      createdAt: now(),
+      runAt
+    };
+    append('task.created', { task });
+    return publicTask(getTask(task.id));
+  }
+
+  function approveTask(id, approval = {}) {
+    const task = getTask(id);
+    if (task.status !== 'awaiting_approval') fail('invalid_task_state', 'Only tasks awaiting approval can be approved');
+    if (typeof approval.approvedBy !== 'string' || !approval.approvedBy.trim() || approval.approvedBy.length > 100) {
+      fail('approval_identity_required', 'Approval must identify the approving operator');
+    }
+    if (typeof approval.reason !== 'string' || !approval.reason.trim() || approval.reason.length > 500) {
+      fail('approval_reason_required', 'Approval must include a concise reason');
+    }
+    append('task.approved', { id, approval: { approvedBy: approval.approvedBy.trim(), reason: approval.reason.trim(), approvedAt: now() } });
+    return publicTask(getTask(id));
+  }
+
+  function claimNext(workerId) {
+    if (typeof workerId !== 'string' || !WORKER_ID.test(workerId)) fail('invalid_worker_id', 'Worker ID is invalid');
+    const timestamp = now();
+    for (const task of tasks.values()) {
+      if (task.status === 'leased' && task.leaseUntil <= timestamp) append('task.lease_expired', { id: task.id });
+    }
+    const task = [...tasks.values()].find(item => item.status === 'queued' && item.approved && item.runAt <= timestamp);
+    if (!task) return null;
+    append('task.claimed', { id: task.id, workerId, leaseUntil: timestamp + leaseMs });
+    return publicTask(getTask(task.id));
+  }
+
+  function completeTask(id, workerId, result) {
+    const task = getTask(id);
+    if (task.status !== 'leased' || task.workerId !== workerId || task.leaseUntil <= now()) fail('lease_not_owned', 'Worker does not hold a current lease for this task');
+    append('task.completed', { id, result: safeJson(result, 'task result') });
+    return publicTask(getTask(id));
+  }
+
+  function failTask(id, workerId, error) {
+    const task = getTask(id);
+    if (task.status !== 'leased' || task.workerId !== workerId || task.leaseUntil <= now()) fail('lease_not_owned', 'Worker does not hold a current lease for this task');
+    const message = typeof error === 'string' ? error.trim().slice(0, 500) : 'worker_failed';
+    append('task.failed', { id, error: message || 'worker_failed' });
+    return publicTask(getTask(id));
+  }
+
+  function cancelTask(id) {
+    const task = getTask(id);
+    if (['completed', 'failed', 'cancelled'].includes(task.status)) fail('invalid_task_state', 'Terminal tasks cannot be cancelled');
+    append('task.cancelled', { id });
+    return publicTask(getTask(id));
+  }
+
+  function listTasks() {
+    return [...tasks.values()].map(publicTask);
+  }
+
+  function status() {
+    const counts = {};
+    for (const task of tasks.values()) counts[task.status] = (counts[task.status] || 0) + 1;
+    return { schemaVersion: 1, sequence, headHash: previousHash, taskCount: tasks.size, counts };
+  }
+
+  function close() { closed = true; }
+
+  return Object.freeze({ createTask, approveTask, claimNext, completeTask, failTask, cancelTask, listTasks, status, close });
+}
+
+module.exports = { createDotsCore, canonicalJson };
