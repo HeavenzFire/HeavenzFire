@@ -36,6 +36,9 @@ function createDotsPeerLinkWorker(options = {}) {
         taskId: 'dots-' + task.id,
         idempotencyKey: 'dots-inference:' + task.id
       });
+      if (!result || result.state !== 'completed' || typeof result.output !== 'string' || !result.output.trim()) {
+        throw new Error('peerlink_invalid_result');
+      }
       const completed = core.completeTask(task.id, workerId, task.leaseGeneration, {
         provider: 'peerlink',
         state: result.state,
