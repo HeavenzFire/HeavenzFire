@@ -87,13 +87,13 @@ function createDotsServer(options = {}) {
       const complete = url.pathname.match(/^\/v1\/tasks\/([A-Za-z0-9-]+)\/complete$/);
       if (request.method === 'POST' && complete) {
         const body = await readBody(request);
-        const task = core.completeTask(complete[1], body.workerId, body.result);
+        const task = core.completeTask(complete[1], body.workerId, body.leaseGeneration, body.result);
         return send(response, 200, { ok: true, task });
       }
       const failed = url.pathname.match(/^\/v1\/tasks\/([A-Za-z0-9-]+)\/fail$/);
       if (request.method === 'POST' && failed) {
         const body = await readBody(request);
-        const task = core.failTask(failed[1], body.workerId, body.error);
+        const task = core.failTask(failed[1], body.workerId, body.leaseGeneration, body.error);
         return send(response, 200, { ok: true, task });
       }
       return send(response, 404, { ok: false, error: 'not_found' });
