@@ -12,7 +12,7 @@ A name, endpoint, storage size, framework marker, or DOM element is not proof of
 
 ## 2. Claimed vs measured ledger
 
-All six rows remain **STILL OPEN**. No corresponding sanitized artifact was supplied here.
+All seven rows remain **STILL OPEN**. No corresponding sanitized artifact was supplied here.
 
 | Claim | User-reported | Artifact in hand | What artifacted evidence would prove | Innocent / lawful explanations | What it does NOT prove | Exact sanitized artifact needed | Status |
 |---|---|---|---|---|---|---|---|
