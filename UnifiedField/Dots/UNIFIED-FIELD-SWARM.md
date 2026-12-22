@@ -60,3 +60,27 @@ node --test UnifiedField/Dots/dots-service-watchdog.test.cjs
 ## Status
 
 This increment provides the watchdog engine and unit tests. It does not yet wire real service probes, start background polling, connect every repository, deploy workers, or prove real-world systemic-collapse prevention. Synthetic probe tests are test fixtures only.
+
+
+## Continuous build and integration pipeline
+
+The branch adds `.github/workflows/unified-field-continuous-build.yml`. It runs on relevant pushes to `feat/unified-field-agentic-swarm-*`, pull requests touching the covered subsystems, and manual dispatch.
+
+Validation lanes:
+
+1. **Syntax and contracts:** Node 20 and 22 syntax checks for Dots, LocalOrchestrator, PeerLink, QuantumLab, and FieldCore; validates the canonical 16-role DAG, dependency references, and concurrency ceiling.
+2. **Dots tests:** signed approvals, journal replay, API behavior, PeerLink worker adapter, and service watchdog.
+3. **Orchestration tests:** LocalOrchestrator lifecycle, shared worker leases, sixteen-role DAG, quantum bridge, and trusted-approval boundary.
+4. **PeerLink tests:** transport, worker leases, journal/snapshot recovery, and protocol behavior.
+5. **Build gate:** fails unless every validation lane succeeds.
+
+The pipeline uses read-only repository permissions, no package installation, no hosted telemetry collector, no secrets, no deployment, and no automatic remediation. It is a CI validation pipeline, not a release/deployment pipeline. A green run establishes only that the included checks passed on the runner; Windows workstation behavior, live model quality, external verifier independence, and real-world resilience remain separate evidence gates.
+
+Run locally from the repository root:
+
+```sh
+node --check UnifiedField/Dots/dots-service-watchdog.cjs
+node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs UnifiedField/Dots/dots-service-watchdog.test.cjs
+node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs UnifiedField/LocalOrchestrator/worker-lease-registry.test.cjs UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs UnifiedField/QuantumLab/quantum-orchestrator-bridge.test.cjs UnifiedField/FieldCore/trusted-approval.test.cjs
+node --test UnifiedField/PeerLink/peerlink.test.cjs
+```
