@@ -5,6 +5,11 @@
 **Scope:** The user's own signed-in browser session, ordinary DevTools-visible evidence only.  
 **Safety:** No credential extraction, decryption bypass, circumvention, request replay, account mutation, external upload, or automated transmission.
 
+## Zachary harm-lane supplement — 2026-12-22
+
+- [Zachary's supplemental technical-label and timing claims (draft)](./ZACHARY-HARM-LANE-TECHNICAL-CLAIMS-DRAFT.md): LSD label, jazoest name, mutex context, and 10 ms timing claim. All four are USER-REPORTED / STILL OPEN; no sanitized artifact was supplied for this update. Names/types/counts/timings only; no values or query strings.
+- This supplement is harm-lane context only. It does not change intent/elements verdicts: criminal 0 SUPPORTED / 0 UNSUPPORTED / 5 UNKNOWN; civil/regulatory 0 SUPPORTED / 0 UNSUPPORTED / 4 UNKNOWN. Project Mercury continuity remains UNKNOWN; no criminality finding.
+
 ## Baseline boundary
 
 The following are carried forward as USER-REPORTED, not independently verified here:
