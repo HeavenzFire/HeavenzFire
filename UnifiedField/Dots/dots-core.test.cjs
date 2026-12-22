@@ -5,14 +5,31 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createDotsCore } = require('./dots-core.cjs');
+const crypto = require('node:crypto');
+const { createDotsCore, canonicalJson } = require('./dots-core.cjs');
 
 function setup(t, options = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'heavenzfire-dots-'));
   const journalPath = path.join(dir, 'dots-events.jsonl');
-  const core = createDotsCore({ journalPath, ...options });
+  const owner = crypto.generateKeyPairSync('ed25519');
+  const core = createDotsCore({ journalPath, ownerPublicKeyPem: owner.publicKey.export({ type: 'spki', format: 'pem' }), ...options });
   t.after(() => { core.close(); fs.rmSync(dir, { recursive: true, force: true }); });
-  return { core, journalPath, dir };
+  return { core, journalPath, dir, ownerPrivateKey: owner.privateKey };
+}
+
+
+function approve(core, task, privateKey, timestamp = Date.now()) {
+  const approval = { approvedBy: 'local-owner', reason: 'Explicitly approved test task', issuedAt: timestamp, expiresAt: timestamp + 60000 };
+  const payload = core.approvalPayload(task.id, approval);
+  approval.signature = crypto.sign(null, Buffer.from(canonicalJson(payload)), privateKey).toString('base64');
+  return core.approveTask(task.id, approval);
+}
+
+function signControl(core, privateKey, action, timestamp = Date.now()) {
+  const control = { action, reason: 'Owner-authorized test control', issuedAt: timestamp, expiresAt: timestamp + 60000 };
+  const payload = core.controlPayload(control);
+  control.signature = crypto.sign(null, Buffer.from(canonicalJson(payload)), privateKey).toString('base64');
+  return core.setRunState(control);
 }
 
 function makeTask(core, extra = {}) {
@@ -20,21 +37,21 @@ function makeTask(core, extra = {}) {
 }
 
 test('new tasks require explicit approval before a worker can claim them', t => {
-  const { core } = setup(t);
+  const { core, ownerPrivateKey } = setup(t);
   const task = makeTask(core);
   assert.equal(task.status, 'awaiting_approval');
   assert.equal(core.claimNext('worker-a'), null);
   assert.throws(() => core.approveTask(task.id, { approvedBy: 'operator' }), { code: 'approval_reason_required' });
-  const approved = core.approveTask(task.id, { approvedBy: 'operator', reason: 'Read-only review requested' });
+  const approved = approve(core, task, ownerPrivateKey);
   assert.equal(approved.status, 'queued');
   assert.equal(core.claimNext('worker-a').status, 'leased');
 });
 
 test('scheduled tasks remain queued until their due time', t => {
   let now = 1000;
-  const { core } = setup(t, { now: () => now });
+  const { core, ownerPrivateKey } = setup(t, { now: () => now });
   const task = makeTask(core, { runAt: 2000, idempotencyKey: 'daily-review-1' });
-  core.approveTask(task.id, { approvedBy: 'operator', reason: 'Approved scheduled review' });
+  approve(core, task, ownerPrivateKey, now);
   assert.equal(core.claimNext('worker-a'), null);
   now = 2000;
   assert.equal(core.claimNext('worker-a').id, task.id);
@@ -51,7 +68,7 @@ test('idempotency prevents duplicate task creation', t => {
 test('only the current lease owner can complete a task', t => {
   const { core } = setup(t);
   const task = makeTask(core);
-  core.approveTask(task.id, { approvedBy: 'operator', reason: 'Run bounded review' });
+  approve(core, task, ownerPrivateKey);
   core.claimNext('worker-a');
   const lease = core.listTasks()[0];
   assert.throws(() => core.completeTask(task.id, 'worker-b', lease.leaseGeneration, { ok: true }), { code: 'lease_not_owned' });
@@ -62,7 +79,7 @@ test('expired leases are requeued and fenced against stale same-worker results',
   let now = 1000;
   const { core } = setup(t, { now: () => now, leaseMs: 1000 });
   const task = makeTask(core);
-  core.approveTask(task.id, { approvedBy: 'operator', reason: 'Lease recovery test' });
+  approve(core, task, ownerPrivateKey, now);
   const firstLease = core.claimNext('worker-a');
   now = 2500;
   const reclaimed = core.claimNext('worker-a');
@@ -75,7 +92,7 @@ test('expired leases are requeued and fenced against stale same-worker results',
 test('journal recovery restores tasks and verifies the hash chain', t => {
   const { core, journalPath } = setup(t);
   const task = makeTask(core);
-  core.approveTask(task.id, { approvedBy: 'operator', reason: 'Recovery test' });
+  approve(core, task, ownerPrivateKey);
   core.close();
   const recovered = createDotsCore({ journalPath });
   assert.equal(recovered.listTasks()[0].id, task.id);
@@ -101,7 +118,7 @@ test('malformed task and worker identifiers are rejected', t => {
 test('leased tasks cannot be cancelled without cooperative worker stop support', t => {
   const { core } = setup(t);
   const task = makeTask(core);
-  core.approveTask(task.id, { approvedBy: 'operator', reason: 'Cancellation boundary test' });
+  approve(core, task, ownerPrivateKey);
   core.claimNext('worker-a');
   assert.throws(() => core.cancelTask(task.id), { code: 'task_running' });
 });
@@ -109,8 +126,41 @@ test('leased tasks cannot be cancelled without cooperative worker stop support',
 test('worker capability filters leave unsupported task types queued', t => {
   const { core } = setup(t);
   const review = makeTask(core);
-  core.approveTask(review.id, { approvedBy: 'operator', reason: 'Capability filter test' });
+  approve(core, review, ownerPrivateKey);
   assert.equal(core.claimNext('inference-worker', ['inference']), null);
   assert.equal(core.listTasks()[0].status, 'queued');
   assert.throws(() => core.claimNext('worker-a', ['shell']), { code: 'invalid_task_capability' });
+});
+
+test('unsigned and task-substituted approvals are rejected', t => {
+  const { core, ownerPrivateKey } = setup(t);
+  const task = makeTask(core);
+  assert.throws(() => core.approveTask(task.id, { approvedBy: 'owner', reason: 'Unsigned' }), { code: 'owner_signature_expired' });
+  const other = makeTask(core, { idempotencyKey: 'other-task' });
+  const approval = { approvedBy: 'local-owner', reason: 'Signed for a different task', issuedAt: Date.now(), expiresAt: Date.now() + 60000 };
+  const wrongPayload = core.approvalPayload(other.id, approval);
+  approval.signature = crypto.sign(null, Buffer.from(canonicalJson(wrongPayload)), ownerPrivateKey).toString('base64');
+  assert.throws(() => core.approveTask(task.id, approval), { code: 'invalid_owner_signature' });
+});
+
+test('owner pause is durable and blocks new leases until signed resume', t => {
+  const { core, ownerPrivateKey, journalPath } = setup(t);
+  const task = makeTask(core);
+  approve(core, task, ownerPrivateKey);
+  signControl(core, ownerPrivateKey, 'pause');
+  assert.equal(core.status().paused, true);
+  assert.equal(core.claimNext('worker-a'), null);
+  core.close();
+  const recovered = createDotsCore({
+    journalPath,
+    ownerPublicKeyPem: crypto.createPublicKey(ownerPrivateKey).export({ type: 'spki', format: 'pem' })
+  });
+  assert.equal(recovered.status().paused, true);
+  const resumed = { action: 'resume', reason: 'Owner resumes local queue', issuedAt: Date.now(), expiresAt: Date.now() + 60000 };
+  const payload = recovered.controlPayload(resumed);
+  resumed.signature = crypto.sign(null, Buffer.from(canonicalJson(payload)), ownerPrivateKey).toString('base64');
+  recovered.setRunState(resumed);
+  assert.equal(recovered.status().paused, false);
+  assert.equal(recovered.claimNext('worker-a').status, 'leased');
+  recovered.close();
 });
