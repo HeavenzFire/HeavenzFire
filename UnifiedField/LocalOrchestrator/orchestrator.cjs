@@ -382,6 +382,7 @@ function createOrchestrator(options = {}) {
   }
 
   function json(res, status, data) {
+    if (res.destroyed || res.writableEnded) return;
     const body = JSON.stringify(data);
     res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'content-length': Buffer.byteLength(body), 'cache-control': 'no-store' });
     res.end(body);
@@ -643,6 +644,9 @@ function createOrchestrator(options = {}) {
         dispatchMetrics.lastRunStartedAt = runStartedAt;
         dispatchMetrics.roleStates = Object.fromEntries(manifest.agents.map(agent => [agent.id, { status: 'pending' }]));
         dispatchMetrics.roleDispatchTimes = Object.create(null);
+        const runAbortController = new AbortController();
+        const abortOnDisconnect = () => { if (!res.writableEnded) runAbortController.abort(); };
+        res.once('close', abortOnDisconnect);
         try {
           let completedRoles = 0;
           let failedRoles = 0;
@@ -657,6 +661,7 @@ function createOrchestrator(options = {}) {
               maxParallel: runMaxParallel,
               maxTokens: roleMaxTokens,
               timeoutMs: provider === 'peerlink' ? peerLinkTimeoutMs : options.timeoutMs ?? 90000,
+              signal: runAbortController.signal,
               onRoleUpdate: record => {
                 dispatchMetrics.roleEvents++;
                 const previous = dispatchMetrics.roleStates[record.roleId] || { status: 'pending' };
@@ -690,7 +695,7 @@ function createOrchestrator(options = {}) {
               },
               invoke: options.invoke ? async request => {
                 const agent = manifest.agents.find(item => item.id === request.roleId);
-                const result = await options.invoke({ agent, goal: task.goal, model: request.model, prompt: request.prompt, systemPrompt: request.systemPrompt, maxTokens: request.maxTokens, temperature: request.temperature, ollamaUrl, llamaCppUrl, peerLinkUrl, peerLinkToken, timeoutMs: provider === 'peerlink' ? peerLinkTimeoutMs : request.timeoutMs });
+                const result = await options.invoke({ agent, goal: task.goal, model: request.model, prompt: request.prompt, systemPrompt: request.systemPrompt, maxTokens: request.maxTokens, temperature: request.temperature, ollamaUrl, llamaCppUrl, peerLinkUrl, peerLinkToken, timeoutMs: provider === 'peerlink' ? peerLinkTimeoutMs : request.timeoutMs, signal: request.signal });
                 return {
                   response: result && result.state === 'completed' && typeof result.output === 'string' ? result.output : '',
                   finishReason: result && result.finishReason ? result.finishReason : (result && result.state === 'completed' ? 'stop' : 'error'),
@@ -702,7 +707,7 @@ function createOrchestrator(options = {}) {
                 const result = await invokePeerLinkRuntime({
                   agent, goal: task.goal, model: request.model, prompt: request.prompt,
                   systemPrompt: request.systemPrompt, maxTokens: request.maxTokens, temperature: request.temperature,
-                  peerLinkUrl, peerLinkToken, timeoutMs: peerLinkTimeoutMs, fetchImpl: peerLinkFetch
+                  peerLinkUrl, peerLinkToken, timeoutMs: peerLinkTimeoutMs, signal: request.signal, fetchImpl: peerLinkFetch
                 });
                 return {
                   response: result.state === 'completed' ? result.output : '',
@@ -816,6 +821,7 @@ function createOrchestrator(options = {}) {
           ledger.save(task);
           return json(res, executionAccepted ? 200 : 502, { task: publicTask(task), completedRoles, failedRoles, observerFailed, executionStarted: true });
         } finally {
+          res.removeListener('close', abortOnDisconnect);
           try {
             if (topologyRun && !topologyFinished) {
               try { if (topologyHeartbeat) await topologyHeartbeat.stop(); } catch {}
