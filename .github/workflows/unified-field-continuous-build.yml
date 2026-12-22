@@ -1,0 +1,122 @@
+name: Unified Field continuous build
+
+on:
+  push:
+    branches:
+      - feat/unified-field-agentic-swarm-*
+    paths:
+      - 'UnifiedField/Dots/**'
+      - 'UnifiedField/LocalOrchestrator/**'
+      - 'UnifiedField/PeerLink/**'
+      - 'UnifiedField/QuantumLab/**'
+      - 'UnifiedField/FieldCore/**'
+      - '.github/workflows/unified-field-continuous-build.yml'
+  pull_request:
+    paths:
+      - 'UnifiedField/Dots/**'
+      - 'UnifiedField/LocalOrchestrator/**'
+      - 'UnifiedField/PeerLink/**'
+      - 'UnifiedField/QuantumLab/**'
+      - 'UnifiedField/FieldCore/**'
+      - '.github/workflows/unified-field-continuous-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unified-field-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  syntax-and-contracts:
+    name: Syntax and architecture contracts (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Syntax checks
+        run: |
+          node --check UnifiedField/Dots/dots-core.cjs
+          node --check UnifiedField/Dots/dots-server.cjs
+          node --check UnifiedField/Dots/dots.cjs
+          node --check UnifiedField/Dots/dots-owner.cjs
+          node --check UnifiedField/Dots/dots-peerlink-worker.cjs
+          node --check UnifiedField/Dots/dots-service-watchdog.cjs
+          node --check UnifiedField/LocalOrchestrator/orchestrator.cjs
+          node --check UnifiedField/LocalOrchestrator/worker-lease-registry.cjs
+          node --check UnifiedField/PeerLink/peerlink.cjs
+          node --check UnifiedField/PeerLink/peerlink-hub.cjs
+          node --check UnifiedField/PeerLink/peerlink-agent.cjs
+          node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
+          node --check UnifiedField/QuantumLab/quantum-orchestrator-bridge.cjs
+          node --check UnifiedField/FieldCore/trusted-approval.cjs
+      - name: Validate canonical sixteen-role dependency DAG
+        run: |
+          node -e "const m=require('./UnifiedField/LocalOrchestrator/agent-manifest.json'); if(m.agents.length!==16) throw Error('expected_16_roles'); const ids=new Set(m.agents.map(x=>x.id)); for(const a of m.agents) for(const d of a.dependsOn||[]) if(!ids.has(d)) throw Error('missing_dependency:'+a.id+':'+d); if(!Number.isInteger(m.maxParallel)||m.maxParallel<1||m.maxParallel>4) throw Error('invalid_max_parallel'); console.log('manifest_contract_pass roles='+ids.size+' maxParallel='+m.maxParallel);"
+
+  dots-tests:
+    name: Dots approvals, journal, API, watchdog
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Dots suite
+        run: node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs UnifiedField/Dots/dots-service-watchdog.test.cjs
+
+  orchestration-tests:
+    name: Orchestrator, leases, role DAG, approval gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run orchestrator and trust-boundary suites
+        run: node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs UnifiedField/LocalOrchestrator/worker-lease-registry.test.cjs UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs UnifiedField/QuantumLab/quantum-orchestrator-bridge.test.cjs UnifiedField/FieldCore/trusted-approval.test.cjs
+
+  peerlink-tests:
+    name: PeerLink transport, leases, recovery
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run PeerLink integration suite
+        run: node --test UnifiedField/PeerLink/peerlink.test.cjs
+
+  build-gate:
+    name: Unified Field build gate
+    if: always()
+    needs:
+      - syntax-and-contracts
+      - dots-tests
+      - orchestration-tests
+      - peerlink-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every validation lane to pass
+        env:
+          SYNTAX_RESULT: ${{ needs.syntax-and-contracts.result }}
+          DOTS_RESULT: ${{ needs.dots-tests.result }}
+          ORCHESTRATION_RESULT: ${{ needs.orchestration-tests.result }}
+          PEERLINK_RESULT: ${{ needs.peerlink-tests.result }}
+        run: |
+          printf 'syntax=%s dots=%s orchestration=%s peerlink=%s\n' "$SYNTAX_RESULT" "$DOTS_RESULT" "$ORCHESTRATION_RESULT" "$PEERLINK_RESULT"
+          test "$SYNTAX_RESULT" = success
+          test "$DOTS_RESULT" = success
+          test "$ORCHESTRATION_RESULT" = success
+          test "$PEERLINK_RESULT" = success
