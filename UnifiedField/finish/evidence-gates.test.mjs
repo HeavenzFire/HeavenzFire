@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DECISION, ternaryGate, guardClaims } from "./evidence-gates.mjs";
 test("ternary gate returns +1 only for exact evidence match", () => assert.equal(ternaryGate({ scope: "FY2026" }, { scope: "FY2026" }).decision, DECISION.ALLOW));
-test("missing evidence returns 0 ABSTAIN", () => assert.equal(ternaryGate({ scope: "FY2026" }, {}).decision, DECISION.ABSTAIN));
+test("missing or empty evidence criteria return 0 ABSTAIN", () => { assert.equal(ternaryGate({ scope: "FY2026" }, {}).decision, DECISION.ABSTAIN); assert.equal(ternaryGate({}, {}).decision, DECISION.ABSTAIN); });
 test("contradictory evidence returns -1 DENY", () => assert.equal(ternaryGate({ scope: "FY2026" }, { scope: "FY2025" }).decision, DECISION.DENY));
 test("owner-reported zero revenue remains an abstention without ledger reconciliation", () => {
   const r = guardClaims({ revenue_usd: 0, lives_saved: null, logical_role_count: 16, live_llm_count: null, local_core_runtime: "unproven", tuf_audit: "not_run", telemetry_posture: "policy_only" });
