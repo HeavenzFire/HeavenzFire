@@ -5,10 +5,12 @@ on:
       - feat/heavenzfire-dots-core-*
       - feat/unified-field-agentic-swarm-*
     paths:
+      - 'UnifiedField/**'
       - 'UnifiedField/Dots/**'
       - '.github/workflows/heavenzfire-dots.yml'
   pull_request:
     paths:
+      - 'UnifiedField/**'
       - 'UnifiedField/Dots/**'
       - '.github/workflows/heavenzfire-dots.yml'
   workflow_dispatch:
