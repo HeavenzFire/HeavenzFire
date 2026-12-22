@@ -4,6 +4,7 @@
 **Repository:** `HeavenzFire/HeavenzFire`  
 **Ledger branch:** `feat/joint-muse-ledger-20261222`  
 **Baseline:** `main` at `22b8d7a6f91a8f218a8decf3e7af510966ce15f8`  
+**Current HEAD:** `e733eb6647794e0958720127ce455052a3a5afaf`  
 **Policy:** Branch-only. No merge, post, spend, or contact.
 
 ## Counting rules
@@ -58,11 +59,12 @@ A declaration, generated report, synthetic fixture, expected output, or self-att
 - Missing seat inventories are explicitly marked incomplete, never represented as proof of zero claims.
 - No payment, external contact, publication, or merge is required.
 
-**Smallest branch-only step taken:** Create this ledger file on `feat/joint-muse-ledger-20261222`, preserving the existing `main` baseline. No merge, post, spend, or contact.
+**Smallest branch-only step taken:** Created this ledger file on `feat/joint-muse-ledger-20261222`, preserving the existing `main` baseline. No merge, post, spend, or contact.
 
 ## Verification status
 
-- Branch creation: observed successful.
-- Ledger file commit: pending at time of initial branch creation.
+- Branch creation: verified by branch readback.
+- Ledger file commit: verified by commit readback and file readback.
+- Commit: `e733eb6647794e0958720127ce455052a3a5afaf`.
 - Automated tests: not run; this is a documentation-only ledger.
 - Independent verification of seat claims: not performed.
