@@ -75,10 +75,23 @@ function createDotsCore(options = {}) {
       idempotency.set(p.task.idempotencyKey, p.task.id);
     } else if (record.type === 'task.approved') {
       const task = tasks.get(p.id);
-      if (task) { task.approved = true; task.approval = p.approval; task.status = 'queued'; }
+      if (!task || !p.approval) fail('journal_owner_signature_invalid', 'Approval event does not reference a known task');
+      const expected = {
+        domain: 'heavenzfire.dots.task-approval.v1', taskId: p.id, taskDigest: taskDigest(task),
+        approvedBy: p.approval.approvedBy, reason: p.approval.reason,
+        issuedAt: p.approval.issuedAt, expiresAt: p.approval.expiresAt
+      };
+      if (canonicalJson(expected) !== canonicalJson(Object.fromEntries(Object.entries(p.approval).filter(([key]) => key !== 'signature')))) fail('journal_owner_signature_invalid', 'Approval event payload does not match its task');
+      verifyOwnerSignature(expected, p.approval.signature);
+      task.approved = true; task.approval = p.approval; task.status = 'queued';
     } else if (record.type === 'control.run_state') {
+      const control = p.control || {};
+      const expected = { domain: 'heavenzfire.dots.owner-control.v1', action: control.action, reason: control.reason, issuedAt: control.issuedAt, expiresAt: control.expiresAt };
+      if (!['pause', 'resume'].includes(control.action) || p.paused !== (control.action === 'pause') || control.issuedAt <= lastOwnerControlIssuedAt ||
+          canonicalJson(expected) !== canonicalJson(Object.fromEntries(Object.entries(control).filter(([key]) => key !== 'signature')))) fail('journal_owner_signature_invalid', 'Owner control journal event is invalid or replayed');
+      verifyOwnerSignature(expected, control.signature);
       paused = p.paused;
-      lastOwnerControlIssuedAt = p.control.issuedAt;
+      lastOwnerControlIssuedAt = control.issuedAt;
     } else if (record.type === 'task.claimed') {
       const task = tasks.get(p.id);
       if (task) { task.status = 'leased'; task.workerId = p.workerId; task.leaseUntil = p.leaseUntil; task.leaseGeneration = p.leaseGeneration; }
