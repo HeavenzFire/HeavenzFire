@@ -1,0 +1,128 @@
+# HeavenzFire Dots — Hybrid Supervisor v0.4
+
+HeavenzFire Dots is the self-hosted, hybrid supervisor for the HeavenzFire system. Its authority, durable journal, owner key, and admission controls remain on the user's workstation. It can selectively coordinate local services and explicitly enabled online peers through narrow adapters. It is **not a general-purpose autonomous tool executor** and does not create cloud copies of private memory or telemetry.
+
+## Existing system integration
+
+- **PeerLink** remains the authenticated transport and bounded inference-worker queue.
+- **LocalOrchestrator** remains the specialist/DAG execution engine.
+- **HeavenzFire MCP** remains the controlled workstation interface.
+- **Dots Core** adds durable scheduled work, explicit task approval, worker leases, and an integrity-checked local event journal.
+- **Muse / independent verifier** remains outside the core's self-attestation path.
+
+Dots should call existing subsystems through narrow adapters. It must not duplicate PeerLink transport, bypass LocalOrchestrator admission controls, or turn an inference worker into a privileged workstation process.
+
+## Current implementation
+
+`dots-core.cjs` provides:
+
+- Local append-only JSONL journal with SHA-256 hash chaining and fsync per event.
+- Fail-closed replay on malformed records, sequence gaps, or hash mismatch.
+- Task creation with bounded JSON payloads and idempotency keys.
+- Explicit Ed25519 owner-signed approval before tasks enter the runnable queue. Each approval signs a canonical payload containing the task ID, digest of the task's immutable fields, operator label, reason, and short expiry window.
+- Ed25519 owner-signed pause/resume controls with a persisted run-state event and replay protection. Paused Dots refuses new leases.
+- `runAt` scheduling using Unix epoch milliseconds.
+- Leased task claims with monotonically increasing fencing generations, expiry/requeue, and lease-generation-checked completion/failure.
+- Worker capability filtering, so a specialist adapter claims only its declared task types.
+- Cancellation for non-running tasks; cancellation is refused for leased tasks until cooperative worker-stop semantics exist.
+- Node.js built-ins only; no external network calls, analytics, telemetry, or hosted dependency in the core.
+
+`dots-server.cjs` and `dots.cjs` provide:
+
+- A loopback-only HTTP API (default `127.0.0.1:18799`).
+- A required bearer token of at least 32 characters from `HF_DOTS_TOKEN`.
+- A required owner public-key PEM configured with `HF_DOTS_OWNER_PUBLIC_KEY_FILE`.
+- An unauthenticated `GET /health` that reports process liveness only.
+- Authenticated task create/list/approve/cancel, lease claim, completion/failure, signed owner run-state control, and status routes.
+- Bounded 64 KiB request bodies, bounded JSON request parsing, and no-store responses.
+- A local journal path override through `HF_DOTS_JOURNAL`.
+
+`dots-peerlink-worker.cjs` is an opt-in adapter:
+
+- Disabled unless `HF_DOTS_PEERLINK_WORKER=true`.
+- Claims only approved `inference` tasks; other task types remain queued.
+- Calls the existing `PeerLink/peerlink-client.cjs` adapter and sends requests only to the configured PeerLink URL.
+- Uses a 240-second inference timeout under a 300-second lease.
+- Records failure honestly; it never converts a missing/invalid inference result into success.
+
+## Run locally
+
+Generate an Ed25519 owner keypair and API token on the workstation. Keep the private key and API token local; never commit, upload, or paste either into chat.
+
+PowerShell (first run):
+
+```powershell
+$keys = Join-Path $env:LOCALAPPDATA 'HeavenzFire\\Dots\\owner-keys'
+node UnifiedField/Dots/dots-owner.cjs keygen $keys
+$env:HF_DOTS_OWNER_PUBLIC_KEY_FILE = Join-Path $keys 'dots-owner-ed25519-public.pem'
+$env:HF_DOTS_OWNER_PRIVATE_KEY_FILE = Join-Path $keys 'dots-owner-ed25519-private.pem'
+$env:HF_DOTS_TOKEN = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+node UnifiedField/Dots/dots.cjs
+```
+
+In a second local PowerShell terminal, set the same three environment variables and use the owner client:
+
+```powershell
+node UnifiedField/Dots/dots-owner.cjs approve <task-id> 'Reason for this exact task'
+node UnifiedField/Dots/dots-owner.cjs pause 'Stop admitting new work'
+node UnifiedField/Dots/dots-owner.cjs resume 'Resume after owner review'
+```
+
+The owner client only connects to a loopback HTTP address. The private key is read locally for signing and is never sent to Dots; only short-lived Ed25519 signatures are sent. Protect the private-key directory with Windows account ACLs; Node's POSIX-style file mode is not a substitute for reviewing Windows ACLs.
+
+The default journal is `UnifiedField/Dots/state/dots-events.jsonl`. Override it with `HF_DOTS_JOURNAL`. Optional bind settings are `HF_DOTS_HOST` (loopback only) and `HF_DOTS_PORT` (default `18799`).
+
+To enable the PeerLink inference worker in the same Dots process, explicitly set `HF_DOTS_PEERLINK_WORKER=true` and configure `HF_PEERLINK_URL`, `HF_PEERLINK_TOKEN`, and optionally `HF_DOTS_WORKER_ID`. The worker is off by default. On shutdown it finishes or times out its in-flight inference before exiting; it does not claim to interrupt remote work.
+
+## API routes
+
+All routes except `GET /health` require `Authorization: Bearer $HF_DOTS_TOKEN`.
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/health` | Process liveness only |
+| GET | `/v1/status` | Task counts and journal head |
+| GET | `/v1/tasks` | List task records |
+| POST | `/v1/tasks` | Create an approval-pending task |
+| POST | `/v1/tasks/{id}/approve` | Verify and record task-digest-bound Ed25519 owner approval |
+| POST | `/v1/control/run-state` | Verify signed owner pause/resume command; persisted and replay-protected |
+| POST | `/v1/tasks/{id}/cancel` | Cancel a nonterminal, non-leased task |
+| POST | `/v1/leases/claim` | Claim the next due approved task; optional `types` narrows worker capabilities |
+| POST | `/v1/tasks/{id}/complete` | Complete a task held by the caller's worker ID and lease generation |
+| POST | `/v1/tasks/{id}/fail` | Fail a task held by the caller's worker ID and lease generation |
+
+The API does not execute task payloads. The opt-in PeerLink adapter processes only inference tasks; LocalOrchestrator and workstation actions are not yet wired to Dots.
+
+## Run tests
+
+```sh
+node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs
+```
+
+The focused GitHub Actions workflow is `.github/workflows/heavenzfire-dots.yml` and runs Node 22 syntax and test checks on matching feature-branch pushes and pull requests.
+
+## Security and evidence boundaries
+
+- Ed25519 signatures prove possession of the configured owner private key, not a person's real-world identity. The private key is not stored by Dots. Protect it with OS ACLs and offline backup. The API bearer token alone cannot approve tasks or change run state.
+- The API must remain loopback-only. Do not expose port 18799 directly to a LAN or the public internet. A local bearer token is not a substitute for OS account isolation.
+- Owner signatures expire within 15 minutes; the helper defaults to 60 seconds. Owner pause is an **admission kill switch**: it prevents new leases but does not terminate already-running inference or remote work. Cooperative cancellation and process isolation are separate work.
+- Run exactly one Dots process against a journal file; multi-process journal locking is not implemented.
+- Lease generations fence stale workers from reporting completion after a task is reclaimed. They do not stop stale work already running outside Dots; adapters must be idempotent and enforce fencing at the side-effect boundary.
+- The journal is hash-chained, not digitally signed. A local attacker able to rewrite the entire journal can recompute the chain; use signed checkpoints or independent anchoring before claiming tamper-proof custody.
+- Journal records are append-only in this increment. Logical task cancellation does not erase historical events. Retention, compaction, encrypted-at-rest storage, and user-directed memory deletion require a separately reviewed design.
+- The PeerLink worker is opt-in and sends only approved inference payloads to the explicitly configured PeerLink URL. No GitHub writes, shell execution, browser actions, spending, outreach, publication, credential access, or destructive operation is implemented.
+- Scheduled work is due-time eligible, not a real-time guarantee. A supervisor must be running and a worker must poll `claimNext` for work to start.
+- `GET /health` is process liveness only; it does not prove the journal, worker, model, or dependent services are healthy.
+- This module does not prove worker isolation, machine availability, model quality, or real-world task completion.
+
+## Next increments
+
+1. Add a narrow LocalOrchestrator adapter with capability allowlists and bounded concurrency.
+2. Extend signed approvals to each side-effect capability and require independent verification at the adapter boundary; implement cooperative cancellation for in-flight tasks.
+3. Add explicit-consent memory records with retention and deletion semantics that do not confuse tombstones with physical erasure.
+4. Add an independent verifier that checks journal records, source commit, test outputs, CI runs, and worker evidence.
+5. Add a dashboard only after the service API and threat model stabilize.
+
+## Verification status
+
+The local unit tests cover task lifecycle, approval gating, due-time scheduling, idempotency, lease ownership/expiry/fencing, recovery, journal tamper detection, loopback binding, API authentication, bounded request parsing, and the PeerLink adapter using an injected test double. They do not prove production deployment, real PeerLink connectivity, multi-machine behavior, real-world identity, OS isolation, or independent verification. Ed25519 approval/control paths are exercised with generated ephemeral test keys; production owner key custody and Windows ACLs still require workstation verification.
