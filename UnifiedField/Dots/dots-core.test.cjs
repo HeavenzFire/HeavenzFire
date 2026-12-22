@@ -64,6 +64,20 @@ test('new tasks require explicit approval before a worker can claim them', t => 
   assert.equal(core.claimNext('worker-a').status, 'leased');
 });
 
+test('expired queued approvals return to awaiting approval and require a fresh owner signature', t => {
+  let now = 1000;
+  const { core, ownerPrivateKey } = setup(t, { now: () => now });
+  const task = makeTask(core);
+  approve(core, task, ownerPrivateKey, now);
+  assert.equal(core.listTasks()[0].status, 'queued');
+  now += 60001;
+  assert.equal(core.claimNext('worker-a'), null);
+  assert.equal(core.listTasks()[0].status, 'awaiting_approval');
+  assert.equal(core.listTasks()[0].approved, false);
+  approve(core, task, ownerPrivateKey, now);
+  assert.equal(core.claimNext('worker-a').status, 'leased');
+});
+
 test('scheduled tasks remain queued until their due time', t => {
   let now = 1000;
   const { core, ownerPrivateKey } = setup(t, { now: () => now });
