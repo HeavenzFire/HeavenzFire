@@ -205,3 +205,36 @@ test('verify is read-only and does not expire an overdue lease', () => {
     assert.equal(after, before);
   } finally { cleanup(s); }
 });
+
+test('stalled worker lease expires across restart, fences stale completion, and recovers idempotently', () => {
+  const s = setup();
+  try {
+    s.registry.registerWorker({ workerId: 'peerlink-recovery-worker', role: 'reviewer', backend: 'peerlink', capabilities: ['review'] });
+    const firstEnqueue = s.registry.enqueueTask({ taskId: 'recovery-task-01', goal: 'recover stalled PeerLink worker', requiredCapabilities: ['review'], maxAttempts: 2 });
+    const duplicateEnqueue = s.registry.enqueueTask({ taskId: 'recovery-task-01', goal: 'recover stalled PeerLink worker', requiredCapabilities: ['review'], maxAttempts: 2 });
+    assert.equal(firstEnqueue.duplicate, false);
+    assert.equal(duplicateEnqueue.duplicate, true);
+    const staleLease = s.registry.claimTask({ workerId: 'peerlink-recovery-worker' });
+    assert.equal(staleLease.task.status, 'leased');
+    s.advance(6000);
+    const recovered = createWorkerLeaseRegistry({
+      eventLogPath: path.join(s.dir, 'events.jsonl'),
+      leaseMs: 5000,
+      workerStaleMs: 15000,
+      now: () => s.clock()
+    });
+    assert.equal(recovered.snapshot().counts.queuedTasks, 1);
+    assert.throws(() => recovered.completeTask({
+      workerId: 'peerlink-recovery-worker', taskId: 'recovery-task-01',
+      leaseToken: staleLease.leaseToken, outputSha256: sha('stale-result')
+    }), /lease_invalid_or_expired/);
+    const currentLease = recovered.claimTask({ workerId: 'peerlink-recovery-worker' });
+    assert.equal(currentLease.task.attempts, 2);
+    const done = recovered.completeTask({
+      workerId: 'peerlink-recovery-worker', taskId: 'recovery-task-01',
+      leaseToken: currentLease.leaseToken, outputSha256: sha('recovered-result')
+    });
+    assert.equal(done.task.status, 'completed');
+    assert.equal(recovered.verify().ok, true);
+  } finally { cleanup(s); }
+});
