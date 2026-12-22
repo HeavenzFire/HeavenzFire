@@ -40,22 +40,22 @@ jobs:
           node-version: 22
       - name: Gate 1 — syntax and manifest contracts
         run: |
-                    node --check UnifiedField/Dots/dots-core.cjs
-node --check UnifiedField/Dots/dots-server.cjs
-node --check UnifiedField/Dots/dots.cjs
-node --check UnifiedField/Dots/dots-owner.cjs
-node --check UnifiedField/Dots/dots-peerlink-worker.cjs
-node --check UnifiedField/Dots/dots-service-watchdog.cjs
-node --check UnifiedField/Dots/dots-orchestrator-adapter.cjs
-node --check UnifiedField/Dots/dots-release-rollback.cjs
-node --check UnifiedField/LocalOrchestrator/orchestrator.cjs
-node --check UnifiedField/LocalOrchestrator/worker-lease-registry.cjs
-node --check UnifiedField/PeerLink/peerlink.cjs
-node --check UnifiedField/PeerLink/peerlink-hub.cjs
-node --check UnifiedField/PeerLink/peerlink-agent.cjs
-node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
-node --check UnifiedField/QuantumLab/quantum-orchestrator-bridge.cjs
-node --check UnifiedField/FieldCore/trusted-approval.cjs
+          node --check UnifiedField/Dots/dots-core.cjs
+          node --check UnifiedField/Dots/dots-server.cjs
+          node --check UnifiedField/Dots/dots.cjs
+          node --check UnifiedField/Dots/dots-owner.cjs
+          node --check UnifiedField/Dots/dots-peerlink-worker.cjs
+          node --check UnifiedField/Dots/dots-service-watchdog.cjs
+          node --check UnifiedField/Dots/dots-orchestrator-adapter.cjs
+          node --check UnifiedField/Dots/dots-release-rollback.cjs
+          node --check UnifiedField/LocalOrchestrator/orchestrator.cjs
+          node --check UnifiedField/LocalOrchestrator/worker-lease-registry.cjs
+          node --check UnifiedField/PeerLink/peerlink.cjs
+          node --check UnifiedField/PeerLink/peerlink-hub.cjs
+          node --check UnifiedField/PeerLink/peerlink-agent.cjs
+          node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
+          node --check UnifiedField/QuantumLab/quantum-orchestrator-bridge.cjs
+          node --check UnifiedField/FieldCore/trusted-approval.cjs
           node -e "const m=require('./UnifiedField/LocalOrchestrator/agent-manifest.json'); if(m.agents.length!==16) throw Error('expected_16_roles'); const ids=new Set(m.agents.map(x=>x.id)); for(const a of m.agents) for(const d of a.dependsOn||[]) if(!ids.has(d)) throw Error('missing_dependency:'+a.id+':'+d); if(m.humanApprovalRequired!==true||m.maxParallel<1||m.maxParallel>4) throw Error('manifest_safety_contract_failed'); console.log('GATE1_PASS roles='+ids.size+' maxParallel='+m.maxParallel);"
       - name: Gates 2–5 — executable Dots, orchestrator, PeerLink and security/resilience suites
         run: |
