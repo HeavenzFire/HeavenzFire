@@ -48,6 +48,25 @@ test('bounds probe duration and reports timeout as unknown without leaking excep
   assert.equal(report.automaticRemediation, false);
 });
 
+test('signals cooperative probe cancellation when the timeout expires', async () => {
+  let aborted = false;
+  const watchdog = createDotsServiceWatchdog({
+    probeTimeoutMs: 10,
+    services: [{
+      id: 'cooperative-service',
+      probe: ({ signal }) => new Promise((resolve, reject) => {
+        signal.addEventListener('abort', () => {
+          aborted = signal.aborted;
+          reject(new Error('probe_cancelled'));
+        }, { once: true });
+      })
+    }]
+  });
+  const report = await watchdog.pollOnce();
+  assert.equal(report.services[0].reason, 'probe_timeout');
+  assert.equal(aborted, true);
+});
+
 test('does not copy arbitrary probe metadata into health reports', async () => {
   const watchdog = createDotsServiceWatchdog({
     services: [{ id: 'ledger', probe: async () => ({ ok: true, metadata: { secretLikeValue: 'must-not-appear' } }) }]
