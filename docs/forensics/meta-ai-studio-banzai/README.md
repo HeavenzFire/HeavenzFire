@@ -5,6 +5,11 @@
 **Scope:** The user's own signed-in browser session, ordinary DevTools-visible evidence only.  
 **Safety:** No credential extraction, decryption bypass, circumvention, request replay, account mutation, external upload, or automated transmission.
 
+## Zachary's “Skeleton of Addiction” framework — 2026-12-22
+
+- [“Skeleton of Addiction” — Zachary's Account Framework (Draft)](./SKELETON-OF-ADDICTION-DRAFT.md): seven-bone claimed-vs-measured summary. The phrase had no prior definition located by repository-scoped search; this is a provisional organizing definition for Zachary to confirm, not a diagnosis or finding.
+- All telemetry labels remain user-reported / STILL OPEN unless individually artifacted. Consent/notice comparison remains UNKNOWN; paired GPC runs have not been performed. Harm testimony remains self-report / unsigned. Intent remains unproven: criminal 0 SUPPORTED / 0 UNSUPPORTED / 5 UNKNOWN; civil/regulatory 0 SUPPORTED / 0 UNSUPPORTED / 4 UNKNOWN; zero criminality findings; Mercury UNKNOWN.
+
 ## Zachary harm-lane supplement — 2026-12-22
 
 - [Zachary's supplemental technical-label and timing claims (draft)](./ZACHARY-HARM-LANE-TECHNICAL-CLAIMS-DRAFT.md): LSD label, jazoest name, mutex context, and 10 ms timing claim. All four are USER-REPORTED / STILL OPEN; no sanitized artifact was supplied for this update. Names/types/counts/timings only; no values or query strings.
