@@ -1,0 +1,30 @@
+{
+  "schema": "heavenzfire.tesla_mesh_watts_bench_preregistration.v1",
+  "status": "PREREGISTERED_BEFORE_ANY_PHYSICAL_BENCH_RUN",
+  "purpose": "Measure end-to-end wireless power transfer efficiency of a physical nine-relay prototype; this document is not a report of a completed bench test.",
+  "primary_endpoint": "paired ratio of calibrated DC load watts delivered at receiver to calibrated real AC watts drawn at source, averaged over a stable 10-minute window after thermal steady state",
+  "secondary_endpoints": ["receiver DC voltage/current and ripple", "source real power and power factor", "per-relay input/output power where instrumentable", "carrier frequency and spectral purity", "phase-lock error and array coherence", "temperature rise", "standby and control-system power"],
+  "preconditions": ["Use calibrated, traceable power analyzers at source and receiver; record calibration certificates and uncertainty budgets.", "Measure source input at the wall/source boundary, including oscillator, PLL, drivers, relay electronics, cooling and control loads.", "Measure useful output into a characterized resistive/electronic load at the receiver; exclude stored-energy discharge and account for all batteries/capacitors.", "Record geometry, polarization, antenna orientation, environment, distance, carrier, relay count, firmware/source hashes and ambient conditions.", "Use RF safety review, legal frequency authorization and thermal/electrical safety review before energizing hardware.", "The 7.83 Hz Schumann reference is instrumentation/timing reference only and must not be counted as an energy source."],
+  "design": {
+    "replicates": 30,
+    "paired_conditions": ["candidate phase-locked nine-relay mesh", "same hardware with randomized relay phases", "same hardware with phase lock disabled", "single-relay path", "dummy load / instrument zero check"],
+    "distances_m": [2, 3, 5],
+    "carrier_hz": [33144],
+    "additional_carrier_sweep_hz": [30000, 33144, 36000],
+    "load_sweep_ohm": "predeclared safe rated range; fixed before data collection",
+    "trial_window_seconds": 600,
+    "thermal_steady_state": "temperature drift below 0.2 C/min for 5 consecutive minutes before window begins",
+    "randomization": "randomize paired condition order within each distance and load block; preserve raw timestamps"
+  },
+  "analysis": {
+    "efficiency": "P_receiver_load_DC / P_source_real_AC",
+    "uncertainty": "propagate calibrated source and receiver meter uncertainty; report paired bootstrap 95% confidence intervals over 30 paired blocks",
+    "primary_comparison": "candidate minus phase-lock-disabled condition in absolute percentage points",
+    "secondary_comparisons": "candidate versus randomized-phase and single-relay controls; Holm correction across secondary comparisons",
+    "energy_conservation_gate": "No over-unity claim. If receiver output exceeds source input beyond combined expanded uncertainty, suspend interpretation and audit meter placement, calibration, stored energy, unmetered feeds and timing before any conclusion.",
+    "pass_criterion": "At each predeclared distance, lower 95% CI for candidate efficiency must exceed the strongest matched control by at least 0.05 absolute efficiency, with no unexplained energy-balance violation; effect must replicate in a separately assembled run.",
+    "fail_criterion": "Fail the phase-lock benefit claim if adjusted CI includes zero, gain is below 0.05, result does not reproduce, or a matched control equals/exceeds candidate.",
+    "null_handling": "Preserve null, missing, unstable, thermal-limit, instrument-overrange and failed runs; no exclusion except predeclared instrument fault or safety abort, with reason logged."
+  },
+  "explicit_nonclaims": ["No free-energy or over-unity claim.", "No assertion that Schumann resonance supplies power.", "No physical performance claim from the NumPy emulation.", "No assertion that graphene relays have been fabricated, measured or validated."]
+}
