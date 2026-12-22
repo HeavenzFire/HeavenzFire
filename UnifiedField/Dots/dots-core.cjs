@@ -51,11 +51,18 @@ function createDotsCore(options = {}) {
   const now = typeof options.now === 'function' ? options.now : Date.now;
   const idFactory = typeof options.idFactory === 'function' ? options.idFactory : crypto.randomUUID;
   const leaseMs = Math.max(1000, Math.min(Number(options.leaseMs || 60000), 300000));
+  let ownerPublicKey = null;
+  if (options.ownerPublicKeyPem) {
+    try { ownerPublicKey = crypto.createPublicKey(options.ownerPublicKeyPem); }
+    catch { fail('invalid_owner_public_key', 'Owner public key must be a valid PEM public key'); }
+    if (ownerPublicKey.asymmetricKeyType !== 'ed25519') fail('invalid_owner_public_key', 'Owner key must use Ed25519');
+  }
   const tasks = new Map();
   const idempotency = new Map();
   let sequence = 0;
   let previousHash = GENESIS_HASH;
   let closed = false;
+  let paused = false;
 
   fs.mkdirSync(path.dirname(path.resolve(journalPath)), { recursive: true });
   if (!fs.existsSync(journalPath)) fs.closeSync(fs.openSync(journalPath, 'wx', 0o600));
@@ -68,6 +75,8 @@ function createDotsCore(options = {}) {
     } else if (record.type === 'task.approved') {
       const task = tasks.get(p.id);
       if (task) { task.approved = true; task.approval = p.approval; task.status = 'queued'; }
+    } else if (record.type === 'control.run_state') {
+      paused = p.paused;
     } else if (record.type === 'task.claimed') {
       const task = tasks.get(p.id);
       if (task) { task.status = 'leased'; task.workerId = p.workerId; task.leaseUntil = p.leaseUntil; task.leaseGeneration = p.leaseGeneration; }
@@ -160,6 +169,54 @@ function createDotsCore(options = {}) {
     return publicTask(getTask(task.id));
   }
 
+  function taskDigest(task) {
+    return sha256(canonicalJson({
+      id: task.id, title: task.title, type: task.type, input: task.input,
+      createdAt: task.createdAt, runAt: task.runAt
+    }));
+  }
+
+  function approvalPayload(id, approval = {}) {
+    const task = getTask(id);
+    return {
+      domain: 'heavenzfire.dots.task-approval.v1',
+      taskId: id,
+      taskDigest: taskDigest(task),
+      approvedBy: String(approval.approvedBy || ''),
+      reason: String(approval.reason || ''),
+      issuedAt: Number(approval.issuedAt),
+      expiresAt: Number(approval.expiresAt)
+    };
+  }
+
+  function controlPayload(control = {}) {
+    return {
+      domain: 'heavenzfire.dots.owner-control.v1',
+      action: String(control.action || ''),
+      reason: String(control.reason || ''),
+      issuedAt: Number(control.issuedAt),
+      expiresAt: Number(control.expiresAt)
+    };
+  }
+
+  function verifyOwnerSignature(payload, signature) {
+    if (!ownerPublicKey) fail('owner_key_not_configured', 'Ed25519 owner public key is required for approvals and controls');
+    if (typeof signature !== 'string' || !/^[A-Za-z0-9+/]+=*$/.test(signature)) fail('invalid_owner_signature', 'A base64 Ed25519 signature is required');
+    let valid = false;
+    try { valid = crypto.verify(null, Buffer.from(canonicalJson(payload)), ownerPublicKey, Buffer.from(signature, 'base64')); }
+    catch { valid = false; }
+    if (!valid) fail('invalid_owner_signature', 'Owner signature verification failed');
+  }
+
+  function validateOwnerWindow(payload) {
+    const timestamp = now();
+    if (!Number.isSafeInteger(payload.issuedAt) || !Number.isSafeInteger(payload.expiresAt) ||
+        payload.issuedAt > timestamp + 30000 || payload.issuedAt < timestamp - 300000 ||
+        payload.expiresAt <= timestamp || payload.expiresAt - payload.issuedAt > 900000) {
+      fail('owner_signature_expired', 'Owner authorization must be current and expire within 15 minutes');
+    }
+  }
+
   function approveTask(id, approval = {}) {
     const task = getTask(id);
     if (task.status !== 'awaiting_approval') fail('invalid_task_state', 'Only tasks awaiting approval can be approved');
@@ -169,8 +226,24 @@ function createDotsCore(options = {}) {
     if (typeof approval.reason !== 'string' || !approval.reason.trim() || approval.reason.length > 500) {
       fail('approval_reason_required', 'Approval must include a concise reason');
     }
-    append('task.approved', { id, approval: { approvedBy: approval.approvedBy.trim(), reason: approval.reason.trim(), approvedAt: now() } });
+    const payload = approvalPayload(id, approval);
+    validateOwnerWindow(payload);
+    verifyOwnerSignature(payload, approval.signature);
+    append('task.approved', { id, approval: { ...payload, signature: approval.signature } });
     return publicTask(getTask(id));
+  }
+
+  function setRunState(control = {}) {
+    if (!['pause', 'resume'].includes(control.action)) fail('invalid_owner_action', 'Owner action must be pause or resume');
+    if (typeof control.reason !== 'string' || !control.reason.trim() || control.reason.length > 500) fail('owner_reason_required', 'Owner control requires a reason');
+    const payload = controlPayload(control);
+    validateOwnerWindow(payload);
+    verifyOwnerSignature(payload, control.signature);
+    append('control.run_state', {
+      paused: control.action === 'pause',
+      control: { ...payload, signature: control.signature }
+    });
+    return { paused, control: { ...payload, signature: control.signature }, sequence };
   }
 
   function claimNext(workerId, allowedTypes = [...TASK_TYPES]) {
@@ -180,6 +253,7 @@ function createDotsCore(options = {}) {
     for (const task of tasks.values()) {
       if (task.status === 'leased' && task.leaseUntil <= timestamp) append('task.lease_expired', { id: task.id });
     }
+    if (paused) return null;
     const task = [...tasks.values()].find(item => item.status === 'queued' && item.approved && item.runAt <= timestamp && allowedTypes.includes(item.type));
     if (!task) return null;
     append('task.claimed', { id: task.id, workerId, leaseUntil: timestamp + leaseMs, leaseGeneration: task.leaseGeneration + 1 });
@@ -216,12 +290,12 @@ function createDotsCore(options = {}) {
   function status() {
     const counts = {};
     for (const task of tasks.values()) counts[task.status] = (counts[task.status] || 0) + 1;
-    return { schemaVersion: 1, sequence, headHash: previousHash, taskCount: tasks.size, counts };
+    return { schemaVersion: 1, sequence, headHash: previousHash, taskCount: tasks.size, paused, counts };
   }
 
   function close() { closed = true; }
 
-  return Object.freeze({ createTask, approveTask, claimNext, completeTask, failTask, cancelTask, listTasks, status, close });
+  return Object.freeze({ createTask, approveTask, approvalPayload, controlPayload, setRunState, claimNext, completeTask, failTask, cancelTask, listTasks, status, close });
 }
 
 module.exports = { createDotsCore, canonicalJson };
