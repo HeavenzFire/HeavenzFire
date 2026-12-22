@@ -44,22 +44,37 @@
   }
 
   function storageKeyInventory(storage) {
-    const keys = [];
+    let keyCount = 0;
+    const targetKeysPresent = Object.fromEntries(KEY_NAMES.map(key => [key, false]));
     try {
-      for (let i = 0; i < storage.length; i += 1) {
+      keyCount = storage.length;
+      for (let i = 0; i < keyCount; i += 1) {
         const key = storage.key(i);
-        if (typeof key === "string") keys.push(key);
+        if (typeof key === "string" && Object.prototype.hasOwnProperty.call(targetKeysPresent, key)) {
+          targetKeysPresent[key] = true;
+        }
       }
     } catch {
-      return { accessible: false, keys: [] };
+      return { accessible: false, keyCount: null, targetKeysPresent };
     }
-    return { accessible: true, keys: keys.sort() };
+    return { accessible: true, keyCount, targetKeysPresent };
   }
 
   function typeOnly(value) {
     if (value === null) return "null";
     if (Array.isArray(value)) return "array";
     return typeof value;
+  }
+
+  function safeFieldSegment(key) {
+    const segment = String(key);
+    const looksLikeEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(segment);
+    const looksLikeIdentifier = /^\d{6,}$/.test(segment)
+      || /^[0-9a-f]{16,}$/i.test(segment)
+      || /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(segment);
+    const looksLikeCredential = /^(?:bearer\s+)?[A-Za-z0-9_-]{32,}\.?[A-Za-z0-9_-]*$/i.test(segment);
+    return (looksLikeEmail || looksLikeIdentifier || looksLikeCredential)
+      ? "[dynamic-key-redacted]" : segment;
   }
 
   function inventoryPayloadFields(payload, maxDepth = 8, maxFields = 500) {
@@ -84,7 +99,8 @@
         for (const key of keys) {
           if (fields.length >= maxFields) break;
           const child = value[key];
-          const childPath = path ? path + "." + key : key;
+          const safeKey = safeFieldSegment(key);
+          const childPath = path ? path + "." + safeKey : safeKey;
           if (child && typeof child === "object") {
             walk(child, childPath, depth + 1);
           } else {
@@ -99,7 +115,7 @@
     walk(payload, "$", 0);
     return {
       generatedAt: new Date().toISOString(),
-      policy: "field paths and broad types only; no primitive values",
+      policy: "field paths and broad types only; primitive values omitted; identifier-like dynamic keys redacted",
       truncated: fields.length >= maxFields,
       fields
     };
@@ -108,35 +124,36 @@
   function classifySourceText(scriptUrl, sourceText) {
     const lines = String(sourceText).split(/\r?\n/);
     const matches = [];
-    const literal = /signal_flush_timestamp/;
     const readPatterns = [
       /\.getItem\s*\(/,
-      /\[['"]signal_flush_timestamp['"]\]/,
-      /\bsignal_flush_timestamp\b\s*(?:\)|,|;|\])/,
+      /\[['"][^'"]+['"]\]/,
       /\bget\s*\(/
     ];
     const writePatterns = [
       /\.setItem\s*\(/,
-      /\[['"]signal_flush_timestamp['"]\]\s*=/,
-      /\bsignal_flush_timestamp\b\s*=(?!=|>)/
+      /\[['"][^'"]+['"]\]\s*=/,
+      /\b[A-Za-z_$][\w$]*\s*=(?!=|>)/
     ];
     const deletePatterns = [/\.removeItem\s*\(/, /\bdelete\s+/];
 
     for (let i = 0; i < lines.length; i += 1) {
       const line = lines[i];
-      if (!literal.test(line)) continue;
-      const categories = ["STRING_OR_IDENTIFIER_OCCURRENCE"];
-      if (readPatterns.some(re => re.test(line))) categories.push("POSSIBLE_READ");
-      if (writePatterns.some(re => re.test(line))) categories.push("POSSIBLE_WRITE_OR_DEFINE");
-      if (deletePatterns.some(re => re.test(line))) categories.push("POSSIBLE_DELETE");
-      matches.push({ line: i + 1, categories });
+      for (const key of KEY_NAMES) {
+        const offset = line.indexOf(key);
+        if (offset < 0) continue;
+        const categories = ["STRING_OR_IDENTIFIER_OCCURRENCE"];
+        if (readPatterns.some(re => re.test(line))) categories.push("POSSIBLE_READ");
+        if (writePatterns.some(re => re.test(line))) categories.push("POSSIBLE_WRITE_OR_DEFINE");
+        if (deletePatterns.some(re => re.test(line))) categories.push("POSSIBLE_DELETE");
+        matches.push({ key, line: i + 1, column: offset + 1, categories });
+      }
     }
 
     return {
       script: sanitizeUrl(scriptUrl),
       occurrenceCount: matches.length,
       matches,
-      warning: "Heuristic triage only. Verify wrappers, aliases, control flow, reachability, and call sites manually."
+      warning: "Heuristic triage only. Verify the exact target operation, wrappers, aliases, control flow, reachability, and call sites manually."
     };
   }
 
@@ -183,9 +200,7 @@
       storageKeyNames: {
         localStorage: localKeys,
         sessionStorage: sessionKeys,
-        namedKeysPresent: Object.fromEntries(KEY_NAMES.map(key => [
-          key, localKeys.keys.includes(key)
-        ]))
+        scope: "target Banzai key names only; unrelated storage key names are not exported"
       },
       scriptElements: { count: scripts.length, entries: scripts },
       resourceRequests: {
@@ -196,6 +211,8 @@
       exclusions: [
         "No cookie values or cookie names read",
         "No storage values read",
+        "Only target Banzai key-name presence is exported; unrelated storage key names are omitted",
+        "Identifier-like dynamic payload keys are replaced with a redaction marker",
         "No request headers or bodies read",
         "No response bodies read",
         "URL query strings and fragments removed",
