@@ -5,7 +5,7 @@
 (() => {
 "use strict";
 const PREFIX="for(;;);";
-const TARGETS=["ds_user_id","banzai:last_storage_flush","signal_flush_timestamp","mutex_banzai"];
+const TARGETS=["ds_user_id","banzai:last_storage_flush","signal_flush_timestamp","mutex_banzai","screen_time","pigeon_state"];
 const safeKey=k=>{const s=String(k);return (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)||/^\d{6,}$/.test(s)||/^[a-f0-9]{16,}$/i.test(s)||/^[a-f0-9]{8}-[a-f0-9-]{27,}$/i.test(s)||/^(?:bearer\s+)?[A-Za-z0-9_-]{32,}\.?[A-Za-z0-9_-]*$/i.test(s))?"[dynamic-key-redacted]":s;};
 const type=v=>v===null?"null":Array.isArray(v)?"array":typeof v;
 const urlSafe=s=>{try{const u=new URL(s,location.href);return {host:u.host,path:u.pathname.split("/").map(p=>/^\d{6,}$/.test(p)||/^[a-f0-9]{16,}$/i.test(p)?":redacted":p).join("/")};}catch{return {host:"unparseable",path:":redacted"};}};
