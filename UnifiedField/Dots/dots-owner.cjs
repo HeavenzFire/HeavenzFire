@@ -3,6 +3,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 
 function canonicalize(value) {
   if (Array.isArray(value)) return value.map(canonicalize);
@@ -20,6 +21,16 @@ function env(name) {
   if (!value) throw new Error(name + ' is required');
   return value;
 }
+function resolveKeyDirectory(requestedPath) {
+  const repositoryRoot = path.resolve(__dirname, '../..');
+  const directory = path.resolve(requestedPath || path.join(os.homedir(), '.heavenzfire', 'dots-keys'));
+  const relative = path.relative(repositoryRoot, directory);
+  const isInsideRepository = relative === '' ||
+    (relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative));
+  if (isInsideRepository) throw new Error('owner_keys_must_be_outside_repository');
+  return directory;
+}
+
 function privateKey() {
   const file = path.resolve(env('HF_DOTS_OWNER_PRIVATE_KEY_FILE'));
   return crypto.createPrivateKey(fs.readFileSync(file, 'utf8'));
@@ -47,7 +58,7 @@ async function api(route, body) {
 async function main(argv = process.argv.slice(2)) {
   const [command, ...args] = argv;
   if (command === 'keygen') {
-    const directory = path.resolve(args[0] || path.join(__dirname, 'owner-keys'));
+    const directory = resolveKeyDirectory(args[0]);
     fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
     const pair = crypto.generateKeyPairSync('ed25519', {
       publicKeyEncoding: { type: 'spki', format: 'pem' },
@@ -108,4 +119,4 @@ if (require.main === module) main().catch(error => {
   process.stderr.write(JSON.stringify({ error: String(error.message || error).slice(0, 300) }) + '\n');
   process.exitCode = 1;
 });
-module.exports = { main };
+module.exports = { main, resolveKeyDirectory };

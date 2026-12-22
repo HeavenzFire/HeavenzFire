@@ -37,6 +37,8 @@ jobs:
           node --check UnifiedField/Dots/dots.cjs
           node --check UnifiedField/Dots/dots-owner.cjs
           node --check UnifiedField/Dots/dots-peerlink-worker.cjs
+          node --check UnifiedField/Dots/dots-owner.cjs
+          node --check UnifiedField/Dots/dots-owner.test.cjs
           node --check UnifiedField/Dots/dots-core.test.cjs
           node --check UnifiedField/Dots/dots-server.test.cjs
           node --check UnifiedField/Dots/dots-peerlink-worker.test.cjs
@@ -45,4 +47,4 @@ jobs:
           node --check UnifiedField/Dots/dots-workstation-rollback-drill.cjs
           node --check UnifiedField/Dots/dots-workstation-rollback-drill.test.cjs
       - name: Unit and API tests
-        run: node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs UnifiedField/Dots/dots-service-watchdog.test.cjs UnifiedField/Dots/dots-orchestrator-adapter.test.cjs UnifiedField/Dots/dots-workstation-rollback-drill.test.cjs
+        run: node --test UnifiedField/Dots/dots-owner.test.cjs UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs UnifiedField/Dots/dots-service-watchdog.test.cjs UnifiedField/Dots/dots-orchestrator-adapter.test.cjs UnifiedField/Dots/dots-workstation-rollback-drill.test.cjs

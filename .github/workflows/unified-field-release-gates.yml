@@ -42,6 +42,8 @@ jobs:
           node-version: 22
       - name: Gate 1 — syntax and manifest contracts
         run: |
+          node --check UnifiedField/Dots/dots-owner.cjs
+          node --check UnifiedField/Dots/dots-owner.test.cjs
           node --check UnifiedField/Dots/dots-core.cjs
           node --check UnifiedField/Dots/dots-server.cjs
           node --check UnifiedField/Dots/dots.cjs
