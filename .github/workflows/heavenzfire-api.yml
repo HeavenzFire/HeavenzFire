@@ -28,7 +28,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $root = Join-Path $env:RUNNER_TEMP 'hf-api-ci'
           $api = Join-Path $root 'services\heavenzfire-api'
-          $files = @('package.json', 'server.cjs', 'agent-swarm.cjs', 'test/api.test.cjs', 'test/agent-swarm.test.cjs', 'test/swarm-route.test.cjs', 'Start-HeavenzFire-GPT.ps1')
+          $files = @('package.json', 'server.cjs', 'agent-swarm.cjs', 'swarm16-runtime.cjs', 'swarm16-server.cjs', 'swarm16-console.html', 'test/swarm16-runtime.test.cjs', 'test/api.test.cjs', 'test/agent-swarm.test.cjs', 'test/swarm-route.test.cjs', 'Start-HeavenzFire-GPT.ps1')
           foreach ($relative in $files) {
             $target = Join-Path $api ($relative -replace '/', '\')
             New-Item -ItemType Directory -Path (Split-Path $target -Parent) -Force | Out-Null
@@ -45,6 +45,13 @@ jobs:
         working-directory: '${{ runner.temp }}/hf-api-ci/services/heavenzfire-api'
         run: node --check server.cjs
         shell: powershell
+
+      - name: Check Swarm16 runtime syntax
+        working-directory: '${{ runner.temp }}/hf-api-ci/services/heavenzfire-api'
+        shell: powershell
+        run: |
+          node --check swarm16-runtime.cjs
+          node --check swarm16-server.cjs
 
       - name: Run API regression tests
         working-directory: '${{ runner.temp }}/hf-api-ci/services/heavenzfire-api'
