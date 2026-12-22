@@ -36,7 +36,7 @@ test('unidentified injected worker output is not mislabeled as a live LLM',async
 test('hybrid retries failed live dispatch and records deterministic fallback',async()=>{
  let calls=0;const swarm=createSwarmOrchestrator({mode:'hybrid',liveDispatch:async()=>{calls++;throw Object.assign(Error('unavailable'),{code:'provider_error'});},maxAttempts:2,maxConcurrency:16});
  const report=await swarm.run({mission:'hybrid fixture'});
- assert.equal(calls,32);assert.equal(report.counts.completed,16);assert.equal(report.counts.liveLlm,0);assert.equal(report.counts.localDeterministic,16);
+ assert.equal(calls,32);assert.equal(report.mode,'hybrid');assert.equal(report.counts.completed,16);assert.equal(report.counts.liveLlm,0);assert.equal(report.counts.localDeterministic,16);
  assert.ok(report.results.every(r=>r.fallback===true&&r.fallbackReason==='provider_error'));
 });
 test('hybrid falls back when provider configuration is incomplete',async()=>{
@@ -49,6 +49,11 @@ test('global concurrency, queue accounting, and health are bounded',async()=>{
  let active=0,peak=0;const swarm=createSwarmOrchestrator({mode:'online',liveDispatch:async()=>{active++;peak=Math.max(peak,active);await new Promise(r=>setTimeout(r,4));active--;return{text:'ok',provider:'fixture',model:'m'};},maxConcurrency:3});
  const report=await swarm.run({mission:'concurrency fixture'});
  assert.ok(peak<=3);assert.equal(report.peakConcurrency,3);assert.equal(swarm.health().rosterSize,16);assert.equal(swarm.health().active,0);assert.equal(swarm.health().queued,0);
+});
+test('concurrency limit is shared across simultaneous runs on one runtime',async()=>{
+ let active=0,peak=0;const swarm=createSwarmOrchestrator({mode:'online',maxConcurrency:2,liveDispatch:async()=>{active++;peak=Math.max(peak,active);await new Promise(r=>setTimeout(r,2));active--;return{text:'ok',provider:'fixture',model:'m'};}});
+ const reports=await Promise.all([swarm.run({mission:'run one'}),swarm.run({mission:'run two'})]);
+ assert.ok(reports.every(r=>r.counts.completed===16));assert.ok(peak<=2);assert.equal(swarm.health().queued,0);assert.equal(swarm.health().completedRuns,2);
 });
 test('live retries, timeouts, and local retries are bounded',async()=>{
  const attempts=new Map();const retry=createSwarmOrchestrator({mode:'online',liveDispatch:async({agent})=>{const n=(attempts.get(agent.id)||0)+1;attempts.set(agent.id,n);if(n===1)throw Error('transient');return{text:'recovered',provider:'fixture',model:'m'};},maxAttempts:2});
@@ -66,7 +71,7 @@ test('cancellation stops queued and active work',async()=>{
 test('console starts with 16 not-run roles and makes only explicit self-hosted requests',()=>{
  const html=fs.readFileSync(path.join(__dirname,'..','swarm16-console.html'),'utf8');
  assert.equal((html.match(/<tr><td>/g)||[]).length,16);assert.match(html,/no request until you press Run/i);
- assert.doesNotMatch(html,/https?:\/\/(?!127\.0\.0\.1)/i);assert.doesNotMatch(html,/<script[^>]+src=/i);assert.doesNotMatch(html,/<img[^>]+src=/i);
+ assert.doesNotMatch(html,/https?:\/\/(?!127\.0\.0\.1)/i);assert.doesNotMatch(html,/<script[^>]+src=/i);assert.doesNotMatch(html,/<img[^>]+src=/i);assert.doesNotMatch(html,/id="mode"|id="concurrency"/);
  assert.match(html,/addEventListener\('click'/);
 });
 test('self-hosted server protects task intake and defaults to offline',async t=>{
@@ -75,8 +80,8 @@ test('self-hosted server protects task intake and defaults to offline',async t=>
  const base='http://127.0.0.1:'+server.address().port,health=await fetch(base+'/health').then(r=>r.json());
  assert.equal(health.rosterSize,16);assert.equal(health.mode,'offline');
  const denied=await fetch(base+'/v1/swarm16/run',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mission:'unauthorized'})});assert.equal(denied.status,401);
- const allowed=await fetch(base+'/v1/swarm16/run',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer fixture-key'},body:JSON.stringify({mission:'server fixture'})});
- assert.equal(allowed.status,200);const report=await allowed.json();assert.equal(report.counts.completed,16);assert.equal(report.counts.liveLlm,0);assert.equal(report.counts.localDeterministic,16);
+ const allowed=await fetch(base+'/v1/swarm16/run',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer fixture-key'},body:JSON.stringify({mission:'server fixture',mode:'online'})});
+ assert.equal(allowed.status,200);const report=await allowed.json();assert.equal(report.mode,'offline');assert.equal(report.counts.completed,16);assert.equal(report.counts.liveLlm,0);assert.equal(report.counts.localDeterministic,16);
 });
 test('provider adapter waits for explicit dispatch before network access',async()=>{
  let calls=0;const dispatch=createConfiguredDispatcher({provider:'ollama',model:'local-model'},async url=>{calls++;assert.equal(url,'http://127.0.0.1:11434/api/chat');return{ok:true,json:async()=>({message:{content:'model output'}})};});
