@@ -28,6 +28,33 @@ function createDotsOrchestratorAdapter(options = {}) {
   if (!Number.isInteger(timeoutMs) || timeoutMs < 100 || timeoutMs > 10000) throw new RangeError('adapter_timeout_out_of_range');
   const fetchImpl = options.fetchImpl || fetch;
 
+  async function readLimitedText(response) {
+    const declared = Number(response.headers && response.headers.get && response.headers.get('content-length'));
+    if (Number.isFinite(declared) && declared > MAX_RESPONSE_BYTES) throw new Error('orchestrator_response_too_large');
+    if (!response.body || typeof response.body.getReader !== 'function') {
+      const raw = await readLimitedText(response);
+      return raw;
+    }
+    const reader = response.body.getReader();
+    const chunks = [];
+    let size = 0;
+    try {
+      while (true) {
+        const part = await reader.read();
+        if (part.done) break;
+        size += part.value.byteLength;
+        if (size > MAX_RESPONSE_BYTES) {
+          await reader.cancel();
+          throw new Error('orchestrator_response_too_large');
+        }
+        chunks.push(Buffer.from(part.value));
+      }
+      return Buffer.concat(chunks, size).toString('utf8');
+    } finally {
+      reader.releaseLock();
+    }
+  }
+
   async function request(route, method = 'GET', body) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -65,6 +92,9 @@ function createDotsOrchestratorAdapter(options = {}) {
   function approvedDotsTask(taskId) {
     const task = core.listTasks().find(item => item.id === taskId);
     if (!task) throw Object.assign(new Error('dots_task_not_found'), { code: 'dots_task_not_found' });
+    if (typeof core.status === 'function' && core.status().paused) {
+      throw Object.assign(new Error('dots_core_paused'), { code: 'dots_core_paused' });
+    }
     if (task.status !== 'queued' || task.approved !== true) {
       throw Object.assign(new Error('dots_owner_approval_required'), { code: 'dots_owner_approval_required' });
     }
