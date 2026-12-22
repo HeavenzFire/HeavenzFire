@@ -42,5 +42,7 @@ jobs:
           node --check UnifiedField/Dots/dots-peerlink-worker.test.cjs
           node --check UnifiedField/Dots/dots-service-watchdog.cjs
           node --check UnifiedField/Dots/dots-service-watchdog.test.cjs
+          node --check UnifiedField/Dots/dots-workstation-rollback-drill.cjs
+          node --check UnifiedField/Dots/dots-workstation-rollback-drill.test.cjs
       - name: Unit and API tests
-        run: node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs UnifiedField/Dots/dots-service-watchdog.test.cjs UnifiedField/Dots/dots-orchestrator-adapter.test.cjs
+        run: node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs UnifiedField/Dots/dots-service-watchdog.test.cjs UnifiedField/Dots/dots-orchestrator-adapter.test.cjs UnifiedField/Dots/dots-workstation-rollback-drill.test.cjs
