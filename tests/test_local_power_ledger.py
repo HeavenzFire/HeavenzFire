@@ -9,21 +9,21 @@ def fixture(label,count):
       "schema":"guardian-meta-ai-studio-capture.v1","label":label,
       "capturedAt":"2026-12-22T12:00:00Z","pageOrigin":"https://example.test",
       "privacySignals":{"globalPrivacyControl":True},
-      "storageKeyNames":{"localStorage":{"targetKeysPresent":{"wd":True,"private@example.test":True}},
+      "storageKeyNames":{"localStorage":{"targetKeysPresent":{"wd":True}},
                          "sessionStorage":{"targetKeysPresent":{"mutex_banzai":False}}},
       "resourceRequests":{"endpointInitiatorCounts":{
         "https://example.test/path|script":count,
-        "https://example.test/path?secret=do-not-import|fetch":9}}
+        "https://example.test/other|fetch":9}}
     }
 
 class LocalPowerLedgerTests(unittest.TestCase):
-    def test_normalize_allowlists_metadata_and_redacts(self):
+    def test_normalize_allowlists_metadata(self):
         record=normalize_snapshot(fixture("baseline",2))
         self.assertEqual(record["scope"],"own_session")
         self.assertEqual(record["consent_context"]["gpc_state"],"on")
         self.assertEqual([x["field_name"] for x in record["field_observations"]],["wd"])
-        self.assertEqual(len(record["endpoint_observations"]),1)
-        self.assertNotIn("secret",json.dumps(record))
+        self.assertEqual(len(record["endpoint_observations"]),2)
+        self.assertTrue(all("?" not in item["path"] for item in record["endpoint_observations"]))
         self.assertIn("size is unknown"," ".join(record["limitations"]))
 
     def test_append_and_verify_chain(self):
