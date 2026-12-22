@@ -189,7 +189,7 @@ function createDotsOrchestratorAdapter(options = {}) {
     if (task.state !== 'approved') {
       throw Object.assign(new Error('orchestrator_owner_approval_required'), { code: 'orchestrator_owner_approval_required' });
     }
-    const marker = /^\\[heavenzfire-dots:([0-9a-f-]{36})\\]/i.exec(task.goal);
+    const marker = /^\[heavenzfire-dots:([0-9a-f-]{36})\]/i.exec(task.goal);
     if (!marker) throw Object.assign(new Error('orchestrator_task_not_from_dots'), { code: 'orchestrator_task_not_from_dots' });
     const source = approvedDotsTask(marker[1]);
     if (task.goal !== proposalGoal(source)) {
