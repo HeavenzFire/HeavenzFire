@@ -6,8 +6,8 @@ const ID = /^[a-z][a-z0-9-]{1,47}$/;
 const DEFAULTS = Object.freeze({
   slowProbeMs: 1500,
   queueWarningRatio: 0.8,
-  errorRateWarning: 0.05,
-  staleAfterMs: 30000
+  queueWarningDepth: 100,
+  errorRateWarning: 0.05
 });
 
 function stableDigest(value) {
@@ -17,9 +17,16 @@ function stableDigest(value) {
 function createDotsServiceWatchdog(options = {}) {
   const now = typeof options.now === 'function' ? options.now : Date.now;
   const thresholds = { ...DEFAULTS, ...(options.thresholds || {}) };
+  const probeTimeoutMs = Number.isInteger(options.probeTimeoutMs) && options.probeTimeoutMs > 0
+    ? options.probeTimeoutMs : 5000;
   const services = Array.isArray(options.services) ? options.services : [];
   const core = options.core || null;
   const byId = new Map();
+
+  for (const [name, value] of Object.entries(thresholds)) {
+    if (!Number.isFinite(value) || value < 0) throw new TypeError('threshold_invalid:' + name);
+  }
+  if (thresholds.queueWarningRatio > 1) throw new TypeError('threshold_invalid:queueWarningRatio');
 
   for (const service of services) {
     if (!service || typeof service.id !== 'string' || !ID.test(service.id) ||
@@ -61,6 +68,24 @@ function createDotsServiceWatchdog(options = {}) {
   }
   const order = dependencyOrder();
 
+  async function runProbe(probe) {
+    let timer;
+    try {
+      return await Promise.race([
+        Promise.resolve().then(probe),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => {
+            const error = new Error('probe_timeout');
+            error.code = 'probe_timeout';
+            reject(error);
+          }, probeTimeoutMs);
+        })
+      ]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
   async function pollOnce() {
     const startedAt = now();
     const records = new Map();
@@ -83,16 +108,21 @@ function createDotsServiceWatchdog(options = {}) {
 
       const observedAt = now();
       let sample;
+      let probeFailure = null;
       try {
-        sample = await service.probe();
-        if (!sample || typeof sample !== 'object') throw new Error('probe_result_invalid');
+        sample = await runProbe(service.probe);
+        if (!sample || typeof sample !== 'object' || Array.isArray(sample)) {
+          probeFailure = 'probe_result_invalid';
+        }
       } catch (error) {
+        probeFailure = error && error.code === 'probe_timeout' ? 'probe_timeout' : 'probe_failed';
+      }
+      if (probeFailure) {
         records.set(id, {
-          id, status: 'unknown', decision: 0, reason: 'probe_failed',
-          error: String(error && error.message || error).slice(0, 200),
+          id, status: 'unknown', decision: 0, reason: probeFailure,
           blockedBy: [], criticality: service.criticality, observedAt
         });
-        bottlenecks.push({ serviceId: id, kind: 'probe_failure', severity: service.criticality === 'critical' ? 'high' : 'medium' });
+        bottlenecks.push({ serviceId: id, kind: probeFailure, severity: service.criticality === 'critical' ? 'high' : 'medium' });
         continue;
       }
 
@@ -106,6 +136,7 @@ function createDotsServiceWatchdog(options = {}) {
       if (status === 'down') reasons.push('probe_reported_unhealthy');
       if (latencyMs !== null && latencyMs > thresholds.slowProbeMs) reasons.push('latency_high');
       if (active !== null && capacity !== null && active / capacity >= thresholds.queueWarningRatio) reasons.push('capacity_saturated');
+      if (queueDepth !== null && queueDepth >= thresholds.queueWarningDepth) reasons.push('queue_depth_high');
       if (errorRate !== null && errorRate >= thresholds.errorRateWarning) reasons.push('error_rate_high');
       if (reasons.length && status !== 'down') status = 'degraded';
 
@@ -113,8 +144,7 @@ function createDotsServiceWatchdog(options = {}) {
       const record = {
         id, status, decision, reason: reasons[0] || 'within_thresholds',
         reasons, blockedBy: [], criticality: service.criticality, observedAt,
-        latencyMs, active, capacity, queueDepth, errorRate,
-        metadata: sample.metadata && typeof sample.metadata === 'object' ? sample.metadata : null
+        latencyMs, active, capacity, queueDepth, errorRate
       };
       records.set(id, record);
 
