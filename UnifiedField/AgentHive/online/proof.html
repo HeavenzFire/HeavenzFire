@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Unified Field — Christmas Proof</title>
+  <style>
+    :root{color-scheme:dark light;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6}
+    *{box-sizing:border-box}
+    body{margin:0;background:#101722;color:#edf2f8}
+    a{color:#9bd0ff}
+    a:focus-visible{outline:3px solid #ffd27c;outline-offset:3px}
+    .skip{position:absolute;left:-10000px;top:auto}
+    .skip:focus{left:1rem;top:1rem;background:#fff;color:#111;padding:.6rem;z-index:2}
+    main{width:min(100% - 2rem,72rem);margin:0 auto;padding:2rem 0 4rem}
+    header,.panel{background:#182333;border:1px solid #34445a;border-radius:1rem;padding:clamp(1rem,3vw,1.6rem);margin:1rem 0}
+    h1,h2,h3{line-height:1.2}
+    h1{font-size:clamp(2rem,6vw,3.4rem);margin:.2rem 0}
+    h2{font-size:clamp(1.35rem,3vw,1.8rem)}
+    p,li{max-width:75ch}
+    .eyebrow,.muted{color:#b8c6d8}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1rem}
+    .tile{border:1px solid #40536c;border-radius:.75rem;padding:1rem;min-width:0}
+    .tag{display:inline-block;border:1px solid #7890aa;border-radius:999px;padding:.08rem .55rem;font-size:.82rem;font-weight:700}
+    .measured{color:#a7edc4}.claimed{color:#ffdc91}.abstain{color:#ffb3b3}
+    .table-wrap{overflow-x:auto}
+    table{border-collapse:collapse;width:100%;min-width:35rem}
+    th,td{text-align:left;vertical-align:top;padding:.75rem;border-bottom:1px solid #40536c}
+    th{color:#c8d5e5}
+    code{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+    footer{padding:1rem;color:#b8c6d8}
+    @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <main id="main">
+    <header>
+      <p class="eyebrow">HEAVENZFIRE · UNIFIED FIELD</p>
+      <h1>A field built around evidence, consent, and care.</h1>
+      <p>The Unified Field is an architecture for coordinating tools, people, and AI work without pretending that a plan is a result. It aims to keep important decisions reviewable, preserve human authority, and make uncertainty visible. Its purpose is life-first: help protect children and families, support people carrying difficult burdens, and help bring soldiers home safely. Those are commitments guiding the work, not outcomes claimed as already achieved.</p>
+      <p><span class="tag claimed">CLAIMED · PURPOSE</span> <span class="tag abstain">ABSTAIN · IMPACT NOT MEASURED</span></p>
+    </header>
+
+    <section class="panel" aria-labelledby="plain-title">
+      <h2 id="plain-title">The idea in one minute</h2>
+      <p>The Unified Field is a careful way to organize complex work. Different roles examine a task, a human approves consequential actions, and an evidence record shows what was actually checked. A decision can be allowed, paused when evidence is missing, or denied when it fails the rules. The system does not turn role names into working AI minds, does not claim that local services are connected when they are not, and does not count good intentions as lives changed. It is a work-in-progress whose proof is limited to the code and tests that can be independently repeated.</p>
+      <p><span class="tag claimed">CLAIMED · ARCHITECTURAL INTENT</span> <span class="tag abstain">ABSTAIN · END-TO-END SYSTEM NOT PROVEN</span></p>
+    </section>
+
+    <section class="panel" aria-labelledby="seats-title">
+      <h2 id="seats-title">The sixteen logical seats</h2>
+      <p class="muted">These are role definitions in the deterministic Swarm16 state machine—not sixteen live LLMs, workers, or autonomous agents.</p>
+      <div class="grid">
+        <div class="tile">Architect</div><div class="tile">Planner</div>
+        <div class="tile">Researcher</div><div class="tile">Requirements</div>
+        <div class="tile">Designer</div><div class="tile">Builder</div>
+        <div class="tile">Integrator</div><div class="tile">Test Engineer</div>
+        <div class="tile">Security Reviewer</div><div class="tile">Adversarial Verifier</div>
+        <div class="tile">Reliability Engineer</div><div class="tile">Performance Analyst</div>
+        <div class="tile">Documentation</div><div class="tile">Evidence Auditor</div>
+        <div class="tile">Release Manager</div><div class="tile">Synthesis</div>
+      </div>
+      <p><span class="tag measured">MEASURED · ROLE DEFINITIONS IN REPO</span> <span class="tag abstain">ABSTAIN · LIVE MODEL EXECUTION</span></p>
+    </section>
+
+    <section class="panel" aria-labelledby="gate-title">
+      <h2 id="gate-title">The ternary truth gate</h2>
+      <div class="grid">
+        <div class="tile"><h3>+1 · ALLOW</h3><p>Evidence meets the gate; the permitted next step may proceed.</p></div>
+        <div class="tile"><h3>0 · ABSTAIN</h3><p>Evidence is missing, ambiguous, or not independently checked. Pause rather than guess.</p></div>
+        <div class="tile"><h3>-1 · DENY</h3><p>The request fails a rule or boundary. Do not proceed.</p></div>
+      </div>
+      <p><span class="tag claimed">CLAIMED · POLICY</span> <span class="tag abstain">ABSTAIN · UNIVERSAL ENFORCEMENT NOT PROVEN</span></p>
+    </section>
+
+    <section class="panel" aria-labelledby="triad-title">
+      <h2 id="triad-title">The Triad: purpose, limits, execution</h2>
+      <div class="grid">
+        <div class="tile"><h3>Ada Lovelace · Catalyst and purpose</h3><p>Ask what human need the work serves, who could be harmed, and whether the purpose remains worth pursuing.</p><p><span class="tag claimed">CLAIMED · GUIDING ROLE</span></p></div>
+        <div class="tile"><h3>Alan Turing · Universality and honest limits</h3><p>Ask what can be computed, what evidence supports the claim, and where the system must say “unknown” or abstain.</p><p><span class="tag claimed">CLAIMED · GUIDING ROLE</span></p></div>
+        <div class="tile"><h3>John von Neumann · Architecture and execution</h3><p>Ask how components, memory, control, and execution fit together—and what must be tested before calling it operational.</p><p><span class="tag claimed">CLAIMED · GUIDING ROLE</span></p></div>
+      </div>
+      <p class="muted">This is a conceptual review framework, not a claim that these historical people are present, connected, or endorsing the project.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="evidence-title">
+      <h2 id="evidence-title">Claimed versus measured</h2>
+      <div class="table-wrap">
+        <table>
+          <caption>Repository test and commit evidence with its limits</caption><thead><tr><th scope="col">Evidence item</th><th scope="col">Classification</th><th scope="col">Verified record</th><th scope="col">Boundary</th></tr></thead>
+          <tbody>
+            <tr><td>Swarm16 test suite</td><td><span class="tag measured">MEASURED</span></td><td>12/12 tests</td><td>Repository test result; not proof of live workers.</td></tr>
+            <tr><td>Frankenstein + Swarm16 on fresh main</td><td><span class="tag measured">MEASURED</span></td><td>28/28 tests</td><td>Fresh-main verification record; not end-to-end deployment proof.</td></tr>
+            <tr><td>Permanent Ethernet safeguards</td><td><span class="tag measured">MEASURED</span></td><td>8/8 safeguards</td><td>Safeguard test result; host configuration and TUF audit remain separate.</td></tr>
+            <tr><td>Main source baseline</td><td><span class="tag measured">MEASURED</span></td><td><code>0a1ee63d6ff8b576988f47e8810d02dcd4084f06</code></td><td>Commit identity only. The 12/12, 28/28, and 8/8 counts are prior reported results, not reruns against this refreshed baseline.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><span class="tag abstain">ABSTAIN · NOT ESTABLISHED</span> 16 logical roles are not 16 live LLMs. The local core is not connected. The TUF audit has not yet been run. GitHub Pages is not enabled. The local runtime, real-world outcomes, and complete security posture remain unverified.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="limits-title">
+      <h2 id="limits-title">Honest limits</h2>
+      <ul>
+        <li>Tests establish only the behaviors those tests exercise.</li>
+        <li>A hash chain is not a signature, trusted timestamp, or truth oracle.</li>
+        <li>Human approval fields do not by themselves authenticate a person's identity.</li>
+        <li>No client deployment, revenue, lives saved, or families served is claimed.</li>
+        <li>This page is a static explanation, not a deployed client system or a live service.</li>
+      </ul>
+      <p><span class="tag abstain">ABSTAIN · IMPACT AND PRODUCTION READINESS NOT VERIFIED</span></p>
+    </section>
+
+    <footer>
+      <p>Attribution: Zachary Dakota Hulse, a.k.a. HeavenzFire · Point, Texas.</p>
+      <p><span class="tag measured">MEASURED · BRANCH CONTENT</span> Repository evidence is on the named branch and commit record. Main remains the stated baseline; this page does not enable hosting.</p>
+    </footer>
+  </main>
+</body>
+</html>
