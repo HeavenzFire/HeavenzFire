@@ -10,7 +10,7 @@ function verifiedEvidence(value) {
 }
 /** Missing evidence abstains; contradictory evidence denies; exact match allows. */
 export function ternaryGate(required, evidence) {
-  if (!object(required) || !object(evidence)) return { decision: 0, code: "EVIDENCE_SHAPE_MISSING", reasons: ["required_and_evidence_objects_required"] };
+  if (!object(required) || !object(evidence) || Object.keys(required).length === 0) return { decision: 0, code: "EVIDENCE_SHAPE_MISSING", reasons: ["nonempty_required_and_evidence_objects_required"] };
   const missing = Object.keys(required).filter(key => !(key in evidence) || evidence[key] === null || evidence[key] === undefined);
   if (missing.length) return { decision: 0, code: "EVIDENCE_MISSING", reasons: missing.sort().map(key => "missing_" + key) };
   const mismatches = Object.keys(required).filter(key => evidence[key] !== required[key]);
