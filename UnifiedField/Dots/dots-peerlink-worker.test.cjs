@@ -47,7 +47,7 @@ test('PeerLink worker claims only inference tasks and records completion', async
 });
 
 test('PeerLink worker records inference failures without claiming success', async t => {
-  const core = setup(t);
+  const { core, privateKey } = setup(t);
   const task = core.createTask({
     title: 'Fail closed inference', type: 'inference',
     input: { agent: { id: 'reviewer', objective: 'Review supplied evidence' }, goal: 'Check evidence.' }
@@ -64,9 +64,53 @@ test('PeerLink worker requires explicit token and valid task payload', async t =
   const core = setup(t);
   assert.throws(() => createDotsPeerLinkWorker({ core, peerLinkToken: 'weak' }), /at least 32 characters/);
   const task = core.createTask({ title: 'Invalid inference input', type: 'inference', input: {} });
-  approve(core, task);
+  approve(core, task, privateKey);
   const worker = createDotsPeerLinkWorker({ core, peerLinkToken: TOKEN, invokePeerLinkRuntime: async () => { throw new Error('must_not_be_called'); } });
   const result = await worker.runOnce();
   assert.equal(result.status, 'failed');
   assert.match(result.error, /agent.id/);
 });
+
+test('PeerLink worker timeout fails the fenced task without claiming completion', async t => {
+  const { core, privateKey } = setup(t);
+  const task = core.createTask({
+    title: 'Timed-out inference', type: 'inference',
+    input: { agent: { id: 'reviewer', objective: 'Review supplied evidence' }, goal: 'Check timeout behavior.' }
+  });
+  approve(core, task, privateKey);
+  const worker = createDotsPeerLinkWorker({
+    core, peerLinkToken: TOKEN,
+    invokePeerLinkRuntime: async () => { throw Object.assign(new Error('timeout'), { code: 'peerlink_timeout' }); }
+  });
+  const result = await worker.runOnce();
+  assert.equal(result.status, 'failed');
+  assert.equal(core.listTasks()[0].status, 'failed');
+  assert.equal(core.listTasks()[0].error, 'peerlink_timeout');
+});
+
+test('PeerLink worker propagates cooperative cancellation and never records success', async t => {
+  const { core, privateKey } = setup(t);
+  const task = core.createTask({
+    title: 'Cancelled inference', type: 'inference',
+    input: { agent: { id: 'reviewer', objective: 'Review supplied evidence' }, goal: 'Check cancellation behavior.' }
+  });
+  approve(core, task, privateKey);
+  let receivedSignal = false;
+  const worker = createDotsPeerLinkWorker({
+    core, peerLinkToken: TOKEN,
+    invokePeerLinkRuntime: async ({ signal }) => new Promise((resolve, reject) => {
+      receivedSignal = Boolean(signal);
+      signal.addEventListener('abort', () => reject(Object.assign(new Error('cancelled'), { code: 'peerlink_cancelled' })), { once: true });
+    })
+  });
+  const controller = new AbortController();
+  const pending = worker.runOnce({ signal: controller.signal });
+  await new Promise(resolve => setTimeout(resolve, 10));
+  controller.abort();
+  const result = await pending;
+  assert.equal(receivedSignal, true);
+  assert.equal(result.status, 'failed');
+  assert.equal(core.listTasks()[0].status, 'failed');
+  assert.equal(core.listTasks()[0].error, 'peerlink_cancelled');
+});
+
