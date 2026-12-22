@@ -5,6 +5,7 @@ on:
     branches:
       - feat/unified-field-agentic-swarm-*
     paths:
+      - 'UnifiedField/**'
       - 'UnifiedField/Dots/**'
       - 'UnifiedField/LocalOrchestrator/**'
       - 'UnifiedField/PeerLink/**'
@@ -13,6 +14,7 @@ on:
       - '.github/workflows/unified-field-continuous-build.yml'
   pull_request:
     paths:
+      - 'UnifiedField/**'
       - 'UnifiedField/Dots/**'
       - 'UnifiedField/LocalOrchestrator/**'
       - 'UnifiedField/PeerLink/**'
@@ -55,6 +57,7 @@ jobs:
           node --check UnifiedField/PeerLink/peerlink.cjs
           node --check UnifiedField/PeerLink/peerlink-hub.cjs
           node --check UnifiedField/PeerLink/peerlink-agent.cjs
+          node --check UnifiedField/PeerLink/peerlink-client.cjs
           node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
           node --check UnifiedField/QuantumLab/quantum-orchestrator-bridge.cjs
           node --check UnifiedField/FieldCore/trusted-approval.cjs
