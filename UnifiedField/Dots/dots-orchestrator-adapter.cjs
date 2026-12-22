@@ -30,7 +30,7 @@ function createDotsOrchestratorAdapter(options = {}) {
 
   async function readLimitedText(response) {
     const declared = Number(response.headers && response.headers.get && response.headers.get('content-length'));
-    if (Number.isFinite(declared) && declared > MAX_RESPONSE_BYTES) throw new Error('orchestrator_response_too_large');
+    if (Number.isFinite(declared) && declared > MAX_RESPONSE_BYTES) throw Object.assign(new Error('orchestrator_response_too_large'), { code: 'orchestrator_response_too_large' });
     if (!response.body || typeof response.body.getReader !== 'function') {
       const raw = await readLimitedText(response);
       return raw;
