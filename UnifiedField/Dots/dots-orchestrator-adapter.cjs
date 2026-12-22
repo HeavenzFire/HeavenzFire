@@ -62,7 +62,11 @@ function createDotsOrchestratorAdapter(options = {}) {
     const abortFromCaller = () => controller.abort();
     if (externalSignal?.aborted) controller.abort();
     else externalSignal?.addEventListener('abort', abortFromCaller, { once: true });
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const requestTimeoutMs = requestOptions.timeoutMs === undefined ? timeoutMs : requestOptions.timeoutMs;
+    if (!Number.isInteger(requestTimeoutMs) || requestTimeoutMs < 100 || requestTimeoutMs > 300000) {
+      throw new RangeError('adapter_request_timeout_out_of_range');
+    }
+    const timer = setTimeout(() => controller.abort(), requestTimeoutMs);
     try {
       const response = await fetchImpl(new URL(route, base), {
         method,
@@ -195,7 +199,10 @@ function createDotsOrchestratorAdapter(options = {}) {
     if (task.goal !== proposalGoal(source)) {
       throw Object.assign(new Error('orchestrator_task_payload_mismatch'), { code: 'orchestrator_task_payload_mismatch' });
     }
-    const result = await request('/api/tasks/' + orchestratorTaskId + '/run', 'POST', {}, { signal: options.signal });
+    const result = await request('/api/tasks/' + orchestratorTaskId + '/run', 'POST', {}, {
+      signal: options.signal,
+      timeoutMs: options.timeoutMs === undefined ? 240000 : options.timeoutMs
+    });
     if (!result.task || result.executionStarted !== true || !result.task.execution ||
         result.task.execution.executionModel !== 'dependency-dag') {
       throw Object.assign(new Error('orchestrator_role_dag_execution_unconfirmed'), { code: 'orchestrator_role_dag_execution_unconfirmed' });
