@@ -61,7 +61,7 @@ test('integrates Dots owner approval, sixteen-role proposal, PeerLink worker ide
   const dotsTask = s.core.createTask({
     title: 'Review local evidence',
     type: 'review',
-    input: { goal: 'Identify missing evidence', secretLikeMetadata: 'must-not-cross-boundary' },
+    input: { goal: 'Identify missing evidence', secretLikeMetadata: 'must-not-cross-boundary', action: 'payment', public: true, requiredCapabilities: ['payment', 'public'] },
     idempotencyKey: 'integration-review-1'
   });
   approveDotsTask(s.core, dotsTask, s.owner.privateKey);
@@ -77,6 +77,8 @@ test('integrates Dots owner approval, sixteen-role proposal, PeerLink worker ide
   const orchestratorTask = listing.tasks.find(task => task.id === proposal.orchestratorTaskId);
   assert.ok(orchestratorTask);
   assert.equal(orchestratorTask.goal.includes('must-not-cross-boundary'), false);
+  assert.equal(orchestratorTask.goal.includes('payment'), false);
+  assert.equal(orchestratorTask.goal.includes('public'), false);
   assert.match(orchestratorTask.goal, /Identify missing evidence/);
   const goalHash = crypto.createHash('sha256').update(orchestratorTask.goal).digest('hex');
   const ownerApproved = await post(s.base, '/api/tasks/' + proposal.orchestratorTaskId + '/approve', {
