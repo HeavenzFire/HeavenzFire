@@ -10,7 +10,7 @@ These are role slots and objectives, not 16 separate autonomous identities or mo
 
 ## Modes
 
-- **Offline (default):** deterministic local workers only. No provider dispatcher is created and no network call is made. The built-in local worker runs role-specific keyword and input-inventory checks and returns an evidence-gap checklist. It is not an LLM, does not perform semantic reasoning, and does not claim external research or code execution.
+- **Offline (default):** deterministic local workers only. No provider dispatcher is created and no network call is made. The built-in local worker runs role-specific deterministic keyword and input-inventory checks and returns an evidence-gap checklist. It is not an LLM, does not perform semantic reasoning, and does not claim external research or code execution.
 - **Online:** all 16 roles are dispatched to the explicitly configured live provider. Missing provider/model/credentials fail closed. No local substitution occurs.
 - **Hybrid:** live provider calls are attempted with bounded retries and timeouts. If unavailable or incompletely configured, each role falls back to a deterministic local worker and records fallback=true plus the reason.
 
@@ -32,6 +32,8 @@ node .\swarm16-server.cjs
 ```
 
 The server binds to loopback by default. It refuses non-loopback binding unless HF_ALLOW_REMOTE_BIND=true is explicitly set; only do so behind an authenticated TLS reverse proxy. GET /health is read-only. POST /v1/swarm16/run requires Authorization: Bearer plus the HF_API_KEYS value.
+
+The server creates one runtime/scheduler per process, so the configured concurrency limit is shared across simultaneous HTTP requests. Mode, provider, concurrency, timeout, and retry limits are server environment configuration; request bodies cannot override them.
 
 ## Provider configuration
 
