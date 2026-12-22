@@ -51,8 +51,9 @@ test('authenticated API creates, approves, leases, and completes a task', async 
   const approved = await request(base, '/v1/tasks/' + task.id + '/approve', 'POST', { approvedBy: 'local-owner', reason: 'Explicitly requested review' });
   assert.equal((await approved.json()).task.status, 'queued');
   const claimed = await request(base, '/v1/leases/claim', 'POST', { workerId: 'local-worker' });
-  assert.equal((await claimed.json()).task.id, task.id);
-  const completed = await request(base, '/v1/tasks/' + task.id + '/complete', 'POST', { workerId: 'local-worker', result: { outcome: 'reviewed' } });
+  const lease = (await claimed.json()).task;
+  assert.equal(lease.id, task.id);
+  const completed = await request(base, '/v1/tasks/' + task.id + '/complete', 'POST', { workerId: 'local-worker', leaseGeneration: lease.leaseGeneration, result: { outcome: 'reviewed' } });
   assert.equal((await completed.json()).task.status, 'completed');
 });
 
