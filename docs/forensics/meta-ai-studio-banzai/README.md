@@ -542,3 +542,89 @@ Do not report effect/no-effect until five valid pairs are present and reviewed. 
 Closure rule: CLOSED requires the exact artifact to exist, be sanitized, hashed, associated with the exact request/session and reviewed. PARTIALLY CLOSED means only the narrow observation exists. No intent, legality, causation, retention or advertising-use conclusion is made.
 
 **Regulator material remains DRAFT ONLY.** No send, filing, email, post or contact is authorized or performed.
+
+
+---
+
+## L. Instagram surface escalation — new USER-REPORTED observations (2026-12-22)
+
+### L1. Access and legality boundary
+
+An agent's ability to see, index, or technically retrieve data does not establish that retrieval, copying, or use is lawful or authorized. This audit is limited to artifacts legitimately accessible in Zachary's own authenticated session through ordinary browser/DevTools surfaces and only to the minimum sanitized derivative needed for the stated question. Do not retrieve, copy, or use data outside that boundary. No credential extraction, bypass, decryption circumvention, request replay, session transfer, or collection of values/tokens/cookies/IDs. Never paste raw response bodies, full headers, cookies, identifiers, or source excerpts containing runtime values into chat or GitHub.
+
+### L2. New observation ledger
+
+Every observation below is USER-REPORTED. No corresponding sanitized artifact was accessible to this coding session. "What it would prove if artifacted" is deliberately narrow; even a valid artifact does not establish purpose or downstream use.
+
+| Claim | User-reported observation | Actually measured / artifact in hand | What it would prove if artifacted | What it does NOT prove | Exact sanitized artifact needed to close | Status |
+|---|---|---|---|---|---|---|
+| Falco mutexes present | "Falco mutexes" present; exact key names/counts TBD | None; no Falco key names or counts captured here | That specified key names existed in the enumerated storage namespace(s) at a timestamp, with a reproducible count | Mutex semantics, lock contention, background monitoring, user identity, data collection, or any Banzai relationship | Key-name-only localStorage/sessionStorage inventory: exact key names, storage namespace, count, UTC timestamp, page surface, sanitized SHA-256; no values | STILL OPEN |
+| screen_time snapshots | Numeric observation 74000; units and meaning unknown | None; no field path/type/unit evidence | That a specific field path with a specific broad type was visible in a legitimate response/state artifact; a unit only if explicitly established by source/schema/documentation | Milliseconds, seconds, duration, screen exposure, a snapshot cadence, user-level linkage, or emotional targeting | Field path and field name, broad type, parent/nesting context, endpoint path only if response-derived, array/object counts, and independent unit evidence; no field value | STILL OPEN |
+| 10 ms pulses | "10 ms pulses"; pulse source and measurement method unknown | None; no timestamp series, sample count, or timing method | Only that a specified observable event had measured inter-event intervals under a stated sampling method and sample count | An internal 10 ms timer, exact scheduler period, network cadence, tracking, or causal linkage to any key | Sanitized interval-only record: pulse/event definition, observation method, monotonic clock, sample count, interval count, interval list or summary, min/median/p95/max, capture duration and SHA-256 | STILL OPEN |
+| pigeon_state present | pigeon_state present | None; no field/key schema | That the exact field/key name and its broad type/nesting were present in a specific session artifact | Meaning, identity, surveillance, state transitions, network transmission, or link to Falco/Banzai | Field-name-only schema: exact path/name, broad type, parent/nesting, array count if applicable, endpoint path only if response-derived, timestamp and SHA-256 | STILL OPEN |
+| login_sync iframe present | login_sync iframe present | None; no iframe inventory or src artifact | That an iframe element with a sanitized src host/path existed in the page DOM at a timestamp | What the frame does, its contents, cross-site data transfer, account synchronization, or relation to other telemetry | Iframe count and matching frame src host + path only; query/fragment removed and identifier-like path segments redacted; timestamp, page surface and SHA-256 | STILL OPEN |
+| Instagram script count | 161 scripts on IG | None; user-reported count only | That a defined script-count method returned 161 on the exact Instagram page/surface at a recorded time | Same-page equivalence to AI Studio counts, additional trackers, script behavior, or a meaningful delta | Timestamped document.scripts.length plus separately defined resource/script inventory, exact page surface, browser/version, profile state and capture method; sanitized host/path inventory if making provenance claims | STILL OPEN |
+
+The Instagram 161-script observation is a separate surface from the earlier AI Studio observations of 1,056 and 1,070. Do not combine, subtract, trend, or compare these counts without same-page/surface and method equivalence. No cross-surface delta is calculated.
+
+### L3. Hypotheses only — no established linkage
+
+The following are testable hypotheses, not findings:
+- Falco mutex key names may share a naming convention or lifecycle with mutex_banzai; test exact names, storage namespace, timestamp, source provenance, and operation type independently.
+- pigeon_state may appear in the same page state, response schema, or request construction as Banzai-related fields; test exact field path, source definition/read/write, request-builder path, and actual request presence separately.
+- login_sync iframe activity may be temporally adjacent to signal_flush_timestamp or Banzai storage flush events; test timestamp correlation, iframe initiator/host/path, and source provenance without inspecting frame contents.
+- Timing proximity alone does not prove common code, common purpose, causal dependency, identity linkage, or transmission. A relationship requires reproducible provenance/call-path evidence and exact sanitized request association.
+
+### L4. Local read-only capture aid
+
+The helper tools/forensics/meta-ai-studio-banzai-capture.js was extended with:
+- keyNameInventory() — enumerates only matching localStorage/sessionStorage key names (falco, mutex, pigeon_state, banzai, signal_flush_timestamp); never reads values.
+- iframeSrcInventory() — records iframe count and src host/path only; query and fragment are omitted, numeric/long-hex path segments redacted; does not inspect frame documents or messages.
+- schemaCapture() — target field-name presence booleans now also include screen_time and pigeon_state; response text must be manually pasted from the already-visible /ajax/bz Response panel, with exact leading for(;;); removed locally only when present.
+- startPulseSampler(), markPulse(), stopPulseSampler() — manual observer-driven pulse marks using performance.now(), returning intervals/counts/summary only. This is not an automated detector or independent measurement of an internal timer. Human reaction and event identification limit precision.
+
+In the user's own relevant Instagram page Console, paste the helper once, then run the relevant read-only routine:
+
+    __metaBanzaiAudit.keyNameInventory()
+    __metaBanzaiAudit.iframeSrcInventory()
+
+For pulse intervals, define the externally observable pulse first, then run:
+
+    __metaBanzaiAudit.startPulseSampler()
+    // At each independently observed pulse:
+    __metaBanzaiAudit.markPulse()
+    // After the predeclared sample window:
+    __metaBanzaiAudit.stopPulseSampler()
+
+The pulse routine is manual. Do not call a visually guessed cadence a measured application timer. A 10 ms claim requires a sufficiently precise event source and sampling method, recorded sample count, and repeatability; this helper alone cannot establish it.
+
+For screen_time and pigeon_state schema, use only already-visible response text or already-visible DOM/source metadata in the user's own session. Do not infer units from the number 74000. If units are not explicitly documented in visible source/schema, report unit as UNKNOWN.
+
+### L5. Exact paste-back artifact contract
+
+Share only sanitized outputs, never raw data:
+
+1. Falco/mutex key inventory: JSON with capturedAt, page surface, storage namespace, exact key names, count, and SHA-256. No values.
+2. screen_time: JSON with field path, broad type, nesting, endpoint path only where applicable, and unit evidence citation/visible source location. If no unit evidence, unit: UNKNOWN. Do not include the observed numeric value.
+3. Pulse intervals: JSON with pulse definition, observation method, monotonic clock, sample count, interval count, intervals/summary in milliseconds, capture duration and SHA-256. Identify manual observer sampling as manual.
+4. pigeon_state: JSON with exact field path/name, broad type, parent/nesting and array counts; no values.
+5. login_sync iframe: JSON with iframe count and matching src host/path only, query/fragment removed, identifier-like path segments redacted; no frame contents.
+6. 161 scripts: timestamp, exact IG page surface, browser/version, profile state, exact counting definition, and sanitized host/path inventory if making script-provenance claims.
+
+### L6. Closure ledger
+
+| Claim | User-reported observation | Actually measured / artifact in hand | What artifact would prove | What it does not prove | Exact sanitized artifact still needed | Status |
+|---|---|---|---|---|---|---|
+| Falco mutexes | Present; names/count unknown | None | Key-name presence in named storage namespace at timestamp | Mutex semantics or Banzai link | Key-name-only inventory, namespace/count/time/hash | STILL OPEN |
+| screen_time | Snapshot 74000; unit unknown | None | Field path/type and unit only if documented | Duration or meaning of 74000 | Field path/type/nesting + separate unit evidence | STILL OPEN |
+| 10 ms pulses | Reported; source/method unknown | None | Intervals under documented event definition/method | Internal timer or network cadence | Interval-only data, sample count, method, monotonic clock, repeatability/hash | STILL OPEN |
+| pigeon_state | Present | None | Field/key name and type in exact artifact | Semantics or transmission | Field-name schema, nesting/counts/time/hash | STILL OPEN |
+| login_sync iframe | Present | None | DOM iframe and sanitized src host/path | Frame behavior or data transfer | Iframe count and redacted src host/path/time/hash | STILL OPEN |
+| IG script count | 161 | None | Count under defined method on exact IG surface | Comparability to AI Studio counts | Timestamp, browser/version, surface, count method and inventory | STILL OPEN |
+| Falco ↔ mutex_banzai | Hypothesized shared naming/lifecycle | None | Reproducible source and operation provenance | Same subsystem or purpose from name similarity alone | Per-key source host/path/line/operation, reload repeatability, storage namespace | STILL OPEN |
+| pigeon_state ↔ Banzai | Hypothesized state/request relationship | None | Verified source/call path and exact request field evidence | Transmission or identity linkage from co-occurrence | Source provenance + sanitized request field-name artifact | STILL OPEN |
+| login_sync ↔ signal/Banzai | Hypothesized timing/provenance relationship | None | Timestamped initiator/provenance and reproducible ordering | Causation/common purpose from temporal adjacency | Iframe src host/path + initiator if visible + source provenance + repeated timestamps | STILL OPEN |
+
+No new item above is CLOSED or PARTIALLY CLOSED because no corresponding artifact was available in this session. The existing XSSI prefix and prior no-Google observation retain their earlier PARTIALLY CLOSED classifications; this escalation does not upgrade them.
+
+**Regulator dossier remains DRAFT ONLY.** No send, filing, email, public post, or external contact is authorized or performed.
