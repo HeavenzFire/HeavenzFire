@@ -36,6 +36,23 @@ function makeTask(core, extra = {}) {
   return core.createTask({ title: 'Inspect local project health', type: 'review', input: { repo: 'HeavenzFire/HeavenzFire' }, ...extra });
 }
 
+test('leased task cancellation requires the current fenced worker identity and is journaled as cancelled', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'heavenzfire-dots-cancel-'));
+  const owner = crypto.generateKeyPairSync('ed25519');
+  const core = createDotsCore({ journalPath: path.join(dir, 'events.jsonl'), ownerPublicKeyPem: owner.publicKey.export({ type: 'spki', format: 'pem' }) });
+  t.after(() => { core.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+  const task = core.createTask({ title: 'Fenced cancellation', type: 'inference', input: { goal: 'test' } });
+  const approval = { approvedBy: 'local-owner', reason: 'Test fenced cancellation', issuedAt: Date.now(), expiresAt: Date.now() + 60000 };
+  approval.signature = crypto.sign(null, Buffer.from(canonicalJson(core.approvalPayload(task.id, approval))), owner.privateKey).toString('base64');
+  core.approveTask(task.id, approval);
+  const lease = core.claimNext('worker-cancel-test', ['inference']);
+  assert.throws(() => core.cancelTask(task.id, 'different-worker', lease.leaseGeneration), /lease_not_owned/);
+  const cancelled = core.cancelTask(task.id, 'worker-cancel-test', lease.leaseGeneration);
+  assert.equal(cancelled.status, 'cancelled');
+  assert.equal(core.listTasks()[0].status, 'cancelled');
+  assert.equal(core.status().counts.cancelled, 1);
+});
+
 test('new tasks require explicit approval before a worker can claim them', t => {
   const { core, ownerPrivateKey } = setup(t);
   const task = makeTask(core);
