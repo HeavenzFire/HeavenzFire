@@ -32,7 +32,8 @@ function createDotsOrchestratorAdapter(options = {}) {
     const declared = Number(response.headers && response.headers.get && response.headers.get('content-length'));
     if (Number.isFinite(declared) && declared > MAX_RESPONSE_BYTES) throw Object.assign(new Error('orchestrator_response_too_large'), { code: 'orchestrator_response_too_large' });
     if (!response.body || typeof response.body.getReader !== 'function') {
-      const raw = await readLimitedText(response);
+      const raw = await response.text();
+      if (Buffer.byteLength(raw) > MAX_RESPONSE_BYTES) throw Object.assign(new Error('orchestrator_response_too_large'), { code: 'orchestrator_response_too_large' });
       return raw;
     }
     const reader = response.body.getReader();
@@ -55,8 +56,12 @@ function createDotsOrchestratorAdapter(options = {}) {
     }
   }
 
-  async function request(route, method = 'GET', body) {
+  async function request(route, method = 'GET', body, requestOptions = {}) {
     const controller = new AbortController();
+    const externalSignal = requestOptions.signal;
+    const abortFromCaller = () => controller.abort();
+    if (externalSignal?.aborted) controller.abort();
+    else externalSignal?.addEventListener('abort', abortFromCaller, { once: true });
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await fetchImpl(new URL(route, base), {
@@ -69,8 +74,7 @@ function createDotsOrchestratorAdapter(options = {}) {
         signal: controller.signal,
         redirect: 'error'
       });
-      const raw = await response.text();
-      if (Buffer.byteLength(raw) > MAX_RESPONSE_BYTES) throw Object.assign(new Error('orchestrator_response_too_large'), { code: 'orchestrator_response_too_large' });
+      const raw = await readLimitedText(response);
       let data;
       try { data = JSON.parse(raw || '{}'); } catch { throw new Error('orchestrator_response_invalid_json'); }
       if (!response.ok) {
@@ -81,11 +85,13 @@ function createDotsOrchestratorAdapter(options = {}) {
       }
       return data;
     } catch (error) {
+      if (externalSignal?.aborted) throw Object.assign(new Error('orchestrator_adapter_cancelled'), { code: 'orchestrator_adapter_cancelled' });
       if (error.name === 'AbortError') throw Object.assign(new Error('orchestrator_adapter_timeout'), { code: 'orchestrator_adapter_timeout' });
       if (error.code) throw error;
       throw Object.assign(new Error('orchestrator_adapter_unavailable'), { code: 'orchestrator_adapter_unavailable' });
     } finally {
       clearTimeout(timer);
+      externalSignal?.removeEventListener('abort', abortFromCaller);
     }
   }
 
@@ -173,13 +179,47 @@ function createDotsOrchestratorAdapter(options = {}) {
     });
   }
 
+  async function executeApprovedProposal(orchestratorTaskId, options = {}) {
+    if (typeof orchestratorTaskId !== 'string' || !/^[0-9a-f-]{36}$/i.test(orchestratorTaskId)) {
+      throw new TypeError('orchestrator_task_id_invalid');
+    }
+    const listing = await request('/api/tasks');
+    const task = (Array.isArray(listing.tasks) ? listing.tasks : []).find(item => item.id === orchestratorTaskId);
+    if (!task) throw Object.assign(new Error('orchestrator_task_not_found'), { code: 'orchestrator_task_not_found' });
+    if (task.state !== 'approved') {
+      throw Object.assign(new Error('orchestrator_owner_approval_required'), { code: 'orchestrator_owner_approval_required' });
+    }
+    const marker = /^\\[heavenzfire-dots:([0-9a-f-]{36})\\]/i.exec(task.goal);
+    if (!marker) throw Object.assign(new Error('orchestrator_task_not_from_dots'), { code: 'orchestrator_task_not_from_dots' });
+    const source = approvedDotsTask(marker[1]);
+    if (task.goal !== proposalGoal(source)) {
+      throw Object.assign(new Error('orchestrator_task_payload_mismatch'), { code: 'orchestrator_task_payload_mismatch' });
+    }
+    const result = await request('/api/tasks/' + orchestratorTaskId + '/run', 'POST', {}, { signal: options.signal });
+    if (!result.task || result.executionStarted !== true || !result.task.execution ||
+        result.task.execution.executionModel !== 'dependency-dag') {
+      throw Object.assign(new Error('orchestrator_role_dag_execution_unconfirmed'), { code: 'orchestrator_role_dag_execution_unconfirmed' });
+    }
+    return Object.freeze({
+      dotsTaskId: source.id,
+      orchestratorTaskId,
+      state: result.task.state,
+      executionStarted: true,
+      executionModel: result.task.execution.executionModel,
+      counts: result.task.execution.counts || null,
+      qualityGate: result.task.execution.qualityGate || null,
+      consensus: result.task.consensus || null
+    });
+  }
+
   return Object.freeze({
     proposeApprovedTask,
     enqueueApprovedProposal,
+    executeApprovedProposal,
     policy: Object.freeze({
       network: 'http-loopback-only',
       ownerApproval: 'required-at-dots-and-orchestrator',
-      execution: 'proposal-and-lease-enqueue-only',
+      execution: 'owner-approved-sixteen-role-dag-through-orchestrator-run-endpoint',
       capabilities: Object.freeze(Object.keys(TYPE_CAPABILITY)),
       forbidden: Object.freeze(['shell', 'filesystem', 'browser', 'public', 'payment', 'deploy', 'delete', 'credential', 'arbitrary-tool']),
       automaticRemediation: false
