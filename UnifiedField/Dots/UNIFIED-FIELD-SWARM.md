@@ -18,7 +18,7 @@ This increment connects Dots' approval-gated work queue to a bounded service-hea
 
 ## New watchdog contract
 
-`dots-service-watchdog.cjs` accepts an explicit list of service descriptors and injected, read-only probe functions. It:
+`dots-service-watchdog.cjs` accepts an explicit list of service descriptors and injected, read-only probe functions. Each probe receives `{ signal }` and must honor its `AbortSignal` for cooperative cancellation. It:
 
 - validates unique service IDs, dependencies, and acyclic dependency order;
 - records health, latency, queue depth, capacity utilization, and error-rate signals when supplied;
@@ -39,7 +39,7 @@ It does not restart services, kill processes, change configuration, claim remote
 - **Dependency propagation:** a service whose prerequisite is down or unknown is marked unknown and identifies the blocking dependency.
 - **Systemic risk:** `elevated` when a critical service is not healthy; `watch` for noncritical degradation/unknown; otherwise `nominal`.
 
-This is an observation and admission signal, not a guarantee against collapse. Probes must be bounded, read-only, privacy-minimizing, and locally configured. No telemetry is sent to a hosted collector.
+This is an observation and admission signal, not a guarantee against collapse. Probe waiting is bounded and the watchdog aborts the supplied signal on timeout; probes that ignore cancellation may continue running, so adapters must cooperate. Probes must be read-only, privacy-minimizing, and locally configured. No telemetry is sent to a hosted collector.
 
 ## Test
 
