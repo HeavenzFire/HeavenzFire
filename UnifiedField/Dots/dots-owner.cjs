@@ -68,7 +68,19 @@ async function main(argv = process.argv.slice(2)) {
     const publicPath = path.join(directory, 'dots-owner-ed25519-public.pem');
     fs.writeFileSync(privatePath, pair.privateKey, { mode: 0o600, flag: 'wx' });
     fs.writeFileSync(publicPath, pair.publicKey, { mode: 0o644, flag: 'wx' });
-    process.stdout.write(JSON.stringify({ privateKeyPath: privatePath, publicKeyPath: publicPath, privateKeyPermissions: '0600', warning: 'Back up the private key securely; never commit or upload it.' }) + '\n');
+    const permissionNote = process.platform === 'win32'
+      ? 'Windows ACL not verified by this script; restrict access to the current user'
+      : '0600';
+    const warning = process.platform === 'win32'
+      ? 'Verify Windows ACLs on the key directory and private key; back up securely; never commit or upload the private key.'
+      : 'Back up the private key securely; never commit or upload it.';
+    process.stdout.write(JSON.stringify({
+      privateKeyPath: privatePath,
+      publicKeyPath: publicPath,
+      privateKeyPermissions: permissionNote,
+      directoryPermissions: process.platform === 'win32' ? 'Windows ACL not verified by this script' : '0700',
+      warning
+    }) + '\n');
     return;
   }
   if (command === 'approve') {
