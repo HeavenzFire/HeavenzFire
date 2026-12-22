@@ -1,6 +1,7 @@
 'use strict';
 
 const path = require('node:path');
+const fs = require('node:fs');
 const { createDotsCore } = require('./dots-core.cjs');
 const { createDotsServer } = require('./dots-server.cjs');
 const { createDotsPeerLinkWorker } = require('./dots-peerlink-worker.cjs');
@@ -9,10 +10,13 @@ async function main() {
   const token = process.env.HF_DOTS_TOKEN;
   if (typeof token !== 'string' || token.length < 32) throw new Error('HF_DOTS_TOKEN must contain at least 32 characters');
   const journalPath = path.resolve(process.env.HF_DOTS_JOURNAL || path.join(__dirname, 'state', 'dots-events.jsonl'));
+  const ownerPublicKeyFile = process.env.HF_DOTS_OWNER_PUBLIC_KEY_FILE;
+  if (!ownerPublicKeyFile) throw new Error('HF_DOTS_OWNER_PUBLIC_KEY_FILE must point to the local owner public key PEM');
+  const ownerPublicKeyPem = fs.readFileSync(path.resolve(ownerPublicKeyFile), 'utf8');
   const host = process.env.HF_DOTS_HOST || '127.0.0.1';
   const port = Number(process.env.HF_DOTS_PORT || 18799);
   const workerEnabled = process.env.HF_DOTS_PEERLINK_WORKER === 'true';
-  const core = createDotsCore({ journalPath, leaseMs: workerEnabled ? 300000 : 60000 });
+  const core = createDotsCore({ journalPath, ownerPublicKeyPem, leaseMs: workerEnabled ? 300000 : 60000 });
   const server = createDotsServer({ core, token, host, port });
   const worker = workerEnabled ? createDotsPeerLinkWorker({
     core,
