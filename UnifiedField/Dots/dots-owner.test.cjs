@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const os = require('node:os');
+const fs = require('node:fs');
 const path = require('node:path');
 const { resolveKeyDirectory } = require('./dots-owner.cjs');
 
@@ -25,4 +26,14 @@ test('owner key generation rejects paths inside the repository', () => {
 test('owner key generation accepts an explicit external directory', () => {
   const external = path.resolve(os.tmpdir(), 'heavenzfire-owner-keys-test');
   assert.equal(resolveKeyDirectory(external), external);
+});
+
+test('owner key generation rejects an external symlink that resolves into the repository', t => {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'heavenzfire-owner-link-'));
+  t.after(() => fs.rmSync(parent, { recursive: true, force: true }));
+  const link = path.join(parent, 'repository-link');
+  const repositoryRoot = path.resolve(__dirname, '../..');
+  fs.symlinkSync(repositoryRoot, link, process.platform === 'win32' ? 'junction' : 'dir');
+  assert.throws(() => resolveKeyDirectory(path.join(link, 'owner-keys')),
+    { message: 'owner_keys_must_be_outside_repository' });
 });

@@ -22,8 +22,16 @@ function env(name) {
   return value;
 }
 function resolveKeyDirectory(requestedPath) {
-  const repositoryRoot = path.resolve(__dirname, '../..');
-  const directory = path.resolve(requestedPath || path.join(os.homedir(), '.heavenzfire', 'dots-keys'));
+  const repositoryRoot = fs.realpathSync(path.resolve(__dirname, '../..'));
+  const requested = path.resolve(requestedPath || path.join(os.homedir(), '.heavenzfire', 'dots-keys'));
+  let existing = requested;
+  while (!fs.existsSync(existing)) {
+    const parent = path.dirname(existing);
+    if (parent === existing) throw new Error('owner_key_directory_unresolvable');
+    existing = parent;
+  }
+  const realExisting = fs.realpathSync(existing);
+  const directory = path.resolve(realExisting, path.relative(existing, requested));
   const relative = path.relative(repositoryRoot, directory);
   const isInsideRepository = relative === '' ||
     (relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative));
