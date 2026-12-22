@@ -105,3 +105,12 @@ test('leased tasks cannot be cancelled without cooperative worker stop support',
   core.claimNext('worker-a');
   assert.throws(() => core.cancelTask(task.id), { code: 'task_running' });
 });
+
+test('worker capability filters leave unsupported task types queued', t => {
+  const { core } = setup(t);
+  const review = makeTask(core);
+  core.approveTask(review.id, { approvedBy: 'operator', reason: 'Capability filter test' });
+  assert.equal(core.claimNext('inference-worker', ['inference']), null);
+  assert.equal(core.listTasks()[0].status, 'queued');
+  assert.throws(() => core.claimNext('worker-a', ['shell']), { code: 'invalid_task_capability' });
+});
