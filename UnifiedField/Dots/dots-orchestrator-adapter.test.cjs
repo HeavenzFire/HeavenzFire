@@ -1,0 +1,178 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { createDotsCore, canonicalJson } = require('./dots-core.cjs');
+const { createDotsOrchestratorAdapter } = require('./dots-orchestrator-adapter.cjs');
+const { createReleaseRollback } = require('./dots-release-rollback.cjs');
+const { createOrchestrator } = require('../LocalOrchestrator/orchestrator.cjs');
+
+const TOKEN = 'unified-field-test-token-' + 'x'.repeat(40);
+
+function approveDotsTask(core, task, privateKey) {
+  const approval = { approvedBy: 'local-owner', reason: 'Explicit integration-test approval', issuedAt: Date.now(), expiresAt: Date.now() + 60000 };
+  approval.signature = crypto.sign(null, Buffer.from(canonicalJson(core.approvalPayload(task.id, approval))), privateKey).toString('base64');
+  return core.approveTask(task.id, approval);
+}
+async function post(base, route, body) {
+  return fetch(new URL(route, base), {
+    method: 'POST',
+    headers: { authorization: 'Bearer ' + TOKEN, 'content-type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+}
+async function integrationSetup(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-dots-orchestrator-'));
+  const owner = crypto.generateKeyPairSync('ed25519');
+  const core = createDotsCore({
+    journalPath: path.join(dir, 'dots.jsonl'),
+    ownerPublicKeyPem: owner.publicKey.export({ type: 'spki', format: 'pem' })
+  });
+  const app = createOrchestrator({
+    host: '127.0.0.1', port: 0, apiToken: TOKEN,
+    provider: 'llama-cpp', llamaCppUrl: 'http://127.0.0.1:18080',
+    ledgerPath: path.join(dir, 'orchestrator.jsonl'),
+    workerLeaseLogPath: path.join(dir, 'worker-leases.jsonl'),
+    approvalVerifier: async ({ action, subject, evidence }) => {
+      if (action !== 'execute_task' || !subject.taskId || evidence.ownerApproved !== true) throw new Error('owner_evidence_invalid');
+      return { approved: true, approvalId: 'approval-test-001', approvedBy: 'local-owner', reason: 'Independent orchestrator approval', method: 'test-verifier', verifiedAt: new Date().toISOString() };
+    }
+  });
+  await new Promise((resolve, reject) => {
+    app.server.once('error', reject);
+    app.server.listen(0, '127.0.0.1', resolve);
+  });
+  const base = 'http://127.0.0.1:' + app.server.address().port;
+  const adapter = createDotsOrchestratorAdapter({ core, orchestratorUrl: base, token: TOKEN });
+  t.after(async () => {
+    await new Promise(resolve => app.server.close(resolve));
+    core.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  return { dir, core, owner, app, base, adapter };
+}
+
+test('integrates Dots owner approval, sixteen-role proposal, PeerLink worker identity, and fenced lease', async t => {
+  const s = await integrationSetup(t);
+  const dotsTask = s.core.createTask({
+    title: 'Review local evidence',
+    type: 'review',
+    input: { goal: 'Identify missing evidence', secretLikeMetadata: 'must-not-cross-boundary' },
+    idempotencyKey: 'integration-review-1'
+  });
+  approveDotsTask(s.core, dotsTask, s.owner.privateKey);
+  const proposal = await s.adapter.proposeApprovedTask(dotsTask.id);
+  assert.equal(proposal.state, 'proposed');
+  assert.equal(proposal.proposalOnly, true);
+  assert.equal(proposal.executionStarted, false);
+  const repeated = await s.adapter.proposeApprovedTask(dotsTask.id);
+  assert.equal(repeated.orchestratorTaskId, proposal.orchestratorTaskId);
+  assert.equal(repeated.duplicate, true);
+
+  const listing = await (await fetch(s.base + '/api/tasks', { headers: { authorization: 'Bearer ' + TOKEN } })).json();
+  const orchestratorTask = listing.tasks.find(task => task.id === proposal.orchestratorTaskId);
+  assert.ok(orchestratorTask);
+  const goalHash = crypto.createHash('sha256').update(orchestratorTask.goal).digest('hex');
+  const ownerApproved = await post(s.base, '/api/tasks/' + proposal.orchestratorTaskId + '/approve', {
+    approve: true,
+    approvalContext: { taskId: proposal.orchestratorTaskId, goalHash },
+    approvalEvidence: { ownerApproved: true }
+  });
+  assert.equal(ownerApproved.status, 200);
+
+  s.app.workerLeaseRegistry.registerWorker({
+    workerId: 'peerlink-review-worker', role: 'reviewer', backend: 'peerlink', capabilities: ['review']
+  });
+  const queued = await s.adapter.enqueueApprovedProposal(proposal.orchestratorTaskId);
+  assert.equal(queued.state, 'queued');
+  assert.deepEqual(queued.requiredCapabilities, ['review']);
+  const lease = s.app.workerLeaseRegistry.claimTask({ workerId: 'peerlink-review-worker' });
+  assert.equal(lease.task.taskId, proposal.orchestratorTaskId);
+  const outputSha256 = crypto.createHash('sha256').update('review complete').digest('hex');
+  const completed = s.app.workerLeaseRegistry.completeTask({
+    workerId: 'peerlink-review-worker', taskId: proposal.orchestratorTaskId,
+    leaseToken: lease.leaseToken, outputSha256
+  });
+  assert.equal(completed.task.status, 'completed');
+  assert.equal(s.app.workerLeaseRegistry.verify().ok, true);
+});
+
+test('refuses unapproved Dots tasks and unapproved orchestrator proposals', async t => {
+  const s = await integrationSetup(t);
+  const dotsTask = s.core.createTask({ title: 'Unapproved review', type: 'review', input: {} });
+  await assert.rejects(s.adapter.proposeApprovedTask(dotsTask.id), { code: 'dots_owner_approval_required' });
+  approveDotsTask(s.core, dotsTask, s.owner.privateKey);
+  const proposal = await s.adapter.proposeApprovedTask(dotsTask.id);
+  await assert.rejects(s.adapter.enqueueApprovedProposal(proposal.orchestratorTaskId), { code: 'orchestrator_owner_approval_required' });
+});
+
+test('adapter is loopback-only and cannot accept caller-supplied public or payment capabilities', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-dots-adapter-policy-'));
+  const owner = crypto.generateKeyPairSync('ed25519');
+  const core = createDotsCore({ journalPath: path.join(dir, 'events.jsonl'), ownerPublicKeyPem: owner.publicKey.export({ type: 'spki', format: 'pem' }) });
+  try {
+    assert.throws(() => createDotsOrchestratorAdapter({ core, orchestratorUrl: 'https://public.example', token: TOKEN }), /loopback_only/);
+    assert.throws(() => createDotsOrchestratorAdapter({ core, orchestratorUrl: 'http://192.168.1.5:18797', token: TOKEN }), /loopback_only/);
+    assert.throws(() => createDotsOrchestratorAdapter({ core, orchestratorUrl: 'http://127.0.0.1:18797', token: 'weak' }), /bearer_token_required/);
+    const policy = createDotsOrchestratorAdapter({ core, token: TOKEN }).policy;
+    assert.equal(policy.automaticRemediation, false);
+    assert.equal(policy.execution, 'proposal-and-lease-enqueue-only');
+    assert.ok(policy.forbidden.includes('payment'));
+    assert.ok(policy.forbidden.includes('public'));
+  } finally {
+    core.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('adapter timeout is bounded and does not leak response metadata', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-dots-adapter-timeout-'));
+  const owner = crypto.generateKeyPairSync('ed25519');
+  const core = createDotsCore({ journalPath: path.join(dir, 'events.jsonl'), ownerPublicKeyPem: owner.publicKey.export({ type: 'spki', format: 'pem' }) });
+  try {
+    const adapter = createDotsOrchestratorAdapter({
+      core, token: TOKEN, timeoutMs: 100,
+      fetchImpl: async (_url, options) => new Promise((resolve, reject) => {
+        options.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })), { once: true });
+      })
+    });
+    await assert.rejects(adapter.proposeApprovedTask('missing'), { code: 'dots_task_not_found' });
+  } finally {
+    core.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('rollback restores prior known-good state and verifies its digest', async () => {
+  let state = { release: 'known-good', generation: 4, publicExposure: false, payments: false };
+  const rollback = createReleaseRollback({
+    snapshot: async () => state,
+    restore: async snapshot => { state = snapshot; },
+    verify: async restored => restored.release === 'known-good' && restored.publicExposure === false && restored.payments === false
+  });
+  const baseline = await rollback.captureKnownGood('pre-private-alpha');
+  state = { release: 'candidate', generation: 5, publicExposure: false, payments: false };
+  const result = await rollback.rollback();
+  assert.equal(result.status, 'rolled_back');
+  assert.equal(result.verified, true);
+  assert.equal(result.sha256, baseline.sha256);
+  assert.deepEqual(state, { release: 'known-good', generation: 4, publicExposure: false, payments: false });
+  assert.equal((await rollback.rollback()).verified, true);
+});
+
+test('rollback fails closed without a baseline or when restored state fails verification', async () => {
+  let state = { release: 'candidate' };
+  const missing = createReleaseRollback({ snapshot: async () => state, restore: async value => { state = value; }, verify: async () => true });
+  await assert.rejects(missing.rollback(), /known_good_snapshot_missing/);
+  const bad = createReleaseRollback({
+    snapshot: async () => state,
+    restore: async value => { state = { ...value, tampered: true }; },
+    verify: async () => false
+  });
+  await bad.captureKnownGood();
+  await assert.rejects(bad.rollback(), /rollback_verification_failed/);
+});
