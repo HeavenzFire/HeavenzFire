@@ -17,7 +17,7 @@ function validatePeerLinkUrl(value) {
 async function invokePeerLinkRuntime({
   agent, goal, model, peerLinkUrl, peerLinkToken, prompt, systemPrompt,
   maxTokens = 256, temperature = 0.2, timeoutMs = 180000,
-  pollIntervalMs = 500, taskId: requestedTaskId, idempotencyKey: requestedIdempotencyKey, fetchImpl = fetch
+  pollIntervalMs = 500, taskId: requestedTaskId, idempotencyKey: requestedIdempotencyKey, signal, fetchImpl = fetch
 }) {
   const base = validatePeerLinkUrl(peerLinkUrl);
   if (typeof peerLinkToken !== 'string' || peerLinkToken.length < 32) {
@@ -53,6 +53,9 @@ async function invokePeerLinkRuntime({
   }
 
   const controller = new AbortController();
+  const abortFromCaller = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener('abort', abortFromCaller, { once: true });
   const timer = setTimeout(() => controller.abort(), Math.max(1000, deadline - Date.now()));
   try {
     await request('/v1/tasks', {
@@ -96,10 +99,12 @@ async function invokePeerLinkRuntime({
     }
     throw Object.assign(new Error('peerlink_timeout'), { name: 'AbortError' });
   } catch (error) {
+    if (signal?.aborted) throw Object.assign(new Error('peerlink_cancelled'), { code: 'peerlink_cancelled' });
     if (error.name === 'AbortError') throw new Error('peerlink_timeout');
     throw error;
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', abortFromCaller);
   }
 }
 
