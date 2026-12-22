@@ -240,7 +240,6 @@ function createDotsCore(options = {}) {
     if (typeof control.reason !== 'string' || !control.reason.trim() || control.reason.length > 500) fail('owner_reason_required', 'Owner control requires a reason');
     const payload = controlPayload(control);
     validateOwnerWindow(payload);
-    validateOwnerWindow(payload);
     if (payload.issuedAt <= lastOwnerControlIssuedAt) fail('owner_control_replay', 'Owner control timestamp must be newer than the last accepted control');
     verifyOwnerSignature(payload, control.signature);
     append('control.run_state', {
