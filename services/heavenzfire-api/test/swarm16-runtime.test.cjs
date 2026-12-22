@@ -32,6 +32,12 @@ test('hybrid retries failed live dispatch and records deterministic fallback',as
  assert.equal(calls,32);assert.equal(report.counts.completed,16);assert.equal(report.counts.liveLlm,0);assert.equal(report.counts.localDeterministic,16);
  assert.ok(report.results.every(r=>r.fallback===true&&r.fallbackReason==='provider_error'));
 });
+test('hybrid falls back when provider configuration is incomplete',async()=>{
+ const swarm=createSwarmOrchestrator({mode:'hybrid',provider:'openai',model:'configured-model',env:{}});
+ const report=await swarm.run({mission:'missing credentials'});
+ assert.equal(report.counts.localDeterministic,16);
+ assert.ok(report.results.every(r=>r.fallback===true&&r.fallbackReason==='provider_not_configured'));
+});
 test('global concurrency, queue accounting, and health are bounded',async()=>{
  let active=0,peak=0;const swarm=createSwarmOrchestrator({mode:'online',liveDispatch:async()=>{active++;peak=Math.max(peak,active);await new Promise(r=>setTimeout(r,4));active--;return{text:'ok',provider:'fixture',model:'m'};},maxConcurrency:3});
  const report=await swarm.run({mission:'concurrency fixture'});
