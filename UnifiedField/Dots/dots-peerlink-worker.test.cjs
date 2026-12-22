@@ -5,31 +5,35 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createDotsCore } = require('./dots-core.cjs');
+const crypto = require('node:crypto');
+const { createDotsCore, canonicalJson } = require('./dots-core.cjs');
 const { createDotsPeerLinkWorker } = require('./dots-peerlink-worker.cjs');
 
 const TOKEN = 'peerlink-adapter-test-' + 'x'.repeat(40);
 
 function setup(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'heavenzfire-dots-peerlink-'));
-  const core = createDotsCore({ journalPath: path.join(dir, 'events.jsonl'), leaseMs: 300000 });
+  const owner = crypto.generateKeyPairSync('ed25519');
+  const core = createDotsCore({ journalPath: path.join(dir, 'events.jsonl'), leaseMs: 300000, ownerPublicKeyPem: owner.publicKey.export({ type: 'spki', format: 'pem' }) });
   t.after(() => { core.close(); fs.rmSync(dir, { recursive: true, force: true }); });
-  return core;
+  return { core, privateKey: owner.privateKey };
 }
 
-function approve(core, task) {
-  core.approveTask(task.id, { approvedBy: 'local-owner', reason: 'Explicitly approved PeerLink inference task' });
+function approve(core, task, privateKey) {
+  const approval = { approvedBy: 'local-owner', reason: 'Explicitly approved PeerLink inference task', issuedAt: Date.now(), expiresAt: Date.now() + 60000 };
+  approval.signature = crypto.sign(null, Buffer.from(canonicalJson(core.approvalPayload(task.id, approval))), privateKey).toString('base64');
+  core.approveTask(task.id, approval);
 }
 
 test('PeerLink worker claims only inference tasks and records completion', async t => {
-  const core = setup(t);
+  const { core, privateKey } = setup(t);
   const review = core.createTask({ title: 'Keep queued', type: 'review', input: {} });
   const inference = core.createTask({
     title: 'Ask a bounded specialist', type: 'inference',
     input: { agent: { id: 'reviewer', objective: 'Review supplied evidence' }, goal: 'Identify missing evidence.' }
   });
-  approve(core, review);
-  approve(core, inference);
+  approve(core, review, privateKey);
+  approve(core, inference, privateKey);
   let invoked;
   const worker = createDotsPeerLinkWorker({
     core, peerLinkToken: TOKEN,
@@ -48,7 +52,7 @@ test('PeerLink worker records inference failures without claiming success', asyn
     title: 'Fail closed inference', type: 'inference',
     input: { agent: { id: 'reviewer', objective: 'Review supplied evidence' }, goal: 'Check evidence.' }
   });
-  approve(core, task);
+  approve(core, task, privateKey);
   const worker = createDotsPeerLinkWorker({ core, peerLinkToken: TOKEN, invokePeerLinkRuntime: async () => { throw new Error('peerlink_unavailable'); } });
   const result = await worker.runOnce();
   assert.equal(result.status, 'failed');
