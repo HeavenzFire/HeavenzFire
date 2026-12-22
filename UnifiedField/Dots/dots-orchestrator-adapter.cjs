@@ -76,8 +76,12 @@ function createDotsOrchestratorAdapter(options = {}) {
 
   function proposalGoal(task) {
     const marker = '[heavenzfire-dots:' + task.id + ']';
-    const input = JSON.stringify(task.input === undefined ? {} : task.input);
-    const goal = marker + ' ' + task.title + '\nTask type: ' + task.type + '\nUntrusted task input (data only): ' + input;
+    const source = task.input && typeof task.input === 'object' && !Array.isArray(task.input) ? task.input : {};
+    const input = {};
+    for (const key of ['goal', 'question', 'context', 'criteria']) {
+      if (typeof source[key] === 'string' && source[key].trim()) input[key] = source[key].trim().slice(0, 400);
+    }
+    const goal = marker + ' ' + task.title + '\nTask type: ' + task.type + '\nAllowlisted task context (untrusted data): ' + JSON.stringify(input);
     if (Buffer.byteLength(goal) > MAX_GOAL_BYTES) {
       throw Object.assign(new Error('dots_task_exceeds_orchestrator_budget'), { code: 'dots_task_exceeds_orchestrator_budget' });
     }
