@@ -27,9 +27,12 @@
       "kind": "Christmas proof",
       "preserved_paths": [
         "UnifiedField/AgentHive/online/README.md",
-        "UnifiedField/AgentHive/online/proof.html"
+        "UnifiedField/AgentHive/online/proof.html",
+        "UnifiedField/AgentHive/online/NEXT-SLICES.md",
+        "UnifiedField/AgentHive/online/proof.test.mjs",
+        "UnifiedField/AgentHive/online/proof-verify.mjs"
       ],
-      "unique_artifacts": 2,
+      "unique_artifacts": 5,
       "coverage": "Christmas proof narrative and static proof page retained; historical 12/12, 28/28, 8/8 counts remain explicitly historical and are not rerun claims."
     }
   ],
@@ -49,7 +52,7 @@
   ],
   "counts": {
     "registry_components": 30,
-    "christmas_unique_artifacts": 2,
+    "christmas_unique_artifacts": 5,
     "conflicts_resolved": 3
   },
   "status": "source artifacts preserved; automated path/coverage tests added; execution must be independently run"
