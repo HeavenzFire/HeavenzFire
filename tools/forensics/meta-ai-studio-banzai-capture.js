@@ -16,7 +16,7 @@ function provenanceCapture(){const u=prompt("Paste the visible Sources script UR
 function gpcRunCapture(){const condition=prompt("Condition: GPC_ON or GPC_OFF");if(!["GPC_ON","GPC_OFF"].includes(condition))return;const pair=prompt("Pair number 1–5"),run=prompt("Run label, e.g. P1-A"),req=prompt("Visible Network request count (number only)"),bz=prompt("/ajax/bz count (number only)"),scripts=prompt("document.scripts.length (number only)");console.log({schema:"meta-ai-studio-gpc-run.v1",capturedAt:new Date().toISOString(),pair,run,condition,navigatorGlobalPrivacyControl:typeof navigator.globalPrivacyControl==="boolean"?navigator.globalPrivacyControl:null,visibleRequests:/^\d+$/.test(req||"")?Number(req):null,ajaxBzCount:/^\d+$/.test(bz||"")?Number(bz):null,scriptElementCount:/^\d+$/.test(scripts||"")?Number(scripts):null,note:"Counts manually transcribed; helper does not inspect network payloads."});}
 
 function keyNameInventory(){
- const terms=/falco|mutex|pigeon_state|banzai|signal_flush_timestamp|graph_logging|graph.?logging|unified_cvc|ig_xsite_user_info|\bobid\b|vulture|^dpr$|^wd$|oidc.?caa|(?:^|[_-])epoch(?:$|[_-])/i;
+ const terms=/falco|mutex|pigeon_state|banzai|signal_flush_timestamp|graph_logging|graph.?logging|unified_cvc|ig_xsite_user_info|\bobid\b|vulture|^dpr$|^wd$|oidc|caa|epoch/i;
  const out=[];
  for(const [storeName,store] of [["localStorage",window.localStorage],["sessionStorage",window.sessionStorage]]){
   try{for(let i=0;i<store.length;i++){const k=store.key(i);if(k&&terms.test(k))out.push({storage:storeName,keyName:safeKey(k)});}}
