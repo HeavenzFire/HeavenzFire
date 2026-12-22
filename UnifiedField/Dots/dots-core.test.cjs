@@ -64,9 +64,9 @@ test('new tasks require explicit approval before a worker can claim them', t => 
   assert.equal(core.claimNext('worker-a').status, 'leased');
 });
 
-test('expired queued approvals return to awaiting approval and require a fresh owner signature', t => {
+test('expired queued approvals survive journal recovery and require a fresh owner signature', t => {
   let now = 1000;
-  const { core, ownerPrivateKey } = setup(t, { now: () => now });
+  const { core, ownerPrivateKey, ownerPublicKeyPem, journalPath } = setup(t, { now: () => now });
   const task = makeTask(core);
   approve(core, task, ownerPrivateKey, now);
   assert.equal(core.listTasks()[0].status, 'queued');
@@ -74,8 +74,13 @@ test('expired queued approvals return to awaiting approval and require a fresh o
   assert.equal(core.claimNext('worker-a'), null);
   assert.equal(core.listTasks()[0].status, 'awaiting_approval');
   assert.equal(core.listTasks()[0].approved, false);
-  approve(core, task, ownerPrivateKey, now);
-  assert.equal(core.claimNext('worker-a').status, 'leased');
+  core.close();
+  const recovered = createDotsCore({ journalPath, ownerPublicKeyPem, now: () => now });
+  assert.equal(recovered.listTasks()[0].status, 'awaiting_approval');
+  assert.equal(recovered.listTasks()[0].approved, false);
+  approve(recovered, recovered.listTasks()[0], ownerPrivateKey, now);
+  assert.equal(recovered.claimNext('worker-a').status, 'leased');
+  recovered.close();
 });
 
 test('scheduled tasks remain queued until their due time', t => {
