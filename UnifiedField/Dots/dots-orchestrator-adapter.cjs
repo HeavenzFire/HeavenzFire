@@ -152,6 +152,9 @@ function createDotsOrchestratorAdapter(options = {}) {
     const marker = /^\[heavenzfire-dots:([0-9a-f-]{36})\]/i.exec(task.goal);
     if (!marker) throw Object.assign(new Error('orchestrator_task_not_from_dots'), { code: 'orchestrator_task_not_from_dots' });
     const source = approvedDotsTask(marker[1]);
+    if (task.goal !== proposalGoal(source)) {
+      throw Object.assign(new Error('orchestrator_task_payload_mismatch'), { code: 'orchestrator_task_payload_mismatch' });
+    }
     const requiredCapabilities = TYPE_CAPABILITY[source.type];
     const queued = await request('/api/worker-fleet/enqueue', 'POST', {
       taskId: orchestratorTaskId,
