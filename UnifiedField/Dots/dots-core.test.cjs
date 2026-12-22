@@ -58,16 +58,16 @@ test('only the current lease owner can complete a task', t => {
   assert.equal(core.completeTask(task.id, 'worker-a', lease.leaseGeneration, { ok: true }).status, 'completed');
 });
 
-test('expired leases are requeued and can be reclaimed', t => {
+test('expired leases are requeued and fenced against stale same-worker results', t => {
   let now = 1000;
   const { core } = setup(t, { now: () => now, leaseMs: 1000 });
   const task = makeTask(core);
   core.approveTask(task.id, { approvedBy: 'operator', reason: 'Lease recovery test' });
   const firstLease = core.claimNext('worker-a');
   now = 2500;
-  const reclaimed = core.claimNext('worker-b');
+  const reclaimed = core.claimNext('worker-a');
   assert.equal(reclaimed.id, task.id);
-  assert.equal(reclaimed.workerId, 'worker-b');
+  assert.equal(reclaimed.workerId, 'worker-a');
   assert.equal(reclaimed.leaseGeneration, firstLease.leaseGeneration + 1);
   assert.throws(() => core.completeTask(task.id, 'worker-a', firstLease.leaseGeneration, { stale: true }), { code: 'lease_not_owned' });
 });
