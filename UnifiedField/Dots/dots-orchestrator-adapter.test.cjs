@@ -108,6 +108,43 @@ test('integrates Dots owner approval, sixteen-role proposal, PeerLink worker ide
   assert.equal(s.app.workerLeaseRegistry.verify().ok, true);
 });
 
+test('executes only a doubly approved Dots task through the sixteen-role dependency DAG', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-dots-adapter-execute-'));
+  const owner = crypto.generateKeyPairSync('ed25519');
+  const core = createDotsCore({ journalPath: path.join(dir, 'events.jsonl'), ownerPublicKeyPem: owner.publicKey.export({ type: 'spki', format: 'pem' }) });
+  try {
+    const task = core.createTask({ title: 'Execute approved local review', type: 'review', input: { goal: 'Review local-only evidence' } });
+    approveDotsTask(core, task, owner.privateKey);
+    const goal = '[heavenzfire-dots:' + task.id + '] ' + task.title +
+      '\\nTask type: ' + task.type +
+      '\\nAllowlisted task context (untrusted data): ' + JSON.stringify({ goal: 'Review local-only evidence' });
+    const calls = [];
+    const adapter = createDotsOrchestratorAdapter({
+      core, token: TOKEN,
+      fetchImpl: async (url, options) => {
+        calls.push({ url: String(url), method: options.method || 'GET', signal: options.signal });
+        if ((options.method || 'GET') === 'GET') {
+          return new Response(JSON.stringify({ tasks: [{ id: '123e4567-e89b-42d3-a456-426614174000', state: 'approved', goal }] }), { status: 200 });
+        }
+        return new Response(JSON.stringify({
+          executionStarted: true,
+          task: { state: 'running', execution: { executionModel: 'dependency-dag', counts: { total: 16, completed: 0 } }, consensus: null }
+        }), { status: 200 });
+      }
+    });
+    const result = await adapter.executeApprovedProposal('123e4567-e89b-42d3-a456-426614174000');
+    assert.equal(result.executionStarted, true);
+    assert.equal(result.executionModel, 'dependency-dag');
+    assert.equal(result.counts.total, 16);
+    assert.equal(calls.length, 2);
+    assert.match(calls[1].url, /\\/api\\/tasks\\/123e4567-e89b-42d3-a456-426614174000\\/run$/);
+    assert.equal(calls[1].method, 'POST');
+  } finally {
+    core.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('refuses unapproved Dots tasks and unapproved orchestrator proposals', async t => {
   const s = await integrationSetup(t);
   const dotsTask = s.core.createTask({ title: 'Unapproved review', type: 'review', input: {} });
@@ -127,7 +164,7 @@ test('adapter is loopback-only and cannot accept caller-supplied public or payme
     assert.throws(() => createDotsOrchestratorAdapter({ core, orchestratorUrl: 'http://127.0.0.1:18797', token: 'weak' }), /bearer_token_required/);
     const policy = createDotsOrchestratorAdapter({ core, token: TOKEN }).policy;
     assert.equal(policy.automaticRemediation, false);
-    assert.equal(policy.execution, 'proposal-and-lease-enqueue-only');
+    assert.equal(policy.execution, 'owner-approved-sixteen-role-dag-through-orchestrator-run-endpoint');
     assert.ok(policy.forbidden.includes('payment'));
     assert.ok(policy.forbidden.includes('public'));
   } finally {
