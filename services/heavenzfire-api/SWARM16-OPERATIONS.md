@@ -6,15 +6,15 @@ Attribution: Zachary Dakota Hulse, a.k.a. HeavenzFire.
 
 The runtime reuses the canonical 16 specialist roles in agent-swarm.cjs: Coordinator, Architecture, Security, Reliability, Testing, Performance, Resource Governance, Persistence, Observability, API Integration, Task Ledger, Privacy, Documentation, Integration, Independent Review, and Implementation Planning.
 
-These are role slots and objectives, not 16 separate autonomous identities or model instances. At startup their configured capability is local_deterministic. A result is labeled live_llm and carries provider/model only after a configured provider call returns non-empty output. Local results are explicitly local_deterministic; failures and cancellations are not_completed / not_run.
+These are role slots and objectives, not 16 separate autonomous identities or model instances. At startup their configured capability is local_deterministic. A result is labeled live_llm and carries provider/model only after a configured provider call returns non-empty output and verified provider/model labels. Local results are explicitly local_deterministic; failures and cancellations are not_completed / not_run.
 
 ## Modes
 
-- **Offline (default):** deterministic local workers only. No provider dispatcher is created and no network call is made. The built-in local worker prepares a role-specific task envelope; it does not claim LLM reasoning, external research, or code execution.
+- **Offline (default):** deterministic local workers only. No provider dispatcher is created and no network call is made. The built-in local worker runs role-specific keyword and input-inventory checks and returns an evidence-gap checklist. It is not an LLM, does not perform semantic reasoning, and does not claim external research or code execution.
 - **Online:** all 16 roles are dispatched to the explicitly configured live provider. Missing provider/model/credentials fail closed. No local substitution occurs.
-- **Hybrid:** live provider calls are attempted with bounded retries and timeouts. If unavailable, each role falls back to a deterministic local worker and records fallback=true plus the reason.
+- **Hybrid:** live provider calls are attempted with bounded retries and timeouts. If unavailable or incompletely configured, each role falls back to a deterministic local worker and records fallback=true plus the reason.
 
-The runtime sends one task per role and bounds simultaneous tasks globally. This is not evidence of 16 independent model instances.
+The runtime sends one task per role and bounds simultaneous tasks globally. The offline rule packs cover all 16 roles but provide heuristic triage only, not expert conclusions. This is not evidence of 16 independent model instances.
 
 ## Start the self-hosted console
 
@@ -101,4 +101,4 @@ From services/heavenzfire-api:
 node --test test/swarm16-runtime.test.cjs
 ```
 
-The package-wide npm test runs the existing API suite plus this new runtime test file. The legacy /v1/swarm/run implementation is not replaced by this separate Swarm16 runtime service.
+The package-wide npm test runs the existing API suite plus this new runtime test file. The API validation workflow was updated to download the runtime, server, console, and runtime test file. The legacy /v1/swarm/run implementation is not replaced by this separate Swarm16 runtime service.
