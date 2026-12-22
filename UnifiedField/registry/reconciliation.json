@@ -1,0 +1,56 @@
+{
+  "schema": "heavenzfire.unified-field.reconciliation.v1",
+  "repository": "HeavenzFire/HeavenzFire",
+  "integration_branch": "integration/unified-field-registry-2026-12-22",
+  "base_main": {
+    "sha": "0a1ee63d6ff8b576988f47e8810d02dcd4084f06",
+    "relationship": "integration branch created from current main"
+  },
+  "shared_merge_base": "599e8db4dacc621324edffc2cf7ed2088c014037",
+  "sources": [
+    {
+      "short_sha": "8bbaa284",
+      "full_sha": "8bbaa284d2dd08827f0df210e940eb7e87204fdf",
+      "kind": "registry",
+      "preserved_paths": [
+        "UnifiedField/registry/README.md",
+        "UnifiedField/registry/components.json",
+        "UnifiedField/registry/registry.mjs",
+        "UnifiedField/registry/registry.test.mjs"
+      ],
+      "unique_inventory_entries": 30,
+      "coverage": "All 30 canonical component IDs from components.json retained in established EXPECTED_IDS order."
+    },
+    {
+      "short_sha": "acfeb6b5",
+      "full_sha": "acfeb6b5e59c0eec038704b8c4de0138800f4fe4",
+      "kind": "Christmas proof",
+      "preserved_paths": [
+        "UnifiedField/AgentHive/online/README.md",
+        "UnifiedField/AgentHive/online/proof.html"
+      ],
+      "unique_artifacts": 2,
+      "coverage": "Christmas proof narrative and static proof page retained; historical 12/12, 28/28, 8/8 counts remain explicitly historical and are not rerun claims."
+    }
+  ],
+  "conflict_resolution": [
+    {
+      "subject": "Registry versus Christmas material",
+      "resolution": "Kept in distinct canonical directories; registry records component wiring while Christmas README/page remain explanatory proof artifacts."
+    },
+    {
+      "subject": "Main baseline drift",
+      "resolution": "Use current main as branch base; preserve source commit SHAs and shared merge-base metadata instead of claiming either source is an ancestor of main."
+    },
+    {
+      "subject": "Registry order",
+      "resolution": "Preserve existing canonical EXPECTED_IDS order to avoid breaking existing tests and consumers."
+    }
+  ],
+  "counts": {
+    "registry_components": 30,
+    "christmas_unique_artifacts": 2,
+    "conflicts_resolved": 3
+  },
+  "status": "source artifacts preserved; automated path/coverage tests added; execution must be independently run"
+}
