@@ -3,17 +3,18 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const {ROLES,createConfiguredDispatcher,createSwarmOrchestrator}=require('../swarm16-runtime.cjs');
+const {ROLES,ROLE_RULES,createConfiguredDispatcher,createSwarmOrchestrator}=require('../swarm16-runtime.cjs');
 
 test('canonical roster is exactly 16 and starts honestly labeled local',()=>{
  assert.equal(ROLES.length,16);assert.equal(new Set(ROLES.map(r=>r.id)).size,16);
  assert.ok(ROLES.every(r=>r.configuredKind==='local_deterministic'&&r.liveProvider===null&&r.liveModel===null));
+ assert.equal(Object.keys(ROLE_RULES).length,16);assert.ok(Object.values(ROLE_RULES).every(r=>r.length>=5));
 });
 test('offline executes 16 local tasks and makes no provider request',async()=>{
  let calls=0;const swarm=createSwarmOrchestrator({mode:'offline',fetchImpl:async()=>{calls++;throw Error('unexpected network');}});
  const report=await swarm.run({mission:'offline fixture'});
  assert.equal(report.counts.total,16);assert.equal(report.counts.completed,16);assert.equal(report.counts.liveLlm,0);assert.equal(report.counts.localDeterministic,16);assert.equal(calls,0);
- assert.ok(report.results.every(r=>r.output.includes('LOCAL DETERMINISTIC WORKER')));
+ assert.ok(report.results.every(r=>r.output.includes('LOCAL DETERMINISTIC WORKER')&&r.output.includes('EVIDENCE_NEEDED')));
 });
 test('online mode fails closed without configured provider credentials',()=>{
  assert.throws(()=>createSwarmOrchestrator({mode:'online',env:{}}),{code:'provider_not_configured'});
