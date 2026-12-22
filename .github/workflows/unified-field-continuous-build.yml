@@ -100,7 +100,9 @@ jobs:
 
   build-gate:
     name: Unified Field build gate
-    if: always()
+    # Skip the aggregate gate when the run itself is cancelled; otherwise a queued
+    # gate can keep this branch's concurrency slot occupied after lane cancellation.
+    if: ${{ !cancelled() }}
     needs:
       - syntax-and-contracts
       - dots-tests
