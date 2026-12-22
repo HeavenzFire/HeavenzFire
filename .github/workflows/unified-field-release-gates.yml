@@ -50,6 +50,7 @@ jobs:
           node --check UnifiedField/Dots/dots-service-watchdog.cjs
           node --check UnifiedField/Dots/dots-orchestrator-adapter.cjs
           node --check UnifiedField/Dots/dots-release-rollback.cjs
+          node --check UnifiedField/Dots/dots-workstation-rollback-drill.cjs
           node --check UnifiedField/LocalOrchestrator/orchestrator.cjs
           node --check UnifiedField/LocalOrchestrator/worker-lease-registry.cjs
           node --check UnifiedField/PeerLink/peerlink.cjs
@@ -68,6 +69,7 @@ jobs:
             UnifiedField/Dots/dots-peerlink-worker.test.cjs \
             UnifiedField/Dots/dots-service-watchdog.test.cjs \
             UnifiedField/Dots/dots-orchestrator-adapter.test.cjs \
+            UnifiedField/Dots/dots-workstation-rollback-drill.test.cjs \
             UnifiedField/LocalOrchestrator/orchestrator.test.cjs \
             UnifiedField/LocalOrchestrator/worker-lease-registry.test.cjs \
             UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs \
