@@ -166,6 +166,30 @@ test('owner pause blocks adapter proposal path', async () => {
   }
 });
 
+
+test('adapter stops reading oversized orchestrator responses at the configured byte limit', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-dots-adapter-response-limit-'));
+  const owner = crypto.generateKeyPairSync('ed25519');
+  const core = createDotsCore({ journalPath: path.join(dir, 'events.jsonl'), ownerPublicKeyPem: owner.publicKey.export({ type: 'spki', format: 'pem' }) });
+  try {
+    const task = core.createTask({ title: 'Oversized response boundary', type: 'review', input: {} });
+    approveDotsTask(core, task, owner.privateKey);
+    let cancelled = false;
+    const adapter = createDotsOrchestratorAdapter({
+      core, token: TOKEN,
+      fetchImpl: async () => new Response(new ReadableStream({
+        start(controller) { controller.enqueue(new Uint8Array(64 * 1024 + 1)); },
+        cancel() { cancelled = true; }
+      }), { status: 200, headers: { 'content-type': 'application/json' } })
+    });
+    await assert.rejects(adapter.proposeApprovedTask(task.id), { code: 'orchestrator_response_too_large' });
+    assert.equal(cancelled, true);
+  } finally {
+    core.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('adapter timeout is bounded and normalized without leaking transport details', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-dots-adapter-timeout-'));
   const owner = crypto.generateKeyPairSync('ed25519');
