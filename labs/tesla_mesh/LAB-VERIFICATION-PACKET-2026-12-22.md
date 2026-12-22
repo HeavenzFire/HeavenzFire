@@ -40,12 +40,12 @@ The source JSON at the reference commit records the following deterministic mode
 
 | Case | Mean link eta input | Modeled output | Modeled efficiency |
 |---|---:|---:|---:|
-| Nine links at 2 m | 1.000 | 9.013759838953636 W | 0.901375983953636? |
+| Nine links at 2 m | 1.000 | 9.013759838953636 W | 0.9013759838953637 |
 | Nine links at 3 m | 0.187 | 1.6855730898843293 W | 0.16855730898843294 |
 | Nine links at 5 m | 0.009 | 0.08112383855058274 W | 0.008112383855058273 |
 | Three each at 2/3/5 m | 0.39866666666666667 | 3.5930344739809197 W | 0.35930344739809195 |
 
-**Correction note:** the 2 m efficiency is the exact stored value `0.9013759838953637` (not the rounded expression in the table's first row; use this exact value). The table's formula is:
+The 2 m efficiency is `0.9013759838953637`. The table's formula is:
 `Pout = Pin × mean(distance_eta) × phase_coherence × 0.9025`.
 The stored 2 m phase coherence is `0.9987545527926468`; 3 m is `0.9987545527926464`; 5 m is `0.9987545527926469`; mixed is `0.9986291722123383`. These high coherence values are model outputs under the chosen seeded offsets, coupling and PLL gains—not evidence of a physical lock.
 
