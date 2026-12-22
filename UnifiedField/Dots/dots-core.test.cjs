@@ -53,8 +53,9 @@ test('only the current lease owner can complete a task', t => {
   const task = makeTask(core);
   core.approveTask(task.id, { approvedBy: 'operator', reason: 'Run bounded review' });
   core.claimNext('worker-a');
-  assert.throws(() => core.completeTask(task.id, 'worker-b', { ok: true }), { code: 'lease_not_owned' });
-  assert.equal(core.completeTask(task.id, 'worker-a', { ok: true }).status, 'completed');
+  const lease = core.listTasks()[0];
+  assert.throws(() => core.completeTask(task.id, 'worker-b', lease.leaseGeneration, { ok: true }), { code: 'lease_not_owned' });
+  assert.equal(core.completeTask(task.id, 'worker-a', lease.leaseGeneration, { ok: true }).status, 'completed');
 });
 
 test('expired leases are requeued and can be reclaimed', t => {
@@ -62,11 +63,13 @@ test('expired leases are requeued and can be reclaimed', t => {
   const { core } = setup(t, { now: () => now, leaseMs: 1000 });
   const task = makeTask(core);
   core.approveTask(task.id, { approvedBy: 'operator', reason: 'Lease recovery test' });
-  core.claimNext('worker-a');
+  const firstLease = core.claimNext('worker-a');
   now = 2500;
   const reclaimed = core.claimNext('worker-b');
   assert.equal(reclaimed.id, task.id);
   assert.equal(reclaimed.workerId, 'worker-b');
+  assert.equal(reclaimed.leaseGeneration, firstLease.leaseGeneration + 1);
+  assert.throws(() => core.completeTask(task.id, 'worker-a', firstLease.leaseGeneration, { stale: true }), { code: 'lease_not_owned' });
 });
 
 test('journal recovery restores tasks and verifies the hash chain', t => {
@@ -93,4 +96,12 @@ test('malformed task and worker identifiers are rejected', t => {
   const { core } = setup(t);
   assert.throws(() => core.createTask({ title: 'x', type: 'shell' }), { code: 'invalid_task_type' });
   assert.throws(() => core.claimNext('bad worker id'), { code: 'invalid_worker_id' });
+});
+
+test('leased tasks cannot be cancelled without cooperative worker stop support', t => {
+  const { core } = setup(t);
+  const task = makeTask(core);
+  core.approveTask(task.id, { approvedBy: 'operator', reason: 'Cancellation boundary test' });
+  core.claimNext('worker-a');
+  assert.throws(() => core.cancelTask(task.id), { code: 'task_running' });
 });
