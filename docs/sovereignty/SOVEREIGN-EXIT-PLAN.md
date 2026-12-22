@@ -219,7 +219,7 @@ Test-NetConnection 127.0.0.1 -Port 11434
 Get-NetTCPConnection -LocalPort 11434 -State Listen |
   Select-Object LocalAddress,LocalPort,State,OwningProcess
 ~~~
-Expected: loopback connectivity succeeds and listener address is 127.0.0.1 or ::1, not 0.0.0.0 or a LAN address. If it listens on all interfaces, stop and correct configuration before using private files. Ollama inherits Windows user/system environment variables; its FAQ documents OLLAMA_HOST. Quit Ollama before changing it, set OLLAMA_HOST=127.0.0.1:11434 in the user environment, restart and re-check. Do not expose the API publicly.
+Expected: loopback connectivity succeeds and listener address is 127.0.0.1 or ::1, not 0.0.0.0 or a LAN address. If it listens on all interfaces, stop and correct configuration before using private files. Ollama inherits Windows user/system environment variables; its FAQ documents OLLAMA_HOST. Quit Ollama before changing it. In PowerShell run setx OLLAMA_HOST "127.0.0.1:11434", then restart Ollama from the Start menu and re-check. setx affects future processes, not the already-running app. Do not expose the API publicly.
 
 ### 3.5 Local notes, dossier search, and RAG
 
