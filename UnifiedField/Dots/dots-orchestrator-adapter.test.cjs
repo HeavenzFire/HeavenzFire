@@ -203,6 +203,31 @@ test('rollback restores prior known-good state and verifies its digest', async (
   assert.equal((await rollback.rollback()).verified, true);
 });
 
+test('rollback baseline survives process reconstruction and verifies before release recovery', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-dots-rollback-persist-'));
+  const snapshotPath = path.join(dir, 'release-baseline.json');
+  let state = { revision: 'known-good-sha', publicExposure: false, payments: false };
+  const options = {
+    snapshotPath,
+    snapshot: async () => state,
+    restore: async baseline => { state = baseline; },
+    verify: async restored => restored.revision === 'known-good-sha' && restored.publicExposure === false && restored.payments === false
+  };
+  try {
+    const first = createReleaseRollback(options);
+    const captured = await first.captureKnownGood('persisted-baseline');
+    assert.equal(captured.persisted, true);
+    state = { revision: 'candidate-sha', publicExposure: false, payments: false };
+    const reconstructed = createReleaseRollback(options);
+    assert.equal(reconstructed.hasKnownGood(), true);
+    const result = await reconstructed.rollback();
+    assert.equal(result.verified, true);
+    assert.equal(state.revision, 'known-good-sha');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('rollback fails closed without a baseline or when restored state fails verification', async () => {
   let state = { release: 'candidate' };
   const missing = createReleaseRollback({ snapshot: async () => state, restore: async value => { state = value; }, verify: async () => true });
