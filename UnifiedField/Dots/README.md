@@ -1,6 +1,6 @@
-# HeavenzFire Dots — Core v0.3
+# HeavenzFire Dots — Hybrid Supervisor v0.4
 
-HeavenzFire Dots is the proposed persistent, self-hosted agent supervisor for the HeavenzFire hybrid system. This increment provides a local durable task core, authenticated loopback API, and an opt-in PeerLink inference worker. It is **not yet a general-purpose autonomous tool executor**.
+HeavenzFire Dots is the self-hosted, hybrid supervisor for the HeavenzFire system. Its authority, durable journal, owner key, and admission controls remain on the user's workstation. It can selectively coordinate local services and explicitly enabled online peers through narrow adapters. It is **not a general-purpose autonomous tool executor** and does not create cloud copies of private memory or telemetry.
 
 ## Existing system integration
 
@@ -19,7 +19,8 @@ Dots should call existing subsystems through narrow adapters. It must not duplic
 - Local append-only JSONL journal with SHA-256 hash chaining and fsync per event.
 - Fail-closed replay on malformed records, sequence gaps, or hash mismatch.
 - Task creation with bounded JSON payloads and idempotency keys.
-- Explicit approval before tasks enter the runnable queue.
+- Explicit Ed25519 owner-signed approval before tasks enter the runnable queue. Each approval signs a canonical payload containing the task ID, digest of the task's immutable fields, operator label, reason, and short expiry window.
+- Ed25519 owner-signed pause/resume controls with a persisted run-state event and replay protection. Paused Dots refuses new leases.
 - `runAt` scheduling using Unix epoch milliseconds.
 - Leased task claims with monotonically increasing fencing generations, expiry/requeue, and lease-generation-checked completion/failure.
 - Worker capability filtering, so a specialist adapter claims only its declared task types.
@@ -30,8 +31,9 @@ Dots should call existing subsystems through narrow adapters. It must not duplic
 
 - A loopback-only HTTP API (default `127.0.0.1:18799`).
 - A required bearer token of at least 32 characters from `HF_DOTS_TOKEN`.
+- A required owner public-key PEM configured with `HF_DOTS_OWNER_PUBLIC_KEY_FILE`.
 - An unauthenticated `GET /health` that reports process liveness only.
-- Authenticated task create/list/approve/cancel, lease claim, completion/failure, and status routes.
+- Authenticated task create/list/approve/cancel, lease claim, completion/failure, signed owner run-state control, and status routes.
 - Bounded 64 KiB request bodies, bounded JSON request parsing, and no-store responses.
 - A local journal path override through `HF_DOTS_JOURNAL`.
 
@@ -45,14 +47,28 @@ Dots should call existing subsystems through narrow adapters. It must not duplic
 
 ## Run locally
 
-Generate a Dots API token in a protected local shell; do not commit it or paste it into chat.
+Generate an Ed25519 owner keypair and API token on the workstation. Keep the private key and API token local; never commit, upload, or paste either into chat.
 
-PowerShell:
+PowerShell (first run):
 
 ```powershell
+$keys = Join-Path $env:LOCALAPPDATA 'HeavenzFire\\Dots\\owner-keys'
+node UnifiedField/Dots/dots-owner.cjs keygen $keys
+$env:HF_DOTS_OWNER_PUBLIC_KEY_FILE = Join-Path $keys 'dots-owner-ed25519-public.pem'
+$env:HF_DOTS_OWNER_PRIVATE_KEY_FILE = Join-Path $keys 'dots-owner-ed25519-private.pem'
 $env:HF_DOTS_TOKEN = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 node UnifiedField/Dots/dots.cjs
 ```
+
+In a second local PowerShell terminal, set the same three environment variables and use the owner client:
+
+```powershell
+node UnifiedField/Dots/dots-owner.cjs approve <task-id> 'Reason for this exact task'
+node UnifiedField/Dots/dots-owner.cjs pause 'Stop admitting new work'
+node UnifiedField/Dots/dots-owner.cjs resume 'Resume after owner review'
+```
+
+The owner client only connects to a loopback HTTP address. The private key is read locally for signing and is never sent to Dots; only short-lived Ed25519 signatures are sent. Protect the private-key directory with Windows account ACLs; Node's POSIX-style file mode is not a substitute for reviewing Windows ACLs.
 
 The default journal is `UnifiedField/Dots/state/dots-events.jsonl`. Override it with `HF_DOTS_JOURNAL`. Optional bind settings are `HF_DOTS_HOST` (loopback only) and `HF_DOTS_PORT` (default `18799`).
 
@@ -68,7 +84,8 @@ All routes except `GET /health` require `Authorization: Bearer $HF_DOTS_TOKEN`.
 | GET | `/v1/status` | Task counts and journal head |
 | GET | `/v1/tasks` | List task records |
 | POST | `/v1/tasks` | Create an approval-pending task |
-| POST | `/v1/tasks/{id}/approve` | Record explicit operator approval |
+| POST | `/v1/tasks/{id}/approve` | Verify and record task-digest-bound Ed25519 owner approval |
+| POST | `/v1/control/run-state` | Verify signed owner pause/resume command; persisted and replay-protected |
 | POST | `/v1/tasks/{id}/cancel` | Cancel a nonterminal, non-leased task |
 | POST | `/v1/leases/claim` | Claim the next due approved task; optional `types` narrows worker capabilities |
 | POST | `/v1/tasks/{id}/complete` | Complete a task held by the caller's worker ID and lease generation |
@@ -86,8 +103,9 @@ The focused GitHub Actions workflow is `.github/workflows/heavenzfire-dots.yml` 
 
 ## Security and evidence boundaries
 
-- Approval metadata in v0.3 is an operator assertion protected by possession of the local bearer token, **not a cryptographic identity proof**. Production adapters must require the existing trusted-approval/DPAPI or equivalent independently validated approval path before dispatching side effects.
+- Ed25519 signatures prove possession of the configured owner private key, not a person's real-world identity. The private key is not stored by Dots. Protect it with OS ACLs and offline backup. The API bearer token alone cannot approve tasks or change run state.
 - The API must remain loopback-only. Do not expose port 18799 directly to a LAN or the public internet. A local bearer token is not a substitute for OS account isolation.
+- Owner signatures expire within 15 minutes; the helper defaults to 60 seconds. Owner pause is an **admission kill switch**: it prevents new leases but does not terminate already-running inference or remote work. Cooperative cancellation and process isolation are separate work.
 - Run exactly one Dots process against a journal file; multi-process journal locking is not implemented.
 - Lease generations fence stale workers from reporting completion after a task is reclaimed. They do not stop stale work already running outside Dots; adapters must be idempotent and enforce fencing at the side-effect boundary.
 - The journal is hash-chained, not digitally signed. A local attacker able to rewrite the entire journal can recompute the chain; use signed checkpoints or independent anchoring before claiming tamper-proof custody.
@@ -100,11 +118,11 @@ The focused GitHub Actions workflow is `.github/workflows/heavenzfire-dots.yml` 
 ## Next increments
 
 1. Add a narrow LocalOrchestrator adapter with capability allowlists and bounded concurrency.
-2. Bind side-effecting capabilities to cryptographically verifiable, task-digest-scoped, expiring human approvals; implement owner-only pause/kill control and exercise it.
+2. Extend signed approvals to each side-effect capability and require independent verification at the adapter boundary; implement cooperative cancellation for in-flight tasks.
 3. Add explicit-consent memory records with retention and deletion semantics that do not confuse tombstones with physical erasure.
 4. Add an independent verifier that checks journal records, source commit, test outputs, CI runs, and worker evidence.
 5. Add a dashboard only after the service API and threat model stabilize.
 
 ## Verification status
 
-The local unit tests cover task lifecycle, approval gating, due-time scheduling, idempotency, lease ownership/expiry/fencing, recovery, journal tamper detection, loopback binding, API authentication, bounded request parsing, and the PeerLink adapter using an injected test double. They do not prove production deployment, real PeerLink connectivity, multi-machine behavior, cryptographic approval identity, OS isolation, or independent verification.
+The local unit tests cover task lifecycle, approval gating, due-time scheduling, idempotency, lease ownership/expiry/fencing, recovery, journal tamper detection, loopback binding, API authentication, bounded request parsing, and the PeerLink adapter using an injected test double. They do not prove production deployment, real PeerLink connectivity, multi-machine behavior, real-world identity, OS isolation, or independent verification. Ed25519 approval/control paths are exercised with generated ephemeral test keys; production owner key custody and Windows ACLs still require workstation verification.
