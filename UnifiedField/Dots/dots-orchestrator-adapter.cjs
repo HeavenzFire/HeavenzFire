@@ -71,6 +71,14 @@ function createDotsOrchestratorAdapter(options = {}) {
     if (!Object.prototype.hasOwnProperty.call(TYPE_CAPABILITY, task.type)) {
       throw Object.assign(new Error('dots_task_type_not_allowed'), { code: 'dots_task_type_not_allowed' });
     }
+    const input = task.input && typeof task.input === 'object' && !Array.isArray(task.input) ? task.input : {};
+    const forbiddenFlags = ['public', 'payment', 'deploy', 'delete', 'shell', 'filesystem', 'browser', 'credentials'];
+    if (input.action !== undefined || forbiddenFlags.some(key => input[key] === true) ||
+        (Array.isArray(input.requiredCapabilities) && input.requiredCapabilities.some(capability =>
+          ['public', 'payment', 'deploy', 'delete', 'shell', 'filesystem', 'browser', 'credential', 'write'].includes(String(capability).toLowerCase())
+        ))) {
+      throw Object.assign(new Error('dots_task_capability_forbidden'), { code: 'dots_task_capability_forbidden' });
+    }
     return task;
   }
 
