@@ -53,6 +53,9 @@ test("reconciliation records all preserved source paths", () => {
   ]);
   assert.deepEqual(christmasPaths, [
     "UnifiedField/AgentHive/online/README.md",
-    "UnifiedField/AgentHive/online/proof.html"
+    "UnifiedField/AgentHive/online/proof.html",
+    "UnifiedField/AgentHive/online/NEXT-SLICES.md",
+    "UnifiedField/AgentHive/online/proof.test.mjs",
+    "UnifiedField/AgentHive/online/proof-verify.mjs"
   ]);
 });
