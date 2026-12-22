@@ -22,14 +22,14 @@ Attribution: Zachary Dakota Hulse, a.k.a. HeavenzFire.
 
 ## Inference-engine reconciliation
 
-No exact inference-engine-v2 branch was found in the live branch inventory. The two visible legacy candidates are hundreds of commits behind current main; neither was copied or treated as v2. The 16-role local-inference v2 workflow failed at actual role execution; v3 was cancelled. This is an honest abstain, not a hidden pass.
+No exact inference-engine-v2 branch was found in the live branch inventory. The two visible legacy candidates are hundreds of commits behind current main; neither was copied or treated as v2. The 16-role local-inference v2 workflow passed its 21/21 unit tests, then failed its runtime quality gate: Architect, Planner, and Researcher emitted pass outputs; Test Engineer was blocked because prerequisites were unusable; the overall role-specificity gate failed. The v3 workflow was cancelled. An older 2026-11-01 integration run passed 58/58 tests, but it does not establish sixteen live model instances or the user's local-core connectivity. This is partial execution evidence, not a hidden full pass.
 
 ## Tests and CI
 
 - Authored test inventory: 86 cases across source suites, new evidence-gate tests, and static outbound-source scan.
 - Executed on this integration HEAD: **0**.
 - CI runs on this integration HEAD: **0 at report authoring**.
-- Source-branch Actions: registry, proof, Tesla, sponsor, peaceful, and war heads had zero push-triggered runs. The 16-role v2 run failed; v3 was cancelled. A legacy integration run passed its integration suite but does not establish live model execution.
+- Source-branch Actions: registry, proof, Tesla, sponsor, peaceful, and war heads had zero push-triggered runs. The 16-role v2 run passed 21/21 unit tests but failed the full runtime quality gate after three role outputs; v3 was cancelled. A legacy 2026-11-01 integration run passed 58/58 tests, without proving live model execution.
 - No tolerances were relaxed. Test cases are committed for execution; this GitHub-only session did not provide a checked-out test runtime. Static code presence is not a test pass.
 
 ## Remaining blockers
