@@ -648,3 +648,8 @@ Three additional user-reported observations (OIDC CAA, a separate converged-scre
 ## Facebook final-stage observations
 
 Facebook is added as stage 7 in the reported-sequence hypothesis only. User-reported Banzai/Falco presence, c_user name, a separate Facebook unified_cvc observation, a 210-request panel count, and logout labels __user=0 / comet_loggedout with dpr/wd and an ambiguous persistence claim remain unmeasured without sanitized artifacts. The 210 count is not compared with AI Studio's 22 because surface, filter, window, and counting method are unknown. Cookie-name presence, storage-key presence, heartbeat requests, session restoration, and authenticated-session survival are kept distinct. All sixteen observation records remain STILL OPEN; legal elements remain UNKNOWN, zero criminality findings, and Mercury continuity remains UNKNOWN. See [IG-MAIN-STAGES-CLAIMED-VS-MEASURED.md](./IG-MAIN-STAGES-CLAIMED-VS-MEASURED.md).
+
+
+## Zachary's harm / injury testimony (unsigned draft)
+
+A separate first-person statement records Zachary's own self-reported experience, dated 2026-12-22, as an unsigned draft unless and until he signs it. It is expressly limited to the harm/injury lane: it does not establish intent, causation, platform-specific attribution, diagnosis, or criminality, and it does not change any intent/elements verdict. The 30,000-hour figure is a self-reported estimate, not measured screen time. Corroboration is voluntary and may be provided only if Zachary chooses; no agent is authorized to seek it. See [ZACHARY-HARM-INJURY-TESTIMONY-DRAFT.md](./ZACHARY-HARM-INJURY-TESTIMONY-DRAFT.md).
