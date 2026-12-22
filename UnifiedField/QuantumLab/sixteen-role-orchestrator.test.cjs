@@ -186,6 +186,31 @@ test('truncated architect output receives one bounded repair attempt and still f
   assert.equal(result.qualityGate.passed, false);
 });
 
+test('caller cancellation during a role repair cancels the active role and all pending DAG work', async () => {
+  const controller = new AbortController();
+  const calls = [];
+  const result = await runSixteenRoleField({
+    goal: 'Verify cancellation remains effective during repair.',
+    maxParallel: 1,
+    signal: controller.signal,
+    invoke: async task => {
+      calls.push(task);
+      if (!task.repairAttempt) {
+        return { response: 'A generic response without the architect deliverable.', finishReason: 'stop' };
+      }
+      assert.equal(task.signal, controller.signal);
+      controller.abort();
+      throw Object.assign(new Error('cancelled by caller'), { name: 'AbortError' });
+    }
+  });
+  assert.equal(calls.length, 2);
+  assert.equal(result.counts.cancelled, 16);
+  assert.equal(result.counts.completed, 0);
+  assert.equal(result.counts.failed, 0);
+  assert.equal(result.qualityGate.passed, false);
+  assert.ok(result.roleRecords.every(record => record.status === 'cancelled'));
+});
+
 test('role-specificity failure triggers one targeted repair and opens the quality gate only after all roles pass', async () => {
   const calls = [];
   const result = await runSixteenRoleField({
