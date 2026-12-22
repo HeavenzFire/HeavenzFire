@@ -14,7 +14,7 @@ function setup(t, options = {}) {
   const owner = crypto.generateKeyPairSync('ed25519');
   const core = createDotsCore({ journalPath, ownerPublicKeyPem: owner.publicKey.export({ type: 'spki', format: 'pem' }), ...options });
   t.after(() => { core.close(); fs.rmSync(dir, { recursive: true, force: true }); });
-  return { core, journalPath, dir, ownerPrivateKey: owner.privateKey };
+  return { core, journalPath, dir, ownerPrivateKey: owner.privateKey, ownerPublicKeyPem: owner.publicKey.export({ type: 'spki', format: 'pem' }) };
 }
 
 
@@ -90,23 +90,23 @@ test('expired leases are requeued and fenced against stale same-worker results',
 });
 
 test('journal recovery restores tasks and verifies the hash chain', t => {
-  const { core, journalPath } = setup(t);
+  const { core, journalPath, ownerPrivateKey, ownerPublicKeyPem } = setup(t);
   const task = makeTask(core);
   approve(core, task, ownerPrivateKey);
   core.close();
-  const recovered = createDotsCore({ journalPath });
+  const recovered = createDotsCore({ journalPath, ownerPublicKeyPem });
   assert.equal(recovered.listTasks()[0].id, task.id);
   assert.equal(recovered.listTasks()[0].status, 'queued');
   recovered.close();
 });
 
 test('tampered journal fails closed', t => {
-  const { core, journalPath } = setup(t);
+  const { core, journalPath, ownerPublicKeyPem } = setup(t);
   makeTask(core);
   core.close();
   const content = fs.readFileSync(journalPath, 'utf8').replace('Inspect local project health', 'Altered project health');
   fs.writeFileSync(journalPath, content);
-  assert.throws(() => createDotsCore({ journalPath }), { code: 'journal_integrity_failure' });
+  assert.throws(() => createDotsCore({ journalPath, ownerPublicKeyPem }), { code: 'journal_integrity_failure' });
 });
 
 test('malformed task and worker identifiers are rejected', t => {
