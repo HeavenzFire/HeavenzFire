@@ -151,10 +151,10 @@ The adapter is deliberately narrow:
 
 ```js
 const { createReleaseRollback } = require('./dots-release-rollback.cjs');
-const rollback = createReleaseRollback({ snapshot, restore, verify });
+const rollback = createReleaseRollback({ snapshot, restore, verify, snapshotPath: 'state/release-baseline.json' });
 await rollback.captureKnownGood('pre-private-alpha');
 // After a controlled candidate change, rollback restores and hash-verifies that baseline.
 await rollback.rollback();
 ```
 
-The rollback helper is an injectable, hash-verified primitive. Its tests use temporary in-memory state; they do not constitute a workstation or production rollback drill. The consolidated `unified-field-release-gates.yml` workflow runs syntax/contracts and the Dots, orchestrator, lease, PeerLink, approval, resilience, security, and rollback suites. Gates 1–5 are code/test evidence only; independent verification and workstation key custody remain separate release gates.
+The rollback helper is an injectable, hash-verified primitive. When `snapshotPath` is configured, it persists a mode-0600 baseline and verifies its digest after process reconstruction before restoring. Tests exercise both in-memory and temporary-file recovery; they do not constitute a workstation or production rollback drill. The consolidated `unified-field-release-gates.yml` workflow runs syntax/contracts and the Dots, orchestrator, lease, PeerLink, approval, resilience, security, and rollback suites. Gates 1–5 are code/test evidence only; independent verification and workstation key custody remain separate release gates.
