@@ -63,14 +63,14 @@ function createDotsCore(options = {}) {
   function apply(record) {
     const p = record.payload;
     if (record.type === 'task.created') {
-      tasks.set(p.task.id, { ...p.task, status: 'awaiting_approval', approved: false, workerId: null, leaseUntil: null, result: null, error: null });
+      tasks.set(p.task.id, { ...p.task, status: 'awaiting_approval', approved: false, workerId: null, leaseUntil: null, leaseGeneration: 0, result: null, error: null });
       idempotency.set(p.task.idempotencyKey, p.task.id);
     } else if (record.type === 'task.approved') {
       const task = tasks.get(p.id);
       if (task) { task.approved = true; task.approval = p.approval; task.status = 'queued'; }
     } else if (record.type === 'task.claimed') {
       const task = tasks.get(p.id);
-      if (task) { task.status = 'leased'; task.workerId = p.workerId; task.leaseUntil = p.leaseUntil; }
+      if (task) { task.status = 'leased'; task.workerId = p.workerId; task.leaseUntil = p.leaseUntil; task.leaseGeneration = p.leaseGeneration; }
     } else if (record.type === 'task.lease_expired') {
       const task = tasks.get(p.id);
       if (task && task.status === 'leased') { task.status = 'queued'; task.workerId = null; task.leaseUntil = null; }
@@ -181,20 +181,20 @@ function createDotsCore(options = {}) {
     }
     const task = [...tasks.values()].find(item => item.status === 'queued' && item.approved && item.runAt <= timestamp);
     if (!task) return null;
-    append('task.claimed', { id: task.id, workerId, leaseUntil: timestamp + leaseMs });
+    append('task.claimed', { id: task.id, workerId, leaseUntil: timestamp + leaseMs, leaseGeneration: task.leaseGeneration + 1 });
     return publicTask(getTask(task.id));
   }
 
-  function completeTask(id, workerId, result) {
+  function completeTask(id, workerId, leaseGeneration, result) {
     const task = getTask(id);
-    if (task.status !== 'leased' || task.workerId !== workerId || task.leaseUntil <= now()) fail('lease_not_owned', 'Worker does not hold a current lease for this task');
+    if (task.status !== 'leased' || task.workerId !== workerId || task.leaseGeneration !== leaseGeneration || task.leaseUntil <= now()) fail('lease_not_owned', 'Worker does not hold the current fenced lease for this task');
     append('task.completed', { id, result: safeJson(result, 'task result') });
     return publicTask(getTask(id));
   }
 
-  function failTask(id, workerId, error) {
+  function failTask(id, workerId, leaseGeneration, error) {
     const task = getTask(id);
-    if (task.status !== 'leased' || task.workerId !== workerId || task.leaseUntil <= now()) fail('lease_not_owned', 'Worker does not hold a current lease for this task');
+    if (task.status !== 'leased' || task.workerId !== workerId || task.leaseGeneration !== leaseGeneration || task.leaseUntil <= now()) fail('lease_not_owned', 'Worker does not hold the current fenced lease for this task');
     const message = typeof error === 'string' ? error.trim().slice(0, 500) : 'worker_failed';
     append('task.failed', { id, error: message || 'worker_failed' });
     return publicTask(getTask(id));
@@ -202,6 +202,7 @@ function createDotsCore(options = {}) {
 
   function cancelTask(id) {
     const task = getTask(id);
+    if (task.status === 'leased') fail('task_running', 'A leased task cannot be cancelled until cooperative worker cancellation is implemented');
     if (['completed', 'failed', 'cancelled'].includes(task.status)) fail('invalid_task_state', 'Terminal tasks cannot be cancelled');
     append('task.cancelled', { id });
     return publicTask(getTask(id));
