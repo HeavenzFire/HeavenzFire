@@ -8,6 +8,7 @@ const path = require('node:path');
 const net = require('node:net');
 const { createPeerLinkHub } = require('./peerlink-hub.cjs');
 const { createPeerLinkAgent, validateBaseUrl } = require('./peerlink-agent.cjs');
+const { invokePeerLinkRuntime } = require('./peerlink-client.cjs');
 
 const TOKEN = 'peerlink-test-token-' + 'x'.repeat(40);
 const PEER = 'arm64-test-node';
@@ -1134,3 +1135,26 @@ test('PeerLink health exposes explicit operator worker isolation attestation', a
   const health = await response.json();
   assert.equal(health.worker_isolation_attested, true);
 });
+
+test('PeerLink client propagates caller cancellation to the in-flight transport request', async () => {
+  const controller = new AbortController();
+  let transportSignal = null;
+  const pending = invokePeerLinkRuntime({
+    agent: { id: 'reviewer', objective: 'Review supplied evidence' },
+    goal: 'Verify cooperative cancellation.',
+    model: 'local-test-model',
+    peerLinkUrl: 'http://127.0.0.1:18990',
+    peerLinkToken: TOKEN,
+    timeoutMs: 10000,
+    signal: controller.signal,
+    fetchImpl: async (_url, options) => new Promise((resolve, reject) => {
+      transportSignal = options.signal;
+      options.signal.addEventListener('abort', () => reject(Object.assign(new Error('transport aborted'), { name: 'AbortError' })), { once: true });
+    })
+  });
+  await new Promise(resolve => setTimeout(resolve, 10));
+  controller.abort();
+  await assert.rejects(pending, { message: 'peerlink_cancelled' });
+  assert.equal(transportSignal.aborted, true);
+});
+
