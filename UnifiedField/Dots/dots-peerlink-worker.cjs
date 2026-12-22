@@ -13,7 +13,9 @@ function createDotsPeerLinkWorker(options = {}) {
   const invoke = options.invokePeerLinkRuntime || require('../PeerLink/peerlink-client.cjs').invokePeerLinkRuntime;
   if (typeof invoke !== 'function') throw new Error('PeerLink runtime adapter must be a function');
 
-  async function runOnce() {
+  async function runOnce(options = {}) {
+    const signal = options.signal;
+    if (signal?.aborted) return { status: 'stopped' };
     const task = core.claimNext(workerId, ['inference']);
     if (!task) return { status: 'idle' };
     try {
@@ -33,6 +35,7 @@ function createDotsPeerLinkWorker(options = {}) {
         maxTokens: input.maxTokens,
         temperature: input.temperature,
         timeoutMs,
+        signal,
         taskId: 'dots-' + task.id,
         idempotencyKey: 'dots-inference:' + task.id
       });
@@ -75,7 +78,7 @@ function createDotsPeerLinkWorker(options = {}) {
   async function run(options = {}) {
     const signal = options.signal;
     while (!signal?.aborted) {
-      await runOnce();
+      await runOnce({ signal });
       if (!signal?.aborted) await wait(pollIntervalMs, signal);
     }
     return { status: 'stopped' };
