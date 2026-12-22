@@ -8,7 +8,7 @@
 
 ## 1. Testimony statement
 
-> Gambling algorithms and engagement loops affected me.
+> Gambling algorithms / engagement loops affected me.
 >
 > I was a kid when the platforms came out.
 >
