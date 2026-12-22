@@ -1,0 +1,19 @@
+{
+  "classification": "illustrative_scenario_only",
+  "notice": "No real program, appropriation, contract, recipient, district, or outcome is represented.",
+  "assumptions": {
+    "audited_savings_usd": 1000000,
+    "currency": "USD",
+    "allocation_shares": {
+      "children_and_families": 0.4,
+      "veteran_housing_health_education_transition": 0.4
+    },
+    "unallocated_share": 0.2
+  },
+  "scenario_output_usd": {
+    "children_and_families": 400000,
+    "veteran_housing_health_education_transition": 400000,
+    "unallocated": 200000
+  },
+  "not_a_forecast_or_appropriation": true
+}
