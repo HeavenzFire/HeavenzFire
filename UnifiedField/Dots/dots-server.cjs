@@ -66,6 +66,10 @@ function createDotsServer(options = {}) {
     try {
       if (request.method === 'GET' && url.pathname === '/v1/status') return send(response, 200, { ok: true, status: core.status() });
       if (request.method === 'GET' && url.pathname === '/v1/tasks') return send(response, 200, { ok: true, tasks: core.listTasks() });
+      if (request.method === 'POST' && url.pathname === '/v1/control/run-state') {
+        const control = core.setRunState(await readBody(request));
+        return send(response, 200, { ok: true, control });
+      }
       if (request.method === 'POST' && url.pathname === '/v1/tasks') {
         const task = core.createTask(await readBody(request));
         return send(response, 201, { ok: true, task });
