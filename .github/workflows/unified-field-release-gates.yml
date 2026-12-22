@@ -66,6 +66,7 @@ jobs:
       - name: Gates 2–5 — executable Dots, orchestrator, PeerLink and security/resilience suites
         run: |
           node --test \
+            UnifiedField/Dots/dots-owner.test.cjs \
             UnifiedField/Dots/dots-core.test.cjs \
             UnifiedField/Dots/dots-server.test.cjs \
             UnifiedField/Dots/dots-peerlink-worker.test.cjs \
