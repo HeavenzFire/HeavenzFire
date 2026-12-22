@@ -211,6 +211,26 @@ test('caller cancellation during a role repair cancels the active role and all p
   assert.ok(result.roleRecords.every(record => record.status === 'cancelled'));
 });
 
+test('late successful model output is discarded after caller cancellation', async () => {
+  const controller = new AbortController();
+  let resolveFirst;
+  const execution = runSixteenRoleField({
+    goal: 'Verify late role output cannot survive cancellation.',
+    maxParallel: 1,
+    signal: controller.signal,
+    invoke: async () => new Promise(resolve => { resolveFirst = resolve; })
+  });
+  for (let i = 0; i < 50 && !resolveFirst; i += 1) await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(typeof resolveFirst, 'function');
+  controller.abort();
+  resolveFirst({ response: 'A complete-looking architect deliverable: define boundaries, interfaces, and a minimal viable design.', finishReason: 'stop' });
+  const result = await execution;
+  assert.equal(result.counts.cancelled, 16);
+  assert.equal(result.counts.completed, 0);
+  assert.equal(result.counts.failed, 0);
+  assert.ok(result.roleRecords.every(record => record.status === 'cancelled'));
+});
+
 test('role-specificity failure triggers one targeted repair and opens the quality gate only after all roles pass', async () => {
   const calls = [];
   const result = await runSixteenRoleField({

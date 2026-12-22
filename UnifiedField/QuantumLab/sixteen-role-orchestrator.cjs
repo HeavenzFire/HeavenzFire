@@ -284,6 +284,7 @@ async function runSixteenRoleField(options = {}) {
       const task = Promise.resolve().then(() => invoke({
         endpoint, model: roleModel, prompt, maxTokens, temperature: 0.1, timeoutMs, roleId: role.id, signal
       })).then(async firstOutput => {
+        if (signal?.aborted) throw Object.assign(new Error('cancelled by caller'), { name: 'AbortError' });
         const firstResponse = firstOutput && typeof firstOutput.response === 'string' ? firstOutput.response.trim() : '';
         const firstFinishReason = firstOutput && firstOutput.finishReason ? firstOutput.finishReason : 'unknown';
         const firstRefusal = isRefusal(firstResponse);
@@ -311,6 +312,7 @@ async function runSixteenRoleField(options = {}) {
               endpoint, model: roleModel, prompt: retryPrompt, maxTokens: retryMaxTokens,
               temperature: 0, timeoutMs, roleId: role.id, repairAttempt: 1, signal
             });
+            if (signal?.aborted) throw Object.assign(new Error('cancelled by caller'), { name: 'AbortError' });
             output = retryOutput || {};
             durationMs += Number(retryOutput && retryOutput.durationMs) || 0;
             repair = {
