@@ -14,6 +14,44 @@ function inventory(root){const fields=[],presence=Object.fromEntries(TARGETS.map
 async function schemaCapture(){let raw=prompt("Paste ONLY the already-visible /ajax/bz response text. Do not paste headers, cookies, tokens, or unrelated content.");if(raw===null)return;const had=raw.startsWith(PREFIX);if(had)raw=raw.slice(PREFIX.length);let parsed;try{parsed=JSON.parse(raw);}catch{console.error("Parse failed; no export created. Check completeness and exact leading prefix.");return;}const x=inventory(parsed);await exportSafe({schema:"meta-ai-studio-banzai-schema.v1",capturedAt:new Date().toISOString(),endpointPath:"/ajax/bz",observedExactPrefix:had?PREFIX:null,parseMethod:"local parse of manually pasted already-visible DevTools response text",fields:x.fields,targetFieldNamePresence:x.presence,limits:["names/types/counts only","primitive values omitted","identifier-like dynamic keys redacted","array shape sampled from at most five elements","field names do not establish semantics"]},"meta-ai-studio-banzai-schema-sanitized.json");}
 function provenanceCapture(){const u=prompt("Paste the visible Sources script URL (query and fragment removed in output).");if(!u)return;const src=prompt("Paste only relevant source text already visible in Sources; exclude secrets and runtime values.");if(src===null)return;const keys=TARGETS.slice(1),rows=[];src.split(/\r?\n/).forEach((line,i)=>keys.forEach(k=>{let at=0,n;while((n=line.indexOf(k,at))!==-1){const c=line.slice(Math.max(0,n-160),Math.min(line.length,n+k.length+220)),ops=[];if(/\.getItem\s*\(|\[['"]/.test(c))ops.push("POSSIBLE_READ");if(/\.setItem\s*\(|\]\s*=|\b(?:set|write|assign)\s*\(/.test(c))ops.push("POSSIBLE_WRITE_OR_DEFINE");if(/\.removeItem\s*\(|\bdelete\b/.test(c))ops.push("POSSIBLE_DELETE");rows.push({key:k,line:i+1,column:n+1,heuristics:ops.length?ops:["STRING_OR_IDENTIFIER_OCCURRENCE"],verifiedOperation:"NOT_ESTABLISHED"});at=n+k.length;}}));console.log({schema:"meta-ai-studio-banzai-provenance.v1",script:urlSafe(u),occurrences:rows,warning:"Heuristic only; manually verify definition/read/write/delete and call path. Occurrence is not network transmission."});}
 function gpcRunCapture(){const condition=prompt("Condition: GPC_ON or GPC_OFF");if(!["GPC_ON","GPC_OFF"].includes(condition))return;const pair=prompt("Pair number 1–5"),run=prompt("Run label, e.g. P1-A"),req=prompt("Visible Network request count (number only)"),bz=prompt("/ajax/bz count (number only)"),scripts=prompt("document.scripts.length (number only)");console.log({schema:"meta-ai-studio-gpc-run.v1",capturedAt:new Date().toISOString(),pair,run,condition,navigatorGlobalPrivacyControl:typeof navigator.globalPrivacyControl==="boolean"?navigator.globalPrivacyControl:null,visibleRequests:/^\d+$/.test(req||"")?Number(req):null,ajaxBzCount:/^\d+$/.test(bz||"")?Number(bz):null,scriptElementCount:/^\d+$/.test(scripts||"")?Number(scripts):null,note:"Counts manually transcribed; helper does not inspect network payloads."});}
-Object.defineProperty(window,"__metaBanzaiAudit",{value:Object.freeze({schemaCapture,provenanceCapture,gpcRunCapture}),configurable:true});
+
+function keyNameInventory(){
+ const terms=/falco|mutex|pigeon_state|banzai|signal_flush_timestamp/i;
+ const out=[];
+ for(const [storeName,store] of [["localStorage",window.localStorage],["sessionStorage",window.sessionStorage]]){
+  try{for(let i=0;i<store.length;i++){const k=store.key(i);if(k&&terms.test(k))out.push({storage:storeName,keyName:safeKey(k)});}}
+  catch(e){out.push({storage:storeName,error:"STORAGE_KEY_ENUMERATION_UNAVAILABLE"});}
+ }
+ console.log({schema:"ig-storage-key-name-inventory.v1",capturedAt:new Date().toISOString(),keys:out,valuesRead:false,warning:"Key names only. This does not prove meaning, use, writes, reads, or network transmission."});
+}
+function iframeSrcInventory(){
+ const rows=[];
+ for(const f of Array.from(document.querySelectorAll("iframe"))){
+  try{rows.push({src:urlSafe(f.getAttribute("src")||f.src),sandboxPresent:f.hasAttribute("sandbox")});}
+  catch{rows.push({src:{host:"unavailable",path:":redacted"},sandboxPresent:null});}
+ }
+ console.log({schema:"ig-iframe-src-inventory.v1",capturedAt:new Date().toISOString(),iframeCount:rows.length,iframes:rows,warning:"Reads iframe src attributes only; does not inspect iframe documents, content, messages, or credentials."});
+}
+let pulseMarks=[],pulseActive=false;
+function markPulse(){
+ if(!pulseActive){console.warn("Start pulse sampler first: __metaBanzaiAudit.startPulseSampler()");return;}
+ const now=performance.now();
+ if(pulseMarks.length<10000)pulseMarks.push(now);
+}
+function startPulseSampler(){
+ pulseMarks=[];pulseActive=true;
+ console.info("Pulse sampler started. At each independently observed pulse, run __metaBanzaiAudit.markPulse(). Uses performance.now(); records timestamps locally in memory only.");
+}
+function stopPulseSampler(){
+ pulseActive=false;
+ const intervals=[];
+ for(let i=1;i<pulseMarks.length;i++)intervals.push(Number((pulseMarks[i]-pulseMarks[i-1]).toFixed(3)));
+ const sorted=[...intervals].sort((a,b)=>a-b);
+ const percentile=p=>sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*p))]:null;
+ const result={schema:"ig-manual-pulse-intervals.v1",capturedAt:new Date().toISOString(),method:"manual markPulse() calls synchronized by observer to each independently visible/defined pulse; performance.now() monotonic clock",sampleCount:pulseMarks.length,intervalCount:intervals.length,intervalUnit:"milliseconds",intervalsMs:intervals,minMs:sorted.length?sorted[0]:null,medianMs:percentile(.5),p95Ms:percentile(.95),maxMs:sorted.length?sorted[sorted.length-1]:null,warning:"No pulse source is inferred. Timing quality depends on observer reaction; do not call this automated event instrumentation or a measured 10 ms application timer."};
+ console.log(result);pulseMarks=[];return result;
+}
+
+Object.defineProperty(window,"__metaBanzaiAudit",{value:Object.freeze({schemaCapture,provenanceCapture,gpcRunCapture,keyNameInventory,iframeSrcInventory,startPulseSampler,markPulse,stopPulseSampler}),configurable:true});
 console.info("Installed. Run __metaBanzaiAudit.schemaCapture(), .provenanceCapture(), or .gpcRunCapture().");
 })();
