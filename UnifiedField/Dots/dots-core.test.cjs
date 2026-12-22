@@ -156,11 +156,21 @@ test('owner pause is durable and blocks new leases until signed resume', t => {
     ownerPublicKeyPem: crypto.createPublicKey(ownerPrivateKey).export({ type: 'spki', format: 'pem' })
   });
   assert.equal(recovered.status().paused, true);
-  const resumed = { action: 'resume', reason: 'Owner resumes local queue', issuedAt: Date.now(), expiresAt: Date.now() + 60000 };
+  const resumeIssuedAt = Math.max(Date.now(), recovered.status().lastOwnerControlIssuedAt + 1);
+  const resumed = { action: 'resume', reason: 'Owner resumes local queue', issuedAt: resumeIssuedAt, expiresAt: resumeIssuedAt + 60000 };
   const payload = recovered.controlPayload(resumed);
   resumed.signature = crypto.sign(null, Buffer.from(canonicalJson(payload)), ownerPrivateKey).toString('base64');
   recovered.setRunState(resumed);
   assert.equal(recovered.status().paused, false);
   assert.equal(recovered.claimNext('worker-a').status, 'leased');
   recovered.close();
+});
+
+test('owner control signatures cannot be replayed', t => {
+  const { core, ownerPrivateKey } = setup(t);
+  const control = { action: 'pause', reason: 'Replay protection test', issuedAt: Date.now(), expiresAt: Date.now() + 60000 };
+  const payload = core.controlPayload(control);
+  control.signature = crypto.sign(null, Buffer.from(canonicalJson(payload)), ownerPrivateKey).toString('base64');
+  core.setRunState(control);
+  assert.throws(() => core.setRunState(control), { code: 'owner_control_replay' });
 });
