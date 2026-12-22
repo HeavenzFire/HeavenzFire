@@ -173,13 +173,14 @@ function createDotsCore(options = {}) {
     return publicTask(getTask(id));
   }
 
-  function claimNext(workerId) {
+  function claimNext(workerId, allowedTypes = [...TASK_TYPES]) {
     if (typeof workerId !== 'string' || !WORKER_ID.test(workerId)) fail('invalid_worker_id', 'Worker ID is invalid');
+    if (!Array.isArray(allowedTypes) || !allowedTypes.length || allowedTypes.some(type => !TASK_TYPES.has(type))) fail('invalid_task_capability', 'Worker task capabilities must be a non-empty list of supported task types');
     const timestamp = now();
     for (const task of tasks.values()) {
       if (task.status === 'leased' && task.leaseUntil <= timestamp) append('task.lease_expired', { id: task.id });
     }
-    const task = [...tasks.values()].find(item => item.status === 'queued' && item.approved && item.runAt <= timestamp);
+    const task = [...tasks.values()].find(item => item.status === 'queued' && item.approved && item.runAt <= timestamp && allowedTypes.includes(item.type));
     if (!task) return null;
     append('task.claimed', { id: task.id, workerId, leaseUntil: timestamp + leaseMs, leaseGeneration: task.leaseGeneration + 1 });
     return publicTask(getTask(task.id));
