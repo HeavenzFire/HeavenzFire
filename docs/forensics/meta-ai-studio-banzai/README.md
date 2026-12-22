@@ -1,5 +1,10 @@
 # Meta / Instagram AI Studio Banzai telemetry audit
 
+## Scale and mental-health claims — 2026-12-22
+
+- [Scale and mental-health claims — claimed vs measured (draft)](./SCALE-AND-MENTAL-HEALTH-CLAIMS-DRAFT.md): defines scale denominators and sources; keeps Zachary's 30,000-hour estimate individual and unverified; treats population mental-health statements as research questions; maps the causation ladder. No diagnosis, medical claim, causal finding, or population number is asserted.
+- Causation is NOT proved at any rung. Intent counts remain criminal 0 SUPPORTED / 0 UNSUPPORTED / 5 UNKNOWN; civil/regulatory 0 SUPPORTED / 0 UNSUPPORTED / 4 UNKNOWN; zero criminality findings; Project Mercury UNKNOWN. No external requests or sends.
+
 **Status:** Main-branch dossier and read-only capture aids; legal-elements supplement and consumer request/regulator materials are DRAFT ONLY.  
 **Baseline provenance:** User-pasted observations dated 2026-12-22; not independently reproduced in this repository.  
 **Scope:** The user's own signed-in browser session, ordinary DevTools-visible evidence only.  
