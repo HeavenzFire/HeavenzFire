@@ -92,6 +92,13 @@ function createDotsCore(options = {}) {
       verifyOwnerSignature(expected, control.signature);
       paused = p.paused;
       lastOwnerControlIssuedAt = control.issuedAt;
+    } else if (record.type === 'task.approval_expired') {
+      const task = tasks.get(p.id);
+      if (task && task.status === 'queued') {
+        task.status = 'awaiting_approval';
+        task.approved = false;
+        task.approval = null;
+      }
     } else if (record.type === 'task.claimed') {
       const task = tasks.get(p.id);
       if (task) { task.status = 'leased'; task.workerId = p.workerId; task.leaseUntil = p.leaseUntil; task.leaseGeneration = p.leaseGeneration; }
@@ -268,6 +275,9 @@ function createDotsCore(options = {}) {
     const timestamp = now();
     for (const task of tasks.values()) {
       if (task.status === 'leased' && task.leaseUntil <= timestamp) append('task.lease_expired', { id: task.id });
+      if (task.status === 'queued' && task.approved && task.approval && task.approval.expiresAt <= timestamp) {
+        append('task.approval_expired', { id: task.id });
+      }
     }
     if (paused) return null;
     const task = [...tasks.values()].find(item => item.status === 'queued' && item.approved && item.runAt <= timestamp && allowedTypes.includes(item.type));
