@@ -59,3 +59,21 @@ test("reconciliation records all preserved source paths", () => {
     "UnifiedField/AgentHive/online/proof-verify.mjs"
   ]);
 });
+
+test("the committed schema requires provenance and the component contract", async () => {
+  const schema = JSON.parse(await readFile(new URL("./registry.schema.json", import.meta.url), "utf8"));
+  assert.ok(schema.required.includes("provenance"));
+  assert.ok(schema.properties.components.items.required.includes("id"));
+  assert.ok(schema.properties.components.items.required.includes("status"));
+  assert.ok(schema.properties.components.items.required.includes("depends_on"));
+});
+
+test("all preserved Christmas source artifacts exist and local README links resolve", async () => {
+  for (const path of reconciliation.sources[1].preserved_paths) {
+    await access(new URL("../../" + path, import.meta.url));
+  }
+  const readme = await readFile(new URL("../AgentHive/online/README.md", import.meta.url), "utf8");
+  for (const link of ["./proof.html", "./NEXT-SLICES.md"]) {
+    assert.ok(readme.includes("(" + link + ")"), "broken or missing local link: " + link);
+  }
+});
