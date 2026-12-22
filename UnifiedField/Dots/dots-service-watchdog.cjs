@@ -113,7 +113,7 @@ function createDotsServiceWatchdog(options = {}) {
       let probeFailure = null;
       try {
         sample = await runProbe(service.probe);
-        if (!sample || typeof sample !== 'object' || Array.isArray(sample)) {
+        if (!sample || typeof sample !== 'object' || Array.isArray(sample) || typeof sample.ok !== 'boolean') {
           probeFailure = 'probe_result_invalid';
         }
       } catch (error) {
