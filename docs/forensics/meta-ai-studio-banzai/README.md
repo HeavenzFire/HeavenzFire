@@ -160,3 +160,309 @@ A literal occurrence is not proof of a definition, read, write, or transmission.
 - Branch: feat/meta-ai-studio-banzai-audit-20261222
 - Base commit: 55f2c15582b3b06bbfaadf159e131ab94cfbbd7d
 - Main was not modified. No merge or publication action was taken.
+
+
+---
+
+## D. Expanded evidence gate — field-name schema (protocol; no artifact yet)
+
+**Status:** PROTOCOL ONLY. No payload schema has been captured or independently reviewed by this repository. The user must perform capture locally in their own session. Do not upload raw HAR, request bodies, cookies, identifiers, tokens, authorization headers, or private chat content.
+
+### D1. Exact capture procedure
+
+1. Record the capture start time in UTC using an RFC 3339 timestamp with timezone (for example, \`2026-12-22T20:00:00Z\`). Record the browser product and full version from the browser's About page or \`chrome://version\`; record OS version, page origin, profile condition (logged-in / fresh unauthenticated profile), and whether Preserve log was enabled.
+2. Open DevTools → Network. Enable Preserve log before the controlled navigation. Clear the Network list immediately before the defined capture window; do not clear browser cookies or account state to prepare the primary logged-in run.
+3. Navigate to the AI Studio page through ordinary UI. Do not send a message, publish content, alter settings, or perform any action that changes account data. Record the action script and wait intervals exactly.
+4. Filter for the endpoint path \`/ajax/bz\`. Select the request that occurred in the defined window. Confirm the request method and content type in DevTools. Record only the endpoint path, method, content-type family, status, and the DevTools measurement label for size/timing. Do not copy header values.
+5. In the Payload tab, inspect only the field names and nesting that DevTools visibly presents. For multipart forms, record the form field names and whether each part is text-like or file-like only if visibly identified. For JSON/form objects, record each key path and broad value type. Do not copy or retain any primitive value, sample value, identifier, file name, or private content.
+6. Record array nesting as \`[]\`; do not record array contents. For dynamic map keys, replace the key with \`[dynamic-key-redacted]\`. If a key itself appears to contain a token, cookie value, identifier, email, account handle, or other personal data, replace it with \`[sensitive-key-redacted]\`. Keep ordinary schema field names where safe.
+7. Record whether a cookie-name header was visibly present on this exact request only as a boolean and, if required for the claim, the cookie name after a manual redaction review. Never copy the Cookie header, cookie values, CSRF token, authorization header, or request header values. If the request-specific header cannot be inspected safely, mark it \`NOT CAPTURED\`.
+8. Close or clear the local scratch area after extracting the schema. Build a sanitized JSON or CSV derivative containing only the approved metadata and field-name schema. Do not commit the raw DevTools export or unredacted HAR.
+9. Compute SHA-256 over the final sanitized derivative only, after redaction. Record the algorithm, digest, file byte length, and the exact sanitization procedure. Retain the original locally under the user's control; do not send it to this repository or any third party.
+10. Independently review the sanitized derivative for values, tokens, cookie values, IDs, dynamic keys, emails, private content, and query strings before treating it as an artifact. A hash proves integrity of that sanitized file after creation; it does not prove capture authenticity or completeness.
+
+### D2. Schema table template
+
+| Artifact ID | Request ordinal | Endpoint path | Method | Payload format | Field path (keys only) | Broad type | Nesting / array marker | Redaction applied | Analyst note |
+|---|---:|---|---|---|---|---|---|---|---|
+| \`ART-FIELD-001\` | \`[n]\` | \`/ajax/bz\` | \`POST\` | \`[JSON / form / multipart / unknown]\` | \`[root.field[]...]\` | \`[string / number / boolean / null / object / array / file-like / unknown]\` | \`[root / object / array item]\` | \`[none / dynamic-key / sensitive-key]\` | \`[no values]\` |
+
+Use one row per field path. For multipart, one row per visible part name. If the payload is not visible or cannot be parsed without circumventing protections, record \`PAYLOAD NOT CAPTURED\`; do not attempt a bypass.
+
+### D3. Artifact acceptance criteria
+
+A field-schema artifact is **ACCEPTED** only if all items below are present and pass review:
+
+- [ ] Unique artifact ID and capture ordinal.
+- [ ] Exact capture timestamp in UTC (RFC 3339).
+- [ ] Browser product and full version; OS version; profile condition (logged-in or fresh unauthenticated); page origin.
+- [ ] Endpoint path only (\`/ajax/bz\`), method, request content-type family, HTTP status, and request association. No query string, fragment, full URL, or header values.
+- [ ] Network capture window start/end and total request entries shown; filter state and Preserve log state.
+- [ ] Payload format and field-name/nesting/type table; no values or sample values.
+- [ ] Explicit statement that IDs, dynamic keys, tokens, cookies, authorization material, and private content were redacted or not captured.
+- [ ] Redaction review record naming categories checked, without reproducing the sensitive material.
+- [ ] SHA-256 digest and byte length of the sanitized derivative, computed after redaction.
+- [ ] Second-person or independent review of the sanitized derivative where available; otherwise mark single-reviewer limitation.
+- [ ] No raw HAR, request/response body, cookies, tokens, IDs, or private content committed to the repository.
+
+**REJECT / HOLD** if the timestamp or browser version is missing; the endpoint/request association is ambiguous; values or sensitive material remain; the file hash is absent; the hash was computed before redaction; or the capture cannot be tied to the user's own session. Rejected artifacts remain local and are not cited as evidence.
+
+**Interpretation rule:** Field names and types establish only the visible schema shape for that request. They do not establish the semantic meaning of a field, whether it represents emotion or identity, how it was derived, how long it is retained, who receives it, or whether it is used for advertising.
+
+---
+
+## E. Expanded provenance protocol — Banzai keys and flush marker
+
+**Target strings:** \`signal_flush_timestamp\`, \`mutex_banzai\`, \`banzai:last_storage_flush\`, and any other Banzai-prefixed key names actually observed in the user's own session. Do not assume all similarly named keys share a purpose.
+
+### E1. Per-occurrence capture record
+
+For every visible source occurrence, create one record with:
+
+| Field | Required value |
+|---|---|
+| Artifact ID | \`ART-PROV-[sequence]\` |
+| Capture timestamp | UTC RFC 3339 |
+| Target literal/key | Exact ordinary schema key name only; redact dynamic/sensitive names |
+| Script URL | Sanitized URL: scheme + host + path; strip query and fragment; mask identifier-like path segments |
+| Script host | Exact hostname as shown in DevTools |
+| Source location | Line and column if DevTools provides them; otherwise \`NOT AVAILABLE\` |
+| Occurrence class | \`STRING_ONLY\`, \`DEFINE\`, \`READ\`, \`WRITE\`, \`DELETE\`, \`CALL_PATH\`, or \`AMBIGUOUS\` |
+| Operation evidence | Analyst-authored description of the visible operation; no values or large source excerpts |
+| Initiator | Initiator type and sanitized initiating script URL/path if visible |
+| Call stack | \`VISIBLE\` with sanitized frames, or \`NOT AVAILABLE\`; never infer a stack |
+| Network relationship | \`NOT SHOWN\`, \`REQUEST BUILDER LINK\`, or \`REQUEST OBSERVED\`, with separate request artifact ID if present |
+| Reload/run | Reload ordinal, profile condition, and whether the occurrence recurred |
+| Reviewer conclusion | \`CONFIRMED\`, \`HEURISTIC ONLY\`, or \`UNRESOLVED\` |
+
+### E2. Procedure
+
+1. In DevTools Sources, use global search for each target literal separately. Search the exact strings; do not search for or extract credential values.
+2. For each match, record the sanitized script URL, host, line, and column if shown. Record whether the source is first-party, third-party, inline, or unknown only when the host/source itself supports that classification.
+3. Inspect the smallest surrounding source context locally. Determine whether the occurrence is merely a string, a definition/initialization, a read, a write/update, a delete, or a call path. A key's appearance in a string table, source map, comment, dead code, or unrelated module is \`STRING_ONLY\` or \`AMBIGUOUS\`, not an operation.
+4. Trace wrappers and aliases manually where visible. For example, a call to a storage abstraction is not a confirmed write until the wrapper's behavior is visible and the call path is connected to the target key. Do not execute unknown code, override storage APIs, patch the page, bypass protections, or force internal code paths.
+5. Record initiator and call stack only when DevTools legitimately displays them during ordinary execution or an ordinary request inspection. Do not manufacture a call stack from guessed source relationships. If pausing or breakpoints materially change timing, note that as a measurement limitation.
+6. Repeat the global search and inventory after three ordinary page reloads in the same profile and, if legitimately accessible, in a second independent session/profile. Record absent matches as \`NOT FOUND IN THIS CAPTURE\`, not universal absence.
+7. To connect a storage operation to transmission, separately identify a visible request-builder/event-queue call path and a matching request artifact. A temporal coincidence between a key update and a request is not enough. Do not inspect or retain values.
+8. Keep the three evidence layers separate:
+   - **Definition / code operation:** source shows initialization, read, write, or deletion.
+   - **Storage-key presence:** the browser storage inventory shows a key name in a specific origin/profile/time window.
+   - **Network transmission:** a separate request artifact shows the request and, if accepted, its field-name schema.
+9. Only use \`CALL_PATH\` when source inspection supports a trace from the target operation through the event/request builder. Only use \`REQUEST OBSERVED\` when the separate request capture supports it. Never upgrade a string occurrence or storage-key presence into transmission evidence.
+
+### E3. Provenance acceptance criteria
+
+A provenance record is accepted only when the script URL/host and source location are preserved, operation class is supported by visible code rather than name-based inference, reload repeatability is recorded, and the evidence layer is explicit. A request-linkage claim additionally requires a separate accepted request artifact. If minification, wrappers, dynamic property names, inaccessible source, or lack of a visible call stack prevents confirmation, record the limitation and leave the operation unresolved.
+
+The current helper's \`classifySourceText\` output is **heuristic triage only**. It does not parse JavaScript semantics, prove reachability, resolve aliases, establish a call stack, or demonstrate network transmission. Manually verify each match. No helper output is itself an accepted provenance artifact.
+
+---
+
+## F. GPC paired comparison — preregistration and analysis plan
+
+**Design:** Five matched pairs, ten total primary runs. This is a small exploratory repeated-measures comparison, not a population estimate and not a legal-compliance test.
+
+### F1. Preregister before collecting the ten runs
+
+Create a dated local preregistration record and assign it an artifact ID/hash after sanitization. Freeze:
+
+- Primary endpoint: number of observed \`/ajax/bz\` requests per fixed capture window.
+- Secondary descriptive metrics: endpoint-path set and counts; request counts by sanitized hostname/path/resource type; field-name sets (keys only); local/session storage target-key presence; flush/request timing; script-element count; unique script URL set; unique hostnames; observed GPC signal.
+- Fixed page and navigation path; exact ordinary UI actions; wait intervals; capture window duration; browser/version; OS; region/network context; profile condition; extension/privacy configuration.
+- Run order and randomization seed/method before observing outcomes.
+- Minimum evidence thresholds and exclusions below.
+- Any deviations and missing metrics are retained in the record, not silently repaired.
+
+### F2. Run structure and controls
+
+1. Use the same browser build, OS, region, page, network where practical, extensions, and interaction script for all ten primary runs.
+2. Use a stable profile condition throughout the five primary pairs. If the AI Studio page requires authentication, conduct the primary series in the user's own logged-in profile without changing account settings. Within each pair, preserve the same account, page, session condition, and ordinary actions.
+3. For each pair, perform one GPC-on run and one GPC-off run. Counterbalance order: preselect three pairs on→off and two pairs off→on, with the assignment randomly selected and the seed/order recorded before data collection. Do not choose order after seeing results.
+4. Verify the page-visible GPC signal in each run (\`navigator.globalPrivacyControl\`, when available). If the intended signal is not actually observed, mark the run invalid for the GPC comparison; do not relabel it.
+5. Keep account consent, privacy, ad, and security settings unchanged. Do not toggle any account-level preference to create the comparison.
+6. A fresh unauthenticated profile may be used for a separate **descriptive control snapshot** only if the page is legitimately accessible without signing in. Label it as a separate condition; do not mix it into the five paired logged-in comparisons or claim it is matched to the logged-in runs. If the page is not accessible, record \`FRESH PROFILE CONTROL NOT AVAILABLE\`.
+7. Before each run, record profile condition, GPC signal, timestamp, and whether the capture begins from a clean Network panel. Do not clear primary-account cookies or mutate session state merely to standardize a run.
+8. Fixed example action sequence, to be finalized and frozen before the first run: navigate to the same AI Studio page; wait 60 seconds; perform the same non-submitting UI navigation/action sequence; wait 60 seconds; end capture. Do not send a prompt, publish, or alter account data. If a UI action cannot be repeated identically, record the deviation.
+
+### F3. Run record template
+
+| Pair | Run | Order | GPC intended / observed | Profile condition | UTC start/end | Browser/version | Endpoint path counts | Field-name-set artifact | Storage-key names | Script count / URL set | Hostname set | Timing summary | Deviation / validity |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| P1 | R01 | \`[on/off]\` | \`[true/false/unavailable]\` | \`[logged-in]\` | \`[UTC]\` | \`[version]\` | \`[counts]\` | \`[artifact ID]\` | \`[names only]\` | \`[count + artifact]\` | \`[sanitized hosts]\` | \`[median/range]\` | \`[notes]\` |
+| P1 | R02 | \`[off/on]\` | \`[true/false/unavailable]\` | \`[same condition]\` | \`[UTC]\` | \`[version]\` | \`[counts]\` | \`[artifact ID]\` | \`[names only]\` | \`[count + artifact]\` | \`[sanitized hosts]\` | \`[median/range]\` | \`[notes]\` |
+| P2–P5 | R03–R10 | \`[preassigned]\` | \`[observed]\` | \`[same condition]\` | \`[UTC]\` | \`[version]\` | \`[counts]\` | \`[artifact ID]\` | \`[names only]\` | \`[count + artifact]\` | \`[sanitized hosts]\` | \`[median/range]\` | \`[notes]\` |
+
+### F4. Confounders to record
+
+Experiment/feature assignment; server-side configuration changes; cache and page warmness; session age; account state; geographic routing; consent/banner state; extensions and content blockers; browser privacy protections; worker lifecycle; network/CDN variation; asynchronous flush timing; background tabs; browser version drift; UI changes; incomplete Network capture; clock drift; and differences in the exact interaction sequence.
+
+### F5. Exclusion rules
+
+Exclude a run from the paired primary comparison only for a predeclared technical failure: page failed to load; GPC signal did not match intended condition; authentication/profile state changed; DevTools capture was interrupted or filtered inconsistently; browser/version changed; required action sequence materially differed; or capture window was incomplete. Record the run and reason; never erase it. Repeat the **entire affected pair** once under the same frozen protocol. If the repeat also fails, retain the pair as invalid/missing and report the reduced valid-pair count. No exclusion based on whether a result supports a preferred conclusion.
+
+### F6. Predeclared descriptive decision thresholds
+
+- **Primary endpoint (request count):** call a result a *consistent directional difference in this sample* only if all five valid pairs show a non-zero on/off difference in the same direction and the median absolute paired difference is at least one request per fixed window.
+- **Field-name set:** report a *consistent schema-set difference* only if at least one specific field path is present in one condition and absent in the other in all five valid pairs, with no values retained. Any inconsistent field variation is reported pair-by-pair as exploratory.
+- **Timing:** report a *consistent timing shift* only if all five pairs move in the same direction and the median paired relative difference is at least 20%; also report raw sanitized per-run timings and the exact timing definition.
+- **Script elements / unique URLs / hostnames / storage keys:** descriptive only. Report paired deltas and variability. Do not call a change meaningful merely because a count differs once.
+- **Multiplicity:** request count is the sole primary endpoint. All other metrics are secondary/exploratory; do not select the most favorable metric after collection.
+- **Statistical limit:** with only five pairs, even five same-direction non-zero differences yield a two-sided exact sign-test probability of 0.0625 under the simple null. Therefore this design cannot reach a conventional two-sided 0.05 sign-test threshold. Do not claim statistical significance. A five-of-five pattern is a preregistered consistency flag that justifies a larger, independently reviewed follow-up, not a causal or legal conclusion.
+
+### F7. Interpretation boundaries
+
+- **If a difference is observed:** it supports only that the measured client-visible metric differed consistently under the tested conditions. It does not by itself prove GPC caused the difference, that Meta's legal obligations were or were not met, that data was retained or used downstream, or that any field reflects emotion or identity.
+- **If no difference is observed:** it supports only that this protocol did not detect a difference in the selected metrics, page, profile condition, region, browser, and time window. It does not prove GPC has no effect in other products, sessions, regions, server-side processing, or unmeasured paths.
+- **If results are mixed:** report all five paired differences and confounders. Do not average away or omit reversals.
+- **If fewer than five valid pairs remain:** report the sample shortfall and treat the result as incomplete; do not lower thresholds after collection.
+
+---
+
+## G. Regulator-ready dossier draft — DRAFT ONLY / NOT FOR SUBMISSION
+
+**Document status:** Working draft for evidence organization and independent review. It has not been filed, sent, emailed, posted, or provided to any regulator, company, or third party. No recipient has been selected. All bracketed fields are placeholders. No legal conclusion is asserted.
+
+### G1. Executive summary (draft)
+
+This dossier organizes a limited set of user-reported observations about the browser-visible behavior of Instagram AI Studio and a read-only protocol for preserving additional evidence from the user's own session. The current record includes two separately reported script-element counts (1,056 and later 1,070) and a later reported \`/ajax/bz\` request displaying HTTP 200, 1.0 kB, and 150 ms, with 22 requests visible in the Network panel. The later capture's exact timestamp, browser version, capture window, filter state, and DevTools measurement definitions were not supplied.
+
+These observations are not yet supported by sanitized browser artifacts in this repository. Accordingly, they are classified as USER-REPORTED, not independently reproduced measurements. The record does not presently establish the contents or meaning of the request payload, whether a particular account identifier or cookie was transmitted on that request, the semantics of Banzai-related storage keys, server-side retention, downstream advertising use, emotional-state inference, or continuity with historical Project Mercury research.
+
+The purpose of this draft is to preserve distinctions between observed interface metadata, source-code provenance, request schema, and downstream use; identify what evidence would be needed to evaluate those questions; and invite accurate, bounded responses to questions listed below. The dossier does not allege that any specific law was violated. Any legal assessment is reserved for the appropriate authority after review of primary evidence and applicable law.
+
+### G2. Chronology
+
+| Date/time | Event | Evidence status | Qualification |
+|---|---|---|---|
+| 2026-12-22 19:24:13 GMT | Earlier user-reported AI Studio session; \`/ajax/bz\` POST and 1,056 script elements reported | USER-REPORTED | No sanitized request, browser metadata, or reproducibility artifact supplied |
+| 2026-12-22, exact time UNKNOWN | Later user-reported observation: 1,070 script elements; \`/ajax/bz\` HTTP 200, displayed size 1.0 kB, displayed duration 150 ms; 22 requests shown | USER-REPORTED | Exact timestamp, browser/version, capture window, filter state, and DevTools size/timing column not supplied |
+| 2026-12-22, repository record | Branch-only dossier and read-only helper exist | REPOSITORY-OBSERVED | Code/protocol presence does not validate the browser observations |
+| [UTC timestamp] | First accepted sanitized payload-schema artifact | NOT YET AVAILABLE | Fill only after acceptance criteria pass |
+| [UTC timestamp] | First accepted source-provenance artifact | NOT YET AVAILABLE | Fill only after acceptance criteria pass |
+| [UTC timestamp] | GPC paired comparison completed | NOT YET AVAILABLE | Fill only after preregistered protocol and validity review |
+
+### G3. Claimed-vs-measured ledger
+
+| Topic | Current record | Status | What it supports | What remains unestablished |
+|---|---|---|---|---|
+| Script-element count | 1,056 earlier; 1,070 later | USER-REPORTED | Two reported counts; arithmetic difference +14 (~1.33%) | Comparable measurement, newly added scripts, executing code, tracking purpose, behavior change |
+| \`/ajax/bz\` request | POST reported in earlier capture; later HTTP 200 reported | USER-REPORTED | User reports an endpoint request and later successful HTTP response | Payload semantics, server processing, retention, downstream use |
+| Displayed size | Later 1.0 kB | USER-REPORTED | A size value was reportedly displayed | Which DevTools size column; actual request-body size |
+| Displayed duration | Earlier report described 149 ms; later 150 ms | USER-REPORTED | Two reported display values | Like-for-like timing metric, server processing time, flush frequency |
+| Network entries | 22 requests shown in later panel | USER-REPORTED | 22 entries reportedly visible in that view | Complete session request count or absence of filtered/background traffic |
+| Cookie/account linkage | \`ds_user_id\` reportedly present in request headers | USER-REPORTED | A claim requiring request-specific verification | Cookie presence on the exact request until sanitized request-header evidence is accepted; no identifier value is needed or retained |
+| Banzai storage keys | \`banzai:last_storage_flush\`, \`mutex_banzai\`, \`signal_flush_timestamp\` reported | USER-REPORTED | Key-name presence claim | Current origin/profile/time evidence and code semantics |
+| Flush marker semantics | Name suggests flush timing | UNKNOWN | Nothing beyond the literal key name | Definition, read/write/delete operation, trigger, request linkage |
+| Google destinations | No Google-owned hostname reportedly detected in one session | USER-REPORTED / SESSION-BOUNDED | A bounded zero-finding for the reported view | Other sessions, frames, workers, redirects, resource types, or server-side transfer |
+| Project Mercury | Historical research context exists in public reporting/archive materials summarized separately | UNKNOWN continuity | Historical context only | Technical/data lineage connecting current AI Studio telemetry to Mercury |
+| Emotional targeting / ad use | Not demonstrated by current artifacts | UNKNOWN | No affirmative finding | Field meaning, inference, downstream decisioning, advertising linkage, intent |
+
+### G4. Methods and evidence preservation
+
+The proposed methods are limited to ordinary browser-visible DevTools inspection in the user's own session. They exclude credential extraction, decryption circumvention, bypassing access controls, request replay, account mutation, interception of private content, and automated transmission. The capture helper is local/read-only and does not itself inspect request bodies, cookie values, authorization headers, or storage values.
+
+The evidence plan has three independent tracks:
+
+1. **Request schema:** record visible field names, nesting, and broad types only; preserve timestamp/browser/request metadata; redact values and hash the sanitized derivative.
+2. **Source provenance:** identify exact script host/path and source location for Banzai key occurrences; classify definition/read/write/delete/call-path only when supported by visible source; record repeatability and call stack only when DevTools legitimately exposes it.
+3. **GPC comparison:** five pre-registered matched pairs (ten runs) with a fixed profile condition, counterbalanced order, fixed actions/timing, declared metrics, exclusions, and conservative descriptive thresholds. This sample is exploratory and cannot establish conventional two-sided 5% sign-test significance.
+
+Original raw browser artifacts, if created, remain local under the user's control. Only sanitized derivatives and their hashes may be considered for later inclusion. A digest establishes file integrity after sanitization, not authenticity, completeness, or truth of the underlying observation.
+
+### G5. Evidence index (placeholders — no fabricated artifacts)
+
+| Artifact ID | Description | Expected format | SHA-256 | Status |
+|---|---|---|---|---|
+| \`ART-BASE-001\` | Earlier 1,056-script / 19:24:13 GMT baseline | Sanitized metadata record | \`[NOT SUPPLIED]\` | USER-REPORTED only |
+| \`ART-BASE-002\` | Later 1,070-script / 200 / 1.0 kB / 150 ms / 22-entry baseline | Sanitized metadata record | \`[NOT SUPPLIED]\` | USER-REPORTED only |
+| \`ART-FIELD-001\` | Accepted \`/ajax/bz\` field-name schema | Sanitized JSON/CSV | \`[TO FILL]\` | NOT YET CAPTURED |
+| \`ART-PROV-001\` | \`signal_flush_timestamp\` source occurrence inventory | Sanitized table | \`[TO FILL]\` | NOT YET CAPTURED |
+| \`ART-PROV-002\` | \`mutex_banzai\` / Banzai key provenance | Sanitized table | \`[TO FILL]\` | NOT YET CAPTURED |
+| \`ART-GPC-PREREG-001\` | Frozen GPC protocol/order/metrics/exclusions | Sanitized text/JSON | \`[TO FILL]\` | NOT YET CREATED |
+| \`ART-GPC-R01\`–\`ART-GPC-R10\` | Ten paired-run records | Sanitized metadata only | \`[TO FILL]\` | NOT YET CAPTURED |
+| \`ART-GPC-ANALYSIS-001\` | Paired descriptive analysis | Sanitized table | \`[TO FILL]\` | NOT YET CREATED |
+| \`ART-DEST-001\` | Full-session hostname/resource inventory | Sanitized host/path metadata | \`[TO FILL]\` | NOT YET CAPTURED |
+
+Do not replace \`[TO FILL]\` with an invented digest or artifact ID. Artifact IDs become active only when the corresponding local artifact exists and passes review.
+
+### G6. Limitations and unresolved questions
+
+- The two script counts are user-reported and may not be comparable. A DOM script-element count is not an executing-script count or a tracking-module count.
+- The later 1.0 kB size and 150 ms duration lack their exact DevTools measurement labels. Neither is proof of request-body size or server processing time.
+- Twenty-two visible Network entries are not necessarily a complete session inventory; filters, capture window, frames, workers, redirects, and background activity remain unknown.
+- The earlier reported \`ds_user_id\` header claim remains unverified by a sanitized request-specific artifact. No cookie or identifier value is requested or needed.
+- Presence of Banzai-named storage keys does not establish their semantics. \`signal_flush_timestamp\` remains UNKNOWN as to definition, read, write, delete, trigger, and network linkage.
+- No Google-owned hostname reported in one session is session-bounded. It does not establish universal absence or exclude other sessions, frames, workers, redirects, or server-side transfers.
+- Project Mercury continuity remains **UNKNOWN**. Similar technical capabilities, terms, or data collection patterns do not prove shared systems, purpose, or lineage.
+- Advertising linkage, emotional-state inference, sensitive profiling, downstream recipients, retention periods, and intent are not established by the present record.
+- The helper's source classifier is heuristic, not a JavaScript parser or independent verifier. No automated test or browser execution is claimed for it.
+- The GPC protocol is small and exploratory; five pairs cannot support a conventional two-sided 0.05 exact sign-test result. Confounding and external validity remain substantial.
+- This dossier is not legal advice, a formal complaint, or a conclusion that any party violated law.
+
+### G7. Questions for Meta (draft questions; not sent)
+
+1. What event categories and field schemas are sent to \`/ajax/bz\` from Instagram AI Studio in the relevant product version and region?
+2. What are the documented meanings and lifecycle of Banzai-related client keys, including \`signal_flush_timestamp\`, \`mutex_banzai\`, and \`banzai:last_storage_flush\`?
+3. Which client and server systems receive the events, and what are the retention periods, deletion pathways, and access controls?
+4. Are any fields or derived signals used for personalization, recommendations, advertising selection, measurement, safety, or model improvement? If so, what categories and controls apply?
+5. How is Global Privacy Control detected and honored for this product, and are there documented exceptions or region-specific differences?
+6. Which third-party hosts or processors may receive AI Studio interaction data, directly or through embedded services, workers, redirects, or server-side onward transfer?
+7. What data is associated with account identifiers, and what user-facing controls exist to access, correct, delete, or limit that data?
+8. What documentation can clarify whether current AI Studio telemetry has any technical or organizational relationship to historical research programs such as Project Mercury? If there is no relationship, what records support that answer?
+9. What independent audit, privacy review, or data-protection assessment covers these event flows, and what non-confidential summary can be provided?
+10. What safeguards prevent sensitive inferences about emotional state, age, vulnerability, or other protected/sensitive characteristics from being used in advertising or other consequential targeting?
+
+### G8. Requested information / potential remedy placeholders (not demands; not submitted)
+
+To be completed only after evidence review and legal assessment:
+
+- **Information request:** [Specify the exact records or explanations sought, tied to accepted artifact IDs.]
+- **Preservation request:** [Specify narrowly identified records, relevant period, and lawful basis if applicable.]
+- **Transparency remedy:** [Specify a concrete disclosure or user-facing explanation supported by evidence.]
+- **User-control remedy:** [Specify a concrete opt-out, access, correction, or deletion improvement supported by evidence.]
+- **Independent review:** [Specify scope and independence criteria; do not imply an authority has agreed.]
+- **No-retaliation / user-safety concern:** [Include only if supported by specific facts and relevant to the recipient's remit.]
+- **Requested action by recipient:** [State a precise, proportionate action; avoid unsupported legal conclusions.]
+
+No monetary amount, penalty, violation, intent, or liability is asserted in this draft.
+
+### G9. Mandatory approval checklist before any external action
+
+**Nothing in this repository authorizes sending. A separate, explicit approval is required for each exact final text and each exact recipient.**
+
+- [ ] Every factual claim is labeled USER-REPORTED, OBSERVED, REPRODUCED, INFERRED, or UNKNOWN.
+- [ ] Every measured claim has an accepted artifact ID and SHA-256; missing evidence is visibly marked as a gap.
+- [ ] Both script-count baselines (1,056 and 1,070) remain distinct and are not described as comparable without matching metadata.
+- [ ] HTTP 200, 1.0 kB, 150 ms, and 22 visible requests are described with their measurement limitations.
+- [ ] No cookie values, tokens, account IDs, authorization headers, request values, private content, or unredacted URLs remain.
+- [ ] Mercury continuity is explicitly UNKNOWN unless primary bridging evidence is later accepted.
+- [ ] The no-Google-hostname observation is explicitly session-bounded.
+- [ ] No criminality, illegality, intent, causation, retention, or advertising-use conclusion exceeds the evidence.
+- [ ] Questions and requested remedies are within the named recipient's jurisdiction/remit and supported by evidence.
+- [ ] Independent review completed; reviewer and scope recorded.
+- [ ] Applicable deadlines, prior submissions, and duplicate-submission risks checked before selecting any recipient.
+- [ ] Exact recipient name, office, address/channel, and remit verified from an authoritative source.
+- [ ] Exact final text is shown to the user in full, including attachments and artifact list.
+- [ ] User gives explicit approval of that exact final text **and** exact recipient after reviewing the final version.
+- [ ] Any later edit, recipient change, or attachment change returns to approval; prior approval does not carry over.
+- [ ] No sending, filing, emailing, posting, or contact occurs without the foregoing explicit approval.
+
+**Current state:** DRAFT ONLY. No recipient selected. No external action taken. This checklist is incomplete and no send is authorized.
+
+---
+
+## H. Current evidence needed from the user to pass the next gate
+
+The following are still missing; the branch cannot independently create them from the available repository or browser connector:
+
+1. **For the 1,056 baseline:** sanitized metadata artifact with exact capture timestamp, browser/version, profile/page condition, script-counting method, and Network capture window.
+2. **For the 1,070 / request baseline:** exact capture timestamp, browser/version, profile condition, filter/capture window, request method/content type, and which DevTools size and timing columns displayed 1.0 kB and 150 ms.
+3. **Payload schema:** accepted sanitized field-name/type/nesting table for the exact \`/ajax/bz\` request, including redaction proof and SHA-256 of the sanitized export. Do not provide raw HAR or values.
+4. **Request-specific cookie-name claim:** if the claim is to be retained, a sanitized request-specific record confirming only the cookie-name presence; no cookie value or full Cookie header.
+5. **Source provenance:** sanitized per-occurrence records for \`signal_flush_timestamp\`, \`mutex_banzai\`, and \`banzai:last_storage_flush\`, including URL/host, line/column, operation classification, initiator/call stack where visible, and three-reload repeatability.
+6. **GPC comparison:** frozen preregistration and ten run records (five matched pairs), observed GPC signal in every run, capture completeness, exclusions/deviations, and sanitized hashes.
+7. **Destination inventory:** complete-session sanitized host/path inventory with all-resource, frame, worker, redirect, filter, and capture-window scope documented. Until then, the no-Google finding stays session-bounded.
+8. **Independent review:** a second reviewer for sanitized artifacts and final evidence ledger, if available. If not, mark single-reviewer limitation.
+
+Do not send unredacted artifacts into chat or commit them to GitHub. A sanitized derivative is sufficient for this evidence gate; the raw original can remain local.
+
