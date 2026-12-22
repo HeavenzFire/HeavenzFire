@@ -1,0 +1,93 @@
+# Instagram main-stage observations — claimed vs measured
+
+**Status:** USER-REPORTED observations only; no new sanitized artifacts were supplied. This is not a finding of unlawful conduct or criminality.
+**Date recorded:** 2026-12-22. **Access boundary:** Legitimate own-session audit only. No sleeper activation, bypass, unauthorized access, credential extraction, decryption circumvention, or replay. Values, tokens, cookies, and identifiers are excluded.
+
+## 1. Summary and verdict
+
+All eight new observation records remain STILL OPEN. The sequence below is a reported timeline hypothesis only; it does not establish causal order, data flow, common code, or common purpose without timestamped artifacts.
+
+- No new item is CLOSED or PARTIALLY CLOSED.
+- No legal element is upgraded by these observations alone; criminality findings: zero.
+- Project Mercury continuity remains UNKNOWN.
+- The prior no-Google-hostname observation remains bounded to one reported session.
+- DSAR and regulator materials remain draft-only; no external action is authorized.
+
+**QPL handling:** The exact user-reported label “QPL 516759801” is recorded only as an opaque label. It is not expanded, resolved, searched, queried, or used to access anything. It is deliberately excluded from capture-helper targets and lookup behavior.
+
+## 2. Main-stage timeline hypothesis
+
+| Stage | Reported sequence | User-reported observation | Status | Does not establish |
+|---|---|---|---|---|
+| 1 | Load / graph logging | graph logging present | STILL OPEN | Event meaning, personal data, account linkage, transmission, retention, recipient, ad use |
+| 2 | Unified CVC / QPL / Vulture | unified_cvc; QPL 516759801; Vulture | STILL OPEN | Label meaning, identity resolution, system semantics, common execution path |
+| 3 | Screen time | 1,885,229 ms; earlier separate screen_time snapshot 74,000 | STILL OPEN | Same field/unit/window/counter, active viewing time, behavioral or emotional inference |
+| 4 | Cross-site user info / obid | ig_xsite_user_info / obid | STILL OPEN | Cross-site transfer, identity linkage, recipient, actual use |
+| 5 | Logout ghost heartbeat | Post-logout heartbeat claim; dpr / wd field names only | STILL OPEN | Successful logout, background execution, server receipt, retention, or use |
+
+Arithmetic only: 1,885,229 ms / 1,000 = 1,885.229 seconds. This does not validate the unit or semantics. Keep 74,000 and 1,885,229 ms in separate records; do not subtract or compare them without matching field path, unit, capture window, and reset semantics.
+
+## 3. Claimed vs measured ledger
+
+| Claim | User-reported | Artifact in hand | What artifacted evidence could prove | What it does NOT prove | Exact sanitized artifact needed | Status |
+|---|---|---|---|---|---|---|
+| Graph logging | Present | None | Visible field/key name, namespace/path, broad type, timestamp, count, script/initiator provenance | Meaning, purpose, transmission, identity linkage, retention, ad use | Key/field names + types only; endpoint path only if visible; script/initiator host/path and line; sample count/window; consent/GPC state | STILL OPEN |
+| unified_cvc | Present | None | Exact visible name/path, broad type, namespace, count, source/initiator | Meaning of CVC, cryptographic/payment function, identity, authorization, telemetry purpose | Name/path/type only; timestamp/count; script host/path + line and operation; endpoint path only; consent/GPC state | STILL OPEN |
+| QPL 516759801 | Opaque label reported | No artifact; deliberately not resolved | Only that the exact label appeared in a specific ordinary own-session surface, if a redacted local note/screenshot records it | Expansion, owner, identifier mapping, purpose, account relation, system access | User-held local note or redacted screenshot; timestamp, page surface, context label only; do not query or resolve | STILL OPEN |
+| Vulture | Present | None | Exact visible name/path, broad type, namespace, timestamp/count, source/initiator provenance | Specific product/system, surveillance purpose, collection, relation to Falco/Banzai | Name/path/type only; script host/path + line; endpoint path only if visibly linked; consent/GPC state | STILL OPEN |
+| Screen time 1,885,229 ms | New value/unit claim | No field/schema/unit artifact | Field path/name, broad type, independent unit documentation, capture time, aggregation window/reset evidence | Same field/unit/window as earlier 74,000; active viewing time; behavioral or emotional state | Field path/name + type; unit source; window/reset semantics if documented; endpoint path; consent/GPC; omit numeric value | STILL OPEN |
+| Earlier screen_time 74,000 | Separate prior snapshot; units/window unknown | No artifact | Field path/type and unit/window evidence for that specific snapshot | Equivalence to 1,885,229 ms or a trend/delta | Separate timestamped record, field path/type, unit source, window/reset semantics; omit value | STILL OPEN |
+| ig_xsite_user_info / obid | Both names present | None | Exact visible names and broad types; endpoint path if visibly associated; source/initiator and timestamp/count | Cross-site transfer, identity resolution, recipient, advertising use | Name/path/type only; script/initiator host/path + line; endpoint path; timestamp/count; consent/GPC | STILL OPEN |
+| Logout ghost heartbeat (dpr / wd) | Post-logout heartbeat claimed; field names only | No pre-/post-logout timeline or sample series | Defined logout marker plus timestamped repeated visible post-logout events in same ordinary session; sanitized endpoint path and names/types | That it is a heartbeat, background process, platform-caused, server-received, or retained/used | Relative pre-logout / user-initiated logout / post-logout timestamps; sample count/intervals; endpoint path only; dpr/wd names + types; initiator host/path; consent/GPC; no values/IDs/cookies/tokens | STILL OPEN |
+
+## 4. Testable relationships only
+
+These are hypotheses, not current findings:
+
+- Graph logging ↔ Banzai: require a verified source call path from observed graph name to a visible request builder.
+- unified_cvc / QPL / Vulture ↔ Falco mutexes: compare exact names, namespace, types, script provenance, timestamps. Do not infer ownership or purpose from labels.
+- Screen-time fields ↔ screen_time / pigeon_state / signal_flush_timestamp: require matching schema/path and source operations.
+- ig_xsite_user_info / obid ↔ login_sync iframe: require visible source/initiator and endpoint association. Do not inspect cross-origin frame documents or messages.
+- Logout heartbeat ↔ mutex_banzai / Falco / Banzai / login_sync: require reproducible timestamped own-session sequence and source provenance.
+
+No current artifact demonstrates these linkages.
+
+## 5. Exact paste-back contract
+
+Keep originals local. Paste only sanitized derivatives. Never provide values, tokens, cookies, authorization headers, account/device IDs, private content, full URLs with query/fragment, or raw HAR/request/response bodies.
+
+**Name inventory:** UTC timestamp, exact page surface, storage namespace or field path, exact key/field names only, broad types, counts, nesting, and SHA-256. Include graph logging, unified_cvc, Vulture, ig_xsite_user_info, obid, and previously tracked Banzai/Falco/pigeon_state names. QPL is not a search term and must not be resolved.
+
+**Source/initiator provenance:** sanitized script host/path, line number, browser-visible source location, classification STRING_ONLY / DEFINE / READ / WRITE / DELETE / CALL_PATH, manually verified operation, endpoint path only, method if visible, count and timestamp. Heuristic string matching alone is insufficient.
+
+**Screen-time schema:** keep both snapshots separate; field path/name + type; timestamp; independent unit source; accumulation window and reset/rollover semantics if documented. Do not include numeric values. If unit/window is unknown, say UNKNOWN.
+
+**Logout chronology:** define the visible event before capture; manually mark a pre-logout observation, ordinary user-initiated logout action, and each independently visible post-logout event. Record monotonic relative timestamps, sample count, intervals and min/median/p95/max, observation window, endpoint path only, dpr/wd names/types, initiator host/path/line, consent/GPC state, and any normal logout confirmation/navigation. Do not automate logout, keep a session alive, replay traffic, or trigger a hidden process. Manual marks are not a reliable 10 ms timer measurement.
+
+**Consent/GPC:** record visible privacy/consent state, browser GPC boolean where ordinarily exposed, notice version/effective date if known. Client-side GPC state does not prove server receipt or legal compliance.
+
+## 6. Capture-helper update
+
+The read-only helper now:
+- Expands keyNameInventory matching for Falco/mutex, Banzai, pigeon_state, graph logging, unified_cvc, ig_xsite_user_info, obid, and Vulture. It enumerates names only and does not read storage values.
+- Recognizes the new names in manually supplied, already-visible response schema capture; it still exports field paths/types only.
+- Adds startLogoutHeartbeatSampler(), markLogoutHeartbeat(phase), and stopLogoutHeartbeatSampler() for manual relative-time marks: pre_logout, logout_action, post_logout. It does not initiate logout, inspect network traffic, or inspect hidden/background activity.
+- Deliberately excludes QPL 516759801 from helper targets, search terms, and lookup behavior.
+
+This helper is a local DevTools aid. Outputs are user-collected, not independently measured by this repository. Manual marks are subject to observer timing error. No browser/runtime test was performed.
+
+## 7. Legal matrix impact
+
+No legal verdict changes are warranted. These reported names and sequence do not establish unauthorized access, interception, stored-communications access, wire/electronic communications violations, computer fraud, privacy-law violations, deception, consent defects, or GPC noncompliance.
+
+- Criminal theory rows: 5 UNKNOWN; 0 SUPPORTED; 0 findings of criminality.
+- Civil/regulatory theory rows: 6 UNKNOWN; 0 SUPPORTED; 0 established violations.
+- New observation records: 8 STILL OPEN; 0 PARTIALLY CLOSED; 0 CLOSED.
+- Mercury continuity: UNKNOWN.
+- No-Google finding: one-session bounded only.
+
+## 8. Draft-only and external-action controls
+
+DSAR/access/deletion/opt-out templates and regulator referral materials remain DRAFT ONLY. Nothing was sent, filed, emailed, posted, or submitted. Any future external action requires explicit approval of exact final text, exact recipient, attachments, and submission method.
+
+An item may become PARTIALLY CLOSED only when a sanitized artifact directly supports a limited observation. It may become CLOSED only for that narrow claim after provenance, method, timestamps, and limitations are independently reviewed and reproducible. A closed technical observation does not close a legal element.
