@@ -1,0 +1,79 @@
+{
+  "schema": "heavenzfire.unified-field.lab-null-register.v1",
+  "attribution": "Zachary Dakota Hulse, a.k.a. HeavenzFire",
+  "as_of": "2026-12-22",
+  "entries": [
+    {
+      "id": "logical-roles-vs-live-models",
+      "status": "ABSTAIN",
+      "reported_logical_roles": 16,
+      "live_llm_count": null,
+      "reason": "Role definitions and state-machine records do not prove live model instances."
+    },
+    {
+      "id": "local-core-runtime",
+      "status": "ABSTAIN",
+      "runtime": "unproven",
+      "reason": "No authorized local endpoint/runtime measurement in this integration."
+    },
+    {
+      "id": "tuf-host-audit",
+      "status": "ABSTAIN",
+      "audit": "not_run",
+      "reason": "Host audit has not been run on the target machine."
+    },
+    {
+      "id": "revenue",
+      "status": "ABSTAIN",
+      "revenue_usd": 0,
+      "basis": "owner-reported baseline",
+      "reason": "No independently reconciled transaction ledger was supplied."
+    },
+    {
+      "id": "lives-saved",
+      "status": "ABSTAIN",
+      "claim": "none",
+      "reason": "No outcome measurement; no lives-saved claim is made."
+    },
+    {
+      "id": "zero-telemetry",
+      "status": "ABSTAIN",
+      "status_detail": "static source policy only",
+      "reason": "Static source inspection is not a host firewall, packet capture, or runtime egress test."
+    },
+    {
+      "id": "tesla-wireless-transfer",
+      "status": "ABSTAIN",
+      "physical_measurement": "none",
+      "reason": "NumPy emulation only; no physical bench measurement."
+    },
+    {
+      "id": "war-spending-data",
+      "status": "ABSTAIN",
+      "validated_program_records": 0,
+      "reason": "Illustrative fixtures and software tests are not reconciled public expenditure records."
+    },
+    {
+      "id": "pediatric-sponsor",
+      "status": "ABSTAIN",
+      "sponsor_committed": false,
+      "funding_committed": false,
+      "intake_enabled": false,
+      "payments_enabled": false,
+      "reason": "Draft packet only; counsel/sponsor/funding gates remain open."
+    },
+    {
+      "id": "peaceful-systems-outcomes",
+      "status": "ABSTAIN",
+      "pilot_authorized": false,
+      "impact_measured": false,
+      "reason": "Design and verification plan only; no pilot or outcome evidence."
+    },
+    {
+      "id": "inference-engine-v2",
+      "status": "ABSTAIN",
+      "branch_found": false,
+      "reason": "No exact v2 branch found in live branch inventory; stale legacy candidates are not substituted."
+    }
+  ]
+}
