@@ -331,6 +331,7 @@ async function runSixteenRoleField(options = {}) {
           model: roleModel,
           providerModel: output && typeof output.model === 'string' && output.model.trim() ? output.model.trim() : null,
           response, usable, refusal, finishReason,
+          modelOutputTrust: output && output.modelOutputUnverified === true ? 'explicitly_unverified' : 'unverified_by_default',
           roleSpecificity: specificity,
           repair,
           dependencyIds: role.dependsOn.slice(),
@@ -387,6 +388,7 @@ async function runSixteenRoleField(options = {}) {
     runId, startedAt, finishedAt: new Date().toISOString(),
     goal, model, endpoint, maxParallel, maxTokens, timeoutMs, observerDrainTimeoutMs,
     executionModel: 'classical-concurrent-dag',
+    modelOutputPolicy: 'all-model-generated-role-content-is-unverified-until-independent-review',
     roleCount: ROLES.length, roleRecords, counts,
     modelsUsed: [...new Set(roleRecords.filter(record => ['completed', 'failed', 'review_required'].includes(record.status)).map(record => record.model).filter(Boolean))].sort(),
     qualityGate: {

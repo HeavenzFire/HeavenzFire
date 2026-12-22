@@ -10,6 +10,8 @@ on:
       - 'UnifiedField/QuantumLab/README-SEMANTIC-REVIEW.md'
       - 'UnifiedField/QuantumLab/deterministic-agent-fleet.cjs'
       - 'UnifiedField/QuantumLab/deterministic-agent-fleet.test.cjs'
+      - 'UnifiedField/QuantumLab/tasker-queue-invoke.cjs'
+      - 'UnifiedField/QuantumLab/tasker-queue-invoke.test.cjs'
       - 'UnifiedField/FieldCore/Start-SixteenRoleOrchestrator.ps1'
       - 'UnifiedField/FieldCore/LAUNCHER.md'
       - 'UnifiedField/AgentHive/**'
@@ -25,6 +27,8 @@ on:
       - 'UnifiedField/QuantumLab/README-SEMANTIC-REVIEW.md'
       - 'UnifiedField/QuantumLab/deterministic-agent-fleet.cjs'
       - 'UnifiedField/QuantumLab/deterministic-agent-fleet.test.cjs'
+      - 'UnifiedField/QuantumLab/tasker-queue-invoke.cjs'
+      - 'UnifiedField/QuantumLab/tasker-queue-invoke.test.cjs'
       - 'UnifiedField/FieldCore/Start-SixteenRoleOrchestrator.ps1'
       - 'UnifiedField/FieldCore/LAUNCHER.md'
       - 'UnifiedField/AgentHive/**'
@@ -54,6 +58,8 @@ jobs:
           node --test UnifiedField/QuantumLab/semantic-review.test.cjs
       - name: Run deterministic agent fleet planner tests
         run: node --test UnifiedField/QuantumLab/deterministic-agent-fleet.test.cjs
+      - name: Run Tasker queue adapter tests
+        run: node --test UnifiedField/QuantumLab/tasker-queue-invoke.test.cjs
       - name: Run autonomy and ternary policy tests
         run: node --test UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/FieldCore/ternary-policy-engine.test.cjs
       - name: Run deterministic Hive and MicroSandbox policy tests
