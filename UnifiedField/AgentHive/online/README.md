@@ -65,3 +65,8 @@ The Node suite is committed as `swarm16.test.mjs` and defines 12 tests. `node --
 
 ## Provenance
 Role definitions reuse the in-repository canonical role source. The browser state machine is separate and does not import or modify the existing CommonJS orchestrator.
+
+
+## Canonical registry integration boundary
+
+The canonical component registry is `UnifiedField/registry/components.json`; its schema and validator are `registry.schema.json` and `registry.mjs`. The Swarm16 index links directly to the Christmas proof and canonical registry artifacts for readers. Runtime consumption is deliberately deferred: `UnifiedField/AgentHive/online/index.html` currently imports only `./swarm16.mjs`, and the registry is a conservative architecture/evidence map, not an executable runtime adapter contract. The exact future hook is the module script in `index.html`: add a local relative import of `../../registry/registry.mjs`, load `../../registry/components.json`, validate it before rendering registry-derived metadata, and keep the page fail-closed if validation fails. Do not infer live connectivity from registry edges.
