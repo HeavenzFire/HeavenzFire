@@ -309,7 +309,7 @@ async function runSixteenRoleField(options = {}) {
           try {
             const retryOutput = await invoke({
               endpoint, model: roleModel, prompt: retryPrompt, maxTokens: retryMaxTokens,
-              temperature: 0, timeoutMs, roleId: role.id, repairAttempt: 1
+              temperature: 0, timeoutMs, roleId: role.id, repairAttempt: 1, signal
             });
             output = retryOutput || {};
             durationMs += Number(retryOutput && retryOutput.durationMs) || 0;
@@ -323,6 +323,7 @@ async function runSixteenRoleField(options = {}) {
               model: roleModel, reason
             });
           } catch (retryError) {
+            if (signal?.aborted) throw retryError;
             repair = {
               attempted: true, attempts: 2, reason,
               firstFinishReason, originalMaxTokens: maxTokens, retryMaxTokens,
