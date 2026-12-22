@@ -76,6 +76,8 @@ test('integrates Dots owner approval, sixteen-role proposal, PeerLink worker ide
   const listing = await (await fetch(s.base + '/api/tasks', { headers: { authorization: 'Bearer ' + TOKEN } })).json();
   const orchestratorTask = listing.tasks.find(task => task.id === proposal.orchestratorTaskId);
   assert.ok(orchestratorTask);
+  assert.equal(orchestratorTask.goal.includes('must-not-cross-boundary'), false);
+  assert.match(orchestratorTask.goal, /Identify missing evidence/);
   const goalHash = crypto.createHash('sha256').update(orchestratorTask.goal).digest('hex');
   const ownerApproved = await post(s.base, '/api/tasks/' + proposal.orchestratorTaskId + '/approve', {
     approve: true,
@@ -129,18 +131,20 @@ test('adapter is loopback-only and cannot accept caller-supplied public or payme
   }
 });
 
-test('adapter timeout is bounded and does not leak response metadata', async () => {
+test('adapter timeout is bounded and normalized without leaking transport details', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-dots-adapter-timeout-'));
   const owner = crypto.generateKeyPairSync('ed25519');
   const core = createDotsCore({ journalPath: path.join(dir, 'events.jsonl'), ownerPublicKeyPem: owner.publicKey.export({ type: 'spki', format: 'pem' }) });
   try {
+    const task = core.createTask({ title: 'Bounded timeout probe', type: 'review', input: {} });
+    approveDotsTask(core, task, owner.privateKey);
     const adapter = createDotsOrchestratorAdapter({
       core, token: TOKEN, timeoutMs: 100,
       fetchImpl: async (_url, options) => new Promise((resolve, reject) => {
-        options.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })), { once: true });
+        options.signal.addEventListener('abort', () => reject(Object.assign(new Error('private transport detail'), { name: 'AbortError' })), { once: true });
       })
     });
-    await assert.rejects(adapter.proposeApprovedTask('missing'), { code: 'dots_task_not_found' });
+    await assert.rejects(adapter.proposeApprovedTask(task.id), error => error.code === 'orchestrator_adapter_timeout' && !error.message.includes('private transport detail'));
   } finally {
     core.close();
     fs.rmSync(dir, { recursive: true, force: true });
