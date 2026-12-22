@@ -79,6 +79,7 @@ function createGitHubBridgeServer(options = {}) {
   const readApi = options.readApi || github;
   const writeApi = options.writeApi || githubWrite;
   const approvalVerifier = typeof options.approvalVerifier === 'function' ? options.approvalVerifier : null;
+  const readAuthVerifier = typeof options.readAuthVerifier === 'function' ? options.readAuthVerifier : null;
   const readAuthorizer = typeof options.readAuthorizer === 'function' ? options.readAuthorizer : (() => false);
   const tokenProvider = options.tokenProvider || (() => execFileSync('gh', ['auth', 'token', '--hostname', 'github.com'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).trim());
   const ownerConfig = options.allowedOwners || process.env.HF_GITHUB_OWNERS || 'HeavenzFire';
@@ -189,6 +190,18 @@ function createGitHubBridgeServer(options = {}) {
     catch { return false; }
   }
 
+  async function requireReadAuthorization(req, resource) {
+    if (!readAuthVerifier) throw Object.assign(new Error('local_read_authenticator_not_configured'), { statusCode: 503 });
+    let decision;
+    try {
+      decision = await readAuthVerifier({ resource, method: req.method, path: new URL(req.url, 'http://' + host).pathname, authorization: req.headers.authorization || null });
+    } catch { throw Object.assign(new Error('local_read_authorization_denied'), { statusCode: 403 }); }
+    if (!decision || decision.authorized !== true || typeof decision.principal !== 'string' || !decision.principal.trim()) {
+      throw Object.assign(new Error('local_read_authorization_denied'), { statusCode: 403 });
+    }
+    return decision.principal;
+  }
+
   function validateRepo(repo) {
     github.validateRepo(repo);
     const owner = repo.split('/')[0].toLowerCase();
@@ -282,7 +295,8 @@ function createGitHubBridgeServer(options = {}) {
           ok: true, service: 'heavenzfire-unified-field-github-bridge',
           host, port: server.address()?.port || port,
           githubAuth: auth, allowedOwners: [...allowedOwners],
-          approvalVerifierConfigured, writesEnabled: approvalVerifierConfigured, capabilities,
+          approvalVerifierConfigured, writesEnabled: approvalVerifierConfigured,
+          localReadAuthenticatorConfigured: typeof readAuthVerifier === 'function', capabilities,
           defaultBranchWrites: false, merges: false,
           auditEvents: auditTotalEvents, recentAuditEvents: audit.length
         });
@@ -307,6 +321,7 @@ function createGitHubBridgeServer(options = {}) {
       const taskLookup = url.pathname.match(/^\/api\/tasks\/([0-9a-f-]{36})$/);
       if (req.method === 'GET' && taskLookup) {
         if (!(await authorizeSensitiveRead(req))) return send(res, 401, { ok: false, error: 'bridge_read_authorization_required' });
+        await requireReadAuthorization(req, 'task-record');
         const inbox = await remoteJson(inboxUrl + '/api/tasks/' + taskLookup[1], 'GET');
         return send(res, 200, { ok: true, taskRecord: inbox.taskRecord, execution: taskRuns.get(taskLookup[1]) || null });
       }
@@ -325,6 +340,7 @@ function createGitHubBridgeServer(options = {}) {
         // Raw results are retained only in a bounded process-local cache, never in
         // new durable bridge audit records.
         if (priorRun?.type === 'task_execution_completed') {
+          await requireReadAuthorization(req, 'task-result-replay');
           const cached = taskResults.get(taskRun[1]);
           if (cached) return send(res, 200, { ok: true, idempotentReplay: true, result: cached.value });
           return send(res, 409, {
@@ -461,6 +477,7 @@ function createGitHubBridgeServer(options = {}) {
 
       if (req.method === 'GET' && url.pathname === '/api/audit/recent') {
         if (!(await authorizeSensitiveRead(req))) return send(res, 401, { ok: false, error: 'bridge_read_authorization_required' });
+        await requireReadAuthorization(req, 'audit-recent');
         return send(res, 200, {
           events: audit.slice(-100).map(({
             timestamp, type, action, taskId, idempotencyKey, error, result,
