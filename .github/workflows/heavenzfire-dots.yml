@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feat/heavenzfire-dots-core-*
+      - feat/unified-field-agentic-swarm-*
     paths:
       - 'UnifiedField/Dots/**'
       - '.github/workflows/heavenzfire-dots.yml'
@@ -32,5 +33,7 @@ jobs:
           node --check UnifiedField/Dots/dots-core.test.cjs
           node --check UnifiedField/Dots/dots-server.test.cjs
           node --check UnifiedField/Dots/dots-peerlink-worker.test.cjs
+          node --check UnifiedField/Dots/dots-service-watchdog.cjs
+          node --check UnifiedField/Dots/dots-service-watchdog.test.cjs
       - name: Unit and API tests
-        run: node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs
+        run: node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs UnifiedField/Dots/dots-service-watchdog.test.cjs
