@@ -19,7 +19,7 @@ permissions:
 
 # Keep only the newest Dots validation run for this branch/ref.
 concurrency:
-  group: heavenzfire-dots-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   dots-core:
