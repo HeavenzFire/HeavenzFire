@@ -82,8 +82,8 @@ The possible theories below are deliberately separated into criminal and civil/r
 ### Current verdict counts
 
 - Criminal theory rows: **5 UNKNOWN**, **0 SUPPORTED**, **0 established violations**. Two rows note that the current artifacts do not support the key access/interception element; this is not an affirmative finding that the conduct did not occur.
-- Civil/regulatory theory rows: **5 UNKNOWN**, **0 SUPPORTED**, **0 established violations**.
-- Evidence-ledger items: 10 UNKNOWN, 1 PARTIALLY CLOSED (session-bounded no-Google-hostname user report), 0 CLOSED. The 10 ms pulse, script-count, request timing, and response-size claims remain user-reported only.
+- Civil/regulatory theory rows: **6 UNKNOWN**, **0 SUPPORTED**, **0 established violations**.
+- Evidence-ledger items: 11 UNKNOWN, 1 PARTIALLY CLOSED (session-bounded no-Google-hostname user report), 0 CLOSED. The 10 ms pulse, script-count, request timing, and response-size claims remain user-reported only.
 - Element-level verdicts remain UNKNOWN wherever the necessary artifact or jurisdictional fact is missing. No element is marked SUPPORTED.
 
 ## 4. Consent, terms, and privacy-disclosure scope
