@@ -14,7 +14,7 @@ test('reports healthy services with ternary allow', async () => {
   assert.equal(report.healthyCount, 1);
 });
 
-test('detects saturation and degrades admission without automatic remediation', async () => {
+test('detects capacity saturation and degrades admission without automatic remediation', async () => {
   const watchdog = createDotsServiceWatchdog({
     services: [{ id: 'worker-pool', probe: async () => ({ ok: true, active: 9, capacity: 10, queueDepth: 12 }) }]
   });
@@ -25,10 +25,42 @@ test('detects saturation and degrades admission without automatic remediation', 
   assert.equal(report.automaticRemediation, false);
 });
 
+test('detects queue-depth pressure even when worker capacity is not saturated', async () => {
+  const watchdog = createDotsServiceWatchdog({
+    thresholds: { queueWarningDepth: 10 },
+    services: [{ id: 'worker-pool', probe: async () => ({ ok: true, active: 1, capacity: 10, queueDepth: 12 }) }]
+  });
+  const report = await watchdog.pollOnce();
+  assert.equal(report.services[0].status, 'degraded');
+  assert.ok(report.services[0].reasons.includes('queue_depth_high'));
+  assert.equal(report.bottlenecks[0].kind, 'queue_depth_high');
+});
+
+test('bounds probe duration and reports timeout as unknown without leaking exception details', async () => {
+  const watchdog = createDotsServiceWatchdog({
+    probeTimeoutMs: 10,
+    services: [{ id: 'stalled-service', criticality: 'critical', probe: () => new Promise(() => {}) }]
+  });
+  const report = await watchdog.pollOnce();
+  assert.equal(report.unknownCount, 1);
+  assert.equal(report.services[0].reason, 'probe_timeout');
+  assert.equal(report.systemicRisk, 'elevated');
+  assert.equal(report.automaticRemediation, false);
+});
+
+test('does not copy arbitrary probe metadata into health reports', async () => {
+  const watchdog = createDotsServiceWatchdog({
+    services: [{ id: 'ledger', probe: async () => ({ ok: true, metadata: { secretLikeValue: 'must-not-appear' } }) }]
+  });
+  const report = await watchdog.pollOnce();
+  assert.equal(JSON.stringify(report).includes('must-not-appear'), false);
+  assert.equal(Object.hasOwn(report.services[0], 'metadata'), false);
+});
+
 test('propagates unknown dependency state without inventing downstream failure', async () => {
   const watchdog = createDotsServiceWatchdog({
     services: [
-      { id: 'database', criticality: 'critical', probe: async () => { throw new Error('offline'); } },
+      { id: 'database', criticality: 'critical', probe: async () => { throw new Error('private exception detail'); } },
       { id: 'api-service', dependsOn: ['database'], probe: async () => ({ ok: true }) }
     ]
   });
@@ -38,6 +70,7 @@ test('propagates unknown dependency state without inventing downstream failure',
   assert.equal(report.unknownCount, 2);
   assert.deepEqual(report.services[1].blockedBy, ['database']);
   assert.equal(report.systemicRisk, 'elevated');
+  assert.equal(JSON.stringify(report).includes('private exception detail'), false);
 });
 
 test('rejects missing dependencies and dependency cycles', () => {
@@ -73,4 +106,11 @@ test('rejects duplicate and malformed service identifiers', () => {
       { id: 'duplicate', probe: async () => ({ ok: true }) }
     ]
   }), /service_definition_invalid/);
+});
+
+test('rejects invalid threshold configuration', () => {
+  assert.throws(() => createDotsServiceWatchdog({
+    thresholds: { queueWarningRatio: 1.5 },
+    services: []
+  }), /threshold_invalid/);
 });
