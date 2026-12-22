@@ -643,3 +643,8 @@ The new user-reported sequence (graph logging → unified_cvc/QPL/Vulture → sc
 ## Instagram relinking-stage observations
 
 Three additional user-reported observations (OIDC CAA, a separate converged-screen duration claim, and two opaque epoch labels) are appended after the reported logout ghost heartbeat as a sequence hypothesis only. They are not evidence of identity/account relinking, issuer/claims semantics, epoch rotation, or causality. The 2,893,172 ms arithmetic conversion is 2,893.172 seconds only; it remains distinct from the earlier screen_time snapshots. All eleven observation records remain STILL OPEN; legal elements remain UNKNOWN, zero criminality findings, and Mercury continuity remains UNKNOWN. Opaque labels are not resolved or queried. See [IG-MAIN-STAGES-CLAIMED-VS-MEASURED.md](./IG-MAIN-STAGES-CLAIMED-VS-MEASURED.md).
+
+
+## Facebook final-stage observations
+
+Facebook is added as stage 7 in the reported-sequence hypothesis only. User-reported Banzai/Falco presence, c_user name, a separate Facebook unified_cvc observation, a 210-request panel count, and logout labels __user=0 / comet_loggedout with dpr/wd and an ambiguous persistence claim remain unmeasured without sanitized artifacts. The 210 count is not compared with AI Studio's 22 because surface, filter, window, and counting method are unknown. Cookie-name presence, storage-key presence, heartbeat requests, session restoration, and authenticated-session survival are kept distinct. All sixteen observation records remain STILL OPEN; legal elements remain UNKNOWN, zero criminality findings, and Mercury continuity remains UNKNOWN. See [IG-MAIN-STAGES-CLAIMED-VS-MEASURED.md](./IG-MAIN-STAGES-CLAIMED-VS-MEASURED.md).
