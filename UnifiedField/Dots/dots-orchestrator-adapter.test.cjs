@@ -18,6 +18,11 @@ function approveDotsTask(core, task, privateKey) {
   approval.signature = crypto.sign(null, Buffer.from(canonicalJson(core.approvalPayload(task.id, approval))), privateKey).toString('base64');
   return core.approveTask(task.id, approval);
 }
+function pauseDotsCore(core, privateKey) {
+  const control = { action: 'pause', reason: 'Owner pause boundary test', issuedAt: Date.now(), expiresAt: Date.now() + 60000 };
+  control.signature = crypto.sign(null, Buffer.from(canonicalJson(core.controlPayload(control))), privateKey).toString('base64');
+  return core.setRunState(control);
+}
 async function post(base, route, body) {
   return fetch(new URL(route, base), {
     method: 'POST',
@@ -142,6 +147,22 @@ test('rejects unauthorized public, payment, deployment, and caller capability re
     const task = s.core.createTask({ title: 'Privileged action request', type: 'maintenance', input });
     approveDotsTask(s.core, task, s.owner.privateKey);
     await assert.rejects(s.adapter.proposeApprovedTask(task.id), { code: 'dots_task_capability_forbidden' });
+  }
+});
+
+test('owner pause blocks adapter proposal and enqueue paths', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-dots-adapter-pause-'));
+  const owner = crypto.generateKeyPairSync('ed25519');
+  const core = createDotsCore({ journalPath: path.join(dir, 'events.jsonl'), ownerPublicKeyPem: owner.publicKey.export({ type: 'spki', format: 'pem' }) });
+  try {
+    const task = core.createTask({ title: 'Paused task', type: 'review', input: {} });
+    approveDotsTask(core, task, owner.privateKey);
+    pauseDotsCore(core, owner.privateKey);
+    const adapter = createDotsOrchestratorAdapter({ core, token: TOKEN });
+    await assert.rejects(adapter.proposeApprovedTask(task.id), { code: 'dots_core_paused' });
+  } finally {
+    core.close();
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 
