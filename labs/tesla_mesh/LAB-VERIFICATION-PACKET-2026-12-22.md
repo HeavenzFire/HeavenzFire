@@ -9,7 +9,7 @@
 
 This packet separates (a) arithmetic/model behavior that can be checked in software, (b) hypotheses that need better numerical tests, and (c) physical claims that remain unmeasured. A successful software test is not evidence of wireless power transfer, a graphene relay, a physical phase-lock benefit, or an attractor in a real device.
 
-The current Tesla mesh model is a pure-NumPy, nine-node bidirectional ring. It uses a supplied distance-efficiency envelope, Kuramoto-style neighbor coupling, a common baseband PLL term, a normalized array coherence factor, and a fixed idealized frequency-doubler efficiency. The model explicitly excludes Maxwell propagation, antenna matching, regulatory limits, rectifier nonlinearities, thermal behavior, instrument uncertainty, and storage effects.
+The current Tesla mesh model is a pure-NumPy, nine-node bidirectional ring. It uses a supplied distance-efficiency envelope, Kuramoto-style neighbor coupling, a common baseband PLL term, a normalized array coherence factor, and a fixed idealized frequency-doubler efficiency. Code inspection adds an important limitation: `carrier_hz` is validated and reported but does not drive the phase integrator; `schumann_reference_hz` is validated and reported but does not generate a 7.83 Hz waveform in the integrator. The PLL term targets a constant `schumann_phase_rad` value (default zero). Thus the phase routine is an abstract baseband phase-dynamics model, not a carrier-resolved or Schumann-waveform emulation. The model explicitly excludes Maxwell propagation, antenna matching, regulatory limits, rectifier nonlinearities, thermal behavior, instrument uncertainty, and storage effects.
 
 ## 2. Frequency-quadrupling circuit — emulated block design
 
@@ -82,7 +82,7 @@ No bench run, instrument reading, calibration check, safety review, or physical 
 
 **Status: UNSUPPORTED / NOT VERIFIED in the Tesla mesh artifact.**
 
-- The Tesla implementation stores phase in radians and uses sine/cosine coupling. It has no radix parameter, phase-digit encoding, radix conversion, phase-radix invariance test, or comparison across radix bases.
+- The Tesla implementation stores phase in radians and uses sine/cosine coupling. It has no radix parameter, phase-digit encoding, radix conversion, phase-radix invariance test, or comparison across radix bases. The carrier and Schumann frequency arguments do not drive the phase update, so they cannot be treated as demonstrated frequency-coupled phase-radix behavior.
 - Repository-wide code-search results surfaced a separate BrowserBridge display that prints a registry `radix.base` and `masterHz`; that UI excerpt is not a Tesla mesh experiment and does not establish a physical or mathematical phase-radix result.
 - Do not infer phase-radix validity from a high coherence score or from the use of radians.
 - To test a defined phase-radix hypothesis in emulation, first specify the encoding map, allowed bases, quantization/error model, wrap convention, equivalence criterion, and null baseline. Then test round-trip invariance, boundary/wrap cases, noise sensitivity, and a blinded comparison against a radians-only baseline. No such test is claimed here.
@@ -106,7 +106,7 @@ python -m unittest -v
 python emulator.py --results emulation_results.json
 ```
 
-Existing unit tests cover ring topology, distance-efficiency anchors, invalid distances, frequency ×4 arithmetic, zero-power Schumann reference, output bounded by input, zero-input output, perfect/misaligned coherence, deterministic phase-lock output, reproducibility and invalid inputs.
+Existing test file defines 12 unittest methods covering ring topology, distance-efficiency anchors, invalid distances, frequency ×4 arithmetic, zero-power Schumann reference, output bounded by input, zero-input output, perfect/misaligned coherence, deterministic phase-lock output, reproducibility and invalid inputs. The count is a source inspection count, not a test-run result.
 
 **Execution status in this worker:** source and tests were inspected from GitHub. This chat's GitHub connector can read/write repository files but does not provide a local Python execution environment or an Actions run for this branch. Therefore no test command is reported as executed here. Test counts/results are not inferred from the test definitions. The test file itself does not contain the null-control suite, phase-radix tests, or attractor stability tests described above.
 
