@@ -30,16 +30,47 @@ async function post(base, route, body) {
     body: JSON.stringify(body)
   });
 }
-async function integrationSetup(t) {
+function roleOutput(roleId) {
+  const outputs = {
+    architect: 'Component boundaries, interfaces, and owner contracts.',
+    planner: 'Ordered steps, dependencies, and checkpoints.',
+    researcher: 'Evidence sources, unknowns, facts, and assumptions.',
+    requirements: 'Acceptance criteria and measurable pass/fail outcomes.',
+    designer: 'API schemas, contracts, and failure behavior.',
+    builder: [
+      'FILE: adapter.cjs PROPOSED CHANGE: enforce owner approval DEPENDENCIES: orchestrator VERIFICATION: approval test',
+      'FILE: dag.cjs PROPOSED CHANGE: propagate cancellation DEPENDENCIES: PeerLink VERIFICATION: abort test',
+      'FILE: rollback.cjs PROPOSED CHANGE: verify baseline DEPENDENCIES: filesystem VERIFICATION: digest test'
+    ].join('\\n'),
+    integrator: 'Integration wiring, contracts, and compatibility mismatches.',
+    'test-engineer': 'Executable test cases and expected assertions.',
+    'security-reviewer': 'Threats, trust boundaries, and mitigation controls.',
+    'adversarial-verifier': 'Negative tests, abuse cases, and falsifiable failure conditions.',
+    'reliability-engineer': 'Timeouts, retries, recovery, idempotency, and crash behavior.',
+    'performance-analyst': 'Latency, throughput, token, memory, and benchmark criteria.',
+    documentation: 'Operator runbook, usage instructions, and limitations.',
+    'evidence-auditor': 'Verified, unverified, contradicted, and evidence references.',
+    'release-manager': 'Release gates, rollback conditions, and go/no-go decision.',
+    synthesis: 'Cross-role agreement, conflicts, risks, and prioritized next actions.'
+  };
+  return outputs[roleId] || 'Unknown role output';
+}
+
+async function integrationSetup(t, options = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-dots-orchestrator-'));
   const owner = crypto.generateKeyPairSync('ed25519');
   const core = createDotsCore({
     journalPath: path.join(dir, 'dots.jsonl'),
     ownerPublicKeyPem: owner.publicKey.export({ type: 'spki', format: 'pem' })
   });
+  const provider = options.provider || 'llama-cpp';
+  const fetchImpl = options.fetchImpl || (provider === 'peerlink'
+    ? async () => new Response(JSON.stringify({ peers_online: 4, active_leases: 0 }), { status: 200, headers: { 'content-type': 'application/json' } })
+    : fetch);
   const app = createOrchestrator({
     host: '127.0.0.1', port: 0, apiToken: TOKEN,
-    provider: 'llama-cpp', llamaCppUrl: 'http://127.0.0.1:18080',
+    provider,
+    ...(provider === 'peerlink' ? { peerLinkUrl: 'http://127.0.0.1:18990', peerLinkToken: TOKEN, fetchImpl, invoke: options.invoke } : { llamaCppUrl: 'http://127.0.0.1:18080' }),
     ledgerPath: path.join(dir, 'orchestrator.jsonl'),
     workerLeaseLogPath: path.join(dir, 'worker-leases.jsonl'),
     approvalVerifier: async ({ action, subject, evidence }) => {
@@ -143,6 +174,68 @@ test('executes only a doubly approved Dots task through the sixteen-role depende
     core.close();
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('executes the approved Dots proposal through all sixteen PeerLink DAG roles', async t => {
+  let invoked = 0;
+  const s = await integrationSetup(t, {
+    provider: 'peerlink',
+    invoke: async ({ agent }) => {
+      invoked += 1;
+      return { state: 'completed', output: roleOutput(agent.id), model: 'peerlink-test-model' };
+    }
+  });
+  const dotsTask = s.core.createTask({ title: 'Run bounded sixteen-role review', type: 'review', input: { goal: 'Review the bounded adapter execution path' } });
+  approveDotsTask(s.core, dotsTask, s.owner.privateKey);
+  const proposal = await s.adapter.proposeApprovedTask(dotsTask.id);
+  const listing = await (await fetch(s.base + '/api/tasks', { headers: { authorization: 'Bearer ' + TOKEN } })).json();
+  const orchestratorTask = listing.tasks.find(task => task.id === proposal.orchestratorTaskId);
+  const goalHash = crypto.createHash('sha256').update(orchestratorTask.goal).digest('hex');
+  const approval = await post(s.base, '/api/tasks/' + proposal.orchestratorTaskId + '/approve', {
+    approve: true,
+    approvalContext: { taskId: proposal.orchestratorTaskId, goalHash },
+    approvalEvidence: { ownerApproved: true }
+  });
+  assert.equal(approval.status, 200);
+  const execution = await s.adapter.executeApprovedProposal(proposal.orchestratorTaskId);
+  assert.equal(execution.executionStarted, true);
+  assert.equal(execution.executionModel, 'dependency-dag');
+  assert.equal(execution.state, 'completed');
+  assert.equal(execution.counts.total, 16);
+  assert.equal(execution.counts.completed, 16);
+  assert.equal(invoked, 16);
+});
+
+test('adapter cancellation cooperatively aborts active PeerLink DAG roles', async t => {
+  let invoked = 0;
+  const s = await integrationSetup(t, {
+    provider: 'peerlink',
+    invoke: async ({ signal }) => {
+      invoked += 1;
+      return new Promise((resolve, reject) => {
+        if (signal?.aborted) return reject(Object.assign(new Error('cancelled'), { name: 'AbortError' }));
+        signal?.addEventListener('abort', () => reject(Object.assign(new Error('cancelled'), { name: 'AbortError' })), { once: true });
+      });
+    }
+  });
+  const dotsTask = s.core.createTask({ title: 'Cancel bounded role run', type: 'review', input: { goal: 'Exercise cooperative cancellation' } });
+  approveDotsTask(s.core, dotsTask, s.owner.privateKey);
+  const proposal = await s.adapter.proposeApprovedTask(dotsTask.id);
+  const listing = await (await fetch(s.base + '/api/tasks', { headers: { authorization: 'Bearer ' + TOKEN } })).json();
+  const orchestratorTask = listing.tasks.find(task => task.id === proposal.orchestratorTaskId);
+  const goalHash = crypto.createHash('sha256').update(orchestratorTask.goal).digest('hex');
+  const approval = await post(s.base, '/api/tasks/' + proposal.orchestratorTaskId + '/approve', {
+    approve: true,
+    approvalContext: { taskId: proposal.orchestratorTaskId, goalHash },
+    approvalEvidence: { ownerApproved: true }
+  });
+  assert.equal(approval.status, 200);
+  const controller = new AbortController();
+  const execution = s.adapter.executeApprovedProposal(proposal.orchestratorTaskId, { signal: controller.signal });
+  for (let i = 0; i < 50 && invoked === 0; i += 1) await new Promise(resolve => setTimeout(resolve, 10));
+  assert.ok(invoked > 0, 'at least one role must have started before cancellation');
+  controller.abort();
+  await assert.rejects(execution, { code: 'orchestrator_adapter_cancelled' });
 });
 
 test('refuses unapproved Dots tasks and unapproved orchestrator proposals', async t => {
