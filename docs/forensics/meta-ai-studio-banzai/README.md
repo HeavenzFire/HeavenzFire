@@ -633,3 +633,8 @@ No new item above is CLOSED or PARTIALLY CLOSED because no corresponding artifac
 ## Legal-elements and consumer-request supplement
 
 A separate draft-only screening document now covers criminal vs civil/regulatory theories, elements and mens rea, consent/terms scope, request templates, evidence index, chronology, regulator questions, and pre-send approval controls. It does not allege a crime or establish a violation. See [LEGAL-ELEMENTS-AND-REQUESTS-DRAFT.md](./LEGAL-ELEMENTS-AND-REQUESTS-DRAFT.md). Mercury continuity remains UNKNOWN; the no-Google observation remains session-bounded.
+
+
+## Instagram main-stage observations
+
+The new user-reported sequence (graph logging → unified_cvc/QPL/Vulture → screen-time snapshots → ig_xsite_user_info/obid → reported logout ghost heartbeat) is documented as a timeline hypothesis only. All eight observation records remain STILL OPEN pending sanitized artifacts; no legal matrix verdict is upgraded. See [IG-MAIN-STAGES-CLAIMED-VS-MEASURED.md](./IG-MAIN-STAGES-CLAIMED-VS-MEASURED.md). The QPL 516759801 label is recorded only as reported, not resolved or used. Mercury continuity remains UNKNOWN.
