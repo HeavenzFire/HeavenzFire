@@ -115,3 +115,67 @@ DSAR/access/deletion/opt-out templates and regulator referral materials remain D
 The OIDC CAA, converged-screen, opaque-epoch, and Facebook observations add no supported legal element. The criminal and civil/regulatory matrix remains unchanged: all rows UNKNOWN, with zero supported elements and zero findings of criminality.
 
 An item may become PARTIALLY CLOSED only when a sanitized artifact directly supports a limited observation. It may become CLOSED only for that narrow claim after provenance, method, timestamps, and limitations are independently reviewed and reproducible. A closed technical observation does not close a legal element.
+
+
+## 6. Innocent explanations and discriminating evidence — reported stages
+
+The observations in this ledger remain USER-REPORTED and have no sanitized artifact in hand for this audit. Each stage has plausible lawful explanations that must be tested before any adverse inference. The tests below are limited to ordinary, authorized own-session surfaces and controls.
+
+| Reported stage / observation | Strongest lawful / benign explanation to test | Exact artifact or test that could confirm or exclude it | Current result |
+|---|---|---|---|
+| Graph logging; Banzai/Falco; Falco mutexes; `signal_flush_timestamp`; `banzai:last_storage_flush`; `mutex_banzai` | Reliability/performance event batching, diagnostics, crash/error reporting, concurrency locks, or security telemetry. | Name-only storage inventory; visible script host/path/line; manually verified define/read/write/delete/call path; sanitized request field-name inventory; public/product documentation. | USER-REPORTED; no artifact; benign explanation not excluded. |
+| `unified_cvc` on Instagram and separately on Facebook | Internal correlation/version/configuration label, client-state consistency, fraud prevention, or service integrity. | Keep surfaces separate; exact field/key name + type + namespace; source/initiator provenance; endpoint host/path only; documentation or access-request answer. | USER-REPORTED; no artifact; no cross-surface equivalence established. |
+| QPL opaque label; Vulture; Falco mutexes | Performance/QPL instrumentation, diagnostics, experiment assignment, reliability, or internal library naming. | Record only visible context, name/type and source provenance; do not resolve opaque labels; request definitions through lawful access process. | USER-REPORTED; no artifact; semantics UNKNOWN. |
+| Screen-time snapshots; `pigeon_state` | Session duration/foreground state, UI lifecycle, resource scheduling, analytics, performance or security state. | Exact field path/type; independent unit/window/reset documentation; separate each snapshot; visible source operations; do not infer emotion or targeting. | USER-REPORTED; no artifact; units and meaning UNKNOWN. |
+| `ig_xsite_user_info` / `obid`; `login_sync` iframe; OIDC CAA; opaque epoch labels | Authentication/session integrity, account recovery/synchronization, fraud prevention, cross-domain login state, or protocol bookkeeping. | Exact names/types, sanitized host/path, visible initiator provenance, relative timestamps around ordinary login/logout; do not inspect cross-origin frame contents or resolve opaque labels. | USER-REPORTED; no artifact; identity linkage and purpose UNKNOWN. |
+| Logout ghost heartbeat; dpr/wd; Facebook `__user=0` / `comet_loggedout`; “Session persists” | Logged-out UI state, logout confirmation/navigation, cache/service-worker cleanup, anti-fraud controls, anonymous preference persistence, or delayed telemetry flush. | Own-session pre-/post-logout chronology; distinguish cookie-name presence, storage-key presence, visible request, server retention, and authenticated session restoration. No replay or hidden process. | USER-REPORTED; no artifact; authenticated-session survival NOT ESTABLISHED. |
+| Facebook `c_user` name; Facebook `unified_cvc`; Banzai/Falco | Ordinary session handling, distinct internal field label, batching/reliability/security. | Name-only cookie inventory; no values; separate namespace/type/source records; ordinary login/logout control behavior; access-request confirmation. | USER-REPORTED; no artifact; semantics UNKNOWN. |
+| Facebook 210 requests vs AI Studio 22; script counts | Different surface, filters, resource types, capture windows, page states, browser cache, or panel counting method. | Predeclare panel/tool/version, surface, filter, start/end time, resource types, cache state and count method; compare only matched conditions. | USER-REPORTED; incomparable at present. |
+| `for(;;);` response prefix | Anti-JSON-hijacking/XSSI prefix protecting JSON-like responses from unsafe cross-origin script inclusion. | Prefix-presence boolean, exact request association, response content-type/metadata; public framework documentation. | USER-REPORTED; no response artifact; no evidence of encryption or malicious purpose. |
+
+## 7. Consent / GPC / logout tests needed before any intent inference
+
+### GPC matched-pair record
+
+No GPC result is in hand. If performed, use ordinary browser settings and separate test profiles; do not bypass or spoof site controls. Predeclare page, browser/version, region, account/profile state, action sequence, capture window, filters and metrics. Verify the page-visible GPC signal on every run. Record only signal state, visible request counts under identical filters/windows, sanitized host/path counts, field-name/type category sets, and capture completeness. Counterbalance ON/OFF order and retain every run, including reversals. A client-side difference does not prove server receipt or statutory noncompliance; seek server handling through a lawful access request or official response.
+
+| Pair/run | GPC state configured | Page-visible signal verified | Surface + browser/version | Filter + capture window | Request total / host-path counts | Field-name categories/types | Capture complete? | Sanitized artifact hash |
+|---|---|---|---|---|---|---|---|---|
+| P1-A |  |  |  |  |  |  |  |  |
+| P1-B |  |  |  |  |  |  |  |  |
+| P2-A |  |  |  |  |  |  |  |  |
+| P2-B |  |  |  |  |  |  |  |  |
+| P3-A |  |  |  |  |  |  |  |  |
+| P3-B |  |  |  |  |  |  |  |  |
+| P4-A |  |  |  |  |  |  |  |  |
+| P4-B |  |  |  |  |  |  |  |  |
+| P5-A |  |  |  |  |  |  |  |  |
+| P5-B |  |  |  |  |  |  |  |  |
+
+### Logout / revocation persistence record
+
+Use only ordinary own-session logout/revocation controls. Record relative timestamps for baseline, user action, normal confirmation/navigation, and visible post-action events. Keep these outcomes separate: cookie-name presence; storage-key presence; visible heartbeat/request; server-side retention (only if confirmed by an official response); authenticated session restoration. A name or key remaining locally does not prove continued authentication or unlawful retention.
+
+| Run | Ordinary action | Relative action/event timestamps | Cookie names only | Storage key names only | Post-action request host/path + count/interval | Normal logout confirmation | Server retention confirmed? | Authenticated restoration independently confirmed? | Artifact hash |
+|---|---|---|---|---|---|---|---|---|---|
+|  |  |  |  |  |  |  |  |  |  |
+
+### Notice-vs-field-name comparison
+
+Compare the contemporaneous notice version and scope with observed field-name categories only after field semantics, recipient, and purpose are independently established. An internal field name is not itself a personal-data category.
+
+| Date/surface | Notice version/effective date | Disclosed category/purpose | Disclosed recipient/retention | Consent/GPC state + scope | Observed field-name category/type | Sanitized destination host/path | Initiator provenance | Divergence (none/possible/material/unknown) | Alternative / exception |
+|---|---|---|---|---|---|---|---|---|---|
+|  |  |  |  |  |  |  |  |  |  |
+
+A verified material divergence may support a compliance question. It does not automatically prove deception or criminal intent. Ambiguity, negligence, stale documentation, a technical defect, product-surface differences, security exceptions, and capture error must be considered. Repeated divergence after documented notice to the responsible decision-maker may support knowledge/willfulness only with actor attribution, materiality, applicable duty, no valid exception, and counsel review.
+
+## 8. Intent-related evidence status
+
+- Direct evidence in hand: **NONE** (no admissions, internal design documents, communications, specifications, or actor-attributed instructions).
+- Circumstantial evidence in hand: **NONE artifacted**. All described stages remain USER-REPORTED; no validated concealment, evasion, post-revocation processing, targeting, data-minimization departure, material notice divergence, repetition after notice, or benefit has been established.
+- Strongest intent-supporting lead to test: a reproducible, authenticated post-logout/revocation event that continues a specifically identified optional processing purpose despite a valid and received revocation/GPC signal, especially if internal records show notice and deliberate continuation. This is a lead only, not a current fact.
+- Strongest intent-undermining considerations: every telemetry item is currently user-reported without artifacts; security/session-integrity, performance, anti-fraud, diagnostics, anti-XSSI, and ordinary logged-out state handling remain plausible; no internal intent evidence, data lineage, recipient proof, GPC receipt, or notice comparison is in hand.
+- Criminal intent verdicts: 0 SUPPORTED / 0 UNSUPPORTED statutory intent elements / 5 UNKNOWN. The proposed inference that telemetry presence alone proves intent is UNSUPPORTED.
+- Civil/regulatory state-of-mind verdicts: 0 SUPPORTED / 0 UNSUPPORTED statutory state-of-mind elements / 4 UNKNOWN. Many candidate duties may not require criminal mens rea; verify the specific provision and burden.
+- Mercury continuity: UNKNOWN. Criminality findings: zero.
