@@ -93,12 +93,12 @@ All routes except `GET /health` require `Authorization: Bearer $HF_DOTS_TOKEN`.
 | POST | `/v1/tasks/{id}/complete` | Complete a task held by the caller's worker ID and lease generation |
 | POST | `/v1/tasks/{id}/fail` | Fail a task held by the caller's worker ID and lease generation |
 
-The API does not execute task payloads. The opt-in PeerLink adapter processes only inference tasks; LocalOrchestrator and workstation actions are not yet wired to Dots.
+The Dots HTTP API does not execute arbitrary task payloads. The opt-in PeerLink inference worker remains limited to approved inference tasks. The separate Dots-to-LocalOrchestrator adapter can create an idempotent proposal; after a second, independent LocalOrchestrator owner approval, its explicit execution method can invoke the configured sixteen-role dependency DAG. The orchestrator must be configured with the authenticated PeerLink provider and dependency-DAG execution mode for PeerLink-backed role execution.
 
 ## Run tests
 
 ```sh
-node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs UnifiedField/Dots/dots-service-watchdog.test.cjs
+node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs UnifiedField/Dots/dots-service-watchdog.test.cjs UnifiedField/Dots/dots-orchestrator-adapter.test.cjs UnifiedField/Dots/dots-workstation-rollback-drill.test.cjs
 ```
 
 The focused GitHub Actions workflow is `.github/workflows/heavenzfire-dots.yml` and runs Node 22 syntax and test checks on matching feature-branch pushes and pull requests.
@@ -143,11 +143,13 @@ const adapter = createDotsOrchestratorAdapter({
 The adapter is deliberately narrow:
 
 - It accepts only Dots tasks already approved with the Dots owner signature.
-- It creates an idempotent proposal in the existing 16-role LocalOrchestrator; it never approves a proposal or calls the role-run endpoint.
-- A separate LocalOrchestrator owner approval is required before it can enqueue the task in the existing worker-lease registry.
+- It creates an idempotent proposal in the existing 16-role LocalOrchestrator; it never approves a proposal.
+- A separate LocalOrchestrator owner approval is required before either worker-lease enqueue or explicit DAG execution.
+- `executeApprovedProposal(id, { signal, timeoutMs })` invokes the existing `POST /api/tasks/{id}/run` endpoint only after rechecking both approvals, the Dots task, and the exact allowlisted proposal payload. It reports the role-DAG execution model and structural counts; model output remains unverified until independent review.
+- For PeerLink-backed execution, configure the LocalOrchestrator with `HF_ORCHESTRATOR_PROVIDER=peerlink`, `HF_ORCHESTRATOR_EXECUTION_MODEL=dependency-dag`, and its existing local PeerLink endpoint/token. The adapter itself accepts only authenticated HTTP loopback to LocalOrchestrator.
+- Caller cancellation closes the local run request; LocalOrchestrator propagates the abort signal into active DAG role calls, including PeerLink requests, and marks unfinished roles cancelled/failed rather than successful.
 - Capabilities are derived from the Dots task type, never caller-supplied. Task context is allowlisted (`goal`, `question`, `context`, `criteria`); arbitrary metadata is not forwarded.
-- The adapter permits HTTP loopback only, uses the configured bearer token, bounds requests, and exposes no shell, filesystem, browser, public, payment, deploy, delete, or arbitrary-tool capability.
-- Enqueueing is proposal/lease work only. It does not start execution, enable autonomous remediation, or expose a public service.
+- The adapter exposes no shell, filesystem, browser, public, payment, deploy, delete, or arbitrary-tool capability and performs no autonomous remediation or public-service exposure.
 
 ```js
 const { createReleaseRollback } = require('./dots-release-rollback.cjs');
@@ -157,4 +159,4 @@ await rollback.captureKnownGood('pre-private-alpha');
 await rollback.rollback();
 ```
 
-The rollback helper is an injectable, hash-verified primitive. When `snapshotPath` is configured, it persists a mode-0600 baseline and verifies its digest after process reconstruction before restoring. Tests exercise both in-memory and temporary-file recovery; they do not constitute a workstation or production rollback drill. The consolidated `unified-field-release-gates.yml` workflow runs syntax/contracts and the Dots, orchestrator, lease, PeerLink, approval, resilience, security, and rollback suites. Gates 1–5 are code/test evidence only; independent verification and workstation key custody remain separate release gates.
+The rollback helper is an injectable, hash-verified primitive. When `snapshotPath` is configured, it persists a mode-0600 baseline and verifies its digest after process reconstruction before restoring. `node UnifiedField/Dots/dots-workstation-rollback-drill.cjs` runs an executable local-filesystem drill in a newly created temporary workspace and writes a verification report there. This tests local file persistence and restoration on the workstation; it deliberately does not modify or claim to roll back the live orchestrator, PeerLink service, Windows service configuration, or production data. The consolidated `unified-field-release-gates.yml` workflow runs syntax/contracts and the Dots, orchestrator, lease, PeerLink, approval, resilience, security, and rollback suites. Gates 1–5 are code/test evidence only; independent verification and workstation key custody remain separate release gates.
