@@ -132,12 +132,27 @@ test('malformed task and worker identifiers are rejected', t => {
   assert.throws(() => core.claimNext('bad worker id'), { code: 'invalid_worker_id' });
 });
 
-test('leased tasks cannot be cancelled without cooperative worker stop support', t => {
+test('cooperative cancellation remains terminal after journal reconstruction', t => {
+  const { core, journalPath, ownerPublicKeyPem, ownerPrivateKey } = setup(t);
+  const task = makeTask(core, { type: 'inference' });
+  approve(core, task, ownerPrivateKey);
+  const lease = core.claimNext('worker-a', ['inference']);
+  core.cancelTask(task.id, 'worker-a', lease.leaseGeneration);
+  core.close();
+  const recovered = createDotsCore({ journalPath, ownerPublicKeyPem });
+  assert.equal(recovered.listTasks()[0].status, 'cancelled');
+  assert.equal(recovered.status().counts.cancelled, 1);
+  assert.equal(recovered.claimNext('worker-b', ['inference']), null);
+  recovered.close();
+});
+
+test('owner cancellation cannot impersonate a leased worker acknowledgement', t => {
   const { core } = setup(t);
   const task = makeTask(core);
   approve(core, task, ownerPrivateKey);
   core.claimNext('worker-a');
-  assert.throws(() => core.cancelTask(task.id), { code: 'task_running' });
+  assert.throws(() => core.cancelTask(task.id), { code: 'lease_not_owned' });
+  assert.equal(core.listTasks()[0].status, 'leased');
 });
 
 test('worker capability filters leave unsupported task types queued', t => {
