@@ -37,7 +37,9 @@ Dots should call existing subsystems through narrow adapters. It must not duplic
 - Bounded 64 KiB request bodies, bounded JSON request parsing, and no-store responses.
 - A local journal path override through `HF_DOTS_JOURNAL`.
 
-`dots-service-watchdog.cjs` is a read-only, injected-probe supervisor module. It validates service dependencies, records latency/capacity/error signals, reports healthy/degraded/down/unknown states with ternary admission guidance, and can create approval-pending maintenance proposals. It does not start its own polling loop or perform remediation. See `UNIFIED-FIELD-SWARM.md` for the integration boundary and remaining gates.\n\n`dots-peerlink-worker.cjs` is an opt-in adapter:
+`dots-service-watchdog.cjs` is a read-only, injected-probe supervisor module. It validates service dependencies, records latency/capacity/error signals, reports healthy/degraded/down/unknown states with ternary admission guidance, and can create approval-pending maintenance proposals. It does not start its own polling loop or perform remediation. See `UNIFIED-FIELD-SWARM.md` for the integration boundary and remaining gates.
+
+`dots-peerlink-worker.cjs` is an opt-in adapter:
 
 - Disabled unless `HF_DOTS_PEERLINK_WORKER=true`.
 - Claims only approved `inference` tasks; other task types remain queued.
