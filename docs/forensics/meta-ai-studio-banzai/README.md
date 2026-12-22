@@ -628,3 +628,8 @@ Share only sanitized outputs, never raw data:
 No new item above is CLOSED or PARTIALLY CLOSED because no corresponding artifact was available in this session. The existing XSSI prefix and prior no-Google observation retain their earlier PARTIALLY CLOSED classifications; this escalation does not upgrade them.
 
 **Regulator dossier remains DRAFT ONLY.** No send, filing, email, public post, or external contact is authorized or performed.
+
+
+## Legal-elements and consumer-request supplement
+
+A separate draft-only screening document now covers criminal vs civil/regulatory theories, elements and mens rea, consent/terms scope, request templates, evidence index, chronology, regulator questions, and pre-send approval controls. It does not allege a crime or establish a violation. See [LEGAL-ELEMENTS-AND-REQUESTS-DRAFT.md](./LEGAL-ELEMENTS-AND-REQUESTS-DRAFT.md). Mercury continuity remains UNKNOWN; the no-Google observation remains session-bounded.
