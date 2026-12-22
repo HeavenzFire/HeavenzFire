@@ -1,6 +1,6 @@
 # Meta / Instagram AI Studio Banzai telemetry audit
 
-**Status:** Branch-only dossier and read-only capture aids.  
+**Status:** Main-branch dossier and read-only capture aids; legal-elements supplement and consumer request/regulator materials are DRAFT ONLY.  
 **Baseline provenance:** User-pasted observations dated 2026-12-22; not independently reproduced in this repository.  
 **Scope:** The user's own signed-in browser session, ordinary DevTools-visible evidence only.  
 **Safety:** No credential extraction, decryption bypass, circumvention, request replay, account mutation, external upload, or automated transmission.
@@ -154,12 +154,12 @@ A literal occurrence is not proof of a definition, read, write, or transmission.
 - Mark every result as USER-REPORTED, OBSERVED, REPRODUCED, INFERRED, or UNKNOWN, with artifact references.
 - This branch contains protocol/code only. It is not a finding that Meta committed wrongdoing or that any historical program is connected.
 
-## Branch record
+## Historical branch record (initial audit phase)
 
 - Repository: HeavenzFire/HeavenzFire
 - Branch: feat/meta-ai-studio-banzai-audit-20261222
 - Base commit: 55f2c15582b3b06bbfaadf159e131ab94cfbbd7d
-- Main was not modified. No merge or publication action was taken.
+- At that initial phase, main was not modified. Subsequent explicitly authorized updates were committed directly to main; see the current legal-elements supplement and Git history.
 
 
 ---
