@@ -72,7 +72,7 @@ jobs:
         with:
           node-version: 22
       - name: Run Dots suite
-        run: node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs UnifiedField/Dots/dots-service-watchdog.test.cjs
+        run: node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs UnifiedField/Dots/dots-service-watchdog.test.cjs UnifiedField/Dots/dots-orchestrator-adapter.test.cjs
 
   orchestration-tests:
     name: Orchestrator, leases, role DAG, approval gates
