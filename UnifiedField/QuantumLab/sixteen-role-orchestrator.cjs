@@ -74,9 +74,12 @@ function normalizeRoleModels(value, roleIds) {
   return Object.freeze(normalized);
 }
 
-async function callLocalModel({ endpoint, model, prompt, maxTokens = 256, temperature = 0.1, timeoutMs = 90000 }) {
+async function callLocalModel({ endpoint, model, prompt, maxTokens = 256, temperature = 0.1, timeoutMs = 90000, signal }) {
   const base = validateEndpoint(endpoint);
   const controller = new AbortController();
+  const abortFromCaller = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener('abort', abortFromCaller, { once: true });
   const timer = setTimeout(() => controller.abort(), Math.min(Math.max(Number(timeoutMs) || 90000, 1000), 120000));
   const started = Date.now();
   try {
@@ -108,6 +111,7 @@ async function callLocalModel({ endpoint, model, prompt, maxTokens = 256, temper
     };
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', abortFromCaller);
   }
 }
 
@@ -212,6 +216,7 @@ async function runSixteenRoleField(options = {}) {
   const maxTokens = Number(options.maxTokens === undefined ? 256 : options.maxTokens);
   const timeoutMs = Number(options.timeoutMs === undefined ? 90000 : options.timeoutMs);
   const observerDrainTimeoutMs = Number(options.observerDrainTimeoutMs === undefined ? 1000 : options.observerDrainTimeoutMs);
+  const signal = options.signal;
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 120000) throw new RangeError('timeoutMs must be 1000..120000');
   if (!Number.isInteger(observerDrainTimeoutMs) || observerDrainTimeoutMs < 1 || observerDrainTimeoutMs > 30000) throw new RangeError('observerDrainTimeoutMs must be 1..30000');
   if (!Number.isInteger(maxParallel) || maxParallel < 1 || maxParallel > 4) throw new RangeError('maxParallel must be 1..4');
@@ -249,6 +254,14 @@ async function runSixteenRoleField(options = {}) {
 
   while (pending.size || active.size) {
     let changed = false;
+    if (signal?.aborted && pending.size) {
+      for (const id of pending) {
+        const role = byId.get(id);
+        records[id] = { roleId: id, title: role.title, model: roleModels[id] || model, status: 'cancelled', response: '', usable: false, dependencyIds: role.dependsOn.slice(), reason: 'cooperative_cancellation_requested' };
+        emitProgress({ type: 'role_cancelled', roleId: id, title: role.title, reason: 'cooperative_cancellation_requested' });
+      }
+      pending.clear();
+    }
     for (const id of Array.from(pending)) {
       const role = byId.get(id);
       const terminalBadDependency = role.dependsOn.find(dep => records[dep] && records[dep].status !== 'completed' && records[dep].status !== 'running');
@@ -269,7 +282,7 @@ async function runSixteenRoleField(options = {}) {
       const dependencyResults = role.dependsOn.map(id => ({ id, status: records[id].status, response: records[id].response || '' }));
       const prompt = makePrompt(role, goal, dependencyResults);
       const task = Promise.resolve().then(() => invoke({
-        endpoint, model: roleModel, prompt, maxTokens, temperature: 0.1, timeoutMs, roleId: role.id
+        endpoint, model: roleModel, prompt, maxTokens, temperature: 0.1, timeoutMs, roleId: role.id, signal
       })).then(async firstOutput => {
         const firstResponse = firstOutput && typeof firstOutput.response === 'string' ? firstOutput.response.trim() : '';
         const firstFinishReason = firstOutput && firstOutput.finishReason ? firstOutput.finishReason : 'unknown';
@@ -347,8 +360,14 @@ async function runSixteenRoleField(options = {}) {
           repairAttempted: repair.attempted
         });
       }).catch(error => {
-        records[role.id] = { roleId: role.id, title: role.title, model: roleModel, status: 'failed', response: '', usable: false, dependencyIds: role.dependsOn.slice(), error: String(error && error.message || error).slice(0, 500) };
-        emitProgress({ type: 'role_failed', roleId: role.id, title: role.title, model: roleModel, error: records[role.id].error });
+        const cancelled = Boolean(signal?.aborted);
+        records[role.id] = {
+          roleId: role.id, title: role.title, model: roleModel,
+          status: cancelled ? 'cancelled' : 'failed', response: '', usable: false,
+          dependencyIds: role.dependsOn.slice(),
+          ...(cancelled ? { reason: 'cooperative_cancellation_requested' } : { error: String(error && error.message || error).slice(0, 500) })
+        };
+        emitProgress({ type: cancelled ? 'role_cancelled' : 'role_failed', roleId: role.id, title: role.title, model: roleModel, error: records[role.id].error || null });
       });
       active.set(role.id, task);
       emitProgress({ type: 'role_started', roleId: role.id, title: role.title, model: roleModel, active: active.size, maxParallel });
@@ -370,12 +389,13 @@ async function runSixteenRoleField(options = {}) {
   }
 
   const roleRecords = ROLES.map(role => records[role.id] || { roleId: role.id, title: role.title, model: roleModels[role.id] || model, status: 'not_run', response: '', usable: false, dependencyIds: role.dependsOn.slice() });
-  const counts = { total: roleRecords.length, completed: 0, failed: 0, blocked: 0, reviewRequired: 0, notRun: 0 };
+  const counts = { total: roleRecords.length, completed: 0, failed: 0, blocked: 0, reviewRequired: 0, cancelled: 0, notRun: 0 };
   for (const record of roleRecords) {
     if (record.status === 'completed') counts.completed += 1;
     else if (record.status === 'failed') counts.failed += 1;
     else if (record.status === 'blocked') counts.blocked += 1;
     else if (record.status === 'review_required') counts.reviewRequired += 1;
+    else if (record.status === 'cancelled') counts.cancelled += 1;
     else counts.notRun += 1;
   }
   const structuralPassed = counts.completed === ROLES.length;
