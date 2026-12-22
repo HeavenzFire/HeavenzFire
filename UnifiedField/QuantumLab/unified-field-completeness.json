@@ -742,6 +742,36 @@
         "read-only-github-token",
         "expired-artifact-rejected"
       ]
+    },
+    {
+      "id": "service.pbpk-http-emulation",
+      "name": "PBPK loopback HTTP emulation and provenance service",
+      "layer": "service",
+      "status": "implemented_unverified",
+      "evidence": {
+        "branch": "feat/pbpk-http-provenance-20261220",
+        "baseCommit": "edd03dcc97d7998254ad19380ab25f13373265ad",
+        "files": [
+          "pbpk_http_service.py",
+          "tests/test_pbpk_http_service.py",
+          "ci/run_pbpk_ci.py",
+          ".github/workflows/pbpk-evidence-benchmarks.yml"
+        ],
+        "endpoints": [
+          "GET /health",
+          "GET /v1/capabilities",
+          "POST /v1/emulations",
+          "GET /v1/emulations/{run_id}",
+          "GET /v1/provenance"
+        ],
+        "network": "loopback IP only",
+        "auth": "Bearer token bound to configured PBPK_SERVICE_ACTOR; X-PBPK-Actor must match credential identity",
+        "validation": "strict finite numbers, booleans, allowlisted fields, bounded step count",
+        "provenance": "append-only JSONL, fsync, SHA-256 output hash and hash chain",
+        "verification": "pending CI",
+        "limitations": "not deployed; no clinical validation",
+        "tests": "CI runs 29 PBPK engine/extension tests, 18 HTTP/provenance integration tests, and 17 evidence benchmark tests"
+      }
     }
   ],
   "currentVerificationSnapshot": {
