@@ -72,7 +72,7 @@ function createDotsServer(options = {}) {
       }
       if (request.method === 'POST' && url.pathname === '/v1/leases/claim') {
         const body = await readBody(request);
-        return send(response, 200, { ok: true, task: core.claimNext(body.workerId) });
+        return send(response, 200, { ok: true, task: core.claimNext(body.workerId, body.types) });
       }
       const approve = url.pathname.match(/^\/v1\/tasks\/([A-Za-z0-9-]+)\/approve$/);
       if (request.method === 'POST' && approve) {
