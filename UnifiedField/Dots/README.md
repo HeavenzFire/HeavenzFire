@@ -128,3 +128,33 @@ The focused GitHub Actions workflow is `.github/workflows/heavenzfire-dots.yml` 
 ## Verification status
 
 The local unit tests cover task lifecycle, approval gating, due-time scheduling, idempotency, lease ownership/expiry/fencing, recovery, journal tamper detection, loopback binding, API authentication, bounded request parsing, and the PeerLink adapter using an injected test double. They do not prove production deployment, real PeerLink connectivity, multi-machine behavior, real-world identity, OS isolation, or independent verification. Ed25519 approval/control paths are exercised with generated ephemeral test keys; production owner key custody and Windows ACLs still require workstation verification.
+
+## Unified Field adapter and release rollback
+
+```js
+const { createDotsOrchestratorAdapter } = require('./dots-orchestrator-adapter.cjs');
+const adapter = createDotsOrchestratorAdapter({
+  core: dotsCore,
+  orchestratorUrl: 'http://127.0.0.1:18797',
+  token: process.env.HF_ORCHESTRATOR_BEARER_TOKEN
+});
+```
+
+The adapter is deliberately narrow:
+
+- It accepts only Dots tasks already approved with the Dots owner signature.
+- It creates an idempotent proposal in the existing 16-role LocalOrchestrator; it never approves a proposal or calls the role-run endpoint.
+- A separate LocalOrchestrator owner approval is required before it can enqueue the task in the existing worker-lease registry.
+- Capabilities are derived from the Dots task type, never caller-supplied. Task context is allowlisted (`goal`, `question`, `context`, `criteria`); arbitrary metadata is not forwarded.
+- The adapter permits HTTP loopback only, uses the configured bearer token, bounds requests, and exposes no shell, filesystem, browser, public, payment, deploy, delete, or arbitrary-tool capability.
+- Enqueueing is proposal/lease work only. It does not start execution, enable autonomous remediation, or expose a public service.
+
+```js
+const { createReleaseRollback } = require('./dots-release-rollback.cjs');
+const rollback = createReleaseRollback({ snapshot, restore, verify });
+await rollback.captureKnownGood('pre-private-alpha');
+// After a controlled candidate change, rollback restores and hash-verifies that baseline.
+await rollback.rollback();
+```
+
+The rollback helper is an injectable, hash-verified primitive. Its tests use temporary in-memory state; they do not constitute a workstation or production rollback drill. The consolidated `unified-field-release-gates.yml` workflow runs syntax/contracts and the Dots, orchestrator, lease, PeerLink, approval, resilience, security, and rollback suites. Gates 1–5 are code/test evidence only; independent verification and workstation key custody remain separate release gates.
