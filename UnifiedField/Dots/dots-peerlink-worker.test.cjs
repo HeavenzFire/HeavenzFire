@@ -71,6 +71,30 @@ test('PeerLink worker requires explicit token and valid task payload', async t =
   assert.match(result.error, /agent.id/);
 });
 
+test('PeerLink worker does not accept a late success after cancellation', async t => {
+  const { core, privateKey } = setup(t);
+  const task = core.createTask({
+    title: 'Late inference result', type: 'inference',
+    input: { agent: { id: 'reviewer', objective: 'Review supplied evidence' }, goal: 'Check late cancellation.' }
+  });
+  approve(core, task, privateKey);
+  let resolveInference;
+  const worker = createDotsPeerLinkWorker({
+    core, peerLinkToken: TOKEN,
+    invokePeerLinkRuntime: async () => new Promise(resolve => { resolveInference = resolve; })
+  });
+  const controller = new AbortController();
+  const pending = worker.runOnce({ signal: controller.signal });
+  for (let i = 0; i < 50 && !resolveInference; i += 1) await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(typeof resolveInference, 'function');
+  controller.abort();
+  resolveInference({ state: 'completed', output: 'Too late to accept.', model: 'local-model' });
+  const result = await pending;
+  assert.equal(result.status, 'cancelled');
+  assert.equal(core.listTasks()[0].status, 'cancelled');
+  assert.equal(core.listTasks()[0].result, null);
+});
+
 test('PeerLink worker timeout fails the fenced task without claiming completion', async t => {
   const { core, privateKey } = setup(t);
   const task = core.createTask({
