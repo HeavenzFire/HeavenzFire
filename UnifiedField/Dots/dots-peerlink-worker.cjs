@@ -39,6 +39,7 @@ function createDotsPeerLinkWorker(options = {}) {
         taskId: 'dots-' + task.id,
         idempotencyKey: 'dots-inference:' + task.id
       });
+      if (signal?.aborted) throw Object.assign(new Error('peerlink_cancelled'), { code: 'peerlink_cancelled' });
       if (!result || result.state !== 'completed' || typeof result.output !== 'string' || !result.output.trim()) {
         throw new Error('peerlink_invalid_result');
       }
