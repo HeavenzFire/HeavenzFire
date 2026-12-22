@@ -224,6 +224,8 @@ test('stalled worker lease expires across restart, fences stale completion, and 
       now: () => s.clock()
     });
     assert.equal(recovered.snapshot().counts.queuedTasks, 1);
+    assert.equal(recovered.snapshot().workers[0].status, 'offline');
+    assert.equal(recovered.heartbeatWorker({ workerId: 'peerlink-recovery-worker' }).worker.status, 'idle');
     assert.throws(() => recovered.completeTask({
       workerId: 'peerlink-recovery-worker', taskId: 'recovery-task-01',
       leaseToken: staleLease.leaseToken, outputSha256: sha('stale-result')
