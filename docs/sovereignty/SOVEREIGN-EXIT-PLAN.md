@@ -322,11 +322,12 @@ The companion script scripts/sovereign-exit/Initialize-SovereignVault.ps1 create
    ~~~
    Replace the example source path with the actual working-copy folder. Success: a local CSV manifest contains relative paths, byte sizes, and SHA-256 hashes. It does not prove the source folder is complete.
 
-4. **Make an offline copy and independently hash it.**
+4. **Make an offline copy and independently hash the copied files.**
    ~~~powershell
-   .\scripts\sovereign-exit\Initialize-SovereignVault.ps1 -VaultRoot "E:\SovereignVault" -SourceRoot "D:\EvidenceWorkingCopy"
+   robocopy "D:\EvidenceWorkingCopy" "E:\SovereignVault\02-verified-working-copies\EvidenceWorkingCopy" /E /COPY:DAT /DCOPY:DAT /R:1 /W:1 /XJ
+   .\scripts\sovereign-exit\Initialize-SovereignVault.ps1 -VaultRoot "E:\SovereignVault" -SourceRoot "E:\SovereignVault\02-verified-working-copies\EvidenceWorkingCopy"
    ~~~
-   Replace drive letters with the actual separate offline drive. Compare manifests after normalizing root-relative paths. Success: each copied file has a matching SHA-256. Store the offline drive disconnected when not in use.
+   Replace drive letters with the actual separate offline drive. Do not add robocopy /MIR: it can delete destination files. Check robocopy's exit code (0–7 means no fatal copy failure; 8 or higher means at least one failure), then compare the working-copy and offline-copy manifests by relative path, byte size, and SHA-256. Success: every expected file exists on the offline drive with a matching hash. Store the offline drive disconnected when not in use.
 
 5. **Install Ollama and test a local model.**
    ~~~powershell
