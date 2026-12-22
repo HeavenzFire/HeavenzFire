@@ -24,7 +24,7 @@ Dots should call existing subsystems through narrow adapters. It must not duplic
 - `runAt` scheduling using Unix epoch milliseconds.
 - Leased task claims with monotonically increasing fencing generations, expiry/requeue, and lease-generation-checked completion/failure.
 - Worker capability filtering, so a specialist adapter claims only its declared task types.
-- Cancellation for non-running tasks; cancellation is refused for leased tasks until cooperative worker-stop semantics exist.
+- Owner/API cancellation applies to non-leased tasks. An in-flight worker can acknowledge cooperative cancellation only with its current worker ID and fenced lease generation; stale workers cannot cancel a reassigned task. Cancellation is journaled as a terminal state.
 - Node.js built-ins only; no external network calls, analytics, telemetry, or hosted dependency in the core.
 
 `dots-server.cjs` and `dots.cjs` provide:
@@ -70,7 +70,7 @@ node UnifiedField/Dots/dots-owner.cjs pause 'Stop admitting new work'
 node UnifiedField/Dots/dots-owner.cjs resume 'Resume after owner review'
 ```
 
-The owner client only connects to a loopback HTTP address. The private key is read locally for signing and is never sent to Dots; only short-lived Ed25519 signatures are sent. Protect the private-key directory with Windows account ACLs; Node's POSIX-style file mode is not a substitute for reviewing Windows ACLs.
+The owner client only connects to a loopback HTTP address. The private key is read locally for signing and is never sent to Dots; only short-lived Ed25519 signatures are sent. Key generation defaults to `%USERPROFILE%\\.heavenzfire\\dots-keys`, rejects paths inside the repository (including symlink-resolved paths), and warns that Windows ACLs must be checked manually.
 
 The default journal is `UnifiedField/Dots/state/dots-events.jsonl`. Override it with `HF_DOTS_JOURNAL`. Optional bind settings are `HF_DOTS_HOST` (loopback only) and `HF_DOTS_PORT` (default `18799`).
 
@@ -98,7 +98,7 @@ The Dots HTTP API does not execute arbitrary task payloads. The opt-in PeerLink 
 ## Run tests
 
 ```sh
-node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs UnifiedField/Dots/dots-service-watchdog.test.cjs UnifiedField/Dots/dots-orchestrator-adapter.test.cjs UnifiedField/Dots/dots-workstation-rollback-drill.test.cjs
+node --test UnifiedField/Dots/dots-owner.test.cjs UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs UnifiedField/Dots/dots-service-watchdog.test.cjs UnifiedField/Dots/dots-orchestrator-adapter.test.cjs UnifiedField/Dots/dots-workstation-rollback-drill.test.cjs
 ```
 
 The focused GitHub Actions workflow is `.github/workflows/heavenzfire-dots.yml` and runs Node 22 syntax and test checks on matching feature-branch pushes and pull requests.
@@ -107,7 +107,7 @@ The focused GitHub Actions workflow is `.github/workflows/heavenzfire-dots.yml` 
 
 - Ed25519 signatures prove possession of the configured owner private key, not a person's real-world identity. The private key is not stored by Dots. Protect it with OS ACLs and offline backup. The API bearer token alone cannot approve tasks or change run state.
 - The API must remain loopback-only. Do not expose port 18799 directly to a LAN or the public internet. A local bearer token is not a substitute for OS account isolation.
-- Owner signatures expire within 15 minutes; the helper defaults to 60 seconds. Owner pause is an **admission kill switch**: it prevents new leases but does not terminate already-running inference or remote work. Cooperative cancellation and process isolation are separate work.
+- Owner signatures expire within 15 minutes; the helper defaults to 60 seconds. Queued approvals expire before lease admission and require a fresh owner signature. Owner pause is an **admission kill switch**: it prevents new leases but does not terminate already-running inference or remote work. A caller AbortSignal can cooperatively cancel active local worker/DAG calls; Dots records cancellation only when the current fenced worker acknowledges it. This does not prove a remote peer stopped computing.
 - Run exactly one Dots process against a journal file; multi-process journal locking is not implemented.
 - Lease generations fence stale workers from reporting completion after a task is reclaimed. They do not stop stale work already running outside Dots; adapters must be idempotent and enforce fencing at the side-effect boundary.
 - The journal is hash-chained, not digitally signed. A local attacker able to rewrite the entire journal can recompute the chain; use signed checkpoints or independent anchoring before claiming tamper-proof custody.
@@ -119,10 +119,10 @@ The focused GitHub Actions workflow is `.github/workflows/heavenzfire-dots.yml` 
 
 ## Next increments
 
-1. Add a narrow LocalOrchestrator adapter with capability allowlists and bounded concurrency.
-2. Extend signed approvals to each side-effect capability and require independent verification at the adapter boundary; implement cooperative cancellation for in-flight tasks.
+1. Bind watchdog probes to measured local service health and process-isolation evidence; do not infer service health from process liveness alone.
+2. Extend signed approvals to each future side-effect capability and require independent verification at the adapter boundary.
 3. Add explicit-consent memory records with retention and deletion semantics that do not confuse tombstones with physical erasure.
-4. Add an independent verifier that checks journal records, source commit, test outputs, CI runs, and worker evidence.
+4. Complete independent verification of journal records, source commit, test outputs, CI runs, and worker evidence.
 5. Add a dashboard only after the service API and threat model stabilize.
 
 ## Verification status
@@ -147,7 +147,7 @@ The adapter is deliberately narrow:
 - A separate LocalOrchestrator owner approval is required before either worker-lease enqueue or explicit DAG execution.
 - `executeApprovedProposal(id, { signal, timeoutMs })` invokes the existing `POST /api/tasks/{id}/run` endpoint only after rechecking both approvals, the Dots task, and the exact allowlisted proposal payload. It reports the role-DAG execution model and structural counts; model output remains unverified until independent review.
 - For PeerLink-backed execution, configure the LocalOrchestrator with `HF_ORCHESTRATOR_PROVIDER=peerlink`, `HF_ORCHESTRATOR_EXECUTION_MODEL=dependency-dag`, and its existing local PeerLink endpoint/token. The adapter itself accepts only authenticated HTTP loopback to LocalOrchestrator.
-- Caller cancellation closes the local run request; LocalOrchestrator propagates the abort signal into active DAG role calls, including PeerLink requests, and marks unfinished roles cancelled/failed rather than successful.
+- Caller cancellation closes the local run request; LocalOrchestrator propagates the abort signal into active DAG role calls, including PeerLink requests. It discards late model output after cancellation; cancellation is not proof that a remote peer stopped its computation.
 - Capabilities are derived from the Dots task type, never caller-supplied. Task context is allowlisted (`goal`, `question`, `context`, `criteria`); arbitrary metadata is not forwarded.
 - The adapter exposes no shell, filesystem, browser, public, payment, deploy, delete, or arbitrary-tool capability and performs no autonomous remediation or public-service exposure.
 
@@ -159,4 +159,4 @@ await rollback.captureKnownGood('pre-private-alpha');
 await rollback.rollback();
 ```
 
-The rollback helper is an injectable, hash-verified primitive. When `snapshotPath` is configured, it persists a mode-0600 baseline and verifies its digest after process reconstruction before restoring. `node UnifiedField/Dots/dots-workstation-rollback-drill.cjs` runs an executable local-filesystem drill in a newly created temporary workspace and writes a verification report there. This tests local file persistence and restoration on the workstation; it deliberately does not modify or claim to roll back the live orchestrator, PeerLink service, Windows service configuration, or production data. The consolidated `unified-field-release-gates.yml` workflow runs syntax/contracts and the Dots, orchestrator, lease, PeerLink, approval, resilience, security, and rollback suites. Gates 1–5 are code/test evidence only; independent verification and workstation key custody remain separate release gates.
+The rollback helper is an injectable, hash-verified primitive. When `snapshotPath` is configured, it persists a mode-0600 baseline and verifies its digest after process reconstruction before restoring. `node UnifiedField/Dots/dots-workstation-rollback-drill.cjs` runs an isolated temporary-filesystem fixture drill and writes a verification report there. It does not exercise a real Windows service rollback and does not modify or claim to roll back the live orchestrator, PeerLink service, Windows service configuration, or production data. The consolidated `unified-field-release-gates.yml` workflow runs syntax/contracts and the Dots, orchestrator, lease, PeerLink, approval, resilience, security, and rollback suites. Gates 1–5 are code/test evidence only; independent verification and workstation key custody remain separate release gates.
