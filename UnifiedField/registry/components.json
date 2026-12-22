@@ -445,7 +445,10 @@
         "full": "acfeb6b5e59c0eec038704b8c4de0138800f4fe4",
         "paths": [
           "UnifiedField/AgentHive/online/README.md",
-          "UnifiedField/AgentHive/online/proof.html"
+          "UnifiedField/AgentHive/online/proof.html",
+          "UnifiedField/AgentHive/online/NEXT-SLICES.md",
+          "UnifiedField/AgentHive/online/proof.test.mjs",
+          "UnifiedField/AgentHive/online/proof-verify.mjs"
         ],
         "role": "Christmas proof narrative and static evidence page"
       }
