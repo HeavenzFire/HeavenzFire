@@ -51,8 +51,13 @@ function createDotsPeerLinkWorker(options = {}) {
       });
       return { status: 'completed', taskId: task.id, result: completed.result };
     } catch (error) {
+      const cancelled = signal?.aborted || error.code === 'peerlink_cancelled' || error.name === 'AbortError';
       const message = String(error.code || error.message || 'peerlink_worker_failed').slice(0, 500);
       try {
+        if (cancelled) {
+          core.cancelTask(task.id, workerId, task.leaseGeneration);
+          return { status: 'cancelled', taskId: task.id, error: 'peerlink_cancelled' };
+        }
         core.failTask(task.id, workerId, task.leaseGeneration, message);
         return { status: 'failed', taskId: task.id, error: message };
       } catch (leaseError) {
