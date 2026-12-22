@@ -14,6 +14,20 @@ test('reports healthy services with ternary allow', async () => {
   assert.equal(report.healthyCount, 1);
 });
 
+test('treats missing or non-boolean probe health as unknown, never healthy', async () => {
+  for (const sample of [{}, { ok: 'yes' }, { healthy: true }]) {
+    const watchdog = createDotsServiceWatchdog({
+      services: [{ id: 'ambiguous-service', criticality: 'critical', probe: async () => sample }]
+    });
+    const report = await watchdog.pollOnce();
+    assert.equal(report.decision, 0);
+    assert.equal(report.unknownCount, 1);
+    assert.equal(report.healthyCount, 0);
+    assert.equal(report.services[0].reason, 'probe_result_invalid');
+    assert.equal(report.systemicRisk, 'elevated');
+  }
+});
+
 test('detects capacity saturation and degrades admission without automatic remediation', async () => {
   const watchdog = createDotsServiceWatchdog({
     services: [{ id: 'worker-pool', probe: async () => ({ ok: true, active: 9, capacity: 10, queueDepth: 12 }) }]
