@@ -1,0 +1,36 @@
+name: Abundance Engine
+
+on:
+  pull_request:
+    paths: ['abundance_engine/**', 'examples/abundance-engine-baseline.json', 'tests/test_abundance_engine.py', 'tests/test_abundance_uncertainty.py', 'tests/test_abundance_properties.py', '.github/workflows/abundance-engine.yml', 'examples/abundance-engine-benchmark.json', 'tests/test_abundance_benchmarks.py']
+  push:
+    branches: [main]
+    paths: ['abundance_engine/**', 'examples/abundance-engine-baseline.json', 'tests/test_abundance_engine.py', 'tests/test_abundance_uncertainty.py', 'tests/test_abundance_properties.py', '.github/workflows/abundance-engine.yml', 'examples/abundance-engine-benchmark.json', 'tests/test_abundance_benchmarks.py']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ['3.12']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run Abundance Engine tests
+        run: python -m unittest tests.test_abundance_engine tests.test_abundance_uncertainty tests.test_abundance_properties tests.test_abundance_benchmarks -v
+      - name: Run baseline supply sweep
+        run: python -m abundance_engine.run --scenario examples/abundance-engine-baseline.json --output abundance-engine-result.json
+      - name: Run allocation policy benchmark
+        run: python -m abundance_engine.benchmark --scenario examples/abundance-engine-benchmark.json --output abundance-engine-benchmark.json
+      - name: Validate benchmark contract
+        run: python -c "import json; p=json.load(open('abundance-engine-benchmark.json', encoding='utf-8')); assert p['schema']=='heavenzfire.abundance-engine.benchmark.v1'; assert len(p['comparisons'])==3; assert all(abs(x['total_allocated'] + x['total_unmet'] - p['comparisons'][0]['total_demand']) < 1e-7 for x in p['comparisons'])"
+      - name: Validate result contract
+        run: python -c "import json; p=json.load(open('abundance-engine-result.json', encoding='utf-8')); assert p['schema']=='heavenzfire.abundance-engine.result.v1'; assert len(p['results'])==6; assert all(0 <= x['coverage_fraction'] <= 1 for x in p['results'])"

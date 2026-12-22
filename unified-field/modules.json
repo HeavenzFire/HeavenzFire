@@ -418,20 +418,20 @@
       "id": "abundance-engine",
       "name": "HeavenzFire Abundance Engine",
       "repository": "HeavenzFire/HeavenzFire",
-      "kind": "decision-support",
-      "integration": "in-repository-draft",
-      "status": "draft PR #184; deterministic single-resource allocation analysis is on an unmerged branch; synthetic inputs only and no execution authority",
+      "sourcePath": "abundance_engine",
+      "kind": "decision-support-research",
+      "integration": "in-repository",
+      "status": "prototype; synthetic single-resource weighted max-min allocation and supply-frontier sweep; human review required",
       "dependencies": [
         "fieldcore"
       ],
       "capabilities": [
         "weighted-max-min-allocation",
-        "policy-comparison",
-        "seeded-uncertainty-analysis",
-        "conservation-checks"
+        "supply-frontier-analysis",
+        "demand-and-surplus-accounting",
+        "deterministic-json-reports"
       ],
-      "activation": "disabled-until-reviewed",
-      "sourceRef": "refs/pull/184/head"
+      "activation": "manual-synthetic-only"
     },
     {
       "id": "hearth-shield-physics",
