@@ -277,3 +277,167 @@ Priority order:
 ---
 
 **Final boundary:** This document records questions and evidence requirements, not a finding of criminality. It must remain draft-only until artifacts are lawfully obtained, primary law is checked, counsel reviews it, and the user separately approves the exact text and recipient.
+
+
+## 9. Mens rea / intent matrix — claimed vs measured (criminal and civil/regulatory kept separate)
+
+**Result on the present record: criminal intent is NOT PROVED.** Every observation in the stage ledger remains USER-REPORTED and lacks a sanitized primary artifact. No admission, internal design document, policy exception, engineering ticket, decision record, executive communication, or authenticated instruction showing an unlawful purpose is in hand. This section identifies what would need to be verified; it does not allege that such evidence exists.
+
+### 9.1 Standards and method
+
+- **Criminal:** the prosecution must prove every element, including the statute-specific mental state, **beyond a reasonable doubt**. The precise mens rea differs by subsection and controlling jurisdiction. The matrix does not substitute “suspicious” or “intentional software design” for the mental state required by law.
+- **Civil:** the usual U.S. civil burden is **preponderance of the evidence**, but statutes, claims, remedies, jurisdictions, and procedural stages can change the standard. Counsel must verify the actual burden and any heightened standard.
+- **Regulatory:** administrative and enforcement standards vary by statute, agency, forum, and remedy. Do not assume a single “civil” burden or import criminal mens rea where the statute does not require it.
+- **Verdicts:** SUPPORTED means evidence in hand supports the specified mental-state element; UNSUPPORTED means the present evidence affirmatively does not support that proposed inference; UNKNOWN means the required facts or context are missing. A technical observation may be genuine while intent remains UNKNOWN.
+- **Evidence status:** all telemetry listed below is USER-REPORTED; artifact in hand for this audit = NONE. The reported stage inventory includes Banzai/Falco/mutexes, `signal_flush_timestamp`, `pigeon_state`, `login_sync`, graph logging, `unified_cvc`, separate screen-time snapshots, `ig_xsite_user_info` / `obid`, opaque QPL label, Vulture, post-logout dpr/wd observations, OIDC CAA, opaque epoch labels, Facebook `c_user`, `__user=0`, `comet_loggedout`, an ambiguous “Session persists” claim, the reported 210-request count, and the `for(;;);` prefix. No values, tokens, query strings, or identifiers are reproduced.
+
+### 9.2 Potential criminal theories — intent isolated
+
+| Candidate theory | Mental state to verify (exact subsection / current primary law and counsel review required) | Direct evidence that could prove it | Circumstantial evidence that could support an inference, if authenticated and contextualized | What we actually have / intent verdict | Why telemetry alone is insufficient |
+|---|---|---|---|---|---|
+| CFAA, 18 U.S.C. § 1030 (subsection-specific) | Depending on subsection: knowing access, intentional access, intent to defraud, or another specifically stated mental state; do not generalize across §1030. Verify text and controlling circuit law. | Authenticated communications/admissions; access-control and authorization records; design/spec documents showing an intended access boundary bypass; actor-attributed logs; instructions to obtain protected information or defraud; reliable evidence of knowledge of lack of authorization. | Deliberate circumvention of a known access control; repeated access after explicit denial/notice; concealment of unauthorized access; evasion of documented restrictions; falsified audit trails; benefit tied to the prohibited access. Each requires proof of actor, context, authorization, and subsection fit. | USER-REPORTED browser telemetry only; no actor-attributed access log, bypass, protected-information acquisition, admission, or intent document. **UNKNOWN** for statutory mens rea. Inference that the reported telemetry itself proves intent: **UNSUPPORTED**. | Banzai/Falco, key names, request counts, and timing show neither unauthorized computer access nor the actor's knowledge/purpose. Ordinary first-party client code can run within the user's authorized session. |
+| Wiretap Act, 18 U.S.C. § 2511 | Intentional interception/endeavor/procurement as the applicable subsection requires; confirm “interception,” communication type, timing, actor, and statutory exceptions/consent. | Contemporaneous interception records; source code/design instructions expressly intended to capture communications outside the service's authorized role; communications directing covert acquisition; actor-attributed acquisition logs; evidence negating applicable consent/exception. | Concealment of a distinct interception mechanism; persistence after a clearly applicable revocation; bypass of a known consent control; repeated acquisition after notice; routing to an undisclosed recipient. Must prove acquisition and timing, not merely an outbound request to the intended service. | No distinct interceptor, contemporaneous acquisition artifact, actor attribution, consent record, or internal intent evidence. Intent **UNKNOWN**; claim that client telemetry alone demonstrates intentional interception **UNSUPPORTED**. | A browser request to the service or ordinary provider logging is not, without more, interception by a separate actor. Prefixes, fields, and endpoints do not show acquisition of a communication by an interceptor. |
+| Stored Communications Act, 18 U.S.C. § 2701 | Intentional access without authorization / exceeding authorization, subject to statutory definitions and exceptions; verify facility, storage state, actor, and applicable subsection. | Authenticated access logs showing an identified actor intentionally entered a covered facility outside authorization and obtained/altered/prevented access to a qualifying stored communication; instructions/admissions showing knowledge of the boundary. | Repeated access after explicit revocation or denial; concealed access paths; bypass of access controls; deliberate retention/use of covered stored communications after notice, if legally relevant to a specific element. | No stored-communication access record, facility evidence, actor attribution, or direct intent evidence. Intent **UNKNOWN**; telemetry-as-proof of unauthorized stored access **UNSUPPORTED**. | Storage-key names and session behavior do not identify a statutory facility, stored communication, unauthorized access, or actor's knowledge. |
+| Texas Penal Code ch. 33, including §33.02 | For §33.02(a), verify statutory “knowingly” and owner’s effective consent. For §33.02(b-1), verify the additional intent to defraud/harm and every added statutory condition; exact text/case law must be checked. | Evidence identifying actor and owner; access records; consent/authorization terms and revocation; admissions/design documents showing knowledge of no effective consent; for (b-1), communications or instructions evidencing purpose to defraud/harm. | Deliberate bypass after explicit denial; concealment; repeated access after revocation; actions designed to evade owner controls; benefit or harm tied to the prohibited access. | No evidence of a person knowingly accessing a computer without its owner's effective consent, and no evidence of intent to defraud/harm. Mental state **UNKNOWN**; inference from telemetry alone **UNSUPPORTED**. | Reported Meta client behavior does not show that an identified actor accessed a computer without its owner's effective consent. |
+| Other state interception / computer-access crimes | State-specific intent (e.g., intentional/knowing conduct, purpose, consent, or prohibited access) must be copied from the exact operative statute and verified with choice-of-law counsel. No generic mens rea assumed. | Primary evidence of actor, location, communication/access, consent, method, and statute-specific purpose/knowledge. | Notice evasion, deliberate concealment, repetition after notice, or bypass—only where the statute makes those facts relevant and jurisdiction is established. | Jurisdiction map and underlying artifacts absent. **UNKNOWN**. | No reliable location, actor, communication-path, consent, or acquisition proof; cannot select or apply a state statute by inference. |
+
+### 9.3 Potential civil / regulatory theories — separate intent or state-of-mind questions
+
+| Candidate theory | Mental state / state-of-mind issue to verify | Direct evidence that could matter | Circumstantial evidence that could matter | Present intent verdict and standard caution |
+|---|---|---|---|---|
+| Texas Data Privacy and Security Act, ch. 541 | Do not assume a criminal mens rea. Verify controller/processor coverage, applicable duties, notice, purpose, minimization, consumer rights, sensitive-data consent, sale/targeted-advertising opt-out and enforcement provisions. Any knowledge/intent issue is provision- and remedy-specific. | Applicable notice/version; approved data map; processing-purpose approvals; opt-out/GPC specifications and test results; retention/recipient records; documented exceptions; internal review acknowledging a mismatch. | Repeated processing after verified opt-out/revocation; deliberate omission from notices; design that defeats a promised choice; repeated notice-vs-behavior divergence after internal escalation. Could support knowledge or willfulness only if the relevant provision makes it material. | No coverage, data category, purpose, GPC receipt, processing, or divergence artifact. Any intent element **UNKNOWN**; no inference from telemetry alone. Civil/regulatory standard and remedy-specific requirements require counsel verification. |
+| California CCPA/CPRA and regulations | Usually test statutory coverage, notice, sale/sharing, rights and opt-out/GPC obligations; do not invent a general criminal mens rea. Verify exact adopted regulation effective on the event date, consumer/business coverage, and any knowledge standard in the specific provision/remedy. | GPC signal and server receipt/handling records; contemporaneous notice; business status; sale/sharing and recipient lineage; internal opt-out QA and exception records; documented notice/implementation discrepancy. | Consistent GPC suppression failure across valid matched runs; deliberate exclusion of a known signal; continued sale/sharing after a verified request; repeated failure after notice. | No GPC run, server acknowledgment, sale/sharing lineage, or applicable notice comparison. Intent/state of mind **UNKNOWN**. A client-side field name does not establish that a valid signal was received or ignored. |
+| FTC Act §5 (deception / unfairness) | Ordinary §5 analysis generally focuses on likely-to-mislead material representations/omissions or statutory unfairness criteria, not a universal criminal mens rea. Verify any knowledge/recklessness requirement relevant to a particular remedy, rule, or enforcement theory. | Exact material representation; internal knowledge that actual practice differed; legal/compliance warnings; approved implementation contrary to representation; substantiated consumer injury/benefit analysis. | Repeated divergence after documented notice; deliberate concealment of material practice; continuing after internal confirmation; design choices that predictably defeat a stated choice. | No contemporaneous notice, actual processing evidence, materiality, injury, or internal knowledge record. Deceptive intent **UNKNOWN**; negligence/ambiguity cannot be distinguished yet. |
+| Other state privacy / consumer-protection laws | Exact state, operative text, coverage, required knowledge/intent, safe harbors, cure periods, and burden must be identified first. | Notice, data-flow, recipient, opt-out, internal review and consumer-impact evidence tied to that statute. | Repetition after notice, evasion of controls, deliberate minimization/retention departures, or benefit—only if relevant under the law. | Jurisdiction and evidence absent. **UNKNOWN**; no generic intent finding. |
+
+### 9.4 Circumstantial evidence discipline
+
+The following may be probative only after independent authentication and context; none is currently established:
+
+- **Concealment/evasion:** a documented design to hide a material practice from users or auditors, not merely minified code, internal labels, or ordinary security controls.
+- **Opt-out/revocation evasion:** a valid signal/request demonstrably received, an applicable duty to honor it, and subsequent covered processing despite no valid exception.
+- **Post-logout persistence:** a defined event and repeated post-logout activity, plus proof of what persists (cookie name, storage key, request, server retention, or authenticated session) and its purpose. “Session persists” is presently ambiguous and user-reported.
+- **Targeting/benefit:** validated personal-data categories, linkage, audience selection, recipient/use lineage, and evidence of intended benefit. Screen-time numbers or opaque identifiers do not establish targeting.
+- **Data-minimization/retention departure:** actual data map, stated purpose, field-level collection, retention schedule, and proof of excess collection/retention under the applicable duty.
+- **Notice-vs-behavior divergence:** exact notice in force, actual observed processing and recipient, scope/consent state, and proof that the divergence is material and attributable to a decision-maker.
+- **Repetition after notice:** reliable notice delivered to the responsible actor, understanding/acknowledgment, later repeated conduct, and exclusion of remediation/exception/technical failure.
+- **Benefit:** evidence connecting the conduct to revenue, advantage, or another legally relevant benefit; ordinary service performance or business benefit is not itself proof of unlawful purpose.
+
+### 9.5 Present verdict count
+
+| Track | Intent / state-of-mind verdicts SUPPORTED | UNSUPPORTED | UNKNOWN |
+|---|---:|---:|---:|
+| Criminal theories (five candidate rows above) | 0 | 0 | 5 |
+| Civil / regulatory theories (four candidate rows above) | 0 | 0 | 4 |
+
+“Unsupported” in the narrative refers to the proposed inference that telemetry presence alone proves intent; the statutory intent element itself remains UNKNOWN because the necessary evidence is absent. No criminality finding is made. Mercury continuity remains UNKNOWN.
+
+## 10. Innocent explanations and discriminating tests — stage-by-stage
+
+| Reported stage / names | Strongest lawful or benign explanation to test first | Artifact/test that could confirm or exclude it (own-session, ordinary controls only) |
+|---|---|---|
+| Graph logging; Banzai/Falco; mutexes; `signal_flush_timestamp`; `banzai:last_storage_flush`; `mutex_banzai` | Reliability/performance event batching, diagnostics, crash/error reporting, concurrency locks, or security telemetry. | Name-only storage inventory; visible source host/path/line; manually classify definition/read/write/delete/call path; sanitized request field-name inventory; product documentation; compare behavior under ordinary settings without values. |
+| `unified_cvc` on Instagram and Facebook (distinct surfaces) | Internal correlation/version/configuration label, client-state consistency, security/fraud prevention, or service integrity. | Keep surfaces separate; exact field/key name + type + namespace; source provenance and operation; product documentation; endpoint host/path only; do not infer identity or common meaning from name similarity. |
+| QPL label; Vulture; Falco mutexes | Performance/QPL instrumentation, diagnostics, experiment assignment, reliability, or internal library naming. | Do not resolve opaque labels. Capture only ordinary visible context and name/type; inspect already-visible source provenance and public product documentation; ask through access request for definitions/purpose. |
+| Screen-time values; `pigeon_state` | Session duration/foreground state, UI lifecycle, resource scheduling, analytics, performance or security state. | Field path/type and independent unit/window/reset documentation; separate all snapshots; inspect only visible source operations; compare ordinary foreground/background states without inferring emotion or targeting. |
+| `ig_xsite_user_info` / `obid`; `login_sync` iframe; OIDC CAA; opaque epoch labels | Authentication/session integrity, account recovery/synchronization, fraud prevention, cross-domain login state, or protocol bookkeeping. | Exact names/types, sanitized host/path, visible initiator provenance, relative timestamps around ordinary login/logout; do not inspect cross-origin frame contents, resolve opaque labels, or copy claims/tokens. Obtain product documentation and access-request answers. |
+| Logout ghost: dpr/wd; Facebook `__user=0`, `comet_loggedout`; “Session persists” | Logged-out UI state, logout confirmation/navigation, cache/service-worker cleanup, anti-fraud controls, anonymous preference persistence, or delayed telemetry flush. | In own session, record ordinary user-initiated logout marker and visible post-logout events; distinguish cookie-name presence, storage-key presence, heartbeat request, server retention, and authenticated session restoration. Do not claim authenticated survival without safe independent evidence. |
+| Facebook `c_user` name; Facebook `unified_cvc`; Banzai/Falco | Cookie name may be part of ordinary session handling; unified_cvc may be a separate internal label; Banzai/Falco may support batching/reliability/security. | Name-only cookie inventory; no values; separate namespace/type/source records; ordinary login/logout control behavior; access-request confirmation of purpose and retention. |
+| 210 Facebook requests; 22 AI Studio requests; script counts | Different surface, filter, resource types, capture window, page state, browser cache, or panel counting method. | Predeclare panel/tool/version, surface, filter, start/end time, resource types, cache state, and counting method; do not compare until equivalent. |
+| `for(;;);` response prefix | Anti-JSON-hijacking/XSSI prefix protecting JSON-like responses from unsafe cross-origin script inclusion. | Preserve only prefix-presence boolean, request association and response content-type/metadata; consult public framework/documentation; do not infer encryption, concealment, or malicious intent from prefix alone. |
+
+### 10.1 GPC matched-pair test (no bypass)
+
+No GPC result is currently in hand. If legally and practically appropriate, use ordinary browser settings and separate test profiles. Predeclare page, browser/version, region, account/profile state, action sequence, capture window, filters, and metrics. Verify the page-visible GPC signal in every run; a setting toggle alone is insufficient. Counterbalance run order and preserve both positive and negative conditions. Record only sanitized request counts, host/path, field-name/type sets, and whether a signal is visibly exposed; do not capture values or alter service controls.
+
+For each pair, compare GPC ON and OFF under otherwise matched conditions. Record signal state, visible request totals under the same filter/window, endpoint host/path counts, field-name category sets, and capture completeness. Repeat enough pairs to assess reproducibility; report descriptive outcomes and uncertainty, not causal certainty. A client-side difference does not prove server receipt or compliance. Server-side receipt/handling should be sought through a lawful access request or official response, not hidden endpoint access.
+
+### 10.2 Logout / revocation persistence test (ordinary controls only)
+
+Use only the account holder's own session and normal logout/revocation controls. Record relative timestamps for pre-action baseline, ordinary logout/revocation action, normal confirmation/navigation, and each visible post-action event. Distinguish these outcomes separately: (1) cookie **name** still listed, (2) storage **key name** still listed, (3) visible request occurs, (4) server-side retention is confirmed, (5) authenticated session restoration occurs. Never copy values, tokens, headers, IDs, query strings, or request bodies; do not replay, keep a session alive, or trigger a hidden process. Repeat only through normal user navigation. Persistence of a name or local key is not proof of continued authentication or unlawful retention.
+
+## 11. Consent, notice, and actual-practice comparison
+
+### 11.1 Capture checklist
+
+For each relevant product surface and observation date, preserve only legitimately presented or downloaded documents and record:
+
+- Exact document title, version/revision identifier, URL path (query/fragment removed), effective date, publication/update date, and capture UTC timestamp.
+- Product surface, account region/residency relevant to the rights analysis, browser/version, language, and whether logged in or logged out.
+- Exact consent/cookie UI text and version; choices shown; default states; affirmative action taken; withdrawal/revocation path; timestamp and scope.
+- Disclosed data categories, purposes, sources, recipients/categories of recipients, sale/sharing/targeted advertising/profiling language, retention periods/criteria, security/fraud-prevention purposes, and service-provider/processor roles.
+- GPC/opt-out disclosure: signal types accepted, browser/device/account scope, how a signal is recognized, exceptions, confirmation/appeal process, and any stated delay.
+- Whether the captured notice was actually presented to this user/surface at the relevant time or merely found on a current public page. Do not backdate current language.
+- Hash of the sanitized document copy and redaction log; preserve original locally. No credentials, account identifiers, or private content in GitHub.
+
+### 11.2 Divergence table template
+
+| Date / surface | Notice version + exact section | Disclosed category / purpose | Disclosed recipient / retention | Consent / GPC state and scope | Observed field-name category (name/type only) | Sanitized destination host/path | Source/initiator provenance | Repetition / matched-run result | Divergence assessment | Alternative / exception / unknown |
+|---|---|---|---|---|---|---|---|---|---|---|
+|  |  |  |  |  |  |  |  |  | NONE / POSSIBLE / MATERIAL / UNKNOWN |  |
+
+Do not place field values or query strings in this table. “Observed field-name category” is not the same as a personal-data category; semantics must be independently established.
+
+### 11.3 What a divergence does and does not show
+
+- A verified, material mismatch between a contemporaneous disclosure and actual covered processing may support a notice/compliance question. It does not automatically establish deception, intent, or a criminal offense.
+- A one-off mismatch may reflect a technical defect, stale notice, ambiguous drafting, different product surface, legitimate security exception, delayed propagation, or capture error. Investigate before attributing knowledge.
+- Repeated, reproducible divergence after the responsible decision-maker received a specific notice of the mismatch may support an inference of knowledge or willfulness, if authenticated and legally relevant. It still requires actor attribution, materiality, applicable duty, no valid exception, and counsel review.
+- Evidence of deliberate concealment, instructions to defeat GPC/revocation, or knowingly false statements could be more probative of intent than telemetry labels. None is currently in hand.
+- A notice's silence about an internal field name is not automatically a material omission; assess whether the underlying data category, purpose, recipient, or choice was required to be disclosed.
+- A field name that appears inconsistent with a notice does not prove personal-data semantics, actual transmission, recipient, retention, or use.
+
+## 12. DSAR / regulator draft additions — intent-relevant questions (DRAFT ONLY)
+
+These are additions to the existing access, deletion, opt-out/GPC and regulator drafts. They are not addressed to a verified recipient and must not be sent without exact user approval of the final text, recipient, attachments, method, and timing.
+
+### 12.1 Supplemental access questions
+
+Please provide, to the extent legally disclosable and maintained:
+
+1. For each relevant telemetry category, the documented purpose, legal basis/authority, product surface, source, controller/processor role, and whether the category is used for security, fraud prevention, performance, analytics, personalization, advertising, profiling, AI development, or another purpose.
+2. The applicable data-category definitions and data maps for the labels supplied as search terms (Banzai, Falco, mutexes, graph logging, `signal_flush_timestamp`, `pigeon_state`, `unified_cvc`, screen-time/usage fields, `ig_xsite_user_info`, `obid`, Vulture, `login_sync`, OIDC CAA, and the reported Facebook logout labels). Please do not disclose other users' data or security-sensitive implementation details.
+3. Whether and how GPC or other opt-out signals are detected, recorded, scoped to browser/device/account profiles, and honored; the categories/purposes suppressed; any exception; and the date/time and reason for any failure to honor a valid signal.
+4. Whether ordinary logout, consent withdrawal, deletion, or opt-out causes local state, event queues, server logs, derived profiles, and processor copies to be deleted, suppressed, or retained; the categories retained, retention criteria, legal basis/exception, and deletion/propagation schedule.
+5. Categories of recipients and, where legally required, specific recipients/processors, the purpose of each disclosure, and retention/deletion obligations imposed on them.
+6. The privacy notice, cookie notice, terms, consent UI, and internal policy versions applicable on the relevant dates, including effective dates and the scope/purposes/recipients/retention described.
+7. Whether internal reviews, audits, complaints, or quality tests identified a mismatch between a disclosure/opt-out commitment and actual processing, and what remediation or exception was recorded, to the extent legally disclosable.
+8. Whether the organization has a documented design purpose for post-logout events or persistence, and which categories are strictly necessary for security/session integrity versus optional analytics or advertising.
+
+### 12.2 Supplemental deletion / opt-out questions
+
+Please confirm the effective date and scope of any deletion, revocation, or opt-out; whether it applies to the browser/device and any associated account/profile; what processing is stopped; what data is retained and why; whether queued events are discarded or transmitted; and whether recipients/processors are notified where required. Please identify any technical failure, exception, or delay and the applicable legal basis. These questions seek an explanation, not an assertion that a failure occurred.
+
+### 12.3 Regulator draft — neutral intent questions
+
+If counsel and the user later approve a referral, ask the regulator to assess:
+- Whether contemporaneous disclosures accurately described relevant categories, purposes, recipients, and retention.
+- Whether valid GPC/opt-out signals and revocation requests were received and honored in the tested scope.
+- Whether post-logout/revocation processing was necessary for security/session integrity or continued for optional analytics/advertising, and what records substantiate the purpose.
+- Whether internal design documents, QA records, complaints, and remediation decisions show knowledge of any material divergence.
+- Whether any repeated divergence after notice was deliberate, negligent, ambiguous, or caused by a technical defect; do not presume intent.
+- Whether data minimization and retention schedules matched actual field-level processing and recipient propagation.
+
+### 12.4 Request and evidence tracking log
+
+| Item ID | Request / question | Draft version hash | Recipient verified from official current source? | Exact recipient | Exact text approved by user? | Attachments approved? | Method / date approved? | Sent? (must remain NO until separate approval) | Confirmation / response | Evidence / intent issue resolved |
+|---|---|---|---|---|---|---|---|---|---|---|
+| R-01 | Access / purpose / legal basis / design intent |  | NO |  | NO | NO | NO | NO |  |  |
+| R-02 | Deletion / post-logout retention / recipients |  | NO |  | NO | NO | NO | NO |  |  |
+| R-03 | GPC / opt-out / revocation handling |  | NO |  | NO | NO | NO | NO |  |  |
+| R-04 | Regulator inquiry / notice-vs-behavior review |  | NO |  | NO | NO | NO | NO |  |  |
+
+### 12.5 Pre-send approval checklist (mandatory)
+
+- [ ] Primary law and operative regulation rechecked on the proposed send date; counsel verifies jurisdiction, coverage, standing, exemptions, deadlines, burdens, and remedies.
+- [ ] Each factual assertion is linked to a sanitized, hashed artifact or labeled USER-REPORTED / UNKNOWN.
+- [ ] Intent language is limited to what direct or circumstantial evidence supports; no unsupported accusation or claim that a crime occurred.
+- [ ] Exact notice/terms/consent versions and relevant timestamps are attached or cited accurately.
+- [ ] GPC, logout, and revocation results state test method, scope, repeats, exceptions, and limitations; client-side observations are not described as server-side proof.
+- [ ] Purpose, legal basis, design intent, recipients, retention, and post-logout processing questions are neutral and specific.
+- [ ] All query strings, values, cookies, tokens, IDs, credentials, private content, and other-user data are excluded.
+- [ ] Exact recipient is independently verified from the official current source; no address or agency is guessed.
+- [ ] User separately approves the complete final text, every attachment, recipient, submission channel, and timing.
+- [ ] No send, filing, upload, email, public post, or external contact occurs before that separate exact approval.
+
+**No request has been sent and no regulator has been contacted. All templates remain DRAFT ONLY.**
