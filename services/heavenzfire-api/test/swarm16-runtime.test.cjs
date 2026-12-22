@@ -26,6 +26,12 @@ test('online labels provider and model only after provider calls return output',
  assert.equal(calls,16);assert.equal(report.counts.liveLlm,16);assert.equal(report.counts.localDeterministic,0);
  assert.ok(report.results.every(r=>r.executionKind==='live_llm'&&r.provider==='openai'&&r.model==='test-model'));
 });
+test('unidentified injected worker output is not mislabeled as a live LLM',async()=>{
+ const swarm=createSwarmOrchestrator({mode:'online',liveDispatch:async()=>({text:'stub output'}),maxAttempts:1});
+ const report=await swarm.run({mission:'identity fixture'});
+ assert.equal(report.counts.liveLlm,0);assert.equal(report.counts.failed,16);
+ assert.ok(report.results.every(r=>r.executionKind==='not_completed'&&r.errorCode==='live_identity_missing'));
+});
 test('hybrid retries failed live dispatch and records deterministic fallback',async()=>{
  let calls=0;const swarm=createSwarmOrchestrator({mode:'hybrid',liveDispatch:async()=>{calls++;throw Object.assign(Error('unavailable'),{code:'provider_error'});},maxAttempts:2,maxConcurrency:16});
  const report=await swarm.run({mission:'hybrid fixture'});
