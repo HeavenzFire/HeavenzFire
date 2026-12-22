@@ -466,3 +466,79 @@ The following are still missing; the branch cannot independently create them fro
 
 Do not send unredacted artifacts into chat or commit them to GitHub. A sanitized derivative is sufficient for this evidence gate; the raw original can remain local.
 
+
+
+---
+
+## I. New baseline observation: XSSI-style response prefix (2026-12-22)
+
+**USER-REPORTED, not independently captured here:** the visible /ajax/bz response begins with the exact text for(;;);.
+
+Record this as a prefix observation only. It is consistent with an anti-JSON-hijacking / XSSI guard convention. The prefix alone does not prove response contents, encryption, account linkage, field semantics, server processing, retention, advertising use, or Project Mercury continuity. In the user's own DevTools session, the exact prefix may be removed from response text already visible there solely to parse that text locally for field names, types, nesting, and array counts. Do not fetch, replay, decrypt, bypass, or obtain response data not already visible through ordinary authorized DevTools use.
+
+## J. Execution boundary and capture procedure
+
+The connected browser session was unavailable to this coding session: browser access returned an originating-browser-context error. No Instagram page, DevTools response, Sources panel, or GPC setting was inspected. No payload schema, script URL/line/operation, or GPC pair result is claimed. The only new fact added is the user's report of the prefix.
+
+### J1. One-paste schema capture
+
+1. In the user's own signed-in AI Studio tab, open DevTools → Network and select the exact /ajax/bz request.
+2. In Response, copy only response text already visible there. Do not copy headers, request payload values, cookies, authorization data, or identifiers.
+3. Open Console and paste the complete contents of tools/forensics/meta-ai-studio-banzai-capture.js once; press Enter.
+4. Run: __metaBanzaiAudit.schemaCapture()
+5. Paste the already-visible response text into the prompt. The helper strips only an exact leading for(;;); if present, parses locally, and exports sanitized JSON with field paths/types/counts and SHA-256. It performs no fetch/XHR, replay, or external transmission.
+6. Review the sanitized export locally. Do not paste raw response text into chat or GitHub.
+
+### J2. Schema paste-back contract
+
+Return only the sanitized JSON (or equivalent) containing endpointPath=/ajax/bz, capturedAt, observedExactPrefix, fields (path/type/object field count/array count), targetFieldNamePresence booleans for ds_user_id, banzai:last_storage_flush, signal_flush_timestamp, mutex_banzai, and sanitizedExportSha256. No values.
+
+Important: a target name found as a JSON field is not equivalent to a cookie/header name or storage key. A ds_user_id JSON field does not prove its presence in request headers. To support the cookie claim, separately record only a boolean that the cookie NAME appeared on that exact request; never include its value.
+
+### J3. Source provenance
+
+In DevTools → Sources, global-search each exact string: signal_flush_timestamp, mutex_banzai, banzai:last_storage_flush. For each occurrence record script host/path (query/fragment removed), line, column, and the manually verified operation. Run __metaBanzaiAudit.provenanceCapture() to produce heuristic occurrence locations from source text already visible in Sources.
+
+Keep these as distinct columns: literal occurrence; definition/initialization; storage read; storage write; storage delete; request-builder field construction; field present in exact Network request; actual transmission. An occurrence is not an operation; an operation is not a request field; request-builder construction is not proof of transmission. Manually inspect wrappers, aliases, control flow, reachability and call stack where legitimately visible. Repeat across three reloads. The helper's classifications are heuristic, not proof.
+
+### J4. GPC five-pair harness
+
+No GPC results exist yet. Run five matched pairs (10 runs), same browser version, account/profile state, page, region, action sequence, capture window and DevTools filters. Counterbalance order (three ON→OFF pairs and two OFF→ON pairs; choose and record pair order before starting). Confirm navigator.globalPrivacyControl on every run; a configured browser control without the page-visible signal is not a valid ON run.
+
+For each run execute __metaBanzaiAudit.gpcRunCapture(), then transcribe the visible Network request count, /ajax/bz count and script element count from the same predeclared view. Separately record sanitized host/path/method/resource-type inventory and field-name sets. No automation of account actions and no request-body/value capture.
+
+Paste-back table (all 10 runs, including reversals):
+
+| Pair | Run | Condition | navigator.globalPrivacyControl | visible requests | /ajax/bz count | script elements | capture complete? | sanitized SHA-256 |
+|---:|---|---|---|---:|---:|---:|---|---|
+| 1 | P1-A | | | | | | | |
+| 1 | P1-B | | | | | | | |
+| 2 | P2-A | | | | | | | |
+| 2 | P2-B | | | | | | | |
+| 3 | P3-A | | | | | | | |
+| 3 | P3-B | | | | | | | |
+| 4 | P4-A | | | | | | | |
+| 4 | P4-B | | | | | | | |
+| 5 | P5-A | | | | | | | |
+| 5 | P5-B | | | | | | | |
+
+Do not report effect/no-effect until five valid pairs are present and reviewed. Five same-direction nonzero differences yield two-sided exact sign-test p=0.0625; this design cannot reach conventional 0.05 significance. Report descriptive consistency only. A null result is limited to the tested page, browser, region, account state, time window, and measured outcomes.
+
+## K. Updated claimed-vs-measured closure ledger
+
+| Claim / gap | Status | Evidence currently available | Exact artifact required to close |
+|---|---|---|---|
+| Response begins for(;;); | PARTIALLY CLOSED | USER-REPORTED prefix; not independently captured | Sanitized response metadata with timestamp, exact request association, prefix boolean and SHA-256 |
+| /ajax/bz payload schema | STILL OPEN | No response accessible here; local capture helper committed | Sanitized schema export from J2 with field paths/types/counts and SHA-256 |
+| ds_user_id on exact request | STILL OPEN | USER-REPORTED earlier; no request-specific sanitized header record | Boolean-only request-specific cookie-name presence record; no value |
+| Banzai key provenance | STILL OPEN | Key names USER-REPORTED; no source inspected | Per-key host/path/line/column plus manually verified operation and three-reload repeatability |
+| Storage-to-network linkage | STILL OPEN | No call path or request artifact | Verified source call path plus exact sanitized request field inventory; construction and transmission separately evidenced |
+| GPC five-pair comparison | STILL OPEN | No runs performed/accessed here | Ten valid sanitized run records, five pairs, GPC signal per run, preregistered order/metrics/exclusions, SHA-256 per record |
+| 1,056 vs 1,070 comparability | STILL OPEN | Both USER-REPORTED; metadata/method not matched | Timestamped inventories using identical count definition, browser/version, profile/page state and capture metadata |
+| No Google hostname in session | PARTIALLY CLOSED | USER-REPORTED session-bounded zero finding | Complete sanitized Network inventory: frames, workers, redirects, all resource types, filters and capture window |
+| Project Mercury continuity | STILL OPEN | No technical bridge; UNKNOWN | Primary evidence of technical/data lineage to historical Mercury research |
+| Emotional targeting / ad use | STILL OPEN | Not demonstrated by current artifacts | Validated field semantics plus documented downstream data lineage/use or authoritative primary evidence |
+
+Closure rule: CLOSED requires the exact artifact to exist, be sanitized, hashed, associated with the exact request/session and reviewed. PARTIALLY CLOSED means only the narrow observation exists. No intent, legality, causation, retention or advertising-use conclusion is made.
+
+**Regulator material remains DRAFT ONLY.** No send, filing, email, post or contact is authorized or performed.
