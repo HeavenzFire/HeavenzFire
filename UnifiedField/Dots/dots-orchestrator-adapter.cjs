@@ -45,7 +45,7 @@ function createDotsOrchestratorAdapter(options = {}) {
         size += part.value.byteLength;
         if (size > MAX_RESPONSE_BYTES) {
           await reader.cancel();
-          throw new Error('orchestrator_response_too_large');
+          throw Object.assign(new Error('orchestrator_response_too_large'), { code: 'orchestrator_response_too_large' });
         }
         chunks.push(Buffer.from(part.value));
       }
@@ -70,7 +70,7 @@ function createDotsOrchestratorAdapter(options = {}) {
         redirect: 'error'
       });
       const raw = await response.text();
-      if (Buffer.byteLength(raw) > MAX_RESPONSE_BYTES) throw new Error('orchestrator_response_too_large');
+      if (Buffer.byteLength(raw) > MAX_RESPONSE_BYTES) throw Object.assign(new Error('orchestrator_response_too_large'), { code: 'orchestrator_response_too_large' });
       let data;
       try { data = JSON.parse(raw || '{}'); } catch { throw new Error('orchestrator_response_invalid_json'); }
       if (!response.ok) {
