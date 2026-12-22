@@ -1,0 +1,188 @@
+{
+  "schema": "heavenzfire.unified-field.compound-finish.v1",
+  "attribution": "Zachary Dakota Hulse, a.k.a. HeavenzFire",
+  "repository": "HeavenzFire/HeavenzFire",
+  "integration_branch": "feat/unified-field-compound-finish-20261222",
+  "base_main_sha": "0a1ee63d6ff8b576988f47e8810d02dcd4084f06",
+  "evidence_policy": {
+    "decision_values": {
+      "allow": 1,
+      "abstain": 0,
+      "deny": -1
+    },
+    "missing_evidence": "ABSTAIN",
+    "contradiction": "DENY",
+    "positive_outcome_claims_require_independent_dated_scoped_evidence": true
+  },
+  "source_branches": [
+    {
+      "lane": "christmas-proof",
+      "branch": "feat/unified-field-christmas-proof",
+      "head": "acfeb6b5e59c0eec038704b8c4de0138800f4fe4",
+      "ahead": 18,
+      "behind": 4,
+      "selective_files_imported": 4,
+      "source_tests_authored": 12,
+      "source_push_workflow_runs": 0
+    },
+    {
+      "lane": "registry",
+      "branch": "feat/unified-field-registry-online-20261220",
+      "head": "8bbaa284d2dd08827f0df210e940eb7e87204fdf",
+      "ahead": 16,
+      "behind": 4,
+      "selective_files_imported": 5,
+      "source_tests_authored": 12,
+      "source_push_workflow_runs": 0
+    },
+    {
+      "lane": "sovereign-claims-guard",
+      "branch": "feat/sovereign-pilot-demo-20261220",
+      "head": "4ef91123ccc6a380be6f6f9c10c589d0e4a09b4b",
+      "ahead": 9,
+      "behind": 4,
+      "selective_files_imported": 5,
+      "source_tests_authored": 14,
+      "source_push_workflow_runs": 0
+    },
+    {
+      "lane": "verification",
+      "branch": "feat/verification-tesla-nine-topologies-wifi-20261221",
+      "head": "eaeb8eaad3e531706a073e10942ebbfa51e00d97",
+      "ahead": 3,
+      "behind": 0,
+      "selective_files_imported": 1,
+      "source_tests_authored": 0,
+      "source_push_workflow_runs": 0
+    },
+    {
+      "lane": "tesla-emulation",
+      "branch": "feat/tesla-mesh-emulation-20261221",
+      "head": "a9fed1ccdaeb07d6e2439fba27b682ac624ef8de",
+      "ahead": 2,
+      "behind": 0,
+      "selective_files_imported": 5,
+      "source_tests_authored": 12,
+      "source_push_workflow_runs": 0
+    },
+    {
+      "lane": "sponsor-packets",
+      "branch": "feat/protect-first-pediatric-sponsor-packets-20261221",
+      "head": "b5840ae239c9b2a6bcd65b55854d47b9c6265ae0",
+      "ahead": 6,
+      "behind": 0,
+      "selective_files_imported": 3,
+      "source_tests_authored": 0,
+      "source_push_workflow_runs": 0
+    },
+    {
+      "lane": "peaceful-systems",
+      "branch": "feat/peaceful-systems-civilian-protection-20261221",
+      "head": "994454b05a8fcec64d0341cbbc398f74004eb21c",
+      "ahead": 2,
+      "behind": 0,
+      "selective_files_imported": 2,
+      "source_tests_authored": 0,
+      "source_push_workflow_runs": 0
+    },
+    {
+      "lane": "war-spending-audit",
+      "branch": "feat/war-spending-adversary-audit-20261221",
+      "head": "9467778ecbc51c2db5696f29adaa95062bc2b7b5",
+      "ahead": 13,
+      "behind": 0,
+      "selective_files_imported": 7,
+      "source_tests_authored": 14,
+      "source_push_workflow_runs": 0
+    },
+    {
+      "lane": "swarm16",
+      "branch": "feat/unified-field-online-swarm16-20261220",
+      "head": "536da050f26512ddc79259ec121e03b096656d55",
+      "ahead": 15,
+      "behind": 7,
+      "selective_files_imported": 0,
+      "source_tests_authored": 12,
+      "source_push_workflow_runs": 0,
+      "source_readme": "Node test runner not run; 10 equivalent V8 assertions are not a Node test-runner result. Canonical Swarm16 source and tests already existed on current main."
+    },
+    {
+      "lane": "sixteen-role-local-inference-v2",
+      "branch": "ci/execute-sixteen-role-dag-ollama-20261220-v2",
+      "head": "7ced7853dbdb9d3b175d33651d2156fb130b2b72",
+      "ahead": 3,
+      "behind": 9,
+      "selective_files_imported": 0,
+      "workflow_run_id": 50570832214,
+      "workflow_conclusion": "failure",
+      "unit_validation_step": "success",
+      "sixteen_role_local_inference_step": "failure"
+    },
+    {
+      "lane": "sixteen-role-local-inference-v3",
+      "branch": "ci/execute-sixteen-role-dag-ollama-20261220-v3",
+      "head": "9f1aed70598fec16a0c8fe63d197acbae3fe45f2",
+      "ahead": 3,
+      "behind": 9,
+      "selective_files_imported": 0,
+      "workflow_run_id": 50570867558,
+      "workflow_conclusion": "cancelled"
+    },
+    {
+      "lane": "sixteen-role-legacy-integration",
+      "branch": "feat/sixteen-role-live-progress-multi-model-routing",
+      "head": "83fb06fa026407a8c5af3c542d721060c004c7bf",
+      "selective_files_imported": 0,
+      "workflow_run_id": 41301151079,
+      "workflow_conclusion": "success",
+      "limitation": "Integration tests passed; does not prove sixteen live model instances."
+    }
+  ],
+  "inference_engine_v2": {
+    "status": "not_found_in_live_branch_inventory",
+    "action": "not duplicated or imported",
+    "legacy_candidates": [
+      {
+        "branch": "feat/hf-native-inference-core-v0.1",
+        "head": "0a166c4b86720fba287192f0338d5b8d834bc86f",
+        "ahead": 4,
+        "behind": 980
+      },
+      {
+        "branch": "feat/android-inference-fabric-v0.1",
+        "head": "ce52efaf41b0b9c49b02accbc5e8ad71328bd7a0",
+        "ahead": 0,
+        "behind": 968
+      }
+    ]
+  },
+  "integration_test_inventory": {
+    "source_test_cases_authored": 76,
+    "new_gate_test_cases_authored": 9,
+    "static_outbound_scan_test_cases_authored": 1,
+    "total_test_cases_authored": 86,
+    "executed_on_integration_head": 0,
+    "automated_ci_runs_on_integration_head": 0
+  },
+  "runtime_claims": {
+    "logical_roles": 16,
+    "live_llm_count": null,
+    "local_core_runtime": "unproven",
+    "tuf_audit": "not_run",
+    "revenue_usd": 0,
+    "revenue_basis": "owner-reported; not independently reconciled",
+    "lives_saved_claim": "none",
+    "telemetry_posture": "static source policy only; host egress unmeasured"
+  },
+  "side_effects": {
+    "merge": false,
+    "pull_request": false,
+    "pages_or_settings_change": false,
+    "spend": false,
+    "external_contact": false,
+    "external_post": false,
+    "external_send": false,
+    "deletion": false,
+    "quota_bypass": false
+  }
+}
