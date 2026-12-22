@@ -150,7 +150,7 @@ test('rejects unauthorized public, payment, deployment, and caller capability re
   }
 });
 
-test('owner pause blocks adapter proposal and enqueue paths', async () => {
+test('owner pause blocks adapter proposal path', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-dots-adapter-pause-'));
   const owner = crypto.generateKeyPairSync('ed25519');
   const core = createDotsCore({ journalPath: path.join(dir, 'events.jsonl'), ownerPublicKeyPem: owner.publicKey.export({ type: 'spki', format: 'pem' }) });
