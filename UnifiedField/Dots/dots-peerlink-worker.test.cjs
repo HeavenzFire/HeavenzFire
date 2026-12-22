@@ -61,7 +61,7 @@ test('PeerLink worker records inference failures without claiming success', asyn
 });
 
 test('PeerLink worker requires explicit token and valid task payload', async t => {
-  const core = setup(t);
+  const { core, privateKey } = setup(t);
   assert.throws(() => createDotsPeerLinkWorker({ core, peerLinkToken: 'weak' }), /at least 32 characters/);
   const task = core.createTask({ title: 'Invalid inference input', type: 'inference', input: {} });
   approve(core, task, privateKey);
