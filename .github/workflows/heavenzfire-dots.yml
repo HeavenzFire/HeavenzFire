@@ -27,6 +27,7 @@ jobs:
           node --check UnifiedField/Dots/dots-core.cjs
           node --check UnifiedField/Dots/dots-server.cjs
           node --check UnifiedField/Dots/dots.cjs
+          node --check UnifiedField/Dots/dots-owner.cjs
           node --check UnifiedField/Dots/dots-peerlink-worker.cjs
           node --check UnifiedField/Dots/dots-core.test.cjs
           node --check UnifiedField/Dots/dots-server.test.cjs
