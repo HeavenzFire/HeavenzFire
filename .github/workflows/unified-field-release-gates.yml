@@ -1,0 +1,78 @@
+name: Unified Field release gates
+
+on:
+  push:
+    branches:
+      - feat/unified-field-agentic-swarm-*
+    paths:
+      - 'UnifiedField/Dots/**'
+      - 'UnifiedField/LocalOrchestrator/**'
+      - 'UnifiedField/PeerLink/**'
+      - 'UnifiedField/QuantumLab/**'
+      - 'UnifiedField/FieldCore/**'
+      - '.github/workflows/unified-field-release-gates.yml'
+  pull_request:
+    paths:
+      - 'UnifiedField/Dots/**'
+      - 'UnifiedField/LocalOrchestrator/**'
+      - 'UnifiedField/PeerLink/**'
+      - 'UnifiedField/QuantumLab/**'
+      - 'UnifiedField/FieldCore/**'
+      - '.github/workflows/unified-field-release-gates.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unified-field-release-gates-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release-gates-1-to-5:
+    name: Release gates 1–5 (build, integration, resilience, security)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Gate 1 — syntax and manifest contracts
+        run: |
+                    node --check UnifiedField/Dots/dots-core.cjs
+node --check UnifiedField/Dots/dots-server.cjs
+node --check UnifiedField/Dots/dots.cjs
+node --check UnifiedField/Dots/dots-owner.cjs
+node --check UnifiedField/Dots/dots-peerlink-worker.cjs
+node --check UnifiedField/Dots/dots-service-watchdog.cjs
+node --check UnifiedField/Dots/dots-orchestrator-adapter.cjs
+node --check UnifiedField/Dots/dots-release-rollback.cjs
+node --check UnifiedField/LocalOrchestrator/orchestrator.cjs
+node --check UnifiedField/LocalOrchestrator/worker-lease-registry.cjs
+node --check UnifiedField/PeerLink/peerlink.cjs
+node --check UnifiedField/PeerLink/peerlink-hub.cjs
+node --check UnifiedField/PeerLink/peerlink-agent.cjs
+node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
+node --check UnifiedField/QuantumLab/quantum-orchestrator-bridge.cjs
+node --check UnifiedField/FieldCore/trusted-approval.cjs
+          node -e "const m=require('./UnifiedField/LocalOrchestrator/agent-manifest.json'); if(m.agents.length!==16) throw Error('expected_16_roles'); const ids=new Set(m.agents.map(x=>x.id)); for(const a of m.agents) for(const d of a.dependsOn||[]) if(!ids.has(d)) throw Error('missing_dependency:'+a.id+':'+d); if(m.humanApprovalRequired!==true||m.maxParallel<1||m.maxParallel>4) throw Error('manifest_safety_contract_failed'); console.log('GATE1_PASS roles='+ids.size+' maxParallel='+m.maxParallel);"
+      - name: Gates 2–5 — executable Dots, orchestrator, PeerLink and security/resilience suites
+        run: |
+          node --test \
+            UnifiedField/Dots/dots-core.test.cjs \
+            UnifiedField/Dots/dots-server.test.cjs \
+            UnifiedField/Dots/dots-peerlink-worker.test.cjs \
+            UnifiedField/Dots/dots-service-watchdog.test.cjs \
+            UnifiedField/Dots/dots-orchestrator-adapter.test.cjs \
+            UnifiedField/LocalOrchestrator/orchestrator.test.cjs \
+            UnifiedField/LocalOrchestrator/worker-lease-registry.test.cjs \
+            UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs \
+            UnifiedField/QuantumLab/quantum-orchestrator-bridge.test.cjs \
+            UnifiedField/FieldCore/trusted-approval.test.cjs \
+            UnifiedField/PeerLink/peerlink.test.cjs
+      - name: Record gate boundary
+        run: |
+          echo "Gates 1–5 are executable code/test evidence only."
+          echo "Gate 6 independent verification and workstation key custody remain external release prerequisites."
+          echo "No deployment, public exposure, autonomous remediation, or payment capability is performed by this workflow."
