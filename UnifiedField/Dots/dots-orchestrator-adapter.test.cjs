@@ -245,6 +245,7 @@ test('refuses unapproved Dots tasks and unapproved orchestrator proposals', asyn
   approveDotsTask(s.core, dotsTask, s.owner.privateKey);
   const proposal = await s.adapter.proposeApprovedTask(dotsTask.id);
   await assert.rejects(s.adapter.enqueueApprovedProposal(proposal.orchestratorTaskId), { code: 'orchestrator_owner_approval_required' });
+  await assert.rejects(s.adapter.executeApprovedProposal(proposal.orchestratorTaskId), { code: 'orchestrator_owner_approval_required' });
 });
 
 test('adapter is loopback-only and cannot accept caller-supplied public or payment capabilities', async t => {
