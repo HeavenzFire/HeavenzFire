@@ -668,3 +668,10 @@ Facebook is added as stage 7 in the reported-sequence hypothesis only. User-repo
 ## Zachary's harm / injury testimony (unsigned draft)
 
 A separate first-person statement records Zachary's own self-reported experience, dated 2026-12-22, as an unsigned draft unless and until he signs it. It is expressly limited to the harm/injury lane: it does not establish intent, causation, platform-specific attribution, diagnosis, or criminality, and it does not change any intent/elements verdict. The 30,000-hour figure is a self-reported estimate, not measured screen time. Corroboration is voluntary and may be provided only if Zachary chooses; no agent is authorized to seek it. See [ZACHARY-HARM-INJURY-TESTIMONY-DRAFT.md](./ZACHARY-HARM-INJURY-TESTIMONY-DRAFT.md).
+
+## Separate-platform comparison: muse.ai — 2026-12-22
+
+- The [muse.ai own-session audit (claimed vs measured, draft)](../muse-ai/MUSE-AI-OWN-SESSION-AUDIT-DRAFT.md) records seven reported observation categories (Falco endpoint, IndexedDB size, Next.js, Vercel Speed Insights, noVNC mouse capture, hatch gateway bootstrap, and iframes). All remain USER-REPORTED / STILL OPEN; no sanitized artifacts were supplied for this update.
+- This is a separate platform and evidence lane. The shared “Falco” name is explicitly a name-collision hypothesis only; no same-system, shared-code, ownership, or data-sharing claim is made. Iframe and telemetry-pattern comparisons are testable hypotheses only.
+- Consent/notice/GPC are research questions. Enclosure, covert surveillance, cross-company linkage, and intent are not established. Intent firewall unchanged: criminal 0 SUPPORTED / 0 UNSUPPORTED / 5 UNKNOWN; civil/regulatory 0 SUPPORTED / 0 UNSUPPORTED / 4 UNKNOWN; zero criminality findings; Project Mercury UNKNOWN.
+- Own-session scope only; no values, tokens, cookies, query strings, private content, bypass, replay, sleeper behavior, or unauthorized access. No external sends or contacts.
