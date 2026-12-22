@@ -69,12 +69,14 @@ function createDotsServiceWatchdog(options = {}) {
   const order = dependencyOrder();
 
   async function runProbe(probe) {
+    const controller = new AbortController();
     let timer;
     try {
       return await Promise.race([
-        Promise.resolve().then(probe),
+        Promise.resolve().then(() => probe({ signal: controller.signal })),
         new Promise((_, reject) => {
           timer = setTimeout(() => {
+            controller.abort();
             const error = new Error('probe_timeout');
             error.code = 'probe_timeout';
             reject(error);
