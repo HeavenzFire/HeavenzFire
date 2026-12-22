@@ -291,11 +291,19 @@ function createDotsCore(options = {}) {
     return publicTask(getTask(id));
   }
 
-  function cancelTask(id) {
+  function cancelTask(id, workerId, leaseGeneration) {
     const task = getTask(id);
-    if (task.status === 'leased') fail('task_running', 'A leased task cannot be cancelled until cooperative worker cancellation is implemented');
     if (['completed', 'failed', 'cancelled'].includes(task.status)) fail('invalid_task_state', 'Terminal tasks cannot be cancelled');
-    append('task.cancelled', { id });
+    if (task.status === 'leased') {
+      if (typeof workerId !== 'string' || task.workerId !== workerId ||
+          !Number.isInteger(leaseGeneration) || task.leaseGeneration !== leaseGeneration ||
+          task.leaseUntil <= now()) {
+        fail('lease_not_owned', 'Only the current fenced lease owner may acknowledge cooperative cancellation');
+      }
+    } else if (workerId !== undefined || leaseGeneration !== undefined) {
+      fail('lease_not_owned', 'Lease identity is only valid for a currently leased task');
+    }
+    append('task.cancelled', { id, workerId: workerId || null, leaseGeneration: leaseGeneration ?? null });
     return publicTask(getTask(id));
   }
 
