@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { appendLedger, evaluateSession } = require('./spirit-angelus.cjs');
+const { resolveTrustedApproval } = require('../FieldCore/trusted-approval.cjs');
 
 const MAX_READ_BYTES = 256 * 1024;
 const MAX_ARTIFACT_BYTES = 64 * 1024;
@@ -53,7 +54,7 @@ function ensureDirectories(root, directory) {
 }
 function digest(value) { return crypto.createHash('sha256').update(value).digest('hex'); }
 
-function executePlan({ workspace, plan, capabilities, sessionPolicy, ledgerPath, timestamp = () => new Date().toISOString() }) {
+function executePlanCore({ workspace, plan, capabilities, sessionPolicy, ledgerPath, approval, timestamp = () => new Date().toISOString() }) {
   if (typeof workspace !== 'string' || !Array.isArray(plan) || !Array.isArray(capabilities) ||
       typeof ledgerPath !== 'string' || !ledgerPath.trim()) fail('executor_input_invalid');
   // A caller must supply an explicit, current Spirit Angelus policy evaluation input.
@@ -113,6 +114,8 @@ function executePlan({ workspace, plan, capabilities, sessionPolicy, ledgerPath,
       task: { id: result.id, type: result.type, status: result.status, path: result.path || null,
         bytes: result.bytes || 0, sha256: result.sha256 || null, reason: result.reason || null },
       authority: { capabilities: [...grants].sort(), noShell: true, noNetwork: true },
+      trustedApproval: { approvalId: approval.approvalId, approvedBy: approval.approvedBy, method: approval.method,
+        verifiedAt: approval.verifiedAt, evidenceSha256: approval.evidenceSha256, subjectSha256: approval.subjectSha256 },
     };
     appendLedger(ledgerTarget, evidence, timestamp());
     results.push(result);
@@ -120,4 +123,34 @@ function executePlan({ workspace, plan, capabilities, sessionPolicy, ledgerPath,
   return { schemaVersion: 1, mode: 'bounded-local-execution', results };
 }
 
-module.exports = { executePlan, MAX_READ_BYTES, MAX_ARTIFACT_BYTES, ARTIFACT_ROOT };
+
+function canonicalize(value) {
+  if (Array.isArray(value)) return value.map(canonicalize);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonicalize(value[key])]));
+  }
+  return value;
+}
+function approvedPlanHash({ plan, capabilities, sessionPolicy, workspace, ledgerPath }) {
+  return digest(JSON.stringify(canonicalize({ plan, capabilities: [...capabilities].sort(), sessionPolicy, workspace, ledgerPath })));
+}
+
+// This is the only exported execution entry point. The configured trusted verifier
+// must validate a fresh, task-bound approval over the complete execution request.
+async function executeApprovedPlan({ approvalVerifier, taskId, approvalEvidence, workspace, plan, capabilities,
+  sessionPolicy, ledgerPath, timestamp = () => new Date().toISOString() }) {
+  if (typeof approvalVerifier !== 'function') fail('trusted_approval_verifier_not_configured');
+  if (typeof taskId !== 'string' || !/^[0-9a-f-]{36}$/i.test(taskId)) fail('approval_task_id_invalid');
+  const goalHash = approvedPlanHash({ plan, capabilities, sessionPolicy, workspace, ledgerPath });
+  const approval = await resolveTrustedApproval({
+    verifier: approvalVerifier,
+    action: 'execute_task',
+    subject: { taskId, goalHash },
+    evidence: approvalEvidence
+  });
+  const result = executePlanCore({ workspace, plan, capabilities, sessionPolicy, ledgerPath, approval, timestamp });
+  return { ...result, approval: { approvalId: approval.approvalId, approvedBy: approval.approvedBy,
+    method: approval.method, verifiedAt: approval.verifiedAt, subjectSha256: approval.subjectSha256 } };
+}
+
+module.exports = { executeApprovedPlan, approvedPlanHash, MAX_READ_BYTES, MAX_ARTIFACT_BYTES, ARTIFACT_ROOT };
