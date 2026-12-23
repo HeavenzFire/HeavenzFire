@@ -502,12 +502,23 @@ function createOrchestrator(options = {}) {
           const input = await readBody(req);
           const task = tasks.get(input.taskId);
           if (!task) return json(res, 404, { error: 'task_not_found' });
-          if (task.state !== 'approved' || !task.approvalEvidence || typeof approvalVerifier !== 'function') {
+          if (task.state !== 'approved' || task.approvalKind !== 'role-dispatch' ||
+              !task.approvalEvidence || typeof approvalVerifier !== 'function') {
             return json(res, 409, { error: 'trusted_human_approval_required', state: task.state });
           }
-          const goalHash = crypto.createHash('sha256').update(task.goal).digest('hex');
+          let goalHash;
           try {
-            task.approval = await resolveTrustedApproval({ verifier: approvalVerifier, action: 'execute_task', subject: { taskId: task.id, goalHash }, evidence: task.approvalEvidence });
+            const policyHash = sessionPolicyHash(task.sessionPolicy);
+            if (policyHash !== task.sessionPolicyHash) throw new Error('session_policy_context_changed');
+            const policyReport = evaluateRoleDispatchPolicy(task.sessionPolicy, manifest.agents.length);
+            if (policyReport.decision !== 'ALLOW') {
+              return json(res, 409, { error: 'session_policy_denied', decision: policyReport.decision, reasons: policyReport.reasons });
+            }
+            goalHash = policyBoundGoalHash(task.goal, policyHash);
+            task.approval = await resolveTrustedApproval({
+              verifier: approvalVerifier, action: 'execute_task',
+              subject: { taskId: task.id, goalHash }, evidence: task.approvalEvidence
+            });
           } catch (error) {
             return json(res, 403, { error: 'approval_reverification_failed', detail: String(error.message || error).slice(0, 200) });
           }

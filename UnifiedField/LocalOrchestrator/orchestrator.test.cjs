@@ -271,6 +271,30 @@ test('proposal cannot run until explicit approval and then fans out to all 16 ro
   });
 });
 
+test('worker fleet enqueue rechecks the policy-bound approval before queuing work', async () => {
+  const token = 'worker-fleet-policy-token-abcdefghijklmnopqrstuvwxyz';
+  await withServer({ apiToken: token }, async base => {
+    const headers = { 'content-type': 'application/json', authorization: 'Bearer ' + token };
+    const goal = 'Policy-bound worker fleet task.';
+    const created = await fetch(base + '/api/tasks', {
+      method: 'POST', headers, body: JSON.stringify({ goal })
+    });
+    const task = (await created.json()).task;
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', {
+      method: 'POST', headers, body: JSON.stringify(taskApprovalPayload(task.id, goal))
+    });
+    assert.equal(approved.status, 200);
+    const queued = await fetch(base + '/api/worker-fleet/enqueue', {
+      method: 'POST', headers,
+      body: JSON.stringify({ taskId: task.id, requiredCapabilities: ['analysis'] })
+    });
+    assert.equal(queued.status, 202, await queued.clone().text());
+    const body = await queued.json();
+    assert.equal(body.taskId, task.id);
+    assert.ok(body.approvalId);
+  });
+});
+
 test('role dispatch requires explicit consent and binds approval to the exact policy snapshot', async () => {
   let verifierCalls = 0;
   let inferenceCalls = 0;
