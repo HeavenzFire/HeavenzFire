@@ -8,6 +8,7 @@ const { createTaskLedger } = require('./task-ledger.cjs');
 const { createWorkerLeaseRegistry } = require('./worker-lease-registry.cjs');
 const { evaluate: evaluateUfTcp } = require('../QuantumLab/uf-tcp-policy.cjs');
 const { resolveTrustedApproval } = require('../FieldCore/trusted-approval.cjs');
+const { executeApprovedPlan } = require('../SpiritAngelus/agentic-executor.cjs');
 const { createDpapiApprovalVerifier } = require('./dpapi-approval-verifier.cjs');
 const { ROLES, runSixteenRoleField, callLocalModel } = require('../QuantumLab/sixteen-role-orchestrator.cjs');
 const { createQuantumOrchestratorBridge } = require('../QuantumLab/quantum-orchestrator-bridge.cjs');
@@ -525,6 +526,47 @@ function createOrchestrator(options = {}) {
       if (req.method === 'POST' && match) {
         const task = tasks.get(match[1]);
         if (!task) return json(res, 404, { error: 'task_not_found' });
+        if (match[2] === 'spirit-angelus-execute') {
+          if (task.state !== 'approved' || !task.approvalEvidence || typeof approvalVerifier !== 'function') {
+            return json(res, 409, { error: 'trusted_human_approval_required', state: task.state });
+          }
+          const input = await readBody(req);
+          try {
+            const execution = await executeApprovedPlan({
+              approvalVerifier,
+              taskId: task.id,
+              taskGoal: task.goal,
+              approvalEvidence: task.approvalEvidence,
+              workspace: input.workspace,
+              plan: input.plan,
+              capabilities: input.capabilities,
+              sessionPolicy: input.sessionPolicy,
+              ledgerPath: input.ledgerPath
+            });
+            // Consume the orchestrator task approval after successful execution.
+            task.state = 'completed';
+            task.completedAt = now();
+            task.updatedAt = task.completedAt;
+            task.execution = {
+              kind: 'spirit-angelus-bounded-local',
+              approvalId: execution.approval.approvalId,
+              completedAt: task.completedAt,
+              results: execution.results.map(result => ({
+                id: result.id, type: result.type, status: result.status,
+                path: result.path || null, bytes: result.bytes || 0,
+                sha256: result.sha256 || null, reason: result.reason || null
+              }))
+            };
+            delete task.approvalEvidence;
+            ledger.save(task);
+            return json(res, 200, { task: publicTask(task), execution });
+          } catch (error) {
+            const message = String(error && (error.code || error.message) || 'spirit_angelus_execution_failed').slice(0, 200);
+            const status = message.startsWith('trusted_approval') || message.startsWith('approval_') ? 403 :
+              message.startsWith('session_policy') || message.startsWith('capability_') ? 409 : 400;
+            return json(res, status, { error: 'spirit_angelus_execution_rejected', reason: message });
+          }
+        }
         if (match[2] === 'approve') {
           const input = await readBody(req);
           if (input.approve !== true) return json(res, 400, { error: 'explicit_approve_true_required' });
