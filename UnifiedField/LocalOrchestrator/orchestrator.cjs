@@ -9,6 +9,7 @@ const { createWorkerLeaseRegistry } = require('./worker-lease-registry.cjs');
 const { evaluate: evaluateUfTcp } = require('../QuantumLab/uf-tcp-policy.cjs');
 const { resolveTrustedApproval } = require('../FieldCore/trusted-approval.cjs');
 const { executeApprovedPlan } = require('../SpiritAngelus/agentic-executor.cjs');
+const { evaluateSession } = require('../SpiritAngelus/spirit-angelus.cjs');
 const { createDpapiApprovalVerifier } = require('./dpapi-approval-verifier.cjs');
 const { ROLES, runSixteenRoleField, callLocalModel } = require('../QuantumLab/sixteen-role-orchestrator.cjs');
 const { createQuantumOrchestratorBridge } = require('../QuantumLab/quantum-orchestrator-bridge.cjs');
@@ -25,6 +26,21 @@ const DEFAULT_GATEWAY_TRANSPORT = process.env.HF_GATEWAY_TRANSPORT || 'loopback'
 const DEFAULT_PEERLINK_URL = process.env.HF_PEERLINK_URL || 'http://127.0.0.1:18990';
 const GATEWAY_PROVIDERS = Object.freeze(['gemini', 'ollama', 'openai', 'anthropic', 'mistral', 'qwen', 'groq', 'openrouter', 'custom']);
 const MANIFEST_PATH = path.join(__dirname, 'agent-manifest.json');
+
+function canonicalJson(value) {
+  if (Array.isArray(value)) return '[' + value.map(canonicalJson).join(',') + ']';
+  if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonicalJson(value[key])).join(',') + '}';
+  return JSON.stringify(value);
+}
+function sessionPolicyHash(policy) {
+  return crypto.createHash('sha256').update(canonicalJson(policy)).digest('hex');
+}
+function policyBoundGoalHash(goal, policyHash) {
+  return crypto.createHash('sha256').update('HEAVENZFIRE_TASK_POLICY_V1\\n' + goal + '\\n' + policyHash).digest('hex');
+}
+function isSpiritAngelusTask(task) {
+  return typeof task.goal === 'string' && task.goal.startsWith('SPIRIT_ANGELUS_EXECUTION_V1:');
+}
 
 function isTailscaleIPv4(hostname) {
   const parts = String(hostname || '').split('.').map(Number);
@@ -342,7 +358,10 @@ function createOrchestrator(options = {}) {
     const validApproval = approval && task.approvalEvidence && typeof task.approvalEvidence === 'object' &&
       !Array.isArray(task.approvalEvidence) &&
       ['approvalId', 'approvedBy', 'reason', 'method', 'verifiedAt', 'evidenceSha256', 'subjectSha256']
-        .every(key => typeof approval[key] === 'string' && approval[key].trim());
+        .every(key => typeof approval[key] === 'string' && approval[key].trim()) &&
+      (task.approvalKind === 'spirit-angelus' ||
+        (task.approvalKind === 'role-dispatch' && task.sessionPolicy &&
+          typeof task.sessionPolicyHash === 'string' && /^[a-f0-9]{64}$/.test(task.sessionPolicyHash)));
     if (task.state === 'approved' && !validApproval) {
       task.state = 'proposed';
       delete task.approval;
@@ -591,25 +610,53 @@ function createOrchestrator(options = {}) {
           if (input.approve !== true) return json(res, 400, { error: 'explicit_approve_true_required' });
           if (task.state !== 'proposed') return json(res, 409, { error: 'task_not_proposed', state: task.state });
           if (typeof approvalVerifier !== 'function') return json(res, 503, { error: 'trusted_approval_verifier_not_configured' });
-          const goalHash = crypto.createHash('sha256').update(task.goal).digest('hex');
+          const spiritAngelusTask = isSpiritAngelusTask(task);
+          let policyHash = null;
+          let goalHash = crypto.createHash('sha256').update(task.goal).digest('hex');
+          if (!spiritAngelusTask) {
+            let policyReport;
+            try { policyReport = evaluateSession(input.sessionPolicy); }
+            catch { return json(res, 400, { error: 'session_policy_invalid' }); }
+            if (policyReport.decision !== 'ALLOW') {
+              return json(res, 409, { error: 'session_policy_denied', decision: policyReport.decision, reasons: policyReport.reasons });
+            }
+            policyHash = sessionPolicyHash(input.sessionPolicy);
+            goalHash = policyBoundGoalHash(task.goal, policyHash);
+          }
           const context = input.approvalContext;
           if (!context || context.taskId !== task.id || context.goalHash !== goalHash) return json(res, 403, { error: 'approval_context_mismatch' });
-          const approval = await resolveTrustedApproval({ verifier: approvalVerifier, action: 'execute_task', subject: { taskId: context.taskId, goalHash }, evidence: input.approvalEvidence });
+          const approval = await resolveTrustedApproval({
+            verifier: approvalVerifier, action: 'execute_task',
+            subject: { taskId: context.taskId, goalHash }, evidence: input.approvalEvidence
+          });
           // The verifier is asynchronous: another request may have approved or
           // started this task while evidence was being checked.
           if (task.state !== 'proposed') return json(res, 409, { error: 'task_not_proposed', state: task.state });
           task.approval = approval;
           task.approvalEvidence = JSON.parse(JSON.stringify(input.approvalEvidence));
+          task.approvalKind = spiritAngelusTask ? 'spirit-angelus' : 'role-dispatch';
+          if (!spiritAngelusTask) {
+            task.sessionPolicy = JSON.parse(JSON.stringify(input.sessionPolicy));
+            task.sessionPolicyHash = policyHash;
+          }
           task.state = 'approved'; task.approvedAt = now(); task.updatedAt = task.approvedAt;
           ledger.save(task);
           return json(res, 200, { task: publicTask(task), executionStarted: false });
         }
-        if (task.state !== 'approved') return json(res, 409, { error: 'human_approval_required', state: task.state });
+        if (task.state !== 'approved' || task.approvalKind !== 'role-dispatch') {
+          return json(res, 409, { error: 'human_approval_required', state: task.state });
+        }
         if (typeof approvalVerifier !== 'function' || !task.approvalEvidence) {
           return json(res, 503, { error: 'trusted_approval_reverification_unavailable' });
         }
         try {
-          const goalHash = crypto.createHash('sha256').update(task.goal).digest('hex');
+          const policyHash = sessionPolicyHash(task.sessionPolicy);
+          if (policyHash !== task.sessionPolicyHash) throw new Error('session_policy_context_changed');
+          const policyReport = evaluateSession(task.sessionPolicy);
+          if (policyReport.decision !== 'ALLOW') {
+            return json(res, 409, { error: 'session_policy_denied', decision: policyReport.decision, reasons: policyReport.reasons });
+          }
+          const goalHash = policyBoundGoalHash(task.goal, policyHash);
           task.approval = await resolveTrustedApproval({
             verifier: approvalVerifier, action: 'execute_task',
             subject: { taskId: task.id, goalHash }, evidence: task.approvalEvidence

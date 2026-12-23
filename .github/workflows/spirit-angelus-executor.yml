@@ -32,4 +32,4 @@ jobs:
         with:
           node-version: 22
       - name: Run bounded executor tests
-        run: node --test UnifiedField/SpiritAngelus/agentic-executor.test.cjs UnifiedField/LocalOrchestrator/orchestrator.test.cjs
+        run: node --test UnifiedField/SpiritAngelus/spirit-angelus.test.cjs UnifiedField/SpiritAngelus/agentic-executor.test.cjs UnifiedField/LocalOrchestrator/orchestrator.test.cjs

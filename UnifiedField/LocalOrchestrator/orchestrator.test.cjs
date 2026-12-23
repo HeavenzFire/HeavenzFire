@@ -125,6 +125,16 @@ function roleOutputFor(roleId) {
 
 
 const TEST_APPROVAL_EVIDENCE = Object.freeze({ fixture: 'trusted-human-approval-test' });
+const TEST_SESSION_POLICY = Object.freeze({ entries: [], preferences: { consentGranted: true } });
+function testPolicyHash(policy) {
+  const canonical = value => Array.isArray(value) ? '[' + value.map(canonical).join(',') + ']' :
+    value && typeof value === 'object' ? '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}' :
+    JSON.stringify(value);
+  return crypto.createHash('sha256').update(canonical(policy)).digest('hex');
+}
+function testPolicyBoundGoalHash(goal, policyHash) {
+  return crypto.createHash('sha256').update('HEAVENZFIRE_TASK_POLICY_V1\\n' + goal + '\\n' + policyHash).digest('hex');
+}
 const TEST_RUNTIME_EVIDENCE = Object.freeze([
   { subject: 'orchestrator', status: 'VERIFIED', source: 'test-fixture:orchestrator', observedAt: '2026-11-05T08:00:00.000Z', value: 'available' },
   { subject: 'inference runtime', status: 'VERIFIED', source: 'test-fixture:inference-runtime', observedAt: '2026-11-05T08:00:00.000Z', value: 'loopback' }
@@ -133,8 +143,12 @@ async function testApprovalVerifier({ action, subject, evidence }) {
   if (!evidence || evidence.fixture !== TEST_APPROVAL_EVIDENCE.fixture || !subject || typeof subject !== 'object') throw new Error('test_approval_evidence_invalid');
   return { approved: true, approvalId: 'test-approval-' + String(subject.taskId || action), approvedBy: 'verified-test-operator', reason: 'Deterministic test approval fixture.', method: 'injected-test-verifier', verifiedAt: '2026-11-05T08:00:00.000Z' };
 }
-function taskApprovalPayload(taskId, goal) {
-  return { approve: true, approvalContext: { taskId, goalHash: crypto.createHash('sha256').update(goal).digest('hex') }, approvalEvidence: TEST_APPROVAL_EVIDENCE };
+function taskApprovalPayload(taskId, goal, sessionPolicy = TEST_SESSION_POLICY) {
+  const spiritAngelusTask = goal.startsWith('SPIRIT_ANGELUS_EXECUTION_V1:');
+  const policyHash = spiritAngelusTask ? null : testPolicyHash(sessionPolicy);
+  const goalHash = spiritAngelusTask ? crypto.createHash('sha256').update(goal).digest('hex') : testPolicyBoundGoalHash(goal, policyHash);
+  return { approve: true, approvalContext: { taskId, goalHash }, approvalEvidence: TEST_APPROVAL_EVIDENCE,
+    ...(spiritAngelusTask ? {} : { sessionPolicy }) };
 }
 
 async function withServer(options, fn) {
@@ -254,6 +268,42 @@ test('proposal cannot run until explicit approval and then fans out to all 16 ro
     assert.equal(result.task.consensus.decision, 0);
     assert.equal(result.task.consensus.code, 'VERIFICATION_NOT_RUN');
     assert.equal(calls, 16);
+  });
+});
+
+test('role dispatch requires explicit consent and binds approval to the exact policy snapshot', async () => {
+  let verifierCalls = 0;
+  let inferenceCalls = 0;
+  await withServer({
+    approvalVerifier: async input => { verifierCalls++; return testApprovalVerifier(input); },
+    invoke: async ({ agent }) => { inferenceCalls++; return { agentId: agent.id, state: 'completed', output: roleOutputFor(agent.id) }; }
+  }, async base => {
+    const created = await fetch(base + '/api/tasks', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ goal: 'Policy-gated role dispatch.' })
+    });
+    const task = (await created.json()).task;
+    const deniedPolicy = { entries: [], preferences: { consentGranted: false } };
+    const denied = await fetch(base + '/api/tasks/' + task.id + '/approve', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(taskApprovalPayload(task.id, task.goal, deniedPolicy))
+    });
+    assert.equal(denied.status, 409);
+    assert.equal((await denied.json()).error, 'session_policy_denied');
+    assert.equal(verifierCalls, 0);
+    assert.equal(inferenceCalls, 0);
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(taskApprovalPayload(task.id, task.goal))
+    });
+    assert.equal(approved.status, 200);
+    assert.equal(verifierCalls, 1);
+    const ran = await fetch(base + '/api/tasks/' + task.id + '/run', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
+    });
+    assert.equal(ran.status, 200, await ran.clone().text());
+    assert.equal(inferenceCalls, 16);
+    assert.equal((await ran.json()).task.state, 'completed');
   });
 });
 
@@ -890,7 +940,9 @@ test('DPAPI HMAC verifier approves only a signed, task-bound proposal through au
     const created = await fetch(base + '/api/tasks', { method: 'POST', headers, body: JSON.stringify({ goal }) });
     assert.equal(created.status, 201);
     const task = (await created.json()).task;
-    const goalHash = crypto.createHash('sha256').update(goal).digest('hex');
+    const sessionPolicy = TEST_SESSION_POLICY;
+    const policyHash = testPolicyHash(sessionPolicy);
+    const goalHash = testPolicyBoundGoalHash(goal, policyHash);
     const approvalEvidence = signApprovalEvidence(key, {
       action: 'execute_task',
       taskId: task.id,
@@ -903,7 +955,7 @@ test('DPAPI HMAC verifier approves only a signed, task-bound proposal through au
     const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', {
       method: 'POST',
       headers,
-      body: JSON.stringify({ approve: true, approvalContext: { taskId: task.id, goalHash }, approvalEvidence })
+      body: JSON.stringify({ approve: true, approvalContext: { taskId: task.id, goalHash }, approvalEvidence, sessionPolicy })
     });
     assert.equal(approved.status, 200);
     const approvedBody = await approved.json();
