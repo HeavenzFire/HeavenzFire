@@ -9,7 +9,7 @@ const { appendLedger } = require('./spirit-angelus.cjs');
 const MAX_READ_BYTES = 256 * 1024;
 const MAX_ARTIFACT_BYTES = 64 * 1024;
 const ARTIFACT_ROOT = path.join('artifacts', 'spirit-angelus');
-const SECRET_SEGMENT = /(^|[._-])(env|secret|credential|token|private[-_]?key|id_rsa)([._-]|$)/i;
+const SECRET_SEGMENT = /(^|[._-])(env|secrets?|credentials?|tokens?|private[-_]?key|id_rsa)([._-]|$)/i;
 
 function fail(code) { const e = new Error(code); e.code = code; throw e; }
 function relativePath(value) {
@@ -35,6 +35,22 @@ function assertNoSymlink(root, target, allowMissingLeaf = false) {
     if (i < parts.length - 1 && !st.isDirectory()) fail('path_component_not_directory');
   }
 }
+function ensureDirectories(root, directory) {
+  const rel = path.relative(root, directory);
+  if (!rel || rel.startsWith('..' + path.sep) || rel === '..' || path.isAbsolute(rel)) fail('path_outside_workspace');
+  let cursor = root;
+  for (const part of rel.split(path.sep)) {
+    cursor = path.join(cursor, part);
+    try {
+      const st = fs.lstatSync(cursor);
+      if (st.isSymbolicLink()) fail('symlink_path_denied');
+      if (!st.isDirectory()) fail('path_component_not_directory');
+    } catch (e) {
+      if (e.code !== 'ENOENT') throw e;
+      fs.mkdirSync(cursor, { mode: 0o700 });
+    }
+  }
+}
 function digest(value) { return crypto.createHash('sha256').update(value).digest('hex'); }
 
 function executePlan({ workspace, plan, capabilities, ledgerPath, timestamp = () => new Date().toISOString() }) {
@@ -42,6 +58,11 @@ function executePlan({ workspace, plan, capabilities, ledgerPath, timestamp = ()
       typeof ledgerPath !== 'string' || !ledgerPath.trim()) fail('executor_input_invalid');
   const root = fs.realpathSync(workspace);
   if (!fs.statSync(root).isDirectory()) fail('workspace_not_directory');
+  const ledgerRel = relativePath(ledgerPath);
+  if (!ledgerRel.startsWith(ARTIFACT_ROOT + path.sep)) fail('ledger_path_outside_dedicated_directory');
+  const ledgerTarget = path.resolve(root, ledgerRel);
+  ensureDirectories(root, path.dirname(ledgerTarget));
+  assertNoSymlink(root, ledgerTarget, true);
   const grants = new Set(capabilities);
   const seen = new Set();
   const results = [];
@@ -70,7 +91,7 @@ function executePlan({ workspace, plan, capabilities, ledgerPath, timestamp = ()
         if (!rel.startsWith(ARTIFACT_ROOT + path.sep)) fail('artifact_path_outside_dedicated_directory');
         const target = path.resolve(root, rel);
         const parent = path.dirname(target);
-        fs.mkdirSync(parent, { recursive: true, mode: 0o700 });
+        ensureDirectories(root, parent);
         assertNoSymlink(root, target, true);
         const fd = fs.openSync(target, 'wx', 0o600);
         try { fs.writeFileSync(fd, task.content, 'utf8'); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
@@ -86,7 +107,7 @@ function executePlan({ workspace, plan, capabilities, ledgerPath, timestamp = ()
         bytes: result.bytes || 0, sha256: result.sha256 || null, reason: result.reason || null },
       authority: { capabilities: [...grants].sort(), noShell: true, noNetwork: true },
     };
-    appendLedger(ledgerPath, evidence, timestamp());
+    appendLedger(ledgerTarget, evidence, timestamp());
     results.push(result);
   }
   return { schemaVersion: 1, mode: 'bounded-local-execution', results };
