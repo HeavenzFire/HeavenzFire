@@ -68,10 +68,13 @@ if(req.method==='POST'&&req.url==='/api/vision/analyze'){
   let b;try{b=await parse(req)}catch(e){return send(res,400,{ok:false,error:'Invalid observation'})}
   const observation=String(b.observation||'').trim().slice(0,800);
   if(!observation)return send(res,400,{ok:false,error:'Observation required'});
-  lastSensorAt=new Date().toISOString();lastSensorSummary=observation;const mm=b.metrics&&typeof b.metrics==='object'?b.metrics:{};const safeMetrics={vision:mm.vision===true,x:Number.isFinite(Number(mm.x))?Math.max(-10000,Math.min(10000,Number(mm.x))):0,y:Number.isFinite(Number(mm.y))?Math.max(-10000,Math.min(10000,Number(mm.y))):0,scene:String(mm.scene||'').slice(0,180)};record('sensor',observation,{source:String(b.source||'avatar').slice(0,40),metrics:safeMetrics});
-  workingMemory.push({kind:'sensory_observation',text:observation.slice(0,500),at:new Date().toISOString()});workingMemory=workingMemory.slice(-30);
+  const mm=b.metrics&&typeof b.metrics==='object'?b.metrics:{};const safeMetrics={vision:mm.vision===true,x:Number.isFinite(Number(mm.x))?Math.max(-10000,Math.min(10000,Number(mm.x))):0,y:Number.isFinite(Number(mm.y))?Math.max(-10000,Math.min(10000,Number(mm.y))):0,scene:String(mm.scene||'').slice(0,180)};
+  const observedAt=new Date().toISOString(),sensorId='brain-sense-'+crypto.randomUUID();
+  let bodyResponse;try{const br=await fetch(BODY_API+'/api/perception',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sensorId,type:'system',observedAt,data:{observation,source:String(b.source||'avatar').slice(0,40),metrics:safeMetrics}}),signal:AbortSignal.timeout(2200)});bodyResponse=await br.json().catch(()=>({ok:false,error:'invalid_body_response'}));if(!br.ok||bodyResponse.ok!==true)return send(res,503,{ok:false,error:'avatar_body_rejected_sensory_event',bodyStatus:br.status,details:bodyResponse});}catch(e){return send(res,503,{ok:false,error:'avatar_body_unavailable_for_sensory_event: '+String(e.message||e).slice(0,120)});}
+  lastSensorAt=observedAt;lastSensorSummary=observation;record('sensor',observation,{source:String(b.source||'avatar').slice(0,40),metrics:safeMetrics,bodyObservationId:bodyResponse.observation&&bodyResponse.observation.id,sensorId});
+  workingMemory.push({kind:'sensory_observation',text:observation.slice(0,500),at:observedAt,bodyObservationId:bodyResponse.observation&&bodyResponse.observation.id});workingMemory=workingMemory.slice(-30);
   pulse(observation,'sensory observation');persist();
-  return send(res,200,{ok:true,accepted:true,state:state()});
+  return send(res,200,{ok:true,accepted:true,bodyObservation:bodyResponse.observation,state:state()});
  }
  if(req.method==='GET'&&req.url==='/api/memory')return send(res,200,{ok:true,count:readMemory().length,items:readMemory().slice(-30)});
  if(req.method==='POST'&&req.url==='/api/goal'){let b;try{b=await parse(req)}catch(e){return send(res,400,{ok:false,error:'Invalid request'})}const goal=String(b.goal||'').trim();if(!goal||goal.length>500)return send(res,400,{ok:false,error:'Goal must be 1-500 characters'});const g={id:crypto.randomUUID(),goal,status:'active',createdAt:new Date().toISOString()};goals.push(g);record('goal',goal,{goalId:g.id});workingMemory.push({kind:'goal',text:goal,at:g.createdAt});persist();pulse(goal,'goal');return send(res,200,{ok:true,goal:g,state:state()})}
