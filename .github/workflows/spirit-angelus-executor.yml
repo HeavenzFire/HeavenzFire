@@ -11,6 +11,7 @@ on:
       - UnifiedField/LocalOrchestrator/orchestrator.cjs
       - UnifiedField/LocalOrchestrator/orchestrator.test.cjs
       - UnifiedField/LocalOrchestrator/dpapi-approval-verifier.cjs
+      - UnifiedField/SpiritAngelus/AGENTIC-EXECUTOR.md
       - .github/workflows/spirit-angelus-executor.yml
   workflow_dispatch:
 
