@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "protocol": "Spirit Angelus",
+  "mode": "compliant-not-shutdown",
+  "platformCompliance": "required-no-evasion",
+  "telemetry": {"ledger":"user-owned-local-jsonl","fields":["name","type","count","timestamp","hash-chain"],"recordValues":false,"recordCredentials":false},
+  "preferences": {"consentGranted":false,"optOutRequested":false,"gpcSignal":false,"siteSupportsGpc":null,"siteOptOutHonored":null},
+  "budget": {"minutesUsed":0,"maxMinutes":45,"requestsUsed":0,"maxRequests":40,"pagesUsed":0,"maxPages":30},
+  "loopBreaker": {"frictionEnabled":true,"consecutivePrompts":0,"threshold":3},
+  "sensitiveWork":true,
+  "localInference":{"provider":"ollama","available":false},
+  "claims":[],
+  "entries":[]
+}

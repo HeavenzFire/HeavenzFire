@@ -62,6 +62,8 @@ jobs:
           node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
           node --check UnifiedField/QuantumLab/quantum-orchestrator-bridge.cjs
           node --check UnifiedField/FieldCore/trusted-approval.cjs
+          node --check UnifiedField/SpiritAngelus/spirit-angelus.cjs
+          node --check UnifiedField/SpiritAngelus/spirit-angelus.test.cjs
           node -e "const m=require('./UnifiedField/LocalOrchestrator/agent-manifest.json'); if(m.agents.length!==16) throw Error('expected_16_roles'); const ids=new Set(m.agents.map(x=>x.id)); for(const a of m.agents) for(const d of a.dependsOn||[]) if(!ids.has(d)) throw Error('missing_dependency:'+a.id+':'+d); if(m.humanApprovalRequired!==true||m.maxParallel<1||m.maxParallel>4) throw Error('manifest_safety_contract_failed'); console.log('GATE1_PASS roles='+ids.size+' maxParallel='+m.maxParallel);"
       - name: Gates 2–5 — executable Dots, orchestrator, PeerLink and security/resilience suites
         run: |
@@ -79,6 +81,8 @@ jobs:
             UnifiedField/QuantumLab/quantum-orchestrator-bridge.test.cjs \
             UnifiedField/FieldCore/trusted-approval.test.cjs \
             UnifiedField/PeerLink/peerlink.test.cjs
+      - name: Spirit Angelus privacy and evidence policy tests
+        run: node --test UnifiedField/SpiritAngelus/spirit-angelus.test.cjs
       - name: Record gate boundary
         run: |
           echo "Gates 1–5 are executable code/test evidence only."

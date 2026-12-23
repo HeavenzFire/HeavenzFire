@@ -105,6 +105,22 @@ jobs:
       - name: Run PeerLink integration suite
         run: node --test UnifiedField/PeerLink/peerlink.test.cjs
 
+
+  spirit-angelus-tests:
+    name: Spirit Angelus privacy and evidence policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check protocol source and run policy tests
+        run: |
+          node --check UnifiedField/SpiritAngelus/spirit-angelus.cjs
+          node --check UnifiedField/SpiritAngelus/spirit-angelus.test.cjs
+          node --test UnifiedField/SpiritAngelus/spirit-angelus.test.cjs
+
   build-gate:
     name: Unified Field build gate
     # Skip the aggregate gate when the run itself is cancelled; otherwise a queued
@@ -115,6 +131,7 @@ jobs:
       - dots-tests
       - orchestration-tests
       - peerlink-tests
+      - spirit-angelus-tests
     runs-on: ubuntu-latest
     steps:
       - name: Require every validation lane to pass
@@ -123,9 +140,11 @@ jobs:
           DOTS_RESULT: ${{ needs.dots-tests.result }}
           ORCHESTRATION_RESULT: ${{ needs.orchestration-tests.result }}
           PEERLINK_RESULT: ${{ needs.peerlink-tests.result }}
+          SPIRIT_RESULT: ${{ needs.spirit-angelus-tests.result }}
         run: |
           printf 'syntax=%s dots=%s orchestration=%s peerlink=%s\n' "$SYNTAX_RESULT" "$DOTS_RESULT" "$ORCHESTRATION_RESULT" "$PEERLINK_RESULT"
           test "$SYNTAX_RESULT" = success
           test "$DOTS_RESULT" = success
           test "$ORCHESTRATION_RESULT" = success
           test "$PEERLINK_RESULT" = success
+          test "$SPIRIT_RESULT" = success

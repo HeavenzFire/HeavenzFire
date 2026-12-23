@@ -5,6 +5,7 @@ on:
       - feat/pbpk-http-provenance-20261220
       - fix/pbpk-evidence-verifier-hardening-20261220
       - feat/pbpk-evidence-service-stage-1
+      - feat/unified-field-agentic-swarm-*
     paths:
       - "pbpk_http_service.py"
       - "tests/test_pbpk_http_service.py"
@@ -36,7 +37,6 @@ jobs:
       PBPK_COMMIT_SHA: ${{ github.sha }}
       PBPK_SERVICE_TOKEN: ci-only-token-not-a-production-credential-0123456789
       PBPK_SERVICE_ACTOR: github-actions
-      PBPK_PROVENANCE_PATH: ${{ runner.temp }}/pbpk-provenance.jsonl
     steps:
       - uses: actions/checkout@v4
         with:
@@ -52,6 +52,8 @@ jobs:
           coverage report -m
           coverage json -o pbpk-coverage.json
       - name: Produce and verify durable provenance record
+        env:
+          PBPK_PROVENANCE_PATH: ${{ runner.temp }}/pbpk-provenance.jsonl
         run: |
           python - <<'PY'
           import json, os

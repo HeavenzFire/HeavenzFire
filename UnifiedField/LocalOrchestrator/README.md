@@ -17,16 +17,19 @@ A loopback-only, local-model analysis coordinator for sixteen named specialist r
 
 - Node.js 18 or later
 - Python 3.11 or later for the shared registry and quantum bridge (`HF_PYTHON_EXECUTABLE` may select the interpreter; default is `python` on Windows or `python3` on Unix)
-- Local Ollama running on loopback with a model installed when using the default provider (default: `heavenzfire-runtime:latest`)
+- Local Ollama running on loopback with a model installed when using the default provider (default: `qwen2.5:0.5b`)
 
 ## PowerShell 5.1 launch
 
 From the repository root:
 
 ```powershell
+# First provision HF_ORCHESTRATOR_BEARER_TOKEN and HF_APPROVAL_HMAC_KEY
+# in this PowerShell session as documented in WINDOWS-SETUP.md.
+if (-not $env:HF_ORCHESTRATOR_BEARER_TOKEN -or -not $env:HF_APPROVAL_HMAC_KEY) { throw 'Provision both required local secrets; see WINDOWS-SETUP.md.' }
 $env:HF_ORCHESTRATOR_HOST = '127.0.0.1'
 $env:HF_ORCHESTRATOR_PORT = '18797'
-$env:HF_LOCAL_MODEL = 'heavenzfire-runtime:latest'
+$env:HF_LOCAL_MODEL = 'qwen2.5:0.5b'
 $env:HF_OLLAMA_URL = 'http://127.0.0.1:11434'
 $env:HF_PYTHON_EXECUTABLE = 'python'
 node .\UnifiedField\LocalOrchestrator\orchestrator.cjs
@@ -35,8 +38,9 @@ node .\UnifiedField\LocalOrchestrator\orchestrator.cjs
 In a second PowerShell window, verify status:
 
 ```powershell
+$headers = @{ Authorization = "Bearer $env:HF_ORCHESTRATOR_BEARER_TOKEN" }
 Invoke-RestMethod http://127.0.0.1:18797/health
-Invoke-RestMethod http://127.0.0.1:18797/api/agents
+Invoke-RestMethod -Uri http://127.0.0.1:18797/api/agents -Headers $headers
 ```
 
 ## Hosted model adapter through the existing HeavenzFire API
@@ -79,14 +83,12 @@ The API key for OpenAI (or another hosted provider) remains only in the API serv
 PowerShell example:
 
 ```powershell
-$proposal = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:18797/api/tasks' -ContentType 'application/json' -Body (@{goal='Review the Unified Field launch path and report risks.'} | ConvertTo-Json)
-$proposal.task
-# Approval is separate. Obtain a signed, task-bound payload from the trusted
-# approval workflow configured for this host; never fabricate approvalEvidence.
+$headers = @{ Authorization = "Bearer $env:HF_ORCHESTRATOR_BEARER_TOKEN" }
+$goal = 'Review the Unified Field launch path and report risks.'
+$proposal = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:18797/api/tasks' -Headers $headers -ContentType 'application/json' -Body (@{goal=$goal} | ConvertTo-Json)
 $taskId = $proposal.task.id
-$approvalPayload = Get-Content -Raw -LiteralPath $env:HF_APPROVAL_PAYLOAD_FILE
-Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:18797/api/tasks/$taskId/approve" -ContentType 'application/json' -Body $approvalPayload
-Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:18797/api/tasks/$taskId/run" -ContentType 'application/json' -Body '{}'
+.\UnifiedField\LocalOrchestrator\Start-HeavenzFire.ps1 -ApproveTaskId $taskId -ApprovalGoal $goal -ApprovalReason 'I reviewed this exact task and authorize its local analysis.'
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:18797/api/tasks/$taskId/run" -Headers $headers -ContentType 'application/json' -Body '{}'
 ```
 
 ## Ternary verification boundary
