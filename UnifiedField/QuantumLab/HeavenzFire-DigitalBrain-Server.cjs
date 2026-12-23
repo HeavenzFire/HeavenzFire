@@ -1,7 +1,10 @@
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const ROOT=__dirname,HOST='127.0.0.1',PORT=8797,MODEL='heavenzfire-qwen-0.5b';
-const INFERENCE='http://127.0.0.1:11800/v1/chat/completions',MEMORY=path.join(ROOT,'brain-memory.jsonl'),STATEFILE=path.join(ROOT,'brain-state.json');
+const ROOT=__dirname,HOST='127.0.0.1',PORT=Number(process.env.HEAVENZFIRE_DIGITAL_BRAIN_PORT||8797),BODY_PORT=Number(process.env.HEAVENZFIRE_AVATAR_BODY_PORT||8799),MODEL='heavenzfire-qwen-0.5b';
+if(!Number.isInteger(PORT)||PORT<1||PORT>65535||!Number.isInteger(BODY_PORT)||BODY_PORT<1||BODY_PORT>65535)throw new Error('Digital Brain and Avatar Body ports must be valid TCP ports');
+const BODY_API='http://127.0.0.1:'+BODY_PORT,DATA_DIR=process.env.HEAVENZFIRE_DIGITAL_BRAIN_DATA_DIR||ROOT;
+fs.mkdirSync(DATA_DIR,{recursive:true});
+const INFERENCE='http://127.0.0.1:11800/v1/chat/completions',MEMORY=path.join(DATA_DIR,'brain-memory.jsonl'),STATEFILE=path.join(DATA_DIR,'brain-state.json');
 let tick=0,requests=0,lastEvent='boot',lastInference=null,goals=[],workingMemory=[],lastPlan=[],lastSensorAt=null,lastSensorSummary='No sensor observations yet',digitalPulseCount=0,lastDigitalPulseAt=null;
 const regions=['SENSORY','ASSOCIATION','PLANNING','EVALUATION','MEMORY','LANGUAGE','AVATAR','HEART'];
 function gyroid(x,y,z){return Math.sin(x)*Math.cos(y)+Math.sin(y)*Math.cos(z)+Math.sin(z)*Math.cos(x)}
@@ -40,12 +43,12 @@ const server=http.createServer(async(req,res)=>{
  if(req.method==='GET'&&req.url==='/api/health')return send(res,200,{ok:true,service:'HeavenzFire Cognitive Runtime',model:MODEL,inference:'http://127.0.0.1:11800/v1',memoryFile:MEMORY,requests,graphNodes:nodes.length,graphEdges:edges.length});
  if(req.method==='GET'&&req.url==='/api/state')return send(res,200,state());
  if(req.method==='GET'&&(/^\/api\/body\/(state|events|observations)(\?.*)?$/.test(req.url))){
-  try{const br=await fetch('http://127.0.0.1:8799'+req.url.replace(/^\/api\/body/,'/api'),{signal:AbortSignal.timeout(1800)});let bd;try{bd=await br.json()}catch{bd={ok:false,error:'invalid_body_response'}};return send(res,br.status,{...bd,via:'digital-brain-body-proxy'})}
+  try{const br=await fetch(BODY_API+req.url.replace(/^\/api\/body/,'/api'),{signal:AbortSignal.timeout(1800)});let bd;try{bd=await br.json()}catch{bd={ok:false,error:'invalid_body_response'}};return send(res,br.status,{...bd,via:'digital-brain-body-proxy'})}
   catch(e){return send(res,503,{ok:false,error:'avatar_body_unavailable: '+String(e.message||e).slice(0,120)})}
 }
 if(req.method==='POST'&&(/^\/api\/body\/(move|perception|hardware-status)$/.test(req.url))){
   let bb;try{bb=await parse(req)}catch(e){return send(res,400,{ok:false,error:'invalid_body_request'})}
-  try{const br=await fetch('http://127.0.0.1:8799'+req.url.replace(/^\/api\/body/,'/api'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(bb),signal:AbortSignal.timeout(2200)});let bd;try{bd=await br.json()}catch{bd={ok:false,error:'invalid_body_response'}};return send(res,br.status,{...bd,via:'digital-brain-body-proxy'})}
+  try{const br=await fetch(BODY_API+req.url.replace(/^\/api\/body/,'/api'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(bb),signal:AbortSignal.timeout(2200)});let bd;try{bd=await br.json()}catch{bd={ok:false,error:'invalid_body_response'}};return send(res,br.status,{...bd,via:'digital-brain-body-proxy'})}
   catch(e){return send(res,503,{ok:false,error:'avatar_body_unavailable: '+String(e.message||e).slice(0,120)})}
 }if(req.method==='GET'&&req.url==='/api/vision/health'){
   try{const vr=await fetch('http://127.0.0.1:11802/health',{signal:AbortSignal.timeout(1500)});const vd=await vr.json();return send(res,vr.status,{...vd,via:'digital-brain-loopback-proxy'})}
