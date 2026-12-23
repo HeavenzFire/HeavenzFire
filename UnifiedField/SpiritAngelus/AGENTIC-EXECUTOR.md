@@ -13,13 +13,14 @@ Unknown operations abstain. Paths are workspace-relative, traversal and symlinks
 
 ## Approval binding and LocalOrchestrator integration
 
-The orchestrator's existing trusted approval flow signs/verifies `execute_task` evidence against `taskId` and `goalHash`. To bind that approval to the exact Spirit Angelus execution request, create the orchestrator task with the exact string returned by `buildApprovalGoal(request)`. That value includes a SHA-256 digest of the canonicalized plan, sorted capabilities, policy input, workspace, and ledger path. The orchestrator hashes that goal and verifies the signed approval against the task ID and resulting goal hash.
+The LocalOrchestrator exposes the authenticated `POST /api/tasks/:id/spirit-angelus-execute` route. The caller first builds an execution request and uses `buildApprovalGoal(request)` as the task's exact goal when creating the orchestrator task. The goal is a compact versioned string containing a SHA-256 digest of the canonicalized plan, sorted capabilities, policy input, workspace, and ledger path.
 
-After the owner approves the task through the existing LocalOrchestrator approval flow, pass the task's exact ID, goal, and approval evidence to `executeApprovedPlan`. Use the same configured trusted verifier as the orchestrator (for the existing DPAPI-backed verifier, construct it from the local `HF_APPROVAL_HMAC_KEY`; never place that key in source, plans, logs, or this repository).
+The task must then be approved through the existing LocalOrchestrator approval flow. That flow stores the verifier-backed approval evidence internally. The new execution route re-verifies the stored evidence, reserves the task against concurrent replay, and invokes `executeApprovedPlan` with the same trusted verifier. The evidence is never returned to the caller. On successful execution, the task is marked completed and the approval evidence is consumed. A modified plan, capability, policy field, workspace, or ledger path fails the goal binding.
+
+Example request construction:
 
 ```js
-const { createDpapiApprovalVerifier } = require('../LocalOrchestrator/dpapi-approval-verifier.cjs');
-const { executeApprovedPlan, buildApprovalGoal } = require('./agentic-executor.cjs');
+const { buildApprovalGoal } = require('./agentic-executor.cjs');
 
 const request = {
   workspace: process.cwd(),
@@ -34,23 +35,14 @@ const request = {
   }]
 };
 
-// Submit this exact goal to POST /api/tasks. Then use the existing
-// LocalOrchestrator approval route to obtain task.approvalEvidence.
-const taskGoal = buildApprovalGoal(request);
-const approvalVerifier = createDpapiApprovalVerifier(process.env.HF_APPROVAL_HMAC_KEY);
-
-const result = await executeApprovedPlan({
-  ...request,
-  taskId: approvedTask.id,
-  taskGoal: approvedTask.goal,
-  approvalEvidence: approvedTask.approvalEvidence,
-  approvalVerifier
-});
+const goal = buildApprovalGoal(request);
+// POST { goal } to /api/tasks.
+// Approve that task through the existing trusted owner-approval flow.
+// Then POST the exact request object to:
+// /api/tasks/{returned-task-id}/spirit-angelus-execute
 ```
 
-The task goal must match the request exactly. Changing even one capability, path, policy field, or plan byte invalidates the approval. The verifier also checks the evidence's signature, age, action, task ID, and goal hash. The executor records the trusted approval's identifiers and evidence digests in its local hash-linked ledger.
-
-The verifier is deliberately injected: the executor does not read credentials or create its own approval key. The local process that owns the approval verifier must protect the key and must not expose it to the model or task payload.
+The existing approval verifier checks the evidence signature, age, action, task ID, and goal hash. The executor independently verifies the request hash and session policy. Keep the HMAC key local to the orchestrator's protected process configuration; never put it in source, plans, logs, or request bodies.
 
 ## Policy and authority
 
@@ -69,5 +61,5 @@ node --test UnifiedField/SpiritAngelus/agentic-executor.test.cjs
 - The executor is not an OS process sandbox. It is deliberately limited to two filesystem actions and does not execute arbitrary code.
 - Symlink checks reduce path escape risk but are not a substitute for OS-level isolation against concurrent filesystem mutation.
 - The ledger is hash-linked for tamper evidence, not cryptographically signed or remotely witnessed.
-- This module exposes a trusted-verifier adapter; it does not itself create the LocalOrchestrator task or perform the human approval interaction. Those steps must occur through the existing orchestrator flow.
+- The route depends on the existing LocalOrchestrator approval interface to collect and verify owner approval; it does not manufacture consent.
 - Browser storage cleanup and browser network egress enforcement are separate controls and are not established by this executor.
