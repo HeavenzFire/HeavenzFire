@@ -1,0 +1,31 @@
+name: Spirit Angelus bounded executor tests
+
+on:
+  push:
+    branches:
+      - feat/unified-field-agentic-swarm-mainline-20261222
+    paths:
+      - UnifiedField/SpiritAngelus/agentic-executor.cjs
+      - UnifiedField/SpiritAngelus/agentic-executor.test.cjs
+      - UnifiedField/SpiritAngelus/spirit-angelus.cjs
+      - .github/workflows/spirit-angelus-executor.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bounded-executor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run bounded executor tests
+        run: node --test UnifiedField/SpiritAngelus/agentic-executor.test.cjs
