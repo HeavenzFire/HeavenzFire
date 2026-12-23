@@ -9,6 +9,7 @@ const { resolveTrustedApproval } = require('../FieldCore/trusted-approval.cjs');
 
 const MAX_READ_BYTES = 256 * 1024;
 const MAX_ARTIFACT_BYTES = 64 * 1024;
+const MAX_PLAN_TASKS = 16;
 const ARTIFACT_ROOT = path.join('artifacts', 'spirit-angelus');
 const SECRET_SEGMENT = /(^|[._-])(env|secrets?|credentials?|tokens?|private[-_]?key|id_rsa)([._-]|$)/i;
 
@@ -62,6 +63,19 @@ function executePlanCore({ workspace, plan, capabilities, sessionPolicy, ledgerP
   let policyReport;
   try { policyReport = evaluateSession(sessionPolicy); } catch { fail('session_policy_invalid'); }
   if (policyReport.decision !== 'ALLOW') fail('session_policy_denied:' + policyReport.decision);
+  if (plan.length > MAX_PLAN_TASKS) fail('plan_task_limit_exceeded');
+  const budget = sessionPolicy.budget || {};
+  if (budget.maxRequests !== undefined && budget.requestsUsed + plan.length > budget.maxRequests) {
+    fail('session_policy_denied:PAUSE');
+  }
+  const taskIds = new Set();
+  for (const task of plan) {
+    if (!task || typeof task !== 'object' || Array.isArray(task) ||
+        typeof task.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(task.id) || taskIds.has(task.id)) {
+      fail('task_invalid_or_duplicate');
+    }
+    taskIds.add(task.id);
+  }
   const allowedCapabilities = new Set(['workspace.read', 'artifact.create']);
   if (capabilities.some(capability => !allowedCapabilities.has(capability))) fail('capability_not_allowlisted');
   const root = fs.realpathSync(workspace);
@@ -72,13 +86,9 @@ function executePlanCore({ workspace, plan, capabilities, sessionPolicy, ledgerP
   ensureDirectories(root, path.dirname(ledgerTarget));
   assertNoSymlink(root, ledgerTarget, true);
   const grants = new Set(capabilities);
-  const seen = new Set();
   const results = [];
 
   for (const task of plan) {
-    if (!task || typeof task !== 'object' || Array.isArray(task) ||
-        typeof task.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(task.id) || seen.has(task.id)) fail('task_invalid_or_duplicate');
-    seen.add(task.id);
     let result;
     try {
       if (task.type === 'read_file') {
@@ -158,4 +168,4 @@ async function executeApprovedPlan({ approvalVerifier, taskId, taskGoal, approva
     method: approval.method, verifiedAt: approval.verifiedAt, subjectSha256: approval.subjectSha256 } };
 }
 
-module.exports = { executeApprovedPlan, approvedPlanHash, buildApprovalGoal, MAX_READ_BYTES, MAX_ARTIFACT_BYTES, ARTIFACT_ROOT };
+module.exports = { executeApprovedPlan, approvedPlanHash, buildApprovalGoal, MAX_READ_BYTES, MAX_ARTIFACT_BYTES, MAX_PLAN_TASKS, ARTIFACT_ROOT };
