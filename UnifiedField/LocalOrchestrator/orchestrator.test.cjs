@@ -1727,3 +1727,41 @@ test('LocalOrchestrator executes a Spirit Angelus plan only through its task-bou
     fs.rmSync(workspace, { recursive: true, force: true });
   }
 });
+
+test('concurrent Spirit Angelus requests cannot execute one approved task twice', async () => {
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-angelus-race-'));
+  try {
+    const request = {
+      workspace,
+      ledgerPath: ARTIFACT_ROOT + '/race-evidence.jsonl',
+      sessionPolicy: { entries: [], preferences: { consentGranted: true } },
+      capabilities: ['artifact.create'],
+      plan: [{ id: 'race-write', type: 'create_artifact',
+        path: ARTIFACT_ROOT + '/race.txt', content: 'one approved execution' }]
+    };
+    const goal = buildApprovalGoal(request);
+    await withServer({}, async base => {
+      const created = await fetch(base + '/api/tasks', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ goal })
+      });
+      const task = (await created.json()).task;
+      const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(taskApprovalPayload(task.id, goal))
+      });
+      assert.equal(approved.status, 200);
+      const send = () => fetch(base + '/api/tasks/' + task.id + '/spirit-angelus-execute', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(request)
+      });
+      const responses = await Promise.all([send(), send()]);
+      assert.deepEqual(responses.map(response => response.status).sort(), [200, 409]);
+      assert.equal(fs.readFileSync(path.join(workspace, ARTIFACT_ROOT, 'race.txt'), 'utf8'), 'one approved execution');
+      const snapshot = await (await fetch(base + '/api/tasks')).json();
+      assert.equal(snapshot.tasks.find(item => item.id === task.id).state, 'completed');
+    });
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
