@@ -1,0 +1,6 @@
+! Spirit Angelus — own-browser local filter list
+! Hostnames have not been verified (TBD). These path-only rules can match
+! the same path on ANY host. Inspect the user's own DevTools Network host and
+! replace with an exact-host rule before relying on the filter.
+! Scope: imported only into the user's own uBlock Origin / AdGuard profile.
+*/ces/v1/rgstr^

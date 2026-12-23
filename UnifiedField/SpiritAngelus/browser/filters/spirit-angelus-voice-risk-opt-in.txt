@@ -1,0 +1,6 @@
+! OPTIONAL — VOICE-RISK RULE; NOT PART OF THE DEFAULT FILTER LIST
+! WARNING: blocking realtime/wm may break voice features, live audio, or
+! realtime sessions. Add this list only as a separate explicit opt-in.
+! Hostname is TBD; this path-only rule can match ANY host using this path.
+! Rollback: disable/remove this exact rule in the user's own content blocker.
+*/realtime/wm^
