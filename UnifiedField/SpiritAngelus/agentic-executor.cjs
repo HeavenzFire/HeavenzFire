@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { appendLedger } = require('./spirit-angelus.cjs');
+const { appendLedger, evaluateSession } = require('./spirit-angelus.cjs');
 
 const MAX_READ_BYTES = 256 * 1024;
 const MAX_ARTIFACT_BYTES = 64 * 1024;
@@ -53,9 +53,16 @@ function ensureDirectories(root, directory) {
 }
 function digest(value) { return crypto.createHash('sha256').update(value).digest('hex'); }
 
-function executePlan({ workspace, plan, capabilities, ledgerPath, timestamp = () => new Date().toISOString() }) {
+function executePlan({ workspace, plan, capabilities, sessionPolicy, ledgerPath, timestamp = () => new Date().toISOString() }) {
   if (typeof workspace !== 'string' || !Array.isArray(plan) || !Array.isArray(capabilities) ||
       typeof ledgerPath !== 'string' || !ledgerPath.trim()) fail('executor_input_invalid');
+  // A caller must supply an explicit, current Spirit Angelus policy evaluation input.
+  // This local policy gate is not a cryptographic human-identity or approval proof.
+  let policyReport;
+  try { policyReport = evaluateSession(sessionPolicy); } catch { fail('session_policy_invalid'); }
+  if (policyReport.decision !== 'ALLOW') fail('session_policy_denied:' + policyReport.decision);
+  const allowedCapabilities = new Set(['workspace.read', 'artifact.create']);
+  if (capabilities.some(capability => !allowedCapabilities.has(capability))) fail('capability_not_allowlisted');
   const root = fs.realpathSync(workspace);
   if (!fs.statSync(root).isDirectory()) fail('workspace_not_directory');
   const ledgerRel = relativePath(ledgerPath);
