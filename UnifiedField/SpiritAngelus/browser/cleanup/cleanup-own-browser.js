@@ -44,7 +44,7 @@
       try { cookies = (await cookieStore.getAll()).filter(c => COOKIE_NAMES.includes(c.name)).map(c => ({ name: c.name, domain: c.domain, path: c.path })); }
       catch { cookies = visibleCookieNames().map(name => ({ name })); }
     } else cookies = visibleCookieNames().map(name => ({ name }));
-    return { scope: 'current-origin-and-current-browser-profile', localStorage: storageNames(localStorage), sessionStorage: storageNames(sessionStorage), indexedDB: idb, cookies: cookies.map(c => ({ name: c.name, domain: c.domain || 'current-origin-visible', path: c.path || 'unknown' })) };
+    return { localStorage: storageNames(localStorage), sessionStorage: storageNames(sessionStorage), indexedDB: idb, cookieDescriptors: cookies };
   };
   const removeIndexedDbKeys = async matches => {
     for (const m of matches) await new Promise(resolve => {
@@ -53,6 +53,7 @@
       tx.oncomplete = resolve; tx.onerror = resolve; tx.onabort = resolve;
     });
   };
+  const reportView = snapshot => ({ localStorage: snapshot.localStorage, sessionStorage: snapshot.sessionStorage, indexedDB: { supported: snapshot.indexedDB.supported, names: snapshot.indexedDB.matches.map(x => x.name) }, cookies: snapshot.cookieDescriptors.map(c => c.name) });
   const removeCookies = async before => {
     if ('cookieStore' in window) {
       for (const c of await cookieStore.getAll()) if (COOKIE_NAMES.includes(c.name)) await cookieStore.delete({ name: c.name, domain: c.domain, path: c.path });
@@ -60,7 +61,7 @@
     }
     const paths = new Set(['/']); let current = '';
     for (const part of location.pathname.split('/').filter(Boolean)) { current += '/' + part; paths.add(current); }
-    for (const name of COOKIE_NAMES) if (before.cookies.some(c => c.name === name)) for (const p of paths) document.cookie = name + '=; Max-Age=0; path=' + p + '; SameSite=Lax';
+    for (const name of COOKIE_NAMES) if (before.cookieDescriptors.some(c => c.name === name)) for (const p of paths) document.cookie = name + '=; Max-Age=0; path=' + p + '; SameSite=Lax';
   };
   (async () => {
     const before = await scan();
@@ -71,14 +72,14 @@
       'Before localStorage: ' + before.localStorage.join(', '),
       'Before sessionStorage: ' + before.sessionStorage.join(', '),
       'Before IndexedDB keys: ' + before.indexedDB.matches.map(x => x.name).join(', '),
-      'Before cookies: ' + before.cookies.map(x => x.name).join(', '),
+      'Before cookies: ' + before.cookieDescriptors.map(x => x.name).join(', '),
       'Proceed with exact-name deletion?'
     ].join('\n');
-    if (!window.confirm(prompt)) { console.log({ status: 'CANCELLED', before }); return; }
+    if (!window.confirm(prompt)) { console.log({ status: 'CANCELLED', before: reportView(before) }); return; }
     for (const name of STORAGE_NAMES) { try { localStorage.removeItem(name); } catch {} try { sessionStorage.removeItem(name); } catch {} }
     await removeIndexedDbKeys(before.indexedDB.matches);
     await removeCookies(before);
     const after = await scan();
-    console.log({ status: 'COMPLETED_BEST_EFFORT', before, after, note: 'Names and presence only. HttpOnly or non-visible cookies require exact-name removal in browser site-data settings. IndexedDB scan unavailable means UNKNOWN.' });
+    console.log({ status: 'COMPLETED_BEST_EFFORT', before: reportView(before), after: reportView(after), note: 'Names and presence only. HttpOnly or non-visible cookies require exact-name removal in browser site-data settings. IndexedDB scan unavailable means UNKNOWN.' });
   })().catch(() => console.log({ error: 'cleanup_failed_no_values_logged' }));
 })();
