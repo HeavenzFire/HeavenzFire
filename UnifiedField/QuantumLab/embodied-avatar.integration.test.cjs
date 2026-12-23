@@ -64,3 +64,16 @@ test('avatar speech output follows assistant replies and scales the canvas for d
   assert.match(html, /speechSynthesis\.speak\(new SpeechSynthesisUtterance\(text\)\)/);
   assert.match(html, /devicePixelRatio/);
 });
+
+test('Digital Heart is an event counter and animation, never a biological-rate display', () => {
+  const server = read('HeavenzFire-DigitalBrain-Server.cjs');
+  const html = read('HeavenzFire-DigitalBrain.html');
+  assert.match(server, /digitalHeart:\{mode:'software-event-pulse',biological:false,pulseCount:digitalPulseCount,lastPulseAt:lastDigitalPulseAt\}/);
+  assert.match(server, /digitalPulseCount\+\+;lastDigitalPulseAt=new Date\(\)\.toISOString\(\)/);
+  assert.match(html, /id="pulsecount">0 PULSES/);
+  assert.match(html, /aria-label="Software event pulse"/);
+  assert.match(html, /pulseCount>lastHeartPulseCount/);
+  assert.match(html, /heart\.classList\.add\('pulse'\)/);
+  assert.doesNotMatch(html, /\bBPM\b/);
+  assert.match(html, /SOFTWARE SIGNAL · NOT BIOLOGICAL/);
+});

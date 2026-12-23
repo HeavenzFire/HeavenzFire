@@ -2,7 +2,7 @@
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const ROOT=__dirname,HOST='127.0.0.1',PORT=8797,MODEL='heavenzfire-qwen-0.5b';
 const INFERENCE='http://127.0.0.1:11800/v1/chat/completions',MEMORY=path.join(ROOT,'brain-memory.jsonl'),STATEFILE=path.join(ROOT,'brain-state.json');
-let tick=0,requests=0,lastEvent='boot',lastInference=null,goals=[],workingMemory=[],lastPlan=[],lastSensorAt=null,lastSensorSummary='No sensor observations yet';
+let tick=0,requests=0,lastEvent='boot',lastInference=null,goals=[],workingMemory=[],lastPlan=[],lastSensorAt=null,lastSensorSummary='No sensor observations yet',digitalPulseCount=0,lastDigitalPulseAt=null;
 const regions=['SENSORY','ASSOCIATION','PLANNING','EVALUATION','MEMORY','LANGUAGE','AVATAR','HEART'];
 function gyroid(x,y,z){return Math.sin(x)*Math.cos(y)+Math.sin(y)*Math.cos(z)+Math.sin(z)*Math.cos(x)}
 function makeNodes(){
@@ -18,7 +18,7 @@ for(let i=0;i<nodes.length;i++){
  near.forEach(o=>connect(nodes[i].id,nodes[o.j].id,'spatial',Math.max(.15,1/(.25+o.d))));
  connect(nodes[i].id,nodes[(i+13)%nodes.length].id,'recurrent',.42);
 }
-function state(){const sensoryFresh=!!lastSensorAt&&Date.now()-Date.parse(lastSensorAt)<30000;return {ok:true,service:'HeavenzFire Cognitive Runtime',host:HOST,port:PORT,model:MODEL,topology:'64 sampled nodes near the gyroid implicit level set; spatial + recurrent directed graph',equation:'sin(x)cos(y)+sin(y)cos(z)+sin(z)cos(x)=0',nodes:nodes.map(n=>({...n})),edges,tick,requests,lastEvent,lastInference,regions,goals,workingMemory:workingMemory.slice(-8),lastPlan,memoryCount:readMemory().length,sensory:{last_observation_at:lastSensorAt,summary:lastSensorSummary,connected:sensoryFresh},modules:[{name:'Perception',status:sensoryFresh?'receiving local observations':'awaiting camera or user input'},{name:'Association',status:'active'},{name:'Working memory',status:'active'},{name:'Episodic retrieval',status:'active'},{name:'Goal manager',status:'active'},{name:'Planner',status:'active'},{name:'Response evaluator',status:'active'},{name:'Avatar / heart state',status:'active'}]};}
+function state(){const sensoryFresh=!!lastSensorAt&&Date.now()-Date.parse(lastSensorAt)<30000;return {ok:true,service:'HeavenzFire Cognitive Runtime',host:HOST,port:PORT,model:MODEL,topology:'64 sampled nodes near the gyroid implicit level set; spatial + recurrent directed graph',equation:'sin(x)cos(y)+sin(y)cos(z)+sin(z)cos(x)=0',nodes:nodes.map(n=>({...n})),edges,tick,requests,lastEvent,lastInference,regions,goals,workingMemory:workingMemory.slice(-8),lastPlan,memoryCount:readMemory().length,digitalHeart:{mode:'software-event-pulse',biological:false,pulseCount:digitalPulseCount,lastPulseAt:lastDigitalPulseAt},sensory:{last_observation_at:lastSensorAt,summary:lastSensorSummary,connected:sensoryFresh},modules:[{name:'Perception',status:sensoryFresh?'receiving local observations':'awaiting camera or user input'},{name:'Association',status:'active'},{name:'Working memory',status:'active'},{name:'Episodic retrieval',status:'active'},{name:'Goal manager',status:'active'},{name:'Planner',status:'active'},{name:'Response evaluator',status:'active'},{name:'Avatar / heart state',status:'active'}]};}
 function send(res,status,obj){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Access-Control-Allow-Origin':'null'});res.end(JSON.stringify(obj))}
 function parse(req){return new Promise((resolve,reject)=>{let b='';req.on('data',c=>{b+=c;if(b.length>16000){reject(Error('Request too large'));req.destroy()}});req.on('end',()=>{try{resolve(JSON.parse(b||'{}'))}catch(e){reject(e)}})})}
 function readMemory(){try{return fs.readFileSync(MEMORY,'utf8').split(/\r?\n/).filter(Boolean).map(x=>JSON.parse(x))}catch(e){return []}}
@@ -26,7 +26,7 @@ function record(role,content,meta={}){const row={at:new Date().toISOString(),rol
 function persist(){try{fs.writeFileSync(STATEFILE,JSON.stringify({goals,workingMemory:workingMemory.slice(-30),lastPlan,tick,requests},null,2),'utf8')}catch(e){lastEvent='state persistence warning: '+e.message}}
 function loadState(){try{const x=JSON.parse(fs.readFileSync(STATEFILE,'utf8'));goals=Array.isArray(x.goals)?x.goals:[];workingMemory=Array.isArray(x.workingMemory)?x.workingMemory:[];lastPlan=Array.isArray(x.lastPlan)?x.lastPlan:[];tick=Number(x.tick)||0;requests=Number(x.requests)||0}catch(e){}}
 function pulse(text,role='input'){
- tick++;const seed=crypto.createHash('sha256').update(String(text)+':'+tick+':'+role).digest();
+ tick++;digitalPulseCount++;lastDigitalPulseAt=new Date().toISOString();const seed=crypto.createHash('sha256').update(String(text)+':'+tick+':'+role).digest();
  const old=nodes.map(n=>n.activation);
  nodes.forEach((n,i)=>{const input=seed[i%seed.length]/255;let recurrent=0,weight=0,count=0;for(const e of edges){if(e.b===n.id){const j=nodes.findIndex(k=>k.id===e.a);if(j>=0){recurrent+=old[j]*e.w;weight+=e.w;count++}}}const spread=count?recurrent/Math.max(weight,.01):0;n.activation=Number(Math.max(0,Math.min(1,input*.55+spread*.3+n.weight*.12)).toFixed(3))});
  lastEvent=role+' propagated through '+nodes.length+' surface nodes / '+edges.length+' pathways';persist();
