@@ -531,6 +531,23 @@ function createOrchestrator(options = {}) {
             return json(res, 409, { error: 'trusted_human_approval_required', state: task.state });
           }
           const input = await readBody(req);
+          const goalHash = crypto.createHash('sha256').update(task.goal).digest('hex');
+          try {
+            await resolveTrustedApproval({
+              verifier: approvalVerifier,
+              action: 'execute_task',
+              subject: { taskId: task.id, goalHash },
+              evidence: task.approvalEvidence
+            });
+          } catch {
+            return json(res, 403, { error: 'approval_reverification_failed' });
+          }
+          // Reserve the task synchronously after asynchronous verification to prevent
+          // concurrent requests from replaying the same approval.
+          if (task.state !== 'approved') return json(res, 409, { error: 'task_not_approved', state: task.state });
+          task.state = 'running';
+          task.updatedAt = now();
+          ledger.save(task);
           try {
             const execution = await executeApprovedPlan({
               approvalVerifier,
@@ -543,7 +560,6 @@ function createOrchestrator(options = {}) {
               sessionPolicy: input.sessionPolicy,
               ledgerPath: input.ledgerPath
             });
-            // Consume the orchestrator task approval after successful execution.
             task.state = 'completed';
             task.completedAt = now();
             task.updatedAt = task.completedAt;
@@ -561,6 +577,9 @@ function createOrchestrator(options = {}) {
             ledger.save(task);
             return json(res, 200, { task: publicTask(task), execution });
           } catch (error) {
+            task.state = 'approved';
+            task.updatedAt = now();
+            ledger.save(task);
             const message = String(error && (error.code || error.message) || 'spirit_angelus_execution_failed').slice(0, 200);
             const status = message.startsWith('trusted_approval') || message.startsWith('approval_') ? 403 :
               message.startsWith('session_policy') || message.startsWith('capability_') ? 409 : 400;
