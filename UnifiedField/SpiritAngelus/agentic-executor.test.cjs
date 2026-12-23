@@ -176,3 +176,21 @@ test('accepts real HMAC approval evidence and rejects replay against a modified 
     assert.equal(fs.readFileSync(path.join(f.root, ARTIFACT_ROOT, 'signed.txt'), 'utf8'), 'signed approval');
   } finally { fs.rmSync(f.root, { recursive: true, force: true }); }
 });
+
+test('prevalidates the complete plan and aggregate request budget before the first side effect', async () => {
+  const f = fixture();
+  try {
+    const first = { id: 'first', type: 'create_artifact', path: ARTIFACT_ROOT + '/first.txt', content: 'first' };
+    const duplicate = { id: 'first', type: 'create_artifact', path: ARTIFACT_ROOT + '/second.txt', content: 'second' };
+    const duplicatePlan = { workspace: f.root, ledgerPath: f.ledger, capabilities: ['artifact.create'],
+      sessionPolicy: allowedPolicy, plan: [first, duplicate] };
+    await assert.rejects(() => runPlan(duplicatePlan), /task_invalid_or_duplicate/);
+    const overBudget = { workspace: f.root, ledgerPath: f.ledger, capabilities: ['artifact.create'],
+      sessionPolicy: { entries: [], preferences: { consentGranted: true }, budget: { requestsUsed: 0, maxRequests: 1 } },
+      plan: [first, { ...first, id: 'second', path: ARTIFACT_ROOT + '/second.txt' }] };
+    await assert.rejects(() => runPlan(overBudget), /session_policy_denied:PAUSE/);
+    assert.equal(fs.existsSync(path.join(f.root, ARTIFACT_ROOT, 'first.txt')), false);
+    assert.equal(fs.existsSync(path.join(f.root, ARTIFACT_ROOT, 'second.txt')), false);
+    assert.equal(fs.existsSync(path.join(f.root, f.ledger)), false);
+  } finally { fs.rmSync(f.root, { recursive: true, force: true }); }
+});
