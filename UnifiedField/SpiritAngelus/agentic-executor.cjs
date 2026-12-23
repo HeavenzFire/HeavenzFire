@@ -134,14 +134,19 @@ function canonicalize(value) {
 function approvedPlanHash({ plan, capabilities, sessionPolicy, workspace, ledgerPath }) {
   return digest(JSON.stringify(canonicalize({ plan, capabilities: [...capabilities].sort(), sessionPolicy, workspace, ledgerPath })));
 }
+function buildApprovalGoal(args) {
+  return 'SPIRIT_ANGELUS_EXECUTION_V1:' + approvedPlanHash(args);
+}
 
 // This is the only exported execution entry point. The configured trusted verifier
 // must validate a fresh, task-bound approval over the complete execution request.
-async function executeApprovedPlan({ approvalVerifier, taskId, approvalEvidence, workspace, plan, capabilities,
+async function executeApprovedPlan({ approvalVerifier, taskId, taskGoal, approvalEvidence, workspace, plan, capabilities,
   sessionPolicy, ledgerPath, timestamp = () => new Date().toISOString() }) {
   if (typeof approvalVerifier !== 'function') fail('trusted_approval_verifier_not_configured');
   if (typeof taskId !== 'string' || !/^[0-9a-f-]{36}$/i.test(taskId)) fail('approval_task_id_invalid');
-  const goalHash = approvedPlanHash({ plan, capabilities, sessionPolicy, workspace, ledgerPath });
+  const expectedGoal = buildApprovalGoal({ plan, capabilities, sessionPolicy, workspace, ledgerPath });
+  if (taskGoal !== expectedGoal) fail('approval_goal_does_not_match_execution_plan');
+  const goalHash = digest(taskGoal);
   const approval = await resolveTrustedApproval({
     verifier: approvalVerifier,
     action: 'execute_task',
@@ -153,4 +158,4 @@ async function executeApprovedPlan({ approvalVerifier, taskId, approvalEvidence,
     method: approval.method, verifiedAt: approval.verifiedAt, subjectSha256: approval.subjectSha256 } };
 }
 
-module.exports = { executeApprovedPlan, approvedPlanHash, MAX_READ_BYTES, MAX_ARTIFACT_BYTES, ARTIFACT_ROOT };
+module.exports = { executeApprovedPlan, approvedPlanHash, buildApprovalGoal, MAX_READ_BYTES, MAX_ARTIFACT_BYTES, ARTIFACT_ROOT };
