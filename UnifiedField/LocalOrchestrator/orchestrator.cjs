@@ -39,7 +39,16 @@ function policyBoundGoalHash(goal, policyHash) {
   return crypto.createHash('sha256').update('HEAVENZFIRE_TASK_POLICY_V1\\n' + goal + '\\n' + policyHash).digest('hex');
 }
 function isSpiritAngelusTask(task) {
-  return typeof task.goal === 'string' && task.goal.startsWith('SPIRIT_ANGELUS_EXECUTION_V1:');
+  return typeof task.goal === 'string' && /^SPIRIT_ANGELUS_EXECUTION_V1:[a-f0-9]{64}$/.test(task.goal);
+}
+function evaluateRoleDispatchPolicy(policy, roleCount) {
+  const report = evaluateSession(policy);
+  const budget = policy.budget || {};
+  if (report.decision === 'ALLOW' && budget.maxRequests !== undefined &&
+      budget.requestsUsed + roleCount > budget.maxRequests) {
+    return { ...report, decision: 'PAUSE', reasons: [...report.reasons, 'session_budget_insufficient:requests'] };
+  }
+  return report;
 }
 
 function isTailscaleIPv4(hostname) {
@@ -615,7 +624,7 @@ function createOrchestrator(options = {}) {
           let goalHash = crypto.createHash('sha256').update(task.goal).digest('hex');
           if (!spiritAngelusTask) {
             let policyReport;
-            try { policyReport = evaluateSession(input.sessionPolicy); }
+            try { policyReport = evaluateRoleDispatchPolicy(input.sessionPolicy, manifest.agents.length); }
             catch { return json(res, 400, { error: 'session_policy_invalid' }); }
             if (policyReport.decision !== 'ALLOW') {
               return json(res, 409, { error: 'session_policy_denied', decision: policyReport.decision, reasons: policyReport.reasons });
@@ -652,7 +661,7 @@ function createOrchestrator(options = {}) {
         try {
           const policyHash = sessionPolicyHash(task.sessionPolicy);
           if (policyHash !== task.sessionPolicyHash) throw new Error('session_policy_context_changed');
-          const policyReport = evaluateSession(task.sessionPolicy);
+          const policyReport = evaluateRoleDispatchPolicy(task.sessionPolicy, manifest.agents.length);
           if (policyReport.decision !== 'ALLOW') {
             return json(res, 409, { error: 'session_policy_denied', decision: policyReport.decision, reasons: policyReport.reasons });
           }

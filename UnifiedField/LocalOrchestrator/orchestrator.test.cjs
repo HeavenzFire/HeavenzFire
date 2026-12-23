@@ -307,6 +307,34 @@ test('role dispatch requires explicit consent and binds approval to the exact po
   });
 });
 
+test('role dispatch reserves the full sixteen-request budget before approval', async () => {
+  let verifierCalls = 0;
+  await withServer({
+    approvalVerifier: async input => { verifierCalls++; return testApprovalVerifier(input); }
+  }, async base => {
+    const created = await fetch(base + '/api/tasks', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ goal: 'Budget-gated role dispatch.' })
+    });
+    const task = (await created.json()).task;
+    const insufficient = { entries: [], preferences: { consentGranted: true }, budget: { requestsUsed: 0, maxRequests: 15 } };
+    const denied = await fetch(base + '/api/tasks/' + task.id + '/approve', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(taskApprovalPayload(task.id, task.goal, insufficient))
+    });
+    assert.equal(denied.status, 409);
+    assert.equal((await denied.json()).error, 'session_policy_denied');
+    assert.equal(verifierCalls, 0);
+    const sufficient = { entries: [], preferences: { consentGranted: true }, budget: { requestsUsed: 0, maxRequests: 16 } };
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(taskApprovalPayload(task.id, task.goal, sufficient))
+    });
+    assert.equal(approved.status, 200);
+    assert.equal(verifierCalls, 1);
+  });
+});
+
 test('self-asserted request fields cannot approve a task without a trusted verifier', async () => {
   await withServer({ approvalVerifier: null }, async base => {
     const created = await fetch(base + '/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal: 'approval must be attributable' }) });
