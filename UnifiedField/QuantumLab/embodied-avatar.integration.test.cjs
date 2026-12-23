@@ -4,6 +4,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const net = require('node:net');
+const os = require('node:os');
+const { spawn } = require('node:child_process');
 
 const root = __dirname;
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
@@ -76,4 +79,124 @@ test('Digital Heart is an event counter and animation, never a biological-rate d
   assert.match(html, /heart\.classList\.add\('pulse'\)/);
   assert.doesNotMatch(html, /\bBPM\b/);
   assert.match(html, /SOFTWARE SIGNAL · NOT BIOLOGICAL/);
+});
+
+
+async function reservePort() {
+  const server = net.createServer();
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const port = server.address().port;
+  await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  return port;
+}
+
+async function waitForHealth(url, child, label) {
+  const deadline = Date.now() + 8000;
+  let lastError;
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) throw new Error(label + ' exited before becoming healthy (code ' + child.exitCode + ')');
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(500) });
+      if (response.ok) {
+        const body = await response.json();
+        if (body.ok) return body;
+      }
+    } catch (error) {
+      lastError = error;
+    }
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  throw new Error(label + ' did not become healthy: ' + String(lastError || 'health timeout'));
+}
+
+async function requestJson(url, method = 'GET', body) {
+  const response = await fetch(url, {
+    method,
+    headers: body === undefined ? {} : { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(2500)
+  });
+  const payload = await response.json();
+  assert.equal(response.ok, true, method + ' ' + url + ' returned HTTP ' + response.status + ': ' + JSON.stringify(payload));
+  return payload;
+}
+
+test('live Digital Brain ↔ Avatar Body runtime carries perception, movement, and software pulse end to end', { timeout: 20000 }, async t => {
+  const bodyPort = await reservePort();
+  const brainPort = await reservePort();
+  assert.notEqual(bodyPort, brainPort, 'test services must use distinct ports');
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'heavenzfire-brain-body-'));
+  const body = spawn(process.execPath, [path.join(root, '..', 'AvatarBody', 'avatar-body-server.cjs')], {
+    cwd: root,
+    stdio: 'ignore',
+    env: { ...process.env, HEAVENZFIRE_AVATAR_BODY_PORT: String(bodyPort) }
+  });
+  const brain = spawn(process.execPath, [path.join(root, 'HeavenzFire-DigitalBrain-Server.cjs')], {
+    cwd: root,
+    stdio: 'ignore',
+    env: {
+      ...process.env,
+      HEAVENZFIRE_DIGITAL_BRAIN_PORT: String(brainPort),
+      HEAVENZFIRE_AVATAR_BODY_PORT: String(bodyPort),
+      HEAVENZFIRE_DIGITAL_BRAIN_DATA_DIR: dataDir
+    }
+  });
+  t.after(async () => {
+    for (const child of [brain, body]) {
+      if (child.exitCode === null) child.kill('SIGTERM');
+    }
+    await new Promise(resolve => setTimeout(resolve, 100));
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  });
+
+  const base = 'http://127.0.0.1:' + brainPort;
+  await waitForHealth('http://127.0.0.1:' + bodyPort + '/health', body, 'Avatar Body');
+  const health = await waitForHealth(base + '/api/health', brain, 'Digital Brain');
+  assert.equal(health.graphNodes, 64);
+  assert.ok(health.graphEdges > 0);
+
+  const initial = await requestJson(base + '/api/body/state');
+  assert.equal(initial.via, 'digital-brain-body-proxy');
+  assert.equal(initial.state.mode, 'emulated');
+  assert.equal(initial.state.safety.physicalActuationEnabled, false);
+  assert.equal(initial.state.hardware.camera, 'not_connected');
+
+  const observed = await requestJson(base + '/api/body/perception', 'POST', {
+    sensorId: 'integration-test',
+    type: 'system',
+    observedAt: new Date().toISOString(),
+    data: { source: 'conformance-test', signal: 'body-perception' }
+  });
+  assert.equal(observed.ok, true);
+  assert.equal(observed.state.perception.observationCount, 1);
+
+  const moved = await requestJson(base + '/api/body/move', 'POST', {
+    delta: { x: 0.1, y: 0.1, z: -0.1 },
+    turn: { yaw: 5 },
+    source: 'integration-test'
+  });
+  assert.equal(moved.ok, true);
+  assert.equal(moved.mode, 'emulated');
+  assert.deepEqual(moved.state.pose.position, { x: 0.1, y: 0.1, z: -0.1 });
+  assert.equal(moved.physicalActuation, false);
+
+  const sensed = await requestJson(base + '/api/sense', 'POST', {
+    observation: 'integration test confirms local brain receives a body observation',
+    source: 'integration-test',
+    metrics: { vision: false, x: 10, y: 20, scene: 'conformance' }
+  });
+  assert.equal(sensed.accepted, true);
+  assert.equal(sensed.state.sensory.connected, true);
+  assert.ok(sensed.state.digitalHeart.pulseCount >= 1);
+  assert.equal(sensed.state.digitalHeart.biological, false);
+
+  const finalBody = await requestJson(base + '/api/body/state');
+  assert.equal(finalBody.state.perception.observationCount, 1);
+  assert.deepEqual(finalBody.state.pose.position, { x: 0.1, y: 0.1, z: -0.1 });
+  const events = await requestJson(base + '/api/body/events');
+  assert.ok(events.events.some(event => event.type === 'perception.observed'));
+  assert.ok(events.events.some(event => event.type === 'motion.emulated'));
 });
