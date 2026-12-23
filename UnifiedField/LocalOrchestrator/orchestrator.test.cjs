@@ -290,7 +290,7 @@ test('worker fleet enqueue rechecks the policy-bound approval before queuing wor
     });
     assert.equal(queued.status, 202, await queued.clone().text());
     const body = await queued.json();
-    assert.equal(body.taskId, task.id);
+    assert.equal(body.task.taskId, task.id);
     assert.ok(body.approvalId);
   });
 });
