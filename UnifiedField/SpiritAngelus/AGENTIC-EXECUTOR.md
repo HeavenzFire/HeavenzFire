@@ -1,6 +1,6 @@
 # Spirit Angelus bounded local executor
 
-This module is an execution primitive, not an unrestricted autonomous agent. It accepts a caller-supplied plan and a caller-supplied capability grant. It does not infer consent, start background work, invoke a shell, make network requests, or contact external services.
+This module is an execution primitive, not an unrestricted autonomous agent. It accepts a caller-supplied plan, capability grant, and current Spirit Angelus session-policy input. The executor calls `evaluateSession` itself and refuses to act unless the policy decision is `ALLOW`. It does not infer consent, start background work, invoke a shell, make network requests, or contact external services.
 
 ## Supported actions
 
@@ -18,7 +18,10 @@ const { executePlan } = require('./agentic-executor.cjs');
 const report = executePlan({
   workspace: process.cwd(),
   ledgerPath: 'artifacts/spirit-angelus/evidence.jsonl',
-  // Grant only capabilities the human owner explicitly approved.
+  // The caller must obtain explicit owner approval before constructing this policy input.
+  // The executor independently enforces consent, opt-out, supported GPC, budgets and sensitive-work rules.
+  sessionPolicy: { entries: [], preferences: { consentGranted: true } },
+  // Grant only the minimum capabilities approved for this exact plan.
   capabilities: ['workspace.read', 'artifact.create'],
   plan: [
     { id: 'inspect-readme', type: 'read_file', path: 'README.md' },
@@ -32,7 +35,7 @@ const report = executePlan({
 });
 ```
 
-The caller is responsible for presenting the plan and capability request to the human owner before invoking the executor. Do not grant capabilities merely because a plan requests them.
+The caller is responsible for presenting the exact plan and capability request to the human owner before invoking the executor. Do not grant capabilities merely because a plan requests them. The policy input is caller-supplied: this gate enforces the declared policy state, but does **not** cryptographically prove human identity, bind a signed approval to the plan, or prevent a malicious caller from fabricating `consentGranted`. Integration with the LocalOrchestrator's trusted task-approval verifier is still required before this can be treated as an end-to-end human authorization boundary.
 
 ## Tests
 
@@ -44,6 +47,7 @@ node --test UnifiedField/SpiritAngelus/agentic-executor.test.cjs
 
 ## Explicit limitations
 
+- A passing policy evaluation is not proof of human approval; the orchestrator's task-bound trusted approval evidence must be wired into this executor before live autonomous use.
 - This is not a process sandbox. It is deliberately limited to two filesystem actions and does not execute arbitrary code.
 - Symlink checks reduce path escape risk but are not a substitute for OS-level isolation against concurrent filesystem mutation.
 - The ledger is hash-linked for tamper evidence, not cryptographically signed or remotely witnessed.
