@@ -164,15 +164,6 @@ test('live Digital Brain ↔ Avatar Body runtime carries perception, movement, a
   assert.equal(initial.state.safety.physicalActuationEnabled, false);
   assert.equal(initial.state.hardware.camera, 'not_connected');
 
-  const observed = await requestJson(base + '/api/body/perception', 'POST', {
-    sensorId: 'integration-test',
-    type: 'system',
-    observedAt: new Date().toISOString(),
-    data: { source: 'conformance-test', signal: 'body-perception' }
-  });
-  assert.equal(observed.ok, true);
-  assert.equal(observed.state.perception.observationCount, 1);
-
   const moved = await requestJson(base + '/api/body/move', 'POST', {
     delta: { x: 0.1, y: 0.1, z: -0.1 },
     turn: { yaw: 5 },
@@ -189,12 +180,17 @@ test('live Digital Brain ↔ Avatar Body runtime carries perception, movement, a
     metrics: { vision: false, x: 10, y: 20, scene: 'conformance' }
   });
   assert.equal(sensed.accepted, true);
+  assert.ok(sensed.bodyObservation && sensed.bodyObservation.id, 'the same Brain sensory request must be acknowledged by Avatar Body');
+  assert.equal(sensed.bodyObservation.sensorId.startsWith('brain-sense-'), true);
+  assert.equal(sensed.bodyObservation.data.observation, 'integration test confirms local brain receives a body observation');
   assert.equal(sensed.state.sensory.connected, true);
   assert.ok(sensed.state.digitalHeart.pulseCount >= 1);
   assert.equal(sensed.state.digitalHeart.biological, false);
 
   const finalBody = await requestJson(base + '/api/body/state');
   assert.equal(finalBody.state.perception.observationCount, 1);
+  const bodyObservations = await requestJson(base + '/api/body/observations?limit=10');
+  assert.ok(bodyObservations.observations.some(item => item.id === sensed.bodyObservation.id && item.data.observation === 'integration test confirms local brain receives a body observation'));
   assert.deepEqual(finalBody.state.pose.position, { x: 0.1, y: 0.1, z: -0.1 });
   const events = await requestJson(base + '/api/body/events');
   assert.ok(events.events.some(event => event.type === 'perception.observed'));
