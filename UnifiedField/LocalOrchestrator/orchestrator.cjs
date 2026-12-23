@@ -522,7 +522,7 @@ function createOrchestrator(options = {}) {
         ledger.save(task);
         return json(res, 201, { task: publicTask(task), executionStarted: false });
       }
-      const match = url.pathname.match(/^\/api\/tasks\/([0-9a-f-]{36})\/(approve|run)$/);
+      const match = url.pathname.match(/^\/api\/tasks\/([0-9a-f-]{36})\/(approve|run|spirit-angelus-execute)$/);
       if (req.method === 'POST' && match) {
         const task = tasks.get(match[1]);
         if (!task) return json(res, 404, { error: 'task_not_found' });
