@@ -46,7 +46,7 @@ The existing approval verifier checks the evidence signature, age, action, task 
 
 ## Policy and authority
 
-After trusted approval verification, the executor independently calls `evaluateSession`. It refuses execution unless the policy decision is `ALLOW`; opt-out, exhausted budgets, and sensitive-work local-inference requirements are honored. Capabilities are restricted to `workspace.read` and `artifact.create`. Approval does not expand that allowlist.
+After trusted approval verification, the executor independently calls `evaluateSession`. It refuses execution unless the policy decision is `ALLOW`; opt-out, exhausted budgets, and sensitive-work local-inference requirements are honored. Capabilities are restricted to `workspace.read` and `artifact.create`. Plans are capped at 16 actions, all task IDs are validated before the first side effect, and the complete plan length is charged against any configured `maxRequests` budget before execution. Approval does not expand that allowlist.
 
 ## Tests
 
