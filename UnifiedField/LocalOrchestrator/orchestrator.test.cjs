@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { createOrchestrator, readManifest, runBounded, invokeLocalRuntime, invokeGatewayRuntime, invokeLlamaCppRuntime } = require('./orchestrator.cjs');
 const { createTaskLedger } = require('./task-ledger.cjs');
+const { buildApprovalGoal, ARTIFACT_ROOT } = require('../SpiritAngelus/agentic-executor.cjs');
 const { invokePeerLinkRuntime } = require('../PeerLink/peerlink-client.cjs');
 const { createPeerLinkHub } = require('../PeerLink/peerlink-hub.cjs');
 const { createPeerLinkAgent } = require('../PeerLink/peerlink-agent.cjs');
@@ -1669,4 +1670,60 @@ test('PeerLink run remains approved and undispatched when no worker is available
     assert.equal(snapshot.tasks.find(item => item.id === task.id).state, 'approved');
   });
   assert.equal(invoked, 0);
+});
+
+test('LocalOrchestrator executes a Spirit Angelus plan only through its task-bound approval route', async () => {
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-angelus-orchestrator-'));
+  try {
+    const request = {
+      workspace,
+      ledgerPath: ARTIFACT_ROOT + '/evidence.jsonl',
+      sessionPolicy: { entries: [], preferences: { consentGranted: true } },
+      capabilities: ['artifact.create'],
+      plan: [{
+        id: 'approved-artifact',
+        type: 'create_artifact',
+        path: ARTIFACT_ROOT + '/orchestrator-approved.txt',
+        content: 'approved through LocalOrchestrator'
+      }]
+    };
+    const goal = buildApprovalGoal(request);
+    await withServer({}, async base => {
+      const created = await fetch(base + '/api/tasks', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ goal })
+      });
+      assert.equal(created.status, 201);
+      const task = (await created.json()).task;
+      const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(taskApprovalPayload(task.id, goal))
+      });
+      assert.equal(approved.status, 200);
+      const wrongPlan = { ...request, plan: [{ ...request.plan[0], content: 'tampered after approval' }] };
+      const denied = await fetch(base + '/api/tasks/' + task.id + '/spirit-angelus-execute', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(wrongPlan)
+      });
+      assert.equal(denied.status, 403);
+      assert.equal(fs.existsSync(path.join(workspace, ARTIFACT_ROOT, 'orchestrator-approved.txt')), false);
+      const executed = await fetch(base + '/api/tasks/' + task.id + '/spirit-angelus-execute', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(request)
+      });
+      assert.equal(executed.status, 200, await executed.clone().text());
+      const result = await executed.json();
+      assert.equal(result.task.state, 'completed');
+      assert.equal(result.execution.results[0].status, 'completed');
+      assert.equal(fs.readFileSync(path.join(workspace, ARTIFACT_ROOT, 'orchestrator-approved.txt'), 'utf8'), 'approved through LocalOrchestrator');
+      const replay = await fetch(base + '/api/tasks/' + task.id + '/spirit-angelus-execute', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(request)
+      });
+      assert.equal(replay.status, 409);
+      assert.equal((await replay.json()).error, 'trusted_human_approval_required');
+    });
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
 });
