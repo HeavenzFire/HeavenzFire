@@ -4,7 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { executeApprovedPlan, approvedPlanHash, ARTIFACT_ROOT } = require('./agentic-executor.cjs');
+const crypto = require('node:crypto');
+const { executeApprovedPlan, buildApprovalGoal, ARTIFACT_ROOT } = require('./agentic-executor.cjs');
 
 const allowedPolicy = { entries: [], preferences: { consentGranted: true } };
 const taskId = '11111111-1111-4111-8111-111111111111';
@@ -16,9 +17,10 @@ function fixture() {
   return { root, ledger: path.join(ARTIFACT_ROOT, 'evidence.jsonl') };
 }
 function evidenceFor(args) {
+  const taskGoal = buildApprovalGoal(args);
   return { version: 1, approvalId: '22222222-2222-4222-8222-222222222222',
     approvedBy: 'test-owner', reason: 'test-only approval', taskId,
-    goalHash: approvedPlanHash(args), action: 'execute_task' };
+    goalHash: crypto.createHash('sha256').update(taskGoal).digest('hex'), action: 'execute_task' };
 }
 function testVerifier({ action, subject, evidence }) {
   if (action !== 'execute_task' || evidence.taskId !== subject.taskId ||
@@ -29,7 +31,7 @@ function testVerifier({ action, subject, evidence }) {
     reason: evidence.reason, method: 'test-verifier', verifiedAt: '2026-12-22T00:00:00.000Z' };
 }
 async function runPlan(args, verifier = testVerifier, evidence = evidenceFor(args)) {
-  return executeApprovedPlan({ ...args, approvalVerifier: verifier, taskId, approvalEvidence: evidence });
+  return executeApprovedPlan({ ...args, taskGoal: buildApprovalGoal(args), approvalVerifier: verifier, taskId, approvalEvidence: evidence });
 }
 
 test('reads only with capability and task-bound trusted approval; ledger contains no file contents', async () => {
@@ -136,14 +138,14 @@ test('rejects missing, invalid, stale-context, and altered-plan approval evidenc
   try {
     const args = { workspace: f.root, ledgerPath: f.ledger, capabilities: ['artifact.create'], sessionPolicy: allowedPolicy,
       plan: [{ id: 'protected', type: 'create_artifact', path: ARTIFACT_ROOT + '/protected.txt', content: 'must not write' }] };
-    await assert.rejects(() => executeApprovedPlan({ ...args, taskId, approvalVerifier: testVerifier }), /trusted_approval_evidence_required/);
+    await assert.rejects(() => executeApprovedPlan({ ...args, taskGoal: buildApprovalGoal(args), taskId, approvalVerifier: testVerifier }), /trusted_approval_evidence_required/);
     const badVerifier = () => { throw new Error('signature_invalid'); };
     await assert.rejects(() => runPlan(args, badVerifier), /trusted_approval_evidence_rejected/);
     const evidence = evidenceFor(args);
     evidence.goalHash = '0'.repeat(64);
     await assert.rejects(() => runPlan(args, testVerifier, evidence), /trusted_approval_evidence_rejected/);
     const changed = { ...args, plan: [{ ...args.plan[0], content: 'altered after approval' }] };
-    await assert.rejects(() => executeApprovedPlan({ ...changed, taskId, approvalVerifier: testVerifier, approvalEvidence: evidenceFor(args) }), /trusted_approval_evidence_rejected/);
+    await assert.rejects(() => executeApprovedPlan({ ...changed, taskGoal: buildApprovalGoal(changed), taskId, approvalVerifier: testVerifier, approvalEvidence: evidenceFor(args) }), /trusted_approval_evidence_rejected/);
     assert.equal(fs.existsSync(path.join(f.root, ARTIFACT_ROOT, 'protected.txt')), false);
     assert.equal(fs.existsSync(path.join(f.root, f.ledger)), false);
   } finally { fs.rmSync(f.root, { recursive: true, force: true }); }
