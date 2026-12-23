@@ -6,6 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { executeApprovedPlan, buildApprovalGoal, ARTIFACT_ROOT } = require('./agentic-executor.cjs');
+const { createDpapiApprovalVerifier, signApprovalEvidence } = require('../LocalOrchestrator/dpapi-approval-verifier.cjs');
 
 const allowedPolicy = { entries: [], preferences: { consentGranted: true } };
 const taskId = '11111111-1111-4111-8111-111111111111';
@@ -148,5 +149,30 @@ test('rejects missing, invalid, stale-context, and altered-plan approval evidenc
     await assert.rejects(() => executeApprovedPlan({ ...changed, taskGoal: buildApprovalGoal(changed), taskId, approvalVerifier: testVerifier, approvalEvidence: evidenceFor(args) }), /trusted_approval_evidence_rejected/);
     assert.equal(fs.existsSync(path.join(f.root, ARTIFACT_ROOT, 'protected.txt')), false);
     assert.equal(fs.existsSync(path.join(f.root, f.ledger)), false);
+  } finally { fs.rmSync(f.root, { recursive: true, force: true }); }
+});
+
+test('accepts real HMAC approval evidence and rejects replay against a modified plan', async () => {
+  const f = fixture();
+  try {
+    const args = { workspace: f.root, ledgerPath: f.ledger, capabilities: ['artifact.create'], sessionPolicy: allowedPolicy,
+      plan: [{ id: 'signed', type: 'create_artifact', path: ARTIFACT_ROOT + '/signed.txt', content: 'signed approval' }] };
+    const taskGoal = buildApprovalGoal(args);
+    const goalHash = crypto.createHash('sha256').update(taskGoal).digest('hex');
+    const key = Buffer.alloc(32, 7).toString('base64');
+    const approvalVerifier = createDpapiApprovalVerifier(key);
+    const approvalEvidence = signApprovalEvidence(key, {
+      action: 'execute_task', taskId, goalHash,
+      approvalId: '33333333-3333-4333-8333-333333333333',
+      approvedBy: 'test-owner', reason: 'cryptographic regression test',
+      issuedAt: new Date().toISOString()
+    });
+    const out = await executeApprovedPlan({ ...args, taskId, taskGoal, approvalEvidence, approvalVerifier });
+    assert.equal(out.results[0].status, 'completed');
+    const changed = { ...args, plan: [{ ...args.plan[0], content: 'modified after approval' }] };
+    await assert.rejects(() => executeApprovedPlan({
+      ...changed, taskId, taskGoal: buildApprovalGoal(changed), approvalEvidence, approvalVerifier
+    }), /trusted_approval_evidence_rejected/);
+    assert.equal(fs.readFileSync(path.join(f.root, ARTIFACT_ROOT, 'signed.txt'), 'utf8'), 'signed approval');
   } finally { fs.rmSync(f.root, { recursive: true, force: true }); }
 });
