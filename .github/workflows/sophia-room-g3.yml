@@ -1,0 +1,28 @@
+name: Sophia Room G3 Acceptance
+on:
+  pull_request:
+    paths:
+      - 'UnifiedField/SophiaRoom/**'
+      - 'UnifiedField/AvatarBody/**'
+      - 'UnifiedField/FieldCore/**'
+      - '.github/workflows/sophia-room-g3.yml'
+  push:
+    paths:
+      - 'UnifiedField/SophiaRoom/**'
+      - 'UnifiedField/AvatarBody/**'
+      - 'UnifiedField/FieldCore/**'
+      - '.github/workflows/sophia-room-g3.yml'
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --check UnifiedField/SophiaRoom/avatar-rig.cjs
+      - run: node --check UnifiedField/SophiaRoom/sophia-room.cjs
+      - run: node --test UnifiedField/SophiaRoom/sophia-room.test.cjs
+      - run: node --test UnifiedField/SophiaRoom/runtime-boundary.test.cjs
+      - run: node --test UnifiedField/AvatarBody/avatar-body.test.cjs
+      - run: node --test UnifiedField/FieldCore/evidence-ledger.test.cjs

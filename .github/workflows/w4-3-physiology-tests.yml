@@ -1,0 +1,22 @@
+name: W4-3 Azazel Physiology Tests
+on:
+  push:
+    branches:
+      - feat/w4-3-azazel-physiology-engine
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "research/azazel-physiology/**"
+      - ".github/workflows/w4-3-physiology-tests.yml"
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run research-kernel tests
+        working-directory: research/azazel-physiology
+        run: python -m unittest -v

@@ -6,7 +6,7 @@ This packages the existing multi-agent Avatar Body identity/runtime service as a
 
 - Service health: `GET /health`; agent discovery: `GET /api/agents`.
 - Agent identity registry persists in the named Docker volume `heavenzfire_state`.
-- Per-agent simulated pose, event history, and observations remain in memory and reset on restart.
+- Per-agent emulated pose, event history, and observations remain in memory and reset on restart.
 - Physical actuation remains disabled.
 - The container has no model inference engine. It is a lightweight control-plane/body API component.
 - No API keys or credentials are baked into the image.

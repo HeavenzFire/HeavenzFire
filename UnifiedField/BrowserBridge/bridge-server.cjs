@@ -5,13 +5,22 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const { spawn, spawnSync } = require('child_process');
-const { runUnifiedField } = require('../FieldCore/unified-field.cjs');
-const { runCouncilDebate } = require('../FieldCore/council-debate-adaptive.cjs');
-const { createSeraphimSnapshot } = require('../FieldCore/seraphim-777.cjs');
-const { createResonanceAtlas } = require('../FieldCore/resonance-engine.cjs');
-const { runPixelDensitySweep, runHyperOscillationSweep } = require('../FieldCore/resonance-pixel-lab.cjs');
-const { createGuardianWatch } = require('../FieldCore/guardian-watch.cjs');
-const { runRDCycle } = require('../FieldCore/rd-pipeline.cjs');
+function optionalRequire(specifier) {
+  let resolved;
+  try { resolved = require.resolve(specifier); }
+  catch (error) {
+    if (error && error.code === 'MODULE_NOT_FOUND' && String(error.message).includes(specifier)) return {};
+    throw error;
+  }
+  return require(resolved);
+}
+const { runUnifiedField } = optionalRequire('../FieldCore/unified-field.cjs');
+const { runCouncilDebate } = optionalRequire('../FieldCore/council-debate-adaptive.cjs');
+const { createSeraphimSnapshot } = optionalRequire('../FieldCore/seraphim-777.cjs');
+const { createResonanceAtlas } = optionalRequire('../FieldCore/resonance-engine.cjs');
+const { runPixelDensitySweep, runHyperOscillationSweep } = optionalRequire('../FieldCore/resonance-pixel-lab.cjs');
+const { createGuardianWatch } = optionalRequire('../FieldCore/guardian-watch.cjs');
+const { runRDCycle } = optionalRequire('../FieldCore/rd-pipeline.cjs');
 const { runTask: runBrowserTask, validateTask: validateBrowserTask } = require('./browser-task-runner.cjs');
 
 const HOME = path.resolve(process.env.USERPROFILE || os.homedir(), 'HeavenzFire');
@@ -41,11 +50,11 @@ function send(res, status, obj) {
 function event(name, id, detail) {
   fs.appendFileSync(EVENTS, JSON.stringify({ at: new Date().toISOString(), event: name, taskId: id, detail }) + os.EOL, 'utf8');
 }
-const guardianWatch = createGuardianWatch({
+const guardianWatch = typeof createGuardianWatch === 'function' ? createGuardianWatch({
   statePath: path.join(DATA, 'guardian-state.json'),
   onEvent: item => { try { event(item.event || 'GuardianEvent', null, item); } catch {} },
   intervalMs: 30000
-});
+}) : null;
 function readTasks() {
   return fs.readdirSync(TASKS).filter(n => n.endsWith('.json')).map(n => {
     try { return JSON.parse(fs.readFileSync(path.join(TASKS, n), 'utf8').replace(/^\uFEFF/, '')); } catch { return null; }
@@ -89,6 +98,7 @@ async function route(req, res) {
   if (req.method === 'OPTIONS') { res.writeHead(204, headers); return res.end(); }
   const u = new URL(req.url, 'http://' + HOST + ':' + PORT);
   if (req.method === 'GET' && u.pathname === '/api/guardian') {
+    if (!guardianWatch) return send(res,503,{ok:false,error:'GuardianWatch is unavailable because the optional FieldCore module is not present in this checkout.'});
     try {
       let snapshot = await guardianWatch.checkNow();
       for (let attempt = 0; !snapshot.checkedAt && attempt < 70; attempt++) {
@@ -100,11 +110,12 @@ async function route(req, res) {
     } catch (e) { return send(res, 500, { ok:false, error:'Guardian snapshot failed: ' + String(e.message || e).slice(0, 200) }); }
   }
   if (req.method === 'GET' && u.pathname === '/api/guardian/state') {
+    if (!guardianWatch) return send(res,503,{ok:false,error:'GuardianWatch is unavailable because the optional FieldCore module is not present in this checkout.'});
     return send(res, 200, { ok:true, ...guardianWatch.getState() });
   }
   if (req.method === 'GET' && u.pathname === '/health') {
     let browserWorker='not_started'; try { browserWorker=JSON.parse(fs.readFileSync(path.join(DATA,'browser-worker-state.json'),'utf8')).status || 'unknown'; } catch {}
-    return send(res, 200, { ok:true, service:'HeavenzFire-144A-BrowserBridge', host:HOST, port:PORT, browserUiExists:fs.existsSync(UI), registryExists:fs.existsSync(REGISTRY), taskCount:readTasks().length, guardianAvailable:true, fieldExecution:true, browserWorker, executionMode:'persistent-visible-Chrome; approved read-only jobs; exact-origin allowlist' });
+    return send(res, 200, { ok:true, service:'HeavenzFire-144A-BrowserBridge', host:HOST, port:PORT, browserUiExists:fs.existsSync(UI), registryExists:fs.existsSync(REGISTRY), taskCount:readTasks().length, guardianAvailable:!!guardianWatch, fieldExecution:typeof runUnifiedField === 'function', browserWorker, executionMode:'persistent-visible-Chrome; approved read-only jobs; exact-origin allowlist' });
   }
   if (req.method === 'GET' && u.pathname === '/') {
     if (!fs.existsSync(UI)) return send(res, 404, { ok:false, error:'144A UI not found' });
@@ -141,6 +152,7 @@ async function route(req, res) {
   }
   const rdCycleMatch = u.pathname.match(/^\/api\/tasks\/(HF-[A-Z0-9-]+)\/rd-cycle$/);
   if (req.method === 'POST' && rdCycleMatch) {
+    if (typeof runRDCycle !== 'function') return send(res,503,{ok:false,error:'R&D pipeline module is unavailable in this checkout.'});
     if (req.headers.origin !== 'http://127.0.0.1:18795') return send(res,403,{ok:false,error:'R&D cycle execution is restricted to the local 144A UI origin.'});
     const p=taskPath(rdCycleMatch[1]); if(!p || !fs.existsSync(p)) return send(res,404,{ok:false,error:'Task not found'});
     let task; try { task=JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,'')); } catch { return send(res,500,{ok:false,error:'Task file unreadable'}); }
@@ -182,6 +194,7 @@ async function route(req, res) {
   }
   if (req.method === 'GET' && u.pathname === '/api/tasks') return send(res, 200, { ok:true, tasks:readTasks() });
   if (req.method === 'GET' && u.pathname === '/api/eyes') {
+    if (typeof createSeraphimSnapshot !== 'function' || typeof createResonanceAtlas !== 'function') return send(res,503,{ok:false,error:'Seraphim observability modules are unavailable in this checkout.'});
     try {
       const registry = JSON.parse(fs.readFileSync(REGISTRY, 'utf8'));
       const snapshot = createSeraphimSnapshot({ registry, tasks: readTasks() });
@@ -190,6 +203,7 @@ async function route(req, res) {
     } catch (e) { return send(res, 500, { ok:false, error:'Seraphim observability snapshot failed: ' + String(e.message || e).slice(0, 200) }); }
   }
   if (req.method === 'GET' && u.pathname === '/api/resonance/hyper-oscillation') {
+    if (typeof runHyperOscillationSweep !== 'function') return send(res,503,{ok:false,error:'Hyper-oscillation module is unavailable in this checkout.'});
     try {
       const allowedFrequencies = new Set([7.83, 33, 144]);
       const allowedDensities = new Set([32, 64, 128, 256]);
@@ -205,6 +219,7 @@ async function route(req, res) {
     } catch (e) { return send(res,400,{ok:false,error:'Hyper-oscillation sweep failed: '+String(e.message||e).slice(0,200)}); }
   }
   if (req.method === 'GET' && u.pathname === '/api/resonance/pixel-sweep') {
+    if (typeof runPixelDensitySweep !== 'function') return send(res,503,{ok:false,error:'Pixel-density module is unavailable in this checkout.'});
     try {
       const allowedFrequencies = new Set([7.83, 33, 144]);
       const allowedDensities = new Set([32, 64, 128, 256]);
@@ -251,6 +266,7 @@ async function route(req, res) {
   }
   const debateMatch = u.pathname.match(/^\/api\/tasks\/(HF-[A-Z0-9-]+)\/debate$/);
   if (req.method === 'POST' && debateMatch) {
+    if (typeof runCouncilDebate !== 'function') return send(res,503,{ok:false,error:'Council debate module is unavailable in this checkout.'});
     if (req.headers.origin !== 'http://127.0.0.1:18795') return send(res,403,{ok:false,error:'Council execution is restricted to the local 144A UI origin.'});
     const p=taskPath(debateMatch[1]); if(!p || !fs.existsSync(p)) return send(res,404,{ok:false,error:'Task not found'});
     let task; try { task=JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,'')); } catch { return send(res,500,{ok:false,error:'Task file unreadable'}); }
@@ -427,6 +443,7 @@ async function route(req, res) {
   }
   const runMatch = u.pathname.match(/^\/api\/tasks\/(HF-[A-Z0-9-]+)\/run$/);
   if (req.method === 'POST' && runMatch) {
+    if (typeof runUnifiedField !== 'function') return send(res,503,{ok:false,error:'Unified Field execution module is unavailable in this checkout.'});
     if (req.headers.origin !== 'http://127.0.0.1:18795') return send(res,403,{ok:false,error:'UnifiedField execution is restricted to the local 144A UI origin.'});
     const p=taskPath(runMatch[1]); if(!p || !fs.existsSync(p)) return send(res,404,{ok:false,error:'Task not found'});
     let task; try { task=JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,'')); } catch { return send(res,500,{ok:false,error:'Task file unreadable'}); }
@@ -497,7 +514,7 @@ function startBrowserWorker() {
 }
 server.listen(PORT,HOST,() => {
   console.log('HeavenzFire 144A BrowserBridge listening at http://'+HOST+':'+PORT);
-  guardianWatch.start();
+  if (guardianWatch) guardianWatch.start();
   startBrowserWorker();
 });
 server.on('error', e => { console.error(e.message); process.exitCode=1; });

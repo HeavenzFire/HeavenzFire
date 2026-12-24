@@ -34,6 +34,7 @@ function canonical(value) {
   return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}';
 }
 function digest(value) { return crypto.createHash('sha256').update(value).digest('hex'); }
+function compareText(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
 function processIsAlive(pid) {
   if (!Number.isInteger(pid) || pid < 1) return false;
   try { process.kill(pid, 0); return true; }
@@ -46,10 +47,14 @@ function createWorkerLeaseRegistry({
   workerStaleMs = 90000,
   lockTimeoutMs = 5000,
   staleLockMs = 30000,
-  now = Date.now,
+  now,
+  clock,
   randomToken = () => crypto.randomBytes(32).toString('base64url')
 } = {}) {
   if (typeof eventLogPath !== 'string' || !eventLogPath) throw new TypeError('event_log_path_required');
+  if (clock !== undefined && (!clock || typeof clock.now !== 'function')) throw new TypeError('logical_clock_invalid');
+  const readNow = clock ? () => clock.now() : (now === undefined ? Date.now : now);
+  if (typeof readNow !== 'function') throw new TypeError('clock_source_invalid');
   integer(leaseMs, 'lease_ms', 1000, 15 * 60 * 1000);
   integer(workerStaleMs, 'worker_stale_ms', leaseMs, 24 * 60 * 60 * 1000);
   const target = path.resolve(eventLogPath);
@@ -57,25 +62,25 @@ function createWorkerLeaseRegistry({
   fs.mkdirSync(path.dirname(target), { recursive: true });
 
   function withLock(fn) {
-    const started = now();
+    const started = readNow();
     let fd, token;
     while (fd === undefined) {
       token = crypto.randomUUID();
       try {
         fd = fs.openSync(lockPath, 'wx', 0o600);
-        fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, token, createdAt: now() }));
+        fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, token, createdAt: readNow() }));
         fs.fsyncSync(fd);
       } catch (error) {
         if (fd !== undefined) { try { fs.closeSync(fd); } catch {} fd = undefined; }
         if (!error || error.code !== 'EEXIST') throw error;
         try {
           const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
-          if (now() - Number(lock.createdAt || 0) > staleLockMs && !processIsAlive(Number(lock.pid))) fs.unlinkSync(lockPath);
+          if (readNow() - Number(lock.createdAt || 0) > staleLockMs && !processIsAlive(Number(lock.pid))) fs.unlinkSync(lockPath);
         } catch (readError) {
           if (readError && readError.code === 'ENOENT') continue;
-          try { if (now() - fs.statSync(lockPath).mtimeMs > staleLockMs) fs.unlinkSync(lockPath); } catch {}
+          try { if (readNow() - fs.statSync(lockPath).mtimeMs > staleLockMs) fs.unlinkSync(lockPath); } catch {}
         }
-        if (now() - started >= lockTimeoutMs) throw new Error('worker_registry_lock_timeout');
+        if (readNow() - started >= lockTimeoutMs) throw new Error('worker_registry_lock_timeout');
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
       }
     }
@@ -115,9 +120,13 @@ function createWorkerLeaseRegistry({
 
   function append(events, type, payload) {
     const previousHash = events.length ? events[events.length - 1].eventHash : '0'.repeat(64);
+    const seq = events.length + 1;
+    // Event identity is content/sequence-derived; lock tokens and lease capability
+    // tokens remain cryptographically random and are deliberately not scheduler RNG.
+    const eventId = digest(canonical({ schema: SCHEMA, seq, previousHash, type, payload: payload || {} })).slice(0, 32);
     const unsigned = {
-      schema: SCHEMA, seq: events.length + 1, eventId: crypto.randomUUID(),
-      type, at: new Date(now()).toISOString(), previousHash, ...payload
+      schema: SCHEMA, seq, eventId,
+      type, at: new Date(readNow()).toISOString(), previousHash, ...payload
     };
     const event = { ...unsigned, eventHash: digest(canonical(unsigned)) };
     const line = JSON.stringify(event) + '\n';
@@ -171,8 +180,8 @@ function createWorkerLeaseRegistry({
   }
 
   function expire(events, state) {
-    const timestamp = now();
-    for (const task of state.tasks.values()) {
+    const timestamp = readNow();
+    for (const task of [...state.tasks.values()].sort((a, b) => compareText(a.taskId, b.taskId))) {
       if (task.status !== 'leased' || !task.lease || Date.parse(task.lease.expiresAt) > timestamp) continue;
       const retry = task.attempts < task.maxAttempts;
       append(events, 'lease_expired', { payload: { taskId: task.taskId, workerId: task.lease.workerId, retry } });
@@ -181,14 +190,14 @@ function createWorkerLeaseRegistry({
   }
 
   function safeWorker(worker) {
-    return { workerId: worker.workerId, role: worker.role, backend: worker.backend, capabilities: worker.capabilities, registeredAt: worker.registeredAt, lastSeenAt: worker.lastSeenAt, status: worker.currentTaskId ? 'active' : (now() - Date.parse(worker.lastSeenAt) > workerStaleMs ? 'offline' : 'idle'), currentTaskId: worker.currentTaskId || null, metadata: worker.metadata };
+    return { workerId: worker.workerId, role: worker.role, backend: worker.backend, capabilities: worker.capabilities, registeredAt: worker.registeredAt, lastSeenAt: worker.lastSeenAt, status: worker.currentTaskId ? 'active' : (readNow() - Date.parse(worker.lastSeenAt) > workerStaleMs ? 'offline' : 'idle'), currentTaskId: worker.currentTaskId || null, metadata: worker.metadata };
   }
   function publicTask(task) {
     return { taskId: task.taskId, goal: task.goal, inputSha256: task.inputSha256, requiredCapabilities: task.requiredCapabilities, priority: task.priority, maxAttempts: task.maxAttempts, attempts: task.attempts, status: task.status, createdAt: task.createdAt, updatedAt: task.updatedAt, lease: task.lease ? { workerId: task.lease.workerId, expiresAt: task.lease.expiresAt, heartbeatAt: task.lease.heartbeatAt } : null, result: task.result, error: task.error };
   }
   function verifyLease(task, workerId, token) {
     if (!task || task.status !== 'leased' || !task.lease || task.lease.workerId !== workerId) return false;
-    if (Date.parse(task.lease.expiresAt) <= now()) return false;
+    if (Date.parse(task.lease.expiresAt) <= readNow()) return false;
     if (typeof token !== 'string' || token.length < 32 || token.length > 256) return false;
     const actual = Buffer.from(digest(token)), expected = Buffer.from(task.lease.tokenHash);
     return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
@@ -255,11 +264,11 @@ function createWorkerLeaseRegistry({
       const events = readEvents(), state = expireAndProject(events), worker = state.workers.get(workerId);
       if (!worker) throw new Error('worker_not_registered');
       if (worker.currentTaskId) return { ok: true, task: null, reason: 'worker_already_leased' };
-      const available = [...state.tasks.values()].filter(task => task.status === 'queued' && task.requiredCapabilities.every(cap => worker.capabilities.includes(cap))).sort((a,b) => b.priority - a.priority || a.createdAt.localeCompare(b.createdAt) || a.taskId.localeCompare(b.taskId));
+      const available = [...state.tasks.values()].filter(task => task.status === 'queued' && task.requiredCapabilities.every(cap => worker.capabilities.includes(cap))).sort((a,b) => b.priority - a.priority || compareText(a.createdAt, b.createdAt) || compareText(a.taskId, b.taskId));
       if (!available.length) return { ok: true, task: null, reason: 'no_matching_task' };
       const task = available[0], token = randomToken();
       if (typeof token !== 'string' || token.length < 32 || token.length > 256) throw new Error('lease_token_generator_invalid');
-      const attempt = task.attempts + 1, expiresAt = new Date(now() + duration).toISOString();
+      const attempt = task.attempts + 1, expiresAt = new Date(readNow() + duration).toISOString();
       append(events, 'lease_claimed', { payload: { taskId: task.taskId, workerId, attempt, tokenHash: digest(token), expiresAt } });
       return { ok: true, task: publicTask(project(events).tasks.get(task.taskId)), leaseToken: token };
     });
@@ -271,7 +280,7 @@ function createWorkerLeaseRegistry({
     return withLock(() => {
       const events = readEvents(), state = expireAndProject(events), task = state.tasks.get(taskId);
       if (!verifyLease(task, workerId, input.leaseToken)) throw new Error('lease_invalid_or_expired');
-      const expiresAt = new Date(now() + duration).toISOString();
+      const expiresAt = new Date(readNow() + duration).toISOString();
       append(events, 'lease_heartbeat', { payload: { taskId, workerId, expiresAt } });
       return { ok: true, task: publicTask(project(events).tasks.get(taskId)) };
     });
@@ -312,8 +321,10 @@ function createWorkerLeaseRegistry({
   }
 
   function verify() {
+    // Verification is observational: unlike snapshot(), it must not expire
+    // leases, append events, or otherwise mutate the journal.
     return withLock(() => {
-      const events = readEvents(), state = expireAndProject(events);
+      const events = readEvents(), state = project(events);
       return { ok: true, eventCount: events.length, lastEventHash: events.length ? events[events.length - 1].eventHash : '0'.repeat(64), workerCount: state.workers.size, taskCount: state.tasks.size };
     });
   }

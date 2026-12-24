@@ -186,3 +186,22 @@ test('invalid leases, unbounded fields, and malformed hashes are rejected', () =
     assert.throws(() => s.registry.completeTask({ workerId: 'worker-01', taskId: 'task-01', leaseToken: claim.leaseToken, outputSha256: 'bad' }), /output_sha256_must_be_sha256/);
   } finally { cleanup(s); }
 });
+
+test('verify is read-only and does not expire an overdue lease', () => {
+  const s = setup();
+  try {
+    s.registry.registerWorker({ workerId: 'worker-verify', role: 'tester' });
+    s.registry.enqueueTask({ taskId: 'task-verify', goal: 'verify without mutation', maxAttempts: 2 });
+    s.registry.claimTask({ workerId: 'worker-verify' });
+    s.advance(6000);
+
+    const file = path.join(s.dir, 'events.jsonl');
+    const before = fs.readFileSync(file, 'utf8');
+    const result = s.registry.verify();
+    const after = fs.readFileSync(file, 'utf8');
+
+    assert.equal(result.ok, true);
+    assert.equal(result.eventCount, 3);
+    assert.equal(after, before);
+  } finally { cleanup(s); }
+});

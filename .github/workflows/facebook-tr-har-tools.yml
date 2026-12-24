@@ -1,0 +1,29 @@
+name: Facebook /tr HAR evidence tools
+
+on:
+  pull_request:
+    paths:
+      - "evidence/facebook_tr_har.py"
+      - "evidence/tests/test_facebook_tr_har.py"
+      - ".github/workflows/facebook-tr-har-tools.yml"
+  push:
+    branches:
+      - "evidence/facebook-tr-har-capture-20261216"
+    paths:
+      - "evidence/facebook_tr_har.py"
+      - "evidence/tests/test_facebook_tr_har.py"
+      - ".github/workflows/facebook-tr-har-tools.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  har-redaction-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run local HAR redaction tests
+        run: python -m unittest discover -s evidence/tests -v

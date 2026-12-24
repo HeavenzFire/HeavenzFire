@@ -1,0 +1,92 @@
+name: Dots bounded autonomous service arms
+on:
+  push:
+    branches: ['feat/**', 'ci/**']
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */6 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: dots-service-arms-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  arms:
+    name: Run bounded service arm (${{ matrix.arm }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        arm: [uptime-fleet, proof-site, validation-shards, quality-gate, pbpk-diagnostic, ledger-selftest]
+    steps:
+      - name: Fetch exact source without submodules or credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin https://github.com/HeavenzFire/HeavenzFire.git
+          git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "CHECKED_OUT_SHA=$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Set up Python for PBPK regression suite
+        if: matrix.arm == 'pbpk-diagnostic'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test ledger implementation
+        if: matrix.arm == 'ledger-selftest'
+        run: node --test scripts/dots-service-arms.test.mjs
+      - name: Execute bounded arm
+        run: node scripts/dots-service-arms.mjs --arm "${{ matrix.arm }}" --out "arm-${{ matrix.arm }}.json"
+      - name: Upload arm evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dots-arm-${{ matrix.arm }}
+          path: arm-${{ matrix.arm }}.json
+          if-no-files-found: warn
+          retention-days: 14
+  evidence-ledger:
+    if: always()
+    needs: [arms]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Fetch exact source without submodules or credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin https://github.com/HeavenzFire/HeavenzFire.git
+          git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "CHECKED_OUT_SHA=$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Download all arm evidence
+        uses: actions/download-artifact@v4
+        with:
+          pattern: dots-arm-*
+          path: arm-results
+          merge-multiple: true
+      - name: Build and verify hash-chained ledger
+        run: node scripts/dots-service-arms.mjs --aggregate arm-results --out dots-service-arms-ledger.json
+      - name: Upload consolidated ledger
+        uses: actions/upload-artifact@v4
+        with:
+          name: dots-service-arms-ledger
+          path: |
+            dots-service-arms-ledger.json
+            dots-service-arms-ledger.jsonl
+          if-no-files-found: error
+          retention-days: 30

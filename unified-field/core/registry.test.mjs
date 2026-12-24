@@ -53,8 +53,10 @@ test("integrated local control modules map to real repository paths", async () =
     "consent-policy-gate",
     "shared-task-inbox",
     "evidence-ledger",
+    "evidence-anchor-manifest",
     "browser-bridge",
-    "attention-guard"
+    "attention-guard",
+    "public-interest-resilience"
   ];
   for (const id of required) {
     const module = byId.get(id);
@@ -77,6 +79,9 @@ test("integrated local control modules map to real repository paths", async () =
   assert.equal(byId.get("attention-guard").activation, "manual-unverified");
   assert.match(byId.get("attention-guard").status, /manual browser smoke test pending/);
   assert.equal(byId.get("consent-policy-gate").activation, "manual-until-enforced-by-caller");
+  assert.equal(byId.get("public-interest-resilience").activation, "operator-local-prototype");
+  assert.match(byId.get("public-interest-resilience").status, /CI pending/);
+  assert.ok(byId.get("public-interest-resilience").capabilities.includes("144-role-classical-phase-lock-simulation"));
 });
 
 test("source inspection reports present, missing, undeclared, and out-of-repository paths", () => {
@@ -95,4 +100,34 @@ test("source inspection reports present, missing, undeclared, and out-of-reposit
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("PeerLink is registered against its committed source without overstating remote verification", async () => {
+  const registry = await loadRegistry();
+  const module = registry.modules.find(entry => entry.id === "peerlink");
+  assert.ok(module);
+  assert.equal(module.sourcePath, "UnifiedField/PeerLink");
+  assert.ok(existsSync(path.resolve(REPO_ROOT, module.sourcePath)));
+  assert.equal(module.activation, "operator-local");
+  assert.match(module.status, /two-device remote smoke test remains unverified/);
+});
+
+test("unmerged Goetia draft remains disabled until reviewed", async () => {
+  const registry = await loadRegistry();
+  const module = registry.modules.find(entry => entry.id === "goetia-archive");
+  assert.ok(module);
+  assert.equal(module.activation, "disabled-until-reviewed");
+  assert.equal(module.integration, "in-repository-draft");
+  assert.equal(Object.hasOwn(module, "sourcePath"), false);
+  assert.match(module.status, /unmerged branches/);
+});
+
+test("abundance engine remains restricted to manual synthetic-only inputs", async () => {
+  const registry = await loadRegistry();
+  const module = registry.modules.find(entry => entry.id === "abundance-engine");
+  assert.ok(module);
+  assert.equal(module.activation, "manual-synthetic-only");
+  assert.equal(module.integration, "in-repository");
+  assert.equal(module.sourcePath, "abundance_engine");
+  assert.match(module.status, /synthetic single-resource/);
 });

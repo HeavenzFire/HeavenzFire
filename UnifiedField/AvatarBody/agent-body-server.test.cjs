@@ -82,6 +82,25 @@ test('HTTP API exposes canonical identities and isolates each agent body', async
   assert.equal(plannerObservations.observations.length, 1);
   assert.equal(architectObservations.observations.length, 0);
 
+  const sensoryStateResponse = await fetch(base + '/api/sensory/state');
+  const sensoryState = await sensoryStateResponse.json();
+  assert.equal(sensoryStateResponse.status, 200);
+  assert.equal(sensoryState.state.mode, 'emulation');
+  assert.equal(sensoryState.state.privacy.rawAudioPersisted, false);
+  assert.equal(sensoryState.state.privacy.rawVideoPersisted, false);
+  assert.equal(sensoryState.state.privacy.networkTransmission, 'none_by_core');
+
+  const sensoryObservation = await fetch(base + '/api/sensory/observe', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ modality: 'vision', sensorId: 'camera.fixture', value: { scene: 'fixture' }, unit: 'normalized_feature', source: 'emulation' })
+  });
+  assert.equal(sensoryObservation.status, 201);
+  const fusion = await fetch(base + '/api/sensory/fuse', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
+  });
+  assert.equal(fusion.status, 200);
+  assert.ok((await fusion.json()).fusion.availableModalities.includes('vision'));
+
   const unknown = await fetch(base + '/api/state?agentId=not-registered');
   assert.equal(unknown.status, 404);
   const malformed = await fetch(base + '/api/move', {

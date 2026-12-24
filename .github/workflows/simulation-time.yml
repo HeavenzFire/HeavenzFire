@@ -5,12 +5,16 @@ on:
     paths:
       - "simulation_time/**"
       - "tests/test_simulation_time_clock.py"
+      - "tests/test_simulation_time_environment.py"
+      - "benchmarks/**"
       - ".github/workflows/simulation-time.yml"
   push:
     branches: [main]
     paths:
       - "simulation_time/**"
       - "tests/test_simulation_time_clock.py"
+      - "tests/test_simulation_time_environment.py"
+      - "benchmarks/**"
       - ".github/workflows/simulation-time.yml"
   workflow_dispatch:
 
@@ -36,5 +40,5 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Run simulation-time scheduler tests
-        run: python -m unittest tests.test_simulation_time_clock -v
+      - name: Run scheduler and environment tests
+        run: python -m unittest tests.test_simulation_time_clock tests.test_simulation_time_environment -v

@@ -26,7 +26,7 @@ function createAgentBodyRuntime(options = {}) {
       displayName: identity.displayName,
       role: identity.role,
       embodiment: identity.embodiment,
-      runtime: { bodyInitialized: bodies.has(identity.agentId), mode: 'simulated' }
+      runtime: { bodyInitialized: bodies.has(identity.agentId), mode: 'emulated' }
     }));
   }
   function getEmbodiment(agentId) {

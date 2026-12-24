@@ -1,0 +1,81 @@
+name: PBPK full regression and service evidence
+on:
+  push:
+    branches:
+      - 'feat/**'
+      - 'ci/**'
+      - feat/pbpk-http-provenance-20261220
+      - fix/pbpk-evidence-verifier-hardening-20261220
+      - feat/pbpk-evidence-service-stage-1
+    paths:
+      - "pbpk_http_service.py"
+      - "tests/test_pbpk_http_service.py"
+      - "tests/test_zachary_dakota_hulse_pbpk.py"
+      - "tests/test_zachary_dakota_hulse_oncology_compound.py"
+      - "tests/test_zachary_dakota_hulse_embodied_avatar.py"
+      - "benchmarks/evidence-packet-integrity-v1/**"
+      - "benchmarks/pbpk-reproducibility-v1/**"
+      - "ci/run_pbpk_ci.py"
+      - ".github/workflows/pbpk-evidence-benchmarks.yml"
+  pull_request:
+    paths:
+      - "pbpk_http_service.py"
+      - "tests/test_pbpk_http_service.py"
+      - "tests/test_zachary_dakota_hulse_pbpk.py"
+      - "tests/test_zachary_dakota_hulse_oncology_compound.py"
+      - "tests/test_zachary_dakota_hulse_embodied_avatar.py"
+      - "benchmarks/evidence-packet-integrity-v1/**"
+      - "benchmarks/pbpk-reproducibility-v1/**"
+      - "ci/run_pbpk_ci.py"
+      - ".github/workflows/pbpk-evidence-benchmarks.yml"
+permissions:
+  contents: read
+jobs:
+  pbpk-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PBPK_COMMIT_SHA: ${{ github.sha }}
+      PBPK_SERVICE_TOKEN: ci-only-token-not-a-production-credential-0123456789
+      PBPK_SERVICE_ACTOR: github-actions
+      PBPK_PROVENANCE_PATH: ${{ runner.temp }}/pbpk-provenance.jsonl
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install coverage reporter
+        run: python -m pip install --disable-pip-version-check coverage
+      - name: Execute complete PBPK and evidence suite with per-test timing
+        run: |
+          coverage run --branch ci/run_pbpk_ci.py
+          coverage report -m
+          coverage json -o pbpk-coverage.json
+      - name: Produce and verify durable provenance record
+        run: |
+          python - <<'PY'
+          import json, os
+          import zachary_dakota_hulse_pbpk_living_topology as pbpk
+          from pbpk_http_service import ProvenanceStore
+          result = pbpk.multi_emulate(duration_h=0.2, dt_h=0.1)
+          output = {k: v for k, v in result.items() if k not in ("rows", "block_ids")}
+          output["row_count"] = len(result.get("rows", []))
+          store = ProvenanceStore(os.environ["PBPK_PROVENANCE_PATH"])
+          store.append("github-actions", os.environ["PBPK_COMMIT_SHA"], {"duration_h": 0.2, "dt_h": 0.1}, output)
+          records = [json.loads(line) for line in open(os.environ["PBPK_PROVENANCE_PATH"], encoding="utf-8")]
+          assert records and ProvenanceStore.verify_records(records)
+          print(f"PROVENANCE_RECORDS={len(records)} HASH_CHAIN=VALID COMMIT={os.environ['PBPK_COMMIT_SHA']}")
+          PY
+      - name: Upload coverage and provenance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pbpk-ci-evidence-${{ github.sha }}
+          path: |
+            pbpk-coverage.json
+            .coverage
+            ${{ runner.temp }}/pbpk-provenance.jsonl
+          if-no-files-found: warn
+          retention-days: 30

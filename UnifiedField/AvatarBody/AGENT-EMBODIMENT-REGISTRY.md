@@ -1,6 +1,6 @@
 # Agent Embodiment Registry
 
-The Avatar Body and Digital Brain already provide the first simulated embodiment. This registry adds the missing durable identity layer: each canonical orchestrator role receives a stable agent ID and separately replaceable avatar, voice, and body references.
+The Avatar Body and Digital Brain already provide the first emulated embodiment. This registry adds the missing durable identity layer: each canonical orchestrator role receives a stable agent ID and separately replaceable avatar, voice, and body references.
 
 ## Contract
 
@@ -31,7 +31,7 @@ Set `HEAVENZFIRE_AGENT_EMBODIMENTS` to a private local data path outside the Git
 node --test .\\UnifiedField\\AvatarBody\\agent-embodiment-registry.test.cjs
 ```
 
-The registry is now loaded by the Avatar Body server and the runtime maintains isolated simulated body state per canonical role. The server exposes read-only agent/embodiment discovery endpoints and accepts an optional agentId on existing state, event, observation, perception, and movement routes. It still does not connect role dispatch to live model processes, generate media, or enable physical actuation. Those are separate integration gates.
+The registry is now loaded by the Avatar Body server and the runtime maintains isolated emulated body state per canonical role. The server exposes read-only agent/embodiment discovery endpoints and accepts an optional agentId on existing state, event, observation, perception, and movement routes. It still does not connect role dispatch to live model processes, generate media, or enable physical actuation. Those are separate integration gates.
 
 ## Persistence and release boundaries
 

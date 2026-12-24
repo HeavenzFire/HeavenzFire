@@ -2,3 +2,4 @@ node_modules/
 browser-runner-evidence.jsonl
 *.log
 *.bak
+.devtools-snapshot-server.pid

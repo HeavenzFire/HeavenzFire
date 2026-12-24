@@ -1,0 +1,19 @@
+name: Agent 37 Identity Keyring
+on:
+  push:
+    branches: [main, feat/agent-37-identity-keyring]
+    paths: ['src/identity/**', '.github/workflows/agent-37-identity.yml']
+  pull_request:
+    paths: ['src/identity/**', '.github/workflows/agent-37-identity.yml']
+permissions:
+  contents: read
+jobs:
+  identity-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/identity/index.test.cjs

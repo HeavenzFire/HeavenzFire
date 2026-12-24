@@ -1,0 +1,10 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {normalizeEvent,deescalationPlan,plainLanguageSummary,continuityHandoff} = require('./resilience-core.cjs');
+const sample = {observedAt:'2026-12-04T12:00:00Z',category:'information_integrity',severity:'high',status:'unverified',region:'global',summary:'A documented public information incident requires verification.',sourceUrl:'https://example.org/report',sourcePublisher:'Example Publisher',confidence:'low'};
+test('normalizes a sourced event and explicitly requires personal-data review',()=>{const e=normalizeEvent(sample);assert.equal(e.schemaVersion,1);assert.equal(e.category,sample.category);assert.equal(e.personalDataScreening,'human_review_required');assert.ok(e.eventId);});
+test('rejects unsupported category and non-HTTPS sources',()=>{assert.throws(()=>normalizeEvent({...sample,category:'spiritual_entity'}),/unsupported_category/);assert.throws(()=>normalizeEvent({...sample,sourceUrl:'http://example.org'}),/source_must_be_https/);});
+test('de-escalation plan forbids retaliation and requires human review',()=>{const p=deescalationPlan({severity:'critical'});assert.equal(p.humanReviewRequired,true);assert.ok(p.steps.some(s=>s.includes('life safety')));assert.ok(p.prohibited.includes('retaliation'));});
+test('plain-language adapter does not claim translation occurred',()=>{const p=plainLanguageSummary(sample);assert.equal(p.language,'undetermined');assert.match(p.translationStatus,/no_machine_translation_performed/);});
+test('continuity handoff labels caller-provided capabilities as declarations',()=>{const h=continuityHandoff({currentStatus:'tests_pending',declaredCapabilities:['event intake'],nextActions:['Add source adapters']});assert.equal(h.currentStatus,'tests_pending');assert.deepEqual(h.declaredCapabilities,['event intake']);assert.equal(h.governance.humanReviewRequired,true);});
