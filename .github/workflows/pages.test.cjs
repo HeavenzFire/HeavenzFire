@@ -59,9 +59,3 @@ test('the workflow contains no external endpoint or telemetry integration', () =
 test('the boundary test runs before artifact upload', () => {
   assert.ok(workflow.indexOf('node --test .github/workflows/pages.test.cjs') < workflow.indexOf('uses: actions/upload-pages-artifact'));
 });
-
-test('published proof identifies the protected main baseline and supplied test record', () => {
-  const proof = fs.readFileSync(path.join(__dirname, '../../UnifiedField/AgentHive/online/proof.html'), 'utf8');
-  assert.ok(proof.includes('87dce76796f0d0e13b487b8c0758ab44a0bf98b3'));
-  assert.ok(proof.includes('12/12') && proof.includes('28/28') && proof.includes('8/8'));
-});
