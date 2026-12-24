@@ -23,8 +23,9 @@ const tools = [
 ];
 
 function stripExtendedWindowsPrefix(value) {
-  if (/^\\\\\\?\\UNC\\/i.test(value)) return '\\\\' + value.slice(8);
-  if (/^\\\\\\?\\/i.test(value)) return value.slice(4);
+  const lower = value.toLowerCase();
+  if (lower.startsWith('\\\\?\\unc\\')) return '\\\\' + value.slice(8);
+  if (lower.startsWith('\\\\?\\')) return value.slice(4);
   return value;
 }
 function isWithin(root, target) {
