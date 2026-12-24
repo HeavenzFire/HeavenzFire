@@ -25,7 +25,7 @@ test("page contains only approved quantitative evidence and the exact verified r
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
     .replace(/<[^>]+>/g, " ")
     .replace(/&[a-z]+;/gi, " ");
-  const numericText = visible.replace(/\b[0-9a-f]{8,40}\b/gi, " ").replace(/\bnine-0[1-9]\b/g, " ").replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, " ");
+  const numericText = visible.replace(/\b[0-9a-f]{40}\b/gi, " ").replace(/\bnine-0[1-9]\b/g, " ").replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, " ");
   const values = [...numericText.matchAll(/(?<![A-Za-z0-9])[-+]?\d+(?:\.\d+)?(?![A-Za-z0-9])/g)].map(m => m[0]);
   const allowed = new Set(["16", "12", "28", "8", "2026", "23", "256", "4", "29", "36", "20", "97", "51532019170", "+1", "0", "-1"]);
   assert.deepEqual([...new Set(values)].sort(), [...allowed].sort());
