@@ -2,8 +2,6 @@ name: PBPK full regression and service evidence
 on:
   push:
     branches:
-      - 'feat/**'
-      - 'ci/**'
       - feat/pbpk-http-provenance-20261220
       - fix/pbpk-evidence-verifier-hardening-20261220
       - feat/pbpk-evidence-service-stage-1
@@ -32,6 +30,7 @@ permissions:
   contents: read
 jobs:
   pbpk-regression:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/feat/pbpk-http-provenance-20261220'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
