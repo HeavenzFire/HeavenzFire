@@ -1,0 +1,46 @@
+name: Swarm16 guard repair verification
+on:
+  push:
+    branches: ["fix/swarm16-external-guard-20261224"]
+    paths:
+      - "UnifiedField/AgentHive/online/**"
+      - "tests/test_oasis_*.py"
+      - "src/oasis/**"
+      - ".github/workflows/swarm16-guard-repair-verification.yml"
+permissions:
+  contents: read
+concurrency:
+  group: swarm16-guard-repair-verification
+  cancel-in-progress: false
+jobs:
+  swarm16:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --check UnifiedField/AgentHive/online/swarm16.mjs
+      - run: node --test UnifiedField/AgentHive/online/swarm16.test.mjs
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --check UnifiedField/AgentHive/online/proof-verify.mjs
+      - run: node --test UnifiedField/AgentHive/online/proof.test.mjs
+      - run: node UnifiedField/AgentHive/online/proof-verify.mjs
+  oasis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - run: python -m compileall -q src/oasis tests/test_oasis_*.py
+      - run: python -m unittest discover -s tests -p 'test_oasis_*.py' -v
