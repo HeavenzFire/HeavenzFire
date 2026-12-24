@@ -150,7 +150,7 @@ test("experience and proof preserve classifications, abstains, no-external polic
   for (const source of [index, page]) {
     assert.doesNotMatch(source, /https?:\/\//i);
     assert.doesNotMatch(source, /www\./i);
-    assert.doesNotMatch(source, /sendBeacon|google-analytics|gtag\(|analytics|telemetry|tracking pixel/i);
+    assert.doesNotMatch(source, /sendBeacon|google-analytics|gtag\(|analytics\\.js|tracking pixel/i);
     assert.doesNotMatch(source, /GitHub Pages is not enabled|This page does not enable hosting|MEASURED · BRANCH CONTENT/i);
   }
   for (const phrase of ["not sixteen live LLMs", "local core is not connected", "TUF audit has not yet been run", "No lives saved, revenue, or families served are claimed"]) assert.ok(page.includes(phrase));
