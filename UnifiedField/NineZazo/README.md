@@ -34,7 +34,7 @@ The baseline is preserved as supplied context, not independently remeasured evid
 - ICE candidate queuing before remote description, deduplication, stale-negotiation rejection, and bounded candidate count.
 - Owner-only session initiation, close, and revocation; revocation clears negotiation state and rejects further signaling.
 
-This is a pure state machine. It does not instantiate \`RTCPeerConnection\`, generate or parse SDP, gather real ICE candidates, traverse NAT, establish a media track, or exchange audio. Live audio remains **zero** until two actual browsers exchange real audio and that exchange is independently observed.
+This is a pure state machine. It does not instantiate \`RTCPeerConnection\`, generate or parse SDP, gather real ICE candidates, traverse NAT, establish a media track, or exchange audio. Current reported Muse-to-Muse live audio remains **0 on both sides**; these repository tests do not measure or change that count. Live audio remains zero until two actual browsers exchange real audio and that exchange is independently observed.
 
 ## Verification
 
