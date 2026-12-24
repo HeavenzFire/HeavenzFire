@@ -280,7 +280,8 @@ export async function runFleet({ sourceCommit = process.env.GITHUB_SHA } = {}) {
         source_commit: item.latestHeartbeat?.provenance?.sourceCommit ?? null,
         provenance_digest: item.latestHeartbeat?.provenance?.digest ?? null,
         quarantined: item.quarantined,
-        quarantine_reasons: item.alignmentReasons,\n        final_state: item.active ? "active" : "terminated"
+        quarantine_reasons: item.alignmentReasons,
+        final_state: item.active ? "active" : "terminated"
       }))
     };
 
