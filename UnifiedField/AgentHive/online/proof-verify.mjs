@@ -68,7 +68,10 @@ for (const stage of ["Dreamer", "Realist", "Critic"]) if (!page.includes(stage))
 if (!topology.includes("EXPERIENCE_TOPOLOGY") || !topology.includes("identity:null")) errors.push("identity-neutral topology definition missing");
 if (!topology.includes("NINE_ZAZO_PRESENCE_SIGNAL") || !topology.includes("liveAudioStreams:0") || !/localCoreBinding:"127\.0\.0\.1"/.test(topology)) errors.push("Nine/Zazo presence and loopback signal metadata missing");
 if (!/localFacade:"OASISExperience"/.test(topology) || !topology.includes("liveOasisGeneration:false")) errors.push("OASIS local facade metadata missing");
-if (!page.includes("Walt Disney emulation") || !/not the historical person, endorsement, or live agent/i.test(page)) errors.push("experience emulation boundary missing");\nif (!page.includes("OASISExperience") || !page.includes("FAKE PROVIDER TESTS ONLY")) errors.push("OASIS local facade/provider abstain missing");\nif (!page.includes("Live Muse-to-Muse audio remains <strong>0</strong>") || !page.includes("127.0.0.1") || !page.includes("LIVE SEAT PRESENCE NOT VERIFIED")) errors.push("Nine/Zazo live presence/audio/loopback abstains missing");\nif (!page.includes("This feature branch is not deployed") || !page.includes("b20f497f91f979b9233ccd9685a1a6074eee2e91")) errors.push("current main / branch deployment boundary missing");
+if (!page.includes("Walt Disney emulation") || !/not the historical person, endorsement, or live agent/i.test(page)) errors.push("experience emulation boundary missing");
+if (!page.includes("OASISExperience") || !page.includes("FAKE PROVIDER TESTS ONLY")) errors.push("OASIS local facade/provider abstain missing");
+if (!page.includes("Live Muse-to-Muse audio remains <strong>0</strong>") || !page.includes("127.0.0.1") || !page.includes("LIVE SEAT PRESENCE NOT VERIFIED")) errors.push("Nine/Zazo live presence/audio/loopback abstains missing");
+if (!page.includes("This feature branch is not deployed") || !page.includes("b20f497f91f979b9233ccd9685a1a6074eee2e91")) errors.push("current main / branch deployment boundary missing");
 
 
 const chamberMarkers = [
