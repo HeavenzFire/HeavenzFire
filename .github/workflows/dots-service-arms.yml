@@ -1,0 +1,84 @@
+name: Dots bounded autonomous service arms
+on:
+  push:
+    branches: ['feat/**', 'ci/**']
+    paths:
+      - 'scripts/dots-service-arms.mjs'
+      - 'scripts/dots-service-arms.test.mjs'
+      - '.github/workflows/dots-service-arms.yml'
+      - 'ops/uptime100/**'
+      - '.github/workflows/pages*'
+      - 'UnifiedField/AgentHive/online/**'
+      - 'UnifiedField/QuantumLab/**'
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */6 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: dots-service-arms-\${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  arms:
+    name: Run bounded service arm (\${{ matrix.arm }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        arm: [uptime-fleet, proof-site, validation-shards, quality-gate, pbpk-diagnostic, ledger-selftest]
+    steps:
+      - name: Checkout without submodules or persisted credentials
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Test ledger implementation
+        if: matrix.arm == 'ledger-selftest'
+        run: node --test scripts/dots-service-arms.test.mjs
+      - name: Execute bounded arm
+        run: node scripts/dots-service-arms.mjs --arm "\${{ matrix.arm }}" --out "arm-\${{ matrix.arm }}.json"
+      - name: Upload arm evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dots-arm-\${{ matrix.arm }}
+          path: arm-\${{ matrix.arm }}.json
+          if-no-files-found: warn
+          retention-days: 14
+  evidence-ledger:
+    if: always()
+    needs: [arms]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Download all arm evidence
+        uses: actions/download-artifact@v4
+        with:
+          pattern: dots-arm-*
+          path: arm-results
+          merge-multiple: true
+      - name: Build and verify hash-chained ledger
+        run: node scripts/dots-service-arms.mjs --aggregate arm-results --out dots-service-arms-ledger.json
+      - name: Upload consolidated ledger
+        uses: actions/upload-artifact@v4
+        with:
+          name: dots-service-arms-ledger
+          path: |
+            dots-service-arms-ledger.json
+            dots-service-arms-ledger.jsonl
+          if-no-files-found: error
+          retention-days: 30
