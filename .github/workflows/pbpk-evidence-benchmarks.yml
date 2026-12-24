@@ -7,6 +7,8 @@ on:
       - feat/pbpk-http-provenance-20261220
       - fix/pbpk-evidence-verifier-hardening-20261220
       - feat/pbpk-evidence-service-stage-1
+      - main
+      - 'integration/**'
     paths:
       - "pbpk_http_service.py"
       - "tests/test_pbpk_http_service.py"
