@@ -799,7 +799,7 @@ function createOrchestrator(options = {}) {
                   dispatchMetrics.roleDispatches++;
                   dispatchMetrics.activeRoles++;
                   dispatchMetrics.roleDispatchTimes[record.roleId] = roleState.dispatchedAt;
-                } else if (['completed', 'review_required', 'failed', 'blocked'].includes(record.status)) {
+                } else if (['completed', 'review_required', 'failed', 'blocked', 'cancelled'].includes(record.status)) {
                   roleState.terminalAt = now();
                   dispatchMetrics.roleTerminalEvents++;
                   if (previous.status === 'running') dispatchMetrics.activeRoles = Math.max(0, dispatchMetrics.activeRoles - 1);
@@ -868,10 +868,11 @@ function createOrchestrator(options = {}) {
               blockedBy: record.blockedBy || [],
               usable: record.usable,
               refusal: record.refusal || false,
-              roleSignalPassed: record.roleSignalPassed || false,
-              roleSpecificityPassed: record.roleSpecificityPassed || false,
-              roleSignals: record.roleSignals || [],
-              requiredRoleSignals: record.requiredRoleSignals || 2,
+              roleSignalPassed: record.roleSpecificity?.roleSpecificityPassed === true,
+              roleSpecificityPassed: record.roleSpecificity?.roleSpecificityPassed === true,
+              roleSignals: record.roleSpecificity?.roleSpecificityPassed === true ? ['role_specificity_passed'] : [],
+              requiredRoleSignals: 1,
+              roleSpecificity: record.roleSpecificity || null,
               finishReason: record.finishReason || null,
               durationMs: record.durationMs || null,
               responseSha256: record.responseSha256 || null,

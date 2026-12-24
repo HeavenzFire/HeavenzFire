@@ -1056,6 +1056,12 @@ test('approved dependency-DAG run persists role checkpoints before inference and
     assert.equal(saved.state, 'completed');
     assert.equal(saved.results.length, 16);
     assert.ok(saved.results.every(item => item.state === 'completed'));
+    const architect = saved.results.find(item => item.agentId === 'architect');
+    assert.equal(architect.roleSpecificity?.roleSpecificityPassed, true);
+    assert.equal(architect.roleSpecificityPassed, true);
+    assert.equal(architect.roleSignalPassed, true);
+    assert.deepEqual(architect.roleSignals, ['role_specificity_passed']);
+    assert.equal(architect.requiredRoleSignals, 1);
   } finally {
     await new Promise(resolve => app.server.close(resolve));
     fs.rmSync(directory, { recursive: true, force: true });
