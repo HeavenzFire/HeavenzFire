@@ -36,3 +36,10 @@ export async function importRunState(serialized){assert(typeof serialized==="str
 export function ledgerHead(s){return s.ledger.length?s.ledger[s.ledger.length-1].hash:null;}
 export function getRoleSummary(s){return ROLES.map(r=>({...r,...copy(s.roles[r.id])}));}
 export const LIMITS=Object.freeze({maxParallel:16,maxAttempts:3,dispatchBudget:256});
+
+// Identity-neutral Nine topology: slots are defined, not live model workers.
+export const EXPERIENCE_TOPOLOGY=Object.freeze({
+  seats:Object.freeze(Array.from({length:9},(_,index)=>Object.freeze({id:"nine-"+String(index+1).padStart(2,"0"),label:"Seat "+String(index+1).padStart(2,"0"),presence:"slot-defined",identity:null}))),
+  steward:Object.freeze({id:"zazo",label:"Zazo",presence:"topology-steward",identity:null}),
+  experienceArchitect:Object.freeze({label:"Walt Disney emulation",stages:Object.freeze(["Dreamer","Realist","Critic"]),purpose:"guest-first experience design",isHistoricalPerson:false,liveAgent:false})
+});

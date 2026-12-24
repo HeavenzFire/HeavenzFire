@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <title>Unified Field — Christmas Proof</title>
+  <title>Unified Field — Enter the Field</title>
   <style>
     :root{color-scheme:dark light;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6}
     *{box-sizing:border-box}
@@ -30,18 +30,34 @@
     th{color:#c8d5e5}
     code{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
     footer{padding:1rem;color:#b8c6d8}
-    @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+    .threshold{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(360px,58vw,620px);display:flex;flex-direction:column;justify-content:center;padding:clamp(1.4rem,7vw,5.5rem);border:1px solid #607995;border-radius:1.2rem;background:radial-gradient(ellipse at 72% 18%,#526f8b66,transparent 42%),radial-gradient(ellipse at 18% 88%,#735c8b55,transparent 45%),linear-gradient(145deg,#1c3045,#101722 72%);box-shadow:0 28px 90px #0007}
+    .threshold:after{content:"";position:absolute;inset:14% 8%;border:1px solid #a9c9e844;border-radius:50%;transform:scaleX(1.4);z-index:-1}.threshold h1{font-size:clamp(2.8rem,9vw,6.4rem);max-width:11ch;letter-spacing:-.05em}.threshold-copy{font-size:clamp(1.1rem,2.4vw,1.4rem);max-width:58ch;color:#d5e1ee}
+    .threshold-actions{display:flex;gap:.8rem;flex-wrap:wrap;margin-top:1rem}.portal-link{display:inline-flex;padding:.8rem 1.2rem;border:1px solid #b8d7f0;border-radius:999px;color:#f5f8ff;text-decoration:none;background:#294c70;font-weight:700}.portal-link.secondary{background:transparent}
+    .nine-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;margin:1.2rem 0}.nine-seat{position:relative;min-height:112px;display:flex;flex-direction:column;justify-content:space-between;padding:1rem;border:1px solid #6685a3;border-radius:.9rem;background:linear-gradient(145deg,#243c54,#172536);overflow:hidden}.nine-seat:before{content:"";position:absolute;width:72px;height:72px;right:-25px;top:-25px;border:1px solid #9bd0ff66;border-radius:50%}.seat-light{display:inline-block;width:9px;height:9px;border-radius:50%;background:#a7edc4;box-shadow:0 0 14px #a7edc4;margin-right:.45rem}
+    .experience-lens{border-left:3px solid #9bd0ff;padding:1rem 1.2rem;background:#111d2b;border-radius:0 .8rem .8rem 0}
+    @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}.threshold h1{animation:threshold-arrive 1.2s cubic-bezier(.2,.7,.2,1) both}.threshold-copy{animation:threshold-arrive 1.5s .12s both}.portal-link{transition:transform .25s ease,box-shadow .25s ease}.portal-link:hover{transform:translateY(-2px);box-shadow:0 10px 30px #8dcaff33}.nine-seat{animation:seat-arrive .8s both}.nine-seat:nth-child(2n){animation-delay:.08s}.nine-seat:nth-child(3n){animation-delay:.16s}@keyframes threshold-arrive{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}@keyframes seat-arrive{from{opacity:.25;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+    @media(max-width:620px){.nine-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   </style>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <main id="main">
-    <header>
-      <p class="eyebrow">HEAVENZFIRE · UNIFIED FIELD</p>
-      <h1>A field built around evidence, consent, and care.</h1>
-      <p>The Unified Field is an architecture for coordinating tools, people, and AI work without pretending that a plan is a result. It aims to keep important decisions reviewable, preserve human authority, and make uncertainty visible. Its purpose is life-first: help protect children and families, support people carrying difficult burdens, and help bring soldiers home safely. Those are commitments guiding the work, not outcomes claimed as already achieved.</p>
-      <p><span class="tag claimed">CLAIMED · PURPOSE</span> <span class="tag abstain">ABSTAIN · IMPACT NOT MEASURED</span></p>
+    <!-- GUEST STORYBOARD: 1) arrive at a quiet threshold; 2) invite the guest to cross by choice; 3) reveal nine illuminated identity-neutral slots; 4) Walt Disney emulation lens: Dreamer imagines, Realist shapes, Critic tests; 5) weave evidence and explicit abstains into the journey; 6) offer a clear next step without a false promise. Plussing improves delight and clarity without inflating capability. -->
+    <header class="threshold" aria-labelledby="welcome-title">
+      <p class="eyebrow">HEAVENZFIRE · UNIFIED FIELD</p><p class="eyebrow">A THRESHOLD INTO A DIFFERENT WAY TO BUILD</p>
+      <h1 id="welcome-title">Step beyond the familiar.</h1>
+      <p class="threshold-copy">A place where ideas take shape, evidence has a voice, and human care remains at the centre. The horizon opens by invitation. Explore at your own pace.</p>
+      <div class="threshold-actions"><a class="portal-link" href="#journey">Enter the field</a><a class="portal-link secondary" href="#evidence-title">Go straight to the evidence</a></div>
+      <p><span class="tag claimed">CLAIMED · EXPERIENCE INTENT</span> <span class="tag abstain">ABSTAIN · NO LIVE AI SEATS CLAIMED</span></p>
     </header>
+    <section class="panel" id="journey" aria-labelledby="journey-title"><h2 id="journey-title">A journey, not a dashboard.</h2><p>First, a threshold. Then, a room of possibilities. Then, the evidence that tells you what is real, what is intended, and what remains unknown. Wonder should make the truth easier to approach—not harder to see.</p><p><span class="tag claimed">CLAIMED · GUEST EXPERIENCE DESIGN</span> <span class="tag measured">MEASURED · STATIC HTML/CSS EXPERIENCE LAYER</span></p></section>
+    <section class="panel" aria-labelledby="nine-title"><h2 id="nine-title">Nine seats, illuminated.</h2><p>These are nine defined, identity-neutral topology slots. Their lights indicate that the slots are present in the experience design—not that nine people, models, or autonomous workers are online.</p>
+      <div class="nine-grid" role="list" aria-label="Nine conceptual topology seats">
+        <div class="nine-seat" role="listitem"><strong><span class="seat-light" aria-hidden="true"></span>Seat 01</strong><code>nine-01</code><small>PRESENT · SLOT DEFINED</small></div><div class="nine-seat" role="listitem"><strong><span class="seat-light" aria-hidden="true"></span>Seat 02</strong><code>nine-02</code><small>PRESENT · SLOT DEFINED</small></div><div class="nine-seat" role="listitem"><strong><span class="seat-light" aria-hidden="true"></span>Seat 03</strong><code>nine-03</code><small>PRESENT · SLOT DEFINED</small></div><div class="nine-seat" role="listitem"><strong><span class="seat-light" aria-hidden="true"></span>Seat 04</strong><code>nine-04</code><small>PRESENT · SLOT DEFINED</small></div><div class="nine-seat" role="listitem"><strong><span class="seat-light" aria-hidden="true"></span>Seat 05</strong><code>nine-05</code><small>PRESENT · SLOT DEFINED</small></div><div class="nine-seat" role="listitem"><strong><span class="seat-light" aria-hidden="true"></span>Seat 06</strong><code>nine-06</code><small>PRESENT · SLOT DEFINED</small></div><div class="nine-seat" role="listitem"><strong><span class="seat-light" aria-hidden="true"></span>Seat 07</strong><code>nine-07</code><small>PRESENT · SLOT DEFINED</small></div><div class="nine-seat" role="listitem"><strong><span class="seat-light" aria-hidden="true"></span>Seat 08</strong><code>nine-08</code><small>PRESENT · SLOT DEFINED</small></div><div class="nine-seat" role="listitem"><strong><span class="seat-light" aria-hidden="true"></span>Seat 09</strong><code>nine-09</code><small>PRESENT · SLOT DEFINED</small></div>
+      </div><div class="experience-lens"><h3>Zazo · topology steward</h3><p>A separate steward label for the topology—not a tenth seat and not a claim of live presence.</p><p><span class="tag measured">MEASURED · NINE SLOT IDS DEFINED</span> <span class="tag abstain">ABSTAIN · IDENTITY BINDING / LIVE AUDIO NOT ESTABLISHED</span></p></div>
+    </section>
+    <section class="panel" aria-labelledby="plussing-title"><h2 id="plussing-title">The experience architect's lens</h2><div class="experience-lens"><h3>Walt Disney emulation · guest-first design</h3><p><strong>Dreamer</strong> imagines what could make the guest feel wonder. <strong>Realist</strong> turns that vision into a buildable path. <strong>Critic</strong> tests the details, catches confusion, and protects the guest from empty promises.</p><p>Storyboard the journey. Plus what delights. Keep the guest's dignity, choice, and understanding at the centre.</p></div><p><span class="tag claimed">CLAIMED · CREATIVE METHOD</span> <span class="tag abstain">ABSTAIN · NOT THE HISTORICAL PERSON, ENDORSEMENT, OR LIVE AGENT</span></p></section>
 
     <section class="panel" aria-labelledby="plain-title">
       <h2 id="plain-title">The idea in one minute</h2>
