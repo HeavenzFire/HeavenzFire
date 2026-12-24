@@ -22,13 +22,18 @@ jobs:
   deploy:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: \${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout without submodules
-        uses: actions/checkout@v4
-        with:
-          submodules: false
+      - name: Fetch source without submodules or credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin https://github.com/HeavenzFire/HeavenzFire.git
+          git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 
       - name: Verify Pages workflow boundaries
         run: node --test .github/workflows/pages.test.cjs
@@ -38,7 +43,7 @@ jobs:
 
       - name: Stage proof site artifact
         run: |
-          site_dir="${RUNNER_TEMP}/heavenzfire-pages-site"
+          site_dir="\${RUNNER_TEMP}/heavenzfire-pages-site"
           mkdir -p "$site_dir"
           cp UnifiedField/AgentHive/online/index.html "$site_dir/index.html"
           cp UnifiedField/AgentHive/online/proof.html "$site_dir/proof.html"
@@ -47,7 +52,7 @@ jobs:
       - name: Upload proof site artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
-          path: ${{ runner.temp }}/heavenzfire-pages-site
+          path: \${{ runner.temp }}/heavenzfire-pages-site
 
       - name: Deploy to GitHub Pages
         id: deployment
