@@ -5,6 +5,7 @@ on:
       - feat/pbpk-http-provenance-20261220
       - fix/pbpk-evidence-verifier-hardening-20261220
       - feat/pbpk-evidence-service-stage-1
+      - fix/pages-artifact-path-20261223
     paths:
       - "pbpk_http_service.py"
       - "tests/test_pbpk_http_service.py"
@@ -36,7 +37,6 @@ jobs:
       PBPK_COMMIT_SHA: ${{ github.sha }}
       PBPK_SERVICE_TOKEN: ci-only-token-not-a-production-credential-0123456789
       PBPK_SERVICE_ACTOR: github-actions
-      PBPK_PROVENANCE_PATH: ${{ runner.temp }}/pbpk-provenance.jsonl
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,6 +46,8 @@ jobs:
           python-version: "3.12"
       - name: Install coverage reporter
         run: python -m pip install --disable-pip-version-check coverage
+      - name: Set provenance output path
+        run: echo "PBPK_PROVENANCE_PATH=$RUNNER_TEMP/pbpk-provenance.jsonl" >> "$GITHUB_ENV"
       - name: Execute complete PBPK and evidence suite with per-test timing
         run: |
           coverage run --branch ci/run_pbpk_ci.py
