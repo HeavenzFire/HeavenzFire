@@ -67,3 +67,20 @@ test('the workflow contains no external endpoint or telemetry integration', () =
 test('the boundary test runs before artifact upload', () => {
   assert.ok(workflow.indexOf('node --test .github/workflows/pages.test.cjs') < workflow.indexOf('uses: actions/upload-pages-artifact'));
 });
+
+const verifyWorkflow = fs.readFileSync(path.join(__dirname, 'pages-verify.yml'), 'utf8');
+
+test('CI verifies exact staged payload and avoids checkout credential cleanup', () => {
+  const checkoutStep = verifyWorkflow.match(/- name: Checkout branch[\\s\\S]*?(?=\\n      - name:|$)/)?.[0] || '';
+  const stageStep = verifyWorkflow.match(/- name: Stage and verify exact Pages payload[\\s\\S]*?(?=\\n      - name:|$)/)?.[0] || '';
+  assert.match(checkoutStep, /submodules:\\s*false/);
+  assert.match(checkoutStep, /persist-credentials:\\s*false/);
+  for (const file of ['index.html', 'proof.html', 'swarm16.mjs']) {
+    assert.ok(stageStep.includes(file), 'staging verification must include ' + file);
+    assert.match(stageStep, new RegExp('cmp UnifiedField/AgentHive/online/' + file + ' "\\$site_dir/' + file + '"'));
+  }
+  assert.match(stageStep, /find "\\$site_dir" -maxdepth 1 -type f/);
+  assert.match(stageStep, /href="\\.\\/proof\\.html"/);
+  assert.match(stageStep, /from "\\.\\/swarm16\\.mjs"/);
+  assert.match(stageStep, /href="#main"/);
+});
