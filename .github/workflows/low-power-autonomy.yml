@@ -117,19 +117,3 @@ jobs:
             zero-copy-benchmark-results.json
             fair-ablation-results.json
             worker-baseline-results.json
-      - name: Zero-copy prototype correctness tests
-        run: node --test benchmarks/zero-copy-engine.test.cjs
-      - name: Run original 100,000-task benchmark
-        run: node benchmarks/benchmark-zero-copy.cjs --tasks 100000 --uniqueDags 50 --rounds 32 --trials 5 > zero-copy-benchmark-results.json
-      - name: Run fair ablation matrix
-        run: node benchmarks/benchmark-fair-ablation.cjs --tasks 20000 --rounds 8 --trials 3 --unique-dags 20,200,2000,20000 > fair-ablation-results.json
-      - name: Run worker-thread competitive baselines
-        run: node benchmarks/benchmark-worker-baselines.cjs --tasks 20000 --rounds 8 --trials 3 --unique-dags 20,2000,20000 --workers 1,2,4 > worker-baseline-results.json
-      - name: Upload benchmark results
-        uses: actions/upload-artifact@v4
-        with:
-          name: fair-competitive-benchmark-results
-          path: |
-            zero-copy-benchmark-results.json
-            fair-ablation-results.json
-            worker-baseline-results.json
