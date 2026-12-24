@@ -51,7 +51,7 @@ Use the Ollama endpoint only when its OpenAI-compatible API is actually listenin
 
 The CLI now emits `[START]`, `[PASS]`, `[REVIEW]`, `[FAIL]`, and `[BLOCKED]` lines as roles change state, rather than remaining silent until the final report. The JSON report records the model selected for each role and the distinct models actually attempted. Sixteen roles remain logical DAG workers, not sixteen independent processes; outputs still require semantic review.
 
-The endpoint guard accepts HTTP(S) loopback destinations only. The runner writes a timestamped report under `reports/runs` and updates `reports/latest-sixteen-role-run.json` beside the script. Keep generated reports local; they may contain task details.
+The endpoint guard accepts HTTP(S) loopback destinations only. The runner writes a timestamped report under `reports/runs` and updates `reports/latest-sixteen-role-run.json` beside the script. Progress-observer failures are redacted before entering the report, asynchronous observers are drained for a bounded interval, and a timeout is recorded rather than stalling forever. Keep generated reports local; they may contain task details.
 
 ## Gate semantics
 

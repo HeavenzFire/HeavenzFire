@@ -15,6 +15,9 @@ node --check UnifiedField/FieldCore/approval-cli.cjs
 node --test UnifiedField/FieldCore/ed25519-approval-broker.test.cjs UnifiedField/FieldCore/trusted-approval.test.cjs
 printf '%s\\n' '== Local orchestrator tests ==' 
 node --check UnifiedField/LocalOrchestrator/orchestrator.cjs
+node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
+node --test UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs
+bash -n UnifiedField/LocalOrchestrator/start-termux.sh
 node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs
 printf '%s\\n' '== Credential bridge exclusion test ==' 
 node --test UnifiedField/TermuxAgent/no-github-credential-bridge.test.cjs
