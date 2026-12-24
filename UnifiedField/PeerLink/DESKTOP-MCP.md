@@ -1,56 +1,44 @@
-# HeavenzFire Native Desktop MCP
+# Desktop workspace tools in the HeavenzFire MCP
 
-A standalone Windows file-access MCP server. It does not install a third-party desktop agent and does not expose a shell or process-execution tool.
-
-## Requirements
-
-- Windows 10/11
-- Node.js 18 or newer
-- PowerShell 5.1 or newer
+The desktop file-management tools are integrated into the existing workstation MCP service. No second HTTP listener, plaintext bearer token, or independent desktop agent is installed.
 
 ## Start
 
-From the repository root:
+From the repository root in PowerShell:
 
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\UnifiedField\PeerLink\Start-HeavenzFire-Desktop-MCP.ps1
+```powershell
+.\UnifiedField\PeerLink\Start-HeavenzFire-MCP.ps1
+```
 
-The launcher creates a 384-bit random bearer token at:
+The existing service binds to `127.0.0.1:18888` and stores its bearer token using Windows DPAPI under `%LOCALAPPDATA%\HeavenzFire\state\mcp-token.dpapi`. The default starts no public tunnel. `-ExposeTunnel` is a separate explicit option for a remote client and uses an outbound third-party relay; leave it off for local-only use.
 
-    %LOCALAPPDATA%\HeavenzFire\state\desktop-mcp.token
+## Desktop tools
 
-The token file ACL is reset to the current Windows account only. Do not print, paste, commit, or share this token.
+- `list_directory`: immediate child entries with type, size, and modification time.
+- `get_file_info`: metadata for a regular file or directory.
+- `search_files`: bounded name search (10,000 entries, depth 16, 15 seconds, 200 results maximum).
+- `find_largest_files`: bounded size scan (same traversal limits, 50 results maximum).
+- `create_directory`: create one directory whose parent already exists.
+- `read_file` and `write_file`: existing bounded UTF-8 file tools.
 
-## Endpoints
+Default root is the repository. `-FullProfile` expands read scope to the current Windows profile, but does not authorize writes outside the repository.
 
-- MCP: http://127.0.0.1:18991/mcp (Streamable HTTP, JSON-RPC)
-- Health: http://127.0.0.1:18991/health (no credentials; loopback-only listener)
+## Write boundary
 
-The listener binds only to IPv4 loopback. It is not an internet-facing service.
+File writes and directory creation require all of the following:
 
-## Tools
+- The configured MCP root resolves to the actual Git repository root.
+- Git reports an attached branch, not detached HEAD.
+- The current branch is neither `main` nor `master`.
+- The branch is rechecked immediately before the filesystem mutation.
+- Target paths stay under the authorized root; `.git`, `.env`, key, token, secret, credential, and DPAPI paths are denied.
 
-- list_directory
-- read_file
-- get_file_info
-- find_largest_files
-- search_files
-- write_file
-- create_directory
+Reads reject symbolic-link escapes and hard-linked regular files. Recursive scans skip symbolic links and credential/private-key path patterns. No delete tool is exposed.
 
-Default authorized roots are Downloads, Documents, and Desktop. Override with HF_DESKTOP_ROOTS (semicolon-delimited on Windows). Paths must be absolute. Symlinks and junctions are rejected. Recursive searches are limited to 10,000 entries, depth 16, and 15 seconds. Reads and writes are limited to 1 MiB. Writes use a same-directory temporary file and rename. Directory creation is one level at a time.
+## Command execution
 
-No shell, process execution, deletion, elevation, arbitrary network access, or access outside the configured roots is provided.
+`run_command` remains disabled unless the MCP launcher is explicitly started with `-EnableShell`. That switch enables PowerShell as the logged-in Windows user and is a privileged capability; do not enable it for ordinary file browsing.
 
-## Browser ChatGPT connectivity
+## Scope
 
-A local loopback MCP server is not reachable from ChatGPT's cloud browser session. Running this launcher, opening a tunnel, or changing a local client configuration does not attach tools to an already-open ChatGPT browser conversation.
-
-To make a remote MCP service available to a supported ChatGPT integration, the owner must deploy a public HTTPS MCP endpoint and configure an authentication method supported by that integration. Use an authenticated reverse proxy or relay that terminates TLS and forwards only to this loopback listener. Do not port-forward port 18991 directly, disable authentication, or embed the local bearer token in a public plugin package. Confirm the target ChatGPT product surface supports remote MCP before deploying ingress.
-
-## Validation
-
-Run the dependency-free integration tests:
-
-    node --test test/desktop-mcp-server.test.cjs
-
-GitHub Actions runs the same tests on Windows and Ubuntu for pushes and pull requests.
+The former standalone `desktop-mcp-server.cjs` on port 18991 is not included. Its file-management capability is consolidated into the existing DPAPI-protected MCP service so there is one local listener and one credential lifecycle. No GitHub CLI credentials are read or transmitted by these desktop tools.

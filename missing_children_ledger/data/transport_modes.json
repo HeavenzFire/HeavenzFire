@@ -1,0 +1,151 @@
+{
+  "scope_note": "Supplemental public-record transport-mode register. It records only source-stated, case-specific transport facts at coarse geographic resolution. A transport mode is not by itself a corridor, network, or evidence of an ORR UAC linkage. No child-level identifiers or operational route details are stored.",
+  "sources": [
+    {
+      "source_id": "DOJ_WDTX_GREENVILLE_2015",
+      "agency": "U.S. Department of Justice, Western District of Texas / Homeland Security Investigations",
+      "title": "Greenville, TX Man Sentenced To Life in Federal Prison for Transporting a Minor to Mexico for Sexual Purposes",
+      "published_or_updated": "2015-02-12; updated 2015-11-30",
+      "url": "https://www.justice.gov/usao-wdtx/pr/greenville-tx-man-sentenced-life-federal-prison-transporting-minor-mexico-sexual",
+      "source_type": "primary_adjudicated_jury_conviction_and_sentence_release",
+      "scope_note": "DOJ reports a 2014 jury conviction and life sentence; it says a federal criminal complaint was filed April 11, 2014 and the defendant was arrested in Greenville. DOJ states the defendant was formerly of Del Rio and transported the child to Ciudad Acuna, Mexico. The release does not identify Greenville as the child's origin or destination and does not describe a corridor. No indictment text is provided in this source.",
+      "metadata_sha256": "b5fe97beb9107a0139b15789975ff3dc4a171a3f502e5089a152685ddd5f51e8",
+      "content_sha256": null,
+      "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
+    },
+    {
+      "source_id": "DOJ_AK_CARTER_2021",
+      "agency": "U.S. Department of Justice, District of Alaska",
+      "title": "Kotzebue Man Sentenced to 20 Years in Prison for Sexually Abusing a Minor",
+      "published_or_updated": "2021-12-16",
+      "url": "https://www.justice.gov/usao-ak/pr/kotzebue-man-sentenced-20-years-prison-sexually-abusing-minor",
+      "source_type": "primary_adjudicated_guilty_plea_and_sentence",
+      "scope_note": "Defendant pleaded guilty to human trafficking and was sentenced; DOJ says one admitted abuse incident involved taking the minor by boat to a cabin. No departure point, destination coordinates, waterway, or generalizable boat corridor is identified.",
+      "metadata_sha256": "38dee7c6e60177a71b35d49327418d7c27f5438f0378c899e53734338dae9b9f",
+      "content_sha256": null,
+      "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
+    },
+    {
+      "source_id": "DOJ_IA_ARCHER_AIR_2011",
+      "agency": "U.S. Department of Justice, Northern District of Iowa",
+      "title": "Man Sentenced To 14 Years in Federal Prison for Transporting Iowa Child to Georgia for Sex",
+      "published_or_updated": "2011-11-16",
+      "url": "https://www.justice.gov/archive/usao/ian/news/2011/nov_11/11_16_11_Archer.html",
+      "source_type": "primary_adjudicated_guilty_plea_and_sentence",
+      "scope_note": "Defendant pleaded guilty and was sentenced; DOJ says he purchased a commercial airline ticket for a 14-year-old to travel from Iowa to Georgia and picked her up at the Atlanta airport. Source supports a coarse Iowa-to-Georgia air-transport case, not an ongoing corridor.",
+      "metadata_sha256": "6d767f01ac5d519c6ccd48a963fd0d52d10d049da357713566e755a6d07000f3",
+      "content_sha256": null,
+      "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
+    },
+    {
+      "source_id": "DOJ_MDFL_ROBUSTO_2025",
+      "agency": "U.S. Department of Justice, Middle District of Florida",
+      "title": "Georgia Man Sentenced to More Than 33 Years for Transporting a Minor with Intent to Engage in Sexual Activity",
+      "published_or_updated": "2025-06-18",
+      "url": "https://www.justice.gov/usao-mdfl/pr/georgia-man-sentenced-more-33-years-transporting-minor-intent-engage-sexual-activity",
+      "source_type": "primary_adjudicated_jury_verdict_and_sentence",
+      "scope_note": "Jury conviction and sentence; DOJ says defendant purchased an airline ticket and caused a minor to travel from Texas to Fort Myers. Parent reported the child missing to Dilley, Texas police. Supports a Texas-to-Fort-Myers air-transport case; not a Greenville-specific route.",
+      "metadata_sha256": "0a733ff9f0330c1c8f4b54996f2d5c5873d4ce48806130c1cda48477ff1eaeab",
+      "content_sha256": null,
+      "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
+    },
+    {
+      "source_id": "DOJ_NDTX_FAJARDO_2026",
+      "agency": "U.S. Department of Justice, Northern District of Texas / FBI Dallas / Fort Worth Police Department / ICE ERO",
+      "title": "Grand jury indicts 11 tied to alleged North Texas child sex trafficking ring",
+      "published_or_updated": "2026-12-14; updated 2026-12-15",
+      "url": "https://www.justice.gov/usao-ndtx/pr/grand-jury-indicts-11-illegal-aliens-tied-brutal-transnational-gang-north-texas-child",
+      "source_type": "primary_charged_indictment_and_prosecutor_release",
+      "scope_note": "DOJ release and linked redacted indictment describe an alleged enterprise spanning San Antonio, Dallas and Fort Worth. Court filings allege cash-purchased Greyhound tickets from San Antonio to Dallas and onward ground transport to Fort Worth. All defendants are charged; indictment allegations are not adjudicated findings. No Greenville, TX route is stated.",
+      "metadata_sha256": "a025914b7152bf37840a957b115f11a27798225a2c1a1e6c28db43fbb2214b50",
+      "content_sha256": null,
+      "content_hash_status": "not_fetched; metadata fingerprint is not a content hash"
+    }
+  ],
+  "records": [
+    {
+      "record_id": "TX-GREENVILLE-2014-TRANSPORT-CONVICTION",
+      "case_status": "adjudicated_jury_conviction_and_sentence",
+      "source_ids": [
+        "DOJ_WDTX_GREENVILLE_2015"
+      ],
+      "transport_mode": "not_specified_in_source",
+      "documented_origin": "not specified",
+      "documented_destination": "Mexico; city identified as Ciudad Acuna",
+      "Greenville_association": "defendant residence and arrest city; not established as child's origin",
+      "corridor_status": "no Greenville-origin corridor established",
+      "investigative_agency": "Homeland Security Investigations (HSI), with Texas DPS and Midland County Sheriff",
+      "notes": "A Greenville, Texas defendant was convicted of transporting a minor across the border to Ciudad Acuna, Mexico. The release does not say the child originated in Greenville or specify the transport mode. Do not draw a Greenville-to-Mexico route edge from the defendant's residence/arrest location."
+    },
+    {
+      "record_id": "AK-KOTZEBUE-BOAT-2021",
+      "case_status": "adjudicated_guilty_plea_and_sentence",
+      "source_ids": [
+        "DOJ_AK_CARTER_2021"
+      ],
+      "transport_mode": "boat",
+      "documented_origin": "not specified",
+      "documented_destination": "cabin; location not specified",
+      "corridor_status": "mode documented; water corridor not established",
+      "notes": "The DOJ sentencing release says the defendant admitted to one incident involving taking the minor by boat to a cabin. No route, waterway, departure point, destination coordinates, or broader trafficking corridor is stated."
+    },
+    {
+      "record_id": "IA-GA-AIR-2011",
+      "case_status": "adjudicated_guilty_plea_and_sentence",
+      "source_ids": [
+        "DOJ_IA_ARCHER_AIR_2011"
+      ],
+      "transport_mode": "commercial_airline",
+      "documented_origin": "Iowa; city/airport not specified",
+      "documented_destination": "Georgia; pickup reported at Atlanta airport",
+      "corridor_status": "one adjudicated case-specific air transport; not a recurring corridor",
+      "notes": "DOJ sentencing release describes purchase of an airline ticket for a 14-year-old from Iowa to Georgia and pickup at Atlanta airport. No flight number, airline, date-specific flight path, or recurring network is inferred."
+    },
+    {
+      "record_id": "TX-FL-AIR-2025",
+      "case_status": "adjudicated_jury_verdict_and_sentence",
+      "source_ids": [
+        "DOJ_MDFL_ROBUSTO_2025"
+      ],
+      "transport_mode": "commercial_airline",
+      "documented_origin": "Texas; Dilley is the reporting jurisdiction, not proven point of departure",
+      "documented_destination": "Fort Myers, Florida",
+      "corridor_status": "one adjudicated case-specific air transport; not a Greenville-specific corridor",
+      "notes": "DOJ sentencing release describes a purchased airline ticket and travel from Texas to Fort Myers. Dilley Police received the missing-child report; the release does not establish Dilley as the airport or precise origin."
+    },
+    {
+      "record_id": "NTX-SAN-ANTONIO-DALLAS-BUS-2026",
+      "case_status": "charged_not_adjudicated_in_source",
+      "source_ids": [
+        "DOJ_NDTX_FAJARDO_2026"
+      ],
+      "transport_mode": "commercial_bus_and_ground_transport",
+      "documented_origin": "San Antonio, Texas",
+      "documented_destination": "Dallas and Fort Worth, Texas",
+      "corridor_status": "one charged case-specific intercity transport allegation; recurring corridor not established",
+      "notes": "DOJ release says court filings allege cash-purchased Greyhound bus tickets from San Antonio to Dallas and onward ground transport to Fort Worth. This is an indictment allegation, not an adjudicated finding. It does not establish Greenville, Texas as origin, destination, or transit point."
+    }
+  ],
+  "non_edges": [
+    {
+      "from": "greenville_tx",
+      "to": "atlanta_ga",
+      "status": "not_established",
+      "reason": "The Greenville, TX conviction documents a defendant residence/arrest city and transport of a minor to Mexico; it does not document travel from Greenville to Atlanta."
+    },
+    {
+      "from": "greenville_tx",
+      "to": "mexico",
+      "status": "not_established_as_greenville_origin",
+      "reason": "The DOJ release documents transport to Ciudad Acuna but does not identify Greenville as the child's origin or the transport mode."
+    }
+  ],
+  "research_gaps": [
+    "No primary NCMEC/ORR locator, denominator, or unit definition for the Muse-supplied Georgia 78 figure was found in this pass; it remains unverified.",
+    "No source reviewed establishes a Greenville, TX to Atlanta corridor.",
+    "Boat modality is documented in one adjudicated Alaska case, but no water route or geographic corridor is disclosed.",
+    "Flight modality is documented in adjudicated Iowa-to-Georgia and Texas-to-Fort Myers cases; neither establishes a recurring corridor.",
+    "Retention authority conflict remains unresolved: obtain authoritative HHS/ORR record-series crosswalk, grant/provider clauses, disposition instructions, and aggregate destruction records before making any conclusion about actual destruction.",
+    "No public record reviewed in this update establishes a Greenville, Texas to Atlanta corridor. The Hunt County Greenville case is a forced-labor adjudication, not a transport route; the new North Texas bus allegation does not mention Greenville."
+  ]
+}

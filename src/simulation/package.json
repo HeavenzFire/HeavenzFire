@@ -1,0 +1,15 @@
+{
+  "name": "@heavenzfire/simulation-test-harness",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Deterministic headless scene verification, replay, visual regression, seeded fuzzing and flake detection.",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test test/*.test.cjs",
+    "check": "node --check deterministic.cjs && node --check runner.cjs && node --check visual-diff.cjs && node --check fuzz.cjs && node --check index.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "index.cjs"
+}

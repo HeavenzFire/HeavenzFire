@@ -1,0 +1,30 @@
+name: G5 money-layer tests
+on:
+  pull_request:
+    paths:
+      - "programs/sovereign-ai-pilot/**"
+      - ".github/workflows/g5-money-layer.yml"
+  push:
+    branches: [main, "g5/sovereign-ai-pilot-money-layer"]
+    paths:
+      - "programs/sovereign-ai-pilot/**"
+      - ".github/workflows/g5-money-layer.yml"
+permissions:
+  contents: read
+jobs:
+  commerce-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    defaults:
+      run:
+        working-directory: programs/sovereign-ai-pilot
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+      - run: npm run check

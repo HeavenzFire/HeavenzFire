@@ -1,0 +1,42 @@
+# Read-only PR status auditor. It never changes PR state or merges code.
+name: HeavenzFire Autonomous Worker — PR status audit (no mutations)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */6 * * *"
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: heavenzfire-pr-status-audit
+  cancel-in-progress: false
+
+jobs:
+  report-open-prs:
+    name: Report PR readiness without mutation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summarize open PR state
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: HeavenzFire/HeavenzFire
+          AUTHOR: HeavenzFire
+        run: |
+          set -euo pipefail
+          echo "## HeavenzFire PR status audit" >> "$GITHUB_STEP_SUMMARY"
+          echo "Read-only report. This workflow does not mark drafts ready, close PRs, or merge PRs." >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          gh pr list --repo "$REPO" --author "$AUTHOR" --state open --limit 100 \
+            --json number,title,isDraft,mergeStateStatus,url \
+            --jq '.[] | "| #\(.number) | \(.title) | draft=\(.isDraft) | mergeState=\(.mergeStateStatus) | [open](\(.url)) |"' \
+            > /tmp/pr-status.md
+          {
+            echo "| PR | Title | Draft | Merge state | Link |"
+            echo "|---|---|---|---|---|"
+            cat /tmp/pr-status.md
+          } >> "$GITHUB_STEP_SUMMARY"

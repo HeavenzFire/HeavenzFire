@@ -10,6 +10,12 @@ HeavenzFire's 144-seat council is organized as two 72-seat councils:
 
 These names preserve the project's intended symbolic framework. Their computational roles are explicit software assignments, not claims that spiritual beings are instantiated, conscious, or independently communicating.
 
+## Historical and symbolic boundaries
+
+The *Ars Goetia*, the Shem HaMephorash, and the *Corpus Hermeticum* are distinct textual traditions with different histories, genres, and vocabularies. Their use as symbolic labels or comparative research topics does not establish a shared historical system.
+
+The *Corpus Hermeticum* research note is maintained separately at [hermetic-studies/CORPUS-HERMETICUM-RESEARCH-NOTES.md](hermetic-studies/CORPUS-HERMETICUM-RESEARCH-NOTES.md). It covers Treatises I, IV, and XIII and explicitly separates primary-text claims, historical interpretation, and modern engineering analogies. Do not treat *Nous* as synonymous with AI or software, and do not treat modern interpretations as canonical ancient doctrine.
+
 ## Council contract
 
 Every work item receives a stable task ID and immutable candidate commit or artifact hash. Each seat receives a bounded assignment, a defined evidence requirement, and a timeout. Every response must be structured as +1 (accept with evidence), 0 (abstain/insufficient evidence), or -1 (reject with a reproducible counterexample or failed invariant).
@@ -41,7 +47,7 @@ Pairing is an assignment scheme, not proof of independence. To reduce correlated
 1. Stage A — deterministic core: pure ternary policy function, canonical input manifest, unit tests and replay test.
 2. Stage B — role registry: 144 named seats, assignment constraints, explicit NOT_RUN state, and separate execution provenance.
 3. Stage C — cross-examination queue: each claim receives a proposal report and counter-report; disagreements create a test request.
-4. Stage D — dashboard: show all 144 seats as NOT_CONFIGURED, QUEUED, RUNNING, ACCEPT, ABSTAIN, REJECT, or ERROR; distinguish simulated role assignments from actual model/process executions.
+4. Stage D — dashboard: show all 144 seats as NOT_CONFIGURED, QUEUED, RUNNING, ACCEPT, ABSTAIN, REJECT, or ERROR; distinguish emulated role assignments from actual model/process executions.
 5. Stage E — resilient worker: local-first, least privilege, bounded retries, durable queue, idempotent task IDs, crash recovery, signed or otherwise integrity-protected audit records.
 
 Do not label the council consensus achieved if a required seat did not run or the independence requirement is unverified. The dashboard must display coverage and missing reviewers.
@@ -54,7 +60,7 @@ Do not label the council consensus achieved if a required seat did not run or th
 - Missing evidence or reviewer disagreement yields 0.
 - Replaying the same canonical manifest and policy version yields the same result.
 - Re-review after a commit change is required.
-- Simulated seats are visually and programmatically distinguishable from actual executions.
+- Emulated seats are visually and programmatically distinguishable from actual executions.
 - If one worker crashes, its seat is ERROR or NOT_RUN, not positive.
 
 ## Safety boundary

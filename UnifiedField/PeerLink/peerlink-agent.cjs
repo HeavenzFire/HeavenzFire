@@ -24,7 +24,7 @@ function createPeerLinkAgent(options = {}) {
   const base = validateBaseUrl(options.hubUrl || process.env.HF_PEERLINK_HUB_URL || '');
   const token = options.token || process.env.HF_PEERLINK_TOKEN;
   const peerId = options.peerId || process.env.HF_PEERLINK_PEER_ID || 'heavenzfire-arm64';
-  const inferenceUrl = options.inferenceUrl || process.env.HF_PEERLINK_INFERENCE_URL || 'http://127.0.0.1:11820';
+  const inferenceUrl = options.inferenceUrl || process.env.HF_PEERLINK_INFERENCE_URL || 'http://127.0.0.1:11800';
   let inferenceBase;
   try { inferenceBase = new URL(inferenceUrl); } catch { fail('invalid_inference_url', 'A valid local inference URL is required'); }
   if (!['127.0.0.1', 'localhost', '::1', '[::1]'].includes(inferenceBase.hostname.toLowerCase()) ||

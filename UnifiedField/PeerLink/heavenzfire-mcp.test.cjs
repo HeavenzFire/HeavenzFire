@@ -6,7 +6,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const net = require('node:net');
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 
 const ENTRY = path.join(__dirname, 'heavenzfire-mcp.cjs');
 const TOKEN = 'mcp-test-token-' + 'x'.repeat(48);
@@ -19,11 +19,13 @@ async function freePort() {
   return port;
 }
 
-async function startServer(t) {
+async function startServer(t, enableShell = false, branch = 'hf-mcp-test') {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-root-'));
+  const init = spawnSync('git', ['init', '-b', branch, root], { encoding: 'utf8', windowsHide: true });
+  if (init.error || init.status !== 0) throw new Error('Git fixture init failed: ' + String(init.stderr || init.error));
   const port = await freePort();
   const child = spawn(process.execPath, [ENTRY], {
-    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_ROOT: root },
+    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_ROOT: root, HF_MCP_ENABLE_SHELL: enableShell ? '1' : '0' },
     stdio: 'ignore'
   });
   const base = 'http://127.0.0.1:' + port;
@@ -44,7 +46,7 @@ async function startServer(t) {
     child.kill();
     await fs.rm(root, { recursive: true, force: true });
   });
-  return { root, base };
+  return { root, base, branch };
 }
 
 async function rpc(base, method, params = {}, token = TOKEN) {
@@ -90,7 +92,9 @@ test('MCP file operations stay inside the authorized root and preserve UTF-8', a
   const { base, root } = await startServer(t);
   const content = 'HeavenzFire — safe file write 🧪';
   const written = await rpc(base, 'tools/call', { name: 'write_file', arguments: { path: 'notes/test.txt', content } });
-  assert.equal((await written.json()).result.structuredContent.written, true);
+  const writeResult = (await written.json()).result.structuredContent;
+  assert.equal(writeResult.written, true);
+  assert.equal(writeResult.branch, 'hf-mcp-test');
   assert.equal(await fs.readFile(path.join(root, 'notes', 'test.txt'), 'utf8'), content);
 
   const read = await rpc(base, 'tools/call', { name: 'read_file', arguments: { path: 'notes/test.txt' } });
@@ -116,4 +120,118 @@ test('MCP write refuses symlinked parents before creating anything outside the r
   });
   assert.equal((await response.json()).result.isError, true);
   await assert.rejects(fs.access(path.join(outside, 'created-by-attack')));
+});
+
+
+test('MCP PowerShell execution is disabled unless explicitly enabled by the local launcher', async t => {
+  const { base } = await startServer(t);
+  const response = await rpc(base, 'tools/call', {
+    name: 'run_command',
+    arguments: { command: 'Get-Location' }
+  });
+  const payload = await response.json();
+  assert.equal(payload.result.isError, true);
+  assert.match(payload.result.content[0].text, /shell_disabled_enable_with_local_launcher_switch/);
+});
+
+
+test('desktop file tools list, inspect, search, and find largest files within bounds', async t => {
+  const { base, root } = await startServer(t);
+  await fs.mkdir(path.join(root, 'reports', 'nested'), { recursive: true });
+  await fs.writeFile(path.join(root, 'reports', 'small.txt'), 'small');
+  await fs.writeFile(path.join(root, 'reports', 'nested', 'largest.txt'), 'L'.repeat(4096));
+
+  const listing = await rpc(base, 'tools/call', {
+    name: 'list_directory',
+    arguments: { path: 'reports' }
+  });
+  const entries = (await listing.json()).result.structuredContent;
+  assert.ok(entries.some(entry => entry.name === 'nested' && entry.type === 'directory'));
+  assert.ok(entries.some(entry => entry.name === 'small.txt' && entry.size === 5));
+
+  const info = await rpc(base, 'tools/call', {
+    name: 'get_file_info',
+    arguments: { path: 'reports/nested/largest.txt' }
+  });
+  const metadata = (await info.json()).result.structuredContent;
+  assert.equal(metadata.isFile, true);
+  assert.equal(metadata.size, 4096);
+
+  const search = await rpc(base, 'tools/call', {
+    name: 'search_files',
+    arguments: { path: 'reports', query: 'largest', limit: 10 }
+  });
+  assert.equal((await search.json()).result.structuredContent[0].path, 'reports/nested/largest.txt');
+
+  const largest = await rpc(base, 'tools/call', {
+    name: 'find_largest_files',
+    arguments: { path: 'reports', limit: 5 }
+  });
+  assert.equal((await largest.json()).result.structuredContent[0].size, 4096);
+
+  const created = await rpc(base, 'tools/call', {
+    name: 'create_directory',
+    arguments: { path: 'reports/new-folder' }
+  });
+  const createdResult = (await created.json()).result.structuredContent;
+  assert.equal(createdResult.created, true);
+  assert.equal(createdResult.branch, 'hf-mcp-test');
+  assert.equal((await fs.stat(path.join(root, 'reports', 'new-folder'))).isDirectory(), true);
+});
+
+test('desktop file tools refuse credential, Git metadata, and hard-linked file paths', async t => {
+  const { base, root } = await startServer(t);
+  await fs.writeFile(path.join(root, '.env'), 'fixture-secret');
+  await fs.writeFile(path.join(root, 'approval-private.pem'), 'fixture-private-key');
+
+  const secretRead = await rpc(base, 'tools/call', {
+    name: 'read_file',
+    arguments: { path: '.env' }
+  });
+  assert.match((await secretRead.json()).result.content[0].text, /credential_or_secret_file_access_denied/);
+
+  const privateKeyWrite = await rpc(base, 'tools/call', {
+    name: 'write_file',
+    arguments: { path: 'approval-private.pem', content: 'must not overwrite' }
+  });
+  assert.match((await privateKeyWrite.json()).result.content[0].text, /credential_or_secret_file_access_denied/);
+
+  const gitRead = await rpc(base, 'tools/call', {
+    name: 'read_file',
+    arguments: { path: '.git/config' }
+  });
+  assert.match((await gitRead.json()).result.content[0].text, /git_metadata_access_denied/);
+
+  const original = path.join(root, 'linked-source.txt');
+  const alias = path.join(root, 'linked-alias.txt');
+  await fs.writeFile(original, 'linked fixture');
+  try { await fs.link(original, alias); }
+  catch (error) {
+    if (['EPERM', 'EACCES', 'ENOTSUP', 'EMLINK'].includes(error.code)) return t.skip('Hard links are unavailable on this runner');
+    throw error;
+  }
+  const linkedRead = await rpc(base, 'tools/call', {
+    name: 'read_file',
+    arguments: { path: 'linked-alias.txt' }
+  });
+  assert.match((await linkedRead.json()).result.content[0].text, /hardlinked/);
+});
+
+test('file mutation tools are refused on main and master branches', async t => {
+  for (const branch of ['main', 'master']) {
+    const { base, root } = await startServer(t, false, branch);
+    const write = await rpc(base, 'tools/call', {
+      name: 'write_file',
+      arguments: { path: 'blocked.txt', content: 'must not write' }
+    });
+    assert.match((await write.json()).result.content[0].text, /write_blocked_on_main_branch/);
+
+    const mkdir = await rpc(base, 'tools/call', {
+      name: 'create_directory',
+      arguments: { path: 'blocked-directory' }
+    });
+    assert.match((await mkdir.json()).result.content[0].text, /write_blocked_on_main_branch/);
+    await assert.rejects(fs.access(path.join(root, 'blocked.txt')));
+    await assert.rejects(fs.access(path.join(root, 'blocked-directory')));
+  }
 });

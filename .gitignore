@@ -1,0 +1,7 @@
+﻿# Local generated state and test artifacts
+UnifiedField/QuantumLab/data/nodlink-network.json
+UnifiedField/QuantumLab/data/nodlink-network.json.lock
+UnifiedField/QuantumLab/coordination/state/
+UnifiedField/QuantumLab/coordination/__pycache__/
+UnifiedField/QuantumLab/quantum/**/__pycache__/
+UnifiedField/QuantumLab/quantum/results/

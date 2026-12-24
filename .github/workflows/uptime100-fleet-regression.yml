@@ -1,0 +1,29 @@
+name: Uptime100 fleet syntax and regression checks
+
+on:
+  push:
+    branches:
+      - fix/worker48-fleet-syntax-20261224
+    paths:
+      - 'ops/uptime100/fleet.mjs'
+      - 'ops/uptime100/fleet.test.mjs'
+      - '.github/workflows/uptime100-fleet-regression.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  fleet-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Check fleet syntax
+        run: node --check ops/uptime100/fleet.mjs
+      - name: Run fleet regression tests
+        run: node --test ops/uptime100/fleet.test.mjs

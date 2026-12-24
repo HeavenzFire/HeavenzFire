@@ -1,0 +1,29 @@
+name: Lab gyroid field baseline
+
+on:
+  pull_request:
+    paths:
+      - "UnifiedField/QuantumLab/quantum/geometry/gyroid_graph.py"
+      - "lab/tests/test_gyroid_field_baseline.py"
+      - ".github/workflows/lab-gyroid-field-baseline.yml"
+  push:
+    branches:
+      - "lab/gyroid-q1-robustness-20261216"
+    paths:
+      - "UnifiedField/QuantumLab/quantum/geometry/gyroid_graph.py"
+      - "lab/tests/test_gyroid_field_baseline.py"
+      - ".github/workflows/lab-gyroid-field-baseline.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  field-invariants:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run standard-library gyroid field tests
+        run: python -m unittest discover -s lab/tests -v

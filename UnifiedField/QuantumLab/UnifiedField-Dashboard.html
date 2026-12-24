@@ -23,7 +23,21 @@ main{padding:18px 22px 30px;max-width:1600px;margin:auto}.statusline{display:fle
 .warning{border-color:#6b5228;background:linear-gradient(140deg,#251f14,#101925)}.warning .metric{color:var(--amber)}.foot{color:var(--muted);font-size:11px;margin-top:15px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;color:var(--muted);max-height:180px;overflow:auto}
 @media(max-width:1050px){.span3,.span4,.span5,.span7,.span8{grid-column:span 6}}@media(max-width:650px){main{padding:12px}.span3,.span4,.span5,.span7,.span8,.span12{grid-column:span 12}.roles{grid-template-columns:1fr}header{padding:15px}}
-</style></head>
+/* Holographic Field Chamber */
+.holo-shell{position:relative;overflow:hidden;border:1px solid #24516a;border-radius:14px;background:radial-gradient(ellipse at 50% 45%,#102c43 0,#081522 48%,#050a12 100%);min-height:520px;isolation:isolate}
+.holo-shell:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background:linear-gradient(transparent 96%,#64d9ed22 100%);background-size:100% 5px;z-index:2}
+#holoCanvas{display:block;width:100%;height:520px;touch-action:pan-y}
+.holo-hud{position:absolute;z-index:3;inset:14px 16px auto;display:flex;justify-content:space-between;gap:12px;pointer-events:none;flex-wrap:wrap}
+.holo-tag{font:10px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.14em;color:#8deaff;text-shadow:0 0 12px #3bdcff88}
+.holo-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.holo-control{border:1px solid #263c51;background:#0b1521;border-radius:10px;padding:10px;min-width:0}
+.holo-control label{display:block;color:#9fb4c8;font-size:11px;margin-bottom:7px}
+.holo-control input[type=range]{width:100%;accent-color:#64d9ed}
+.holo-control strong{color:#e8f7ff;font-size:12px}
+.holo-legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.holo-legend span{font:10px ui-monospace,Consolas,monospace;color:#9bb3c7;border:1px solid #263c51;padding:5px 8px;border-radius:20px}
+@media(max-width:760px){#holoCanvas{height:420px}.holo-shell{min-height:420px}.holo-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.holo-shell:before{display:none}}</style></head>
 <body>
 <header><div class="brand"><div class="sigil">∞</div><div><h1>HEAVENZFIRE <span style="color:var(--cyan)">/ UNIFIED FIELD</span></h1><div class="sub">Local-first command hub · evidence over assumptions</div></div></div><div class="actions"><button id="refresh">↻ Refresh now</button><a class="btn" href="http://127.0.0.1:8797/" target="_blank" rel="noreferrer">Digital Brain ↗</a><a class="btn" href="https://github.com/HeavenzFire/HeavenzFire" target="_blank" rel="noreferrer">GitHub ↗</a></div></header>
 <main>
@@ -72,13 +86,22 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;color:var(--muted
 <div class="role"><h3>02 · Builder</h3><p>Implement small reversible changes in the existing Unified Field codebase.</p><div class="state">WORKFLOW ROLE · NOT A SEPARATE MODEL</div></div>
 <div class="role"><h3>03 · Adversarial verifier</h3><p>Challenge assumptions, permissions, failure paths, tests, and evidence quality.</p><div class="state">WORKFLOW ROLE · NOT A SEPARATE MODEL</div></div>
 <div class="role"><h3>04 · Integrator</h3><p>Reconcile reviews, run tests, inspect health, and report exact outcomes.</p><div class="state">WORKFLOW ROLE · NOT A SEPARATE MODEL</div></div>
-</div><div class="bar"><i id="roleBar"></i></div><div class="detail" id="agentNote">144-agent target: existing registries and task records are being surfaced separately; this is not a claim that 144 agents are currently live.</div></section>
-<section class="card span8"><h2>Gyroid state activity</h2><canvas id="graph" width="900" height="340"></canvas><div class="detail" id="graphNote" style="margin-top:9px">Graph loads from the live Digital Brain API; points show node activation, not biological neurons.</div></section>
-<section class="card span4"><h2>GitHub · canonical repository</h2><div class="metric" id="repoStars">—</div><div class="detail">Stars · HeavenzFire/HeavenzFire</div><div style="margin:12px 0" class="service-list" id="githubInfo"><div class="detail">Fetching public repository metadata…</div></div><div class="linklist"><a href="https://github.com/HeavenzFire/HeavenzFire/issues" target="_blank" rel="noreferrer">Issues</a><a href="https://github.com/HeavenzFire/HeavenzFire/pulls" target="_blank" rel="noreferrer">Pull requests</a><a href="https://github.com/HeavenzFire" target="_blank" rel="noreferrer">All repositories</a><a href="https://github.com/HeavenzFire/HeavenzFire/actions" target="_blank" rel="noreferrer">CI / Actions</a></div><div class="detail" style="margin-top:10px">Public GitHub API data only; no access token is stored in this dashboard.</div></section>
+</div><div class="bar"><i id="roleBar"></i></div><div class="detail" id="agentNote">1,000 logical worker slots are the capacity target. A worker counts as active only while it holds a valid, non-expired lease.</div></section>
+<section class="card span12" id="workerFleetPanel"><h2>Live worker fleet · lease-backed status</h2><div class="detail">Counts come from the durable worker lease registry. Registered roles and GitHub CI jobs are not counted as active workers.</div><div class="grid" style="margin-top:12px"><div class="card span3"><div class="eyebrow">Registered</div><div class="metric" id="fleetRegistered">—</div></div><div class="card span3"><div class="eyebrow">Active leases</div><div class="metric" id="fleetActive">—</div></div><div class="card span3"><div class="eyebrow">Idle</div><div class="metric" id="fleetIdle">—</div></div><div class="card span3"><div class="eyebrow">Offline</div><div class="metric" id="fleetOffline">—</div></div><div class="card span3"><div class="eyebrow">Queued tasks</div><div class="metric" id="fleetQueued">—</div></div><div class="card span3"><div class="eyebrow">Leased tasks</div><div class="metric" id="fleetLeased">—</div></div><div class="card span3"><div class="eyebrow">Completed</div><div class="metric" id="fleetCompleted">—</div></div><div class="card span3"><div class="eyebrow">Failed</div><div class="metric" id="fleetFailed">—</div></div></div><div class="taskhead" style="margin-top:14px"><strong>Worker assignments</strong><span class="detail" id="fleetUpdated">Waiting for registry snapshot</span></div><div class="service-list" id="fleetWorkerList"><div class="detail">Loading lease-backed worker state…</div></div><div class="taskhead" style="margin-top:12px"><strong>Queued work</strong></div><div class="service-list" id="fleetTaskList"><div class="detail">No snapshot yet.</div></div></section><section class="card span8"><h2>Gyroid state activity</h2><canvas id="graph" width="900" height="340"></canvas><div class="detail" id="graphNote" style="margin-top:9px">Graph loads from the live Digital Brain API; points show node activation, not biological neurons.</div></section>
+<section class="card span12"><h2>GitHub distributed execution fleet</h2><div class="detail">Live workflow jobs fetched from the public GitHub Actions API. Repository-validation jobs are counted separately from actual cloud model-orchestration jobs.</div><div class="grid" style="margin-top:12px"><div class="card span3"><div class="eyebrow">Active GitHub jobs</div><div class="metric" id="githubActiveJobs">—</div><div class="detail">Freshly running jobs</div></div><div class="card span3"><div class="eyebrow">Queued jobs</div><div class="metric" id="githubQueuedJobs">—</div><div class="detail">Waiting for runners</div></div><div class="card span3"><div class="eyebrow">Active model jobs</div><div class="metric" id="githubModelJobs">—</div><div class="detail">Cloud agent orchestration only</div></div><div class="card span3"><div class="eyebrow">Last 72-worker validation</div><div class="metric" id="githubValidationState">—</div><div class="detail" id="githubValidationDetail">Awaiting workflow history</div></div></div><div class="service-list" id="githubAgentWork" style="margin-top:12px"><div class="detail">Loading GitHub workflow jobs…</div></div><div class="foot"><span id="githubFleetUpdated">Not yet refreshed</span><a href="https://github.com/HeavenzFire/HeavenzFire/actions" target="_blank" rel="noreferrer">Open GitHub Actions ↗</a></div></section><section class="card span4"><h2>GitHub · canonical repository</h2><div class="metric" id="repoStars">—</div><div class="detail">Stars · HeavenzFire/HeavenzFire</div><div style="margin:12px 0" class="service-list" id="githubInfo"><div class="detail">Fetching public repository metadata…</div></div><div class="linklist"><a href="https://github.com/HeavenzFire/HeavenzFire/issues" target="_blank" rel="noreferrer">Issues</a><a href="https://github.com/HeavenzFire/HeavenzFire/pulls" target="_blank" rel="noreferrer">Pull requests</a><a href="https://github.com/HeavenzFire" target="_blank" rel="noreferrer">All repositories</a><a href="https://github.com/HeavenzFire/HeavenzFire/actions" target="_blank" rel="noreferrer">CI / Actions</a></div><div class="detail" style="margin-top:10px">Public GitHub API data only; no access token is stored in this dashboard.</div></section>
 <section class="card span7"><h2>144A task ledger · latest local tasks</h2><div class="task-list" id="tasks"><div class="detail">Reading local task ledger…</div></div></section>
 <section class="card span5"><h2>Control links</h2><div class="linklist"><a href="http://127.0.0.1:18795/health" target="_blank" rel="noreferrer">BrowserBridge health</a><a href="http://127.0.0.1:8794/health" target="_blank" rel="noreferrer">Senses Console</a><a href="http://127.0.0.1:8795/api/discover" target="_blank" rel="noreferrer">Model discovery</a><a href="https://chatgpt.com/" target="_blank" rel="noreferrer">ChatGPT ↗</a></div><div style="margin-top:14px" class="pill warn">ChatGPT link is not a private API connection</div><p class="detail">Use this conversation as the engineering control plane. Direct dashboard-to-assistant messaging is not configured; it requires an explicit, secured integration. This page never stores ChatGPT credentials or executes commands.</p><h2 style="margin-top:18px">Latest guardian findings</h2><div id="findings" class="feed"><div class="detail">Reading existing guardian snapshot…</div></div></section>
 <section class="card span12"><h2>Evidence and limits</h2><div class="detail">This dashboard polls loopback services, reads local task/guardian state, and can launch one fixed local model batch. Generated code is not executed automatically. Model availability or text generation does not prove code correctness; outputs require independent tests. Workflow lanes are not separate model instances. The hub binds only to 127.0.0.1.</div><div class="foot"><span>HeavenzFire · A Light In The Dark</span><span id="version">Dashboard build: local model-worker panel v2</span><span>Refresh interval: 8 seconds</span></div></section>
-</div></main>
+</div><section class="card span12" id="holographicChamber">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px"><div><div class="eyebrow">Interactive visualization · local browser rendering</div><h2 style="font-size:17px;margin:4px 0">Ω / HOLOGRAPHIC FIELD CHAMBER</h2><div class="detail">Five-node pyramid array · toroidal phase lattice · gyroid-inspired field geometry</div></div><div class="actions"><span class="pill ok" id="holoRenderState">RENDERER READY</span><button type="button" id="holoPause">Pause animation</button><button type="button" id="holoReset">Reset field</button></div></div>
+<div class="holo-shell"><canvas id="holoCanvas" aria-label="Animated five-pyramid field visualization with toroidal and gyroid-inspired geometry"></canvas><div class="holo-hud"><span class="holo-tag">UNIFIEDFIELD / Σ-05</span><span class="holo-tag" id="holoReadout">PHASE COHERENCE · 100%</span></div></div>
+<div class="holo-controls">
+<div class="holo-control"><label for="holoPhase">Phase alignment</label><input id="holoPhase" type="range" min="0" max="100" value="100"><strong id="holoPhaseValue">100%</strong></div>
+<div class="holo-control"><label for="holoFrequency">Wave frequency</label><input id="holoFrequency" type="range" min="1" max="10" value="5"><strong id="holoFrequencyValue">5.0 Hz · visual scale</strong></div>
+<div class="holo-control"><label for="holoGeometry">Geometry depth</label><input id="holoGeometry" type="range" min="20" max="100" value="72"><strong id="holoGeometryValue">72%</strong></div>
+<div class="holo-control"><label for="holoTrails">Field traces</label><input id="holoTrails" type="range" min="0" max="100" value="68"><strong id="holoTrailsValue">68%</strong></div></div>
+<div class="holo-legend"><span>Α · REFERENCE</span><span>Β · PHASE</span><span>Γ · HARMONICS</span><span>Δ · INTERFERENCE</span><span>Ε · FEEDBACK</span><span>SIMULATED FIELD · NOT MEASURED ENERGY</span></div>
+<div class="detail" style="margin-top:10px">All geometry and waves are generated locally in the browser with Canvas 2D. The display is a perspective 3D-style simulation, not a physical hologram, laser system, quantum-entanglement measurement, or energy-generation instrument.</div></section></main>
 <script>
 const $=id=>document.getElementById(id);const expected=Object.freeze(['heavenzfire-qwen-0.5b']);let lastOverview=null,graphData=null,lastBlueprintSource='manual';
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -244,6 +267,22 @@ async function remediateWorkerCandidate(){
  finally{button.disabled=false}
 }
 $('remediateWorkerCandidate').addEventListener('click',remediateWorkerCandidate);
+async function refreshWorkerFleet(){
+ try{
+  const r=await fetch('/api/worker-fleet',{cache:'no-store'});const x=await r.json();if(!r.ok||!x.ok)throw Error(x.error||('HTTP '+r.status));
+  const c=x.counts||{};for(const [id,value] of Object.entries({fleetRegistered:c.registeredWorkers,fleetActive:c.activeWorkers,fleetIdle:c.idleWorkers,fleetOffline:c.offlineWorkers,fleetQueued:c.queuedTasks,fleetLeased:c.leasedTasks,fleetCompleted:c.completedTasks,fleetFailed:c.failedTasks}))$(id).textContent=String(value??0);
+  const tasks=new Map((x.tasks||[]).map(task=>[task.taskId,task]));
+  $('fleetWorkerList').innerHTML=(x.workers||[]).length?x.workers.map(worker=>{
+   const task=worker.currentTaskId?tasks.get(worker.currentTaskId):null;
+   const assignment=task?('Working on: '+task.goal):worker.status==='idle'?'Available for an approved task':'No current lease';
+   const state=worker.status==='active'?'ok':worker.status==='offline'?'bad':'';
+   return '<div class="service"><div><strong>'+esc(worker.workerId)+'</strong><small>'+esc(worker.role)+' · '+esc(worker.backend)+' · '+esc(assignment)+'</small></div><span class="pill '+state+'">'+esc(worker.status)+'</span></div>';
+  }).join(''):'<div class="detail">No workers have registered with the durable lease service yet.</div>';
+  const queued=(x.tasks||[]).filter(task=>task.status==='queued').slice(0,12);
+  $('fleetTaskList').innerHTML=queued.length?queued.map(task=>'<div class="service"><div><strong>'+esc(task.taskId)+'</strong><small>'+esc(task.goal)+' · attempt '+task.attempts+'/'+task.maxAttempts+'</small></div><span class="pill">'+esc(task.status)+'</span></div>').join(''):'<div class="detail">No approved tasks are queued.</div>';
+  $('fleetUpdated').textContent='Snapshot '+new Date().toLocaleTimeString()+' · '+x.eventCount+' durable events';
+ }catch(e){$('fleetUpdated').textContent='Registry unavailable';$('fleetWorkerList').textContent=String(e.message||e);$('fleetTaskList').textContent='No lease-backed task data available.'}
+}
 async function refresh(){
  $('overallText').textContent='Refreshing local state…';
  try{
@@ -265,6 +304,49 @@ async function refresh(){
  }catch(e){$('overallDot').className='dot bad';$('overallText').textContent='Dashboard hub unavailable';$('updated').textContent=String(e.message||e);}}
 async function github(){
  try{const r=await fetch('https://api.github.com/repos/HeavenzFire/HeavenzFire',{headers:{'Accept':'application/vnd.github+json'}});if(!r.ok)throw Error('GitHub HTTP '+r.status);const x=await r.json();$('repoStars').textContent=x.stargazers_count??'—';$('githubInfo').innerHTML=[['Default branch',x.default_branch],['Open issues',x.open_issues_count],['Forks',x.forks_count],['Updated',x.updated_at?new Date(x.updated_at).toLocaleDateString():'—'],['Visibility',x.private?'private':'public']].map(([k,v])=>'<div class="service"><strong>'+esc(k)+'</strong><span class="detail">'+esc(v)+'</span></div>').join('');}catch(e){$('githubInfo').innerHTML='<div class="detail">Public GitHub metadata unavailable: '+esc(e.message)+'</div>'}}
+async function refreshGitHubFleet(){
+ try{
+  const response=await fetch('https://api.github.com/repos/HeavenzFire/HeavenzFire/actions/runs?per_page=30',{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
+  if(!response.ok)throw Error('GitHub Actions HTTP '+response.status);
+  const payload=await response.json(),runs=(payload.workflow_runs||[]);
+  const relevant=runs.filter(run=>/cloud agent orchestrator|72-worker repository validation swarm|unified field local orchestrator|unified field dashboard/i.test(run.name||''));
+  const activeRuns=relevant.filter(run=>['in_progress','queued','waiting','requested'].includes(run.status)).slice(0,4);
+  const validationRun=relevant.find(run=>(run.name||'').toLowerCase().includes('72-worker'));
+  const selected=[...activeRuns];
+  if(validationRun&&!selected.some(run=>run.id===validationRun.id))selected.push(validationRun);
+  const jobSets=await Promise.all(selected.slice(0,5).map(async run=>{
+   const u=new URL(run.jobs_url);if(u.hostname!=='api.github.com'||!u.pathname.startsWith('/repos/HeavenzFire/HeavenzFire/actions/runs/'))throw Error('Unexpected GitHub jobs URL');
+   const jr=await fetch(u.toString()+'?per_page=100',{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
+   if(!jr.ok)throw Error('GitHub jobs HTTP '+jr.status);
+   const jj=await jr.json();return {run,jobs:jj.jobs||[]};
+  }));
+  const all=jobSets.flatMap(set=>set.jobs.map(job=>({...job,workflowName:set.run.name,workflowStatus:set.run.status,workflowUrl:set.run.html_url,workflowBranch:set.run.head_branch,workflowPath:set.run.path})));
+  const active=all.filter(job=>job.status==='in_progress').length;
+  const queued=all.filter(job=>['queued','waiting','requested'].includes(job.status)).length;
+  const modelActive=all.filter(job=>/cloud agent orchestrator/i.test(job.workflowName)&&job.status==='in_progress').length;
+  $('githubActiveJobs').textContent=String(active);
+  $('githubQueuedJobs').textContent=String(queued);
+  $('githubModelJobs').textContent=String(modelActive);
+  if(validationRun){
+   $('githubValidationState').textContent=validationRun.conclusion==='success'?'PASS':validationRun.conclusion==='failure'?'FAIL':String(validationRun.status||'UNKNOWN').toUpperCase();
+   $('githubValidationDetail').textContent=new Date(validationRun.updated_at||validationRun.created_at).toLocaleString();
+  }else{
+   $('githubValidationState').textContent='—';$('githubValidationDetail').textContent='No 72-worker run found in recent history';
+  }
+  const rows=all.slice(0,24).map(job=>{
+   const isModel=/cloud agent orchestrator/i.test(job.workflowName);
+   const kind=isModel?'MODEL ORCHESTRATION':/72-worker/i.test(job.workflowName)?'REPOSITORY VALIDATION':'LOCAL ORCHESTRATOR CI';
+   const state=job.conclusion||job.status||'unknown';
+   const statusPill=state==='success'?'ok':state==='failure'?'bad':['in_progress','queued','waiting'].includes(state)?'warn':'';
+   return '<div class="service"><div><strong>'+esc(job.name)+'</strong><small>'+esc(kind)+' · '+esc(job.workflowName)+' · '+esc(job.workflowBranch)+'</small></div><span class="pill '+statusPill+'">'+esc(state)+'</span></div>';
+  }).join('');
+  $('githubAgentWork').innerHTML=rows||'<div class="detail">No active GitHub jobs. Recent runs are available in GitHub Actions; a completed CI validation job is not an active model agent.</div>';
+  $('githubFleetUpdated').textContent='Workflow API refreshed '+new Date().toLocaleTimeString()+' · '+relevant.length+' relevant recent runs';
+ }catch(e){
+  $('githubAgentWork').textContent='GitHub fleet status unavailable: '+String(e.message||e);
+  $('githubFleetUpdated').textContent='Refresh failed';
+ }
+}
 async function refreshCompression(){
  try{const r=await fetch('/api/compression/status',{cache:'no-store'});const x=await r.json();if(!r.ok)throw Error('HTTP '+r.status);
  $('compressionSource').textContent=x.source_bytes==null?'—':Number(x.source_bytes).toLocaleString()+' B';
@@ -355,5 +437,23 @@ async function dispatchHashCanary(){
 }
 if($('meshHashButton'))$('meshHashButton').addEventListener('click',dispatchHashCanary);
 $('dispatchMeshTask').addEventListener('click',dispatchMeshTask);$('refreshMeshQueue').addEventListener('click',refreshMeshQueue);refreshMeshQueue();refreshInboxTasks();refreshAvatarHealth();refreshCompression();refreshCompressionResearch();setInterval(refreshMeshQueue,3000);setInterval(refreshInboxTasks,5000);setInterval(refreshAvatarHealth,10000);setInterval(refreshCompression,15000);setInterval(refreshCompressionResearch,30000);
-$('refresh').addEventListener('click',()=>{refresh();github()});refresh();github();setInterval(refresh,8000);setInterval(github,60000);loadWorkerRegistry();
-</script></body></html>
+$('refresh').addEventListener('click',()=>{refresh();github()});refresh();github();refreshGitHubFleet();refreshWorkerFleet();setInterval(refreshWorkerFleet,5000);setInterval(refresh,8000);setInterval(github,600000);setInterval(refreshGitHubFleet,600000);loadWorkerRegistry();
+</script><script>(()=>{'use strict';
+const c=document.getElementById('holoCanvas');if(!c)return;const x=c.getContext('2d');if(!x)return;const $=id=>document.getElementById(id);
+const q={phase:$('holoPhase'),freq:$('holoFrequency'),depth:$('holoGeometry'),trails:$('holoTrails')};let w=0,h=0,d=1,t=0,last=0,paused=false,raf=0,ptr={x:0,y:0};const TAU=Math.PI*2;
+const nodes=Array.from({length:5},(_,i)=>({a:-Math.PI/2+i*TAU/5,label:['Α','Β','Γ','Δ','Ε'][i]}));
+function resize(){const r=c.getBoundingClientRect();d=Math.min(devicePixelRatio||1,2);w=Math.max(1,r.width);h=Math.max(1,r.height);c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);}
+function P(p,rot){const co=Math.cos(rot),si=Math.sin(rot),xx=p.x*co-p.z*si,zz=p.x*si+p.z*co,tilt=-.3,cy=Math.cos(tilt),sy=Math.sin(tilt),yy=p.y*cy-zz*sy,z2=p.y*sy+zz*cy,s=Math.min(w,h)*.34/(3.5+z2*.12);return{x:w/2+xx*s+ptr.x*12,y:h*.53+yy*s+ptr.y*9};}
+function seg(a,b,col,alpha=.5,lw=1){x.globalAlpha=alpha;x.strokeStyle=col;x.lineWidth=lw;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();x.globalAlpha=1;}
+function torus(rot){const R=2.05,r=.62;for(let j=0;j<12;j++){x.beginPath();for(let i=0;i<=72;i++){const u=i/72*TAU,v=j/12*TAU,p=P({x:(R+r*Math.cos(v))*Math.cos(u),y:r*Math.sin(v),z:(R+r*Math.cos(v))*Math.sin(u)},rot);i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y);}x.strokeStyle='#55dff0';x.globalAlpha=.1+q.trails.value/650;x.lineWidth=.7;x.stroke();x.globalAlpha=1;}}
+function gyroid(rot){const n=13,dep=q.depth.value/100;for(let layer=0;layer<3;layer++){const z=(layer-1)*.48;for(let i=0;i<n;i++){const xx=-2.25+i*4.5/(n-1);x.beginPath();for(let j=0;j<=70;j++){const y=-1.7+j*3.4/70,g=Math.sin(xx*2.1)*Math.cos(y*2.1)+Math.sin(y*2.1)*Math.cos(z*3)+Math.sin(z*3)*Math.cos(xx*2.1),p=P({x:xx,y:y+g*.1*dep,z:z+g*.045},rot);j?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y);}x.strokeStyle=layer===1?'#8c83ff':'#48b9dc';x.globalAlpha=.1+dep*.1;x.lineWidth=.65;x.stroke();x.globalAlpha=1;}}}
+function pyramid(n,i,rot,phase){const r=2.65,b={x:Math.cos(n.a)*r,y:0,z:Math.sin(n.a)*r},v=[{x:b.x*.6,y:-1.35,z:b.z*.6},{x:b.x-.46,y:.36,z:b.z-.46},{x:b.x+.46,y:.36,z:b.z-.46},{x:b.x+.46,y:.36,z:b.z+.46},{x:b.x-.46,y:.36,z:b.z+.46}].map(p=>P(p,rot)),pulse=.5+.5*Math.sin(t*q.freq.value*.7+phase),col=['#69e9ff','#9b8cff','#7cf5c5','#ffc979','#f18cff'][i];for(let k=1;k<=4;k++){seg(v[0],v[k],col,.58+pulse*.38,1.25);seg(v[k],v[k%4+1],col,.32,.9);}const p=P(b,rot);x.beginPath();x.arc(p.x,p.y,3+pulse*3,0,TAU);x.fillStyle=col;x.shadowColor=col;x.shadowBlur=15;x.fill();x.shadowBlur=0;x.fillStyle='#d8f8ff';x.font='11px ui-monospace,monospace';x.fillText(n.label,p.x+8,p.y-8);}
+function waves(rot,phase){const center=P({x:0,y:0,z:0},rot),coh=q.phase.value/100;nodes.forEach(n=>{const origin=P({x:Math.cos(n.a)*2.65,y:-.12,z:Math.sin(n.a)*2.65},rot);x.beginPath();for(let i=0;i<=70;i++){const a=i/70,ang=n.a+Math.PI+(a-.5)*.75,off=Math.sin(a*19-t*q.freq.value*.55+phase*(1-coh))*.055*(q.trails.value/70),p=P({x:Math.cos(ang)*(2.65-a*1.5)+Math.cos(ang+Math.PI/2)*off,y:Math.sin(a*TAU*2+t+phase)*.12,z:Math.sin(ang)*(2.65-a*1.5)+Math.sin(ang+Math.PI/2)*off},rot);i?x.lineTo(p.x,p.y):x.moveTo(origin.x,origin.y);}x.strokeStyle='#6be8ff';x.globalAlpha=.12+coh*.45;x.lineWidth=1.2;x.stroke();x.globalAlpha=1;});x.beginPath();x.arc(center.x,center.y,10+Math.sin(t*2)*2,0,TAU);x.strokeStyle='#e1faff';x.lineWidth=1.4;x.shadowColor='#69e9ff';x.shadowBlur=22;x.stroke();x.shadowBlur=0;x.fillStyle='#e7fbff';x.font='bold 12px ui-monospace,monospace';x.textAlign='center';x.fillText('Ω',center.x,center.y+4);x.textAlign='start';}
+function frame(now){if(!paused)t+=Math.min(.04,(now-last)/1000||.016);last=now;x.clearRect(0,0,w,h);const bg=x.createRadialGradient(w/2,h*.5,10,w/2,h*.5,Math.max(w,h)*.62);bg.addColorStop(0,'rgba(28,73,100,.28)');bg.addColorStop(1,'rgba(3,9,17,0)');x.fillStyle=bg;x.fillRect(0,0,w,h);const rot=t*.12+ptr.x*.08,phase=t*q.freq.value*.25,coh=q.phase.value/100;gyroid(rot);torus(rot);waves(rot,phase);nodes.forEach((n,i)=>pyramid(n,i,rot,i*(1-coh)*1.8));$('holoReadout').textContent='PHASE COHERENCE · '+Math.round(35+65*coh)+'%';if(!paused)raf=requestAnimationFrame(frame);else raf=0;}
+function sync(){ $('holoPhaseValue').textContent=q.phase.value+'%';$('holoFrequencyValue').textContent=Number(q.freq.value).toFixed(1)+' Hz · visual scale';$('holoGeometryValue').textContent=q.depth.value+'%';$('holoTrailsValue').textContent=q.trails.value+'%';if(paused)frame(performance.now());}
+Object.values(q).forEach(el=>el.addEventListener('input',sync));
+$('holoPause').addEventListener('click',()=>{paused=!paused;$('holoPause').textContent=paused?'Resume animation':'Pause animation';$('holoRenderState').textContent=paused?'ANIMATION PAUSED':'RENDERER ACTIVE';if(!paused&&!raf){last=performance.now();raf=requestAnimationFrame(frame);}else if(paused&&raf){cancelAnimationFrame(raf);raf=0;frame(performance.now());}});
+$('holoReset').addEventListener('click',()=>{q.phase.value=100;q.freq.value=5;q.depth.value=72;q.trails.value=68;ptr={x:0,y:0};sync();});
+c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();ptr.x=(e.clientX-r.left)/r.width-.5;ptr.y=(e.clientY-r.top)/r.height-.5;});c.addEventListener('pointerleave',()=>ptr={x:0,y:0});
+if('ResizeObserver'in window)new ResizeObserver(resize).observe(c);else window.addEventListener('resize',resize);resize();sync();raf=requestAnimationFrame(frame);
+})();</script></body></html>

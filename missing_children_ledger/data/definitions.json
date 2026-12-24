@@ -1,0 +1,86 @@
+{
+  "transferred_to_hhs": {
+    "definition": "Custody transfer event from DHS/ICE or CBP to HHS/ORR.",
+    "does_not_mean": "released to sponsor, NTA served, missing, unlocated, unsafe."
+  },
+  "released_to_sponsor": {
+    "definition": "ORR discharge/placement with an approved sponsor; aggregate tables generally record initial release geography.",
+    "does_not_mean": "current residence verified, ongoing ORR custody, current safety status."
+  },
+  "not_served_nta": {
+    "definition": "ICE did not serve a Notice to Appear in the defined cohort by the stated cutoff.",
+    "does_not_mean": "no immigration case exists, no notice was filed, missing, or outside government contact; service and filing are distinct events."
+  },
+  "address_unusable": {
+    "definition": "Address blank, undeliverable, or missing required apartment/unit detail as defined by audit.",
+    "does_not_mean": "child absent from that location or confirmed missing."
+  },
+  "failed_to_appear": {
+    "definition": "A person with a scheduled immigration court hearing did not appear in the recorded proceeding.",
+    "does_not_mean": "current whereabouts unknown or child missing."
+  },
+  "pending_eoir_cases": {
+    "definition": "Open/pending UAC immigration court docket cases at reporting date.",
+    "does_not_mean": "unique children, current address, or safety status."
+  },
+  "claimed_located": {
+    "definition": "An agency or official assertion that a child was located; requires disclosed cohort, definition, date, linkage and deduplication method.",
+    "does_not_mean": "verified current safety, durable reunification, or proof all other children are missing."
+  },
+  "confirmed_missing": {
+    "definition": "A child-specific, independently documented unresolved whereabouts determination after defined cross-agency checks and time cutoff, with duplicates and lawful status transitions excluded.",
+    "does_not_mean": "no NTA, address defect, unanswered call, failed hearing, transferred child, or unverified sponsor contact."
+  },
+  "reported_runaway_location_unknown_to_ice": {
+    "definition": "A UAC reported by HHS as having fled HHS custody for whom ICE was not always aware of the location at the time covered by the audit.",
+    "does_not_mean": "all children released to sponsors, all children still missing today, or a current verified missing-child count."
+  },
+  "no_subsequent_us_government_contact": {
+    "definition": "A cohort selected by ICE because no subsequent U.S. government contact was identified after ORR release, as described in the 2025 congressional response.",
+    "does_not_mean": "confirmed missing, unsafe, trafficking victim, or not residing with the sponsor."
+  },
+  "no_contact_cohort_disposition": {
+    "definition": "A reported administrative disposition of the no-subsequent-contact cohort, such as reaching majority, leaving the United States, or no longer qualifying as UAC.",
+    "does_not_mean": "confirmed location, welfare check, or child safety verification."
+  },
+  "remaining_locating_welfare_check_cohort": {
+    "definition": "The subset DHS said remained for locating and welfare checks after applying its stated no-contact cohort dispositions.",
+    "does_not_mean": "confirmed missing children or a validated count of unique unresolved whereabouts."
+  },
+  "locating_attempts": {
+    "definition": "An attempted field or analytical locating action reported by DHS/ICE.",
+    "does_not_mean": "unique children contacted, found, welfare-checked, or confirmed safe."
+  },
+  "reported_missing_from_ORR_georgia": {
+    "definition": "User/Muse-supplied aggregate claim that 78 Georgia ORR-associated unaccompanied children were reported missing to NCMEC in 2023; requires primary table locator, cohort, unit and cutoff.",
+    "does_not_mean": "independently verified count, 78 unresolved children today, trafficking victims, or same population as Georgia foster-care NCMEC charts."
+  },
+  "state_foster_care_missing_unique_children": {
+    "definition": "Unique children in Georgia state care reported to NCMEC as missing during the chart's 2018-2022 intake period.",
+    "does_not_mean": "ORR unaccompanied children or all missing children in Georgia."
+  },
+  "state_foster_care_likely_cst_unique_children": {
+    "definition": "Unique Georgia state-care children reported to NCMEC as missing and likely victims of child sex trafficking in the chart's 2018-2022 period.",
+    "does_not_mean": "ORR UAC population or a court-adjudicated trafficking finding for every child."
+  },
+  "case_record_adjudicated": {
+    "definition": "A public court or prosecutor record reporting a guilty plea, conviction or sentence in a specific case.",
+    "does_not_mean": "proof of a wider linked network, current activity, or connection to another case absent explicit evidence."
+  },
+  "case_record_charge_pending": {
+    "definition": "An official investigative or charging release describing allegations before adjudication.",
+    "does_not_mean": "a conviction or adjudicated fact."
+  },
+  "geographic_corridor_link": {
+    "definition": "A route between two named places is supported only when a primary public record explicitly documents that route or travel connection.",
+    "does_not_mean": "a shared interstate, regional proximity, common destination or separate cases establish a corridor or network."
+  },
+  "federal_uac_record_retention": {
+    "definition": "NARA DAA-0292-2019-0009 items 1.1 and 1.2 provide 50-year minimum retention after FY-end cutoff for the federal ORR UAC case management database and UAC case files.",
+    "does_not_mean": "proof that every copy held by every provider or portal is governed identically without identifying record series, custodian and applicable authority."
+  },
+  "care_provider_policy_retention": {
+    "definition": "ORR Policy Guide Section 5 states case files retained for the state/accreditor period or 3 years (5 years for records kept in ORR case management database) from release, whichever longer; litigation files through resolution; prior ORR authorization required before destruction/transfer.",
+    "does_not_mean": "automatic authority to destroy at year 3 or 5, or proof destruction actually occurred."
+  }
+}
