@@ -1,0 +1,51 @@
+{
+  "schema": "heavenzfire.species-continuity.assessment.v0.1",
+  "assessment_id": "synthetic-demo-001",
+  "created_at": "2026-12-05T00:00:00Z",
+  "scope": {
+    "geographic_level": "admin1",
+    "label": "Synthetic Region A",
+    "country_codes": [
+      "US"
+    ]
+  },
+  "assessment_window": {
+    "start_date": "2026-11-01",
+    "end_date": "2026-11-30"
+  },
+  "data_classification": "synthetic",
+  "permission_status": "not_applicable",
+  "publication_status": "draft",
+  "review_status": "unreviewed",
+  "domain_observations": [
+    {
+      "domain": "safe-water",
+      "metric": "sampled_service_availability",
+      "value": 0.92,
+      "unit": "fraction",
+      "method": "Synthetic test fixture; no field measurements.",
+      "observed_at": "2026-11-30T12:00:00Z",
+      "evidence_status": "synthetic",
+      "evidence_reference": "fixture://species-continuity/synthetic-demo-001/water",
+      "confidence": "unknown",
+      "coverage_note": "Illustrative value only; not a real service estimate."
+    },
+    {
+      "domain": "food-systems",
+      "metric": "supply_chain_redundancy",
+      "value": null,
+      "unit": "qualitative-status",
+      "method": "Not assessed in this synthetic fixture.",
+      "observed_at": "2026-11-30T12:00:00Z",
+      "evidence_status": "unknown",
+      "evidence_reference": "fixture://species-continuity/synthetic-demo-001/food",
+      "confidence": "unknown",
+      "coverage_note": "Missing information remains null; it is not interpreted as zero."
+    }
+  ],
+  "limitations": [
+    "Entire record is synthetic.",
+    "No real community, population, facility, species, or location is represented.",
+    "No score, forecast, ranking, or intervention is produced."
+  ]
+}

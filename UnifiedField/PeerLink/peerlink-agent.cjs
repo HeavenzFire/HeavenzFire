@@ -32,7 +32,7 @@ function createPeerLinkAgent(options = {}) {
       inferenceBase.search || inferenceBase.hash) {
     fail('inference_loopback_only', 'Inference endpoint must be a credential-free loopback URL');
   }
-  const model = options.model || process.env.HF_PEERLINK_MODEL || 'heavenzfire-qwen-0.5b';
+  const model = options.model || process.env.HF_PEERLINK_MODEL || 'heavenzfire-fast';
   const fetchImpl = options.fetchImpl || globalThis.fetch;
   const timeoutMs = Math.max(1000, Math.min(Number(options.timeoutMs || 90000), 120000));
   if (typeof token !== 'string' || token.length < 32) fail('token_required', 'HF_PEERLINK_TOKEN must contain at least 32 characters');

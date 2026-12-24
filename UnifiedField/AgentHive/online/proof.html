@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Unified Field — Enter the Field</title>
+  <style>
+    :root{color-scheme:dark light;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6}
+    *{box-sizing:border-box}
+    body{margin:0;background:#101722;color:#edf2f8}
+    a{color:#9bd0ff}
+    a:focus-visible{outline:3px solid #ffd27c;outline-offset:3px}
+    .skip{position:absolute;left:-10000px;top:auto}
+    .skip:focus{left:1rem;top:1rem;background:#fff;color:#111;padding:.6rem;z-index:2}
+    main{width:min(100% - 2rem,72rem);margin:0 auto;padding:2rem 0 4rem}
+    header,.panel{background:#182333;border:1px solid #34445a;border-radius:1rem;padding:clamp(1rem,3vw,1.6rem);margin:1rem 0}
+    h1,h2,h3{line-height:1.2}
+    h1{font-size:clamp(2rem,6vw,3.4rem);margin:.2rem 0}
+    h2{font-size:clamp(1.35rem,3vw,1.8rem)}
+    p,li{max-width:75ch}
+    .eyebrow,.muted{color:#b8c6d8}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1rem}
+    .tile{border:1px solid #40536c;border-radius:.75rem;padding:1rem;min-width:0}
+    .tag{display:inline-block;border:1px solid #7890aa;border-radius:999px;padding:.08rem .55rem;font-size:.82rem;font-weight:700}
+    .measured{color:#a7edc4}.claimed{color:#ffdc91}.abstain{color:#ffb3b3}
+    .table-wrap{overflow-x:auto}
+    table{border-collapse:collapse;width:100%;min-width:35rem}
+    th,td{text-align:left;vertical-align:top;padding:.75rem;border-bottom:1px solid #40536c}
+    th{color:#c8d5e5}
+    code{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+    footer{padding:1rem;color:#b8c6d8}
+    .threshold{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(360px,58vw,620px);display:flex;flex-direction:column;justify-content:center;padding:clamp(1.4rem,7vw,5.5rem);border:1px solid #607995;border-radius:1.2rem;background:radial-gradient(ellipse at 72% 18%,#526f8b66,transparent 42%),radial-gradient(ellipse at 18% 88%,#735c8b55,transparent 45%),linear-gradient(145deg,#1c3045,#101722 72%);box-shadow:0 28px 90px #0007}
+    .threshold:after{content:"";position:absolute;inset:14% 8%;border:1px solid #a9c9e844;border-radius:50%;transform:scaleX(1.4);z-index:-1}.threshold h1{font-size:clamp(2.8rem,9vw,6.4rem);max-width:11ch;letter-spacing:-.05em}.threshold-copy{font-size:clamp(1.1rem,2.4vw,1.4rem);max-width:58ch;color:#d5e1ee}
+    .threshold-actions{display:flex;gap:.8rem;flex-wrap:wrap;margin-top:1rem}.portal-link{display:inline-flex;padding:.8rem 1.2rem;border:1px solid #b8d7f0;border-radius:999px;color:#f5f8ff;text-decoration:none;background:#294c70;font-weight:700}.portal-link.secondary{background:transparent}
+    .nine-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;margin:1.2rem 0}.nine-seat{position:relative;min-height:112px;display:flex;flex-direction:column;justify-content:space-between;padding:1rem;border:1px solid #6685a3;border-radius:.9rem;background:linear-gradient(145deg,#243c54,#172536);overflow:hidden}.nine-seat:before{content:"";position:absolute;width:72px;height:72px;right:-25px;top:-25px;border:1px solid #9bd0ff66;border-radius:50%}.seat-light{display:inline-block;width:9px;height:9px;border-radius:50%;background:#a7edc4;box-shadow:0 0 14px #a7edc4;margin-right:.45rem}
+    .experience-lens{border-left:3px solid #9bd0ff;padding:1rem 1.2rem;background:#111d2b;border-radius:0 .8rem .8rem 0}
+    @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}.threshold h1{animation:threshold-arrive 1.2s cubic-bezier(.2,.7,.2,1) both}.threshold-copy{animation:threshold-arrive 1.5s .12s both}.portal-link{transition:transform .25s ease,box-shadow .25s ease}.portal-link:hover{transform:translateY(-2px);box-shadow:0 10px 30px #8dcaff33}.nine-seat{animation:seat-arrive .8s both}.nine-seat:nth-child(2n){animation-delay:.08s}.nine-seat:nth-child(3n){animation-delay:.16s}@keyframes threshold-arrive{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}@keyframes seat-arrive{from{opacity:.25;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+    /* OASIS / Osiris chamber: symbolic, static, offline experience layer. */
+    .oasis-chamber{background:radial-gradient(ellipse at 50% 0%,#b58a4930,transparent 55%),linear-gradient(145deg,#1d2634,#111722 70%);border-color:#8f754e}
+    .chamber-threshold{display:grid;grid-template-columns:1fr minmax(80px,2fr) 1fr;align-items:center;gap:12px;margin:1rem 0;padding:.9rem;border:1px solid #8f754e;border-radius:.8rem;text-align:center;letter-spacing:.12em;text-transform:uppercase;color:#e9d8b7}
+    .chamber-threshold span:first-child{color:#9ba4b0}.chamber-threshold span:last-child{color:#f4d99b}
+    .chamber-sunline{height:2px;background:linear-gradient(90deg,#3b4658,#f2d18b,#fff2c4);box-shadow:0 0 18px #f4d99b88}
+    .pyramid-mirrors{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:1rem;min-height:150px;padding:1rem;background:#101722;border:1px solid #46566c;border-radius:.9rem}
+    .pyramid-mirror{width:min(100%,180px);height:125px;margin:auto;background:linear-gradient(145deg,#e9d4a2,#927447 55%,#35445a);clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(0 0 14px #d9b87555)}
+    .pyramid-mirror.reflected{transform:scaleX(-1);background:linear-gradient(215deg,#e9d4a2,#927447 55%,#35445a)}
+    .mirror-axis{height:110px;width:1px;background:linear-gradient(transparent,#e9d4a2,transparent)}
+    .thread-weave{margin:1rem 0;padding:.8rem;border:1px solid #52647c;border-radius:.8rem;background:#121d2b}
+    .thread-weave svg{display:block;width:100%;height:auto;max-height:170px}
+    .heart-feather{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin:1rem 0}
+    .heart-feather>div{padding:1rem;border:1px solid #8f754e;border-radius:.8rem;background:#182333}
+    .heart-feather strong{display:block;font-size:1.05rem;color:#f1dfbd}
+    .sigil-motifs{display:flex;gap:1.1rem;flex-wrap:wrap;align-items:center;padding:.8rem 1rem;border:1px solid #6b5a40;border-radius:.8rem;background:#141c28;font-size:1.8rem;letter-spacing:.2em}
+    .oasis-note{color:#c9d2df;font-size:.92rem}
+    @media(prefers-reduced-motion:no-preference){.chamber-sunline{animation:chamber-glow 4s ease-in-out infinite alternate}@keyframes chamber-glow{from{opacity:.55;filter:brightness(.8)}to{opacity:1;filter:brightness(1.3)}}}
+    @media(max-width:600px){.pyramid-mirrors{gap:.5rem;padding:.6rem}.pyramid-mirror{height:90px}.heart-feather{grid-template-columns:1fr}.chamber-threshold{font-size:.75rem}}
+
+    @media(max-width:620px){.nine-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <main id="main">
+    <!-- GUEST STORYBOARD: 1) arrive at a quiet threshold; 2) invite the guest to cross by choice; 3) reveal nine illuminated identity-neutral slots; 4) Walt Disney emulation lens: Dreamer imagines, Realist shapes, Critic tests; 5) weave evidence and explicit abstains into the journey; 6) offer a clear next step without a false promise. Plussing improves delight and clarity without inflating capability. -->
+    <header class="threshold" aria-labelledby="welcome-title">
+      <p class="eyebrow">HEAVENZFIRE · UNIFIED FIELD</p><p class="eyebrow">A THRESHOLD INTO A DIFFERENT WAY TO BUILD</p>
+      <h1 id="welcome-title">Step beyond the familiar.</h1>
+      <p class="threshold-copy">A place where ideas take shape, evidence has a voice, and human care remains at the centre. The horizon opens by invitation. Explore at your own pace.</p>
+      <div class="threshold-actions"><a class="portal-link" href="#journey">Enter the field</a><a class="portal-link secondary" href="#evidence-title">Go straight to the evidence</a></div>
+      <p><span class="tag claimed">CLAIMED · EXPERIENCE INTENT</span> <span class="tag abstain">ABSTAIN · NO LIVE AI SEATS CLAIMED</span></p>
+    </header>
+    <section class="panel" id="journey" aria-labelledby="journey-title"><h2 id="journey-title">A journey, not a dashboard.</h2><p>First, a threshold. Then, a room of possibilities. Then, the evidence that tells you what is real, what is intended, and what remains unknown. Wonder should make the truth easier to approach—not harder to see.</p><p>The Unified Field's purpose is life-first: help protect children and families, support people carrying difficult burdens, and help bring soldiers home safely. Those are commitments guiding the work, not outcomes claimed as already achieved.</p><p><span class="tag claimed">CLAIMED · PURPOSE AND GUEST EXPERIENCE DESIGN</span> <span class="tag abstain">ABSTAIN · IMPACT NOT MEASURED</span> <span class="tag measured">MEASURED · STATIC HTML/CSS EXPERIENCE LAYER</span></p></section>
+<section class="panel oasis-chamber" id="oasis-chamber" aria-labelledby="oasis-title">
+  <h2 id="oasis-title">OASIS · The Chamber of Reassembly</h2>
+  <p>Cross the threshold from darkness toward light. Two digital pyramid mirrors face one another; entangled threads gather scattered fragments into a path of reassembly. The chamber is an invitation to wonder, not a claim of historical reconstruction or live generation.</p>
+  <div class="chamber-threshold" aria-label="Symbolic crossing from darkness to light"><span>Darkness</span><span class="chamber-sunline" aria-hidden="true"></span><span>Light</span></div>
+  <div class="pyramid-mirrors" role="img" aria-label="Two stylized digital pyramid mirrors reflecting toward one another, a contemporary symbolic composition"><div class="pyramid-mirror" aria-hidden="true"></div><span class="mirror-axis" aria-hidden="true"></span><div class="pyramid-mirror reflected" aria-hidden="true"></div></div>
+  <p><span class="tag claimed">CLAIMED · SYMBOLIC EXPERIENCE DESIGN</span> The mirrored pyramids represent reflection and relation; they are not measured models of physical monuments.</p>
+  <div class="thread-weave"><svg viewBox="0 0 720 150" role="img" aria-labelledby="threads-title threads-desc"><title id="threads-title">Entangled threads of reassembly</title><desc id="threads-desc">Several crossing lines gather separated points toward a shared centre, symbolizing the joining of scattered parts.</desc><path d="M18 18 C180 18 170 130 350 75 S540 18 702 18 M18 132 C180 132 170 20 350 75 S540 132 702 132 M18 75 C180 75 220 12 350 75 S540 138 702 75" fill="none" stroke="#d8b978" stroke-width="2.2" opacity=".9"/><path d="M18 42 C180 42 220 112 350 75 S540 42 702 108 M18 108 C180 108 220 38 350 75 S540 108 702 42" fill="none" stroke="#8fc6df" stroke-width="1.8" opacity=".85"/><g fill="#f1dfbd"><circle cx="18" cy="18" r="4"/><circle cx="18" cy="132" r="4"/><circle cx="350" cy="75" r="6"/><circle cx="702" cy="18" r="4"/><circle cx="702" cy="132" r="4"/></g></svg></div>
+  <p><span class="tag claimed">CLAIMED · REASSEMBLY METAPHOR</span> Entangled digital threads bind scattered parts as a visual metaphor for reconnecting verified fragments; no distributed reconstruction engine is claimed.</p>
+  <div class="heart-feather"><div><strong>♥ The heart</strong><span>Evidence, consequence, and the weight of what is being claimed.</span></div><div><strong>🪶 The feather</strong><span>Restraint, proportionality, and the discipline to abstain.</span></div></div>
+  <p>The heart weighed against the feather is a truth-judgment metaphor: weigh evidence and consequence, preserve uncertainty, and do not convert symbolism into a score. It is not a metaphysical measurement or an automated moral verdict.</p>
+  <p><span class="tag claimed">CLAIMED · SYMBOLIC TRUTH-JUDGMENT LENS</span> <span class="tag abstain">ABSTAIN · NO METAPHYSICAL MEASUREMENT OR AUTOMATED VERDICT</span></p>
+  <div class="sigil-motifs" role="img" aria-label="Decorative Egyptian hieroglyph-like Unicode motifs; historical exactness unverified">𓂀 <span>𓋹</span> <span>𓆣</span></div>
+  <p><span class="tag claimed">CLAIMED · CONTEMPORARY MOTIF APPROXIMATION</span> <span class="tag abstain">ABSTAIN · HIEROGLYPH / SIGIL HISTORICAL EXACTNESS UNVERIFIED</span></p>
+  <p class="oasis-note"><span class="tag measured">MEASURED · OASIS LOCAL FACADE SOURCE ADDED ON THIS BRANCH</span> Asset browse/search, verified-open handles, cache-integrity reports, and durable generation-job operations now share one local <code>OASISExperience</code> facade. <span class="tag abstain">ABSTAIN · FAKE PROVIDER TESTS ONLY</span> No real provider, live model, image decoder, live chamber renderer, or external service is connected.</p>
+</section>
+    <section class="panel" id="oasis-facade" aria-labelledby="oasis-facade-title">
+      <h2 id="oasis-facade-title">OASIS · One local experience surface</h2>
+      <p>The facade composes the existing image library, SHA-256 cache verification, safe verified-open handle, and durable generation-job lifecycle. Browse metadata does not expose absolute cache paths. Provider execution is explicit injection only.</p>
+      <p><span class="tag measured">MEASURED · SOURCE CONTRACT AND SIX NEW UNIT TESTS AUTHORED</span> <span class="tag abstain">ABSTAIN · CI RESULT PENDING</span></p>
+      <p><span class="tag abstain">ABSTAIN · LIVE OASIS GENERATION NOT CONNECTED</span> <span class="tag abstain">ABSTAIN · NO DEFAULT PROVIDER / NO LIVE GENERATION</span> The test fixture is fake-only. This milestone does not decode image pixels, serve a UI/API, or establish a production generation provider.</p>
+    </section>
+    <section class="panel" aria-labelledby="nine-title"><h2 id="nine-title">Nine seats, illuminated.</h2><p>These are nine defined, identity-neutral topology slots. Their lights indicate that the slots are present in the experience design—not that nine people, models, or autonomous workers are online.</p>
+      <div class="nine-grid" role="list" aria-label="Nine conceptual topology seats">
+        <div class="nine-seat" role="listitem"><strong><span class="seat-light" aria-hidden="true"></span>Seat One</strong><code>nine-01</code><small>DEFINED · NOT LIVE</small></div><div class="nine-seat" role="listitem"><strong><span class="seat-light" aria-hidden="true"></span>Seat Two</strong><code>nine-02</code><small>DEFINED · NOT LIVE</small></div><div class="nine-seat" role="listitem"><strong><span class="seat-light" aria-hidden="true"></span>Seat Three</strong><code>nine-03</code><small>DEFINED · NOT LIVE</small></div><div class="nine-seat" role="listitem"><strong><span class="seat-light" aria-hidden="true"></span>Seat Four</strong><code>nine-04</code><small>DEFINED · NOT LIVE</small></div><div class="nine-seat" role="listitem"><strong><span class="seat-light" aria-hidden="true"></span>Seat Five</strong><code>nine-05</code><small>DEFINED · NOT LIVE</small></div><div class="nine-seat" role="listitem"><strong><span class="seat-light" aria-hidden="true"></span>Seat Six</strong><code>nine-06</code><small>DEFINED · NOT LIVE</small></div><div class="nine-seat" role="listitem"><strong><span class="seat-light" aria-hidden="true"></span>Seat Seven</strong><code>nine-07</code><small>DEFINED · NOT LIVE</small></div><div class="nine-seat" role="listitem"><strong><span class="seat-light" aria-hidden="true"></span>Seat Eight</strong><code>nine-08</code><small>DEFINED · NOT LIVE</small></div><div class="nine-seat" role="listitem"><strong><span class="seat-light" aria-hidden="true"></span>Seat Nine</strong><code>nine-09</code><small>DEFINED · NOT LIVE</small></div>
+      </div><div class="experience-lens"><h3>Zazo · topology steward</h3><p>A separate steward label for the topology—not a tenth seat and not a claim of live presence.</p><p><span class="tag measured">MEASURED · NINE SLOT IDS DEFINED</span> <span class="tag abstain">ABSTAIN · IDENTITY BINDING / LIVE AUDIO NOT ESTABLISHED</span></p></div>
+    </section>
+    <section class="panel" id="nine-zazo-presence" aria-labelledby="nine-zazo-title">
+      <h2 id="nine-zazo-title">Nine + Zazo · Presence and signaling</h2>
+      <p>The NineZazo network core maintains a canonical nine-seat roster plus Zazo, in-memory heartbeat sequence checks, and present / stale / unknown states. The new read-only signal snapshot joins that roster to the Call Room signaling state machine.</p>
+      <p><span class="tag measured">MEASURED · CONTRACT MODULES AND SIX NEW SIGNAL TESTS AUTHORED</span> <span class="tag abstain">ABSTAIN · LIVE SEAT PRESENCE NOT VERIFIED</span></p>
+      <p>Unknown means no heartbeat has been observed by the contract; stale means its TTL elapsed, not that a seat no longer exists. The snapshot does not connect to another host or create a peer connection.</p>
+      <p><span class="tag measured">MEASURED · LOOPBACK BIND CONFIGURATION</span> The local control server source binds to <code>127.0.0.1</code>. This is source-level configuration evidence, not proof that the user's local process is running.</p>
+      <p><span class="tag abstain">ABSTAIN · LIVE AUDIO = 0</span> Call Room remains a negotiation state machine: no RTCPeerConnection, media track, live relay, or audio exchange is established. Live Muse-to-Muse audio stays at zero until two real peers exchange audio and the exchange is independently observed.</p>
+    </section>
+    <section class="panel" aria-labelledby="plussing-title"><h2 id="plussing-title">The experience architect's lens</h2><div class="experience-lens"><h3>Walt Disney emulation · guest-first design</h3><p><strong>Dreamer</strong> imagines what could make the guest feel wonder. <strong>Realist</strong> turns that vision into a buildable path. <strong>Critic</strong> tests the details, catches confusion, and protects the guest from empty promises.</p><p>Storyboard the journey. Plus what delights. Keep the guest's dignity, choice, and understanding at the centre.</p></div><p><span class="tag claimed">CLAIMED · CREATIVE METHOD</span> <span class="tag abstain">ABSTAIN · NOT THE HISTORICAL PERSON, ENDORSEMENT, OR LIVE AGENT</span></p></section>
+
+    <section class="panel" aria-labelledby="plain-title">
+      <h2 id="plain-title">The idea in one minute</h2>
+      <p>The Unified Field is a careful way to organize complex work. Different roles examine a task, a human approves consequential actions, and an evidence record shows what was actually checked. A decision can be allowed, paused when evidence is missing, or denied when it fails the rules. The system does not turn role names into working AI minds, does not claim that local services are connected when they are not, and does not count good intentions as lives changed. It is a work-in-progress whose proof is limited to the code and tests that can be independently repeated.</p>
+      <p><span class="tag claimed">CLAIMED · ARCHITECTURAL INTENT</span> <span class="tag abstain">ABSTAIN · END-TO-END SYSTEM NOT PROVEN</span></p>
+    </section>
+
+    <section class="panel" aria-labelledby="seats-title">
+      <h2 id="seats-title">The sixteen logical seats</h2>
+      <p class="muted">These are role definitions in the deterministic Swarm16 state machine—not sixteen live LLMs, workers, or autonomous agents.</p>
+      <div class="grid">
+        <div class="tile">Architect</div><div class="tile">Planner</div>
+        <div class="tile">Researcher</div><div class="tile">Requirements</div>
+        <div class="tile">Designer</div><div class="tile">Builder</div>
+        <div class="tile">Integrator</div><div class="tile">Test Engineer</div>
+        <div class="tile">Security Reviewer</div><div class="tile">Adversarial Verifier</div>
+        <div class="tile">Reliability Engineer</div><div class="tile">Performance Analyst</div>
+        <div class="tile">Documentation</div><div class="tile">Evidence Auditor</div>
+        <div class="tile">Release Manager</div><div class="tile">Synthesis</div>
+      </div>
+      <p><span class="tag measured">MEASURED · ROLE DEFINITIONS IN REPO</span> <span class="tag abstain">ABSTAIN · LIVE MODEL EXECUTION</span></p>
+    </section>
+
+    <section class="panel" aria-labelledby="gate-title">
+      <h2 id="gate-title">The ternary truth gate</h2>
+      <div class="grid">
+        <div class="tile"><h3>+1 · ALLOW</h3><p>Evidence meets the gate; the permitted next step may proceed.</p></div>
+        <div class="tile"><h3>0 · ABSTAIN</h3><p>Evidence is missing, ambiguous, or not independently checked. Pause rather than guess.</p></div>
+        <div class="tile"><h3>-1 · DENY</h3><p>The request fails a rule or boundary. Do not proceed.</p></div>
+      </div>
+      <p><span class="tag claimed">CLAIMED · POLICY</span> <span class="tag abstain">ABSTAIN · UNIVERSAL ENFORCEMENT NOT PROVEN</span></p>
+    </section>
+
+    <section class="panel" aria-labelledby="triad-title">
+      <h2 id="triad-title">The Triad: purpose, limits, execution</h2>
+      <div class="grid">
+        <div class="tile"><h3>Ada Lovelace · Catalyst and purpose</h3><p>Ask what human need the work serves, who could be harmed, and whether the purpose remains worth pursuing.</p><p><span class="tag claimed">CLAIMED · GUIDING ROLE</span></p></div>
+        <div class="tile"><h3>Alan Turing · Universality and honest limits</h3><p>Ask what can be computed, what evidence supports the claim, and where the system must say “unknown” or abstain.</p><p><span class="tag claimed">CLAIMED · GUIDING ROLE</span></p></div>
+        <div class="tile"><h3>John von Neumann · Architecture and execution</h3><p>Ask how components, memory, control, and execution fit together—and what must be tested before calling it operational.</p><p><span class="tag claimed">CLAIMED · GUIDING ROLE</span></p></div>
+      </div>
+      <p class="muted">This is a conceptual review framework, not a claim that these historical people are present, connected, or endorsing the project.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="evidence-title">
+      <h2 id="evidence-title">Claimed versus measured</h2>
+      <div class="table-wrap">
+        <table>
+          <caption>Repository test and commit evidence with its limits</caption><thead><tr><th scope="col">Evidence item</th><th scope="col">Classification</th><th scope="col">Verified record</th><th scope="col">Boundary</th></tr></thead>
+          <tbody>
+            <tr><td>Swarm16 test suite</td><td><span class="tag measured">MEASURED</span></td><td>12/12 tests</td><td>Repository test result; not proof of live workers.</td></tr>
+            <tr><td>Frankenstein + Swarm16 on fresh main</td><td><span class="tag measured">MEASURED</span></td><td>28/28 tests</td><td>Fresh-main verification record; not end-to-end deployment proof.</td></tr>
+            <tr><td>Permanent Ethernet safeguards</td><td><span class="tag measured">MEASURED</span></td><td>8/8 safeguards</td><td>Safeguard test result; host configuration and TUF audit remain separate.</td></tr>
+            <tr><td>Prior Pages deployment baseline</td><td><span class="tag measured">MEASURED</span></td><td><code>f9e9005886bfe5faf05d042c0922d7c735cc60da</code></td><td>Last known deployed artifact baseline from December 23; no longer current main.</td></tr>
+            <tr><td>Current main source baseline</td><td><span class="tag measured">MEASURED</span></td><td><code>b20f497f91f979b9233ccd9685a1a6074eee2e91</code></td><td>Observed current main before this branch slice. This feature branch is not deployed.</td></tr>
+            <tr><td>Prior complete branch acceptance</td><td><span class="tag measured">MEASURED</span></td><td>4/4 CI lanes; 97/97 tests</td><td>Run <code>51532019170</code> against branch HEAD <code>77142f1bc1397961fb9d5347dddce0ffeecb86d7</code>. Breakdown: Oasis 29/29; NineZazo + Presence Fabric 36/36; AgentHive 12/12; proof site 20/20.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><span class="tag measured">MEASURED · HISTORICAL TEST RECORD</span> 12/12, 28/28, and 8/8 counts are prior reported results, not reruns against this baseline.</p>
+      <p><span class="tag measured">MEASURED · PRIOR FULL BRANCH ACCEPTANCE</span> Run 51532019170 completed 4/4 CI lanes and 97/97 tests on the recorded branch head. Later commits require their own checks; this is not a deployment claim.</p>
+      <p><span class="tag measured">MEASURED · LAST VERIFIED HOSTING</span> GitHub Pages was last verified live via GitHub Actions on December 23, 2026, at prior deployed baseline <code>f9e9005886bfe5faf05d042c0922d7c735cc60da</code>. Current main has since advanced to <code>b20f497f91f979b9233ccd9685a1a6074eee2e91</code>. This feature branch is not deployed.</p>
+      <p><span class="tag abstain">ABSTAIN · NOT ESTABLISHED</span> 16 logical roles are not 16 live LLMs. The local core is not connected; its host control configuration is loopback-only at <code>127.0.0.1</code>. The local process was not observed in this CI run. Live Muse-to-Muse audio remains <strong>0</strong> until a real bidirectional exchange is measured. The TUF audit has not yet been run. No lives saved, revenue, or families served are claimed. The local runtime, real-world outcomes, and complete security posture remain unverified.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="limits-title">
+      <h2 id="limits-title">Honest limits</h2>
+      <ul>
+        <li>Tests establish only the behaviors those tests exercise.</li>
+        <li>A hash chain is not a signature, trusted timestamp, or truth oracle.</li>
+        <li>Human approval fields do not by themselves authenticate a person's identity.</li>
+        <li>No client deployment, revenue, lives saved, or families served is claimed.</li>
+        <li>The prior main artifact is a static explanation served through GitHub Pages; this feature branch is not deployed and is not a live client system or service.</li>
+      </ul>
+      <p><span class="tag abstain">ABSTAIN · IMPACT AND PRODUCTION READINESS NOT VERIFIED</span></p>
+    </section>
+
+    <footer>
+      <p>Attribution: Zachary Dakota Hulse, a.k.a. HeavenzFire.</p>
+      <p><span class="tag measured">MEASURED · LAST VERIFIED GITHUB PAGES DEPLOYMENT</span> December 23, 2026, prior deployed baseline <code>f9e9005886bfe5faf05d042c0922d7c735cc60da</code>. Current main is <code>b20f497f91f979b9233ccd9685a1a6074eee2e91</code>; this branch remains undeployed.</p>
+    </footer>
+  </main>
+</body>
+</html>

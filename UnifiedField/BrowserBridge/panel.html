@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HeavenzFire DevTools</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="brand">HEAVENZFIRE <span>DEVTOOLS</span></div>
+      <div id="page-meta" class="muted">Connecting to inspected page…</div>
+    </div>
+    <div id="bridge-status" class="status">Checking local bridge…</div>
+  </header>
+  <nav class="tabs" aria-label="DevTools sections">
+    <button class="tab active" data-tab="overview">Overview</button>
+    <button class="tab" data-tab="elements">Elements</button>
+    <button class="tab" data-tab="sources">Sources</button>
+    <button class="tab" data-tab="network">Network</button>
+    <button class="tab" data-tab="workers">Service Workers</button>
+    <button class="tab" data-tab="workspace">Workspace / Overrides</button>
+  </nav>
+  <main>
+    <section class="view active" id="view-overview">
+      <h1>Inspected browser session</h1>
+      <p class="muted">Local DevTools integration. Page inspection stays in this browser session; no page content is uploaded by this extension.</p>
+      <div class="cards">
+        <article class="card"><div class="metric" id="resource-count">—</div><div>Loaded resources</div></article>
+        <article class="card"><div class="metric" id="request-count">0</div><div>Requests observed</div></article>
+        <article class="card"><div class="metric" id="worker-count">—</div><div>Page worker registrations</div></article>
+      </div>
+      <div class="card">
+        <div class="toolbar"><h2>HeavenzFire extension service worker</h2><button id="refresh-runtime">Check runtime</button></div>
+        <div id="runtime-status" class="status">Checking extension service worker…</div>
+        <pre id="runtime-output" class="output">Waiting for the extension background service worker.</pre>
+      </div>
+      <div class="toolbar">
+        <button id="share-snapshot">Share inspection with local assistant</button>
+        <button id="share-source">Share selected source</button>
+      </div>
+      <p id="share-status" class="muted">Nothing is shared until you explicitly press a share button. Data is sent only to the local 127.0.0.1 bridge.</p>
+      <h2>Capabilities</h2>
+      <ul>
+        <li>Read-only DOM summaries and resource inspection.</li>
+        <li>Network metadata only: method, redacted URL, status and type. No headers or bodies are captured.</li>
+        <li>Service-worker registration state for the inspected page.</li>
+        <li>Live resource editing through DevTools; persistence requires Chrome Local Overrides.</li>
+      </ul>
+      <p id="overview-note" class="muted">Open the browser extension action once on this tab if active-tab permission is requested.</p>
+    </section>
+
+    <section class="view" id="view-elements">
+      <h1>Elements inspector</h1>
+      <div class="toolbar">
+        <input id="selector" value="body" aria-label="CSS selector">
+        <button id="inspect-selector">Inspect selector</button>
+      </div>
+      <pre id="elements-output" class="output">Enter a CSS selector and inspect the matching element.</pre>
+    </section>
+
+    <section class="view" id="view-sources">
+      <div class="toolbar">
+        <h1>Sources</h1>
+        <button id="refresh-sources">Refresh resources</button>
+      </div>
+      <div class="split">
+        <div id="resource-list" class="resource-list">Loading page resources…</div>
+        <div class="source-editor">
+          <div id="source-label" class="muted">Select a resource to inspect its source.</div>
+          <textarea id="source-content" spellcheck="false" aria-label="Source content"></textarea>
+          <div class="toolbar">
+            <button id="open-source" disabled>Open in native Sources</button>
+            <button id="apply-source" disabled>Apply live resource change</button>
+          </div>
+          <p class="muted">Applying changes modifies the inspected DevTools resource. Persistence across reloads depends on Local Overrides being configured in Chrome.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-network">
+      <div class="toolbar">
+        <h1>Network activity</h1>
+        <button id="clear-network">Clear list</button>
+      </div>
+      <p class="muted">Requests observed while this DevTools panel is open. Query strings are redacted. Request headers and bodies are not collected.</p>
+      <div id="network-list" class="network-list">Waiting for requests…</div>
+    </section>
+
+    <section class="view" id="view-workers">
+      <div class="toolbar">
+        <h1>Page service workers</h1>
+        <button id="refresh-workers">Refresh registrations</button>
+      </div>
+      <p class="muted">Shows registrations visible to the inspected page. This is separate from the HeavenzFire extension's own background service worker.</p>
+      <pre id="workers-output" class="output">Not inspected yet.</pre>
+    </section>
+
+    <section class="view" id="view-workspace">
+      <h1>Workspace and Overrides</h1>
+      <div class="card">
+        <h2>Local Overrides</h2>
+        <ol>
+          <li>Open Chrome's native <strong>Sources</strong> panel.</li>
+          <li>Open the <strong>Overrides</strong> tab.</li>
+          <li>Choose a local folder and grant Chrome access to it.</li>
+          <li>Right-click a network resource and choose <strong>Save for overrides</strong>.</li>
+          <li>Edit and save the local override. Reload to verify it is applied.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h2>Workspace</h2>
+        <ol>
+          <li>Open native <strong>Sources → Workspace</strong>.</li>
+          <li>Choose <strong>Add folder to workspace</strong>.</li>
+          <li>Select your authorized local project folder.</li>
+          <li>Map network resources to local files where supported.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h2>Share local Workspace / Overrides files</h2>
+        <p class="muted">Choose the actual folders you use in Chrome Sources. Files are read-only, bounded and sent only to the local assistant bridge after you press a share button.</p>
+        <div class="toolbar">
+          <button id="choose-workspace">Choose Workspace folder</button>
+          <button id="choose-overrides">Choose Overrides folder</button>
+          <button id="clear-folders">Clear selections</button>
+        </div>
+        <p id="folder-status" class="muted">No local folders selected.</p>
+        <input id="workspace-files" type="file" webkitdirectory directory multiple hidden>
+        <input id="overrides-files" type="file" webkitdirectory directory multiple hidden>
+      </div>
+      <p class="muted">Chrome does not expose native Workspace mappings or Local Overrides settings through a public extension API. Folder selection lets you explicitly share the contents of the directories you choose; it does not change Chrome's native configuration.</p>
+    </section>
+  </main>
+  <footer id="status-line">Ready.</footer>
+  <script src="panel.js"></script>
+</body>
+</html>

@@ -9,6 +9,7 @@ A local-first API layer owned by HeavenzFire. It presents one authenticated inte
 - `POST /v1/chat/completions` — authenticated chat endpoint with an OpenAI-style response envelope.
 - `POST /v1/generate` — authenticated simple text-generation endpoint.
 - `POST /v1/swarm/run` — authenticated 16-role specialist fan-out using the configured provider adapters; maximum concurrency 16.
+- `POST /v1/mesh/run` — authenticated parallel Qwen/Muse/Gemini/GPT evaluation with `superposition`, `collapse-fast`, and `collapse-consensus` modes.
 
 Requests to protected routes require `Authorization: Bearer <HF_API_KEYS entry>`.
 
@@ -48,6 +49,33 @@ The OpenAI adapter uses the Responses API and wraps the text response in the loc
 
 **Billing:** ChatGPT subscriptions and OpenAI API usage are billed separately. The launcher does not send an inference request until you enter a prompt. Check API project billing, limits, and model access before using it. This connects a local client to a hosted API model; it does not download GPT weights or provide desktop-control tools by itself.
 
+## Multi-model mesh
+
+The mesh endpoint defaults to four independent branches:
+
+- Qwen: local Ollama model `qwen2.5:0.5b` (override with `QWEN_LOCAL_MODEL`).
+- Muse: a creative-response role implemented using local Ollama `gemma3:1b` (override with `MUSE_MODEL`). Muse is a workflow persona/model alias, not a separately verified external service.
+- Gemini: Gemini API using `GEMINI_API_KEY` and `GEMINI_MODEL`.
+- GPT: OpenAI Responses API using `OPENAI_API_KEY` and `GPT_MODEL` or `OPENAI_MODEL`.
+
+Example:
+
+```powershell
+$headers = @{ Authorization = 'Bearer replace-with-a-long-random-token' }
+$body = @{
+  prompt = 'Review this design. Separate verified facts, assumptions, and risks.'
+  mode = 'collapse-consensus'
+} | ConvertTo-Json -Depth 8
+Invoke-RestMethod http://127.0.0.1:18796/v1/mesh/run -Method Post -Headers $headers -ContentType 'application/json' -Body $body
+```
+
+Modes:
+- `superposition`: classical parallel fan-out; returns all successful responses and failures.
+- `collapse-fast`: returns the first non-empty successful response. Current provider adapters do not accept a shared cancellation signal, so losing requests are **not** aborted and may continue until their own timeout.
+- `collapse-consensus`: computes lexical Jaccard agreement scores between responses, then asks a synthesis model (local Qwen by default) to preserve consensus and disagreement. Agreement scores are not calibrated probabilities, factual verification, or quantum interference.
+
+This is quantum-inspired terminology for ordinary classical concurrency and text comparison. No quantum hardware, quantum state, amplitude, or entanglement is involved. The mesh makes up to four model calls, plus one synthesis call in consensus mode. Provider availability, latency, API quotas, and billing depend on local configuration and provider accounts. Muse is currently a local Gemma-backed persona; it does not imply integration with a separate Muse service.
+
 ## Agent swarm
 
 The authenticated swarm endpoint accepts a JSON object:
@@ -79,21 +107,22 @@ npm start
 
 Tests exercise health redaction, authentication, model listing and request validation without calling a paid provider.
 
-## Shared execution primitive
-
-The API swarm and Unified Field LocalOrchestrator use `shared/runtime/bounded-runner.cjs` for independent fan-out. It preserves input order, enforces the configured worker ceiling, isolates per-item failures, and exposes active-worker telemetry without allowing telemetry callbacks to interrupt work. Dependency-DAG execution and resource-aware backend leasing remain separate schedulers because they have additional admission and dependency semantics.
-
-## Capacity-aware swarm admission
-
-The swarm uses `shared/runtime/capacity-governor.cjs` before dispatch. Its effective worker count is bounded by the request, service configuration, available memory after a protected reserve, and configured backend slots. The run report records the requested and effective concurrency plus the versioned capacity plan. If the memory reserve cannot be maintained or resource telemetry is unavailable, the API returns `503 capacity_unavailable` without dispatching agents.
-
-Defaults are 512 MiB reserved memory and a 128 MiB estimated working allowance per worker. Tune `HF_CAPACITY_MAX_WORKERS`, `HF_CAPACITY_RESERVE_MEMORY_MB`, and `HF_CAPACITY_MEMORY_PER_WORKER_MB` for the host. The per-worker value is a conservative admission estimate, not a measured model footprint. Capacity reservations are shared within the same Node process only; they do not coordinate separate services or devices. See [`shared/runtime/README.md`](../../shared/runtime/README.md) for the full contract and benchmark limits.
-
 ## Security / current limitations
 
 - This is an initial single-process service, not yet production-deployed.
 - API tokens are provided through the process environment; use a secret store or OS-protected configuration for persistent deployments.
 - Rate limiting, per-client quotas, durable audit logging, OAuth, GitHub App JWT/installation-token flows, TLS hosting and cloud deployment are not implemented in this first slice.
-- Muse and Monica are not enabled as named adapters: their service-specific API endpoints, authentication methods and permitted integration methods must be verified first. If they provide a compatible endpoint, the optional `custom` adapter may be usable after testing.
+- Muse is currently a local Gemma-backed workflow persona in the multi-model mesh, not a separately verified service integration. Monica is not enabled as a named adapter; its endpoint, authentication, and permitted integration method must be verified first.
 - Do not expose the API publicly until those controls and provider error handling have been reviewed.
 - Never put Gemini keys, GitHub private keys, OAuth client secrets, or API bearer tokens in frontend code or repository files.
+
+
+## Shared execution primitive
+
+The API swarm and Unified Field LocalOrchestrator use `shared/runtime/bounded-runner.cjs` for independent fan-out. It preserves input order, enforces the worker ceiling, isolates per-item failures, and exposes active-worker telemetry without allowing telemetry callbacks to interrupt work. Dependency-DAG execution and resource-aware backend leasing retain their own schedulers and admission semantics.
+
+## Capacity-aware swarm admission
+
+The API creates one capacity governor per server process and shares it across swarm requests. Effective concurrency is bounded by the request, service configuration, available memory after the protected reserve, and backend slots. Run reports record requested/effective concurrency and the versioned capacity plan. If memory telemetry is unavailable or the reserve cannot be maintained, the route returns `503 capacity_unavailable` before dispatching agents.
+
+Defaults are 512 MiB reserved memory and a 128 MiB estimated working allowance per worker. Configure `HF_CAPACITY_MAX_WORKERS`, `HF_CAPACITY_RESERVE_MEMORY_MB`, and `HF_CAPACITY_MEMORY_PER_WORKER_MB`. The per-worker value is an admission estimate, not a measured model footprint. Reservations are process-local; separate Node processes and devices do not share them. See `shared/runtime/README.md` for the full contract and benchmark limits.

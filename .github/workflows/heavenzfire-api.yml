@@ -39,14 +39,16 @@ jobs:
           }
           $shared = Join-Path $root 'shared\runtime'
           New-Item -ItemType Directory -Path $shared -Force | Out-Null
-          $sharedUri = 'https://raw.githubusercontent.com/' + $env:GITHUB_REPOSITORY + '/' + $env:GITHUB_SHA + '/shared/runtime/bounded-runner.cjs'
-          Invoke-WebRequest -UseBasicParsing -Uri $sharedUri -OutFile (Join-Path $shared 'bounded-runner.cjs')
-          $sharedTestUri = 'https://raw.githubusercontent.com/' + $env:GITHUB_REPOSITORY + '/' + $env:GITHUB_SHA + '/shared/runtime/bounded-runner.test.cjs'
-          Invoke-WebRequest -UseBasicParsing -Uri $sharedTestUri -OutFile (Join-Path $shared 'bounded-runner.test.cjs')
-          $capacityUri = 'https://raw.githubusercontent.com/' + $env:GITHUB_REPOSITORY + '/' + $env:GITHUB_SHA + '/shared/runtime/capacity-governor.cjs'
-          Invoke-WebRequest -UseBasicParsing -Uri $capacityUri -OutFile (Join-Path $shared 'capacity-governor.cjs')
-          $capacityTestUri = 'https://raw.githubusercontent.com/' + $env:GITHUB_REPOSITORY + '/' + $env:GITHUB_SHA + '/shared/runtime/capacity-governor.test.cjs'
-          Invoke-WebRequest -UseBasicParsing -Uri $capacityTestUri -OutFile (Join-Path $shared 'capacity-governor.test.cjs')
+          $sharedFiles = @(
+            @('bounded-runner.cjs', 'shared/runtime/bounded-runner.cjs'),
+            @('bounded-runner.test.cjs', 'shared/runtime/bounded-runner.test.cjs'),
+            @('capacity-governor.cjs', 'shared/runtime/capacity-governor.cjs'),
+            @('capacity-governor.test.cjs', 'shared/runtime/capacity-governor.test.cjs')
+          )
+          foreach ($entry in $sharedFiles) {
+            $uri = 'https://raw.githubusercontent.com/' + $env:GITHUB_REPOSITORY + '/' + $env:GITHUB_SHA + '/' + $entry[1]
+            Invoke-WebRequest -UseBasicParsing -Uri $uri -OutFile (Join-Path $shared $entry[0])
+          }
           $bench = Join-Path $shared 'benchmarks'
           New-Item -ItemType Directory -Path $bench -Force | Out-Null
           $benchmarkUri = 'https://raw.githubusercontent.com/' + $env:GITHUB_REPOSITORY + '/' + $env:GITHUB_SHA + '/shared/runtime/benchmarks/capacity-scaling.cjs'

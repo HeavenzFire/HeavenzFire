@@ -1,0 +1,27 @@
+{
+  "schema": "heavenzfire.home-bridge.allowlist.v1",
+  "devices": [
+    {
+      "entityId": "light.office",
+      "read": true,
+      "readAttributes": ["brightness"],
+      "operations": [
+        {
+          "service": "turn_on",
+          "fields": {
+            "brightness": { "type": "integer", "min": 1, "max": 255 }
+          }
+        },
+        {
+          "service": "turn_off",
+          "fields": {}
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "This file contains no Home Assistant token.",
+    "Every operation requires a separate human approval.",
+    "The host process must pass devices to createHomeBridge as the allowlist option."
+  ]
+}

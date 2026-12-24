@@ -1,45 +1,54 @@
-# Simulation-time runtime v0.1
+# Simulation-time runtime v0.2
 
-This module is an initial, local-first logical-clock scheduler for deterministic simulation experiments. It is deliberately separate from production orchestration and does not execute external commands or perform network I/O.
+A local-first deterministic logical-time scheduler and seeded network model. It is a test harness for event-driven environments, not a physical clock, network emulator, sandbox, or production orchestrator.
 
-## Current behavior
+## Capabilities
 
-- Monotonic virtual time (`advance_to`); no wall-clock sleep.
-- Events ordered by timestamp, then insertion sequence for ties.
-- Named callbacks registered explicitly; unknown event types are rejected.
-- Finite numeric times and JSON-compatible, finite payloads are required.
-- Per-advance event budget is checked before dispatch.
-- Canonical JSON trace records and a SHA-256 trace digest support reproducibility checks. The digest is not a digital signature and does not establish authorship.
+- Monotonic virtual time; `advance_to` and `SimulatedNetwork.advance_by` do not sleep.
+- Events are ordered by virtual timestamp and insertion sequence.
+- `schedule_send` places packet transmissions at absolute virtual timestamps; seeded delivery then applies configured latency and packet loss.
+- `NetworkProfile` validates finite non-negative latency bounds and loss probability in `[0, 1]`.
+- `random.Random(seed)` makes a scenario reproducible in the same supported Python runtime; change the seed to explore alternate deterministic scenarios.
+- Canonical JSON packet payloads and SHA-256 replay digests support run comparison. Digests are integrity checks, not signatures or proof of authorship.
+- The existing scheduler event budget also bounds network sends and deliveries. Callbacks remain synchronous and must be trusted and bounded.
 
-## Run tests
+## Example
 
-From the repository root with Python 3.10+:
+```python
+from simulation_time.clock import SimulationClock
+from simulation_time.environment import NetworkProfile, SimulatedNetwork
 
-    python -m unittest tests.test_simulation_time_clock -v
+clock = SimulationClock(max_events_per_advance=100_000)
+received = []
+network = SimulatedNetwork(
+    clock, seed=20261213,
+    profile=NetworkProfile(latency_min=0.001, latency_max=0.250,
+                           loss_probability=0.01),
+)
+network.register("worker-b", received.append)
+network.schedule_send(86_400, "worker-b", {"day": 1})
+network.schedule_send(2 * 86_400, "worker-b", {"day": 2})
+clock.advance_to(30 * 86_400)  # fast-forward 30 virtual days; no wall-clock sleep
+print(len(received), network.replay_digest())
+```
 
-The tests are committed, but were **not executed by this GitHub write operation**. Run them locally or in CI before merging.
+One `SimulatedNetwork` instance owns the reserved clock handler names `_simulated_network_send` and `_simulated_network_deliver`; use one network per clock and register multiple endpoints on it.
 
-## Minimal use
+## Validation
 
-    from simulation_time.clock import SimulationClock
-    clock = SimulationClock()
-    observed = []
-    clock.register("sample", lambda payload: observed.append(payload))
-    clock.schedule(2.0, "sample", {"value": 42})
-    clock.advance_to(5.0)
-    assert observed == [{"value": 42}]
-    print(clock.replay_digest())
+From the repository root (Python 3.10+):
 
-## Safety and scientific limits
+```sh
+python -m unittest tests.test_simulation_time_clock tests.test_simulation_time_environment -v
+python -m benchmarks.benchmark_simulation_time
+```
 
-Simulation-time scaling changes the logical schedule, not processor speed, elapsed physical time, or relativistic time. Callback functions run synchronously in the calling process and must be trusted, bounded code. The event-count limit does not bound callback runtime or memory usage. This is not a sandbox for untrusted code.
+The test suite now includes exact seeded replay of scheduled sends across two endpoints, stable same-timestamp insertion order, rejection of invalid timestamps and non-JSON payloads, total packet loss, malformed profiles, and event-budget exhaustion. The benchmark schedules 10,000 sends across 30 virtual days, advances the clock through the full horizon, and reports wall-clock measurements, delivery counts, and replay digests. It intentionally reports logical-time fast-forward only; it does not claim to accelerate physical networking or hardware. Results vary by host and Python runtime.
 
-This is a software scheduling primitive, not a biological model. Cancer research requires a separate domain model, cited and versioned data, calibration, uncertainty analysis, external validation, and qualified scientific review. No clinical or treatment claims are supported by this module.
+## Observed local benchmark
 
-## Next gates
+Latest observed run on Python 3.13.5 / Linux x86_64 (3 repeats): 10,000 scheduled packets per run; 30 virtual days (2,592,000 virtual seconds) advanced; median wall time 1.8462 s; median throughput 5,416.5 scheduled packets/wall-second; delivered packets 9,892 / 9,901 / 9,923 with 1% configured packet loss. This is a single-host measurement, not a portable performance guarantee; the previous run was faster, demonstrating host-load variance.
 
-1. Execute tests on supported Python versions and add CI integration.
-2. Add explicit cancellation and stable event identifiers.
-3. Specify replay semantics for callback failures and state mutation.
-4. Add property-based tests for ordering, monotonicity, and event-budget behavior.
-5. Integrate only after the existing Unified Field service boundaries are inspected.
+## Limits
+
+This models packet scheduling and probabilistic loss in-process. It does not create sockets, model congestion control, queues at the OS/kernel level, cryptographic transport, real distributed clocks, CPU time dilation, or adversarial process isolation. Event-count limits do not bound callback CPU time or memory use. The trace digest is not a digital signature.

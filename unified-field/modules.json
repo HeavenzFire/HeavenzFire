@@ -354,6 +354,165 @@
         "local-only-preferences"
       ],
       "activation": "manual-unverified"
+    },
+    {
+      "id": "public-interest-resilience",
+      "name": "Public-Interest Resilience",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "UnifiedField/QuantumLab/public-interest-resilience",
+      "kind": "public-interest-safety",
+      "integration": "in-repository",
+      "status": "implemented prototype; deterministic 144-role phase-lock simulation added; CI pending; simulation only, not live agents or physical oscillators; loopback-only API",
+      "dependencies": [
+        "fieldcore",
+        "evidence-ledger"
+      ],
+      "capabilities": [
+        "sourced-event-validation",
+        "human-reviewed-deescalation",
+        "local-hash-chain-ledger",
+        "continuity-handoff",
+        "144-role-classical-phase-lock-simulation",
+        "seeded-convergence-and-recovery-metrics"
+      ],
+      "activation": "operator-local-prototype"
+    },
+    {
+      "id": "peerlink",
+      "name": "HeavenzFire PeerLink",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "UnifiedField/PeerLink",
+      "kind": "peer-coordination",
+      "integration": "in-repository",
+      "status": "implemented on main; authenticated hub and outbound worker are present; two-device remote smoke test remains unverified; lease durability improvements are tracked separately in draft PR #194",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "authenticated-peer-registration",
+        "leased-task-queue",
+        "append-only-event-journal",
+        "local-inference-worker"
+      ],
+      "activation": "operator-local"
+    },
+    {
+      "id": "goetia-archive",
+      "name": "Ars Goetia Literary Archive",
+      "repository": "HeavenzFire/HeavenzFire",
+      "kind": "literary-research",
+      "integration": "in-repository-draft",
+      "status": "draft PRs #185, #187, and #191; catalogue, profiles, and provenance index are on unmerged branches and are not part of main",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "72-entry-literary-catalogue",
+        "source-indexed-profiles",
+        "symbolism-provenance-ledger"
+      ],
+      "activation": "disabled-until-reviewed",
+      "sourceRef": "refs/pull/191/head"
+    },
+    {
+      "id": "abundance-engine",
+      "name": "HeavenzFire Abundance Engine",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "abundance_engine",
+      "kind": "decision-support-research",
+      "integration": "in-repository",
+      "status": "prototype; synthetic single-resource weighted max-min allocation and supply-frontier sweep; human review required",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "weighted-max-min-allocation",
+        "supply-frontier-analysis",
+        "demand-and-surplus-accounting",
+        "deterministic-json-reports"
+      ],
+      "activation": "manual-synthetic-only"
+    },
+    {
+      "id": "hearth-shield-physics",
+      "name": "Hearth-Shield Coupled Computational Physics",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "hearth_shield/engine.py",
+      "kind": "computational-physics",
+      "integration": "in-repository",
+      "status": "implemented dimensionless research prototype; coupled resource-network and 1-D thermal finite-difference model; deterministic disruptions and seeded Monte Carlo; empirical calibration and physical validation pending",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "coupled-resource-network-model",
+        "explicit-finite-difference-thermal-model",
+        "bounded-disruption-scenarios",
+        "recovery-metrics",
+        "seeded-monte-carlo-uncertainty"
+      ],
+      "activation": "manual-synthetic-only",
+      "docsPath": "docs/HEARTH_SHIELD_COMPUTATIONAL_PHYSICS.md",
+      "runnerPath": "hearth_shield/run.py",
+      "scenarioPath": "examples/hearth-shield-baseline.json"
+    },
+    {
+      "id": "continuity-archive",
+      "name": "HeavenzFire Continuity Archive Core",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "tools/continuity_archive.py",
+      "kind": "local-data-engine",
+      "integration": "in-repository",
+      "status": "prototype; local AES-256-GCM storage, explicit archive consent, digest verification and restore; synthetic fixtures only; key custody and security review pending",
+      "dependencies": [
+        "consent-policy-gate"
+      ],
+      "capabilities": [
+        "consent-gated-local-archive",
+        "authenticated-encryption",
+        "sha256-integrity-verification",
+        "isolated-record-restore"
+      ],
+      "activation": "manual-synthetic-only",
+      "docsPath": "docs/CONTINUITY_ARCHIVE_CORE.md"
+    },
+    {
+      "id": "human-impact-ledger",
+      "name": "HeavenzFire Human Reach and Impact Ledger",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "tools/impact_ledger.py",
+      "kind": "privacy-preserving-metrics",
+      "integration": "in-repository",
+      "status": "prototype; individual consent required; HMAC pseudonyms and monthly unique counts; no verified beneficiary totals claimed",
+      "dependencies": [
+        "consent-policy-gate"
+      ],
+      "capabilities": [
+        "consent-gated-impact-events",
+        "pseudonymous-unique-counts",
+        "reached-engaged-helped-stages"
+      ],
+      "activation": "manual-synthetic-only",
+      "docsPath": "docs/HUMAN_REACH_IMPACT_LEDGER.md"
+    },
+    {
+      "id": "evidence-anchor-manifest",
+      "name": "Unified Field SHA3-256 Evidence Anchor Manifest",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "UnifiedField/FieldCore/anchor-manifest.cjs",
+      "kind": "provenance-control",
+      "integration": "in-repository",
+      "status": "implemented on feature branch; deterministic SHA3-256 Merkle manifest; independent external anchoring and operational adoption pending",
+      "dependencies": [
+        "evidence-ledger"
+      ],
+      "capabilities": [
+        "sha3-256-merkle-root",
+        "artifact-manifest",
+        "tamper-detection",
+        "offline-verification"
+      ],
+      "activation": "operator-local"
     }
   ]
 }

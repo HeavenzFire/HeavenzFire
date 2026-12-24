@@ -1,6 +1,7 @@
 name: HeavenzFire PeerLink v0.1
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - 'UnifiedField/PeerLink/**'
@@ -41,7 +42,27 @@ jobs:
           node --check UnifiedField/PeerLink/peerlink.cjs
           node --check UnifiedField/PeerLink/peerlink-client.cjs
           node --check UnifiedField/PeerLink/peerlink.test.cjs
+          node --check UnifiedField/PeerLink/heavenzfire-mcp.cjs
+          node --check UnifiedField/PeerLink/heavenzfire-mcp.test.cjs
       - name: Run PeerLink and orchestrator integration tests
         run: |
           node --test UnifiedField/PeerLink/peerlink.test.cjs
+          node --test UnifiedField/PeerLink/heavenzfire-mcp.test.cjs
           node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs
+
+      - name: Parse Windows PowerShell launchers
+        shell: pwsh
+        run: |
+          $scripts = @(
+            'UnifiedField/PeerLink/Start-HeavenzFire-Bridge.ps1',
+            'UnifiedField/PeerLink/Start-HeavenzFire-MCP.ps1',
+            'UnifiedField/PeerLink/Copy-HeavenzFire-MCPKey.ps1',
+            'UnifiedField/PeerLink/Copy-HeavenzFire-PeerLinkKey.ps1',
+            'UnifiedField/PeerLink/Start-HeavenzFire-PeerLinkTunnel.ps1',
+            'UnifiedField/PeerLink/Start-HeavenzFire-RemoteWorker.ps1'
+          )
+          foreach ($script in $scripts) {
+            $tokens = $null; $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $script), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count) { $errors | ForEach-Object { Write-Error ("$script`: $($_.Message)") } }
+          }

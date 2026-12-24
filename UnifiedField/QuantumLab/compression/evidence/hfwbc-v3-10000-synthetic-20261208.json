@@ -1,0 +1,58 @@
+{
+  "schema": "heavenzfire.hfwbc3.run-evidence.v1",
+  "runDate": "2026-12-08",
+  "repository": "HeavenzFire/HeavenzFire",
+  "branch": "research/hfwbc-v3-predictive-benchmark",
+  "command": "node hfwbc-v3.cjs --count 10000 --seed 729 --json",
+  "environment": {
+    "os": "Windows",
+    "platform": "win32",
+    "architecture": "x64",
+    "osRelease": "10.0.26120",
+    "node": "v24.22.1"
+  },
+  "validation": {
+    "testCommand": "node --test hfwbc-v3.test.cjs",
+    "tests": 6,
+    "passed": 6,
+    "failed": 0,
+    "exitCode": 0
+  },
+  "benchmark": {
+    "corpus": "deterministic-mixed-synthetic",
+    "syntheticCorpus": true,
+    "recordCount": 10000,
+    "inputBytes": 2299797,
+    "inputSha256": "d48bd685de14875cc1cfbf99c45b002ff3fdcdaf99d41190f396307fba90b7bb",
+    "baseline": {
+      "codec": "gzip-per-record",
+      "containerBytes": 2339882,
+      "ratio": 0.982868794238342,
+      "encodeMs": 731.4462
+    },
+    "hfwbc3": {
+      "codec": "HFWBC3-xor-previous+gzip",
+      "containerBytes": 1613837,
+      "ratio": 1.4250491220612738,
+      "savingsPercent": 29.82698038131192,
+      "vsBaselinePercent": 31.029128819316533,
+      "encodeMs": 1454.6541,
+      "decodeMs": 346.1431,
+      "resetInterval": 128,
+      "modes": {
+        "raw": 3562,
+        "xorPrevious": 6438
+      },
+      "roundTripExact": true,
+      "outputSha256": "d48bd685de14875cc1cfbf99c45b002ff3fdcdaf99d41190f396307fba90b7bb"
+    }
+  },
+  "interpretation": "One deterministic synthetic run only. The 31.03% reduction is relative to this run's complete per-record GZip control, not evidence of a general-purpose advantage, production workload performance, or statistically established speedup.",
+  "limitations": [
+    "Synthetic records are generated deterministically in five grouped classes: JSON, CSV-like rows, logs, source snippets, and pseudo-random binary.",
+    "The class grouping intentionally creates adjacent same-class records to exercise the previous-record XOR predictor.",
+    "No external real-world corpus was measured.",
+    "Encode time was slower than the GZip control in this single run; no throughput or latency advantage is claimed.",
+    "The codec is an experimental independent container and is not integrated into or substituted for the existing HFQLOSS1 production path."
+  ]
+}

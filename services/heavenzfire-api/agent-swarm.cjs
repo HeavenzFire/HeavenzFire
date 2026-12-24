@@ -88,65 +88,79 @@ function createAgentSwarm(options = {}) {
     const runId = crypto.randomUUID();
     const startedAt = new Date().toISOString();
     let peakActive = 0;
-    const reservation = capacityGovernor.reserve(concurrency, { backendSlots: concurrency, workloadClass: 'io' });
+    const reservation = capacityGovernor.reserve(concurrency, {
+      backendSlots: concurrency,
+      workloadClass: 'io'
+    });
     if (reservation.grantedWorkers < 1) {
-      throw Object.assign(new Error('insufficient local capacity for swarm execution'), { status: 503, code: 'capacity_unavailable', capacity: reservation.plan });
+      throw Object.assign(new Error('insufficient local capacity for swarm execution'), {
+        status: 503,
+        code: 'capacity_unavailable',
+        capacity: reservation.plan
+      });
     }
     let results;
     try {
-      results = await runBounded(selected, reservation.grantedWorkers, async (agent, index) => {
-      const prompt = buildPrompt(agent, mission, context);
-      const started = Date.now();
-      try {
-        const response = await options.dispatch({
-          provider: input.provider,
-          model: input.model,
-          messages: [
-            { role: 'system', content: 'You are a rigorous engineering specialist. Follow the agent objective and output contract.' },
-            { role: 'user', content: prompt }
-          ],
-          agent: { id: agent.id, role: agent.role }
-        });
-        const output = typeof response === 'string' ? response : response?.text;
-        if (typeof output !== 'string' || !output.trim()) {
-          throw new Error('provider returned an empty response');
+      results = await runBounded(selected, reservation.grantedWorkers, async agent => {
+        const prompt = buildPrompt(agent, mission, context);
+        const started = Date.now();
+        try {
+          const response = await options.dispatch({
+            provider: input.provider,
+            model: input.model,
+            messages: [
+              { role: 'system', content: 'You are a rigorous engineering specialist. Follow the agent objective and output contract.' },
+              { role: 'user', content: prompt }
+            ],
+            agent: { id: agent.id, role: agent.role }
+          });
+          const responseMetadata = response && typeof response === 'object' ? response : {};
+          const output = typeof response === 'string' ? response : response?.text;
+          if (typeof output !== 'string' || !output.trim()) throw new Error('provider returned an empty response');
+          const boundedOutput = output.slice(0, maxOutputChars);
+          return {
+            agentId: agent.id,
+            role: agent.role,
+            status: 'completed',
+            elapsedMs: Date.now() - started,
+            output: boundedOutput,
+            outputSha256: sha256(boundedOutput),
+            ...(typeof responseMetadata.provider === 'string' ? { provider: responseMetadata.provider } : {}),
+            ...(typeof responseMetadata.model === 'string' ? { model: responseMetadata.model } : {})
+          };
+        } catch (error) {
+          return {
+            agentId: agent.id,
+            role: agent.role,
+            status: 'failed',
+            elapsedMs: Date.now() - started,
+            error: String(error?.message || 'agent dispatch failed').slice(0, 500)
+          };
         }
-        const boundedOutput = output.slice(0, maxOutputChars);
-        return {
-          agentId: agent.id,
-          role: agent.role,
-          status: 'completed',
-          elapsedMs: Date.now() - started,
-          output: boundedOutput,
-          outputSha256: sha256(boundedOutput)
-        };
-      } catch (error) {
-        return {
-          agentId: agent.id,
-          role: agent.role,
-          status: 'failed',
-          elapsedMs: Date.now() - started,
-          error: String(error?.message || 'agent dispatch failed').slice(0, 500)
-        };
-      }
-    }, {
-      onActiveChange(active) {
-        peakActive = Math.max(peakActive, active);
-      }
+      }, {
+        onActiveChange(active) {
+          peakActive = Math.max(peakActive, active);
+        }
       });
     } finally {
       reservation.release();
     }
-
     const completed = results.filter(item => item.status === 'completed').length;
+    const providerUsage = {};
+    for (const result of results) {
+      if (result.status !== 'completed' || !result.provider) continue;
+      const key = result.provider + ':' + (result.model || 'unspecified');
+      providerUsage[key] = (providerUsage[key] || 0) + 1;
+    }
     const report = {
       schemaVersion: 1,
       runId,
       startedAt,
       finishedAt: new Date().toISOString(),
       mission,
-      provider: input.provider || 'default',
-      model: input.model || 'default',
+      provider: input.agentRoutes ? 'per-agent' : (input.provider || 'default'),
+      model: input.agentRoutes ? 'per-agent' : (input.model || 'default'),
+      providerUsage,
       plannedAgents: selected.length,
       completedAgents: completed,
       failedAgents: selected.length - completed,
