@@ -1,0 +1,11 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {appendEvent,verifyLedger} = require('./evidence-ledger.cjs');
+const base = {eventId:'evt-test-001',observedAt:'2026-12-04T12:00:00Z',category:'community_safety',severity:'moderate',status:'unverified',region:'test region',summary:'A sourced community safety observation for ledger testing.',sourceUrl:'https://example.org/event',sourcePublisher:'Example Publisher'};
+test('appends and verifies a hash-chained event',()=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hf-ledger-'));const file=path.join(dir,'events.jsonl');const result=appendEvent(file,base);assert.equal(result.sequence,1);assert.equal(result.verified,true);assert.equal(verifyLedger(file).valid,true);fs.rmSync(dir,{recursive:true,force:true});});
+test('detects duplicate event identifiers',()=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hf-ledger-'));const file=path.join(dir,'events.jsonl');appendEvent(file,base);assert.throws(()=>appendEvent(file,base),/duplicate_event_id/);fs.rmSync(dir,{recursive:true,force:true});});
+test('detects tampering',()=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hf-ledger-'));const file=path.join(dir,'events.jsonl');appendEvent(file,base);const raw=fs.readFileSync(file,'utf8').replace('A sourced community safety','A modified community safety');fs.writeFileSync(file,raw);assert.equal(verifyLedger(file).reason,'entry_hash_mismatch');fs.rmSync(dir,{recursive:true,force:true});});

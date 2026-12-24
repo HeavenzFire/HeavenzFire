@@ -50,6 +50,32 @@ test('local browser session navigates, interacts, snapshots, screenshots, and cl
     await new Promise(resolve => fixture.close(resolve));
   });
 
+  const rejectedOrigin = await fetch(base + '/v1/sessions', {
+    method: 'POST',
+    headers: { origin: 'https://attacker.example', 'content-type': 'application/json' },
+    body: '{}'
+  });
+  assert.equal(rejectedOrigin.status, 403);
+  assert.equal((await rejectedOrigin.json()).error, 'origin_not_allowed');
+
+  const rejectedContentType = await fetch(base + '/v1/sessions', {
+    method: 'POST',
+    headers: { 'content-type': 'text/plain' },
+    body: '{}'
+  });
+  assert.equal(rejectedContentType.status, 415);
+  assert.equal((await rejectedContentType.json()).error, 'application_json_required');
+
+  const rejectedHost = await new Promise((resolve, reject) => {
+    const req = http.request(base + '/health', { headers: { host: 'attacker.example' } }, response => {
+      response.resume();
+      resolve(response);
+    });
+    req.on('error', reject);
+    req.end();
+  });
+  assert.equal(rejectedHost.statusCode, 403);
+
   const created = await fetch(base + '/v1/sessions', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ allowedOrigins: [origin], startUrl: origin })

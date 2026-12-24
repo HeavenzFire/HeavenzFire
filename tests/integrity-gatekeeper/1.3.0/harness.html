@@ -1,0 +1,196 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Integrity Gatekeeper v1.3.0 — browser harness</title>
+<style>
+body{font:15px system-ui;max-width:900px;margin:2rem auto;padding:0 1rem}
+li{margin:.45rem 0}.pass{color:#087b38}.fail{color:#b42318}
+pre{white-space:pre-wrap;background:#f4f4f4;padding:1rem}
+</style>
+<h1>Integrity Gatekeeper v1.3.0 — smoke harness</h1>
+<p>Run on an allowed test origin with the userscript enabled. Use DevTools Network to verify actual request behavior.</p>
+<button id="run">Run tests</button>
+<ol id="results"></ol>
+<pre id="report"></pre>
+<script>
+const results = document.querySelector("#results"), report = document.querySelector("#report");
+const tests = [];
+function test(name, fn) { tests.push({name, fn}); }
+function assert(ok, message) { if (!ok) throw new Error(message || "assertion failed"); }
+
+test("diagnostic registry and version", () => {
+  assert(window.__HF_IGK__?.version === "1.3.0", "registry/version missing");
+  assert(typeof window.__HF_IGK__.diagnostics === "function", "diagnostics missing");
+});
+test("known Facebook pixel route classified blocked", () => {
+  const d = window.__HF_IGK__.classify("https://www.facebook.com/tr/?id=123");
+  assert(d.block, JSON.stringify(d));
+});
+test("functional configuration route exempted", () => {
+  const d = window.__HF_IGK__.classify("https://chatgpt.com/api/feature-flags/configuration");
+  assert(!d.block, JSON.stringify(d));
+});
+test("Statsig telemetry registration route classified blocked", () => {
+  const d = window.__HF_IGK__.classify("https://api.statsig.com/v1/rgstr");
+  assert(d.block, JSON.stringify(d));
+});
+test("sendBeacon explicitly refuses blocked telemetry", () => {
+  const accepted = navigator.sendBeacon("https://www.facebook.com/tr/?id=gatekeeper-harness");
+  assert(accepted === false, "expected false refusal, got " + accepted);
+});
+test("unrelated application API allowed", () => {
+  assert(!window.__HF_IGK__.classify("https://chatgpt.com/backend-api/conversation").block);
+});
+test("ordinary same-origin fetch remains native", async () => {
+  const response = await fetch("/__gatekeeper_health");
+  assert(response.status === 200, "expected native 200, got " + response.status);
+  assert(await response.text() === "native-fetch-ok", "native response body mismatch");
+});
+test("blocked XHR completes with synthetic 204 lifecycle", async () => {
+  const xhr = new XMLHttpRequest();
+  const seen = [];
+  xhr.addEventListener("readystatechange", () => seen.push("readystatechange"));
+  xhr.addEventListener("load", () => seen.push("load"));
+  xhr.addEventListener("loadend", () => seen.push("loadend"));
+  await new Promise((resolve, reject) => {
+    xhr.addEventListener("loadend", resolve, { once: true });
+    xhr.addEventListener("error", () => reject(new Error("unexpected XHR error")), { once: true });
+    xhr.open("POST", "https://www.facebook.com/tr/?id=xhr-harness");
+    xhr.send("no-body-capture");
+  });
+  assert(xhr.status === 204, "expected synthetic status 204, got " + xhr.status);
+  assert(seen.includes("readystatechange") && seen.includes("load") && seen.includes("loadend"),
+    "incomplete event lifecycle: " + seen.join(","));
+});
+test("fetch and beacon descriptors are hardened", () => {
+  const fetchDesc = Object.getOwnPropertyDescriptor(window, "fetch");
+  const beaconDesc = Object.getOwnPropertyDescriptor(Navigator.prototype, "sendBeacon");
+  assert(fetchDesc && fetchDesc.configurable === false && fetchDesc.writable === false,
+    "fetch descriptor not hardened");
+  assert(beaconDesc && beaconDesc.configurable === false && beaconDesc.writable === false,
+    "sendBeacon descriptor not hardened");
+});
+test("URL classifier rejects deceptive host suffix", () => {
+  const d = window.__HF_IGK__.classify("https://notfacebook.com/tr/");
+  assert(!d.block, JSON.stringify(d));
+});
+test("kill switch disables and re-enables enforcement", () => {
+  const api = window.__HF_IGK__;
+  api.disable("harness"); assert(api.active === false, "disable failed");
+  api.enable(); assert(api.active === true, "enable failed");
+});
+test("diagnostics omit URL paths and query/fragment identifiers", async () => {
+  try { await fetch("/__gatekeeper_privacy_test/CONVERSATION-IDENTIFIER-DO-NOT-STORE?token=SECRET#fragment"); } catch (_) {}
+  const d = window.__HF_IGK__.diagnostics();
+  assert(d.events.every(x => !Object.prototype.hasOwnProperty.call(x, "path")), "diagnostic event retained URL path");
+  assert(!JSON.stringify(d.events).includes("CONVERSATION-IDENTIFIER-DO-NOT-STORE"), "path identifier leaked");
+  assert(!JSON.stringify(d.events).includes("SECRET"), "query data leaked");
+});
+test("same-origin iframe receives independent document-start registry", async () => {
+  const before = window.__HF_IGK__.diagnostics().framesVisited;
+  const frame = document.createElement("iframe");
+  frame.srcdoc = "<!doctype html><title>same origin</title>";
+  const loaded = new Promise(resolve => frame.addEventListener("load", resolve, { once: true }));
+  document.body.appendChild(frame); await loaded;
+  assert(frame.contentWindow.__HF_IGK__?.version === "1.3.0", "child registry missing");
+  const after = window.__HF_IGK__.diagnostics().framesVisited;
+  assert(after > before, "same-origin frame was not observed");
+});
+test("cross-origin iframe is recorded as inaccessible", async () => {
+  const before = window.__HF_IGK__.diagnostics().framesSkipped;
+  const frame = document.createElement("iframe");
+  frame.src = "http://127.0.0.1:4174/cross-origin-fixture.html";
+  const loaded = new Promise(resolve => frame.addEventListener("load", resolve, { once: true }));
+  document.body.appendChild(frame); await loaded;
+  await new Promise(resolve => setTimeout(resolve, 50));
+  const after = window.__HF_IGK__.diagnostics().framesSkipped;
+  assert(after > before, "cross-origin frame was not marked inaccessible");
+});
+test("blocked fetch returns synthetic 204", async () => {
+  const response = await fetch("https://www.facebook.com/tr/?id=gatekeeper-harness");
+  assert(response.status === 204, "expected synthetic 204, got " + response.status);
+  assert(response.headers.get("X-HeavenzFire-Gatekeeper") === "1.3.0", "synthetic marker missing");
+});
+
+
+test("WebSocket telemetry route returns inert closed WebSocket", () => {
+  const ws = new WebSocket("wss://api.statsig.com/v1/rgstr");
+  assert(ws.readyState === WebSocket.CLOSED, "expected CLOSED state");
+  assert(ws instanceof WebSocket, "blocked socket must preserve instanceof");
+});
+test("EventSource telemetry route returns inert closed EventSource", () => {
+  const es = new EventSource("https://api.statsig.com/v1/rgstr");
+  assert(es.readyState === EventSource.CLOSED, "expected CLOSED state");
+  assert(es instanceof EventSource, "blocked stream must preserve instanceof");
+});
+test("Worker telemetry URL is intercepted before native construction", () => {
+  const worker = new Worker("https://api.statsig.com/v1/telemetry");
+  assert(worker instanceof Worker, "blocked worker must preserve instanceof");
+  worker.terminate();
+});
+test("SharedWorker telemetry URL is intercepted", () => {
+  const worker = new SharedWorker("https://api.statsig.com/v1/telemetry");
+  assert(worker instanceof SharedWorker, "blocked shared worker must preserve instanceof");
+  worker.port.close();
+});
+test("image src telemetry pixel is refused", () => {
+  const image = new Image();
+  image.src = "https://api.statsig.com/v1/pixel";
+  assert(!image.getAttribute("src"), "blocked image src was retained");
+});
+test("CSS url telemetry resource is refused", () => {
+  const el = document.createElement("div");
+  el.style.setProperty("background-image", 'url("https://api.statsig.com/v1/pixel")');
+  assert(!el.style.getPropertyValue("background-image"), "blocked CSS URL was retained");
+});
+test("CSS cssText telemetry URL is refused", () => {
+  const el = document.createElement("div");
+  el.style.cssText = 'background-image:url("https://api.statsig.com/v1/pixel")';
+  assert(!el.style.getPropertyValue("background-image"), "blocked cssText URL was retained");
+});
+test("image srcset telemetry candidate is refused", () => {
+  const image = new Image();
+  image.srcset = "https://api.statsig.com/v1/pixel 1x";
+  assert(!image.getAttribute("srcset"), "blocked srcset was retained");
+});
+test("anchor ping telemetry endpoint is refused", () => {
+  const anchor = document.createElement("a");
+  anchor.ping = "https://api.statsig.com/v1/pixel";
+  assert(!anchor.getAttribute("ping"), "blocked ping attribute was retained");
+});
+test("preconnect resource hint to telemetry endpoint is refused", () => {
+  const link = document.createElement("link");
+  link.rel = "preconnect";
+  link.href = "https://api.statsig.com/v1/pixel";
+  assert(!link.getAttribute("href"), "blocked resource hint was retained");
+});
+test("resource hint rel is refused when href was assigned first", () => {
+  const link = document.createElement("link");
+  link.href = "https://api.statsig.com/v1/pixel";
+  link.rel = "preconnect";
+  assert(!/preconnect/i.test(link.rel), "blocked rel token was retained");
+});
+test("resource hint setAttribute rel is refused when href was assigned first", () => {
+  const link = document.createElement("link");
+  link.setAttribute("href", "https://api.statsig.com/v1/pixel");
+  link.setAttribute("rel", "preconnect");
+  assert(!/preconnect/i.test(link.getAttribute("rel") || ""), "blocked rel attribute was retained");
+});
+test("diagnostics expose coverage limitations and integrity monitor", () => {
+  const d = window.__HF_IGK__.diagnostics();
+  assert(d.wrappers.integrityMonitor === true, "integrity monitor missing");
+  assert(Array.isArray(d.limitations) && d.limitations.length >= 4, "limitations missing");
+});
+
+document.querySelector("#run").addEventListener("click", async () => {
+  results.replaceChildren(); let passed = 0;
+  for (const t of tests) {
+    const li = document.createElement("li");
+    try { await t.fn(); li.className = "pass"; li.textContent = "PASS — " + t.name; passed++; }
+    catch (e) { li.className = "fail"; li.textContent = "FAIL — " + t.name + ": " + e.message; }
+    results.appendChild(li);
+  }
+  report.textContent = JSON.stringify({
+    passed, total: tests.length, diagnostics: window.__HF_IGK__?.diagnostics?.()
+  }, null, 2);
+});
+</script>

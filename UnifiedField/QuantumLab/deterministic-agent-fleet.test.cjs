@@ -33,6 +33,34 @@ test('parallelism is bounded by request, global cap, and healthy backend capacit
   assert.equal(plan.backendCapacitySlots, 4);
 });
 
+test('backend ID tie-breaking is locale-independent', () => {
+  const roles = [{ id: 'one', dependsOn: [] }];
+  const backends = [
+    { id: 'Z-node', kind: 'local', model: 'model-a', state: 'healthy', capabilities: ['chat'], maxParallel: 1 },
+    { id: 'a-node', kind: 'local', model: 'model-z', state: 'healthy', capabilities: ['chat'], maxParallel: 1 }
+  ];
+  const first = planDeterministicAgentFleet({ roles, backends });
+  const reversed = planDeterministicAgentFleet({ roles, backends: [...backends].reverse() });
+  assert.deepEqual(first, reversed);
+  assert.equal(first.assignments[0].backendId, 'Z-node');
+});
+
+test('rejects invalid custom role titles and caps parallelism by role count', () => {
+  for (const title of [42, {}, '', 'x'.repeat(129)]) {
+    assert.throws(() => planDeterministicAgentFleet({
+      roles: [{ id: 'custom', title, dependsOn: [] }],
+      backends: localBackends
+    }), /role title/);
+  }
+  const oneRole = planDeterministicAgentFleet({
+    roles: [{ id: 'only-role', dependsOn: [] }],
+    backends: localBackends,
+    requestedParallelism: 8,
+    maxParallel: 8
+  });
+  assert.equal(oneRole.effectiveParallelism, 1);
+});
+
 test('remote backends are excluded unless explicitly enabled', () => {
   const remote = { id: 'remote-1', kind: 'remote', model: 'remote-model', state: 'healthy', capabilities: ['chat'], priority: 1, maxParallel: 4 };
   const denied = planDeterministicAgentFleet({ backends: [remote] });

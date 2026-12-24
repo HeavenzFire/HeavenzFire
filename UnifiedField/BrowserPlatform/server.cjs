@@ -153,6 +153,25 @@ async function perform(session, action) {
 }
 
 async function route(req, res) {
+  const hostHeader = String(req.headers.host || '').toLowerCase();
+  if (MODE === 'local') {
+    const expectedHosts = new Set([
+      '127.0.0.1:' + PORT,
+      'localhost:' + PORT,
+      '[::1]:' + PORT
+    ]);
+    if (!expectedHosts.has(hostHeader)) return send(res, 403, { error: 'loopback_host_required' });
+    const origin = req.headers.origin;
+    const allowedOrigins = new Set([
+      'http://127.0.0.1:' + PORT,
+      'http://localhost:' + PORT,
+      'http://[::1]:' + PORT
+    ]);
+    if (origin && !allowedOrigins.has(origin)) return send(res, 403, { error: 'origin_not_allowed' });
+  }
+  if (req.method === 'POST' && !String(req.headers['content-type'] || '').toLowerCase().includes('application/json')) {
+    return send(res, 415, { error: 'application_json_required' });
+  }
   const url = new URL(req.url, 'http://localhost');
   if (req.method === 'GET' && url.pathname === '/health') return send(res, 200, { ok: true, service: 'heavenzfire-browser-platform', mode: MODE, sessions: sessions.size });
   if (!authorized(req)) return send(res, 401, { error: 'Unauthorized.' });

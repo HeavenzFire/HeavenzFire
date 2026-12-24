@@ -1,0 +1,32 @@
+name: Sovereign compute fabric tests
+
+on:
+  push:
+    branches: ["worker/W5-9-sovereign-compute"]
+    paths:
+      - "compute/**"
+      - "tests/test_compute_cluster.py"
+      - ".github/workflows/compute-fabric-tests.yml"
+  pull_request:
+    paths:
+      - "compute/**"
+      - "tests/test_compute_cluster.py"
+      - ".github/workflows/compute-fabric-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile compute module and tests
+        run: python -m compileall -q compute tests/test_compute_cluster.py
+      - name: Run compute fabric tests
+        run: python -m unittest discover -s tests -p 'test_compute_cluster.py' -v

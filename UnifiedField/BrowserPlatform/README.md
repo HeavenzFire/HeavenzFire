@@ -27,7 +27,7 @@ npm test
 npm start
 ```
 
-Local mode binds to loopback only. It does not require a cloud account or bearer token. Create an isolated session:
+Local mode binds to loopback only. It does not require a cloud account or bearer token. It also validates the loopback Host and Origin and rejects non-JSON POSTs, preventing ordinary cross-origin browser pages from using the local control API. Create an isolated session:
 
 ```powershell
 $body = @{ allowedOrigins = @('https://example.com'); startUrl = 'https://example.com' } | ConvertTo-Json
@@ -37,7 +37,7 @@ Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:18889/v1/sessions/$($s.ses
 
 ## Self-hosted online mode
 
-Run the same browser service on a Linux machine or server you control. The online deployment uses a high-entropy bearer token, a private Docker network between the browser and reverse proxy, and Caddy for automatic HTTPS. The raw browser-control port is never published directly.
+Run the same browser service on a Linux machine or server you control only when you intentionally choose an online deployment. This configuration publishes a public HTTPS reverse proxy; it is not started by the Windows local launcher. The online deployment uses a high-entropy bearer token, a private Docker network between the browser and reverse proxy, and Caddy for automatic HTTPS. The raw browser-control port is never published directly.
 
 Requirements:
 - A Linux server with Docker Engine and the Compose plugin.
@@ -57,7 +57,7 @@ Caddy obtains and renews HTTPS certificates automatically. The public endpoint i
 
 For a manual deployment behind an existing TLS reverse proxy, run the container with `HF_BROWSER_MODE=online`, `HF_BROWSER_HOST=0.0.0.0`, and a unique `HF_BROWSER_TOKEN` of at least 32 characters. Publish the service only to the reverse proxy's private interface, not directly to the public internet.
 
-Online mode rejects localhost and blocks DNS resolutions to private/reserved IP ranges. The session origin allowlist is mandatory in both modes. DNS is checked before navigation and each routed browser request. Keep the worker in an isolated container/network with outbound egress restrictions as an additional SSRF defense. Local mode can access explicitly allowlisted local development services; online mode cannot. For production multi-agent use, add per-agent identities, token rotation, rate limiting, monitoring, and a durable session store.
+Online mode rejects localhost and blocks DNS resolutions to private/reserved IP ranges. The session origin allowlist is mandatory in both modes. DNS is checked before navigation and each routed browser request; this is a defense-in-depth check, not a substitute for network-layer egress policy or a guarantee against every DNS-rebinding race. Keep the worker in an isolated container/network with outbound egress restrictions as an additional SSRF defense. Local mode can access explicitly allowlisted local development services; online mode cannot. For production multi-agent use, add per-agent identities, token rotation, rate limiting, monitoring, and a durable session store.
 
 ## API
 

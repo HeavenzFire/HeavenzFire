@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "heavenzfire-browser-fabric",
+  "version": "0.1.0",
+  "description": "Privacy-first local Chrome automation for AI agents through a shared MCP interface.",
+  "author": {"name": "HeavenzFire"},
+  "homepage": "https://github.com/HeavenzFire/HeavenzFire/tree/main/integrations/heavenzfire-browser-fabric",
+  "repository": "https://github.com/HeavenzFire/HeavenzFire",
+  "license": "MIT",
+  "keywords": ["browser", "chrome", "mcp", "local-first", "automation", "privacy"]
+}

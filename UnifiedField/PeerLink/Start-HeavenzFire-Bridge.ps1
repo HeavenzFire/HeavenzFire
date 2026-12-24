@@ -19,6 +19,10 @@ $RuntimeUrl = if ($env:HF_PEERLINK_INFERENCE_URL) { $env:HF_PEERLINK_INFERENCE_U
 $ModelWasSpecified = [bool]($env:HF_PEERLINK_MODEL -or $env:HF_LOCAL_MODEL)
 $Model = if ($env:HF_PEERLINK_MODEL) { $env:HF_PEERLINK_MODEL } elseif ($env:HF_LOCAL_MODEL) { $env:HF_LOCAL_MODEL } else { 'heavenzfire-runtime:latest' }
 
+$StateDir = Join-Path $env:LOCALAPPDATA 'HeavenzFire\state'
+New-Item -ItemType Directory -Path $StateDir -Force | Out-Null
+$PeerTokenFile = Join-Path $StateDir 'peerlink-token.dpapi'
+
 $PeerAlreadyUp = $false
 $OrchestratorAlreadyUp = $false
 try {
@@ -37,8 +41,11 @@ try {
 }
 
 if ($PeerAlreadyUp -and $OrchestratorAlreadyUp) {
-    Write-Host 'HeavenzFire Bridge is already running.' -ForegroundColor Green
-    exit 0
+    if (Test-Path -LiteralPath $PeerTokenFile) {
+        Write-Host 'HeavenzFire Bridge is already running with a DPAPI-persisted PeerLink token.' -ForegroundColor Green
+        exit 0
+    }
+    throw 'Bridge is already running with an ephemeral process-only token. Stop that bridge process, then rerun this launcher to establish a DPAPI-persisted token before onboarding remote workers.'
 }
 if ($PeerAlreadyUp -or $OrchestratorAlreadyUp) {
     throw 'Only part of the bridge is running. Inspect the existing service before restarting; this launcher will not kill or replace it.'
@@ -61,11 +68,35 @@ if ($Runtime.Host -in @('127.0.0.1', 'localhost', '::1') -and $Runtime.Port -eq 
     }
 }
 
-$Random = New-Object byte[] 32
-$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-try { $rng.GetBytes($Random) } finally { $rng.Dispose() }
-$env:HF_PEERLINK_TOKEN = ([BitConverter]::ToString($Random)).Replace('-', '').ToLowerInvariant()
-[Array]::Clear($Random, 0, $Random.Length)
+Add-Type -AssemblyName System.Security
+if (Test-Path -LiteralPath $PeerTokenFile) {
+    $Encrypted = [Convert]::FromBase64String((Get-Content -LiteralPath $PeerTokenFile -Raw).Trim())
+    $TokenBytes = [Security.Cryptography.ProtectedData]::Unprotect($Encrypted, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
+    try { $env:HF_PEERLINK_TOKEN = [Text.Encoding]::UTF8.GetString($TokenBytes) }
+    finally {
+        [Array]::Clear($TokenBytes, 0, $TokenBytes.Length)
+        [Array]::Clear($Encrypted, 0, $Encrypted.Length)
+    }
+} else {
+    $Random = New-Object byte[] 32
+    $Rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $Rng.GetBytes($Random) } finally { $Rng.Dispose() }
+    $Token = ([BitConverter]::ToString($Random)).Replace('-', '').ToLowerInvariant()
+    $Plain = [Text.Encoding]::UTF8.GetBytes($Token)
+    try {
+        $Encrypted = [Security.Cryptography.ProtectedData]::Protect($Plain, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
+        [Convert]::ToBase64String($Encrypted) | Set-Content -LiteralPath $PeerTokenFile -NoNewline
+        $env:HF_PEERLINK_TOKEN = $Token
+    } finally {
+        [Array]::Clear($Random, 0, $Random.Length)
+        [Array]::Clear($Plain, 0, $Plain.Length)
+        if ($Encrypted) { [Array]::Clear($Encrypted, 0, $Encrypted.Length) }
+        $Token = $null
+    }
+}
+if (-not $env:HF_PEERLINK_TOKEN -or $env:HF_PEERLINK_TOKEN.Length -lt 32) {
+    throw 'Unable to load a valid DPAPI-protected PeerLink token.'
+}
 
 $env:HF_PEERLINK_HOST = '127.0.0.1'
 $env:HF_PEERLINK_PORT = [string]$PeerPort
@@ -95,11 +126,13 @@ Write-Host 'Security: loopback-only; inference.chat capability; no remote shell 
 
 if ($Foreground) {
     Push-Location $RepoRoot
-    try { & node $Entry } finally { Pop-Location }
+    try { & node $Entry } finally { Pop-Location; $env:HF_PEERLINK_TOKEN = $null; $Token = $null }
     exit $LASTEXITCODE
 }
 
 $Process = Start-Process -FilePath $Node.Source -ArgumentList ('"' + $Entry + '"') -WorkingDirectory $RepoRoot -PassThru -WindowStyle Hidden -RedirectStandardOutput $Stdout -RedirectStandardError $Stderr
+$env:HF_PEERLINK_TOKEN = $null
+$Token = $null
 
 $Ready = $false
 for ($i = 0; $i -lt 20; $i++) {

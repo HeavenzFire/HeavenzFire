@@ -1,0 +1,7 @@
+{
+  "subject": "synthetic-subject-token-0001",
+  "action": "impact-measurement",
+  "data_classes": ["pseudonymous-impact-event"],
+  "destination": "local-impact-ledger",
+  "purpose": "aggregate-impact-reporting"
+}

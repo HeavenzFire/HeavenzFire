@@ -1,0 +1,39 @@
+name: HTAS Level 5 Resonant Clock Model
+
+on:
+  pull_request:
+    paths:
+      - 'UnifiedField/QuantumLab/resonant-clocking-model.cjs'
+      - 'UnifiedField/QuantumLab/resonant-clocking-model.test.cjs'
+      - 'docs/HTAS-LEVEL-5-RESONANT-CLOCKING.md'
+      - '.github/workflows/htas-level5-resonant-clock.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'UnifiedField/QuantumLab/resonant-clocking-model.cjs'
+      - 'UnifiedField/QuantumLab/resonant-clocking-model.test.cjs'
+      - 'docs/HTAS-LEVEL-5-RESONANT-CLOCKING.md'
+      - '.github/workflows/htas-level5-resonant-clock.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  resonant-clock-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run deterministic model tests
+        run: node --test UnifiedField/QuantumLab/resonant-clocking-model.test.cjs
+      - name: Emit default scenario artifact
+        run: node UnifiedField/QuantumLab/resonant-clocking-model.cjs > resonant-clocking-scenario.json
+      - name: Upload scenario
+        uses: actions/upload-artifact@v4
+        with:
+          name: htas-level5-resonant-clocking-scenario
+          path: resonant-clocking-scenario.json
+          if-no-files-found: error

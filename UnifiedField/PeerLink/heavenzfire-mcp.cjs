@@ -7,12 +7,12 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 
 const HOST = process.env.HF_MCP_HOST || '127.0.0.1';
 const PORT = Number(process.env.HF_MCP_PORT || 18888);
 const TOKEN = process.env.HF_MCP_TOKEN || '';
-const ROOT = path.resolve(process.env.HF_MCP_ROOT || os.homedir());
+const ROOT = path.resolve(process.env.HF_MCP_ROOT || path.join(__dirname, '..', '..'));
 const MAX_BODY = 1024 * 1024;
 const PROTOCOL = '2025-03-26';
 const TOOLS = [
@@ -20,7 +20,7 @@ const TOOLS = [
   { name: 'list_files', description: 'List files and folders inside the authorized workstation root. Supply a relative path; empty means the root.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: 'read_file', description: 'Read a UTF-8 text file inside the authorized workstation root (maximum 1 MiB).', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: 'write_file', description: 'Write UTF-8 text to a file inside the authorized workstation root. Creates parent folders. This changes workstation files.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' } }, required: ['path','content'], additionalProperties: false }, annotations: { destructiveHint: true } },
-  { name: 'run_command', description: 'Run a command on the Windows workstation using PowerShell. Commands run as the logged-in user, with a 60-second timeout and 1 MiB output cap. This can change files and system state.', inputSchema: { type: 'object', properties: { command: { type: 'string' }, cwd: { type: 'string' } }, required: ['command'], additionalProperties: false }, annotations: { destructiveHint: true } },
+  { name: 'run_command', description: 'Run PowerShell as the logged-in user only when the local launcher was started with -EnableShell. This is privileged arbitrary command execution.', inputSchema: { type: 'object', properties: { command: { type: 'string' }, cwd: { type: 'string' } }, required: ['command'], additionalProperties: false }, annotations: { destructiveHint: true, openWorldHint: true } }
   { name: 'browser_create_session', description: 'Launch an isolated local HeavenzFire browser session. You must supply exact HTTP(S) origins the agent is allowed to visit.', inputSchema: { type: 'object', properties: { allowedOrigins: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 20 }, startUrl: { type: 'string' } }, required: ['allowedOrigins'], additionalProperties: false }, annotations: { readOnlyHint: false } },
   { name: 'browser_list_sessions', description: 'List active isolated HeavenzFire browser sessions.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: 'browser_close_session', description: 'Close an isolated browser session and discard its temporary context.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'], additionalProperties: false }, annotations: { destructiveHint: true } },
@@ -95,6 +95,30 @@ async function realSafePath(relative, allowMissing = false) {
   assertInsideRoot(await fs.realpath(ROOT), real);
   return target;
 }
+
+function assertSafeContentPath(relative) {
+  const normalized = String(relative).replace(/\\/g, '/');
+  const segments = normalized.split('/');
+  if (segments.some(segment => segment.toLowerCase() === '.git')) throw new Error('git_metadata_access_denied');
+  const base = path.posix.basename(normalized).toLowerCase();
+  if (base === '.env' || /\.(?:pem|key|pfx|p12|dpapi)$/i.test(base) ||
+      /(?:token|secret|credential|private[-_]?key)/i.test(base)) {
+    throw new Error('credential_or_secret_file_access_denied');
+  }
+}
+function assertWritableBranch() {
+  const rootResult = spawnSync('git', ['-C', ROOT, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', windowsHide: true });
+  if (rootResult.error || rootResult.status !== 0) throw new Error('write_requires_git_repository_root');
+  const gitRoot = path.resolve(String(rootResult.stdout || '').trim());
+  if (process.platform === 'win32' ? gitRoot.toLowerCase() !== ROOT.toLowerCase() : gitRoot !== ROOT) {
+    throw new Error('write_root_must_be_repository_root');
+  }
+  const branchResult = spawnSync('git', ['-C', gitRoot, 'branch', '--show-current'], { encoding: 'utf8', windowsHide: true });
+  const branch = String(branchResult.stdout || '').trim();
+  if (branchResult.error || branchResult.status !== 0 || !branch) throw new Error('write_requires_attached_branch');
+  if (['main', 'master'].includes(branch.toLowerCase())) throw new Error('write_blocked_on_main_branch');
+  return branch;
+}
 const BROWSER_PORT = Number(process.env.HF_BROWSER_PORT || 18889);
 const BROWSER_URL = 'http://127.0.0.1:' + BROWSER_PORT;
 const BROWSER_ENTRY = path.resolve(__dirname, '..', 'BrowserPlatform', 'server.cjs');
@@ -103,23 +127,26 @@ let browserChild;
 async function ensureBrowserService() {
   try {
     const health = await fetch(BROWSER_URL + '/health', { signal: AbortSignal.timeout(800) });
-    if (health.ok) return;
+    if (health.ok && health.service === 'heavenzfire-browser-platform' && health.mode === 'local') return;
+    if (health.ok) throw new Error('browser_port_occupied_by_unexpected_service_or_mode');
   } catch {}
+  try { await fs.access(path.join(__dirname, '..', 'BrowserPlatform', 'node_modules', 'playwright')); }
+  catch { throw new Error('browser_runtime_not_installed_run_BrowserPlatform_Install_script'); }
+  if (!Number.isInteger(BROWSER_PORT) || BROWSER_PORT < 1 || BROWSER_PORT > 65535) throw new Error('browser_port_invalid');
   if (!browserChild || browserChild.exitCode !== null) {
     browserChild = spawn(process.execPath, [BROWSER_ENTRY], {
       cwd: path.dirname(BROWSER_ENTRY),
       windowsHide: true,
-      detached: true,
       stdio: 'ignore',
       env: { ...process.env, HF_BROWSER_MODE: 'local', HF_BROWSER_HOST: '127.0.0.1', HF_BROWSER_PORT: String(BROWSER_PORT), HF_BROWSER_TOKEN: '' }
     });
-    browserChild.unref();
   }
   const deadline = Date.now() + 20000;
   while (Date.now() < deadline) {
     try {
       const health = await fetch(BROWSER_URL + '/health', { signal: AbortSignal.timeout(1000) });
-      if (health.ok) return;
+      if (health.ok && health.service === 'heavenzfire-browser-platform' && health.mode === 'local') return;
+      if (health.ok) throw new Error('browser_port_occupied_by_unexpected_service_or_mode');
     } catch {}
     await new Promise(resolve => setTimeout(resolve, 300));
   }
@@ -155,13 +182,16 @@ async function callTool(name, args) {
     return entries.slice(0, 500).map(e => ({ name: e.name, type: e.isDirectory() ? 'directory' : e.isFile() ? 'file' : 'other' }));
   }
   if (name === 'read_file') {
+    assertSafeContentPath(args.path);
     const target = await realSafePath(args.path);
     const stat = await fs.stat(target);
-    if (!stat.isFile() || stat.size > MAX_BODY) throw new Error('file_not_regular_or_over_1MiB');
+    if (!stat.isFile() || stat.size > MAX_BODY || stat.nlink > 1) throw new Error('file_not_regular_over_1MiB_or_hardlinked');
     return { path: args.path, content: await fs.readFile(target, 'utf8') };
   }
   if (name === 'write_file') {
     if (typeof args.content !== 'string' || Buffer.byteLength(args.content) > MAX_BODY) throw new Error('content_over_1MiB');
+    assertSafeContentPath(args.path);
+    const writeBranch = assertWritableBranch();
     const target = safePath(args.path);
     // Validate the nearest existing ancestor before mkdir: recursive mkdir follows
     // directory symlinks/junctions and could otherwise create directories outside ROOT.
@@ -174,10 +204,16 @@ async function callTool(name, args) {
       const targetRel = path.relative(rootReal, targetReal);
       if (targetRel === '..' || targetRel.startsWith('..' + path.sep) || path.isAbsolute(targetRel)) throw new Error('symlink_outside_authorized_root');
     } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    try {
+      const existing = await fs.lstat(target);
+      if (existing.isSymbolicLink() || existing.nlink > 1) throw new Error('unsafe_existing_file_link');
+    } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    if (assertWritableBranch() !== writeBranch) throw new Error('write_branch_changed_during_operation');
     await fs.writeFile(target, args.content, { encoding: 'utf8', flag: 'w' });
-    return { written: true, path: args.path, bytes: Buffer.byteLength(args.content) };
+    return { written: true, path: args.path, bytes: Buffer.byteLength(args.content), branch: writeBranch };
   }
   if (name === 'run_command') {
+    if (process.env.HF_MCP_ENABLE_SHELL !== '1') throw new Error('shell_disabled_enable_with_local_launcher_switch');
     if (typeof args.command !== 'string' || !args.command.trim() || args.command.length > 12000) throw new Error('invalid_command');
     const cwd = args.cwd ? await realSafePath(args.cwd) : ROOT;
     const result = await new Promise(resolve => {
@@ -223,7 +259,7 @@ const server = http.createServer(async (req, res) => {
   try { msg = await body(req); } catch (e) { return reply(res, 400, { error: e.message }); }
   if (!msg || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') return reply(res, 400, rpcError(msg?.id, -32600, 'Invalid JSON-RPC request'));
   if (msg.method === 'notifications/initialized' || msg.method === 'notifications/cancelled') return res.writeHead(202).end();
-  if (msg.method === 'initialize') return reply(res, 200, rpcResult(msg.id, { protocolVersion: PROTOCOL, capabilities: { tools: {} }, serverInfo: { name: 'heavenzfire-workstation', version: '0.1.0' }, instructions: "Authenticated access to the user's Windows workstation. File operations are confined to the configured root. Commands run as the logged-in user." }));
+  if (msg.method === 'initialize') return reply(res, 200, rpcResult(msg.id, { protocolVersion: PROTOCOL, capabilities: { tools: {} }, serverInfo: { name: 'heavenzfire-workstation', version: '0.1.0' }, instructions: "Authenticated access to the configured workstation root. File operations stay within that root. PowerShell execution is disabled unless the local launcher is explicitly started with -EnableShell." }));
   if (msg.method === 'ping') return reply(res, 200, rpcResult(msg.id, {}));
   if (msg.method === 'tools/list') return reply(res, 200, rpcResult(msg.id, { tools: TOOLS }));
   if (msg.method === 'tools/call') {
@@ -250,5 +286,5 @@ if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error('HF_MCP
 if (!['127.0.0.1','::1','localhost'].includes(HOST)) throw new Error('MCP_server_must_bind_loopback');
 if (TOKEN.length < 40) throw new Error('Set HF_MCP_TOKEN to a random secret of at least 40 characters');
 server.listen(PORT, HOST, () => process.stdout.write(JSON.stringify({ event: 'mcp_ready', host: HOST, port: PORT }) + '\n'));
-process.on('SIGINT', () => server.close(() => process.exit(0)));
-process.on('SIGTERM', () => server.close(() => process.exit(0)));
+process.on('SIGINT', () => { if (browserChild && browserChild.exitCode === null) browserChild.kill(); server.close(() => process.exit(0)); });
+process.on('SIGTERM', () => { if (browserChild && browserChild.exitCode === null) browserChild.kill(); server.close(() => process.exit(0)); });

@@ -21,7 +21,7 @@ jobs:
           node-version: '22'
       - run: npm install --no-audit --no-fund
         working-directory: UnifiedField/BrowserPlatform
-      - run: npx playwright install chromium
+      - run: npx playwright install --with-deps chromium
         working-directory: UnifiedField/BrowserPlatform
       - run: npm run check && npm test
         working-directory: UnifiedField/BrowserPlatform

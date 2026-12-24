@@ -84,7 +84,7 @@ async function main() {
         orchestrator: { host: orchestratorHost, port: orchestratorPort, url: 'http://' + orchestratorHost + ':' + orchestratorPort }
       },
       worker: { peer_id: registration.peer_id, capabilities: registration.capabilities, inference_url: inferenceUrl, model },
-      security: { listeners: 'loopback-only', token: 'ephemeral-process-environment', task_capability: 'inference.chat-only', shell_access: false, filesystem_access: false },
+      security: { listeners: 'loopback-only', token: 'DPAPI-current-user-persisted-by-launcher', task_capability: 'inference.chat-only', shell_access: false, filesystem_access: false },
       journal: journalPath
     }) + '\n');
 

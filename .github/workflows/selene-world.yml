@@ -1,0 +1,43 @@
+name: Selene World
+on:
+  push:
+    paths:
+      - 'UnifiedField/QuantumLab/Selene-World.html'
+      - 'UnifiedField/QuantumLab/Selene-World.test.cjs'
+      - 'UnifiedField/QuantumLab/Start-SeleneWorld.ps1'
+      - '.github/workflows/selene-world.yml'
+  pull_request:
+    paths:
+      - 'UnifiedField/QuantumLab/Selene-World.html'
+      - 'UnifiedField/QuantumLab/Selene-World.test.cjs'
+      - 'UnifiedField/QuantumLab/Start-SeleneWorld.ps1'
+      - '.github/workflows/selene-world.yml'
+jobs:
+  selene-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run Selene world source-contract tests
+        run: node --test UnifiedField/QuantumLab/Selene-World.test.cjs
+  windows-launcher-parse:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse PowerShell launcher without opening a browser
+        shell: powershell
+        run: |
+          $tokens = $null
+          $parseErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $PWD 'UnifiedField/QuantumLab/Start-SeleneWorld.ps1'),
+            [ref]$tokens,
+            [ref]$parseErrors
+          ) | Out-Null
+          if ($parseErrors.Count -gt 0) {
+            $parseErrors | Format-List | Out-String | Write-Error
+            exit 1
+          }
+          Write-Output 'Selene PowerShell launcher parser: PASS'

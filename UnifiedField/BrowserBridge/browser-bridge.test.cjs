@@ -24,11 +24,15 @@ test('proposal goal is bounded and cannot be empty', () => {
   assert.throws(() => createTaskRecord('ok', 12001), /proposalChars/);
 });
 
-test('extension uses only activeTab/scripting and the loopback task inbox', () => {
+test('extension uses only activeTab/scripting and explicit loopback services', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, 'manifest.json'), 'utf8'));
   assert.equal(manifest.manifest_version, 3);
   assert.deepEqual(manifest.permissions.sort(), ['activeTab', 'scripting'].sort());
-  assert.deepEqual(manifest.host_permissions, ['http://127.0.0.1:18796/*']);
+  assert.deepEqual([...manifest.host_permissions].sort(), [
+    'http://127.0.0.1:18795/*',
+    'http://127.0.0.1:18796/*',
+    'http://127.0.0.1:18995/*'
+  ].sort());
   assert.equal(manifest.permissions.includes('tabs'), false);
   assert.equal(manifest.host_permissions.includes('<all_urls>'), false);
   assert.equal(manifest.content_security_policy.extension_pages.includes("'unsafe-eval'"), false);

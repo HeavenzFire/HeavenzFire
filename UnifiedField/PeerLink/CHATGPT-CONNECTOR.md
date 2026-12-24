@@ -1,34 +1,47 @@
-# Connect HeavenzFire to ChatGPT
+# Connect HeavenzFire to an MCP-compatible client
 
-This adds a stateless MCP Streamable HTTP endpoint for the Windows workstation.
+The Windows workstation bridge is a stateless MCP Streamable HTTP endpoint. It binds to loopback and uses a bearer token protected with Windows DPAPI.
 
-## What it exposes
+## Start locally first
 
-- `heavenzfire_status`: PeerLink and orchestrator health.
-- `list_files` and `read_file`: inspect the logged-in user's home directory.
-- `write_file`: write files within that directory.
-- `run_command`: run PowerShell as the logged-in Windows user.
+From the repository root in PowerShell:
 
-Treat `write_file` and `run_command` as privileged operations. The MCP bearer key is equivalent to access to these tools. Do not publish it, commit it, or paste it into a conversation.
+```powershell
+.\UnifiedField\PeerLink\Start-HeavenzFire-MCP.ps1
+```
 
-## Windows setup
+The default starts only the local endpoint at `http://127.0.0.1:18888/mcp`; no Cloudflare tunnel or public endpoint is created. The token is stored under `%LOCALAPPDATA%\HeavenzFire\state\mcp-token.dpapi`. To put it in a compatible client's secret field, run `.\UnifiedField\PeerLink\Copy-HeavenzFire-MCPKey.ps1` locally; never paste the token into chat, logs, or source control.
 
-1. Install Node.js 18+ and Cloudflare Tunnel (`winget install --id Cloudflare.cloudflared -e`).
-2. In PowerShell, run:
+An HTTPS remote endpoint is optional. Only when a remote MCP client needs it, run the launcher with `-ExposeTunnel`. This starts an outbound Cloudflare quick tunnel; its URL is temporary and a third-party relay is involved. Do not enable this for local-only use.
 
-   ```powershell
-   .\UnifiedField\PeerLink\Start-HeavenzFire-MCP.ps1
-   ```
+## Default capability boundaries
 
-3. Keep the launcher-created processes running. It prints the HTTPS `trycloudflare.com` MCP URL and a random API key. The key is also stored encrypted with Windows DPAPI under `%LOCALAPPDATA%\HeavenzFire\state\mcp-token.dpapi`.
-4. Run `.\Copy-HeavenzFire-MCPKey.ps1` in a local PowerShell window to copy the DPAPI-protected bearer key to your clipboard. Paste it into the connector's API-key/Bearer secret field. The key is not printed into the terminal or chat transcript.
-5. Verify that the connector exposes the five `heavenzfire_*` / workstation tools, then call `heavenzfire_status`.
+- `heavenzfire_status`: read-only loopback health for PeerLink and the LocalOrchestrator.
+- `list_files` and `read_file`: file access inside the repository root by default.
+- `write_file`: allowed only when the configured root is exactly the Git repository root and the current branch is neither `main` nor `master`. `.git`, `.env`, key, token, secret, credential, and DPAPI paths are denied.
+- `run_command`: PowerShell execution is disabled unless the local launcher is explicitly started with `-EnableShell`. This is privileged execution as the logged-in user.
+- `-FullProfile` expands the read scope to the user profile. It does not make writes to that broader root eligible for the repository branch-write guard.
 
-The tunnel is outbound from Windows; no inbound router port-forwarding is needed. The local MCP server binds only to loopback. The bearer key is mandatory.
+Use `-EnableShell` or `-FullProfile` only when separately required. Neither is enabled by default.
 
-## Important limitations
+## Browser tools
 
-- A Cloudflare quick tunnel URL is temporary and changes when the tunnel is recreated. Reconfigure the connector with the new URL after restarting the quick tunnel.
-- The MCP server is a separate process from the PeerLink inference bridge.
-- ChatGPT connector registration is an account/UI action and cannot be performed by this local launcher or by a GitHub commit.
-- This initial implementation uses a bearer API key and stateless JSON-RPC over Streamable HTTP. Keep the key private and stop the tunnel when not in use.
+Install the local browser runtime once:
+
+```powershell
+cd .\UnifiedField\BrowserPlatform
+.\Install-HeavenzFire-Browser.ps1
+```
+
+The first browser-tool call starts the Browser Platform on `127.0.0.1:18889`. Each `browser_create_session` call requires an explicit exact-origin allowlist. The available browser tools cover session creation/list/close, navigation, click, fill, keypress, scroll, history, reload, page snapshot, and screenshot. Click/press can submit website actions; allowlist only the exact site origins you intend to use.
+
+## MCP client registration
+
+Configure the compatible client with the HTTPS URL ending in `/mcp` and the bearer key in its secret field when remote connections are enabled for that client. ChatGPT connector registration and account/workspace support are client-side actions; this launcher does not register a connector or make account changes.
+
+## Limits
+
+- The MCP server is separate from the PeerLink inference worker.
+- Local browser service and MCP listeners remain loopback-only.
+- The browser session uses ephemeral isolated contexts; it does not import personal browser cookies or store passwords.
+- Public tunneling is opt-in and not started by the default launcher.
