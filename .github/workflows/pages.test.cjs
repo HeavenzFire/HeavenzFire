@@ -14,11 +14,16 @@ test('checkout explicitly disables submodules', () => {
   assert.doesNotMatch(checkout, /submodules:\s*true/);
 });
 
-test('only the Unified Field online directory is published', () => {
-  assert.match(upload, /uses: actions\/upload-pages-artifact/);
-  assert.match(upload, /path:\s*UnifiedField\/AgentHive\/online\s*$/m);
-  assert.doesNotMatch(upload, /path:\s*(?:\.|\.\.|site|\$\{)/);
-  assert.equal((workflow.match(/uses: actions\/upload-pages-artifact/g) || []).length, 1);
+test('artifact publishes only proof, index, and Swarm16 browser module', () => {
+  assert.match(upload, /uses: actions\\/upload-pages-artifact/);
+  const block = upload.match(/path:\\s*\\|\\n((?:\\s{12}.*\\n)+)/)?.[1] || '';
+  const paths = block.trim().split('\\n').map(line => line.trim());
+  assert.deepEqual(paths, [
+    'UnifiedField/AgentHive/online/index.html',
+    'UnifiedField/AgentHive/online/proof.html',
+    'UnifiedField/AgentHive/online/swarm16.mjs'
+  ]);
+  assert.equal((workflow.match(/uses: actions\\/upload-pages-artifact/g) || []).length, 1);
 });
 
 test('workflow uses the official Pages configure and deploy actions', () => {
@@ -53,4 +58,10 @@ test('the workflow contains no external endpoint or telemetry integration', () =
 
 test('the boundary test runs before artifact upload', () => {
   assert.ok(workflow.indexOf('node --test .github/workflows/pages.test.cjs') < workflow.indexOf('uses: actions/upload-pages-artifact'));
+});
+
+test('published proof identifies the protected main baseline', () => {
+  const proof = fs.readFileSync(path.join(__dirname, '../../UnifiedField/AgentHive/online/proof.html'), 'utf8');
+  assert.ok(proof.includes('87dce76796f0d0e13b487b8c0758ab44a0bf98b3'));
+  assert.ok(proof.includes('12/12') && proof.includes('28/28') && proof.includes('8/8'));
 });
