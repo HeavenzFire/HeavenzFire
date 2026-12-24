@@ -77,7 +77,7 @@ test('CI fetches the exact commit without submodules or persisted credentials', 
   assert.match(fetchStep, /git init/);
   assert.match(fetchStep, /git remote add origin https:\/\/github\.com\/HeavenzFire\/HeavenzFire\.git/);
   assert.match(fetchStep, /--no-recurse-submodules/);
-  assert.match(fetchStep, /fetch[^\\n]*"\$GITHUB_SHA"/);
+  assert.match(fetchStep, /fetch[^\n]*"\$GITHUB_SHA"/);
   assert.match(fetchStep, /git rev-parse HEAD/);
 });
 
