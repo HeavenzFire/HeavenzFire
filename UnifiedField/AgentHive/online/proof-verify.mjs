@@ -66,7 +66,7 @@ for (const source of [page, index]) {
 for (let n = 1; n <= 9; n++) if (!page.includes("nine-0" + n)) errors.push("missing Nine topology slot: nine-0" + n);
 for (const stage of ["Dreamer", "Realist", "Critic"]) if (!page.includes(stage)) errors.push("missing experience stage: " + stage);
 if (!topology.includes("EXPERIENCE_TOPOLOGY") || !topology.includes("identity:null")) errors.push("identity-neutral topology definition missing");
-if (!page.includes("Walt Disney emulation") || !/not the historical person, endorsement, or live agent/i.test(page)) errors.push("experience emulation boundary missing");
+if (!page.includes("Walt Disney emulation") || !/not the historical person, an endorsement, or a live agent/i.test(page)) errors.push("experience emulation boundary missing");
 
 
 const chamberMarkers = [
@@ -81,7 +81,7 @@ const chamberMarkers = [
   "fake-provider-only"
 ];
 for (const marker of chamberMarkers) if (!(page + index + topology).includes(marker)) errors.push("missing OASIS chamber contract: " + marker);
-if (!/aria-labelledby="oasis-title"/i.test(page) || !/aria-label="Two stylized digital pyramid mirrors/i.test(page) || !/<title>Entangled threads of reassembly<\/title>/i.test(page)) errors.push("OASIS chamber accessibility labels missing");
+if (!/aria-labelledby="oasis-title"/i.test(page) || !/aria-label="Two stylized digital pyramid mirrors/i.test(page) || !/<title id="threads-title">Entangled threads of reassembly<\/title>/i.test(page)) errors.push("OASIS chamber accessibility labels missing");
 if (!/OASIS_CHAMBER_EXPERIENCE/.test(topology) || !/glyphExactness:"unverified"/.test(topology) || !/liveOasisGeneration:false/.test(topology)) errors.push("OASIS chamber symbolic/abstain metadata missing");
 if (page.includes("https://") || page.includes("http://") || page.toLowerCase().includes("www.") || ["sendBeacon","google-analytics","gtag(","analytics.js","tracking pixel"].some(token=>page.toLowerCase().includes(token.toLowerCase()))) errors.push("external or telemetry marker found in OASIS chamber");
 if (errors.length) {

@@ -133,7 +133,7 @@ test("Walt Disney emulation is a bounded Dreamer Realist Critic design lens", ()
     assert.ok(index.includes(stage), "index missing experience stage: " + stage);
   }
   assert.match(page, /Walt Disney emulation/i);
-  assert.match(page, /not the historical person, endorsement, or live agent/i);
+  assert.match(page, /not the historical person, an endorsement, or a live agent/i);
   assert.match(experienceModule, /isHistoricalPerson:false/);
 });
 
@@ -165,7 +165,7 @@ test("OASIS Osiris chamber preserves symbolic motifs, accessible presentation, a
   }
   assert.match(page, /aria-labelledby="oasis-title"/i);
   assert.match(page, /aria-label="Two stylized digital pyramid mirrors/i);
-  assert.match(page, /<title>Entangled threads of reassembly<\/title>/i);
+  assert.match(page, /<title id="threads-title">Entangled threads of reassembly<\/title>/i);
   assert.match(page, /prefers-reduced-motion:reduce/i);
   assert.match(experienceModule, /OASIS_CHAMBER_EXPERIENCE/);
   assert.match(experienceModule, /glyphExactness:"unverified"/);
