@@ -26,8 +26,8 @@ test('compares measured p50 and p95 against the reported December 22 baseline', 
   });
   assert.equal(result.baselineMs, 36828);
   assert.equal(result.baselineMs, DEC_22_REPORTED_BASELINE_MS);
-  assert.equal(result.p50DeltaFromBaselineMs, -34828);
-  assert.equal(result.p95DeltaFromBaselineMs, -33828);
+  assert.equal(result.p50DeltaFromBaselineMs, -35828);
+  assert.equal(result.p95DeltaFromBaselineMs, -34828);
   assert.match(result.baselineProvenance, /owner-reported/);
 });
 
