@@ -5,7 +5,9 @@
   "description": "Local-first browser task runner and HeavenzFire DevTools integration",
   "license": "MIT",
   "scripts": {
-    "test": "node --test --test-concurrency=1 browser-task-runner.test.cjs browser-task-api.test.cjs browser-automation-worker.test.cjs capability-engine.test.cjs devtools-extension.test.cjs devtools-snapshot-store.test.cjs devtools-snapshot-server.test.cjs",
+    "test": "node --test --test-concurrency=1 browser-bridge.test.cjs browser-task-runner.validation.test.cjs browser-task-runner.test.cjs browser-task-api.test.cjs browser-automation-worker.test.cjs capability-engine.test.cjs devtools-extension.test.cjs devtools-snapshot-store.test.cjs devtools-snapshot-server.test.cjs",
+    "test:contracts": "node --test browser-bridge.test.cjs browser-task-runner.validation.test.cjs",
+    "test:browser": "node --test browser-task-runner.test.cjs",
     "test:devtools": "node --test devtools-extension.test.cjs devtools-snapshot-store.test.cjs devtools-snapshot-server.test.cjs",
     "run-task": "node browser-task-runner.cjs"
   },

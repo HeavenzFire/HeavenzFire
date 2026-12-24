@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const puppeteer = require('puppeteer-core');
+const net = require('node:net');
 
 const ROOT = __dirname;
 const EDGE_CANDIDATES = [
@@ -12,11 +13,23 @@ const EDGE_CANDIDATES = [
   path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Microsoft', 'Edge', 'Application', 'msedge.exe')
 ].filter(Boolean);
 
+function isValidHostname(hostname) {
+  const value = hostname.startsWith('[') && hostname.endsWith(']') ? hostname.slice(1, -1) : hostname;
+  if (net.isIP(value)) return true;
+  // A single terminal dot is the valid absolute-DNS-name root label.
+  const dnsName = value.endsWith('.') ? value.slice(0, -1) : value;
+  if (dnsName.length > 253 || dnsName.length === 0) return false;
+  return dnsName.split('.').every(function (label) {
+    return label.length >= 1 && label.length <= 63 && /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(label);
+  });
+}
+
 function validateTask(task) {
   if (!task || typeof task !== 'object' || Array.isArray(task)) throw new Error('Task must be a JSON object.');
   if (typeof task.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(task.id)) throw new Error('Task id must be 1-64 safe characters.');
   if (typeof task.url !== 'string' || task.url.length > 2048) throw new Error('Task url is required and must be <= 2048 characters.');
   const url = new URL(task.url);
+  if (!isValidHostname(url.hostname)) throw new Error('Task URL must use valid hostnames.');
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
     throw new Error('Only HTTP(S) URLs without credentials, query strings, or fragments are permitted.');
   }
@@ -25,6 +38,7 @@ function validateTask(task) {
     if (typeof origin !== 'string' || origin !== origin.toLowerCase()) throw new Error('allowedOrigins entries must be lowercase exact HTTP(S) origins.');
     let parsed;
     try { parsed = new URL(origin); } catch { throw new Error('allowedOrigins entries must be valid HTTP(S) origins.'); }
+    if (!isValidHostname(parsed.hostname)) throw new Error('allowedOrigins entries must use valid hostnames.');
     if (!['http:', 'https:'].includes(parsed.protocol) || parsed.origin !== origin || parsed.username || parsed.password) throw new Error('allowedOrigins entries must be canonical origins with no path, query, or credentials.');
     return origin;
   });
@@ -38,7 +52,7 @@ function validateTask(task) {
     if (a.type === 'navigate') {
       if (typeof a.url !== 'string' || a.url.length > 2048) throw new Error('navigate requires a URL <= 2048 characters.');
       const target = new URL(a.url);
-      if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password || target.search || target.hash || !origins.includes(target.origin)) throw new Error('navigate URL must use an exact allowlisted origin without credentials, query, or fragment.');
+      if (!isValidHostname(target.hostname) || !['http:', 'https:'].includes(target.protocol) || target.username || target.password || target.search || target.hash || !origins.includes(target.origin)) throw new Error('navigate URL must use an exact allowlisted origin without credentials, query, or fragment.');
     } else {
       if (typeof a.selector !== 'string' || !a.selector.trim() || a.selector.length > 300) throw new Error('Browser action selector must be 1-300 characters.');
       if (a.type === 'fill' && (typeof a.value !== 'string' || a.value.length > 2000)) throw new Error('fill value must be a string <= 2000 characters.');
@@ -79,7 +93,7 @@ async function runTask(taskInput, options) {
   const cdpUrl = getChromeCdpUrl();
   const browserWSEndpoint = options && typeof options.browserWSEndpoint === 'string' ? options.browserWSEndpoint : null;
   const keepPageOpen = !!(options && options.keepPageOpen);
-  const profile = (cdpUrl || browserWSEndpoint) ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'hf-browser-task-'));
+  let profile = null;
   const evidencePath = process.env.HF_BROWSER_EVIDENCE_PATH || path.join(ROOT, 'browser-runner-evidence.jsonl');
   const blockedOrigins = new Set();
   const extractedText = [];
@@ -94,17 +108,31 @@ async function runTask(taskInput, options) {
       browser = await puppeteer.connect({ browserURL: cdpUrl, defaultViewport: null });
       connectedToPersistentChrome = true;
     } else {
-      browser = await puppeteer.launch({
-        executablePath: findEdge(),
-        headless: true,
-        userDataDir: profile,
-        timeout: 10000,
-        protocolTimeout: 5000,
-        args: [
-          '--disable-background-networking', '--disable-component-update', '--disable-sync',
-          '--disable-extensions', '--no-first-run', '--no-default-browser-check', '--no-proxy-server'
-        ]
-      });
+      let launchError;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-browser-task-'));
+        try {
+          browser = await puppeteer.launch({
+            executablePath: findEdge(),
+            headless: true,
+            userDataDir: profile,
+            timeout: 10000,
+            protocolTimeout: 5000,
+            args: [
+              '--disable-background-networking', '--disable-component-update', '--disable-sync',
+              '--disable-extensions', '--no-first-run', '--no-default-browser-check', '--no-proxy-server'
+            ]
+          });
+          launchError = null;
+          break;
+        } catch (error) {
+          launchError = error;
+          if (attempt === 1 || !/browser is already running for/i.test(String(error && error.message || error))) throw error;
+          try { fs.rmSync(profile, { recursive: true, force: true }); } catch {}
+          profile = null;
+        }
+      }
+      if (launchError) throw launchError;
     }
     page = await browser.newPage();
     await page.bringToFront();
