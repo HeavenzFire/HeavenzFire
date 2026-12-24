@@ -16,11 +16,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: dots-service-arms-\${{ github.ref }}
+  group: dots-service-arms-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   arms:
-    name: Run bounded service arm (\${{ matrix.arm }})
+    name: Run bounded service arm (${{ matrix.arm }})
     runs-on: ubuntu-latest
     timeout-minutes: 8
     strategy:
@@ -41,13 +41,13 @@ jobs:
         if: matrix.arm == 'ledger-selftest'
         run: node --test scripts/dots-service-arms.test.mjs
       - name: Execute bounded arm
-        run: node scripts/dots-service-arms.mjs --arm "\${{ matrix.arm }}" --out "arm-\${{ matrix.arm }}.json"
+        run: node scripts/dots-service-arms.mjs --arm "${{ matrix.arm }}" --out "arm-${{ matrix.arm }}.json"
       - name: Upload arm evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: dots-arm-\${{ matrix.arm }}
-          path: arm-\${{ matrix.arm }}.json
+          name: dots-arm-${{ matrix.arm }}
+          path: arm-${{ matrix.arm }}.json
           if-no-files-found: warn
           retention-days: 14
   evidence-ledger:
