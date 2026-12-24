@@ -13,7 +13,8 @@ const VERIFIED = Object.freeze({
   swarm16: "12/12",
   freshMain: "28/28",
   ethernet: "8/8",
-  priorDeployedMain: "f9e9005886bfe5faf05d042c0922d7c735cc60da",\n  currentMain: "b20f497f91f979b9233ccd9685a1a6074eee2e91"
+  priorDeployedMain: "f9e9005886bfe5faf05d042c0922d7c735cc60da",
+  currentMain: "b20f497f91f979b9233ccd9685a1a6074eee2e91"
 });
 
 test("page contains only approved quantitative evidence and the exact verified record", () => {
