@@ -54,6 +54,7 @@ class OASISExperienceTests(unittest.TestCase):
 
     def test_wall_and_search_return_provenance_without_absolute_cache_paths(self):
         self.write_png()
+        self.bridge.ingest(self.library / "one.png")
         records = self.experience.wall(limit=1)
         self.assertEqual(len(records), 1)
         self.assertEqual(records[0]["media_type"], "image/png")
