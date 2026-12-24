@@ -1,0 +1,112 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const here = new URL("./", import.meta.url);
+const page = await readFile(new URL("proof.html", here), "utf8");
+const index = await readFile(new URL("index.html", here), "utf8");
+const readme = await readFile(new URL("README.md", here), "utf8");
+const verifier = await readFile(new URL("proof-verify.mjs", here), "utf8");
+const nextSlices = await readFile(new URL("NEXT-SLICES.md", here), "utf8");
+const VERIFIED = Object.freeze({
+  swarm16: "12/12",
+  freshMain: "28/28",
+  ethernet: "8/8",
+  main: "0a1ee63d6ff8b576988f47e8810d02dcd4084f06"
+});
+
+test("page contains only approved quantitative evidence and the exact verified record", () => {
+  const visible = page.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&[a-z]+;/gi, " ");
+  const numericText = visible.replace(/\b[0-9a-f]{8,40}\b/gi, " ");
+  const values = [...numericText.matchAll(/(?<![A-Za-z0-9])[-+]?\d+(?:\.\d+)?(?![A-Za-z0-9])/g)].map(m => m[0]);
+  const allowed = new Set(["16", "12", "28", "8", "+1", "0", "-1"]);
+  assert.deepEqual([...new Set(values)].sort(), [...allowed].sort());
+  for (const evidence of Object.values(VERIFIED)) assert.ok(page.includes(evidence), "missing verified evidence: " + evidence);
+});
+
+test("page contains no external URLs or external endpoint references", () => {
+  assert.equal(/https?:\/\//i.test(page), false);
+  assert.equal(page.toLowerCase().includes("www."), false);
+  assert.equal(/(?:src|href)\s*=\s*["']\/\//i.test(page), false);
+});
+
+test("page contains no telemetry, analytics, tracking, or beacon code", () => {
+  const lower = page.toLowerCase();
+  for (const token of ["sendbeacon", "google-analytics", "gtag(", "analytics", "telemetry", "tracking pixel"]) {
+    assert.equal(lower.includes(token), false, "unexpected telemetry marker: " + token);
+  }
+});
+
+test("all required honest abstains remain visible", () => {
+  for (const phrase of [
+    "not sixteen live LLMs",
+    "local core is not connected",
+    "TUF audit has not yet been run",
+    "GitHub Pages is not enabled"
+  ]) assert.ok(page.toLowerCase().includes(phrase.toLowerCase()), "missing honest abstain: " + phrase);
+});
+
+test("the ternary gate and Triad roles are explicit", () => {
+  for (const token of ["+1", "0", "-1", "ALLOW", "ABSTAIN", "DENY", "Ada Lovelace", "Alan Turing", "John von Neumann"]) {
+    assert.ok(page.includes(token), "missing gate or Triad token: " + token);
+  }
+});
+
+test("each content section has a measured, claimed, or abstain classification", () => {
+  const sections = [...page.matchAll(/<section\b[^>]*>([\s\S]*?)<\/section>/gi)].map(m => m[1]);
+  assert.ok(sections.length >= 6);
+  for (const [index, section] of sections.entries()) {
+    assert.match(section, /class="tag (?:measured|claimed|abstain)"/i, "unlabelled section " + index);
+  }
+  assert.match(page, /class="tag (?:measured|claimed|abstain)"/i);
+});
+
+test("life-first purpose is framed as mission, not achieved impact", () => {
+  assert.match(page, /protect children and families/i);
+  assert.match(page, /bring soldiers home safely/i);
+  assert.match(page, /not outcomes claimed as already achieved/i);
+  assert.match(page, /No client deployment, revenue, lives saved, or families served is claimed/i);
+});
+
+test("proof page meets baseline accessibility and responsive-layout checks", () => {
+  assert.match(page, /<html lang="en">/i);
+  assert.match(page, /name="viewport"/i);
+  assert.match(page, /href="#main"/i);
+  assert.match(page, /id="main"/i);
+  assert.match(page, /:focus-visible/i);
+  assert.match(page, /<main\b/i);
+  assert.match(page, /<caption>/i);
+  assert.match(page, /scope="col"/i);
+  assert.match(page, /overflow-x:auto/i);
+  assert.match(page, /repeat\(auto-fit/i);
+});
+
+test("existing Swarm16 index links to the proof page", () => {
+  assert.match(index, /href="\.\/*proof\.html"/i);
+});
+
+test("online README links to the proof page and exact test command", () => {
+  assert.match(readme, /proof\.html/i);
+  assert.match(readme, /node --test UnifiedField\/AgentHive\/online\/proof\.test\.mjs/);
+});
+
+test("local verifier is read-only and has no network or third-party dependencies", () => {
+  assert.match(verifier, /node:fs\/promises/);
+  assert.doesNotMatch(verifier, /fetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon\s*\(|child_process/i);
+});
+
+test("next-slices queue ranks follow-up work and states evidence limits", () => {
+  for (const phrase of [
+    "Independent proof-page verification",
+    "Browser and accessibility review",
+    "TUF host audit and Ethernet state measurement",
+    "Local-core boundary specification",
+    "Human approval and attestation identity",
+    "Egress and telemetry enforcement",
+    "Registry reconciliation and component integration",
+    "not a claim that any item below is complete"
+  ]) assert.ok(nextSlices.includes(phrase), "missing next-slice item: " + phrase);
+});
