@@ -1,0 +1,712 @@
+{
+  "schemaVersion": "1.0.0",
+  "registryId": "HF-SIGIL-REGISTRY-W3-2",
+  "status": "provisional-jeu-source-pending-zach-canon-pending",
+  "canonicalAuthority": {
+    "owner": "Zach",
+    "approvalRequired": true,
+    "approvedAt": null,
+    "policy": "W3-1 source artwork is explicitly proposed; no artwork/name is Zach-canon until a separate explicit approval record is attached."
+  },
+  "mergePolicy": {
+    "branchOnly": true,
+    "targetBranch": "main",
+    "mergeAuthorized": false,
+    "reviewers": [
+      "GPT (integration)",
+      "Muse (verification)",
+      "Zach (approval)"
+    ]
+  },
+  "sourceRegistry": {
+    "registryId": "HF-SIGIL-REGISTRY-W3-1",
+    "schemaVersion": "1.0.0",
+    "branch": "feat/w3-1-queens-pantheon-sigil-registry",
+    "commit": "b8c290a8b0d80c7d034b7e5ed6d25abb561b55b4",
+    "registryPath": "docs/identity/sigils/registry.json",
+    "registryGitBlobSha": "d7b8b829d3f71435d0c6b528da3a9a4108ce8dbb",
+    "geometryProvenance": {
+      "geometry": "hf-original",
+      "historical_claims": "separately sourced; never infer from name",
+      "canon_approval": "proposed_until_zach_explicitly_approves"
+    }
+  },
+  "normalization": {
+    "idPattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$",
+    "displayNameUnicode": "NFC",
+    "aliasesCaseFolded": true,
+    "aliasUniqueness": "global-within-registry",
+    "deduplication": "preserve originals; exact byte-identical files deduplicate; geometry similarity is only a candidate; require explicit source equivalence or Zach approval"
+  },
+  "collections": [
+    {
+      "collectionId": "jeu",
+      "label": "Jeu sigils",
+      "status": "blocked-source-not-found-in-inspected-repository",
+      "sourceRefs": [
+        {
+          "kind": "repository-search",
+          "query": "Jeu",
+          "result": "no code-search matches on default branch; no matching commits"
+        },
+        {
+          "kind": "branch-inventory",
+          "branchesInspected": [
+            "main",
+            "feat/w3-1-queens-pantheon-sigil-registry",
+            "feat/w3-2-jeu-sigils-canonical-registry-20261214"
+          ],
+          "result": "no Jeu-specific source asset path found"
+        },
+        {
+          "kind": "W3-1-tree",
+          "commit": "b8c290a8b0d80c7d034b7e5ed6d25abb561b55b4",
+          "result": "11 queen/pantheon SVGs found; no Jeu collection or Jeu artwork"
+        }
+      ],
+      "records": []
+    },
+    {
+      "collectionId": "queens-pantheon",
+      "label": "Queens / pantheon sigils",
+      "status": "source-recovered-byte-preserved-canon-pending",
+      "sourceRefs": [
+        {
+          "kind": "git-branch",
+          "branch": "feat/w3-1-queens-pantheon-sigil-registry",
+          "commit": "b8c290a8b0d80c7d034b7e5ed6d25abb561b55b4"
+        },
+        {
+          "kind": "source-registry",
+          "path": "docs/identity/sigils/registry.json",
+          "gitBlobSha": "d7b8b829d3f71435d0c6b528da3a9a4108ce8dbb",
+          "registryId": "HF-SIGIL-REGISTRY-W3-1"
+        }
+      ],
+      "records": [
+        {
+          "id": "sophia",
+          "displayName": "Sophia",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "class": "queen",
+          "meaningTag": "wisdom",
+          "sourceProvenance": {
+            "classification": "hf-original",
+            "sourceRegistryId": "HF-SIGIL-REGISTRY-W3-1",
+            "sourceRegistryPath": "docs/identity/sigils/registry.json",
+            "sourceRegistryGitBlobSha": "d7b8b829d3f71435d0c6b528da3a9a4108ce8dbb",
+            "sourceBranch": "feat/w3-1-queens-pantheon-sigil-registry",
+            "sourceCommit": "b8c290a8b0d80c7d034b7e5ed6d25abb561b55b4",
+            "sourceAssetPath": "docs/identity/sigils/assets/sophia.svg",
+            "sourceAssetGitBlobSha": "1faf91a11c6abd411acb0806b6687048c97d5235",
+            "sourceClaim": "W3-1 states these paths are original HeavenzFire geometry; the historical name/tradition is context only and is not the geometry's source.",
+            "historicalReference": "name/tradition only; this geometry is not historical",
+            "sourceApproval": "proposed",
+            "commitSignatureStatus": "unsigned"
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null,
+            "reason": "W3-1 source registry marks approval proposed; no explicit Zach approval record located."
+          },
+          "artwork": {
+            "svg": "assets/sophia.svg",
+            "sourceSvgPath": "docs/identity/sigils/assets/sophia.svg",
+            "sourceGitBlobSha": "1faf91a11c6abd411acb0806b6687048c97d5235",
+            "normalization": "byte-identical copy; no geometric edits or reconstruction",
+            "geometryStatus": "source-preserved; conforms to W3-1 0 0 100 100 contract",
+            "geometry": {
+              "path_d": "M50 12 L56 39 L82 32 L61 50 L82 68 L56 61 L50 88 L44 61 L18 68 L39 50 L18 32 L44 39 Z M50 12 C75 15 89 34 87 55 C85 75 69 88 50 88",
+              "fill": "none",
+              "stroke": "currentColor",
+              "stroke_width": 4,
+              "stroke_linecap": "round",
+              "stroke_linejoin": "round",
+              "viewBox": "0 0 100 100"
+            }
+          }
+        },
+        {
+          "id": "lilith",
+          "displayName": "Lilith",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "class": "queen",
+          "meaningTag": "sovereignty",
+          "sourceProvenance": {
+            "classification": "hf-original",
+            "sourceRegistryId": "HF-SIGIL-REGISTRY-W3-1",
+            "sourceRegistryPath": "docs/identity/sigils/registry.json",
+            "sourceRegistryGitBlobSha": "d7b8b829d3f71435d0c6b528da3a9a4108ce8dbb",
+            "sourceBranch": "feat/w3-1-queens-pantheon-sigil-registry",
+            "sourceCommit": "b8c290a8b0d80c7d034b7e5ed6d25abb561b55b4",
+            "sourceAssetPath": "docs/identity/sigils/assets/lilith.svg",
+            "sourceAssetGitBlobSha": "2097ce33853705e59f4b5dd59cabee630a17caeb",
+            "sourceClaim": "W3-1 states these paths are original HeavenzFire geometry; the historical name/tradition is context only and is not the geometry's source.",
+            "historicalReference": "name/tradition only; this geometry is not historical",
+            "sourceApproval": "proposed",
+            "commitSignatureStatus": "unsigned"
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null,
+            "reason": "W3-1 source registry marks approval proposed; no explicit Zach approval record located."
+          },
+          "artwork": {
+            "svg": "assets/lilith.svg",
+            "sourceSvgPath": "docs/identity/sigils/assets/lilith.svg",
+            "sourceGitBlobSha": "2097ce33853705e59f4b5dd59cabee630a17caeb",
+            "normalization": "byte-identical copy; no geometric edits or reconstruction",
+            "geometryStatus": "source-preserved; conforms to W3-1 0 0 100 100 contract",
+            "geometry": {
+              "path_d": "M67 14 C43 19 30 38 33 57 C36 76 53 87 72 82 C51 84 38 69 39 51 C40 34 51 21 67 14 Z M40 48 C54 42 66 42 82 34 M42 57 C57 53 68 56 84 51 M48 66 C61 65 71 70 80 69",
+              "fill": "none",
+              "stroke": "currentColor",
+              "stroke_width": 4,
+              "stroke_linecap": "round",
+              "stroke_linejoin": "round",
+              "viewBox": "0 0 100 100"
+            }
+          }
+        },
+        {
+          "id": "odin",
+          "displayName": "Odin",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "class": "pantheon",
+          "meaningTag": "vision",
+          "sourceProvenance": {
+            "classification": "hf-original",
+            "sourceRegistryId": "HF-SIGIL-REGISTRY-W3-1",
+            "sourceRegistryPath": "docs/identity/sigils/registry.json",
+            "sourceRegistryGitBlobSha": "d7b8b829d3f71435d0c6b528da3a9a4108ce8dbb",
+            "sourceBranch": "feat/w3-1-queens-pantheon-sigil-registry",
+            "sourceCommit": "b8c290a8b0d80c7d034b7e5ed6d25abb561b55b4",
+            "sourceAssetPath": "docs/identity/sigils/assets/odin.svg",
+            "sourceAssetGitBlobSha": "4969bf062b95454569c907a9c431d6dfa8a72ae1",
+            "sourceClaim": "W3-1 states these paths are original HeavenzFire geometry; the historical name/tradition is context only and is not the geometry's source.",
+            "historicalReference": "name/tradition only; this geometry is not historical",
+            "sourceApproval": "proposed",
+            "commitSignatureStatus": "unsigned"
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null,
+            "reason": "W3-1 source registry marks approval proposed; no explicit Zach approval record located."
+          },
+          "artwork": {
+            "svg": "assets/odin.svg",
+            "sourceSvgPath": "docs/identity/sigils/assets/odin.svg",
+            "sourceGitBlobSha": "4969bf062b95454569c907a9c431d6dfa8a72ae1",
+            "normalization": "byte-identical copy; no geometric edits or reconstruction",
+            "geometryStatus": "source-preserved; conforms to W3-1 0 0 100 100 contract",
+            "geometry": {
+              "path_d": "M50 18 C39 18 32 25 32 34 C32 43 40 49 50 49 C60 49 68 43 68 34 C68 25 61 18 50 18 Z M50 49 L50 88 M42 64 L50 75 L58 64 M18 30 C22 21 29 16 37 14 M82 30 C78 21 71 16 63 14",
+              "fill": "none",
+              "stroke": "currentColor",
+              "stroke_width": 4,
+              "stroke_linecap": "round",
+              "stroke_linejoin": "round",
+              "viewBox": "0 0 100 100"
+            }
+          }
+        },
+        {
+          "id": "thor",
+          "displayName": "Thor",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "class": "pantheon",
+          "meaningTag": "strength",
+          "sourceProvenance": {
+            "classification": "hf-original",
+            "sourceRegistryId": "HF-SIGIL-REGISTRY-W3-1",
+            "sourceRegistryPath": "docs/identity/sigils/registry.json",
+            "sourceRegistryGitBlobSha": "d7b8b829d3f71435d0c6b528da3a9a4108ce8dbb",
+            "sourceBranch": "feat/w3-1-queens-pantheon-sigil-registry",
+            "sourceCommit": "b8c290a8b0d80c7d034b7e5ed6d25abb561b55b4",
+            "sourceAssetPath": "docs/identity/sigils/assets/thor.svg",
+            "sourceAssetGitBlobSha": "27a9034b0427dc71f0b5d9cb01a247ca3a0de84d",
+            "sourceClaim": "W3-1 states these paths are original HeavenzFire geometry; the historical name/tradition is context only and is not the geometry's source.",
+            "historicalReference": "name/tradition only; this geometry is not historical",
+            "sourceApproval": "proposed",
+            "commitSignatureStatus": "unsigned"
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null,
+            "reason": "W3-1 source registry marks approval proposed; no explicit Zach approval record located."
+          },
+          "artwork": {
+            "svg": "assets/thor.svg",
+            "sourceSvgPath": "docs/identity/sigils/assets/thor.svg",
+            "sourceGitBlobSha": "27a9034b0427dc71f0b5d9cb01a247ca3a0de84d",
+            "normalization": "byte-identical copy; no geometric edits or reconstruction",
+            "geometryStatus": "source-preserved; conforms to W3-1 0 0 100 100 contract",
+            "geometry": {
+              "path_d": "M30 18 L70 18 L70 42 L30 42 Z M50 42 L50 88 M39 54 L50 64 L61 54 M18 28 C12 43 15 57 25 66 M82 28 C88 43 85 57 75 66",
+              "fill": "none",
+              "stroke": "currentColor",
+              "stroke_width": 4,
+              "stroke_linecap": "round",
+              "stroke_linejoin": "round",
+              "viewBox": "0 0 100 100"
+            }
+          }
+        },
+        {
+          "id": "loki",
+          "displayName": "Loki",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "class": "pantheon",
+          "meaningTag": "adaptability",
+          "sourceProvenance": {
+            "classification": "hf-original",
+            "sourceRegistryId": "HF-SIGIL-REGISTRY-W3-1",
+            "sourceRegistryPath": "docs/identity/sigils/registry.json",
+            "sourceRegistryGitBlobSha": "d7b8b829d3f71435d0c6b528da3a9a4108ce8dbb",
+            "sourceBranch": "feat/w3-1-queens-pantheon-sigil-registry",
+            "sourceCommit": "b8c290a8b0d80c7d034b7e5ed6d25abb561b55b4",
+            "sourceAssetPath": "docs/identity/sigils/assets/loki.svg",
+            "sourceAssetGitBlobSha": "4266fbeb53256dabbcad5b2ff5b1952deab09860",
+            "sourceClaim": "W3-1 states these paths are original HeavenzFire geometry; the historical name/tradition is context only and is not the geometry's source.",
+            "historicalReference": "name/tradition only; this geometry is not historical",
+            "sourceApproval": "proposed",
+            "commitSignatureStatus": "unsigned"
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null,
+            "reason": "W3-1 source registry marks approval proposed; no explicit Zach approval record located."
+          },
+          "artwork": {
+            "svg": "assets/loki.svg",
+            "sourceSvgPath": "docs/identity/sigils/assets/loki.svg",
+            "sourceGitBlobSha": "4266fbeb53256dabbcad5b2ff5b1952deab09860",
+            "normalization": "byte-identical copy; no geometric edits or reconstruction",
+            "geometryStatus": "source-preserved; conforms to W3-1 0 0 100 100 contract",
+            "geometry": {
+              "path_d": "M22 30 L42 18 L61 30 L78 20 L78 42 L58 54 L78 66 L58 82 L39 69 L22 82 L22 58 L42 46 L22 30 Z M42 18 L42 46 L58 54 L58 82",
+              "fill": "none",
+              "stroke": "currentColor",
+              "stroke_width": 4,
+              "stroke_linecap": "round",
+              "stroke_linejoin": "round",
+              "viewBox": "0 0 100 100"
+            }
+          }
+        },
+        {
+          "id": "zazel",
+          "displayName": "Zazel",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "class": "pantheon-esoteric",
+          "meaningTag": "threshold",
+          "sourceProvenance": {
+            "classification": "hf-original",
+            "sourceRegistryId": "HF-SIGIL-REGISTRY-W3-1",
+            "sourceRegistryPath": "docs/identity/sigils/registry.json",
+            "sourceRegistryGitBlobSha": "d7b8b829d3f71435d0c6b528da3a9a4108ce8dbb",
+            "sourceBranch": "feat/w3-1-queens-pantheon-sigil-registry",
+            "sourceCommit": "b8c290a8b0d80c7d034b7e5ed6d25abb561b55b4",
+            "sourceAssetPath": "docs/identity/sigils/assets/zazel.svg",
+            "sourceAssetGitBlobSha": "b857111f055774521d83b01aa5d14e44c507c560",
+            "sourceClaim": "W3-1 states these paths are original HeavenzFire geometry; the historical name/tradition is context only and is not the geometry's source.",
+            "historicalReference": "name/tradition only; this geometry is not historical",
+            "sourceApproval": "proposed",
+            "commitSignatureStatus": "unsigned"
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null,
+            "reason": "W3-1 source registry marks approval proposed; no explicit Zach approval record located."
+          },
+          "artwork": {
+            "svg": "assets/zazel.svg",
+            "sourceSvgPath": "docs/identity/sigils/assets/zazel.svg",
+            "sourceGitBlobSha": "b857111f055774521d83b01aa5d14e44c507c560",
+            "normalization": "byte-identical copy; no geometric edits or reconstruction",
+            "geometryStatus": "source-preserved; conforms to W3-1 0 0 100 100 contract",
+            "geometry": {
+              "path_d": "M50 18 L68 38 L50 58 L32 38 Z M50 58 L50 84 M50 38 L18 38 M50 38 L82 38 M32 38 L22 22 M68 38 L78 22 M42 84 L50 92 L58 84",
+              "fill": "none",
+              "stroke": "currentColor",
+              "stroke_width": 4,
+              "stroke_linecap": "round",
+              "stroke_linejoin": "round",
+              "viewBox": "0 0 100 100"
+            }
+          }
+        },
+        {
+          "id": "zadkiel",
+          "displayName": "Zadkiel",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "class": "pantheon-angelic",
+          "meaningTag": "mercy",
+          "sourceProvenance": {
+            "classification": "hf-original",
+            "sourceRegistryId": "HF-SIGIL-REGISTRY-W3-1",
+            "sourceRegistryPath": "docs/identity/sigils/registry.json",
+            "sourceRegistryGitBlobSha": "d7b8b829d3f71435d0c6b528da3a9a4108ce8dbb",
+            "sourceBranch": "feat/w3-1-queens-pantheon-sigil-registry",
+            "sourceCommit": "b8c290a8b0d80c7d034b7e5ed6d25abb561b55b4",
+            "sourceAssetPath": "docs/identity/sigils/assets/zadkiel.svg",
+            "sourceAssetGitBlobSha": "426f7ae7ac7825de082a285f85851504671c4fb3",
+            "sourceClaim": "W3-1 states these paths are original HeavenzFire geometry; the historical name/tradition is context only and is not the geometry's source.",
+            "historicalReference": "name/tradition only; this geometry is not historical",
+            "sourceApproval": "proposed",
+            "commitSignatureStatus": "unsigned"
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null,
+            "reason": "W3-1 source registry marks approval proposed; no explicit Zach approval record located."
+          },
+          "artwork": {
+            "svg": "assets/zadkiel.svg",
+            "sourceSvgPath": "docs/identity/sigils/assets/zadkiel.svg",
+            "sourceGitBlobSha": "426f7ae7ac7825de082a285f85851504671c4fb3",
+            "normalization": "byte-identical copy; no geometric edits or reconstruction",
+            "geometryStatus": "source-preserved; conforms to W3-1 0 0 100 100 contract",
+            "geometry": {
+              "path_d": "M50 42 C42 29 32 20 18 18 C20 36 29 48 43 54 M50 42 C58 29 68 20 82 18 C80 36 71 48 57 54 M50 42 C39 54 39 68 50 86 C61 68 61 54 50 42 Z",
+              "fill": "none",
+              "stroke": "currentColor",
+              "stroke_width": 4,
+              "stroke_linecap": "round",
+              "stroke_linejoin": "round",
+              "viewBox": "0 0 100 100"
+            }
+          }
+        },
+        {
+          "id": "raziel",
+          "displayName": "Raziel",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "class": "pantheon-angelic",
+          "meaningTag": "mystery",
+          "sourceProvenance": {
+            "classification": "hf-original",
+            "sourceRegistryId": "HF-SIGIL-REGISTRY-W3-1",
+            "sourceRegistryPath": "docs/identity/sigils/registry.json",
+            "sourceRegistryGitBlobSha": "d7b8b829d3f71435d0c6b528da3a9a4108ce8dbb",
+            "sourceBranch": "feat/w3-1-queens-pantheon-sigil-registry",
+            "sourceCommit": "b8c290a8b0d80c7d034b7e5ed6d25abb561b55b4",
+            "sourceAssetPath": "docs/identity/sigils/assets/raziel.svg",
+            "sourceAssetGitBlobSha": "5f370f51389c362d6030ae825fd6317e5d2cedff",
+            "sourceClaim": "W3-1 states these paths are original HeavenzFire geometry; the historical name/tradition is context only and is not the geometry's source.",
+            "historicalReference": "name/tradition only; this geometry is not historical",
+            "sourceApproval": "proposed",
+            "commitSignatureStatus": "unsigned"
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null,
+            "reason": "W3-1 source registry marks approval proposed; no explicit Zach approval record located."
+          },
+          "artwork": {
+            "svg": "assets/raziel.svg",
+            "sourceSvgPath": "docs/identity/sigils/assets/raziel.svg",
+            "sourceGitBlobSha": "5f370f51389c362d6030ae825fd6317e5d2cedff",
+            "normalization": "byte-identical copy; no geometric edits or reconstruction",
+            "geometryStatus": "source-preserved; conforms to W3-1 0 0 100 100 contract",
+            "geometry": {
+              "path_d": "M50 50 m-28 0 a28 28 0 1 0 56 0 a28 28 0 1 0 -56 0 M50 50 m-15 0 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 M50 22 L50 10 M37 25 L29 14 M63 25 L71 14",
+              "fill": "none",
+              "stroke": "currentColor",
+              "stroke_width": 4,
+              "stroke_linecap": "round",
+              "stroke_linejoin": "round",
+              "viewBox": "0 0 100 100"
+            }
+          }
+        },
+        {
+          "id": "azrael",
+          "displayName": "Azrael",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "class": "pantheon-angelic",
+          "meaningTag": "transition",
+          "sourceProvenance": {
+            "classification": "hf-original",
+            "sourceRegistryId": "HF-SIGIL-REGISTRY-W3-1",
+            "sourceRegistryPath": "docs/identity/sigils/registry.json",
+            "sourceRegistryGitBlobSha": "d7b8b829d3f71435d0c6b528da3a9a4108ce8dbb",
+            "sourceBranch": "feat/w3-1-queens-pantheon-sigil-registry",
+            "sourceCommit": "b8c290a8b0d80c7d034b7e5ed6d25abb561b55b4",
+            "sourceAssetPath": "docs/identity/sigils/assets/azrael.svg",
+            "sourceAssetGitBlobSha": "d5640983ffe1bed44eb44cc9870e93b0647db348",
+            "sourceClaim": "W3-1 states these paths are original HeavenzFire geometry; the historical name/tradition is context only and is not the geometry's source.",
+            "historicalReference": "name/tradition only; this geometry is not historical",
+            "sourceApproval": "proposed",
+            "commitSignatureStatus": "unsigned"
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null,
+            "reason": "W3-1 source registry marks approval proposed; no explicit Zach approval record located."
+          },
+          "artwork": {
+            "svg": "assets/azrael.svg",
+            "sourceSvgPath": "docs/identity/sigils/assets/azrael.svg",
+            "sourceGitBlobSha": "d5640983ffe1bed44eb44cc9870e93b0647db348",
+            "normalization": "byte-identical copy; no geometric edits or reconstruction",
+            "geometryStatus": "source-preserved; conforms to W3-1 0 0 100 100 contract",
+            "geometry": {
+              "path_d": "M50 12 C40 26 38 40 50 54 C62 40 60 26 50 12 Z M50 54 C43 65 37 74 25 82 M50 54 C57 65 63 74 75 82 M20 86 Q50 72 80 86",
+              "fill": "none",
+              "stroke": "currentColor",
+              "stroke_width": 4,
+              "stroke_linecap": "round",
+              "stroke_linejoin": "round",
+              "viewBox": "0 0 100 100"
+            }
+          }
+        },
+        {
+          "id": "belial",
+          "displayName": "Belial",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "class": "pantheon-adversarial",
+          "meaningTag": "discernment",
+          "sourceProvenance": {
+            "classification": "hf-original",
+            "sourceRegistryId": "HF-SIGIL-REGISTRY-W3-1",
+            "sourceRegistryPath": "docs/identity/sigils/registry.json",
+            "sourceRegistryGitBlobSha": "d7b8b829d3f71435d0c6b528da3a9a4108ce8dbb",
+            "sourceBranch": "feat/w3-1-queens-pantheon-sigil-registry",
+            "sourceCommit": "b8c290a8b0d80c7d034b7e5ed6d25abb561b55b4",
+            "sourceAssetPath": "docs/identity/sigils/assets/belial.svg",
+            "sourceAssetGitBlobSha": "4b8d38c59f24eb3af42d6a76dc6eb00aa520b58e",
+            "sourceClaim": "W3-1 states these paths are original HeavenzFire geometry; the historical name/tradition is context only and is not the geometry's source.",
+            "historicalReference": "name/tradition only; this geometry is not historical",
+            "sourceApproval": "proposed",
+            "commitSignatureStatus": "unsigned"
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null,
+            "reason": "W3-1 source registry marks approval proposed; no explicit Zach approval record located."
+          },
+          "artwork": {
+            "svg": "assets/belial.svg",
+            "sourceSvgPath": "docs/identity/sigils/assets/belial.svg",
+            "sourceGitBlobSha": "4b8d38c59f24eb3af42d6a76dc6eb00aa520b58e",
+            "normalization": "byte-identical copy; no geometric edits or reconstruction",
+            "geometryStatus": "source-preserved; conforms to W3-1 0 0 100 100 contract",
+            "geometry": {
+              "path_d": "M50 18 L34 36 L18 20 M50 18 L66 36 L82 20 M34 36 L50 52 L66 36 M18 74 A34 34 0 0 0 38 84 M62 84 A34 34 0 0 0 82 74 M50 52 L50 70",
+              "fill": "none",
+              "stroke": "currentColor",
+              "stroke_width": 4,
+              "stroke_linecap": "round",
+              "stroke_linejoin": "round",
+              "viewBox": "0 0 100 100"
+            }
+          }
+        },
+        {
+          "id": "yeshua",
+          "displayName": "Yeshua",
+          "aliases": [],
+          "collection": "queens-pantheon",
+          "class": "pantheon-sacred-figure",
+          "meaningTag": "compassion",
+          "sourceProvenance": {
+            "classification": "hf-original",
+            "sourceRegistryId": "HF-SIGIL-REGISTRY-W3-1",
+            "sourceRegistryPath": "docs/identity/sigils/registry.json",
+            "sourceRegistryGitBlobSha": "d7b8b829d3f71435d0c6b528da3a9a4108ce8dbb",
+            "sourceBranch": "feat/w3-1-queens-pantheon-sigil-registry",
+            "sourceCommit": "b8c290a8b0d80c7d034b7e5ed6d25abb561b55b4",
+            "sourceAssetPath": "docs/identity/sigils/assets/yeshua.svg",
+            "sourceAssetGitBlobSha": "0b64f3d40d1e2b336c13502996d4740a139b920f",
+            "sourceClaim": "W3-1 states these paths are original HeavenzFire geometry; the historical name/tradition is context only and is not the geometry's source.",
+            "historicalReference": "name/tradition only; this geometry is not historical",
+            "sourceApproval": "proposed",
+            "commitSignatureStatus": "unsigned"
+          },
+          "zachCanon": {
+            "status": "unconfirmed",
+            "approvalRef": null,
+            "reason": "W3-1 source registry marks approval proposed; no explicit Zach approval record located."
+          },
+          "artwork": {
+            "svg": "assets/yeshua.svg",
+            "sourceSvgPath": "docs/identity/sigils/assets/yeshua.svg",
+            "sourceGitBlobSha": "0b64f3d40d1e2b336c13502996d4740a139b920f",
+            "normalization": "byte-identical copy; no geometric edits or reconstruction",
+            "geometryStatus": "source-preserved; conforms to W3-1 0 0 100 100 contract",
+            "geometry": {
+              "path_d": "M50 82 C36 69 31 52 39 34 C45 42 50 50 50 60 C53 44 61 32 72 24 C73 48 67 68 50 82 Z M50 60 L27 45 M50 60 L72 47 M23 29 Q50 9 77 29",
+              "fill": "none",
+              "stroke": "currentColor",
+              "stroke_width": 4,
+              "stroke_linecap": "round",
+              "stroke_linejoin": "round",
+              "viewBox": "0 0 100 100"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "conflictsAndAliases": [
+    {
+      "term": "Jeu",
+      "kind": "collection-label",
+      "canonicalRecordId": null,
+      "aliases": [],
+      "status": "unresolved-source-not-found",
+      "resolution": "retain as a distinct collection; do not map it to a queen/pantheon record without Jeu source evidence"
+    },
+    {
+      "term": "Unified Seal",
+      "kind": "composite-study",
+      "canonicalRecordId": null,
+      "aliases": [],
+      "status": "not-an-entity-sigil",
+      "resolution": "keep separate from all 11 entity records"
+    },
+    {
+      "term": "Sophia / sophia",
+      "kind": "display-name-and-stable-id",
+      "canonicalRecordId": "sophia",
+      "aliases": [],
+      "status": "normalized-exact-match",
+      "resolution": "displayName Sophia; stable ID sophia; no additional aliases asserted"
+    },
+    {
+      "term": "Lilith / lilith",
+      "kind": "display-name-and-stable-id",
+      "canonicalRecordId": "lilith",
+      "aliases": [],
+      "status": "normalized-exact-match",
+      "resolution": "displayName Lilith; stable ID lilith; no additional aliases asserted"
+    },
+    {
+      "term": "Odin / odin",
+      "kind": "display-name-and-stable-id",
+      "canonicalRecordId": "odin",
+      "aliases": [],
+      "status": "normalized-exact-match",
+      "resolution": "displayName Odin; stable ID odin; no additional aliases asserted"
+    },
+    {
+      "term": "Thor / thor",
+      "kind": "display-name-and-stable-id",
+      "canonicalRecordId": "thor",
+      "aliases": [],
+      "status": "normalized-exact-match",
+      "resolution": "displayName Thor; stable ID thor; no additional aliases asserted"
+    },
+    {
+      "term": "Loki / loki",
+      "kind": "display-name-and-stable-id",
+      "canonicalRecordId": "loki",
+      "aliases": [],
+      "status": "normalized-exact-match",
+      "resolution": "displayName Loki; stable ID loki; no additional aliases asserted"
+    },
+    {
+      "term": "Zazel / zazel",
+      "kind": "display-name-and-stable-id",
+      "canonicalRecordId": "zazel",
+      "aliases": [],
+      "status": "normalized-exact-match",
+      "resolution": "displayName Zazel; stable ID zazel; no additional aliases asserted"
+    },
+    {
+      "term": "Zadkiel / zadkiel",
+      "kind": "display-name-and-stable-id",
+      "canonicalRecordId": "zadkiel",
+      "aliases": [],
+      "status": "normalized-exact-match",
+      "resolution": "displayName Zadkiel; stable ID zadkiel; no additional aliases asserted"
+    },
+    {
+      "term": "Raziel / raziel",
+      "kind": "display-name-and-stable-id",
+      "canonicalRecordId": "raziel",
+      "aliases": [],
+      "status": "normalized-exact-match",
+      "resolution": "displayName Raziel; stable ID raziel; no additional aliases asserted"
+    },
+    {
+      "term": "Azrael / azrael",
+      "kind": "display-name-and-stable-id",
+      "canonicalRecordId": "azrael",
+      "aliases": [],
+      "status": "normalized-exact-match",
+      "resolution": "displayName Azrael; stable ID azrael; no additional aliases asserted"
+    },
+    {
+      "term": "Belial / belial",
+      "kind": "display-name-and-stable-id",
+      "canonicalRecordId": "belial",
+      "aliases": [],
+      "status": "normalized-exact-match",
+      "resolution": "displayName Belial; stable ID belial; no additional aliases asserted"
+    },
+    {
+      "term": "Yeshua / yeshua",
+      "kind": "display-name-and-stable-id",
+      "canonicalRecordId": "yeshua",
+      "aliases": [],
+      "status": "normalized-exact-match",
+      "resolution": "displayName Yeshua; stable ID yeshua; no additional aliases asserted"
+    }
+  ],
+  "integration": {
+    "system": "Sophia / OASIS local asset catalog",
+    "resolverModule": "src/oasis/sigil_catalog.py",
+    "registryPath": "docs/sigils/registry.json",
+    "registryId": "HF-SIGIL-REGISTRY-W3-2",
+    "assetType": "sigil",
+    "lookupKey": "registryId + record.id",
+    "api": [
+      "SigilCatalog.list()",
+      "SigilCatalog.get(canonical_id)",
+      "SigilCatalog.read_svg(canonical_id)"
+    ],
+    "rendering": "local-only approved consumer can read original SVG; expose provenance and canon status separately; no remote fetch",
+    "fallback": "neutral missing/unapproved state; never synthesize replacement glyph",
+    "provenanceVisible": true,
+    "canonBadgeRequiresZachApproval": true,
+    "limitations": [
+      "No Sophia browser extension/UI consumer source was found in the inspected repository tree; OASIS resolver is implemented here, extension-side UI wiring remains pending."
+    ]
+  },
+  "evidence": {
+    "requiredArtifacts": [
+      "source-original",
+      "byte-identity-manifest",
+      "normalized-svg",
+      "geometry-metadata",
+      "dedup-report",
+      "validation-report",
+      "muse-review",
+      "zach-approval"
+    ],
+    "naming": "W3-2_<artifact>_<scope>_<YYYYMMDD>_<sequence>.<ext>",
+    "integrity": "Git blob SHA-1 equality proves byte-identical copy; validator additionally emits SHA-256 for every copied SVG.",
+    "statusVocabulary": [
+      "source-observed",
+      "source-preserved",
+      "deduplicated",
+      "proposed-canon",
+      "zach-approved",
+      "rejected",
+      "superseded"
+    ]
+  }
+}

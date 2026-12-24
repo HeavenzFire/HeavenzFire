@@ -355,7 +355,7 @@ async function runSixteenRoleField(options = {}) {
         if (shouldRepair) {
           const reason = firstFinishReason === 'length' ? 'truncated_output' : 'role_specificity';
           const retryMaxTokens = firstFinishReason === 'length'
-            ? Math.min(512, Math.max(maxTokens + 64, Math.ceil(maxTokens * 1.25)))
+            ? Math.min(1024, Math.max(maxTokens + 256, Math.ceil(maxTokens * 1.5)))
             : maxTokens;
           const retryPrompt = prompt + '\n\nREPAIR REQUIRED: The first response failed the role acceptance check (' +
             reason + '). Required deliverable: ' + ROLE_DELIVERABLES[role.id] +

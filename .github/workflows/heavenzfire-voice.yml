@@ -4,33 +4,57 @@ on:
     paths:
       - 'UnifiedField/Voice/**'
       - 'UnifiedField/QuantumLab/**'
+      - 'docs/SOPHIA_ROOM_LOCAL_VOICE.md'
+      - 'docs/LOCAL_FIRST_VOICE_PLAN.md'
       - '.github/workflows/heavenzfire-voice.yml'
   pull_request:
     paths:
       - 'UnifiedField/Voice/**'
       - 'UnifiedField/QuantumLab/**'
+      - 'docs/SOPHIA_ROOM_LOCAL_VOICE.md'
+      - 'docs/LOCAL_FIRST_VOICE_PLAN.md'
       - '.github/workflows/heavenzfire-voice.yml'
 jobs:
   integration-tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.x'
       - name: Syntax checks
         run: |
           node --check UnifiedField/Voice/index-voice-sources.cjs
+          node --check UnifiedField/Voice/voice-pipeline.cjs
           node --check UnifiedField/Voice/voice-service.cjs
           node --check UnifiedField/QuantumLab/UnifiedField-Dashboard-Server.cjs
           node --check UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.cjs
           node --check UnifiedField/QuantumLab/heavenzfire-mesh-bridge.cjs
           python -m py_compile UnifiedField/QuantumLab/HeavenzFire-Avatar-Vision.py
-      - name: Voice source intake tests
+      - name: Voice source intake and speech pipeline tests
         run: node --test UnifiedField/Voice/*.test.cjs
       - name: Unified Field integration and worker regression tests
         run: |
-          node --test UnifiedField/AvatarBody/avatar-body.test.cjs UnifiedField/QuantumLab/unified-field-dashboard.test.cjs UnifiedField/QuantumLab/embodied-avatar.integration.test.cjs UnifiedField/QuantumLab/worker-forge.test.cjs UnifiedField/QuantumLab/worker-result-store.test.cjs UnifiedField/QuantumLab/worker-forge-drafter.test.cjs UnifiedField/QuantumLab/worker-forge-adversarial.test.cjs UnifiedField/QuantumLab/worker-registry.test.cjs UnifiedField/QuantumLab/uf-model-worker-journal-publisher.test.cjs UnifiedField/QuantumLab/worker-forge-remediation.test.cjs
+          node --test UnifiedField/AvatarBody/avatar-body.test.cjs UnifiedField/QuantumLab/unified-field-dashboard.test.cjs UnifiedField/QuantumLab/embodied-avatar.integration.test.cjs UnifiedField/QuantumLab/worker-forge.test.cjs UnifiedField/QuantumLab/worker-result-store.test.cjs UnifiedField/QuantumLab/worker-forge-drafter.test.cjs UnifiedField/QuantumLab/worker-forge-adversarial.test.cjs UnifiedField/QuantumLab/worker-registry.test.cjs UnifiedField/QuantumLab/uf-model-worker-journal-publisher.test.cjs UnifiedField/QuantumLab/worker-forge-remediation.test.cjs UnifiedField/QuantumLab/Get-UnifiedFieldHostDiagnostics.test.cjs
+  windows-powershell-parse:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+      - name: Parse host diagnostics script with Windows PowerShell
+        shell: powershell
+        run: |
+          $tokens = $null
+          $parseErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $PWD 'UnifiedField/QuantumLab/Get-UnifiedFieldHostDiagnostics.ps1'),
+            [ref]$tokens,
+            [ref]$parseErrors
+          ) | Out-Null
+          if ($parseErrors.Count -gt 0) {
+            $parseErrors | Format-List | Out-String | Write-Error
+            exit 1
+          }
+          Write-Output 'Windows PowerShell parser: PASS'

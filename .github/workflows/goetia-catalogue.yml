@@ -1,0 +1,21 @@
+name: Goetia Catalogue Validation
+on:
+  push:
+    paths:
+      - 'UnifiedField/QuantumLab/goetia-catalogue/**'
+      - '.github/workflows/goetia-catalogue.yml'
+  pull_request:
+    paths:
+      - 'UnifiedField/QuantumLab/goetia-catalogue/**'
+      - '.github/workflows/goetia-catalogue.yml'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate catalogue
+        run: node --test UnifiedField/QuantumLab/goetia-catalogue/catalogue.test.cjs

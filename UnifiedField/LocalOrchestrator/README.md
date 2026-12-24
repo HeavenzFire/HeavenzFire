@@ -1,22 +1,23 @@
 # HeavenzFire Local 16-Role Orchestrator
 
-A loopback-only, local-model analysis coordinator for sixteen named specialist roles. It supports Ollama, llama.cpp's OpenAI-compatible local endpoint, and the authenticated HeavenzFire API gateway; it does not depend on browser extensions.
+A loopback-only, local-model analysis coordinator for sixteen named specialist roles. It uses the existing Ollama runtime and does not depend on browser extensions.
 
 ## What it is (and is not)
 
-- Sixteen distinct role prompts dispatched to the configured local model; this is **not** evidence of sixteen independent model processes or separate GPT instances.
+- Sixteen distinct role prompts dispatched through the selected provider; this is **not** evidence of sixteen independent model processes or separate GPT instances.
 - At most four role calls run concurrently.
 - No shell, filesystem, browser, network-navigation, or arbitrary tool execution is exposed to workers.
 - Goals are proposals until a separate explicit approval request is received.
 - Task snapshots are appended to a local JSONL ledger (`UnifiedField/LocalOrchestrator/data/tasks.jsonl` by default); set `HF_TASK_LEDGER_PATH` to choose another path.
 - Ledger writes use an exclusive lock file, append-and-fsync, and torn-final-record recovery. A task found in `running` state at startup is marked failed with `process_interrupted_before_completion`; it is never silently rerun.
-- Running a task sends prompts only to the configured loopback runtime endpoint; Ollama defaults to `http://127.0.0.1:11434`, while llama.cpp defaults to `http://127.0.0.1:18080`.
+- Local Ollama and llama.cpp requests stay on loopback. The authenticated gateway and PeerLink adapters may use their explicitly configured HTTPS tailnet transport; the orchestrator HTTP control server itself remains loopback-only.
 - The HTTP server refuses non-loopback bind addresses. Do not expose it directly to a LAN or Tailscale interface.
 
 ## Requirements
 
 - Node.js 18 or later
-- Either Ollama on loopback (default model: `heavenzfire-runtime:latest`) or llama.cpp `llama-server` on loopback with a GGUF model installed.
+- Python 3.11 or later for the shared registry and quantum bridge (`HF_PYTHON_EXECUTABLE` may select the interpreter; default is `python` on Windows or `python3` on Unix)
+- Local Ollama running on loopback with a model installed when using the default provider (default: `heavenzfire-runtime:latest`)
 
 ## PowerShell 5.1 launch
 
@@ -27,6 +28,7 @@ $env:HF_ORCHESTRATOR_HOST = '127.0.0.1'
 $env:HF_ORCHESTRATOR_PORT = '18797'
 $env:HF_LOCAL_MODEL = 'heavenzfire-runtime:latest'
 $env:HF_OLLAMA_URL = 'http://127.0.0.1:11434'
+$env:HF_PYTHON_EXECUTABLE = 'python'
 node .\UnifiedField\LocalOrchestrator\orchestrator.cjs
 ```
 
@@ -36,18 +38,6 @@ In a second PowerShell window, verify status:
 Invoke-RestMethod http://127.0.0.1:18797/health
 Invoke-RestMethod http://127.0.0.1:18797/api/agents
 ```
-
-## Android Termux: one-command local runtime
-
-From a complete repository checkout, install Node.js, curl, and the Termux `llama-server` package, and ensure the Qwen GGUF exists at the default model path. Then run:
-
-```sh
-bash UnifiedField/LocalOrchestrator/start-termux.sh
-```
-
-The launcher checks for an existing healthy llama.cpp endpoint before starting one, runs a real local chat-completions smoke test, starts the orchestrator on loopback, and verifies its provider/model health. It never kills an unrelated process or opens a network listener. Configure alternate paths with `HF_MODEL_PATH`, `HF_LLAMA_CPP_BIN`, and `HF_LLAMA_CPP_MODEL`; configure ports with `HF_LLAMA_CPP_PORT` and `HF_ORCHESTRATOR_PORT`.
-
-The launcher backgrounds both services and writes logs/PIDs under `~/.cache/heavenzfire/unified-field`. This is not an Android boot-persistence guarantee: Android may stop Termux processes, and Termux:Boot or a foreground service requires a separate device-side setup and validation.
 
 ## Hosted model adapter through the existing HeavenzFire API
 
@@ -68,67 +58,34 @@ Use `HF_GATEWAY_PROVIDER` values supported by the API: `openai`, `gemini`, `olla
 
 The API key for OpenAI (or another hosted provider) remains only in the API server's environment/secret store. ChatGPT subscription access is not converted into API access or billing. This adapter connects to the configured provider API through the local gateway; it does not attach this ChatGPT web session's private runtime.
 
-### Secure ARM32-to-ARM64 transport with Tailscale Serve
+## Provider and runtime constraints
 
-The orchestrator still binds only to `127.0.0.1`. Its gateway transport defaults to `loopback`; remote routing is opt-in and accepts only an HTTPS hostname under the `.ts.net` domain on the standard HTTPS port. TLS certificate validation remains enabled, redirects are rejected, and the existing gateway bearer token is required. This mode is intended for an ARM64 worker whose HeavenzFire API remains bound to its own loopback interface and is published only to the tailnet through Tailscale Serve. Do not set `HF_ALLOW_REMOTE_BIND=true` on the worker.
-
-On the ARM64 worker, configure `services/heavenzfire-api/server.cjs` on `127.0.0.1:18796` with a long random `HF_API_KEYS` token and the chosen inference provider. Publish that loopback service with Tailscale Serve using its HTTPS listener (for example, `tailscale serve --bg --https=443 http://127.0.0.1:18796`). Confirm the Serve status and tailnet ACLs permit only the intended coordinator device. Do not use Funnel or expose the service to the public internet.
-
-On the ARM32 coordinator, configure the Serve transport only when the worker is a supported Linux/Windows Serve host:
-
-```sh
-export HF_ORCHESTRATOR_PROVIDER=heavenzfire-api
-export HF_GATEWAY_TRANSPORT=tailnet-https
-export HF_GATEWAY_URL=https://ARM64-WORKER.TAILNET.ts.net
-export HF_GATEWAY_API_KEY='same-long-random-token-configured-in-worker-HF_API_KEYS'
-export HF_GATEWAY_PROVIDER=custom
-export HF_GATEWAY_MODEL='the-exact-model-enabled-on-the-worker'
-```
-
-### Direct Android-to-Android Tailscale transport
-
-Android's Tailscale app does not provide the `tailscale serve` CLI, but Tailscale devices can connect to services running on another device by its Tailscale IPv4 address and port. The API therefore has a separate `HF_TAILNET_ONLY=true` worker mode. It binds to `0.0.0.0` because Android's VPN interface may not be directly bindable from Termux, then rejects every non-loopback connection unless the source is an exact allowlisted Tailscale IPv4 address in `100.64.0.0/10`. Every non-loopback route, including `/health`, also requires the 32+ character bearer token. The Tailscale overlay provides WireGuard transport encryption; this mode must never be exposed through Funnel or a public port forward.
-
-On the ARM64 Termux worker, set the coordinator phone's Tailscale IPv4 address in the allowlist:
-
-```sh
-export HF_API_KEYS='use-a-random-secret-at-least-32-characters-long'
-export HF_TAILNET_ONLY=true
-export HF_TAILNET_ALLOWED_CLIENTS='100.x.y.z'
-export PORT=18796
-node services/heavenzfire-api/server.cjs
-```
-
-On the ARM32 coordinator, point the existing orchestrator gateway adapter at the ARM64 worker's Tailscale IPv4 address:
-
-```sh
-export HF_ORCHESTRATOR_PROVIDER=heavenzfire-api
-export HF_GATEWAY_TRANSPORT=tailnet-ip
-export HF_GATEWAY_URL=http://100.a.b.c:18796
-export HF_GATEWAY_API_KEY='same-secret-configured-on-the-worker'
-export HF_GATEWAY_PROVIDER=custom
-export HF_GATEWAY_MODEL='exact-model-served-by-the-worker-runtime'
-```
-
-The `100.x.y.z` values are placeholders: use the actual two device addresses shown in the Tailscale app/admin device list. The worker allowlist contains the ARM32 coordinator address; the coordinator URL contains the ARM64 worker address. Tailscale Android permits incoming connections by default, but the end-to-end TCP path must be verified from the coordinator before enabling inference. The worker runtime must separately expose an OpenAI-compatible `/v1/chat/completions` endpoint on its own loopback address; the API's `custom` provider can be configured with `HF_CUSTOM_API_BASE_URL=http://127.0.0.1:18888/v1`, `HF_CUSTOM_API_KEY`, and `HF_CUSTOM_MODEL` if port 18888 is confirmed to be that runtime. Do not assume port 18888 is healthy until `/v1/models` responds. The API gateway never executes shell commands on the worker.
-
-Keep the token in the Termux environment or a protected local secret file; never commit it or paste it into chat. The `.ts.net` hostname is a placeholder until the worker's actual Tailscale DNS name is confirmed. This code path has deterministic policy tests, but a successful handshake and real inference still require both devices to be online and the exact hostname/model to be supplied. Tailscale Serve requires a supported Tailscale CLI host and HTTPS certificates enabled in the tailnet; current Tailscale documentation states there is no CLI support on Android. Therefore this Serve setup is for a Linux/Windows worker or a separate supported tailnet relay, **not a direct Android Termux worker**. For an Android-to-Android worker, use a dedicated authenticated peer listener bound to the device's Tailscale address and verify Android's inbound VPN routing before enabling it; do not substitute a public listener or Funnel. See the [Tailscale CLI support matrix](https://tailscale.com/docs/reference/tailscale-cli) and [Serve documentation](https://tailscale.com/docs/features/tailscale-serve).
+- `HF_ORCHESTRATOR_PROVIDER=ollama` selects the local Ollama dependency DAG.
+- `HF_ORCHESTRATOR_PROVIDER=llama-cpp` selects the loopback OpenAI-compatible llama.cpp adapter. Its DAG uses a bounded 90-second default request timeout.
+- `HF_ORCHESTRATOR_PROVIDER=heavenzfire-api` selects the authenticated local gateway. Set `HF_ORCHESTRATOR_EXECUTION_MODEL=dependency-dag` to use the 16-role DAG rather than the flat fallback.
+- `HF_ORCHESTRATOR_PROVIDER=peerlink` selects the authenticated PeerLink coordinator. Configure `HF_PEERLINK_URL` and `HF_PEERLINK_TOKEN`; set `HF_ORCHESTRATOR_EXECUTION_MODEL=dependency-dag` to run the 16-role DAG through PeerLink. Use HTTPS for non-loopback tailnet endpoints.
+- Ollama role-to-model assignments are validated against observed endpoint responses. The orchestrator does not unload models or enforce one-model residency; health reports that policy as advisory, not enforced.
+- A topology plan is rechecked after the shared registry claim. If a valve closes during the claim window, the run is rejected before inference.
+- Signed approval evidence is stored privately, omitted from public task responses, and reverified against the exact task ID and goal hash immediately before every run. Legacy approved snapshots without evidence are downgraded to `proposed`.
+- Async observer/checkpoint failures fail the overall run without being added to the count of failed role executions.
 
 ## Task lifecycle
 
 1. Submit a proposal: `POST /api/tasks` with JSON `{"goal":"Review a local change" }`.
-2. Approval is a separate server-side trust boundary. The production entrypoint does not configure a trusted `approvalVerifier`, so approval returns HTTP 503 and task execution remains disabled by default.
-3. After an independently reviewed OS-authenticated or signed approval verifier is configured by the operator, the approved task can be run with `POST /api/tasks/{id}/run`.
-4. Inspect task state and results: `GET /api/tasks`.
+2. Explicitly approve it using task-bound evidence accepted by the configured trusted approval verifier. A self-asserted `{"approve":true}` is not sufficient; without a verifier the endpoint fails closed with HTTP 503.
+3. Run it: `POST /api/tasks/{id}/run`.
+4. Inspect results: `GET /api/tasks`.
 
 PowerShell example:
 
 ```powershell
 $proposal = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:18797/api/tasks' -ContentType 'application/json' -Body (@{goal='Review the Unified Field launch path and report risks.'} | ConvertTo-Json)
 $proposal.task
-# Approval is a separate, explicit action:
+# Approval is separate. Obtain a signed, task-bound payload from the trusted
+# approval workflow configured for this host; never fabricate approvalEvidence.
 $taskId = $proposal.task.id
-Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:18797/api/tasks/$taskId/approve" -ContentType 'application/json' -Body '{"approve":true}'
+$approvalPayload = Get-Content -Raw -LiteralPath $env:HF_APPROVAL_PAYLOAD_FILE
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:18797/api/tasks/$taskId/approve" -ContentType 'application/json' -Body $approvalPayload
 Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:18797/api/tasks/$taskId/run" -ContentType 'application/json' -Body '{}'
 ```
 
@@ -179,3 +136,16 @@ Tests inject a deterministic stub and do not require Ollama. A passing stub test
 ## Status semantics
 
 `/health` means the coordinator process answers. `/api/agents` lists configured roles and explicitly labels them `AVAILABLE_ROLE_NOT_PROCESS_HEALTH`. Only a completed task with sixteen successful results establishes that all role calls returned for that task. Runtime, browser extension installation, and real Windows end-to-end integration still require local smoke tests.
+
+
+## Authenticated PeerLink worker transport
+
+The 16-role dependency DAG dispatches bounded inference requests through the authenticated PeerLink hub and worker agents. The controller measures live worker availability and caps concurrent roles to the lesser of the manifest limit and available peers. See [PEERLINK-WORKERS.md](PEERLINK-WORKERS.md) for secure controller and worker setup.
+
+## Signed task approval (opt-in)
+
+The default remains fail-closed: a task is a proposal until a separately verified approval is supplied. The LocalOrchestrator can use the Ed25519 approval broker when both `HF_APPROVAL_PUBLIC_KEY_FILE` and `HF_APPROVAL_STATE_DIR` are configured. The public key is read by the service; the private key remains in the operator-controlled signing process and must stay outside the repository. Replay markers are written per service under the configured state root. The existing DPAPI/HMAC verifier remains the fallback when no Ed25519 public-key file is configured.
+
+`node UnifiedField/FieldCore/approval-cli.cjs keygen <protected-directory>` provisions a key pair; `approval-cli.cjs sign <private-key.pem> <request.json> <output.json>` signs one action-bound, subject-bound approval. Do not run key generation or signing as an agent/model, and do not put private keys in repository files, CI secrets, or logs. See `UnifiedField/FieldCore/ED25519-APPROVAL-BROKER.md` for the contract and host-validation gates.
+
+The TaskInbox service now defaults to loopback port 18799, separate from the authenticated API gateway on 18796. It can submit a UUID task ID that the LocalOrchestrator carries through its approval/run lifecycle; IDs are validated and cannot be reused.

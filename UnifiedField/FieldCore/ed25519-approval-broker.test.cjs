@@ -89,10 +89,10 @@ test('environment configuration creates isolated replay stores per service', asy
   });
   delete process.env.HF_APPROVAL_PUBLIC_KEY_FILE;
   delete process.env.HF_APPROVAL_STATE_DIR;
-  assert.equal(createApprovalVerifierFromEnv({ serviceId: 'github-bridge' }), null);
+  assert.equal(createApprovalVerifierFromEnv({ serviceId: 'task-inbox' }), null);
   process.env.HF_APPROVAL_PUBLIC_KEY_FILE = publicPath;
   process.env.HF_APPROVAL_STATE_DIR = path.join(f.dir, 'services');
-  const bridge = createApprovalVerifierFromEnv({ serviceId: 'github-bridge' });
+  const bridge = createApprovalVerifierFromEnv({ serviceId: 'task-inbox' });
   const orchestrator = createApprovalVerifierFromEnv({ serviceId: 'local-orchestrator' });
   const evidence = signed(f.keys);
   await bridge({ action: 'execute_task', subject, evidence });

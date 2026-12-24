@@ -6,7 +6,7 @@ const clone=v=>JSON.parse(JSON.stringify(v));
 function createAvatarBody(options={}) {
  const now=typeof options.now==='function'?options.now:()=>new Date().toISOString();
  const events=[], observations=[];
- const state={schema:'heavenzfire.avatar-body.v1',avatarId:String(options.avatarId||'heavenzfire-avatar').slice(0,80),mode:'simulated',
+ const state={schema:'heavenzfire.avatar-body.v1',avatarId:String(options.avatarId||'heavenzfire-avatar').slice(0,80),mode:'emulated',
   hardware:{camera:'not_connected',microphone:'not_connected',actuators:'not_connected'},
   pose:{position:{x:0,y:0,z:0},orientation:{yaw:0,pitch:0,roll:0}},
   perception:{latestAt:null,observationCount:0,latestByType:{}},
@@ -39,7 +39,7 @@ function createAvatarBody(options={}) {
   const t=input.turn||{};for(const a of ['yaw','pitch','roll']){if(t[a]!==undefined&&(typeof t[a]!=='number'||!Number.isFinite(t[a])))return{ok:false,error:'turn_'+a+'_must_be_finite'};if(Math.abs(t[a]||0)>30)return{ok:false,error:'turn_exceeds_limit',axis:a,maxDegrees:30};}
   state.pose.position=p;for(const a of ['yaw','pitch','roll'])state.pose.orientation[a]=((state.pose.orientation[a]+(t[a]||0)+180)%360+360)%360-180;
   state.motion.sequence++;state.motion.lastActionAt=now();state.motion.lastAction={sequence:state.motion.sequence,delta:{x:d.x||0,y:d.y||0,z:d.z||0},turn:{yaw:t.yaw||0,pitch:t.pitch||0,roll:t.roll||0},source:String(input.source||'dashboard').slice(0,80)};
-  state.updatedAt=state.motion.lastActionAt;emit('motion.simulated',state.motion.lastAction);return{ok:true,mode:'simulated',physicalActuation:false,state:getState()};
+  state.updatedAt=state.motion.lastActionAt;emit('motion.emulated',state.motion.lastAction);return{ok:true,mode:'emulated',physicalActuation:false,state:getState()};
  }
  function setHardwareStatus(input){
   if(!input||typeof input!=='object')return{ok:false,error:'hardware_status_must_be_an_object'};

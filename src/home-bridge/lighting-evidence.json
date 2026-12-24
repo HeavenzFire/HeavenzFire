@@ -1,0 +1,25 @@
+{
+  "schema": "heavenzfire.iot-18.lighting-evidence.v1",
+  "worker": "IOT-18",
+  "repository": "HeavenzFire/HeavenzFire",
+  "branch": "fractal/iot-18-local-lighting-20261214",
+  "base_branch": "main",
+  "base_commit": "66180596f89f7fa2cdbfd37a0504a210920c09c4",
+  "scope": ["deterministic circadian scene planning", "Matter/Zigbee entities through local Home Assistant", "human-confirmed allowlisted actuation", "no cloud or outbound telemetry in the scene module"],
+  "verification": {
+    "home_bridge_ci": {
+      "status": "passed",
+      "commit_tested": "0488c69cc6009d680ff9516433c30864e16e6e7b",
+      "workflow_run": "https://github.com/HeavenzFire/HeavenzFire/actions/runs/49405717005",
+      "steps": ["Node syntax check", "Home Bridge policy and audit tests", "Circadian lighting tests via npm test"]
+    },
+    "current_head_ci": "pending after evidence update",
+    "live_matter_interoperability": "not_run",
+    "live_zigbee_interoperability": "not_run",
+    "physical_actuation": "not_run",
+    "local_network_egress_audit": "not_run",
+    "Muse_verification": "pending",
+    "Zach_approval": "pending"
+  },
+  "limitations": ["Matter commissioning and Zigbee radio stack are not implemented here.", "Timezone/DST conversion must be provided by local host.", "Human confirmation UI remains a host responsibility."]
+}

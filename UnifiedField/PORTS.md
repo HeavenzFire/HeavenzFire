@@ -1,14 +1,13 @@
 # Unified Field local service ports
 
-These defaults are intentionally distinct so the proposal inbox and model gateway can run at the same time.
+These local defaults are deliberately distinct so the authenticated provider gateway, orchestrator, and proposal inbox can run concurrently.
 
 | Port | Service | Default bind | Purpose |
 |---:|---|---|---|
-| 18796 | HeavenzFire API gateway | 127.0.0.1 | Provider adapter and OpenAI-compatible API |
-| 18797 | LocalOrchestrator | 127.0.0.1 | Durable task execution and 16-role coordination |
-| 18798 | GitHub bridge | 127.0.0.1 | GitHub read/write bridge; writes require a trusted signed approval verifier |
-| 18799 | Task inbox | 127.0.0.1 | Durable proposal intake; does not execute tasks |
+| 18796 | HeavenzFire API gateway | 127.0.0.1 | Authenticated provider adapters and API routes |
+| 18797 | LocalOrchestrator | 127.0.0.1 | Approval-gated task execution and role coordination |
+| 18799 | TaskInbox | 127.0.0.1 | Durable proposal intake; does not execute tasks |
 
-The task inbox was moved from 18796 to 18799 to remove a real port collision with the API gateway. BrowserBridge, the dashboard, the PowerShell inbox controls, and the GitHub bridge now use the inbox port.
+The TaskInbox moved from 18796 to 18799 to remove the collision with the API gateway. The BrowserBridge popup, dashboard, PowerShell inbox controls, and repository registry use the TaskInbox port. The credential-bearing GitHub bridge service is not included in this integration.
 
-All four services are local-only by default. Do not bind them to 0.0.0.0 or expose them directly to the public internet. Cross-device access must use a separately reviewed authenticated transport and explicit network policy. A healthy local endpoint does not establish that the other services or devices are connected.
+All listed services default to loopback. Do not bind them to public interfaces or expose them directly to the internet. Any cross-device access requires a separately reviewed authenticated transport and exact network policy. Endpoint health is not proof that the other services or devices are connected.

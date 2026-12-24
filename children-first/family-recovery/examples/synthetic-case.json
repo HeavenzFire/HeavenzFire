@@ -1,0 +1,59 @@
+{
+  "case_id": "0123456789abcdef0123456789abcdef",
+  "jurisdiction": "Example County, Example State",
+  "program": {
+    "name": "Synthetic Emergency Family Assistance",
+    "administrator": "Example Public Agency",
+    "authority_reference": "SYNTHETIC-POLICY-001",
+    "award_reference": "SYNTHETIC-AWARD-001"
+  },
+  "status": "under_review",
+  "currency": "USD",
+  "amounts": {
+    "authorized_minor_units": 125000,
+    "claimed_loss_minor_units": 42000,
+    "substantiated_loss_minor_units": 0,
+    "remedy_proposed_minor_units": 0,
+    "remedy_authorized_minor_units": 0,
+    "paid_verified_minor_units": 0
+  },
+  "loss_categories": [
+    "housing",
+    "utilities"
+  ],
+  "events": [
+    {
+      "event_id": "11111111111111111111111111111111",
+      "type": "funds_authorized",
+      "occurred_at": "2026-01-10T12:00:00Z",
+      "recorded_at": "2026-01-10T12:00:00Z",
+      "actor_role": "synthetic_caseworker",
+      "source_refs": [
+        "synthetic://award/001"
+      ],
+      "source_digests": [],
+      "notes": "Synthetic award authorization; no real family or agency."
+    },
+    {
+      "event_id": "22222222222222222222222222222222",
+      "type": "delay_reported",
+      "occurred_at": "2026-02-10T12:00:00Z",
+      "recorded_at": "2026-02-11T12:00:00Z",
+      "actor_role": "synthetic_intake_reviewer",
+      "source_refs": [
+        "synthetic://intake/001"
+      ],
+      "source_digests": [],
+      "notes": "Synthetic report of delayed disbursement; causation and loss remain unverified."
+    }
+  ],
+  "review": {
+    "reviewer_role": "independent_synthetic_reviewer",
+    "independent": true,
+    "finding": "pending",
+    "response_opportunity_recorded": false,
+    "conflict_check_recorded": false
+  },
+  "created_at": "2026-02-11T12:00:00Z",
+  "data_steward_ref": "vault://synthetic-only"
+}

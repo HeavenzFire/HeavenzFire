@@ -109,6 +109,7 @@ test('task inbox reports health and returns 404 for unknown task IDs', async t =
   });
 });
 
-test('task inbox default port is isolated from gateway, orchestrator, and bridge ports', () => {
+test('default task inbox port avoids the authenticated API gateway port', () => {
   assert.equal(DEFAULT_PORT, 18799);
+  assert.notEqual(DEFAULT_PORT, 18796);
 });

@@ -1,0 +1,5 @@
+# Replace certificate identity names only after Zach enrolls the corresponding device.
+user sensor-01
+topic write home/sensor-01/telemetry/#
+topic read home/sensor-01/commands/#
+# No catch-all read/write grants. Unknown users receive no permissions.

@@ -340,3 +340,24 @@ test('worker exceptions are recorded as failures and never become success', asyn
   assert.equal(result.counts.blocked, 15);
   assert.match(result.roleRecords[0].error, /synthetic worker crash/);
 });
+
+test('a length-truncated role receives one bounded larger retry without relaxing acceptance', async () => {
+  let calls = 0;
+  let retryTokens = 0;
+  const result = await runSixteenRoleField({
+    goal: 'Test bounded recovery from model output truncation.',
+    maxParallel: 1,
+    maxTokens: 512,
+    invoke: async request => {
+      calls += 1;
+      if (calls === 1) return { response: 'truncated', finishReason: 'length', durationMs: 1 };
+      retryTokens = request.maxTokens;
+      return { response: validRoleResponse(request.roleId), finishReason: 'stop', durationMs: 1 };
+    }
+  });
+  assert.ok(retryTokens > 512 && retryTokens <= 1024);
+  assert.equal(result.counts.completed, 16);
+  assert.equal(result.qualityGate.passed, true);
+  assert.equal(result.qualityGate.semanticReviewRequired, true);
+  assert.equal(result.status, 'review_required');
+});

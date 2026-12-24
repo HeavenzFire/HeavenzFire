@@ -117,6 +117,7 @@ test('tailnet-only mode enforces strong API keys at server construction', () => 
   }
 });
 
+
 test('OpenAI provider uses the Responses API and returns a compatible chat envelope', async t => {
   const oldFetch = global.fetch;
   const oldEnv = {

@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const {createAvatarBody,MAX_STEP}=require('./avatar-body.cjs');
-test('starts simulated and does not claim connected hardware',()=>{const b=createAvatarBody(),s=b.getState();assert.equal(s.mode,'simulated');assert.equal(s.hardware.camera,'not_connected');assert.equal(s.safety.physicalActuationEnabled,false);});
+test('starts emulated and does not claim connected hardware',()=>{const b=createAvatarBody(),s=b.getState();assert.equal(s.mode,'emulated');assert.equal(s.hardware.camera,'not_connected');assert.equal(s.safety.physicalActuationEnabled,false);});
 test('records structured perception and event',()=>{const b=createAvatarBody(),r=b.observe({sensorId:'camera.front',type:'visual',data:{objects:[{label:'chair',confidence:.91}]}});assert.equal(r.ok,true);assert.equal(b.getState().perception.observationCount,1);assert.equal(b.getEvents().at(-1).type,'perception.observed');});
 test('rejects invalid modality and oversized payload',()=>{const b=createAvatarBody();assert.equal(b.observe({sensorId:'bad sensor',type:'visual',data:{}}).error,'sensorId_invalid');assert.equal(b.observe({sensorId:'cam1',type:'thermal',data:{}}).error,'sensor_type_unsupported');assert.equal(b.observe({sensorId:'cam1',type:'visual',data:{blob:'x'.repeat(9000)}}).error,'observation_data_too_large');});
 test('moves virtual pose and rotates deterministically',()=>{const b=createAvatarBody(),r=b.move({delta:{x:.2,y:.1,z:-.2},turn:{yaw:15},source:'test'});assert.equal(r.ok,true);assert.deepEqual(r.state.pose.position,{x:.2,y:.1,z:-.2});assert.equal(r.state.pose.orientation.yaw,15);assert.equal(r.physicalActuation,false);});
