@@ -215,7 +215,9 @@ export async function runFleet({ sourceCommit = process.env.GITHUB_SHA } = {}) {
     const totalQuorumUp = Object.values(samples).reduce((sum, item) => sum + item.quorumUp, 0);
     const windowMs = Number((performance.now() - startedClock).toFixed(3));
     const alignmentPass = records.filter((item) => item.latestHeartbeat && item.alignmentPass).length;
-    const alignmentFail = records.filter((item) => item.latestHeartbeat && !item.alignmentPass).length;\n    const quarantined = records.filter((item) => item.quarantined).length;\n    const quarantineReasons = records.filter((item) => item.quarantined).flatMap((item) => item.alignmentReasons);
+    const alignmentFail = records.filter((item) => item.latestHeartbeat && !item.alignmentPass).length;
+    const quarantined = records.filter((item) => item.quarantined).length;
+    const quarantineReasons = records.filter((item) => item.quarantined).flatMap((item) => item.alignmentReasons);
 
     const report = {
       schema: "heavenzfire.uptime100.execution-report.v1",
@@ -277,7 +279,9 @@ export async function runFleet({ sourceCommit = process.env.GITHUB_SHA } = {}) {
         alignment: item.latestHeartbeat ? checkAlignment(item.latestHeartbeat) : { aligned: false, reasons: ["no_heartbeat"] },
         source_commit: item.latestHeartbeat?.provenance?.sourceCommit ?? null,
         provenance_digest: item.latestHeartbeat?.provenance?.digest ?? null,
-        quarantined: item.quarantined,\n        quarantine_reasons: item.alignmentReasons,\n        final_state: item.active ? "active" : "terminated"
+        quarantined: item.quarantined,
+        quarantine_reasons: item.alignmentReasons,
+        final_state: item.active ? "active" : "terminated"
       }))
     };
 
@@ -291,7 +295,8 @@ export async function runFleet({ sourceCommit = process.env.GITHUB_SHA } = {}) {
     }
     return report;
   } finally {
-    if (sampleTimer) clearInterval(sampleTimer);\n    if (checkpointTimer) clearInterval(checkpointTimer);
+    if (sampleTimer) clearInterval(sampleTimer);
+    if (checkpointTimer) clearInterval(checkpointTimer);
     await Promise.all(records.filter((item) => item.active).map(async (item) => {
       item.active = false;
       await item.worker.terminate();
