@@ -1,0 +1,37 @@
+name: Verify Pages artifact repair
+
+on:
+  push:
+    branches:
+      - fix/pages-artifact-path-20261223
+    paths:
+      - ".github/workflows/pages.yml"
+      - ".github/workflows/pages.test.cjs"
+      - ".github/workflows/pages-verify.yml"
+      - "UnifiedField/AgentHive/online/index.html"
+      - "UnifiedField/AgentHive/online/proof.html"
+      - "UnifiedField/AgentHive/online/swarm16.mjs"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-artifact-verify
+  cancel-in-progress: true
+
+jobs:
+  node-tests:
+    name: Pages artifact regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Report Node version
+        run: node --version
+
+      - name: Run Pages regression suite
+        run: node --test .github/workflows/pages.test.cjs
