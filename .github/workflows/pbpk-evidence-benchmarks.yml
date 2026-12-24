@@ -2,11 +2,11 @@ name: PBPK full regression and service evidence
 on:
   push:
     branches:
+      - main
       - 'feat/**'
       - 'ci/**'
-      - feat/pbpk-http-provenance-20261220
-      - fix/pbpk-evidence-verifier-hardening-20261220
-      - feat/pbpk-evidence-service-stage-1
+      - 'fix/**'
+      - 'integration/**'
     paths:
       - "pbpk_http_service.py"
       - "tests/test_pbpk_http_service.py"
@@ -17,6 +17,7 @@ on:
       - "benchmarks/pbpk-reproducibility-v1/**"
       - "ci/run_pbpk_ci.py"
       - ".github/workflows/pbpk-evidence-benchmarks.yml"
+  workflow_dispatch:
   pull_request:
     paths:
       - "pbpk_http_service.py"
