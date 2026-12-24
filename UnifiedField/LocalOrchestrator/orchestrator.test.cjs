@@ -1152,7 +1152,10 @@ test('end-to-end orchestrator uses the real nodlink network and Python shared re
   try {
     await withServer({
       provider: 'llama-cpp', executionModel: 'dependency-dag', llamaCppUrl: 'http://127.0.0.1:11800',
-      topologyBridge
+      topologyBridge,
+      invoke: async ({ agent }) => ({
+        agentId: agent.id, state: 'completed', output: roleOutputFor(agent.id), model: 'heavenzfire-qwen-0.5b'
+      })
     }, async base => {
       const goal = 'Run the sixteen-role DAG through the persisted braided nodlink topology.';
       const created = await fetch(base + '/api/tasks', {
