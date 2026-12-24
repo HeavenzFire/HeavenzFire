@@ -2,7 +2,7 @@ name: GitHub 72-worker repository validation swarm
 
 on:
   push:
-    branches: [main, feat/github-72-worker-launch]
+    branches: [main, feat/github-72-worker-launch, 'ci/*']
     paths:
       - 'tools/github-72-worker.cjs'
       - 'marrow-fortress/app.js'
