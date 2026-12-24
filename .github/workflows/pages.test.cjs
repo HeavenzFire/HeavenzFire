@@ -15,23 +15,23 @@ test('checkout explicitly disables submodules', () => {
 });
 
 test('artifact stages only proof, index, and Swarm16 module into one directory', () => {
-  const stage = workflow.match(/- name: Stage proof site artifact[\\s\\S]*?(?=\\n      - name:|$)/)?.[0] || '';
-  assert.match(stage, /site_dir="\\$\\{RUNNER_TEMP\\}\\/heavenzfire-pages-site"/);
-  assert.match(stage, /mkdir -p "\\$site_dir"/);
+  const stage = workflow.match(/- name: Stage proof site artifact[\s\S]*?(?=\n      - name:|$)/)?.[0] || '';
+  assert.match(stage, /site_dir="\$\{RUNNER_TEMP\}\/heavenzfire-pages-site"/);
+  assert.match(stage, /mkdir -p "\$site_dir"/);
   for (const file of ['index.html', 'proof.html', 'swarm16.mjs']) {
     assert.match(stage, new RegExp('cp UnifiedField/AgentHive/online/' + file + ' "\\$site_dir/' + file + '"'));
   }
-  assert.equal((stage.match(/\\bcp\\s/g) || []).length, 3);
+  assert.equal((stage.match(/\bcp\s/g) || []).length, 3);
 
-  assert.match(upload, /uses: actions\\/upload-pages-artifact/);
-  assert.match(upload, /path:\\s*\\$\\{\\{ runner\\.temp \\}\\}\\/heavenzfire-pages-site/);
-  assert.doesNotMatch(upload, /path:\\s*\\|/);
-  assert.equal((workflow.match(/uses: actions\\/upload-pages-artifact/g) || []).length, 1);
+  assert.match(upload, /uses: actions\/upload-pages-artifact/);
+  assert.match(upload, /path:\s*\$\{\{ runner\.temp \}\}\/heavenzfire-pages-site/);
+  assert.doesNotMatch(upload, /path:\s*\|/);
+  assert.equal((workflow.match(/uses: actions\/upload-pages-artifact/g) || []).length, 1);
 });
 
 test('workflow contains no literal backslash-n sequences in artifact path configuration', () => {
-  assert.doesNotMatch(upload, /\\\\n/);
-  assert.doesNotMatch(workflow, /path:\\s*[^\\n]*\\\\n/);
+  assert.doesNotMatch(upload, /\\n/);
+  assert.doesNotMatch(workflow, /path:\s*[^\n]*\\n/);
 });
 
 test('workflow uses the official Pages configure and deploy actions', () => {
