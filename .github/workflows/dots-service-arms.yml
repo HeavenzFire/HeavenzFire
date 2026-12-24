@@ -29,11 +29,16 @@ jobs:
       matrix:
         arm: [uptime-fleet, proof-site, validation-shards, quality-gate, pbpk-diagnostic, ledger-selftest]
     steps:
-      - name: Checkout without submodules or persisted credentials
-        uses: actions/checkout@v4
-        with:
-          submodules: false
-          persist-credentials: false
+      - name: Fetch exact source without submodules or credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin https://github.com/HeavenzFire/HeavenzFire.git
+          git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "CHECKED_OUT_SHA=$GITHUB_SHA"
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -58,10 +63,16 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: false
-          persist-credentials: false
+      - name: Fetch exact source without submodules or credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin https://github.com/HeavenzFire/HeavenzFire.git
+          git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "CHECKED_OUT_SHA=$GITHUB_SHA"
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
