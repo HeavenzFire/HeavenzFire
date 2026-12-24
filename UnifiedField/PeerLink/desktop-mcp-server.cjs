@@ -22,9 +22,19 @@ const tools = [
   { name: 'create_directory', description: 'Create one directory inside an authorized root; its parent must already exist.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false } }
 ];
 
+function stripExtendedWindowsPrefix(value) {
+  if (/^\\\\\\?\\UNC\\/i.test(value)) return '\\\\' + value.slice(8);
+  if (/^\\\\\\?\\/i.test(value)) return value.slice(4);
+  return value;
+}
 function isWithin(root, target) {
-  const relative = path.relative(root, target);
-  return relative === '' || (relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative));
+  const windows = path.win32.isAbsolute(root) && path.win32.isAbsolute(target);
+  const api = windows ? path.win32 : path;
+  const normalize = value => windows
+    ? api.resolve(stripExtendedWindowsPrefix(value)).toLowerCase()
+    : api.resolve(value);
+  const relative = api.relative(normalize(root), normalize(target));
+  return relative === '' || (relative !== '..' && !relative.startsWith('..' + api.sep) && !api.isAbsolute(relative));
 }
 function asText(value) {
   return { content: [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value, null, 2) }] };
@@ -267,4 +277,4 @@ async function main() {
 if (require.main === module) {
   main().catch(error => { process.stderr.write((error.stack || error.message || String(error)) + '\n'); process.exit(1); });
 }
-module.exports = { createBridgeServer, invokeTool, resolveAuthorized, tools, PROTOCOL_VERSION };
+module.exports = { createBridgeServer, invokeTool, resolveAuthorized, isWithin, tools, PROTOCOL_VERSION };

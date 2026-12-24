@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { createBridgeServer } = require('../UnifiedField/PeerLink/desktop-mcp-server.cjs');
+const { createBridgeServer, isWithin } = require('../UnifiedField/PeerLink/desktop-mcp-server.cjs');
 
 async function fixture(t) {
   const base = await fs.mkdtemp(path.join(os.tmpdir(), 'heavenzfire-mcp-'));
@@ -105,4 +105,11 @@ test('handles MCP notifications without a JSON-RPC response body', async t => {
   });
   assert.equal(response.status, 202);
   assert.equal(await response.text(), '');
+});
+
+test('Windows extended-length roots accept equivalent drive paths without widening containment', () => {
+  const root = String.raw`\\?\D:\a\_temp\heavenzfire-mcp\authorized`;
+  assert.equal(isWithin(root, String.raw`D:\a\_temp\heavenzfire-mcp\authorized\sample.txt`), true);
+  assert.equal(isWithin(root, String.raw`D:\a\_temp\heavenzfire-mcp\outside\secret.txt`), false);
+  assert.equal(isWithin(root, String.raw`D:\a\_temp\heavenzfire-mcp\authorized-evil\secret.txt`), false);
 });
