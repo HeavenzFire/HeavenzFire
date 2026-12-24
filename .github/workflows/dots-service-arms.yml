@@ -5,6 +5,7 @@ on:
     paths:
       - 'scripts/dots-service-arms.mjs'
       - 'scripts/dots-service-arms.test.mjs'
+      - 'ci/run_pbpk_ci.py'
       - '.github/workflows/dots-service-arms.yml'
       - 'ops/uptime100/**'
       - '.github/workflows/pages*'
