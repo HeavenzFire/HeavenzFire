@@ -13,7 +13,8 @@ async function fixture(t) {
   await fs.mkdir(root);
   await fs.mkdir(outside);
   const token = 'test-token-' + 'x'.repeat(48);
-  const { server } = await createBridgeServer({ token, roots: [root] });
+  const { server, roots } = await createBridgeServer({ token, roots: [root] });
+  const authorizedRoot = roots[0];
   await new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(0, '127.0.0.1', resolve);
@@ -31,7 +32,7 @@ async function fixture(t) {
     });
     return { status: response.status, body: response.status === 202 ? null : await response.json() };
   }
-  return { base, root, outside, endpoint, rpc, token };
+  return { base, root: authorizedRoot, outside, endpoint, rpc, token };
 }
 
 test('health and MCP initialization respond', async t => {
