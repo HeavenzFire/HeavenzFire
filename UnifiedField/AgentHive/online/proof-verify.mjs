@@ -2,13 +2,13 @@ import { readFile } from "node:fs/promises";
 
 const page = await readFile(new URL("./proof.html", import.meta.url), "utf8");
 const errors = [];
-const expected = ["12/12", "28/28", "8/8", "87dce76796f0d0e13b487b8c0758ab44a0bf98b3"];
-const historicalRecord = "12/12, 28/28, and 8/8 counts are prior reported results, not reruns against this refreshed baseline";
+const expected = ["12/12", "28/28", "8/8", "f9e9005886bfe5faf05d042c0922d7c735cc60da", "deployed December 23, 2026"];
+const historicalRecord = "12/12, 28/28, and 8/8 counts are prior reported results, not reruns against this baseline";
 const honest = [
   "not sixteen live LLMs",
   "local core is not connected",
   "TUF audit has not yet been run",
-  "GitHub Pages is not enabled"
+  "GitHub Pages is live via GitHub Actions"
 ];
 
 for (const value of expected) {
@@ -25,7 +25,7 @@ const visible = page
   .replace(/&[a-z]+;/gi, " ");
 const numericText = visible.replace(/\b[0-9a-f]{8,40}\b/gi, " ");
 const numericValues = [...numericText.matchAll(/(?<![A-Za-z0-9])[-+]?\d+(?:\.\d+)?(?![A-Za-z0-9])/g)].map(match => match[0]);
-const allowed = new Set(["16", "12", "28", "8", "+1", "0", "-1"]);
+const allowed = new Set(["16", "12", "28", "8", "2026", "23", "+1", "0", "-1"]);
 for (const value of new Set(numericValues)) {
   if (!allowed.has(value)) errors.push("unapproved numeric claim: " + value);
 }
@@ -38,6 +38,12 @@ if (page.includes("https:" + "//") || page.includes("http:" + "//") || page.toLo
 }
 for (const token of ["sendBeacon", "google-analytics", "gtag(", "analytics", "telemetry", "tracking pixel"]) {
   if (page.toLowerCase().includes(token.toLowerCase())) errors.push("telemetry marker detected: " + token);
+}
+if (/GitHub Pages is not enabled|This page does not enable hosting|MEASURED · BRANCH CONTENT/i.test(page)) {
+  errors.push("stale Pages hosting claim detected");
+}
+if (!page.includes("f9e9005886bfe5faf05d042c0922d7c735cc60da") || !/deployed December 23, 2026/i.test(page)) {
+  errors.push("live deployment date or main baseline missing");
 }
 for (const phrase of honest) {
   if (!page.toLowerCase().includes(phrase.toLowerCase())) errors.push("missing honest abstain: " + phrase);
