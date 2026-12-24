@@ -52,7 +52,8 @@ test("required abstains and live hosting status remain visible", () => {
     "GitHub Pages is live via GitHub Actions"
   ]) assert.ok(page.toLowerCase().includes(phrase.toLowerCase()), "missing honest abstain: " + phrase);
   assert.match(page, /deployed December 23, 2026/i);
-  assert.match(page, /f9e9005886bfe5faf05d042c0922d7c735cc60da/);\n  assert.match(page, /b20f497f91f979b9233ccd9685a1a6074eee2e91/);
+  assert.match(page, /f9e9005886bfe5faf05d042c0922d7c735cc60da/);
+  assert.match(page, /b20f497f91f979b9233ccd9685a1a6074eee2e91/);
   assert.doesNotMatch(page, /GitHub Pages is not enabled|This page does not enable hosting|MEASURED · BRANCH CONTENT/i);
 });
 
@@ -145,7 +146,8 @@ test("experience motion respects reduced-motion preferences and remains keyboard
     assert.match(source, /:focus-visible/i);
   }
   assert.match(page, /aria-labelledby="welcome-title"/i);
-  assert.match(page, /href="#journey"/i);\n  assert.match(page, /id="nine-zazo-presence"/i);
+  assert.match(page, /href="#journey"/i);
+  assert.match(page, /id="nine-zazo-presence"/i);
 });
 
 test("experience and proof preserve classifications, abstains, no-external policy, and stale-claim rejection", () => {
