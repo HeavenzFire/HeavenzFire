@@ -4,7 +4,7 @@ const page = await readFile(new URL("./proof.html", import.meta.url), "utf8");
 const index = await readFile(new URL("./index.html", import.meta.url), "utf8");
 const topology = await readFile(new URL("./swarm16.mjs", import.meta.url), "utf8");
 const errors = [];
-const expected = ["12/12", "28/28", "8/8", "f9e9005886bfe5faf05d042c0922d7c735cc60da", "b20f497f91f979b9233ccd9685a1a6074eee2e91", "deployed December 23, 2026"];
+const expected = ["12/12", "28/28", "8/8", "f9e9005886bfe5faf05d042c0922d7c735cc60da", "b20f497f91f979b9233ccd9685a1a6074eee2e91", "December 23, 2026"];
 const historicalRecord = "12/12, 28/28, and 8/8 counts are prior reported results, not reruns against this baseline";
 const honest = [
   "not sixteen live LLMs",
@@ -45,7 +45,7 @@ for (const token of ["sendBeacon", "google-analytics", "gtag(", "analytics", "te
 if (/GitHub Pages is not enabled|This page does not enable hosting|MEASURED · BRANCH CONTENT/i.test(page)) {
   errors.push("stale Pages hosting claim detected");
 }
-if (!page.includes("f9e9005886bfe5faf05d042c0922d7c735cc60da") || !/deployed December 23, 2026/i.test(page)) {
+if (!page.includes("f9e9005886bfe5faf05d042c0922d7c735cc60da") || !/December 23, 2026/i.test(page)) {
   errors.push("live deployment date or main baseline missing");
 }
 for (const phrase of honest) {

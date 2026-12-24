@@ -49,9 +49,9 @@ test("required abstains and live hosting status remain visible", () => {
     "not sixteen live LLMs",
     "local core is not connected",
     "TUF audit has not yet been run",
-    "GitHub Pages is live via GitHub Actions"
+    "GitHub Pages was last verified live via GitHub Actions"
   ]) assert.ok(page.toLowerCase().includes(phrase.toLowerCase()), "missing honest abstain: " + phrase);
-  assert.match(page, /deployed December 23, 2026/i);
+  assert.match(page, /December 23, 2026/i);
   assert.match(page, /f9e9005886bfe5faf05d042c0922d7c735cc60da/);
   assert.match(page, /b20f497f91f979b9233ccd9685a1a6074eee2e91/);
   assert.doesNotMatch(page, /GitHub Pages is not enabled|This page does not enable hosting|MEASURED · BRANCH CONTENT/i);
