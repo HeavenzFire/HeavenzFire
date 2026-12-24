@@ -6,7 +6,7 @@ Attribution: Zachary Dakota Hulse, a.k.a. HeavenzFire.
 
 - Replaces the prior Pages workflow that uploaded the unrelated `site/` directory.
 - Checks out the repository with `submodules: false`; it does not initialize, rewrite, or remove the `planetary-mesh-global` gitlink.
-- Uploads only `UnifiedField/AgentHive/online/` as the Pages artifact.
+- Uploads exactly `index.html`, `proof.html`, and `swarm16.mjs` from `UnifiedField/AgentHive/online/` as the Pages artifact; repository docs and test sources are excluded.
 - Runs a Node built-in regression suite before artifact upload.
 - Uses the existing pinned Pages configure, artifact, and deploy actions.
 - Grants only the Pages deployment permissions plus read-only contents access.
