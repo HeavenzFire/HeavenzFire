@@ -68,6 +68,22 @@ for (const stage of ["Dreamer", "Realist", "Critic"]) if (!page.includes(stage))
 if (!topology.includes("EXPERIENCE_TOPOLOGY") || !topology.includes("identity:null")) errors.push("identity-neutral topology definition missing");
 if (!page.includes("Walt Disney emulation") || !/not the historical person, endorsement, or live agent/i.test(page)) errors.push("experience emulation boundary missing");
 
+
+const chamberMarkers = [
+  "OASIS · The Chamber of Reassembly",
+  "darkness-to-light",
+  "digital-pyramids-reflecting-each-other",
+  "entangled-reassembly",
+  "heart-weighed-against-feather",
+  "CONTEMPORARY MOTIF APPROXIMATION",
+  "HISTORICAL EXACTNESS UNVERIFIED",
+  "LIVE OASIS GENERATION NOT CONNECTED",
+  "fake-provider-only"
+];
+for (const marker of chamberMarkers) if (!(page + index + topology).includes(marker)) errors.push("missing OASIS chamber contract: " + marker);
+if (!/aria-labelledby="oasis-title"/i.test(page) || !/aria-label="Two stylized digital pyramid mirrors/i.test(page) || !/<title>Entangled threads of reassembly<\/title>/i.test(page)) errors.push("OASIS chamber accessibility labels missing");
+if (!/OASIS_CHAMBER_EXPERIENCE/.test(topology) || !/glyphExactness:"unverified"/.test(topology) || !/liveOasisGeneration:false/.test(topology)) errors.push("OASIS chamber symbolic/abstain metadata missing");
+if (page.includes("https://") || page.includes("http://") || page.toLowerCase().includes("www.") || ["sendBeacon","google-analytics","gtag(","analytics.js","tracking pixel"].some(token=>page.toLowerCase().includes(token.toLowerCase()))) errors.push("external or telemetry marker found in OASIS chamber");
 if (errors.length) {
   for (const error of errors) process.stderr.write("FAIL: " + error + "\n");
   process.exitCode = 1;

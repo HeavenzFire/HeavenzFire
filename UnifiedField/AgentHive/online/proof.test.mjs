@@ -157,3 +157,18 @@ test("experience and proof preserve classifications, abstains, no-external polic
   for (const phrase of ["not sixteen live LLMs", "local core is not connected", "TUF audit has not yet been run", "No lives saved, revenue, or families served are claimed"]) assert.ok(page.includes(phrase));
   for (const section of [...page.matchAll(/<section\b[^>]*>([\s\S]*?)<\/section>/gi)].map(m => m[1])) assert.match(section, /class="tag (?:measured|claimed|abstain)"/i);
 });
+
+
+test("OASIS Osiris chamber preserves symbolic motifs, accessible presentation, and honest provider limits", () => {
+  for (const phrase of ["OASIS · The Chamber of Reassembly", "Darkness", "Light", "digital pyramid mirrors", "Entangled threads", "heart weighed against the feather", "truth-judgment metaphor", "CONTEMPORARY MOTIF APPROXIMATION", "HISTORICAL EXACTNESS UNVERIFIED", "LIVE OASIS GENERATION NOT CONNECTED", "fake-provider-only"]) {
+    assert.ok((page + index + experienceModule).toLowerCase().includes(phrase.toLowerCase()), "missing chamber contract: " + phrase);
+  }
+  assert.match(page, /aria-labelledby="oasis-title"/i);
+  assert.match(page, /aria-label="Two stylized digital pyramid mirrors/i);
+  assert.match(page, /<title>Entangled threads of reassembly<\/title>/i);
+  assert.match(page, /prefers-reduced-motion:reduce/i);
+  assert.match(experienceModule, /OASIS_CHAMBER_EXPERIENCE/);
+  assert.match(experienceModule, /glyphExactness:"unverified"/);
+  assert.match(experienceModule, /liveOasisGeneration:false/);
+  for (const section of [...page.matchAll(/<section\b[^>]*>([\s\S]*?)<\/section>/gi)].map(m => m[1])) assert.match(section, /class="tag (?:measured|claimed|abstain)"/i);
+});
