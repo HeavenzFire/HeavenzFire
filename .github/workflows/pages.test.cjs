@@ -1,0 +1,56 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const workflow = fs.readFileSync(path.join(__dirname, 'pages.yml'), 'utf8');
+const checkout = workflow.match(/- name: Checkout without submodules[\s\S]*?(?=\n      - name:|$)/)?.[0] || '';
+const upload = workflow.match(/- name: Upload proof site artifact[\s\S]*?(?=\n      - name:|$)/)?.[0] || '';
+
+test('checkout explicitly disables submodules', () => {
+  assert.match(checkout, /uses: actions\/checkout@v4/);
+  assert.match(checkout, /submodules:\s*false/);
+  assert.doesNotMatch(checkout, /submodules:\s*true/);
+});
+
+test('only the Unified Field online directory is published', () => {
+  assert.match(upload, /uses: actions\/upload-pages-artifact/);
+  assert.match(upload, /path:\s*UnifiedField\/AgentHive\/online\s*$/m);
+  assert.doesNotMatch(upload, /path:\s*(?:\.|\.\.|site|\$\{)/);
+  assert.equal((workflow.match(/uses: actions\/upload-pages-artifact/g) || []).length, 1);
+});
+
+test('workflow uses the official Pages configure and deploy actions', () => {
+  assert.match(workflow, /uses: actions\/configure-pages@/);
+  assert.match(workflow, /uses: actions\/deploy-pages@/);
+});
+
+test('permissions are least-privilege for Pages deployment', () => {
+  const block = workflow.match(/^permissions:\n([\s\S]*?)(?=^\S|$)/m)?.[1] || '';
+  assert.match(block, /contents:\s*read/);
+  assert.match(block, /pages:\s*write/);
+  assert.match(block, /id-token:\s*write/);
+  assert.doesNotMatch(block, /contents:\s*write|administration|packages:\s*write/);
+});
+
+test('deployment is serialized with cancellation of superseded runs', () => {
+  assert.match(workflow, /concurrency:[\s\S]*?group:\s*["']github-pages["']/);
+  assert.match(workflow, /cancel-in-progress:\s*true/);
+});
+
+test('main pushes for the proof directory trigger deployment', () => {
+  assert.match(workflow, /branches:\s*\["main"\]/);
+  assert.match(workflow, /UnifiedField\/AgentHive\/online\/\*\*/);
+  assert.match(workflow, /workflow_dispatch:/);
+});
+
+test('the workflow contains no external endpoint or telemetry integration', () => {
+  assert.doesNotMatch(workflow, /https?:\/\/|\bwww\./i);
+  assert.doesNotMatch(workflow, /sendBeacon|google-analytics|gtag\(|telemetry|tracking-pixel|pixel\.gif/i);
+  assert.doesNotMatch(workflow, /curl\s|wget\s|Invoke-WebRequest/i);
+});
+
+test('the boundary test runs before artifact upload', () => {
+  assert.ok(workflow.indexOf('node --test .github/workflows/pages.test.cjs') < workflow.indexOf('uses: actions/upload-pages-artifact'));
+});
