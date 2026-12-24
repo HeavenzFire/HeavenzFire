@@ -2,7 +2,8 @@ import { readFile } from "node:fs/promises";
 
 const page = await readFile(new URL("./proof.html", import.meta.url), "utf8");
 const errors = [];
-const expected = ["12/12", "28/28", "8/8", "0a1ee63d6ff8b576988f47e8810d02dcd4084f06"];
+const expected = ["12/12", "28/28", "8/8", "87dce76796f0d0e13b487b8c0758ab44a0bf98b3"];
+const historicalRecord = "12/12, 28/28, and 8/8 counts are prior reported results, not reruns against this refreshed baseline";
 const honest = [
   "not sixteen live LLMs",
   "local core is not connected",
@@ -12,6 +13,9 @@ const honest = [
 
 for (const value of expected) {
   if (!page.includes(value)) errors.push("missing verified evidence: " + value);
+}
+if (!page.toLowerCase().includes(historicalRecord.toLowerCase())) {
+  errors.push("historical test counts are not labelled as prior reported results");
 }
 
 const visible = page
