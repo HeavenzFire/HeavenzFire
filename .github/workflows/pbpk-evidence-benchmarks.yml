@@ -1,20 +1,5 @@
 name: PBPK full regression and service evidence
 on:
-  push:
-    branches:
-      - feat/pbpk-http-provenance-20261220
-      - fix/pbpk-evidence-verifier-hardening-20261220
-      - feat/pbpk-evidence-service-stage-1
-    paths:
-      - "pbpk_http_service.py"
-      - "tests/test_pbpk_http_service.py"
-      - "tests/test_zachary_dakota_hulse_pbpk.py"
-      - "tests/test_zachary_dakota_hulse_oncology_compound.py"
-      - "tests/test_zachary_dakota_hulse_embodied_avatar.py"
-      - "benchmarks/evidence-packet-integrity-v1/**"
-      - "benchmarks/pbpk-reproducibility-v1/**"
-      - "ci/run_pbpk_ci.py"
-      - ".github/workflows/pbpk-evidence-benchmarks.yml"
   pull_request:
     paths:
       - "pbpk_http_service.py"
@@ -30,7 +15,7 @@ permissions:
   contents: read
 jobs:
   pbpk-regression:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/feat/pbpk-http-provenance-20261220'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
