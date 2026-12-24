@@ -90,7 +90,7 @@ class ProvenanceStore:
    if not hmac.compare_digest(hashlib.sha256(canon(r["output"])).hexdigest(),r["output_sha256"]): return False
    prev=claimed
   return True
-def create_handler(store,token,actor_identity,commit_provider=current_commit):
+def create_handler(store,token,actor_identity,commit_provider=None):
  if not token or len(token)<24: raise ValueError("PBPK_SERVICE_TOKEN must be at least 24 characters")
  if not isinstance(actor_identity,str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}",actor_identity): raise ValueError("PBPK_SERVICE_ACTOR must be a valid configured identity")
  class H(BaseHTTPRequestHandler):
@@ -130,7 +130,7 @@ def create_handler(store,token,actor_identity,commit_provider=current_commit):
    actor=self.auth()
    if actor is None:return
    try:
-    inputs=validate_inputs(self.body()); commit=commit_provider()
+    inputs=validate_inputs(self.body()); commit=(commit_provider if commit_provider is not None else current_commit)()
     raw=pbpk.multi_emulate(doses_mg=inputs.get("doses_mg"),duration_h=inputs["duration_h"],dt_h=inputs["dt_h"],interaction_enabled=inputs["interaction_enabled"],tumor_enabled=inputs["tumor_enabled"])
     output={k:v for k,v in raw.items() if k not in ("rows","block_ids")}; output["row_count"]=len(raw.get("rows",[]))
     r=store.append(actor,commit,inputs,output)
