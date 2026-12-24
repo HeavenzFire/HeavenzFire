@@ -25,11 +25,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Checkout branch
-        uses: actions/checkout@v4
-        with:
-          submodules: false
-          persist-credentials: false
+      - name: Fetch source without submodules or credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin https://github.com/HeavenzFire/HeavenzFire.git
+          git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 
       - name: Report Node version
         run: node --version
