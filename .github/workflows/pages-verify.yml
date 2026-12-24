@@ -63,3 +63,8 @@ jobs:
           grep -Fq 'from "./swarm16.mjs"' "$site_dir/index.html"
           grep -Fq 'href="#main"' "$site_dir/proof.html"
           echo "Verified exactly three files; bytes match source; relative references resolve within the staged site."
+
+      - name: Upload Pages artifact for inspection only
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        with:
+          path: ${{ runner.temp }}/heavenzfire-pages-site
