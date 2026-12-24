@@ -1,6 +1,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { NineZazoNetwork, SEAT_IDS, ZERO_HASH } = require('./network-core.cjs');
 
 function fixture() {
@@ -76,4 +78,21 @@ test('new session restarts its heartbeat counter only at one', () => {
   assert.throws(() => network.heartbeat({ seatId: 'nine-03', sessionId: 'new', sequence: 7 }), e => e.code === 'NEW_SESSION_SEQUENCE');
   const joined = network.heartbeat({ seatId: 'nine-03', sessionId: 'new', sequence: 1 });
   assert.equal(joined.sessionId, 'new');
+});
+
+test('ledger verification detects a changed hash-chained event', () => {
+  const { network } = fixture();
+  network.heartbeat({ seatId: 'zazo', sessionId: 'tamper-check', sequence: 1 });
+  network.appendTurn({ seatId: 'zazo', turnId: 'tamper-turn', payload: { safe: true } });
+  assert.equal(network.verifyLedger().valid, true);
+  network.ledger[1].payload.sequence = 999;
+  assert.equal(network.verifyLedger().valid, false);
+});
+
+test('network and signaling modules contain no network or telemetry APIs', () => {
+  const root = __dirname;
+  const source = ['network-core.cjs', 'latency-harness.cjs', 'call-room-signaling.cjs']
+    .map(file => fs.readFileSync(path.join(root, file), 'utf8')).join('\n');
+  assert.doesNotMatch(source, /https?:\/\/|\bwww\./i);
+  assert.doesNotMatch(source, /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|RTCPeerConnection|google-analytics|gtag\(|telemetry/i);
 });
