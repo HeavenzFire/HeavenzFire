@@ -92,3 +92,11 @@ test('CI verifies exact staged payload and relative references', () => {
   assert.match(stageStep, /from "\.\/*swarm16\.mjs"/);
   assert.match(stageStep, /href="#main"/);
 });
+
+
+test('verification uploads the exact Pages artifact but never deploys it', () => {
+  const uploadStep = verifyWorkflow.match(/- name: Upload Pages artifact for inspection only[\s\S]*?(?=\n      - name:|$)/)?.[0] || '';
+  assert.match(uploadStep, /uses: actions\/upload-pages-artifact@/);
+  assert.match(uploadStep, /path:\s*\$\{\{ runner\.temp \}\}\/heavenzfire-pages-site/);
+  assert.doesNotMatch(verifyWorkflow, /uses:\s*actions\/deploy-pages/);
+});
