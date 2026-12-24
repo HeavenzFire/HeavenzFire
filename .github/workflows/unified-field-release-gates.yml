@@ -64,7 +64,7 @@ jobs:
           node --check UnifiedField/FieldCore/trusted-approval.cjs
           node --check UnifiedField/SpiritAngelus/spirit-angelus.cjs
           node --check UnifiedField/SpiritAngelus/spirit-angelus.test.cjs
-          node -e "const m=require('./UnifiedField/LocalOrchestrator/agent-manifest.json'); if(m.agents.length!==16) throw Error('expected_16_roles'); const ids=new Set(m.agents.map(x=>x.id)); for(const a of m.agents) for(const d of a.dependsOn||[]) if(!ids.has(d)) throw Error('missing_dependency:'+a.id+':'+d); if(m.humanApprovalRequired!==true||m.maxParallel<1||m.maxParallel>4) throw Error('manifest_safety_contract_failed'); console.log('GATE1_PASS roles='+ids.size+' maxParallel='+m.maxParallel);"
+          node -e "const m=require('./UnifiedField/LocalOrchestrator/agent-manifest.json'); if(m.agents.length!==16) throw Error('expected_16_roles'); const ids=new Set(m.agents.map(x=>x.id)); for(const a of m.agents) for(const d of a.dependsOn||[]) if(!ids.has(d)) throw Error('missing_dependency:'+a.id+':'+d); if(m.safety?.humanApprovalRequired!==true||m.maxParallel<1||m.maxParallel>4) throw Error('manifest_safety_contract_failed'); console.log('GATE1_PASS roles='+ids.size+' maxParallel='+m.maxParallel);"
       - name: Gates 2–5 — executable Dots, orchestrator, PeerLink and security/resilience suites
         run: |
           node --test \
