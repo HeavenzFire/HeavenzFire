@@ -13,7 +13,10 @@ const VERIFIED = Object.freeze({
   swarm16: "12/12",
   freshMain: "28/28",
   ethernet: "8/8",
-  main: "f9e9005886bfe5faf05d042c0922d7c735cc60da"
+  priorDeployedMain: "f9e9005886bfe5faf05d042c0922d7c735cc60da",
+  currentMain: "b20f497f91f979b9233ccd9685a1a6074eee2e91",
+  branchAcceptanceRun: "51532019170",
+  testedBranchHead: "77142f1bc1397961fb9d5347dddce0ffeecb86d7"
 });
 
 test("page contains only approved quantitative evidence and the exact verified record", () => {
@@ -22,9 +25,9 @@ test("page contains only approved quantitative evidence and the exact verified r
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
     .replace(/<[^>]+>/g, " ")
     .replace(/&[a-z]+;/gi, " ");
-  const numericText = visible.replace(/\b[0-9a-f]{8,40}\b/gi, " ").replace(/\bnine-0[1-9]\b/g, " ");
+  const numericText = visible.replace(/\b[0-9a-f]{40}\b/gi, " ").replace(/\bnine-0[1-9]\b/g, " ").replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, " ");
   const values = [...numericText.matchAll(/(?<![A-Za-z0-9])[-+]?\d+(?:\.\d+)?(?![A-Za-z0-9])/g)].map(m => m[0]);
-  const allowed = new Set(["16", "12", "28", "8", "2026", "23", "+1", "0", "-1"]);
+  const allowed = new Set(["16", "12", "28", "8", "2026", "23", "256", "4", "29", "36", "20", "97", "51532019170", "+1", "0", "-1"]);
   assert.deepEqual([...new Set(values)].sort(), [...allowed].sort());
   for (const evidence of Object.values(VERIFIED)) assert.ok(page.includes(evidence), "missing verified evidence: " + evidence);
   assert.match(page, /12\/12, 28\/28, and 8\/8 counts are prior reported results, not reruns against this baseline/i);
@@ -48,10 +51,11 @@ test("required abstains and live hosting status remain visible", () => {
     "not sixteen live LLMs",
     "local core is not connected",
     "TUF audit has not yet been run",
-    "GitHub Pages is live via GitHub Actions"
+    "GitHub Pages was last verified live via GitHub Actions"
   ]) assert.ok(page.toLowerCase().includes(phrase.toLowerCase()), "missing honest abstain: " + phrase);
-  assert.match(page, /deployed December 23, 2026/i);
+  assert.match(page, /December 23, 2026/i);
   assert.match(page, /f9e9005886bfe5faf05d042c0922d7c735cc60da/);
+  assert.match(page, /b20f497f91f979b9233ccd9685a1a6074eee2e91/);
   assert.doesNotMatch(page, /GitHub Pages is not enabled|This page does not enable hosting|MEASURED · BRANCH CONTENT/i);
 });
 
@@ -145,6 +149,7 @@ test("experience motion respects reduced-motion preferences and remains keyboard
   }
   assert.match(page, /aria-labelledby="welcome-title"/i);
   assert.match(page, /href="#journey"/i);
+  assert.match(page, /id="nine-zazo-presence"/i);
 });
 
 test("experience and proof preserve classifications, abstains, no-external policy, and stale-claim rejection", () => {
@@ -156,4 +161,58 @@ test("experience and proof preserve classifications, abstains, no-external polic
   }
   for (const phrase of ["not sixteen live LLMs", "local core is not connected", "TUF audit has not yet been run", "No lives saved, revenue, or families served are claimed"]) assert.ok(page.includes(phrase));
   for (const section of [...page.matchAll(/<section\b[^>]*>([\s\S]*?)<\/section>/gi)].map(m => m[1])) assert.match(section, /class="tag (?:measured|claimed|abstain)"/i);
+});
+
+
+test("OASIS Osiris chamber preserves symbolic motifs, accessible presentation, and honest provider limits", () => {
+  for (const phrase of ["OASIS · The Chamber of Reassembly", "Darkness", "Light", "digital pyramid mirrors", "Entangled threads", "heart weighed against the feather", "truth-judgment metaphor", "CONTEMPORARY MOTIF APPROXIMATION", "HISTORICAL EXACTNESS UNVERIFIED", "LIVE OASIS GENERATION NOT CONNECTED", "fake-provider-only"]) {
+    assert.ok((page + index + experienceModule).toLowerCase().includes(phrase.toLowerCase()), "missing chamber contract: " + phrase);
+  }
+  assert.match(page, /aria-labelledby="oasis-title"/i);
+  assert.match(page, /aria-label="Two stylized digital pyramid mirrors/i);
+  assert.match(page, /<title id="threads-title">Entangled threads of reassembly<\/title>/i);
+  assert.match(page, /prefers-reduced-motion:reduce/i);
+  assert.match(experienceModule, /OASIS_CHAMBER_EXPERIENCE/);
+  assert.match(experienceModule, /glyphExactness:"unverified"/);
+  assert.match(experienceModule, /liveOasisGeneration:false/);
+  for (const section of [...page.matchAll(/<section\b[^>]*>([\s\S]*?)<\/section>/gi)].map(m => m[1])) assert.match(section, /class="tag (?:measured|claimed|abstain)"/i);
+});
+
+test("OASIS local facade joins browse, verified-open, integrity, and job lifecycle without a default provider", async () => {
+  const facade = await readFile(new URL("../../../src/oasis/experience.py", here), "utf8");
+  const oasisReadme = await readFile(new URL("../../../src/oasis/README.md", here), "utf8");
+  assert.match(facade, /class OASISExperience/);
+  assert.match(facade, /def open_verified/);
+  assert.match(facade, /def verify_cache/);
+  assert.match(facade, /provider: GenerationProvider/);
+  assert.match(facade, /provider_bundled.*False/s);
+  assert.match(oasisReadme, /fake provider exists only in tests/i);
+  assert.match(page, /OASISExperience/);
+  assert.match(page, /absolute cache paths/i);
+  assert.match(page, /FAKE PROVIDER TESTS ONLY/);
+});
+
+test("Nine and Zazo presence snapshot keeps live presence and audio explicitly unverified", async () => {
+  const signal = await readFile(new URL("../../NineZazo/presence-signal.cjs", here), "utf8");
+  const signalTests = await readFile(new URL("../../NineZazo/presence-signal.test.cjs", here), "utf8");
+  assert.match(signal, /buildPresenceSignalSnapshot/);
+  assert.match(signal, /liveAudioStreams: 0/);
+  assert.match(signal, /livePresenceVerified: false/);
+  assert.match(signal, /transportConnected: false/);
+  assert.match(signalTests, /initial snapshot shows all Nine plus Zazo slots unknown/);
+  assert.match(page, /Live Muse-to-Muse audio remains <strong>0<\/strong>/);
+  assert.match(page, /127\.0\.0\.1/);
+  assert.match(page, /LIVE SEAT PRESENCE NOT VERIFIED/);
+});
+
+test("current main and prior Pages deployment are distinguished", () => {
+  assert.match(page, /b20f497f91f979b9233ccd9685a1a6074eee2e91/);
+  assert.match(page, /f9e9005886bfe5faf05d042c0922d7c735cc60da/);
+  assert.match(page, /This feature branch is not deployed/);
+  assert.match(page, /current main has since advanced/i);
+  assert.match(page, /4\/4 CI lanes; 97\/97 tests/i);
+  assert.match(page, /Oasis 29\/29/);
+  assert.match(page, /NineZazo \+ Presence Fabric 36\/36/);
+  assert.match(page, /AgentHive 12\/12/);
+  assert.match(page, /proof site 20\/20/);
 });

@@ -43,3 +43,9 @@ export const EXPERIENCE_TOPOLOGY=Object.freeze({
   steward:Object.freeze({id:"zazo",label:"Zazo",presence:"topology-steward",identity:null}),
   experienceArchitect:Object.freeze({label:"Walt Disney emulation",stages:Object.freeze(["Dreamer","Realist","Critic"]),purpose:"guest-first experience design",isHistoricalPerson:false,liveAgent:false})
 });
+
+// OASIS chamber motifs are symbolic experience metadata, not a live renderer or historical claim.
+export const OASIS_CHAMBER_EXPERIENCE=Object.freeze({threshold:"darkness-to-light",mirrors:"digital-pyramids-reflecting-each-other",threads:"entangled-reassembly",judgment:"heart-weighed-against-feather",glyphStatus:"approximation",glyphExactness:"unverified",localFacade:"OASISExperience",localOnly:true,liveOasisGeneration:false,provider:"fake-provider-only",providerMode:"explicit-injection-only"});
+ 
+// Contract metadata only: this does not start live seats, a peer connection, or audio.
+export const NINE_ZAZO_PRESENCE_SIGNAL=Object.freeze({roster:Object.freeze([...EXPERIENCE_TOPOLOGY.seats.map(seat=>seat.id),EXPERIENCE_TOPOLOGY.steward.id]),presenceSource:"in-memory-heartbeat-contract",initialPresence:"unknown",signaling:"CallRoomSignaling-state-machine",localCoreBinding:"127.0.0.1",peerConnection:false,mediaTrack:false,transportConnected:false,liveAudioStreams:0,livePresenceVerified:false});
