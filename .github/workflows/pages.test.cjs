@@ -70,11 +70,19 @@ test('the boundary test runs before artifact upload', () => {
 
 const verifyWorkflow = fs.readFileSync(path.join(__dirname, 'pages-verify.yml'), 'utf8');
 
-test('CI verifies exact staged payload and avoids checkout credential cleanup', () => {
-  const checkoutStep = verifyWorkflow.match(/- name: Checkout branch[\s\S]*?(?=\n      - name:|$)/)?.[0] || '';
+test('CI fetches the exact commit without submodules or persisted credentials', () => {
+  const fetchStep = verifyWorkflow.match(/- name: Fetch source without submodules or credentials[\s\S]*?(?=\n      - name:|$)/)?.[0] || '';
+  assert.ok(fetchStep, 'manual source-fetch step must exist');
+  assert.doesNotMatch(verifyWorkflow, /uses:\s*actions\/checkout/);
+  assert.match(fetchStep, /git init/);
+  assert.match(fetchStep, /git remote add origin https:\/\/github\.com\/HeavenzFire\/HeavenzFire\.git/);
+  assert.match(fetchStep, /--no-recurse-submodules/);
+  assert.match(fetchStep, /fetch[^\\n]*"\$GITHUB_SHA"/);
+  assert.match(fetchStep, /git rev-parse HEAD/);
+});
+
+test('CI verifies exact staged payload and relative references', () => {
   const stageStep = verifyWorkflow.match(/- name: Stage and verify exact Pages payload[\s\S]*?(?=\n      - name:|$)/)?.[0] || '';
-  assert.match(checkoutStep, /submodules:\s*false/);
-  assert.match(checkoutStep, /persist-credentials:\s*false/);
   for (const file of ['index.html', 'proof.html', 'swarm16.mjs']) {
     assert.ok(stageStep.includes(file), 'staging verification must include ' + file);
     assert.match(stageStep, new RegExp('cmp UnifiedField/AgentHive/online/' + file + ' "\\$site_dir/' + file + '"'));
