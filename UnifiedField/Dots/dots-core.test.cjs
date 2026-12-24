@@ -113,7 +113,7 @@ test('only the current lease owner can complete a task', t => {
 
 test('expired leases are requeued and fenced against stale same-worker results', t => {
   let now = 1000;
-  const { core } = setup(t, { now: () => now, leaseMs: 1000 });
+  const { core, ownerPrivateKey } = setup(t, { now: () => now, leaseMs: 1000 });
   const task = makeTask(core);
   approve(core, task, ownerPrivateKey, now);
   const firstLease = core.claimNext('worker-a');

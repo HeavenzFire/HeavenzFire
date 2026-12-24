@@ -80,6 +80,47 @@ test('runs all roles through the DAG with bounded concurrency and retains semant
   assert.equal(result.ok, false);
 });
 
+
+test('role update observer receives running and terminal checkpoints before the run returns', async () => {
+  const updates = [];
+  const result = await runSixteenRoleField({
+    goal: 'Verify role checkpoint callbacks preserve each execution transition.',
+    maxParallel: 1,
+    invoke: async task => ({
+      response: validRoleResponse(task.roleId),
+      finishReason: 'stop',
+      durationMs: 1
+    }),
+    onRoleUpdate: record => updates.push({ roleId: record.roleId, status: record.status })
+  });
+
+  assert.equal(result.counts.completed, 16);
+  assert.equal(result.roleObserverErrors.length, 0);
+  assert.equal(updates.filter(update => update.status === 'running').length, 16);
+  assert.equal(updates.filter(update => update.status === 'completed').length, 16);
+  assert.deepEqual(updates.slice(0, 2), [
+    { roleId: 'architect', status: 'running' },
+    { roleId: 'architect', status: 'completed' }
+  ]);
+});
+
+test('role update observer failures are retained and do not corrupt role execution', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Verify role checkpoint observer failures remain visible.',
+    maxParallel: 1,
+    invoke: async task => ({
+      response: validRoleResponse(task.roleId),
+      finishReason: 'stop',
+      durationMs: 1
+    }),
+    onRoleUpdate: () => { throw new Error('synthetic role observer failure'); }
+  });
+
+  assert.equal(result.counts.completed, 16);
+  assert.ok(result.roleObserverErrors.length > 0);
+  assert.ok(result.roleObserverErrors.every(error => /synthetic role observer failure/.test(error)));
+});
+
 test('routes roles across configured local models and emits live progress events', async () => {
   const events = [];
   const calls = [];

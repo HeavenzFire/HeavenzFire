@@ -229,12 +229,26 @@ async function runSixteenRoleField(options = {}) {
   const active = new Map();
   const byId = new Map(ROLES.map(role => [role.id, role]));
   const onProgress = typeof options.onProgress === 'function' ? options.onProgress : null;
+  const onRoleUpdate = typeof options.onRoleUpdate === 'function' ? options.onRoleUpdate : null;
+  const roleObserverErrors = [];
   const progressObserverErrors = [];
   const pendingProgressObservers = new Set();
   let observerReportFinalized = false;
   const recordObserverError = error => {
     if (observerReportFinalized) return;
     progressObserverErrors.push(sanitizeProgressObserverError(error));
+  };
+  const emitRoleUpdate = record => {
+    if (!onRoleUpdate) return;
+    try {
+      const result = onRoleUpdate(Object.freeze({ ...record }));
+      if (result && typeof result.then === 'function') {
+        Promise.resolve(result).catch(() => {});
+        roleObserverErrors.push('async_role_update_observer_not_supported');
+      }
+    } catch (error) {
+      roleObserverErrors.push(sanitizeProgressObserverError(error));
+    }
   };
   const emitProgress = event => {
     if (!onProgress) return;
@@ -258,6 +272,7 @@ async function runSixteenRoleField(options = {}) {
       for (const id of pending) {
         const role = byId.get(id);
         records[id] = { roleId: id, title: role.title, model: roleModels[id] || model, status: 'cancelled', response: '', usable: false, dependencyIds: role.dependsOn.slice(), reason: 'cooperative_cancellation_requested' };
+        emitRoleUpdate(records[id]);
         emitProgress({ type: 'role_cancelled', roleId: id, title: role.title, reason: 'cooperative_cancellation_requested' });
       }
       pending.clear();
@@ -267,6 +282,7 @@ async function runSixteenRoleField(options = {}) {
       const terminalBadDependency = role.dependsOn.find(dep => records[dep] && records[dep].status !== 'completed' && records[dep].status !== 'running');
       if (terminalBadDependency) {
         records[id] = { roleId: id, title: role.title, model: roleModels[id] || model, status: 'blocked', response: '', usable: false, dependencyIds: role.dependsOn.slice(), blockedBy: role.dependsOn.filter(dep => records[dep] && records[dep].status !== 'completed'), reason: 'One or more prerequisites did not produce usable output' };
+        emitRoleUpdate(records[id]);
         emitProgress({ type: 'role_blocked', roleId: id, title: role.title, model: roleModels[id] || model, reason: records[id].reason, blockedBy: records[id].blockedBy });
         pending.delete(id);
         changed = true;
@@ -279,6 +295,7 @@ async function runSixteenRoleField(options = {}) {
       pending.delete(role.id);
       const roleModel = roleModels[role.id] || model;
       records[role.id] = { roleId: role.id, title: role.title, model: roleModel, status: 'running', response: '', usable: false, dependencyIds: role.dependsOn.slice() };
+      emitRoleUpdate(records[role.id]);
       const dependencyResults = role.dependsOn.map(id => ({ id, status: records[id].status, response: records[id].response || '' }));
       const prompt = makePrompt(role, goal, dependencyResults);
       const task = Promise.resolve().then(() => invoke({
@@ -354,6 +371,7 @@ async function runSixteenRoleField(options = {}) {
           durationMs: durationMs || null,
           responseSha256: crypto.createHash('sha256').update(response).digest('hex')
         };
+        emitRoleUpdate(records[role.id]);
         emitProgress({
           type: usable ? 'role_completed' : 'role_review_required',
           roleId: role.id, title: role.title, model: records[role.id].model,
@@ -370,6 +388,7 @@ async function runSixteenRoleField(options = {}) {
           dependencyIds: role.dependsOn.slice(),
           ...(cancelled ? { reason: 'cooperative_cancellation_requested' } : { error: String(error && error.message || error).slice(0, 500) })
         };
+        emitRoleUpdate(records[role.id]);
         emitProgress({ type: cancelled ? 'role_cancelled' : 'role_failed', roleId: role.id, title: role.title, model: roleModel, error: records[role.id].error || null });
       });
       active.set(role.id, task);
@@ -414,6 +433,7 @@ async function runSixteenRoleField(options = {}) {
     modelOutputPolicy: 'all-model-generated-role-content-is-unverified-until-independent-review',
     roleCount: ROLES.length, roleRecords, counts,
     modelsUsed: [...new Set(roleRecords.filter(record => ['completed', 'failed', 'review_required'].includes(record.status)).map(record => record.model).filter(Boolean))].sort(),
+    roleObserverErrors: roleObserverErrors.slice(),
     qualityGate: {
       passed: structuralPassed && roleSpecificityPassed,
       structuralChecksOnly: true,
@@ -454,6 +474,7 @@ async function runSixteenRoleField(options = {}) {
     }
   }
   observerReportFinalized = true;
+  report.roleObserverErrors = roleObserverErrors.slice();
   report.progressObserverErrors = progressObserverErrors.slice();
   return report;
 }

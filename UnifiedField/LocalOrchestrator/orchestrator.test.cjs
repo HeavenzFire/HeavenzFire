@@ -962,7 +962,8 @@ test('approval context must bind to the exact task URL identity and goal digest'
           taskId: '99999999-2222-4333-8444-555555555555',
           goalHash: crypto.createHash('sha256').update(goal).digest('hex')
         },
-        approvalEvidence: TEST_APPROVAL_EVIDENCE
+        approvalEvidence: TEST_APPROVAL_EVIDENCE,
+        sessionPolicy: TEST_SESSION_POLICY
       })
     });
     assert.equal(response.status, 403);

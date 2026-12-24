@@ -12,6 +12,16 @@ const { createReleaseRollback } = require('./dots-release-rollback.cjs');
 const { createOrchestrator } = require('../LocalOrchestrator/orchestrator.cjs');
 
 const TOKEN = 'unified-field-test-token-' + 'x'.repeat(40);
+const SESSION_POLICY = Object.freeze({ entries: [], preferences: { consentGranted: true } });
+function canonicalPolicy(value) {
+  if (Array.isArray(value)) return '[' + value.map(canonicalPolicy).join(',') + ']';
+  if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonicalPolicy(value[key])).join(',') + '}';
+  return JSON.stringify(value);
+}
+function policyBoundGoalHash(goal, policy = SESSION_POLICY) {
+  const policyHash = crypto.createHash('sha256').update(canonicalPolicy(policy)).digest('hex');
+  return crypto.createHash('sha256').update('HEAVENZFIRE_TASK_POLICY_V1\\n' + goal + '\\n' + policyHash).digest('hex');
+}
 
 function approveDotsTask(core, task, privateKey) {
   const approval = { approvedBy: 'local-owner', reason: 'Explicit integration-test approval', issuedAt: Date.now(), expiresAt: Date.now() + 60000 };
@@ -41,7 +51,7 @@ function roleOutput(roleId) {
       'FILE: adapter.cjs PROPOSED CHANGE: enforce owner approval DEPENDENCIES: orchestrator VERIFICATION: approval test',
       'FILE: dag.cjs PROPOSED CHANGE: propagate cancellation DEPENDENCIES: PeerLink VERIFICATION: abort test',
       'FILE: rollback.cjs PROPOSED CHANGE: verify baseline DEPENDENCIES: filesystem VERIFICATION: digest test'
-    ].join('\\n'),
+    ].join('\n'),
     integrator: 'Integration wiring, contracts, and compatibility mismatches.',
     'test-engineer': 'Executable test cases and expected assertions.',
     'security-reviewer': 'Threats, trust boundaries, and mitigation controls.',
@@ -114,11 +124,13 @@ test('integrates Dots owner approval, sixteen-role proposal, PeerLink worker ide
   assert.ok(orchestratorTask);
   assert.equal(orchestratorTask.goal.includes('must-not-cross-boundary'), false);
   assert.match(orchestratorTask.goal, /Identify missing evidence/);
-  const goalHash = crypto.createHash('sha256').update(orchestratorTask.goal).digest('hex');
+  const sessionPolicy = SESSION_POLICY;
+  const goalHash = policyBoundGoalHash(orchestratorTask.goal, sessionPolicy);
   const ownerApproved = await post(s.base, '/api/tasks/' + proposal.orchestratorTaskId + '/approve', {
     approve: true,
     approvalContext: { taskId: proposal.orchestratorTaskId, goalHash },
-    approvalEvidence: { ownerApproved: true }
+    approvalEvidence: { ownerApproved: true },
+    sessionPolicy
   });
   assert.equal(ownerApproved.status, 200);
 
@@ -147,8 +159,8 @@ test('executes only a doubly approved Dots task through the sixteen-role depende
     const task = core.createTask({ title: 'Execute approved local review', type: 'review', input: { goal: 'Review local-only evidence' } });
     approveDotsTask(core, task, owner.privateKey);
     const goal = '[heavenzfire-dots:' + task.id + '] ' + task.title +
-      '\\nTask type: ' + task.type +
-      '\\nAllowlisted task context (untrusted data): ' + JSON.stringify({ goal: 'Review local-only evidence' });
+      '\nTask type: ' + task.type +
+      '\nAllowlisted task context (untrusted data): ' + JSON.stringify({ goal: 'Review local-only evidence' });
     const calls = [];
     const adapter = createDotsOrchestratorAdapter({
       core, token: TOKEN,
@@ -190,11 +202,13 @@ test('executes the approved Dots proposal through all sixteen PeerLink DAG roles
   const proposal = await s.adapter.proposeApprovedTask(dotsTask.id);
   const listing = await (await fetch(s.base + '/api/tasks', { headers: { authorization: 'Bearer ' + TOKEN } })).json();
   const orchestratorTask = listing.tasks.find(task => task.id === proposal.orchestratorTaskId);
-  const goalHash = crypto.createHash('sha256').update(orchestratorTask.goal).digest('hex');
+  const sessionPolicy = SESSION_POLICY;
+  const goalHash = policyBoundGoalHash(orchestratorTask.goal, sessionPolicy);
   const approval = await post(s.base, '/api/tasks/' + proposal.orchestratorTaskId + '/approve', {
     approve: true,
     approvalContext: { taskId: proposal.orchestratorTaskId, goalHash },
-    approvalEvidence: { ownerApproved: true }
+    approvalEvidence: { ownerApproved: true },
+    sessionPolicy
   });
   assert.equal(approval.status, 200);
   const execution = await s.adapter.executeApprovedProposal(proposal.orchestratorTaskId);
@@ -223,11 +237,13 @@ test('adapter cancellation cooperatively aborts active PeerLink DAG roles', asyn
   const proposal = await s.adapter.proposeApprovedTask(dotsTask.id);
   const listing = await (await fetch(s.base + '/api/tasks', { headers: { authorization: 'Bearer ' + TOKEN } })).json();
   const orchestratorTask = listing.tasks.find(task => task.id === proposal.orchestratorTaskId);
-  const goalHash = crypto.createHash('sha256').update(orchestratorTask.goal).digest('hex');
+  const sessionPolicy = SESSION_POLICY;
+  const goalHash = policyBoundGoalHash(orchestratorTask.goal, sessionPolicy);
   const approval = await post(s.base, '/api/tasks/' + proposal.orchestratorTaskId + '/approve', {
     approve: true,
     approvalContext: { taskId: proposal.orchestratorTaskId, goalHash },
-    approvalEvidence: { ownerApproved: true }
+    approvalEvidence: { ownerApproved: true },
+    sessionPolicy
   });
   assert.equal(approval.status, 200);
   const controller = new AbortController();

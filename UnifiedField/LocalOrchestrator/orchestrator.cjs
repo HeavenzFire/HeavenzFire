@@ -809,8 +809,8 @@ function createOrchestrator(options = {}) {
                   agentId: record.roleId, state: record.status, output: record.response || '', error: record.error || null,
                   model: record.model, provider: executionProvider, dependencyIds: record.dependencyIds,
                   blockedBy: record.blockedBy || [], usable: record.usable, refusal: record.refusal || false,
-                  roleSignalPassed: record.roleSignalPassed || false, roleSpecificityPassed: record.roleSpecificityPassed || false,
-                  roleSignals: record.roleSignals || [], requiredRoleSignals: record.requiredRoleSignals || 2,
+                  roleSignalPassed: record.roleSpecificity?.roleSpecificityPassed === true, roleSpecificityPassed: record.roleSpecificity?.roleSpecificityPassed === true,
+                  roleSignals: record.roleSpecificity?.roleSpecificityPassed === true ? ['role_specificity_passed'] : [], requiredRoleSignals: 1, roleSpecificity: record.roleSpecificity || null,
                   finishReason: record.finishReason || null, durationMs: record.durationMs || null,
                   responseSha256: record.responseSha256 || null, recovery: record.recovery || null
                 };
