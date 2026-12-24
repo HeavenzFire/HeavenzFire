@@ -1,0 +1,5 @@
+Bounded CI dispatch marker.
+
+This branch-only commit intentionally triggers .github/workflows/unified-field-role-execution.yml through its existing push trigger for ci/* branches.
+
+Execution limits are defined by the workflow: 16-role DAG, HF_UNIFIED_FIELD_MAX_PARALLEL=1, 90-minute job timeout, local loopback Ollama inference using qwen2.5:1.5b. No Cloud Hive credentials are used.
