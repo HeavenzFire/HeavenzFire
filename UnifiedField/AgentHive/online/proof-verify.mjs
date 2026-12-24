@@ -4,7 +4,7 @@ const page = await readFile(new URL("./proof.html", import.meta.url), "utf8");
 const index = await readFile(new URL("./index.html", import.meta.url), "utf8");
 const topology = await readFile(new URL("./swarm16.mjs", import.meta.url), "utf8");
 const errors = [];
-const expected = ["12/12", "28/28", "8/8", "f9e9005886bfe5faf05d042c0922d7c735cc60da", "b20f497f91f979b9233ccd9685a1a6074eee2e91", "December 23, 2026"];
+const expected = ["12/12", "28/28", "8/8", "f9e9005886bfe5faf05d042c0922d7c735cc60da", "b20f497f91f979b9233ccd9685a1a6074eee2e91", "December 23, 2026", "51532019170", "77142f1bc1397961fb9d5347dddce0ffeecb86d7", "4/4 CI lanes; 97/97 tests", "Oasis 29/29", "NineZazo + Presence Fabric 36/36", "AgentHive 12/12", "proof site 20/20"];
 const historicalRecord = "12/12, 28/28, and 8/8 counts are prior reported results, not reruns against this baseline";
 const honest = [
   "not sixteen live LLMs",
@@ -28,7 +28,7 @@ const visible = page
   .replace(/&[a-z]+;/gi, " ");
 const numericText = visible.replace(/\b[0-9a-f]{8,40}\b/gi, " ").replace(/\bnine-0[1-9]\b/g, " ").replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, " ");
 const numericValues = [...numericText.matchAll(/(?<![A-Za-z0-9])[-+]?\d+(?:\.\d+)?(?![A-Za-z0-9])/g)].map(match => match[0]);
-const allowed = new Set(["16", "12", "28", "8", "2026", "23", "256", "+1", "0", "-1"]);
+const allowed = new Set(["16", "12", "28", "8", "2026", "23", "256", "4", "29", "36", "20", "97", "51532019170", "+1", "0", "-1"]);
 for (const value of new Set(numericValues)) {
   if (!allowed.has(value)) errors.push("unapproved numeric claim: " + value);
 }

@@ -14,7 +14,9 @@ const VERIFIED = Object.freeze({
   freshMain: "28/28",
   ethernet: "8/8",
   priorDeployedMain: "f9e9005886bfe5faf05d042c0922d7c735cc60da",
-  currentMain: "b20f497f91f979b9233ccd9685a1a6074eee2e91"
+  currentMain: "b20f497f91f979b9233ccd9685a1a6074eee2e91",
+  branchAcceptanceRun: "51532019170",
+  testedBranchHead: "77142f1bc1397961fb9d5347dddce0ffeecb86d7"
 });
 
 test("page contains only approved quantitative evidence and the exact verified record", () => {
@@ -25,7 +27,7 @@ test("page contains only approved quantitative evidence and the exact verified r
     .replace(/&[a-z]+;/gi, " ");
   const numericText = visible.replace(/\b[0-9a-f]{8,40}\b/gi, " ").replace(/\bnine-0[1-9]\b/g, " ").replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, " ");
   const values = [...numericText.matchAll(/(?<![A-Za-z0-9])[-+]?\d+(?:\.\d+)?(?![A-Za-z0-9])/g)].map(m => m[0]);
-  const allowed = new Set(["16", "12", "28", "8", "2026", "23", "256", "+1", "0", "-1"]);
+  const allowed = new Set(["16", "12", "28", "8", "2026", "23", "256", "4", "29", "36", "20", "97", "51532019170", "+1", "0", "-1"]);
   assert.deepEqual([...new Set(values)].sort(), [...allowed].sort());
   for (const evidence of Object.values(VERIFIED)) assert.ok(page.includes(evidence), "missing verified evidence: " + evidence);
   assert.match(page, /12\/12, 28\/28, and 8\/8 counts are prior reported results, not reruns against this baseline/i);
@@ -208,4 +210,9 @@ test("current main and prior Pages deployment are distinguished", () => {
   assert.match(page, /f9e9005886bfe5faf05d042c0922d7c735cc60da/);
   assert.match(page, /This feature branch is not deployed/);
   assert.match(page, /current main has since advanced/i);
+  assert.match(page, /4\/4 CI lanes; 97\/97 tests/i);
+  assert.match(page, /Oasis 29\/29/);
+  assert.match(page, /NineZazo \+ Presence Fabric 36\/36/);
+  assert.match(page, /AgentHive 12\/12/);
+  assert.match(page, /proof site 20\/20/);
 });
