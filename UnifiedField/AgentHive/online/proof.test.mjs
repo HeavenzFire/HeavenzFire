@@ -12,7 +12,7 @@ const VERIFIED = Object.freeze({
   swarm16: "12/12",
   freshMain: "28/28",
   ethernet: "8/8",
-  main: "0a1ee63d6ff8b576988f47e8810d02dcd4084f06"
+  main: "87dce76796f0d0e13b487b8c0758ab44a0bf98b3"
 });
 
 test("page contains only approved quantitative evidence and the exact verified record", () => {
@@ -25,6 +25,7 @@ test("page contains only approved quantitative evidence and the exact verified r
   const allowed = new Set(["16", "12", "28", "8", "+1", "0", "-1"]);
   assert.deepEqual([...new Set(values)].sort(), [...allowed].sort());
   for (const evidence of Object.values(VERIFIED)) assert.ok(page.includes(evidence), "missing verified evidence: " + evidence);
+  assert.match(page, /12\/12, 28\/28, and 8\/8 counts are prior reported results, not reruns against this refreshed baseline/i);
 });
 
 test("page contains no external URLs or external endpoint references", () => {
