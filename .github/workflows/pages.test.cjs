@@ -27,7 +27,7 @@ test('workflow uses the official Pages configure and deploy actions', () => {
 });
 
 test('permissions are least-privilege for Pages deployment', () => {
-  const block = workflow.match(/^permissions:\n([\s\S]*?)(?=^\S|$)/m)?.[1] || '';
+  const block = workflow.match(/^permissions:\\n((?:  .*\\n)*)/m)?.[1] || '';
   assert.match(block, /contents:\s*read/);
   assert.match(block, /pages:\s*write/);
   assert.match(block, /id-token:\s*write/);
