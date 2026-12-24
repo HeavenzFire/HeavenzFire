@@ -36,13 +36,18 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
 
+      - name: Stage proof site artifact
+        run: |
+          site_dir="${RUNNER_TEMP}/heavenzfire-pages-site"
+          mkdir -p "$site_dir"
+          cp UnifiedField/AgentHive/online/index.html "$site_dir/index.html"
+          cp UnifiedField/AgentHive/online/proof.html "$site_dir/proof.html"
+          cp UnifiedField/AgentHive/online/swarm16.mjs "$site_dir/swarm16.mjs"
+
       - name: Upload proof site artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
-          path: |
-            UnifiedField/AgentHive/online/index.html
-            UnifiedField/AgentHive/online/proof.html
-            UnifiedField/AgentHive/online/swarm16.mjs
+          path: ${{ runner.temp }}/heavenzfire-pages-site
 
       - name: Deploy to GitHub Pages
         id: deployment
