@@ -1,7 +1,7 @@
 name: PBPK full regression and service evidence
 on:
   push:
-
+    paths:
       - "pbpk_http_service.py"
       - "tests/test_pbpk_http_service.py"
       - "tests/test_zachary_dakota_hulse_pbpk.py"
