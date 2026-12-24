@@ -168,7 +168,7 @@ test('executes only a doubly approved Dots task through the sixteen-role depende
     assert.equal(result.executionModel, 'dependency-dag');
     assert.equal(result.counts.total, 16);
     assert.equal(calls.length, 2);
-    assert.match(calls[1].url, /\\/api\\/tasks\\/123e4567-e89b-42d3-a456-426614174000\\/run$/);
+    assert.ok(calls[1].url.endsWith('/api/tasks/123e4567-e89b-42d3-a456-426614174000/run'));
     assert.equal(calls[1].method, 'POST');
   } finally {
     core.close();

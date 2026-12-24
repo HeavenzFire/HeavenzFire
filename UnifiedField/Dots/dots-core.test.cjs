@@ -46,7 +46,7 @@ test('leased task cancellation requires the current fenced worker identity and i
   approval.signature = crypto.sign(null, Buffer.from(canonicalJson(core.approvalPayload(task.id, approval))), owner.privateKey).toString('base64');
   core.approveTask(task.id, approval);
   const lease = core.claimNext('worker-cancel-test', ['inference']);
-  assert.throws(() => core.cancelTask(task.id, 'different-worker', lease.leaseGeneration), /lease_not_owned/);
+  assert.throws(() => core.cancelTask(task.id, 'different-worker', lease.leaseGeneration), { code: 'lease_not_owned' });
   const cancelled = core.cancelTask(task.id, 'worker-cancel-test', lease.leaseGeneration);
   assert.equal(cancelled.status, 'cancelled');
   assert.equal(core.listTasks()[0].status, 'cancelled');
@@ -94,7 +94,7 @@ test('scheduled tasks remain queued until their due time', t => {
 });
 
 test('idempotency prevents duplicate task creation', t => {
-  const { core } = setup(t);
+  const { core, ownerPrivateKey } = setup(t);
   const a = makeTask(core, { idempotencyKey: 'same-request' });
   const b = makeTask(core, { idempotencyKey: 'same-request', title: 'Different retry title' });
   assert.equal(a.id, b.id);
@@ -102,7 +102,7 @@ test('idempotency prevents duplicate task creation', t => {
 });
 
 test('only the current lease owner can complete a task', t => {
-  const { core } = setup(t);
+  const { core, ownerPrivateKey } = setup(t);
   const task = makeTask(core);
   approve(core, task, ownerPrivateKey);
   core.claimNext('worker-a');
@@ -146,7 +146,7 @@ test('tampered journal fails closed', t => {
 });
 
 test('malformed task and worker identifiers are rejected', t => {
-  const { core } = setup(t);
+  const { core, ownerPrivateKey } = setup(t);
   assert.throws(() => core.createTask({ title: 'x', type: 'shell' }), { code: 'invalid_task_type' });
   assert.throws(() => core.claimNext('bad worker id'), { code: 'invalid_worker_id' });
 });
@@ -166,7 +166,7 @@ test('cooperative cancellation remains terminal after journal reconstruction', t
 });
 
 test('owner cancellation cannot impersonate a leased worker acknowledgement', t => {
-  const { core } = setup(t);
+  const { core, ownerPrivateKey } = setup(t);
   const task = makeTask(core);
   approve(core, task, ownerPrivateKey);
   core.claimNext('worker-a');
@@ -175,7 +175,7 @@ test('owner cancellation cannot impersonate a leased worker acknowledgement', t 
 });
 
 test('worker capability filters leave unsupported task types queued', t => {
-  const { core } = setup(t);
+  const { core, ownerPrivateKey } = setup(t);
   const review = makeTask(core);
   approve(core, review, ownerPrivateKey);
   assert.equal(core.claimNext('inference-worker', ['inference']), null);
