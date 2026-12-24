@@ -8,6 +8,7 @@ const index = await readFile(new URL("index.html", here), "utf8");
 const readme = await readFile(new URL("README.md", here), "utf8");
 const verifier = await readFile(new URL("proof-verify.mjs", here), "utf8");
 const nextSlices = await readFile(new URL("NEXT-SLICES.md", here), "utf8");
+const experienceModule = await readFile(new URL("swarm16.mjs", here), "utf8");
 const VERIFIED = Object.freeze({
   swarm16: "12/12",
   freshMain: "28/28",
@@ -16,11 +17,12 @@ const VERIFIED = Object.freeze({
 });
 
 test("page contains only approved quantitative evidence and the exact verified record", () => {
-  const visible = page.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
+  const visible = page.replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
     .replace(/<[^>]+>/g, " ")
     .replace(/&[a-z]+;/gi, " ");
-  const numericText = visible.replace(/\b[0-9a-f]{8,40}\b/gi, " ");
+  const numericText = visible.replace(/\b[0-9a-f]{8,40}\b/gi, " ").replace(/\bnine-0[1-9]\b/g, " ");
   const values = [...numericText.matchAll(/(?<![A-Za-z0-9])[-+]?\d+(?:\.\d+)?(?![A-Za-z0-9])/g)].map(m => m[0]);
   const allowed = new Set(["16", "12", "28", "8", "2026", "23", "+1", "0", "-1"]);
   assert.deepEqual([...new Set(values)].sort(), [...allowed].sort());
@@ -113,4 +115,45 @@ test("next-slices queue ranks follow-up work and states evidence limits", () => 
     "Registry reconciliation and component integration",
     "not a claim that any item below is complete"
   ]) assert.ok(nextSlices.includes(phrase), "missing next-slice item: " + phrase);
+});
+
+test("experience layer provides a guest-first threshold, storyboard, and nine identity-neutral seats", () => {
+  assert.match(index, /Step beyond the familiar/i);
+  assert.match(page, /A journey, not a dashboard/i);
+  assert.match(page, /GUEST STORYBOARD/i);
+  for (let n = 1; n <= 9; n++) assert.match(page, new RegExp("nine-0" + n));
+  assert.match(experienceModule, /EXPERIENCE_TOPOLOGY/);
+  assert.match(experienceModule, /identity:null/);
+  assert.match(page, /Zazo · topology steward/i);
+});
+
+test("Walt Disney emulation is a bounded Dreamer Realist Critic design lens", () => {
+  for (const stage of ["Dreamer", "Realist", "Critic"]) {
+    assert.ok(page.includes(stage), "missing experience stage: " + stage);
+    assert.ok(index.includes(stage), "index missing experience stage: " + stage);
+  }
+  assert.match(page, /Walt Disney emulation/i);
+  assert.match(page, /not the historical person, endorsement, or live agent/i);
+  assert.match(experienceModule, /isHistoricalPerson:false/);
+});
+
+test("experience motion respects reduced-motion preferences and remains keyboard accessible", () => {
+  for (const source of [index, page]) {
+    assert.match(source, /prefers-reduced-motion:reduce/i);
+    assert.match(source, /prefers-reduced-motion:no-preference/i);
+    assert.match(source, /:focus-visible/i);
+  }
+  assert.match(page, /aria-labelledby="welcome-title"/i);
+  assert.match(page, /href="#journey"/i);
+});
+
+test("experience and proof preserve classifications, abstains, no-external policy, and stale-claim rejection", () => {
+  for (const source of [index, page]) {
+    assert.doesNotMatch(source, /https?:\/\//i);
+    assert.doesNotMatch(source, /www\./i);
+    assert.doesNotMatch(source, /sendBeacon|google-analytics|gtag\(|analytics\.js|tracking pixel/i);
+    assert.doesNotMatch(source, /GitHub Pages is not enabled|This page does not enable hosting|MEASURED · BRANCH CONTENT/i);
+  }
+  for (const phrase of ["not sixteen live LLMs", "local core is not connected", "TUF audit has not yet been run", "No lives saved, revenue, or families served are claimed"]) assert.ok(page.includes(phrase));
+  for (const section of [...page.matchAll(/<section\b[^>]*>([\s\S]*?)<\/section>/gi)].map(m => m[1])) assert.match(section, /class="tag (?:measured|claimed|abstain)"/i);
 });
