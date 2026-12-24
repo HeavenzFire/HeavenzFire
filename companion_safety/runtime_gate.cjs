@@ -11,7 +11,7 @@ function evaluateAction(input = {}) {
   if (input.sessionEnded === true) {
     return Object.freeze({ decision: 'deny', reason: 'session_ended' });
   }
-  if (input.action !== 'simulate_move' || !SOURCES.has(input.source)) {
+  if (input.action !== 'emulate_move' || !SOURCES.has(input.source)) {
     return Object.freeze({ decision: 'deny', reason: 'action_not_allowlisted' });
   }
   if (input.source === 'voice' && input.transcriptReviewed !== true) {
@@ -20,6 +20,6 @@ function evaluateAction(input = {}) {
   if (input.userConfirmed !== true) {
     return Object.freeze({ decision: 'abstain', reason: 'explicit_user_confirmation_required' });
   }
-  return Object.freeze({ decision: 'allow', reason: 'confirmed_bounded_simulation_only' });
+  return Object.freeze({ decision: 'allow', reason: 'confirmed_bounded_emulation_only' });
 }
 module.exports = { evaluateAction };

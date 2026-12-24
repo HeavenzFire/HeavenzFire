@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Local consent and portability register record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "surface",
+    "observed_on",
+    "notice_state",
+    "gpc_state",
+    "permission_state",
+    "export_state",
+    "divergence_state"
+  ],
+  "properties": {
+    "surface": {
+      "enum": [
+        "instagram",
+        "facebook",
+        "meta-ai-studio",
+        "muse",
+        "github"
+      ]
+    },
+    "observed_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "official_help_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "notice_version_label": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "notice_state": {
+      "enum": [
+        "recorded",
+        "not_recorded",
+        "not_comparable",
+        "unknown"
+      ]
+    },
+    "gpc_state": {
+      "enum": [
+        "on",
+        "off",
+        "not_supported",
+        "not_checked",
+        "unknown",
+        "not_applicable"
+      ]
+    },
+    "opt_out_state": {
+      "enum": [
+        "user_recorded_on",
+        "user_recorded_off",
+        "not_available",
+        "not_checked",
+        "unknown",
+        "not_applicable"
+      ]
+    },
+    "permission_state": {
+      "enum": [
+        "granted",
+        "revoked",
+        "none_recorded",
+        "review_due",
+        "unknown"
+      ]
+    },
+    "permission_scope_labels": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 80
+      }
+    },
+    "export_state": {
+      "enum": [
+        "not_requested",
+        "requested",
+        "ready",
+        "downloaded",
+        "verified",
+        "partial",
+        "failed",
+        "unknown"
+      ]
+    },
+    "requested_categories": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 100
+      }
+    },
+    "completeness_state": {
+      "enum": [
+        "complete_as_selected",
+        "partial",
+        "unreadable",
+        "not_assessed",
+        "unknown"
+      ]
+    },
+    "retention_review_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "deletion_review_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "disclosed_categories": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 100
+      }
+    },
+    "observed_field_categories": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 100
+      }
+    },
+    "divergence_state": {
+      "enum": [
+        "no_difference_seen",
+        "possible_difference",
+        "not_comparable",
+        "unknown"
+      ]
+    },
+    "reminder_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "snoozed_until": {
+      "type": "string",
+      "format": "date"
+    },
+    "private_note_ref": {
+      "type": "string",
+      "maxLength": 240
+    }
+  }
+}

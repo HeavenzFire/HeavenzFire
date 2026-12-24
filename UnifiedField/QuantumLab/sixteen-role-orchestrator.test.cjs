@@ -433,3 +433,17 @@ test('late observer rejection after drain deadline cannot mutate the returned re
   assert.equal(JSON.stringify(result.progressObserverErrors), snapshot);
   assert.equal(snapshot.includes('late-fixture-secret'), false);
 });
+
+test('records queue-originated model output as explicitly unverified', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Verify provenance of queued model output.',
+    invoke: async task => ({
+      response: validRoleResponse(task.roleId),
+      finishReason: 'stop',
+      modelOutputUnverified: true
+    })
+  });
+  assert.equal(result.counts.completed, 16);
+  assert.ok(result.roleRecords.every(record => record.modelOutputTrust === 'explicitly_unverified'));
+  assert.match(result.modelOutputPolicy, /unverified/);
+});

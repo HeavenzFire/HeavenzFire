@@ -1,47 +1,50 @@
-# HeavenzFire Avatar Body — first implementation
+# HeavenzFire Avatar Body — loopback emulation
 
-Executable body subsystem for the Unified Field: bounded 3D pose, structured perception ingestion, timestamped observation history, event stream, and loopback HTTP API.
+The Avatar Body is a bounded, loopback-first virtual body service. It retains the separate seven-channel Azazel Sensory Engine and exposes explicit sensor-permission state. It does not claim physical actuation or hardware discovery.
 
-## Start (Windows PowerShell 5.1)
+## Launch
 
-Run `node .\UnifiedField\AvatarBody\avatar-body-server.cjs` from the repository root. Default health endpoint: `http://127.0.0.1:8799/health`.
+From the repository root with Node.js 20+:
 
-If 8799 is occupied, set `$env:HEAVENZFIRE_AVATAR_BODY_PORT = '18879'` before launch.
+```powershell
+node .\UnifiedField\AvatarBody\avatar-body-server.cjs
+```
 
-## API
+The default endpoint is `http://127.0.0.1:8799`. Override the port with `HEAVENZFIRE_AVATAR_BODY_PORT`.
 
-- `GET /health` — service identity and physical-actuation flag.
-- `GET /api/state` — pose, sensor status, motion sequence, safety bounds.
-- `GET /api/events?after=0` — bounded event history after a sequence cursor.
-- `GET /api/observations?limit=20` — latest structured observations.
-- `POST /api/perception` — accepts `{ "sensorId": "camera.front", "type": "visual", "data": { ... } }`.
-- `POST /api/move` — bounded virtual movement requires explicit `userConfirmed: true`; voice-originated movement also requires `transcriptReviewed: true`. Example: `{ "delta": { "x": 0.1, "y": 0, "z": -0.1 }, "turn": { "yaw": 5 }, "source": "dashboard", "userConfirmed": true }`.
-- `POST /api/hardware-status` — record explicitly supplied hardware status.
+## Body API
 
-## Safety and honest status
+- `GET /health` — service mode and physical-actuation status.
+- `GET /api/state` — body pose, bounded observations, and sensory-engine state.
+- `GET /api/events?after=0` and `GET /api/observations?limit=20` — bounded history.
+- `POST /api/perception` — structured body observation.
+- `POST /api/move` — movement is emulated only and requires `userConfirmed: true`; voice-originated movement also requires `transcriptReviewed: true`.
+- `POST /api/hardware-status` — records caller-supplied status; does not discover devices.
 
-- Loopback-only listener; Node.js built-ins only, no cloud provider, external API, paid token, or added package.
-- Movement is simulated only and passes the companion runtime gate. Dashboard pointer/keyboard/home input grants a short-lived five-second confirmation window; background animation and unreviewed voice transcripts cannot move the body. No camera capture, microphone capture, motor driver, or physical actuation is implemented.
-- Hardware status is caller-supplied metadata, not device discovery. Never mark a sensor connected without independent verification.
-- Motion steps are limited to 0.25 units, turns to 30 degrees per request, and the virtual body stays inside fixed world bounds.
-- Observation payloads are limited to 8 KiB; event history is bounded.
+## Sensory Engine API
 
-## Verification
+- `GET /api/sensory/state`, `/api/sensory/events`, `/api/sensory/observations` — state and bounded records.
+- `POST /api/sensory/observe` — normalized observation ingestion.
+- `POST /api/sensory/fuse` — freshness-gated cross-modal summary.
+- `POST /api/sensory/channel-status` — explicit availability transition.
+- `POST /api/sensory/permission` — camera/microphone permission transition.
 
-Run `node --test .\UnifiedField\AvatarBody\avatar-body.test.cjs` with Node.js 18+ from the repository root.
+Raw audio/video payloads are not stored or transmitted by the sensory core. The service does not infer that a sensor is physically connected.
 
-Next integration step: add a read-only adapter to the Unified Field dashboard that polls state/events/observations, followed by a real camera adapter and a reviewed movement adapter. Physical actuation remains disabled until device-specific interlocks and stop behavior are implemented and tested.
+## Safety and transport
 
-## W4-4 sensory integration
+The server binds only to `127.0.0.1`. It validates the Host header, allowlists exact local Origins, and responds to bounded CORS preflight requests. Remote access requires an independently secured tailnet-only proxy and ACLs; this service does not provide authentication.
 
-The W4-4 Azazel Sensory Engine is mounted into this same service:
+Every movement request passes through the companion runtime gate. Dashboard movement requires explicit confirmation. Voice-originated movement additionally requires transcript review. Physical-actuation requests are denied. The server does not implement a five-second confirmation lease.
 
-- `GET /api/sensory/state` — seven-channel state, privacy flags, and permission status.
-- `GET /api/sensory/events?after=0` — `heavenzfire.event.v1` sensory events.
-- `GET /api/sensory/observations?limit=20` — bounded normalized sensory observations.
-- `POST /api/sensory/observe` — ingest one normalized observation.
-- `POST /api/sensory/fuse` — timestamp/freshness-gated cross-modal summary.
-- `POST /api/sensory/channel-status` — update a channel's honest availability status.
-- `POST /api/sensory/permission` — record an explicit camera/microphone permission transition.
+Movement steps are capped at 0.25 units; turns are capped at 30 degrees per request; coordinates stay within fixed world bounds. Event and observation histories are bounded. `physicalActuationEnabled` remains false.
 
-See `UnifiedField/SensoryEngine/README.md` for the observation contract, WebAudio/camera consent boundaries, sampling targets, tests, and limitations. The core is in-memory only; the browser adapters do not persist or upload raw audio/video.
+## Tests
+
+```powershell
+node --test .\UnifiedField\AvatarBody\avatar-body.test.cjs
+node --test .\UnifiedField\AvatarBody\avatar-body-server.security.test.cjs
+node --test .\UnifiedField\SensoryEngine\sensory-engine.test.cjs
+```
+
+Passing software tests do not establish live sensor availability, voice consent, camera/microphone operation, or physical actuator connectivity.

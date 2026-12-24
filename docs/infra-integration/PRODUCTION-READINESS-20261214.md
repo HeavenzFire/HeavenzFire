@@ -9,7 +9,7 @@ This document records what is now implemented on the consolidated infrastructure
 - PeerLink client accepts an injected signer and acknowledges the signed packet only after the hub returns accepted/duplicate.
 - Local orchestrator passes the signing and acknowledgement callbacks into the PeerLink client.
 - `PeerLinkTaskSigner` persists outbound sequence, previous hash and a single pending packet descriptor. It stores only task ID and SHA-256 of the task, not prompt contents. A retry reconstructs the same deterministic Ed25519 packet; another task is blocked until acknowledgement.
-- Hub `FileChainStore` durably fsyncs replay-chain records, hash-chains its journal, enforces one writer and fails closed on corruption/truncation.
+- Hub `FileChainStore` durably fsyncs replay-chain records, hash-chains its journal, enforces one writer and fails closed on corruption/truncation. The task journal is fsynced before the replay-chain store commits a signed packet. If the replay-store append fails after the task journal write, the task remains durably queued with an explicit reconciliation-pending response and health reports 503. The journal retains signed packet metadata and task-payload binding; restart recovery re-verifies signatures and rebuilds the replay chain before the hub begins listening. Compacted snapshots retain signed-packet metadata and re-verify it during restore.
 - `PeerLinkKeyRegistry` stores public trust metadata and opaque OS key handles, supports rotation/revocation, and never persists private key bytes.
 - `PeerLinkTrustStore` is read-only and reloads the trust registry on each packet verification so a running hub sees rotations/revocations.
 - Windows `DPAPI CurrentUser` provider encrypts PKCS#8 Ed25519 private-key blobs at rest. Private key bytes are decrypted only in process memory for signing; DPAPI protects at rest, not against malware already running as the same Windows user.
@@ -36,7 +36,7 @@ Stop the orchestrator first so its registry writer lock is released. On Windows,
 - Root trust for the registry file still depends on local filesystem/user integrity. The checksum detects corruption, not a malicious rewrite by the same user.
 - Key rotation is immediate revocation of the prior epoch; drain pending packets first. A pending packet from an old epoch intentionally blocks signer startup/use pending operator resolution.
 - Multi-host trust distribution, certificate enrollment, recovery escrow, backup/restore of private-key material, and key compromise response procedures remain unimplemented.
-- **Cross-file crash window remains:** the hub persists the signed packet's replay-chain acceptance before appending the queued task to its separate task journal. A process crash or journal write failure in that interval can consume the sender sequence without creating a recoverable task record. The durable sender outbox then retains its pending packet and blocks a new proposal. There is no automated reconciliation command for this state. Do not delete/reseed either journal to work around it; preserve both and resolve manually. A single transactional journal/WAL or tested idempotent recovery protocol plus crash-injection tests is required before claiming crash-safe proposal delivery.
+- **Cross-file recovery is journal-first, not a cross-file transaction:** the task event is fsynced before the replay-store append. If the replay-store write/fsync fails, the hub returns a reconciliation-pending response, leaves health degraded at 503, and blocks further task intake and snapshot compaction. On restart, the signed task journal is revalidated and the replay chain is rebuilt before listening. Retain both files during recovery and do not manually delete/reseed either. Required follow-up evidence is CI coverage for snapshot-compaction/restart and injected failures at every write/fsync/close boundary; a single transactional WAL remains a possible stronger design.
 
 ## W3 — local voice consent and Digital Brain UI
 
@@ -81,8 +81,8 @@ The W4 adapter currently does not forward POST bodies, so it cannot transparentl
 
 ## G7 — companion safety runtime integration
 
-- Avatar Body movement now passes through a deterministic runtime gate. Physical actuation is always denied; simulated movement requires explicit user confirmation; voice-originated movement additionally requires transcript review; ended sessions and unknown actions are denied.
-- Dashboard pointer/keyboard/home input grants a short five-second movement-confirmation window. Background animation does not create confirmation.
+- Avatar Body movement now passes through a deterministic runtime gate. Physical actuation is always denied; emulated movement requires explicit user confirmation; voice-originated movement additionally requires transcript review; ended sessions and unknown actions are denied.
+- Server-side movement requests require explicit `userConfirmed: true`; voice-originated requests additionally require `transcriptReviewed: true`. The service does not implement a five-second confirmation lease. These are application-level request fields, not cryptographically authenticated human gestures.
 - Voice capture has a separate one-use consent token, and transcription does not authorize actions.
 
 Still incomplete: full G7 Python policy parity/integration into every conversation, tool, agent and avatar path; identity/age policy; session termination propagation; adversarial multi-turn testing; real actuator safety interlocks. The current `userConfirmed` flag is an application-level UI signal, not a cryptographically authenticated human gesture; another process running as the same local user can spoof loopback requests. No physical device is connected or authorized.

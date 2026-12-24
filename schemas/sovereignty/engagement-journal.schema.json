@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Voluntary local attention journal entry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "date",
+    "measurement_source",
+    "surface_category",
+    "session_count",
+    "duration_minutes"
+  ],
+  "properties": {
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "measurement_source": {
+      "enum": [
+        "self_reported",
+        "device_report_transcribed",
+        "unknown"
+      ]
+    },
+    "surface_category": {
+      "enum": [
+        "social",
+        "video",
+        "creative",
+        "messaging",
+        "other",
+        "not_recorded"
+      ]
+    },
+    "session_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "duration_minutes": {
+      "type": "number",
+      "minimum": 0
+    },
+    "confidence": {
+      "enum": [
+        "high",
+        "medium",
+        "low",
+        "unknown"
+      ]
+    },
+    "chosen_budget_minutes": {
+      "type": "number",
+      "minimum": 0
+    },
+    "intentional_check_in": {
+      "type": "boolean"
+    },
+    "reflection": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "reminder_snoozed": {
+      "type": "boolean"
+    }
+  }
+}

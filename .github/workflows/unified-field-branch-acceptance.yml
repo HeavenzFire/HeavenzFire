@@ -1,0 +1,72 @@
+name: Unified Field branch acceptance
+
+on:
+  push:
+    branches: ["feat/oasis-osiris-experience-20261224"]
+    paths:
+      - "src/oasis/**"
+      - "tests/test_oasis_*.py"
+      - "UnifiedField/NineZazo/**"
+      - "UnifiedField/PresenceFabric/**"
+      - "UnifiedField/AgentHive/**"
+      - ".github/workflows/unified-field-branch-acceptance.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unified-field-branch-acceptance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bounded-acceptance:
+    name: ${{ matrix.lane }} worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        lane: [oasis, nine-presence, agent-hive, proof-site]
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+
+      - name: Set up Python
+        if: matrix.lane == 'oasis'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node
+        if: matrix.lane != 'oasis'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: OASIS local bridge, generation, and facade tests
+        if: matrix.lane == 'oasis'
+        run: |
+          python -m compileall -q src/oasis tests/test_oasis_*.py
+          python -m unittest discover -s tests -p 'test_oasis_*.py' -v
+
+      - name: NineZazo and Presence Fabric contracts
+        if: matrix.lane == 'nine-presence'
+        run: |
+          node --check UnifiedField/NineZazo/network-core.cjs
+          node --check UnifiedField/NineZazo/call-room-signaling.cjs
+          node --check UnifiedField/NineZazo/presence-signal.cjs
+          node --test UnifiedField/NineZazo/*.test.cjs UnifiedField/PresenceFabric/event-fabric.test.cjs
+
+      - name: AgentHive scheduler contracts
+        if: matrix.lane == 'agent-hive'
+        run: |
+          node --check UnifiedField/AgentHive/hive.cjs
+          node --test UnifiedField/AgentHive/hive.test.cjs
+
+      - name: Proof site tests and verifier
+        if: matrix.lane == 'proof-site'
+        run: |
+          node --check UnifiedField/AgentHive/online/swarm16.mjs
+          node --test UnifiedField/AgentHive/online/proof.test.mjs
+          node UnifiedField/AgentHive/online/proof-verify.mjs

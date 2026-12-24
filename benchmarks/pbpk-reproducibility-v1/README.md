@@ -1,6 +1,6 @@
 # Benchmark package 1 — PBPK reproducibility protocol
 
-**Purpose:** make a PBPK run reproducible and auditable. This package does not simulate physiology or validate a particular PBPK model by itself.
+**Purpose:** make a PBPK run reproducible and auditable. This package documents reproducible PBPK emulation runs; it does not execute a physiological model or establish clinical validity.
 
 ## Inputs to freeze
 Model commit; input dataset hashes; parameter/config hashes; solver and tolerances; runtime/dependency lock; hardware; random seeds; exact command; expected output schema; and declared use case.

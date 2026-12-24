@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'UnifiedField/AvatarBody/**'
+      - 'UnifiedField/SensoryEngine/**'
       - 'companion_safety/runtime_gate.cjs'
       - '.github/workflows/avatar-body.yml'
   pull_request:
@@ -22,6 +23,7 @@ jobs:
       - run: node --check UnifiedField/AvatarBody/avatar-body-server.cjs
       - run: node --check companion_safety/runtime_gate.cjs
       - run: node --test UnifiedField/AvatarBody/avatar-body.test.cjs
+      - run: node --test UnifiedField/SensoryEngine/sensory-engine.test.cjs
       - run: node --test UnifiedField/AvatarBody/avatar-body-server.security.test.cjs
       - run: node --test UnifiedField/QuantumLab/unified-field-dashboard.test.cjs
       - run: node --check UnifiedField/Voice/voice-service.cjs
