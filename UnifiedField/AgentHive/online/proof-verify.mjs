@@ -66,7 +66,7 @@ for (const source of [page, index]) {
 for (let n = 1; n <= 9; n++) if (!page.includes("nine-0" + n)) errors.push("missing Nine topology slot: nine-0" + n);
 for (const stage of ["Dreamer", "Realist", "Critic"]) if (!page.includes(stage)) errors.push("missing experience stage: " + stage);
 if (!topology.includes("EXPERIENCE_TOPOLOGY") || !topology.includes("identity:null")) errors.push("identity-neutral topology definition missing");
-if (!page.includes("Walt Disney emulation") || !/not the historical person, an endorsement, or a live agent/i.test(page)) errors.push("experience emulation boundary missing");
+if (!page.includes("Walt Disney emulation") || !/not the historical person, endorsement, or live agent/i.test(page)) errors.push("experience emulation boundary missing");
 
 
 const chamberMarkers = [
