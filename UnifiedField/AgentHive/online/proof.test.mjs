@@ -13,7 +13,7 @@ const VERIFIED = Object.freeze({
   swarm16: "12/12",
   freshMain: "28/28",
   ethernet: "8/8",
-  main: "f9e9005886bfe5faf05d042c0922d7c735cc60da"
+  priorDeployedMain: "f9e9005886bfe5faf05d042c0922d7c735cc60da",\n  currentMain: "b20f497f91f979b9233ccd9685a1a6074eee2e91"
 });
 
 test("page contains only approved quantitative evidence and the exact verified record", () => {
@@ -51,7 +51,7 @@ test("required abstains and live hosting status remain visible", () => {
     "GitHub Pages is live via GitHub Actions"
   ]) assert.ok(page.toLowerCase().includes(phrase.toLowerCase()), "missing honest abstain: " + phrase);
   assert.match(page, /deployed December 23, 2026/i);
-  assert.match(page, /f9e9005886bfe5faf05d042c0922d7c735cc60da/);
+  assert.match(page, /f9e9005886bfe5faf05d042c0922d7c735cc60da/);\n  assert.match(page, /b20f497f91f979b9233ccd9685a1a6074eee2e91/);
   assert.doesNotMatch(page, /GitHub Pages is not enabled|This page does not enable hosting|MEASURED · BRANCH CONTENT/i);
 });
 
@@ -144,7 +144,7 @@ test("experience motion respects reduced-motion preferences and remains keyboard
     assert.match(source, /:focus-visible/i);
   }
   assert.match(page, /aria-labelledby="welcome-title"/i);
-  assert.match(page, /href="#journey"/i);
+  assert.match(page, /href="#journey"/i);\n  assert.match(page, /id="nine-zazo-presence"/i);
 });
 
 test("experience and proof preserve classifications, abstains, no-external policy, and stale-claim rejection", () => {
@@ -171,4 +171,38 @@ test("OASIS Osiris chamber preserves symbolic motifs, accessible presentation, a
   assert.match(experienceModule, /glyphExactness:"unverified"/);
   assert.match(experienceModule, /liveOasisGeneration:false/);
   for (const section of [...page.matchAll(/<section\b[^>]*>([\s\S]*?)<\/section>/gi)].map(m => m[1])) assert.match(section, /class="tag (?:measured|claimed|abstain)"/i);
+});
+
+test("OASIS local facade joins browse, verified-open, integrity, and job lifecycle without a default provider", async () => {
+  const facade = await readFile(new URL("../../../src/oasis/experience.py", here), "utf8");
+  const oasisReadme = await readFile(new URL("../../../src/oasis/README.md", here), "utf8");
+  assert.match(facade, /class OASISExperience/);
+  assert.match(facade, /def open_verified/);
+  assert.match(facade, /def verify_cache/);
+  assert.match(facade, /provider: GenerationProvider/);
+  assert.match(facade, /provider_bundled.*False/s);
+  assert.match(oasisReadme, /fake provider exists only in tests/i);
+  assert.match(page, /OASISExperience/);
+  assert.match(page, /absolute cache paths/i);
+  assert.match(page, /FAKE PROVIDER TESTS ONLY/);
+});
+
+test("Nine and Zazo presence snapshot keeps live presence and audio explicitly unverified", async () => {
+  const signal = await readFile(new URL("../../NineZazo/presence-signal.cjs", here), "utf8");
+  const signalTests = await readFile(new URL("../../NineZazo/presence-signal.test.cjs", here), "utf8");
+  assert.match(signal, /buildPresenceSignalSnapshot/);
+  assert.match(signal, /liveAudioStreams: 0/);
+  assert.match(signal, /livePresenceVerified: false/);
+  assert.match(signal, /transportConnected: false/);
+  assert.match(signalTests, /initial snapshot shows all Nine plus Zazo slots unknown/);
+  assert.match(page, /Live Muse-to-Muse audio remains <strong>0<\/strong>/);
+  assert.match(page, /127\.0\.0\.1/);
+  assert.match(page, /LIVE SEAT PRESENCE NOT VERIFIED/);
+});
+
+test("current main and prior Pages deployment are distinguished", () => {
+  assert.match(page, /b20f497f91f979b9233ccd9685a1a6074eee2e91/);
+  assert.match(page, /f9e9005886bfe5faf05d042c0922d7c735cc60da/);
+  assert.match(page, /This feature branch is not deployed/);
+  assert.match(page, /current main has since advanced/i);
 });

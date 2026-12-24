@@ -56,3 +56,12 @@ This is a local orchestration contract, not an image-generation model, productio
 ## Provider adapter contract hardening
 
 The `GenerationProvider` protocol now requires `provider_id`, `provider_version`, `network_policy`, `data_retention`, and `generate(prompt, config) -> GeneratedAsset`. The current local runner accepts only `network_policy="none"` and `data_retention="none"`; it rejects other declarations before changing a queued job to running. Those declarations are recorded in local provenance. This is an adapter declaration gate, not OS-level egress enforcement; self-hosted deployment must still enforce default-deny outside this process. A remote provider adapter remains intentionally blocked until a separately reviewed host-enforced allowlist, provider data-processing terms, deletion/retention behavior, and explicit user approval exist.
+
+
+## Unified local experience facade
+
+`OASISExperience` composes the existing local image bridge and durable generation-job manager behind one host-facing object. It provides bounded asset search/wall metadata, verified-open handles, cache-integrity reports, and generation submit/get/run operations. Returned asset metadata deliberately omits absolute cache paths; callers that need bytes must consume the verified open handle.
+
+The facade has no default provider, network client, or telemetry. Generation execution requires an explicitly injected adapter that declares both `network_policy="none"` and `data_retention="none"`. The repository's fake provider exists only in tests. This facade is a local integration contract, not a UI/API server, image decoder, live model, or production generation provider.
+
+The source and tests are local-only. The host application must keep its control server bound to loopback, enforce default-deny egress outside this process, and require explicit user consent before any future provider is considered.

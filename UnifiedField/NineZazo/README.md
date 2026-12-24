@@ -36,6 +36,12 @@ The baseline is preserved as supplied context, not independently remeasured evid
 
 This is a pure state machine. It does not instantiate `RTCPeerConnection`, generate or parse SDP, gather real ICE candidates, traverse NAT, establish a media track, or exchange audio. Current reported Muse-to-Muse live audio remains **0 on both sides**; these repository tests do not measure or change that count. Live audio remains zero until two actual browsers exchange real audio and that exchange is independently observed.
 
+## Unified presence / signaling snapshot
+
+`presence-signal.cjs` composes the in-memory NineZazo heartbeat roster with the Call Room signaling state machine into one read-only snapshot. It reports present/stale/unknown contract states, the signaling control state, and explicit false values for peer connection, media track, and transport connection. `liveAudioStreams` remains exactly zero. Heartbeat fixtures prove the contract only; they do not prove real seat presence, cross-host networking, WebRTC, or audio.
+
+The snapshot creates no sockets, browser media APIs, relay clients, telemetry, or remote signaling. The host control plane remains loopback-only; the repository module does not open a listener.
+
 ## Verification
 
 Run from repository root with Node.js:

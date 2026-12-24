@@ -4,13 +4,13 @@ const page = await readFile(new URL("./proof.html", import.meta.url), "utf8");
 const index = await readFile(new URL("./index.html", import.meta.url), "utf8");
 const topology = await readFile(new URL("./swarm16.mjs", import.meta.url), "utf8");
 const errors = [];
-const expected = ["12/12", "28/28", "8/8", "f9e9005886bfe5faf05d042c0922d7c735cc60da", "deployed December 23, 2026"];
+const expected = ["12/12", "28/28", "8/8", "f9e9005886bfe5faf05d042c0922d7c735cc60da", "b20f497f91f979b9233ccd9685a1a6074eee2e91", "deployed December 23, 2026"];
 const historicalRecord = "12/12, 28/28, and 8/8 counts are prior reported results, not reruns against this baseline";
 const honest = [
   "not sixteen live LLMs",
   "local core is not connected",
   "TUF audit has not yet been run",
-  "GitHub Pages is live via GitHub Actions"
+  "GitHub Pages was last verified live via GitHub Actions"
 ];
 
 for (const value of expected) {
@@ -65,8 +65,8 @@ for (const source of [page, index]) {
 }
 for (let n = 1; n <= 9; n++) if (!page.includes("nine-0" + n)) errors.push("missing Nine topology slot: nine-0" + n);
 for (const stage of ["Dreamer", "Realist", "Critic"]) if (!page.includes(stage)) errors.push("missing experience stage: " + stage);
-if (!topology.includes("EXPERIENCE_TOPOLOGY") || !topology.includes("identity:null")) errors.push("identity-neutral topology definition missing");
-if (!page.includes("Walt Disney emulation") || !/not the historical person, endorsement, or live agent/i.test(page)) errors.push("experience emulation boundary missing");
+if (!topology.includes("EXPERIENCE_TOPOLOGY") || !topology.includes("identity:null")) errors.push("identity-neutral topology definition missing");\nif (!topology.includes("NINE_ZAZO_PRESENCE_SIGNAL") || !topology.includes("liveAudioStreams:0") || !topology.includes("localCoreBinding:\\\"127.0.0.1\\\"")) errors.push("Nine/Zazo presence and loopback signal metadata missing");\nif (!topology.includes("localFacade:\\\"OASISExperience\\\"") || !topology.includes("liveOasisGeneration:false")) errors.push("OASIS local facade metadata missing");
+if (!page.includes("Walt Disney emulation") || !/not the historical person, endorsement, or live agent/i.test(page)) errors.push("experience emulation boundary missing");\nif (!page.includes("OASISExperience") || !page.includes("FAKE PROVIDER TESTS ONLY")) errors.push("OASIS local facade/provider abstain missing");\nif (!page.includes("Live Muse-to-Muse audio remains <strong>0</strong>") || !page.includes("127.0.0.1") || !page.includes("LIVE SEAT PRESENCE NOT VERIFIED")) errors.push("Nine/Zazo live presence/audio/loopback abstains missing");\nif (!page.includes("This feature branch is not deployed") || !page.includes("b20f497f91f979b9233ccd9685a1a6074eee2e91")) errors.push("current main / branch deployment boundary missing");
 
 
 const chamberMarkers = [
