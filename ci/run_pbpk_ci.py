@@ -1,4 +1,6 @@
-import time,unittest
+import os,sys,time,unittest
+ROOT=os.path.abspath(os.path.join(os.path.dirname(__file__),".."))
+if ROOT not in sys.path:sys.path.insert(0,ROOT)
 class TimedResult(unittest.TextTestResult):
  def startTest(self,t):self.t0=time.perf_counter();super().startTest(t)
  def stopTest(self,t):self.test_timings.append((t.id(),(time.perf_counter()-self.t0)*1000));super().stopTest(t)
