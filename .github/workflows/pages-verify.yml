@@ -29,9 +29,33 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: false
+          persist-credentials: false
 
       - name: Report Node version
         run: node --version
 
       - name: Run Pages regression suite
         run: node --test .github/workflows/pages.test.cjs
+
+      - name: Stage and verify exact Pages payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          site_dir="${RUNNER_TEMP}/heavenzfire-pages-site"
+          mkdir -p "$site_dir"
+          cp UnifiedField/AgentHive/online/index.html "$site_dir/index.html"
+          cp UnifiedField/AgentHive/online/proof.html "$site_dir/proof.html"
+          cp UnifiedField/AgentHive/online/swarm16.mjs "$site_dir/swarm16.mjs"
+
+          expected="$(printf '%s\n' index.html proof.html swarm16.mjs | sort)"
+          actual="$(find "$site_dir" -maxdepth 1 -type f -printf '%f\n' | sort)"
+          test "$actual" = "$expected"
+
+          cmp UnifiedField/AgentHive/online/index.html "$site_dir/index.html"
+          cmp UnifiedField/AgentHive/online/proof.html "$site_dir/proof.html"
+          cmp UnifiedField/AgentHive/online/swarm16.mjs "$site_dir/swarm16.mjs"
+
+          grep -Fq 'href="./proof.html"' "$site_dir/index.html"
+          grep -Fq 'from "./swarm16.mjs"' "$site_dir/index.html"
+          grep -Fq 'href="#main"' "$site_dir/proof.html"
+          echo "Verified exactly three files; bytes match source; relative references resolve within the staged site."
