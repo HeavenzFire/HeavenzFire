@@ -25,7 +25,7 @@ test("page contains only approved quantitative evidence and the exact verified r
   const allowed = new Set(["16", "12", "28", "8", "2026", "23", "+1", "0", "-1"]);
   assert.deepEqual([...new Set(values)].sort(), [...allowed].sort());
   for (const evidence of Object.values(VERIFIED)) assert.ok(page.includes(evidence), "missing verified evidence: " + evidence);
-  assert.match(page, /12\/12, 28\/28, and 8\/8 counts are prior reported results, not reruns against this refreshed baseline/i);
+  assert.match(page, /12\/12, 28\/28, and 8\/8 counts are prior reported results, not reruns against this baseline/i);
 });
 
 test("page contains no external URLs or external endpoint references", () => {
@@ -41,7 +41,7 @@ test("page contains no telemetry, analytics, tracking, or beacon code", () => {
   }
 });
 
-test("all required honest abstains remain visible", () => {
+test("required abstains and live hosting status remain visible", () => {
   for (const phrase of [
     "not sixteen live LLMs",
     "local core is not connected",
