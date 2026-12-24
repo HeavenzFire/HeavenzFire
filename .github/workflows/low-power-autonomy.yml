@@ -8,6 +8,13 @@ on:
       - 'UnifiedField/FieldCore/deterministic-event-queue.cjs'
       - 'UnifiedField/FieldCore/deterministic-event-queue.test.cjs'
       - 'UnifiedField/FieldCore/ternary-policy-engine.cjs'
+      - 'UnifiedField/AgentHive/hive.cjs'
+      - 'UnifiedField/AgentHive/hive.test.cjs'
+      - 'UnifiedField/AgentHive/README.md'
+      - 'UnifiedField/QuantumLab/deterministic-agent-fleet.cjs'
+      - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
+      - 'UnifiedField/MicroSandbox/docker-sandbox.cjs'
+      - 'UnifiedField/MicroSandbox/docker-sandbox.test.cjs'
       - 'benchmarks/zero-copy-*'
       - 'benchmarks/benchmark-fair-*'
       - 'benchmarks/fair-ablation-*'
@@ -22,6 +29,13 @@ on:
       - 'UnifiedField/FieldCore/deterministic-event-queue.cjs'
       - 'UnifiedField/FieldCore/deterministic-event-queue.test.cjs'
       - 'UnifiedField/FieldCore/ternary-policy-engine.cjs'
+      - 'UnifiedField/AgentHive/hive.cjs'
+      - 'UnifiedField/AgentHive/hive.test.cjs'
+      - 'UnifiedField/AgentHive/README.md'
+      - 'UnifiedField/QuantumLab/deterministic-agent-fleet.cjs'
+      - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
+      - 'UnifiedField/MicroSandbox/docker-sandbox.cjs'
+      - 'UnifiedField/MicroSandbox/docker-sandbox.test.cjs'
       - 'benchmarks/zero-copy-*'
       - 'benchmarks/benchmark-fair-*'
       - 'benchmarks/fair-ablation-*'
@@ -73,13 +87,36 @@ jobs:
           node --check UnifiedField/FieldCore/autonomy-core.test.cjs
           node --check UnifiedField/FieldCore/deterministic-event-queue.cjs
           node --check UnifiedField/FieldCore/deterministic-event-queue.test.cjs
+          node --check UnifiedField/AgentHive/hive.cjs
+          node --check UnifiedField/AgentHive/hive.test.cjs
+          node --check UnifiedField/AgentHive/cloud-hive-runner.cjs
+          node --check UnifiedField/QuantumLab/deterministic-agent-fleet.cjs
+          node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
+          node --check UnifiedField/MicroSandbox/docker-sandbox.cjs
+          node --check UnifiedField/MicroSandbox/docker-sandbox.test.cjs
           node --check benchmarks/zero-copy-engine.cjs
           node --check benchmarks/zero-copy-engine.test.cjs
           node --check benchmarks/benchmark-zero-copy.cjs
           node --check benchmarks/benchmark-fair-ablation.cjs
           node --check benchmarks/benchmark-worker-baselines.cjs
       - name: Deterministic policy, autonomy, and queue tests
-        run: node --test UnifiedField/FieldCore/ternary-policy-engine.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/FieldCore/deterministic-event-queue.test.cjs
+        run: node --test UnifiedField/FieldCore/ternary-policy-engine.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/FieldCore/deterministic-event-queue.test.cjs UnifiedField/AgentHive/hive.test.cjs UnifiedField/MicroSandbox/docker-sandbox.test.cjs
+      - name: Zero-copy prototype correctness tests
+        run: node --test benchmarks/zero-copy-engine.test.cjs
+      - name: Run original 100,000-task benchmark
+        run: node benchmarks/benchmark-zero-copy.cjs --tasks 100000 --uniqueDags 50 --rounds 32 --trials 5 > zero-copy-benchmark-results.json
+      - name: Run fair ablation matrix
+        run: node benchmarks/benchmark-fair-ablation.cjs --tasks 20000 --rounds 8 --trials 3 --unique-dags 20,200,2000,20000 > fair-ablation-results.json
+      - name: Run worker-thread competitive baselines
+        run: node benchmarks/benchmark-worker-baselines.cjs --tasks 20000 --rounds 8 --trials 3 --unique-dags 20,2000,20000 --workers 1,2,4 > worker-baseline-results.json
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: fair-competitive-benchmark-results
+          path: |
+            zero-copy-benchmark-results.json
+            fair-ablation-results.json
+            worker-baseline-results.json
       - name: Zero-copy prototype correctness tests
         run: node --test benchmarks/zero-copy-engine.test.cjs
       - name: Run original 100,000-task benchmark
