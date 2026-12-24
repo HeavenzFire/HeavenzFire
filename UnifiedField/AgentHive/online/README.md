@@ -2,10 +2,10 @@
 
 Attribution: Zachary Dakota Hulse, a.k.a. HeavenzFire.
 
-**Refreshed baseline (2026-12-23):** `main` is `87dce76796f0d0e13b487b8c0758ab44a0bf98b3`. The 12/12, 28/28, and 8/8 counts remain historical reported results; this baseline refresh does not rerun those suites.
+**Live deployment (2026-12-23):** GitHub Pages is deployed via GitHub Actions. The live site is based on `main` at `f9e9005886bfe5faf05d042c0922d7c735cc60da`. The 12/12, 28/28, and 8/8 counts remain prior reported results; they were not rerun as part of this hosting update.
 
 ## Christmas proof page
-The [Unified Field Christmas proof page](./proof.html) is a static, evidence-bounded introduction. It distinguishes measured repository test results from architectural intent and explicit abstains. It does not connect the local core, deploy a client system, enable Pages, or claim real-world impact.
+The [Unified Field Christmas proof page](./proof.html) is a static, evidence-bounded introduction. It distinguishes measured repository test results from architectural intent and explicit abstains. It does not connect the local core, deploy a client system, or claim real-world impact. The static proof page is hosted live; that hosting is not evidence of an operational client system.
 
 Run the local content guard and read-only verifier with:
 
@@ -40,7 +40,7 @@ node --test UnifiedField/AgentHive/online/swarm16.test.mjs
 Serve the repository directory with a static file server that does not inject scripts or analytics, then open `UnifiedField/AgentHive/online/index.html`. The page imports only sibling `swarm16.mjs`. Direct file opening depends on browser support for ES modules and Web Crypto; if module loading is restricted for file URLs, use a local static file server.
 
 ## Online/static hosting
-The directory is static-hosting-ready and requires no backend. GitHub Pages is **not enabled** by this change; repository settings and hosting remain under the owner's control. Do not add a CDN, analytics, remote font, external asset, or runtime service.
+The directory is statically hosted by GitHub Pages via GitHub Actions (deployed 2026-12-23 from main baseline `f9e9005886bfe5faf05d042c0922d7c735cc60da`). Hosting does not add a backend or connect the local core. Do not add a CDN, analytics, remote font, external asset, or runtime service.
 
 ## Trust model and hybrid boundary
 - Static client-side artifact; zero backend, telemetry, analytics, CDN, and external network calls.
@@ -61,7 +61,7 @@ The directory is static-hosting-ready and requires no backend. GitHub Pages is *
 6. Export state as JSON or import JSON whose ledger verifies.
 
 ## Verification
-The Node suite is committed as `swarm16.test.mjs` and defines 12 tests. `node --test` was not executed in the builder container: Node v22.16.0 was available, but fetching the branch files into that container failed because DNS could not resolve `raw.githubusercontent.com` (`curl` exit 6). A separate V8 harness executed 10 equivalent functional assertion groups against the fetched branch module with a SHA-256 compatibility shim; this is not a Node test-runner result and does not replace the 12 tests. At the final audit there were zero GitHub Actions runs and zero commit status checks for the final commit. Muse should fetch this branch and run the exact command above independently.
+The Node suite is committed as `swarm16.test.mjs` and defines 12 tests. `node --test` was not executed in the builder container: Node v22.16.0 was available, but fetching the branch files into that container failed because DNS could not resolve `raw.githubusercontent.com` (`curl` exit 6). A separate V8 harness executed 10 equivalent functional assertion groups against the fetched branch module with a SHA-256 compatibility shim; this is not a Node test-runner result and does not replace the 12 tests. That verification note describes the earlier pre-deployment audit, not the current live-hosting state. The 12/12, 28/28, and 8/8 figures remain historical records and are not represented as reruns by this documentation update.
 
 ## Provenance
 Role definitions reuse the in-repository canonical role source. The browser state machine is separate and does not import or modify the existing CommonJS orchestrator.

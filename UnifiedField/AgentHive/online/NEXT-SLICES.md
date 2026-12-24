@@ -2,7 +2,7 @@
 
 Attribution: Zachary Dakota Hulse, a.k.a. HeavenzFire.
 
-This is a proposed work queue, not a claim that any item below is complete. Every implementation slice remains branch-only. No PR, merge, Pages enablement, external endpoint, telemetry, contact, spend, or account-setting change is authorized by this list.
+This is a proposed work queue, not a claim that any item below is complete. Every implementation slice remains branch-only. The static proof page is already live on GitHub Pages via GitHub Actions (deployed 2026-12-23); this queue does not authorize another PR, merge, deployment, settings change, external endpoint, telemetry, contact, or spend.
 
 ## Priority order
 
@@ -14,7 +14,7 @@ This is a proposed work queue, not a claim that any item below is complete. Ever
 
 2. **Browser and accessibility review.**
    - Inspect keyboard-only navigation, screen-reader landmarks/table headers, contrast, zoom/reflow, and mobile narrow-width layout in a local browser.
-   - No hosted deployment is needed; use a local static file server only if the operator chooses.
+   - The live hosted page is separate from this optional local browser review; use a local static file server only if the operator chooses.
    - Remaining unknown: cross-browser behavior until actually tested.
 
 3. **TUF host audit and Ethernet state measurement.**
@@ -47,4 +47,4 @@ This is a proposed work queue, not a claim that any item below is complete. Ever
 - Measured means a reproducible test or direct observation tied to an exact revision/environment.
 - Claimed means design intent, planned behavior, or an unverified architectural statement.
 - Abstain means the evidence is absent, incomplete, or not independently checked.
-- No client, revenue, deployment, lives-saved, or families-served outcomes are asserted here.
+- No client, revenue, lives-saved, or families-served outcomes are asserted here. The static GitHub Pages deployment is a hosting fact, not a client deployment or impact claim.

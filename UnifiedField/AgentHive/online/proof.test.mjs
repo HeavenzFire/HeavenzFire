@@ -12,7 +12,7 @@ const VERIFIED = Object.freeze({
   swarm16: "12/12",
   freshMain: "28/28",
   ethernet: "8/8",
-  main: "87dce76796f0d0e13b487b8c0758ab44a0bf98b3"
+  main: "f9e9005886bfe5faf05d042c0922d7c735cc60da"
 });
 
 test("page contains only approved quantitative evidence and the exact verified record", () => {
@@ -22,10 +22,10 @@ test("page contains only approved quantitative evidence and the exact verified r
     .replace(/&[a-z]+;/gi, " ");
   const numericText = visible.replace(/\b[0-9a-f]{8,40}\b/gi, " ");
   const values = [...numericText.matchAll(/(?<![A-Za-z0-9])[-+]?\d+(?:\.\d+)?(?![A-Za-z0-9])/g)].map(m => m[0]);
-  const allowed = new Set(["16", "12", "28", "8", "+1", "0", "-1"]);
+  const allowed = new Set(["16", "12", "28", "8", "2026", "23", "+1", "0", "-1"]);
   assert.deepEqual([...new Set(values)].sort(), [...allowed].sort());
   for (const evidence of Object.values(VERIFIED)) assert.ok(page.includes(evidence), "missing verified evidence: " + evidence);
-  assert.match(page, /12\/12, 28\/28, and 8\/8 counts are prior reported results, not reruns against this refreshed baseline/i);
+  assert.match(page, /12\/12, 28\/28, and 8\/8 counts are prior reported results, not reruns against this baseline/i);
 });
 
 test("page contains no external URLs or external endpoint references", () => {
@@ -41,13 +41,16 @@ test("page contains no telemetry, analytics, tracking, or beacon code", () => {
   }
 });
 
-test("all required honest abstains remain visible", () => {
+test("required abstains and live hosting status remain visible", () => {
   for (const phrase of [
     "not sixteen live LLMs",
     "local core is not connected",
     "TUF audit has not yet been run",
-    "GitHub Pages is not enabled"
+    "GitHub Pages is live via GitHub Actions"
   ]) assert.ok(page.toLowerCase().includes(phrase.toLowerCase()), "missing honest abstain: " + phrase);
+  assert.match(page, /deployed December 23, 2026/i);
+  assert.match(page, /f9e9005886bfe5faf05d042c0922d7c735cc60da/);
+  assert.doesNotMatch(page, /GitHub Pages is not enabled|This page does not enable hosting|MEASURED · BRANCH CONTENT/i);
 });
 
 test("the ternary gate and Triad roles are explicit", () => {
