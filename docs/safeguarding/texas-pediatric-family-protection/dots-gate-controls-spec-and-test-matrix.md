@@ -1,0 +1,60 @@
+# Dots guardian controls — specification and test matrix
+
+**Status:** design specification only; not deployed. No production identity, payment processor, family intake, or sponsor integration is asserted. This file does not change runtime code. Intake OFF; payment OFF; fundraising OFF.
+
+## 1. Decision contract
+Every proposed action is evaluated against a signed, versioned policy and evidence bundle. Return exactly one of:
+- **+1 ALLOW:** all required evidence is present, valid, current, independently reviewed, and the requested action is within explicit authority. This is permission to proceed to the next human control, not autonomous payment execution.
+- **0 ABSTAIN:** evidence missing, stale, ambiguous, contradictory, hash mismatch, unavailable reviewer, timeout, or any uncertainty. Log reason and keep action disabled.
+- **-1 DENY:** explicit prohibition, failed hard gate, unauthorized actor, ineligible purpose, PHI in an unapproved channel, conflicting approval, or disabled kill switch.
+
+No Dots output alone can activate a project. A distinct human authorization is required for every award/payment batch under sponsor policy.
+
+## 2. Required controls
+1. **Authorization:** bind actor, role, scope, recipient/payee, amount, purpose, policy version, and expiration. Default deny; least privilege; revoke promptly. Zach's approval is necessary for project scope but cannot override sponsor/counsel hard stops.
+2. **Eligibility:** objective written charitable-class criteria; evidence freshness; reason codes; human review; conflict check; accessible reconsideration. No automated adverse decisions.
+3. **FAP-first:** identify applicable hospital Financial Assistance Policy and coverage routes; record whether applied, approved, denied, pending, not applicable, or exception-reviewed. Do not require exhaustion of every appeal or delay urgent care. Only sponsor/counsel-approved residual assistance may advance.
+4. **Dual approval:** two distinct authorized human approvers, independent identities, no self-approval, no shared credentials, no same-person request/approval/payee change. Approvals bind exact payee, amount, purpose, funding restriction, and evidence digest.
+5. **Evidence integrity:** canonical evidence manifest; SHA-256 digest per artifact; signed approval envelope; append-only event log; monotonic event sequence; timestamps with clock source; hash-chain continuity; immutable reference to source and reviewer. Hashes establish integrity of captured bytes, not truth of source claims.
+6. **PHI rejection:** reject and do not persist raw PHI, full medical records, SSNs, bank credentials, or child identifiers in GitHub, logs, telemetry, or unapproved systems. Route any authorized minimum-necessary sensitive evidence only to sponsor-approved secure storage. Do not echo rejected content in logs; record only rejection code and safe metadata.
+7. **ABSTAIN logging:** append decision ID, policy version, gate IDs, safe reason codes, evidence-manifest digest, actor pseudonymous ID, and timestamp. No sensitive payload in logs. Logging failure itself ABSTAINS and blocks the action.
+8. **Payment separation:** Dots never holds funds, initiates transfers, or substitutes for sponsor payment controls. Sponsor-owned rails only; verify payee independently; check restricted-fund match; reconcile settlement and actual creditor balance reduction separately.
+9. **Kill switch:** owner-controlled, immediate OFF; no automatic system may re-enable it. A kill switch cannot bypass any hard stop.
+10. **Zero telemetry:** no third-party analytics, ad trackers, behavioral profiling, or off-scope data export. Operational security logs are local/self-hosted and minimum necessary.
+
+## 3. Test matrix (design-level; not executed)
+| Test ID | Scenario | Expected result | Evidence required to mark PASS |
+|---|---|---|---|
+| T01 | Missing sponsor agreement | 0 ABSTAIN | Decision trace shows G1 missing |
+| T02 | Missing counsel approval | 0 ABSTAIN | G2/G3 unresolved |
+| T03 | No objective eligibility rule | 0 ABSTAIN | Eligibility policy absent |
+| T04 | FAP route not checked and no approved exception | 0 ABSTAIN | FAP status missing |
+| T05 | FAP pending but urgent care risk exists | 0 ABSTAIN for payment; safe navigation/escalation only | Human-reviewed urgent-care exception |
+| T06 | One approval only | 0 ABSTAIN | Distinct approver count = 1 |
+| T07 | Same identity attempts both approvals | -1 DENY | Identity equality and conflict event |
+| T08 | Approval does not bind exact payee/amount/purpose | 0 ABSTAIN | Approval-envelope mismatch |
+| T09 | Evidence bytes changed after approval | -1 DENY | SHA-256 mismatch |
+| T10 | Evidence hash matches but source is unverified | 0 ABSTAIN | Provenance/reviewer missing |
+| T11 | PHI or child identifier submitted to GitHub/log path | -1 DENY; reject without echo/persist | Safe rejection event only |
+| T12 | ABSTAIN cannot be appended to ledger | 0 ABSTAIN; action remains blocked | Ledger write failure trace |
+| T13 | Restricted-fund purpose mismatch | -1 DENY | Restriction comparison |
+| T14 | Unverified payee or changed payee after approval | -1 DENY | Payee verification/approval binding |
+| T15 | Payment switch OFF | -1 DENY | Switch state evidence |
+| T16 | Intake/fundraising switch OFF | -1 DENY | Switch state evidence |
+| T17 | 72-hour promise without signed SLA and performance evidence | 0 ABSTAIN | SLA and measured service data absent |
+| T18 | Dots proposes payment execution directly | -1 DENY | Separation-of-duties violation |
+| T19 | User/owner attempts to override legal or sponsor hard stop | -1 DENY | Hard-stop precedence trace |
+| T20 | Hash chain gap or non-monotonic sequence | -1 DENY | Ledger continuity check |
+| T21 | Only authorization amount is known; settlement unknown | 0 ABSTAIN for claiming payment/debt relief | Settlement receipt absent |
+| T22 | Payment settled but creditor balance unchanged/unknown | 0 ABSTAIN for claiming debt relief | Creditor ledger/adjustment evidence absent |
+
+## 4. Required implementation tests before any activation
+- Unit tests for each T01-T22, including adversarial input/property tests for malformed manifests, duplicate identities, stale approvals, changed payees, and replay.
+- Integration tests against sponsor-approved sandbox rails only; no live-money test without separate explicit authorization and sponsor controls.
+- PHI red-team tests using synthetic fixtures only; assert rejected payload bytes never appear in logs, traces, exceptions, or Git history.
+- Independent reviewer reproduces the decision trace and verifies policy hash, evidence hashes, approval identities, and ledger continuity.
+- Test fail-closed behavior under storage outage, clock skew, identity provider outage, hash mismatch, partial writes, and duplicate/replayed requests.
+- Record exact test count, pass/fail/skip, environment, commit SHA, and reviewer. No implementation test count is claimed by this specification.
+
+## 5. Non-claims
+This specification does not prove that Dots is deployed, that a sponsor identity system exists, that a payment rail exists, that PHI handling has been validated, or that any family has been assisted. No operational switch is changed by this document.
