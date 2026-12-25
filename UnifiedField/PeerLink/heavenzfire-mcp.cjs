@@ -14,13 +14,22 @@ const PORT = Number(process.env.HF_MCP_PORT || 18888);
 const TOKEN = process.env.HF_MCP_TOKEN || '';
 const ROOT = path.resolve(process.env.HF_MCP_ROOT || path.join(__dirname, '..', '..'));
 const MAX_BODY = 1024 * 1024;
+const MAX_WALK_ENTRIES = 10000;
+const MAX_WALK_DEPTH = 16;
+const WALK_TIMEOUT_MS = 15000;
+const MAX_RESULTS = 200;
 const PROTOCOL = '2025-03-26';
 const TOOLS = [
   { name: 'heavenzfire_status', description: 'Check the local HeavenzFire bridge and MCP service health.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: 'list_files', description: 'List files and folders inside the authorized workstation root. Supply a relative path; empty means the root.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'list_directory', description: 'List immediate, non-symlink entries with size and modification time inside the authorized root.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'get_file_info', description: 'Get metadata for a regular file or directory inside the authorized root.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'find_largest_files', description: 'Find the largest files beneath an authorized directory; traversal is bounded to 10,000 entries, depth 16, and 15 seconds.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 50 } }, required: ['path'], additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'search_files', description: 'Search file and directory names beneath an authorized directory; traversal is bounded to 10,000 entries, depth 16, and 15 seconds.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, query: { type: 'string', minLength: 1, maxLength: 256 }, limit: { type: 'integer', minimum: 1, maximum: 200 } }, required: ['path', 'query'], additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'create_directory', description: 'Create one directory under the authorized repository root. Requires an attached non-main Git branch; parent must already exist.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false }, annotations: { destructiveHint: true } },
   { name: 'read_file', description: 'Read a UTF-8 text file inside the authorized workstation root (maximum 1 MiB).', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: 'write_file', description: 'Write UTF-8 text to a file inside the authorized workstation root. Creates parent folders. This changes workstation files.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' } }, required: ['path','content'], additionalProperties: false }, annotations: { destructiveHint: true } },
-  { name: 'run_command', description: 'Run PowerShell as the logged-in user only when the local launcher was started with -EnableShell. This is privileged arbitrary command execution.', inputSchema: { type: 'object', properties: { command: { type: 'string' }, cwd: { type: 'string' } }, required: ['command'], additionalProperties: false }, annotations: { destructiveHint: true, openWorldHint: true } }
+  { name: 'run_command', description: 'Run PowerShell as the logged-in user only when the local launcher was started with -EnableShell. This is privileged arbitrary command execution.', inputSchema: { type: 'object', properties: { command: { type: 'string' }, cwd: { type: 'string' } }, required: ['command'], additionalProperties: false }, annotations: { destructiveHint: true, openWorldHint: true } },
   { name: 'browser_create_session', description: 'Launch an isolated local HeavenzFire browser session. You must supply exact HTTP(S) origins the agent is allowed to visit.', inputSchema: { type: 'object', properties: { allowedOrigins: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 20 }, startUrl: { type: 'string' } }, required: ['allowedOrigins'], additionalProperties: false }, annotations: { readOnlyHint: false } },
   { name: 'browser_list_sessions', description: 'List active isolated HeavenzFire browser sessions.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: 'browser_close_session', description: 'Close an isolated browser session and discard its temporary context.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'], additionalProperties: false }, annotations: { destructiveHint: true } },
@@ -107,17 +116,54 @@ function assertSafeContentPath(relative) {
   }
 }
 function assertWritableBranch() {
-  const rootResult = spawnSync('git', ['-C', ROOT, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', windowsHide: true });
+  const rootResult = spawnSync('git', ['-C', ROOT, 'rev-parse', '--show-toplevel'], {
+    encoding: 'utf8', windowsHide: true
+  });
   if (rootResult.error || rootResult.status !== 0) throw new Error('write_requires_git_repository_root');
   const gitRoot = path.resolve(String(rootResult.stdout || '').trim());
-  if (process.platform === 'win32' ? gitRoot.toLowerCase() !== ROOT.toLowerCase() : gitRoot !== ROOT) {
+  if (process.platform === 'win32'
+      ? gitRoot.toLowerCase() !== ROOT.toLowerCase()
+      : gitRoot !== ROOT) {
     throw new Error('write_root_must_be_repository_root');
   }
-  const branchResult = spawnSync('git', ['-C', gitRoot, 'branch', '--show-current'], { encoding: 'utf8', windowsHide: true });
+  const branchResult = spawnSync('git', ['-C', gitRoot, 'branch', '--show-current'], {
+    encoding: 'utf8', windowsHide: true
+  });
   const branch = String(branchResult.stdout || '').trim();
   if (branchResult.error || branchResult.status !== 0 || !branch) throw new Error('write_requires_attached_branch');
   if (['main', 'master'].includes(branch.toLowerCase())) throw new Error('write_blocked_on_main_branch');
   return branch;
+}
+async function walkFiles(root, visit) {
+  const deadline = Date.now() + WALK_TIMEOUT_MS;
+  const queue = [{ directory: root, depth: 0 }];
+  let visited = 0;
+  while (queue.length) {
+    if (Date.now() > deadline) throw new Error('search_stopped_after_15_second_limit');
+    if (visited >= MAX_WALK_ENTRIES) throw new Error('search_stopped_after_10000_entry_limit');
+    const item = queue.shift();
+    let entries;
+    try { entries = await fs.readdir(item.directory, { withFileTypes: true }); }
+    catch (error) {
+      if (['EACCES', 'EPERM', 'ENOENT', 'ENOTDIR'].includes(error.code)) continue;
+      throw error;
+    }
+    for (const entry of entries) {
+      if (++visited > MAX_WALK_ENTRIES) throw new Error('search_stopped_after_10000_entry_limit');
+      const fullPath = path.join(item.directory, entry.name);
+      let stat;
+      try { stat = await fs.lstat(fullPath); }
+      catch (error) {
+        if (['EACCES', 'EPERM', 'ENOENT'].includes(error.code)) continue;
+        throw error;
+      }
+      if (stat.isSymbolicLink()) continue;
+      const relative = path.relative(ROOT, fullPath);
+      try { assertSafeContentPath(relative); } catch { continue; }
+      await visit(fullPath, entry, stat);
+      if (stat.isDirectory() && item.depth < MAX_WALK_DEPTH) queue.push({ directory: fullPath, depth: item.depth + 1 });
+    }
+  }
 }
 const BROWSER_PORT = Number(process.env.HF_BROWSER_PORT || 18889);
 const BROWSER_URL = 'http://127.0.0.1:' + BROWSER_PORT;
@@ -176,6 +222,7 @@ async function callTool(name, args) {
     return { mcp: 'online', services: checks };
   }
   if (name === 'list_files') {
+    if (args.path) assertSafeContentPath(args.path);
     const target = args.path ? safePath(args.path) : ROOT;
     await realSafePath(args.path || '.');
     const entries = await fs.readdir(target, { withFileTypes: true });
@@ -188,6 +235,71 @@ async function callTool(name, args) {
     if (!stat.isFile() || stat.size > MAX_BODY || stat.nlink > 1) throw new Error('file_not_regular_over_1MiB_or_hardlinked');
     return { path: args.path, content: await fs.readFile(target, 'utf8') };
   }
+
+  if (name === 'list_directory') {
+    assertSafeContentPath(args.path);
+    const target = await realSafePath(args.path);
+    const directory = await fs.stat(target);
+    if (!directory.isDirectory()) throw new Error('path_not_directory');
+    const entries = await fs.readdir(target, { withFileTypes: true });
+    const result = [];
+    for (const entry of entries) {
+      const fullPath = path.join(target, entry.name);
+      let stat;
+      try { stat = await fs.lstat(fullPath); } catch { continue; }
+      if (stat.isSymbolicLink()) continue;
+      try { assertSafeContentPath(path.relative(ROOT, fullPath)); } catch { continue; }
+      result.push({
+        name: entry.name,
+        path: path.relative(ROOT, fullPath).split(path.sep).join('/'),
+        type: stat.isDirectory() ? 'directory' : stat.isFile() ? 'file' : 'other',
+        size: stat.size,
+        modified: stat.mtime.toISOString()
+      });
+    }
+    return result.slice(0, 500);
+  }
+  if (name === 'get_file_info') {
+    assertSafeContentPath(args.path);
+    const target = await realSafePath(args.path);
+    const stat = await fs.lstat(target);
+    if (stat.isSymbolicLink() || (!stat.isDirectory() && !stat.isFile()) || (stat.isFile() && stat.nlink > 1)) {
+      throw new Error('path_not_safe_regular_file_or_directory');
+    }
+    return {
+      path: args.path,
+      size: stat.size,
+      isDirectory: stat.isDirectory(),
+      isFile: stat.isFile(),
+      modified: stat.mtime.toISOString()
+    };
+  }
+  if (name === 'find_largest_files' || name === 'search_files') {
+    assertSafeContentPath(args.path);
+    const target = await realSafePath(args.path);
+    const stat = await fs.stat(target);
+    if (!stat.isDirectory()) throw new Error('search_root_not_directory');
+    if (name === 'search_files' &&
+        (typeof args.query !== 'string' || !args.query.trim() || args.query.length > 256)) {
+      throw new Error('query_must_contain_1_to_256_characters');
+    }
+    const limit = Number.isInteger(args.limit)
+      ? Math.max(1, Math.min(name === 'find_largest_files' ? 50 : MAX_RESULTS, args.limit))
+      : (name === 'find_largest_files' ? 20 : 100);
+    const results = [];
+    const needle = name === 'search_files' ? args.query.toLocaleLowerCase() : '';
+    await walkFiles(target, async (fullPath, entry, itemStat) => {
+      if (name === 'find_largest_files' && itemStat.isFile()) {
+        results.push({ path: path.relative(ROOT, fullPath).split(path.sep).join('/'), size: itemStat.size });
+      }
+      if (name === 'search_files' && entry.name.toLocaleLowerCase().includes(needle)) {
+        results.push({ path: path.relative(ROOT, fullPath).split(path.sep).join('/'), directory: itemStat.isDirectory(), size: itemStat.size });
+      }
+    });
+    if (name === 'find_largest_files') results.sort((a, b) => b.size - a.size);
+    return results.slice(0, limit);
+  }
+
   if (name === 'write_file') {
     if (typeof args.content !== 'string' || Buffer.byteLength(args.content) > MAX_BODY) throw new Error('content_over_1MiB');
     assertSafeContentPath(args.path);
@@ -211,6 +323,20 @@ async function callTool(name, args) {
     if (assertWritableBranch() !== writeBranch) throw new Error('write_branch_changed_during_operation');
     await fs.writeFile(target, args.content, { encoding: 'utf8', flag: 'w' });
     return { written: true, path: args.path, bytes: Buffer.byteLength(args.content), branch: writeBranch };
+  }
+  if (name === 'create_directory') {
+    assertSafeContentPath(args.path);
+    const target = safePath(args.path);
+    const branch = assertWritableBranch();
+    if (await fs.stat(path.dirname(target)).catch(() => null) === null) throw new Error('directory_parent_must_exist');
+    await realSafePath(path.relative(ROOT, path.dirname(target)));
+    try { await fs.lstat(target); throw new Error('target_already_exists'); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+    if (assertWritableBranch() !== branch) throw new Error('write_branch_changed_during_operation');
+    await fs.mkdir(target);
+    const created = await fs.lstat(target);
+    if (!created.isDirectory() || created.isSymbolicLink()) throw new Error('created_path_not_regular_directory');
+    return { created: true, path: args.path, branch };
   }
   if (name === 'run_command') {
     if (process.env.HF_MCP_ENABLE_SHELL !== '1') throw new Error('shell_disabled_enable_with_local_launcher_switch');
@@ -265,16 +391,6 @@ const server = http.createServer(async (req, res) => {
   if (msg.method === 'tools/call') {
     try {
       const result = await callTool(msg.params?.name, msg.params?.arguments || {});
-      if (msg.params?.name === 'browser_screenshot' && result?.mimeType === 'image/jpeg' && typeof result.base64 === 'string') {
-        return reply(res, 200, rpcResult(msg.id, {
-          content: [
-            { type: 'image', data: result.base64, mimeType: 'image/jpeg' },
-            { type: 'text', text: 'Browser screenshot: ' + result.title + ' — ' + result.url }
-          ],
-          structuredContent: { mimeType: result.mimeType, title: result.title, url: result.url },
-          isError: false
-        }));
-      }
       return reply(res, 200, rpcResult(msg.id, { content: [{ type: 'text', text: typeof result === 'string' ? result : JSON.stringify(result) }], structuredContent: result, isError: false }));
     } catch (e) {
       return reply(res, 200, rpcResult(msg.id, { content: [{ type: 'text', text: String(e.message || e) }], isError: true }));
@@ -286,5 +402,5 @@ if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error('HF_MCP
 if (!['127.0.0.1','::1','localhost'].includes(HOST)) throw new Error('MCP_server_must_bind_loopback');
 if (TOKEN.length < 40) throw new Error('Set HF_MCP_TOKEN to a random secret of at least 40 characters');
 server.listen(PORT, HOST, () => process.stdout.write(JSON.stringify({ event: 'mcp_ready', host: HOST, port: PORT }) + '\n'));
-process.on('SIGINT', () => { if (browserChild && browserChild.exitCode === null) browserChild.kill(); server.close(() => process.exit(0)); });
-process.on('SIGTERM', () => { if (browserChild && browserChild.exitCode === null) browserChild.kill(); server.close(() => process.exit(0)); });
+process.on('SIGINT', () => server.close(() => process.exit(0)));
+process.on('SIGTERM', () => server.close(() => process.exit(0)));
