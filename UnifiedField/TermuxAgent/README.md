@@ -1,6 +1,6 @@
 # HeavenzFire Termux Local Agent
 
-A dependency-free Node.js CLI for local inference, bounded local multi-agent fan-out, remote Unified Field task proposals, and an opt-in GitHub bridge. Inference is restricted to loopback; the local agent and orchestrator have no shell tools.
+A dependency-free Node.js CLI for local inference, bounded local multi-agent fan-out, and remote Unified Field task proposals. Inference is restricted to loopback; the local agent and orchestrator have no shell tools. The credential-bearing GitHub HTTP bridge and its autostart service are intentionally excluded from this integration.
 
 ## Local inference
 
@@ -84,13 +84,19 @@ node UnifiedField/TermuxAgent/github-cli.cjs prs HeavenzFire/HeavenzFire
 
 Writes require the separate explicit opt-in `HF_GITHUB_WRITE=1` and are limited to non-default feature branches. There is no merge command. Review diffs and CI before approving a pull request.
 
+
+
+## Credential bridge boundary
+
+The HTTP service that reads a local GitHub CLI credential and exposes GitHub write actions is not included. Neither its server nor its autostart scripts are installed or launched by this integration. The negative test `no-github-credential-bridge.test.cjs` protects that exclusion. This does not change the existing local CLI utilities; they are not invoked by this workflow.
+
 ## Validation
 
 ```sh
 bash UnifiedField/TermuxAgent/verify-termux.sh
 ```
 
-This checks Node.js 18+, syntax-checks the modules, and runs the agent, GitHub bridge, orchestration, and remote proposal test suites. For a live inference smoke test, start the local server, set the correct `HF_LOCAL_ENDPOINT` and `HF_LOCAL_MODEL`, then run:
+This checks Node.js 18+, syntax-checks the modules, runs the Ed25519 approval and LocalOrchestrator suites, and confirms the credential-bearing GitHub bridge/autostart files are absent. For a live inference smoke test, start the local server, set the correct `HF_LOCAL_ENDPOINT` and `HF_LOCAL_MODEL`, then run:
 
 ```sh
 HF_LOCAL_SMOKE=1 bash UnifiedField/TermuxAgent/verify-termux.sh
@@ -102,7 +108,7 @@ HF_LOCAL_SMOKE=1 bash UnifiedField/TermuxAgent/verify-termux.sh
 - `orchestrate.cjs`: bounded parallel local prompt runner; no shell or GitHub write access.
 - `remote-task-cli.cjs`: submits a bounded task proposal and verifies authenticated read-back; it does not execute the task.
 - `github.cjs`: read-only GitHub API client.
-- `github-write.cjs` / `github-cli.cjs`: explicit-opt-in branch-scoped GitHub writes.
+- `github-write.cjs` / `github-cli.cjs`: optional local CLI utilities only. Keep any write operation operator-controlled, branch-scoped, and separately approved; this repository integration does not provide a background GitHub credential bridge.
 - `*.test.cjs`: deterministic unit tests using mocked endpoints.
 
 Automated tests do not substitute for an on-device live inference run or a live two-device task round trip. Parallel prompts to one model are not the same as a multi-model agent team, distributed consensus, or validated autonomous software engineering.

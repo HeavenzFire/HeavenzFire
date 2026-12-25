@@ -9,6 +9,7 @@ const { createWorkerLeaseRegistry } = require('./worker-lease-registry.cjs');
 const { evaluate: evaluateUfTcp } = require('../QuantumLab/uf-tcp-policy.cjs');
 const { resolveTrustedApproval } = require('../FieldCore/trusted-approval.cjs');
 const { createDpapiApprovalVerifier } = require('./dpapi-approval-verifier.cjs');
+const { createApprovalVerifierFromEnv } = require('../FieldCore/ed25519-approval-broker.cjs');
 const { ROLES, runSixteenRoleField, callLocalModel } = require('../QuantumLab/sixteen-role-orchestrator.cjs');
 const { createQuantumOrchestratorBridge } = require('../QuantumLab/quantum-orchestrator-bridge.cjs');
 const { invokePeerLinkRuntime, validatePeerLinkUrl } = require('../PeerLink/peerlink-client.cjs');
@@ -290,7 +291,9 @@ function createOrchestrator(options = {}) {
   }
   const approvalVerifier = Object.prototype.hasOwnProperty.call(options, 'approvalVerifier')
     ? (typeof options.approvalVerifier === 'function' ? options.approvalVerifier : null)
-    : (process.env.HF_APPROVAL_HMAC_KEY ? createDpapiApprovalVerifier(process.env.HF_APPROVAL_HMAC_KEY) : null);
+    : (process.env.HF_APPROVAL_PUBLIC_KEY_FILE
+      ? createApprovalVerifierFromEnv({ serviceId: 'local-orchestrator' })
+      : (process.env.HF_APPROVAL_HMAC_KEY ? createDpapiApprovalVerifier(process.env.HF_APPROVAL_HMAC_KEY) : null));
   async function readPeerLinkCapacity() {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3000);
@@ -505,8 +508,14 @@ function createOrchestrator(options = {}) {
         if (input.candidateCommit !== undefined && (typeof input.candidateCommit !== 'string' || !/^[a-f0-9]{40}$/i.test(input.candidateCommit))) {
           return json(res, 400, { error: 'candidate_commit_must_be_a_40_character_git_sha' });
         }
+        const requestedTaskId = input.taskId === undefined ? null : String(input.taskId);
+        if (requestedTaskId !== null && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedTaskId)) {
+          return json(res, 400, { error: 'task_id_must_be_a_uuid' });
+        }
+        const taskId = requestedTaskId || crypto.randomUUID();
+        if (tasks.has(taskId)) return json(res, 409, { error: 'task_id_already_exists', taskId });
         const timestamp = now();
-        const task = { id: crypto.randomUUID(), goal: input.goal.trim(), candidateCommit: input.candidateCommit ? input.candidateCommit.toLowerCase() : null, state: 'proposed', verificationStatus: 'not_run', consensus: null, createdAt: timestamp, updatedAt: timestamp };
+        const task = { id: taskId, goal: input.goal.trim(), candidateCommit: input.candidateCommit ? input.candidateCommit.toLowerCase() : null, state: 'proposed', verificationStatus: 'not_run', consensus: null, createdAt: timestamp, updatedAt: timestamp };
         tasks.set(task.id, task);
         ledger.save(task);
         return json(res, 201, { task: publicTask(task), executionStarted: false });
