@@ -58,3 +58,14 @@ No Dots output alone can activate a project. A distinct human authorization is r
 
 ## 5. Non-claims
 This specification does not prove that Dots is deployed, that a sponsor identity system exists, that a payment rail exists, that PHI handling has been validated, or that any family has been assisted. No operational switch is changed by this document.
+
+## 6. Existing branch implementation — measured scope and gaps
+
+Read-only inspection of the existing branch files found:
+- `pediatric-oncology-fund/dots-guardian-policy.json` is explicitly marked `REFERENCE_POLICY_ONLY_NOT_DEPLOYED`; all intake, eligibility-service, payment-intent, payment-execution, fundraising, external-contact, public-communications, child-data, PHI, and automated-adverse-decision switches are false.
+- `pediatric-oncology-fund/dots_guardian.py` is a deterministic policy evaluator. It denies if any required switch is not explicitly false; abstains on missing governance gates or route evidence; and still abstains for separate governance review even when all listed gates and route stages are complete.
+- `pediatric-oncology-fund/test_dots_guardian.py` contains 11 test methods by static source inspection. They were not executed in this documentation pass.
+
+**Implementation gaps relative to this expanded specification:** the current evaluator does not itself inspect request payloads for PHI, verify two distinct authenticated approval identities, validate SHA-256 bytes against a canonical manifest, enforce FAP-first evidence, or append an ABSTAIN event to an append-only ledger. Those controls are specified above but are **not measured as implemented**. No live Dots service, identity provider, secure PHI store, payment rail, or deployed guardian is established.
+
+**Next engineering gate:** before code changes, define typed request/evidence/approval interfaces and synthetic-only fixtures; then implement each control with unit and property tests, run the suite locally, and obtain independent review. Keep all operational switches OFF. Never test with real family records or live money.
