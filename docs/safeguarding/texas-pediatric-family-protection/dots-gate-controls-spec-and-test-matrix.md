@@ -69,3 +69,23 @@ Read-only inspection of the existing branch files found:
 **Implementation gaps relative to this expanded specification:** the current evaluator does not itself inspect request payloads for PHI, verify two distinct authenticated approval identities, validate SHA-256 bytes against a canonical manifest, enforce FAP-first evidence, or append an ABSTAIN event to an append-only ledger. Those controls are specified above but are **not measured as implemented**. No live Dots service, identity provider, secure PHI store, payment rail, or deployed guardian is established.
 
 **Next engineering gate:** before code changes, define typed request/evidence/approval interfaces and synthetic-only fixtures; then implement each control with unit and property tests, run the suite locally, and obtain independent review. Keep all operational switches OFF. Never test with real family records or live money.
+
+
+## 7. Bounded reference implementation added — not production controls
+
+Two synthetic-only files now accompany the original guardian:
+- `pediatric-oncology-fund/dots_request_controls.py`
+- `pediatric-oncology-fund/test_dots_request_controls.py`
+
+The request-control preflight implements:
+- Structured prohibited-field checks and narrow SSN/MRN/account-number pattern checks. This is **not** comprehensive PHI detection or a secure ingestion boundary; false negatives are possible. Never submit real family data.
+- FAP status validation; unresolved/pending FAP status and undocumented not-applicable exceptions ABSTAIN.
+- SHA-256 verification of in-memory evidence bytes against supplied digests. A matching digest proves byte integrity only, not source truth.
+- Two approval-envelope checks for distinct subject identifiers, allowed role labels, matching payee/amount/purpose/restriction/evidence binding, and unexpired timestamps.
+- Safe reason-code event construction for ABSTAIN/DENY. A missing or failing ledger callback ABSTAINS.
+
+**Critical trust boundary:** the `authenticated` field is a caller-supplied assertion. This module does not authenticate people, validate identity-provider tokens, or prove that two IDs belong to distinct humans. Likewise, the injected `ledger_append` callback is not itself proven append-only, durable, tamper-resistant, or independently monitored. These interfaces require sponsor-approved identity and ledger implementations plus independent testing before use.
+
+A preflight ALLOW means only that these bounded checks passed and the request may proceed to a separate human governance gate. `execution_authorized` is always false. Existing project switches remain OFF. No production service, real PHI processing, sponsor integration, payment rail, or family intake is present.
+
+Twelve synthetic test scenarios were added. A local development harness exercised the equivalent draft and reported 12/12 passing; the committed GitHub tree has no CI run or independently reproduced test result yet. Treat committed-tree test execution as **NOT VERIFIED** until run against this exact HEAD in a reproducible environment.
