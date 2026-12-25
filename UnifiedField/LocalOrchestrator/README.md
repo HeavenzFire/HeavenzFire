@@ -141,3 +141,12 @@ Tests inject a deterministic stub and do not require Ollama. A passing stub test
 ## Authenticated PeerLink worker transport
 
 The 16-role dependency DAG dispatches bounded inference requests through the authenticated PeerLink hub and worker agents. The controller measures live worker availability and caps concurrent roles to the lesser of the manifest limit and available peers. See [PEERLINK-WORKERS.md](PEERLINK-WORKERS.md) for secure controller and worker setup.
+
+
+## Capacity-aware admission
+
+Approved task execution reserves bounded worker capacity before the task is moved to `running`. The health response and completed execution record include the versioned capacity plan. If memory headroom is below the configured reserve or memory telemetry is unavailable, execution returns `503 capacity_unavailable`; the task remains approved and no role is dispatched. Defaults are 512 MiB reserved memory and 128 MiB estimated working allowance per worker. Configure `HF_CAPACITY_MAX_WORKERS`, `HF_CAPACITY_RESERVE_MEMORY_MB`, and `HF_CAPACITY_MEMORY_PER_WORKER_MB`. These values are admission estimates, not measured model footprints. Reservations are shared only within the same Node.js process.
+
+## Shared execution primitive
+
+Independent flat fan-out uses `shared/runtime/bounded-runner.cjs`, which preserves input order, isolates individual worker failures, and exposes active-worker telemetry. The sixteen-role dependency DAG, shared-registry lease, trusted approval verifier, and PeerLink backend capacity checks remain owned by their existing components; the shared worker pool does not replace those admission or dependency controls. See `shared/runtime/README.md` for the shared policy and benchmark limits.

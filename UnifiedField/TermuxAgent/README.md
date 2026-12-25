@@ -107,6 +107,12 @@ HF_LOCAL_SMOKE=1 bash UnifiedField/TermuxAgent/verify-termux.sh
 
 Automated tests do not substitute for an on-device live inference run or a live two-device task round trip. Parallel prompts to one model are not the same as a multi-model agent team, distributed consensus, or validated autonomous software engineering.
 
+## Shared capacity policy
+
+The API swarm, LocalOrchestrator, and Termux inference fabric now use the shared capacity policy in `shared/runtime/capacity-governor.cjs`. It reports requested/configured limits, CPU slots, memory headroom after reserve, backend capacity, and the limiting factor. The Termux fabric keeps its own per-backend leases and failover rules; the shared policy replaces only the duplicated resource-capacity calculation.
+
+Defaults are 512 MiB reserved memory and 128 MiB estimated working allowance per worker, configurable through `HF_CAPACITY_MAX_WORKERS`, `HF_CAPACITY_RESERVE_MEMORY_MB`, and `HF_CAPACITY_MEMORY_PER_WORKER_MB`. Missing memory telemetry fails closed. Reservations are process-local; this does not yet coordinate capacity between different processes or devices. See [`shared/runtime/README.md`](../../shared/runtime/README.md) and run the synthetic scaling harness with `node shared/runtime/benchmarks/capacity-scaling.cjs` from the repository root.
+
 ## Android inference fabric v0.1
 
 The fabric adds a backend registry, resource-aware scheduler, and durable JSONL task ledger. It is independent of llama.cpp and adds no package dependencies.

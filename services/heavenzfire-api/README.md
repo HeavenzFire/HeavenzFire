@@ -115,3 +115,14 @@ Tests exercise health redaction, authentication, model listing and request valid
 - Muse is currently a local Gemma-backed workflow persona in the multi-model mesh, not a separately verified service integration. Monica is not enabled as a named adapter; its endpoint, authentication, and permitted integration method must be verified first.
 - Do not expose the API publicly until those controls and provider error handling have been reviewed.
 - Never put Gemini keys, GitHub private keys, OAuth client secrets, or API bearer tokens in frontend code or repository files.
+
+
+## Shared execution primitive
+
+The API swarm and Unified Field LocalOrchestrator use `shared/runtime/bounded-runner.cjs` for independent fan-out. It preserves input order, enforces the worker ceiling, isolates per-item failures, and exposes active-worker telemetry without allowing telemetry callbacks to interrupt work. Dependency-DAG execution and resource-aware backend leasing retain their own schedulers and admission semantics.
+
+## Capacity-aware swarm admission
+
+The API creates one capacity governor per server process and shares it across swarm requests. Effective concurrency is bounded by the request, service configuration, available memory after the protected reserve, and backend slots. Run reports record requested/effective concurrency and the versioned capacity plan. If memory telemetry is unavailable or the reserve cannot be maintained, the route returns `503 capacity_unavailable` before dispatching agents.
+
+Defaults are 512 MiB reserved memory and a 128 MiB estimated working allowance per worker. Configure `HF_CAPACITY_MAX_WORKERS`, `HF_CAPACITY_RESERVE_MEMORY_MB`, and `HF_CAPACITY_MEMORY_PER_WORKER_MB`. The per-worker value is an admission estimate, not a measured model footprint. Reservations are process-local; separate Node processes and devices do not share them. See `shared/runtime/README.md` for the full contract and benchmark limits.

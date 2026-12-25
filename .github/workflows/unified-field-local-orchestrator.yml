@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'UnifiedField/LocalOrchestrator/**'
+      - 'shared/runtime/**'
       - 'UnifiedField/PeerLink/peerlink-client.cjs'
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'
@@ -14,6 +15,7 @@ on:
   pull_request:
     paths:
       - 'UnifiedField/LocalOrchestrator/**'
+      - 'shared/runtime/**'
       - 'UnifiedField/PeerLink/peerlink-client.cjs'
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'
