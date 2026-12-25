@@ -142,6 +142,14 @@ Tests inject a deterministic stub and do not require Ollama. A passing stub test
 
 The 16-role dependency DAG dispatches bounded inference requests through the authenticated PeerLink hub and worker agents. The controller measures live worker availability and caps concurrent roles to the lesser of the manifest limit and available peers. See [PEERLINK-WORKERS.md](PEERLINK-WORKERS.md) for secure controller and worker setup.
 
+## Signed task approval (opt-in)
+
+The default remains fail-closed: a task is a proposal until a separately verified approval is supplied. The LocalOrchestrator can use the Ed25519 approval broker when both `HF_APPROVAL_PUBLIC_KEY_FILE` and `HF_APPROVAL_STATE_DIR` are configured. The public key is read by the service; the private key remains in the operator-controlled signing process and must stay outside the repository. Replay markers are written per service under the configured state root. The existing DPAPI/HMAC verifier remains the fallback when no Ed25519 public-key file is configured.
+
+`node UnifiedField/FieldCore/approval-cli.cjs keygen <protected-directory>` provisions a key pair; `approval-cli.cjs sign <private-key.pem> <request.json> <output.json>` signs one action-bound, subject-bound approval. Do not run key generation or signing as an agent/model, and do not put private keys in repository files, CI secrets, or logs. See `UnifiedField/FieldCore/ED25519-APPROVAL-BROKER.md` for the contract and host-validation gates.
+
+The TaskInbox service now defaults to loopback port 18799, separate from the authenticated API gateway on 18796. It can submit a UUID task ID that the LocalOrchestrator carries through its approval/run lifecycle; IDs are validated and cannot be reused.
+
 
 ## Capacity-aware admission
 

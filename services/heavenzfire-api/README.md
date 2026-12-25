@@ -117,6 +117,15 @@ Tests exercise health redaction, authentication, model listing and request valid
 - Never put Gemini keys, GitHub private keys, OAuth client secrets, or API bearer tokens in frontend code or repository files.
 
 
+## Optional exact-peer Tailscale IPv4 mode
+
+The default listener remains loopback on `127.0.0.1:18796`. Leave `HF_TAILNET_ONLY` unset for same-device use.
+
+For a device that cannot run Tailscale Serve, `HF_TAILNET_ONLY=true` enables a narrow direct tailnet listener. It binds internally to `0.0.0.0`, but every non-loopback request is rejected unless the kernel-observed source IPv4 is both within `100.64.0.0/10` and an exact member of `HF_TAILNET_ALLOWED_CLIENTS`. Non-loopback health requests also require a bearer token. Every `HF_API_KEYS` entry must be at least 32 characters. This mode does not use the broad `HF_ALLOW_REMOTE_BIND` switch.
+
+Keep key values in the operator's protected environment. Do not put them in repository files, browser payloads, task JSON, logs, or chat. Do not expose this listener through public port forwarding or Tailscale Funnel. A unit test with an injected source-address resolver is not evidence of actual two-device connectivity; verify the source address observed by the service before relying on the mode. No public deployment or network reachability is implied by these code changes.
+
+
 ## Shared execution primitive
 
 The API swarm and Unified Field LocalOrchestrator use `shared/runtime/bounded-runner.cjs` for independent fan-out. It preserves input order, enforces the worker ceiling, isolates per-item failures, and exposes active-worker telemetry without allowing telemetry callbacks to interrupt work. Dependency-DAG execution and resource-aware backend leasing retain their own schedulers and admission semantics.

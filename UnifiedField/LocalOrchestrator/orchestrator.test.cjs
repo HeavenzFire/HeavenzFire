@@ -1675,6 +1675,32 @@ test('PeerLink run remains approved and undispatched when no worker is available
 });
 
 
+test('external task IDs are accepted only as UUIDs and cannot be reused', async () => {
+  await withServer({}, async base => {
+    const taskId = 'd2e9a873-2ed8-4a10-9a79-4e31e3d1f907';
+    const create = () => fetch(base + '/api/tasks', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ taskId, goal: 'Task inbox bridge identity binding.' })
+    });
+    const first = await create();
+    assert.equal(first.status, 201);
+    assert.equal((await first.json()).task.id, taskId);
+    const duplicate = await create();
+    assert.equal(duplicate.status, 409);
+    assert.equal((await duplicate.json()).error, 'task_id_already_exists');
+
+    const malformed = await fetch(base + '/api/tasks', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ taskId: '../escape', goal: 'Reject path-like task identifiers.' })
+    });
+    assert.equal(malformed.status, 400);
+    assert.equal((await malformed.json()).error, 'task_id_must_be_a_uuid');
+  });
+});
+
+
 test('capacity admission fails closed before dispatch and preserves approved task state', async () => {
   let dispatchCalls = 0;
   await withServer({

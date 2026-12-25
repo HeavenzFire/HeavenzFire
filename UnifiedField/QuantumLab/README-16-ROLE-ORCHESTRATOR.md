@@ -16,7 +16,7 @@ $root = Join-Path $env:USERPROFILE 'HeavenzFire\UnifiedField\QuantumLab'
 node (Join-Path $root 'sixteen-role-orchestrator.cjs') 'Audit the local Unified Field runtime; report evidence, defects, and next tests.' --max-parallel=2 --max-tokens=256
 ```
 
-Optional environment overrides are `HF_UNIFIED_FIELD_INFERENCE_URL`, `HF_UNIFIED_FIELD_MODEL`, `HF_UNIFIED_FIELD_MAX_PARALLEL`, `HF_UNIFIED_FIELD_MAX_TOKENS`, and `HF_UNIFIED_FIELD_OBSERVER_DRAIN_TIMEOUT_MS`. Command-line options are `--endpoint=`, `--model=`, `--max-parallel=`, `--max-tokens=`, `--timeout-ms=`, and `--observer-drain-timeout-ms=`.
+Optional environment overrides are `HF_UNIFIED_FIELD_INFERENCE_URL`, `HF_UNIFIED_FIELD_MODEL`, `HF_UNIFIED_FIELD_MAX_PARALLEL`, and `HF_UNIFIED_FIELD_MAX_TOKENS`. Command-line options are `--endpoint=`, `--model=`, `--max-parallel=`, `--max-tokens=`, and `--timeout-ms=`.
 
 ## Per-role model routing and live progress
 
@@ -49,11 +49,9 @@ node (Join-Path $root 'sixteen-role-orchestrator.cjs') 'Audit the local Unified 
 
 Use the Ollama endpoint only when its OpenAI-compatible API is actually listening at `127.0.0.1:11434`. The role map selects model IDs; it does not install models or prove they are loaded. Start with bounded concurrency (1–2) until available RAM and model-load behavior are measured. `--role-models-json=...` is also available, and the timeout is bounded to 1,000–120,000 ms.
 
-Progress observer callbacks are best-effort telemetry and cannot change role outcomes. Their returned promises are drained for at most 1,000 ms by default; configure `--observer-drain-timeout-ms` or `HF_UNIFIED_FIELD_OBSERVER_DRAIN_TIMEOUT_MS` from 1 to 30,000 ms. If observers remain pending, the report sets `progressObserverDrainTimedOut=true`, records `progressObserversPendingAtReturn`, and includes a timeout diagnostic instead of hanging indefinitely. The runner cannot forcibly cancel arbitrary observer work; late rejections are contained and do not mutate the returned report snapshot. Observer error strings are redacted before they are retained.
-
 The CLI now emits `[START]`, `[PASS]`, `[REVIEW]`, `[FAIL]`, and `[BLOCKED]` lines as roles change state, rather than remaining silent until the final report. The JSON report records the model selected for each role and the distinct models actually attempted. Sixteen roles remain logical DAG workers, not sixteen independent processes; outputs still require semantic review.
 
-The endpoint guard accepts HTTP(S) loopback destinations only. The runner writes a timestamped report under `reports/runs` and updates `reports/latest-sixteen-role-run.json` beside the script. Keep generated reports local; they may contain task details.
+The endpoint guard accepts HTTP(S) loopback destinations only. The runner writes a timestamped report under `reports/runs` and updates `reports/latest-sixteen-role-run.json` beside the script. Progress-observer failures are redacted before entering the report, asynchronous observers are drained for a bounded interval, and a timeout is recorded rather than stalling forever. Keep generated reports local; they may contain task details.
 
 ## Gate semantics
 
@@ -71,13 +69,33 @@ node --test (Join-Path $root 'sixteen-role-orchestrator.test.cjs')
 
 ## Role-specific acceptance and bounded repair
 
-Each role now has a required deliverable and a role-specific signal check. A non-empty, non-refusal response receives at most one targeted repair attempt when it is truncated (`finish_reason=length`) or fails its role-specific signal check. The retry is deterministic (`temperature=0`); truncation raises the token budget within the existing 512-token cap, while a specificity repair keeps the original budget. Empty and refusal responses are not retried. A failed retry remains `review_required` and blocks dependent roles.
+Each role now has a required deliverable and a role-specific signal check. A non-empty, non-refusal response receives at most one targeted repair attempt when it is truncated (`finish_reason=length`) or fails its role-specific signal check. The retry is deterministic (`temperature=0`); truncation receives one bounded retry with a hard 1024-token ceiling; the initial requested token cap remains 16–512, while a specificity repair keeps the original budget. Empty and refusal responses are not retried. A failed retry remains `review_required` and blocks dependent roles.
 
 The Builder deliverable is exactly three non-empty rows. Every row must contain all four fields: `FILE:`, `PROPOSED CHANGE:`, `DEPENDENCIES:`, and `VERIFICATION:`.
 
 `qualityGate.passed` now requires all sixteen roles to complete and pass their role-specific signal check. This remains a structural/content-shape gate, not factual or semantic verification: `semanticReviewRequired` stays true, report `status` remains `review_required`, and `ok` remains false until independent review occurs.
 
 For a low-memory sequential baseline, use `--max-parallel=1` and the exact locally installed model ID. The runner does not install or download models.
+
+The non-Builder role check requires at least two literal role-specific acceptance anchors and at least 80 characters of output. The prompt supplies those anchors to the model and the single repair prompt repeats them. This is a content-shape check only; it does not establish that the statements are true.
+
+Builder rows may target only:
+- `UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs`
+- `UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs`
+
+The GitHub Actions workflow `.github/workflows/quantumlab-qwen-live.yml` runs a sequential live inference smoke test with the exact `qwen2.5:0.5b` model on a GitHub-hosted runner and retains the JSON report as a workflow artifact. It validates the runner/model API path, not the user's local Windows or Android runtime.
+
+## Supplying repository evidence context
+
+Pass a bounded, read-only evidence file with `--context-file=PATH`. The orchestrator includes up to 8,000 characters of that file in every role prompt and records `contextChars` plus a SHA-256 digest in the run report. The context file should contain an actual tracked-file inventory, relevant source excerpts, test names, and the applicable documented contracts. Do not ask a model to review a checked-out repository unless the source evidence is actually supplied.
+
+Example:
+
+```powershell
+node $script 'Review the supplied QuantumLab evidence only; cite exact paths and mark unsupported facts UNKNOWN.' --context-file=reports\qwen-live-context.md --endpoint=http://127.0.0.1:11434 --model=qwen2.5:0.5b --max-parallel=1 --max-tokens=256
+```
+
+The 0.5B live smoke workflow uses a compact evidence pack and sequential inference. Its result is diagnostic: a failed role remains `review_required`, and the quality gate must not be weakened to force a pass.
 
 The non-Builder role check requires at least two literal role-specific acceptance anchors and at least 80 characters of output. The prompt supplies those anchors to the model and the single repair prompt repeats them. This is a content-shape check only; it does not establish that the statements are true.
 

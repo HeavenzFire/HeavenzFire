@@ -9,7 +9,7 @@
 [CmdletBinding()]
 param(
     [ValidateRange(1024, 65535)]
-    [int]$Port = 18796,
+    [int]$Port = 18799,
 
     [string]$TaskId,
 
@@ -31,7 +31,7 @@ if ([string]::IsNullOrWhiteSpace($Goal) -or $Goal.Length -gt 4000) {
     throw 'Goal must be 1 to 4000 non-whitespace characters.'
 }
 if ([string]::IsNullOrWhiteSpace($TaskId)) {
-    $TaskId = [guid]::NewGuid().ToString('N')
+    $TaskId = [guid]::NewGuid().ToString()
 } else {
     $TaskId = $TaskId.Trim()
     if ($TaskId.Length -gt 128 -or -not [regex]::IsMatch($TaskId, '^[A-Za-z0-9_-]+$')) {
