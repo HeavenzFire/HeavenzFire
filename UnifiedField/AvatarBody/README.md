@@ -18,7 +18,7 @@ If 8799 is occupied, set `$env:HEAVENZFIRE_AVATAR_BODY_PORT = '18879'` before la
 - `GET /api/events?agentId=architect&after=0` — selected body's bounded event history.
 - `GET /api/observations?agentId=architect&limit=20` — selected body's bounded observation history.
 - `POST /api/perception` — body perception ingestion.
-- `POST /api/move` — bounded emulated movement.
+- `POST /api/move` — bounded emulated movement; dashboard requests require explicit `userConfirmed: true`, and voice-originated requests additionally require `transcriptReviewed: true`.
 - `POST /api/hardware-status` — records explicitly supplied hardware status metadata.
 
 ## Sensory engine API
@@ -43,6 +43,7 @@ See `UnifiedField/SensoryEngine/README.md` for observation contracts, browser ad
 - The sensory core is in-memory and bounded. Its state reports `networkTransmission: none_by_core`; raw audio, video, and biometric payloads are not persisted or transmitted by the core.
 - The service defaults to `127.0.0.1`. Container use may bind internally to `0.0.0.0` only with the trusted-proxy-only setting; Compose publishes host port 8799 on `127.0.0.1` only. Do not expose the service directly to the public internet. The API does not provide user authentication; any remote access requires an independently secured, tailnet-only proxy and ACLs.
 - Movement is emulated only. No motor driver or physical actuation is enabled. `physicalActuationEnabled` remains false.
+- Every movement request passes through the companion runtime gate. Dashboard movement requires explicit confirmation; voice-originated movement additionally requires transcript review. Physical-actuation requests are denied. No five-second confirmation lease is implemented.
 - Hardware status is caller-supplied metadata, not device discovery. Never mark a sensor connected without independent verification.
 - Motion steps are limited to 0.25 units, turns to 30 degrees per request, and the virtual body stays inside fixed world bounds. Body and sensory payload limits and event histories remain bounded.
 

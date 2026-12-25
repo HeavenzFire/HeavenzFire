@@ -1,0 +1,34 @@
+name: Archive Longevity
+on:
+  push:
+    paths: ["tools/archive_longevity.py", "tests/test_archive_longevity.py", "UnifiedField/QuantumLab/archive-attestation.cjs", "UnifiedField/QuantumLab/archive-attestation.test.cjs", "tools/archive-attestation-cli.cjs", "tools/archive-attestation-cli.test.cjs", "docs/archive-longevity-v1.1.md", ".github/workflows/archive-longevity.yml"]
+  pull_request:
+    paths: ["tools/archive_longevity.py", "tests/test_archive_longevity.py", "UnifiedField/QuantumLab/archive-attestation.cjs", "UnifiedField/QuantumLab/archive-attestation.test.cjs", "docs/archive-longevity-v1.1.md", ".github/workflows/archive-longevity.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.12", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run archive longevity tests
+        run: python -m unittest discover -s tests -p "test_archive_longevity.py" -v
+      - name: Run detached archive attestation tests
+        run: node --test UnifiedField/QuantumLab/archive-attestation.test.cjs
+      - name: Syntax-check local archive attestation CLI
+        run: node --check tools/archive-attestation-cli.cjs
+      - name: Run Windows DPAPI archive signing CLI test
+        if: runner.os == 'Windows'
+        run: node --test tools/archive-attestation-cli.test.cjs

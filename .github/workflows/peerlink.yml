@@ -7,12 +7,32 @@ on:
       - 'UnifiedField/PeerLink/**'
       - 'UnifiedField/BrowserPlatform/**'
       - 'UnifiedField/LocalOrchestrator/**'
+      - 'MIGRATION/**'
+      - 'tests/migration-packet-inventory.test.cjs'
+      - 'UnifiedField/EgressGateway/**'
+      - 'UnifiedField/BrowserBridge/bridge-server.cjs'
+      - 'UnifiedField/QuantumLab/heavenzfire-ai-gateway.cjs'
+      - 'UnifiedField/QuantumLab/archive-attestation*'
+      - 'UnifiedField/InferenceFabric/**'
+      - 'UnifiedField/TermuxAgent/fabric.cjs'
+      - 'services/heavenzfire-api/server.cjs'
+      - 'services/reliability-monitor/**'
+      - 'tests/strict-local-egress-coverage.test.cjs'
+      - 'tests/test_archive_longevity.py'
+      - 'tools/archive_longevity.py'
+      - 'tools/archive-attestation-cli.cjs'
+      - 'tools/archive-attestation-cli.test.cjs'
       - '.github/workflows/peerlink.yml'
   push:
     branches: [main]
     paths:
       - 'UnifiedField/PeerLink/**'
       - 'UnifiedField/BrowserPlatform/**'
+      - 'UnifiedField/EgressGateway/**'
+      - 'UnifiedField/InferenceFabric/**'
+      - 'UnifiedField/TermuxAgent/fabric.cjs'
+      - 'services/heavenzfire-api/server.cjs'
+      - 'services/reliability-monitor/**'
       - '.github/workflows/peerlink.yml'
 
 permissions:
@@ -43,11 +63,26 @@ jobs:
           node --check UnifiedField/PeerLink/peerlink-agent.cjs
           node --check UnifiedField/PeerLink/peerlink.cjs
           node --check UnifiedField/PeerLink/peerlink-client.cjs
+          node --check UnifiedField/EgressGateway/egress-gateway.cjs
+          node --check UnifiedField/EgressGateway/strict-local-policy.cjs
+          node --check UnifiedField/BrowserBridge/bridge-server.cjs
+          node --check services/heavenzfire-api/server.cjs
+          node --check services/reliability-monitor/monitor.cjs
+          node --check UnifiedField/QuantumLab/heavenzfire-ai-gateway.cjs
+          node --check UnifiedField/InferenceFabric/heavenzfire-ai-gateway.cjs
+          node --check UnifiedField/InferenceFabric/heavenzfire-inference-fabric.cjs
+          node --check UnifiedField/TermuxAgent/fabric.cjs
           node --check UnifiedField/PeerLink/peerlink.test.cjs
           node --check UnifiedField/PeerLink/heavenzfire-mcp.cjs
           node --check UnifiedField/PeerLink/heavenzfire-mcp.test.cjs
       - name: Run PeerLink and orchestrator integration tests
         run: |
+          node --test UnifiedField/EgressGateway/egress-gateway.test.cjs
+          node --test UnifiedField/EgressGateway/strict-local-policy.test.cjs
+          node --test services/reliability-monitor/test/monitor.test.cjs
+          node --test tests/strict-local-egress-coverage.test.cjs
+          node --test tests/migration-packet-inventory.test.cjs
+          python tests/test_archive_longevity.py
           node --test UnifiedField/PeerLink/peerlink.test.cjs
           node --test UnifiedField/PeerLink/heavenzfire-mcp.test.cjs
           node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs

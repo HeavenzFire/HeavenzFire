@@ -1,0 +1,53 @@
+name: Egress Gateway Tests
+on:
+  pull_request:
+    paths:
+      - 'UnifiedField/EgressGateway/**'
+      - 'UnifiedField/PeerLink/**'
+      - 'UnifiedField/LocalOrchestrator/**'
+      - 'UnifiedField/BrowserBridge/bridge-server.cjs'
+      - 'UnifiedField/QuantumLab/heavenzfire-ai-gateway.cjs'
+      - 'UnifiedField/InferenceFabric/**'
+      - 'UnifiedField/TermuxAgent/fabric.cjs'
+      - 'services/heavenzfire-api/server.cjs'
+      - 'services/reliability-monitor/**'
+      - 'tests/strict-local-egress-coverage.test.cjs'
+      - '.github/workflows/egress-gateway.yml'
+  push:
+    branches:
+      - main
+      - 'agent/w4-zero-telemetry-egress-20261213'
+    paths:
+      - 'UnifiedField/EgressGateway/**'
+      - 'UnifiedField/PeerLink/**'
+      - 'UnifiedField/LocalOrchestrator/**'
+      - 'UnifiedField/BrowserBridge/bridge-server.cjs'
+      - 'UnifiedField/QuantumLab/heavenzfire-ai-gateway.cjs'
+      - 'UnifiedField/InferenceFabric/**'
+      - 'UnifiedField/TermuxAgent/fabric.cjs'
+      - 'services/heavenzfire-api/server.cjs'
+      - 'services/reliability-monitor/**'
+      - 'tests/strict-local-egress-coverage.test.cjs'
+      - '.github/workflows/egress-gateway.yml'
+permissions:
+  contents: read
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax-check audited egress clients
+        run: |
+          node --check services/heavenzfire-api/server.cjs
+          node --check UnifiedField/BrowserBridge/bridge-server.cjs
+          node --check services/reliability-monitor/monitor.cjs
+          node --check UnifiedField/QuantumLab/heavenzfire-ai-gateway.cjs
+          node --check UnifiedField/InferenceFabric/heavenzfire-ai-gateway.cjs
+          node --check UnifiedField/InferenceFabric/heavenzfire-inference-fabric.cjs
+          node --check UnifiedField/TermuxAgent/fabric.cjs
+      - run: node --test UnifiedField/EgressGateway/egress-gateway.test.cjs
+      - run: node --test tests/strict-local-egress-coverage.test.cjs
+      - run: node --test services/reliability-monitor/test/monitor.test.cjs

@@ -1,4 +1,5 @@
 'use strict';
+const { evaluateAction } = require('../../companion_safety/runtime_gate.cjs');
 const MAX_EVENTS=256, MAX_OBSERVATIONS=128, MAX_STEP=0.25;
 const BOUNDS=Object.freeze({x:[-10,10],y:[0,5],z:[-10,10]});
 const SENSOR_TYPES=new Set(['visual','audio','proximity','environment','system']);
@@ -32,6 +33,13 @@ function createAvatarBody(options={}) {
  }
  function move(input){
   if(!input||typeof input!=='object'||Array.isArray(input))return{ok:false,error:'movement_must_be_an_object'};
+  const policy = typeof options.policyGate === 'function' ? options.policyGate : evaluateAction;
+  const decision = policy({
+   action:'emulate_move', source:String(input.source || 'dashboard'),
+   userConfirmed:input.userConfirmed===true, transcriptReviewed:input.transcriptReviewed===true,
+   physicalActuation:input.physicalActuation===true, sessionEnded:input.sessionEnded===true
+  });
+  if(!decision || decision.decision!=='allow')return{ok:false,error:'policy_'+(decision && decision.decision || 'deny'),reason:decision && decision.reason || 'policy_gate_invalid'};
   const d=input.delta;if(!d||typeof d!=='object'||Array.isArray(d))return{ok:false,error:'delta_must_be_an_object'};
   for(const a of ['x','y','z']){if(d[a]!==undefined&&(typeof d[a]!=='number'||!Number.isFinite(d[a])))return{ok:false,error:'delta_'+a+'_must_be_finite'};if(Math.abs(d[a]||0)>MAX_STEP)return{ok:false,error:'movement_step_exceeds_limit',maxStep:MAX_STEP,axis:a};}
   const p={x:state.pose.position.x+(d.x||0),y:state.pose.position.y+(d.y||0),z:state.pose.position.z+(d.z||0)};
