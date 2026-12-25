@@ -381,3 +381,34 @@ A November 2026 HHSC notice reproduced in Grayson County Commissioners Court mat
 7. Keep family-level claims out of this public aggregate analysis. Any account-specific review requires separate lawful authorization, family consent, and sponsor/counsel-approved secure handling.
 
 **Escalation status:** the public record now supports asking for a complete provider-level recoupment and redistribution reconciliation. It does not yet support alleging diversion, fraud, intentional withholding, or family entitlement. The next evidentiary bottleneck is the underlying HHSC XLSX files and settlement/receipt records—not more aggregate headline totals. All project switches remain OFF; no sponsor, agency, hospital, or provider has been contacted by this work.
+
+
+---
+
+## 19. DY11 figures correction and sponsor/counsel control packet
+
+**Correction (2026-12-24):** the earlier Section 18 statement of approximately **$65 million all-funds / $44 million federal UC redistribution** is **RETIRED — NOT VERIFIED** and must not be repeated as an established HHSC fact. The earlier notice-derived interpretation conflated program/fund classifications and did not establish the pinned totals below. Preserve Section 18 only as an audit trail of the retired claim, not as a current factual finding.
+
+The corrected project research baseline supplied for this packet is:
+
+| Measure | Amount | Classification |
+|---|---:|---|
+| Non-state DSH all-funds recouped | $44,713,567.14 | DSH recoupment; not a family-assistance fund |
+| Total recouped | $98,565,790.78 | Aggregate recoupments |
+| Redistributed | $83,536,023.72 | Aggregate redistribution |
+| Undistributed | $15,029,767.05 | Aggregate balance |
+| UC redistribution | $49,389,188.00 | UC redistribution; distinct from DSH recoupment |
+
+These figures are not to be added together: they describe different program categories and/or nested totals. No earmark for individual families has been established. Provider-level allocations, underlying source workbook hashes, exact worksheet coordinates, and bank/ledger settlement evidence must be retained in the research evidence register before these figures are represented as independently reverified in a public-facing submission.
+
+**Sponsor/counsel packet:** the internal draft deliverables are maintained in `docs/safeguarding/texas-pediatric-family-protection/`:
+- `sponsor-concept-summary.md` — one-page concept summary.
+- `sponsor-inquiry-text-v2.md` — exact draft inquiries, prominently marked DO NOT SEND.
+- `sponsor-diligence-tracker.md` — 12 written diligence questions and evidence fields.
+- `counsel-gates-g1-g7.json` — machine-readable hard gates.
+- `dots-gate-controls-spec-and-test-matrix.md` — fail-closed design and design-level test matrix; no runtime code change or executed test claim.
+- `honest-state-ledger.json` — claimed-versus-measured state.
+
+**Current measured operating state:** sponsor none; counsel none; funding received/committed $0; families enrolled/served 0; payments authorized/settled 0; verified debt reduction $0; intake OFF; payment OFF; fundraising OFF; application fee spend authority $0; no external contact. No lives-saved, fraud, diversion, or intentional-withholding claim is made.
+
+The corrected figures and sponsor terms remain subject to source-file preservation, independent reconciliation, and written sponsor/counsel review. All communications remain drafts only pending Zach's approval of exact text and route.
