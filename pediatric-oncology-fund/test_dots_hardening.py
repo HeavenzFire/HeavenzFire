@@ -8,6 +8,7 @@ from dots_hardening import (
     sign_approval, validate_fail_closed_config,
 )
 from sqlite_nonce_store import SQLiteNonceStore, NonceClaim
+from dots_request_controls import detect_prohibited_data
 
 NOW=datetime(2026,12,24,12,0,tzinfo=timezone.utc)
 KEYS={"approver-a":b"A"*32,"approver-b":b"B"*32}
@@ -92,6 +93,10 @@ class HardeningTests(unittest.TestCase):
         for sample in ("000-00-0000","000000000","MRN: ABCDE12345","1990-01-01",
                        "account number: 123456789","person@example.invalid","(212) 555-0199"):
             self.assertTrue(contains_phi(sample),sample)
+    def test_a3_phi_inside_evidence_bytes_is_screened(self):
+        self.assertIn("SSN_PATTERN_DETECTED",
+                      detect_prohibited_data({"evidence_manifest":[
+                          {"content_bytes":b"synthetic fixture 000-00-0000"}]}))
     def test_a3_oversized_request_rejected(self):
         self.assertEqual(validate_request_schema({"fap":{"written_reason":"x"*300000}})[1],"REQUEST_TOO_LARGE")
     def test_a3_unknown_nested_fields_rejected(self):
