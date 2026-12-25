@@ -317,3 +317,42 @@ The arithmetic net of only these listed DSH entries is **$20,905,588.73**. It is
 5. Record the first evidenced break in the chain. If a source is unavailable or a stage cannot be reconciled, label it UNKNOWN/ABSTAIN; do not allege diversion, fraud, or family entitlement.
 
 **Current status after this extract:** DSHS provider-level charity-care/GSIH values are transcribed for ten selected children's hospitals; the extract is machine-readable at `pediatric-oncology-fund/research/texas-dshs-charity-care-provider-extract-2024-2026-12-24.csv`. The values are publication-level reported amounts, not independently audited hospital ledger values. The UC/DSH workbook and receipt reconciliation remains open. Family-level entitlement, billing error, or debt reduction remains UNKNOWN. All operating switches remain OFF.
+
+
+## 17. Historical independent DSH audit — 2022 provider-level findings
+
+**Primary source:** Texas HHSC, *Report on Disproportionate Share Hospital Verifications (With Independent Accountant's Report Thereon)*, DSH year ended September 30, 2022; reissued December 5, 2025. Auditor: Myers and Stauffer LC. Official PDF: https://pfd.hhs.texas.gov/sites/default/files/documents/hospital-svcs/2022/2022-dsh-audit-report.pdf
+
+This is materially stronger than an expenditure summary because it is an independent accountant's examination of state DSH-program verifications and includes provider-level payment and uncompensated-care figures. It is historical (2022), not a 2026 audit and not a family-account audit.
+
+### Selected children's-hospital rows as published
+
+| Hospital | DSH payment | Total uncompensated-care costs | Payment under/(over) UCC | Retain payment? | Hospital-specific limit compliant? |
+|---|---:|---:|---:|---|---|
+| Covenant Children's Hospital | $8,809,571 | $1,867,386 | ($6,942,185) | Yes | No |
+| Our Children's House | $2,008,886 | $4,203,106 | $2,194,220 | Yes | Yes |
+| Texas Scottish Rite Hospital for Children | $1,270,475 | $28,324,896 | $27,054,421 | Yes | Yes |
+| Children's Hospital of San Antonio | $11,027,466 | $13,349,481 | $2,322,015 | Yes | Yes |
+| Children's Medical Center of Plano | $2,822,860 | ($20,825,804) | ($2,822,860) | Yes | No |
+
+The source table labels the first verification as whether the hospital was allowed to retain its DSH payment, and the separate Verification 2 column as whether the payment complied with the hospital-specific DSH limit. These are different tests. The two rows marked "No" in the hospital-specific-limit column are preserved as reported; this extract does not infer why those outcomes occurred, whether a later recovery or adjustment followed, or whether any family account was affected. The negative UCC and under/over values are reproduced as published; they are not re-derived in this packet.
+
+### State-level audit opinion and its limits
+
+The independent accountant's report dated December 5, 2025 states that, in its opinion, the report on DSH verifications presents fairly, in all material respects, the State's compliance with the federal Medicaid DSH program requirements addressed by the verifications. It also says the examination disclosed no findings required to be reported under Government Auditing Standards. The report's schedule of data caveats says no data issues or other caveats were identified for reporting under 42 CFR §455.301.
+
+That overall state-level opinion does **not** erase the provider-level "No" entries in the hospital-specific-limit column. Nor does a "No" entry alone prove fraud, diversion, intentional misconduct, or a family entitlement. The report is expressly intended for HHSC, the Legislature, participating hospitals, and CMS for the specified federal audit purpose; use it here as a public research lead and carefully bounded transcription, not as a substitute for legal or audit advice.
+
+The audit's UCC methodology is particularly important: the report explains that costs were calculated using CMS cost reports, Medicaid paid-claims summaries, and hospital-provided data; net costs were reduced by payments received for services, including supplemental Medicaid payments and Section 1011 payments where applicable. This means UC/DSH totals and charity-care/GSIH figures cannot simply be added together. The accounting categories overlap and require source-level matching.
+
+### Reconciliation implications
+
+1. Follow up the two pediatric-provider rows marked not compliant with the hospital-specific DSH limit, beginning with the underlying audit workpapers, payment-period definitions, any post-audit adjustment, and any subsequent redistribution or recoupment record.
+2. For providers marked compliant, still preserve the actual cost/payment basis and avoid treating the result as proof that every individual patient account received the correct credit.
+3. Compare DSH audit UCC categories with UC reconciliation and DSHS charity-care/GSIH disclosures only after aligning data years, hospital identifiers, covered cost categories, and payment timing.
+4. Obtain the final DY11 UC reconciliation report and FFY2023 DSH audit outcome if published. HHSC's UC reconciliation page currently lists a DY11 final reconciliation report updated June 24, 2026, but its linked XLSX could not be downloaded in this pass. HHSC's DSH audit page lists FFY2023 audit notification materials sent March 6, 2026, while the latest completed public audit report located in this pass is for DSH year 2022.
+5. No provider-level audit finding can be joined to a child's account in this repository. Any family-specific review remains outside this repository and requires lawful consent, sponsor/counsel-approved controls, and independent human review.
+
+**Current measured finding:** a public independent 2022 DSH audit contains provider-level pediatric-hospital entries, including two selected rows explicitly marked "No" for compliance with the hospital-specific DSH limit, while also recording that the hospitals were allowed to retain the payments. The state-level independent accountant's opinion was favorable and reported no findings required under Government Auditing Standards. These statements must be read together, not selectively. This creates a concrete historical reconciliation lead, not a finding of fraud or proof of money withheld from families.
+
+Machine-readable extract: `pediatric-oncology-fund/research/texas-dsh-audit-provider-extract-2022-2026-12-24.csv`. All operating switches remain OFF.
