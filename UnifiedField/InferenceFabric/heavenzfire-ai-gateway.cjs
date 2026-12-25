@@ -1,9 +1,11 @@
 ﻿'use strict';
 const http=require('node:http');const {URL}=require('node:url');
+const { assertLoopbackUrl, strictLocalOnly } = require('../EgressGateway/strict-local-policy.cjs');
 const HOST='127.0.0.1';const PORT=Number(process.env.HEAVENZFIRE_AI_PORT||11800);
 const BACKEND=String(process.env.HEAVENZFIRE_AI_BACKEND||'openai-compatible').toLowerCase();
 const OLLAMA=(process.env.HEAVENZFIRE_OLLAMA_BASE_URL||'http://127.0.0.1:11434').replace(/\/$/,'');
 const OPENAI_BASE=(process.env.HEAVENZFIRE_OPENAI_BASE_URL||'http://127.0.0.1:11820').replace(/\/$/,'');
+if(strictLocalOnly()){assertLoopbackUrl(OLLAMA,'ollama_backend');assertLoopbackUrl(OPENAI_BASE,'openai_compatible_backend')}
 const MAX_BODY=1024*1024;const TIMEOUT_MS=Math.max(1000,Math.min(Number(process.env.HEAVENZFIRE_AI_TIMEOUT_MS||120000),300000));
 const MODEL_ALIASES=Object.freeze({'heavenzfire-qwen-0.5b':'qwen2.5:0.5b','heavenzfire-gemma-1b':'gemma3:1b','heavenzfire-llama-1b':'llama3.2:1b'});
 function resolveModel(name){return MODEL_ALIASES[name]||name;}

@@ -2,6 +2,7 @@
 
 const http = require('node:http');
 const os = require('node:os');
+const { assertLoopbackUrl, strictLocalOnly } = require('../EgressGateway/strict-local-policy.cjs');
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.HEAVENZFIRE_FABRIC_PORT || 11820);
@@ -9,6 +10,10 @@ const OLLAMA = String(process.env.HEAVENZFIRE_OLLAMA_URL || 'http://127.0.0.1:11
 const LLAMACPP = String(process.env.HEAVENZFIRE_LLAMACPP_URL || 'http://127.0.0.1:11801').replace(/\/$/, '');
 const MAX_BODY = 1024 * 1024;
 const PROVIDER_TIMEOUT_MS = Math.max(5000, Math.min(Number(process.env.HEAVENZFIRE_FABRIC_TIMEOUT_MS || 240000), 300000));
+if (strictLocalOnly()) {
+  assertLoopbackUrl(OLLAMA, 'inference_fabric_ollama');
+  assertLoopbackUrl(LLAMACPP, 'inference_fabric_llamacpp');
+}
 const DEFAULT_OLLAMA_MODEL = process.env.HEAVENZFIRE_FABRIC_DEFAULT_MODEL || 'qwen2.5:0.5b';
 const LLAMACPP_MODEL = process.env.HEAVENZFIRE_FABRIC_LLAMACPP_MODEL || 'heavenzfire-qwen-0.5b';
 const OLLAMA_NUM_CTX = Math.max(256, Math.min(Number(process.env.HEAVENZFIRE_FABRIC_OLLAMA_NUM_CTX || 512), 2048));

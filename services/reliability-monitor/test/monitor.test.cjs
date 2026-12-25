@@ -40,3 +40,16 @@ test('probe dispatch has a hard five-check concurrency ceiling',async t=>{
   assert.equal(results.filter(Boolean).length,5);
   await fs.rm(state,{recursive:true,force:true});
 });
+
+
+test('strict local-only mode disables public reliability probes', () => {
+  const previous = process.env.HF_EGRESS_STRICT_LOCAL_ONLY;
+  process.env.HF_EGRESS_STRICT_LOCAL_ONLY = 'true';
+  try {
+    assert.throws(() => validateUrl('https://example.com/health'), error =>
+      error.code === 'strict_local_only_remote_monitoring_denied');
+  } finally {
+    if (previous === undefined) delete process.env.HF_EGRESS_STRICT_LOCAL_ONLY;
+    else process.env.HF_EGRESS_STRICT_LOCAL_ONLY = previous;
+  }
+});

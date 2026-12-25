@@ -4,6 +4,7 @@ const http = require('node:http');
 const crypto = require('node:crypto');
 const path = require('node:path');
 const { AGENTS, createAgentSwarm } = require('./agent-swarm.cjs');
+const { assertLoopbackUrl, strictLocalOnly } = require('../../UnifiedField/EgressGateway/strict-local-policy.cjs');
 const { createCapacityGovernor } = require('../../shared/runtime/capacity-governor.cjs');
 const { DEFAULT_TARGETS, runMesh } = require('./model-mesh.cjs');
 
@@ -66,6 +67,7 @@ function extractGeminiText(data) {
 }
 
 async function callGemini(model, messages, maxOutputTokens) {
+  if (strictLocalOnly()) throw Object.assign(new Error('external_gemini_provider_disabled_in_strict_local_only_mode'), { status: 503, code: 'strict_local_only_remote_provider_denied' });
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw Object.assign(new Error('Gemini provider is not configured'), { status: 503, code: 'provider_not_configured' });
   const contents = messages.filter(m => m.role !== 'system').map(m => ({
@@ -95,6 +97,7 @@ async function callGemini(model, messages, maxOutputTokens) {
 
 async function callOllama(model, messages, maxOutputTokens) {
   const base = (process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434').replace(/\/$/, '');
+  if (strictLocalOnly()) assertLoopbackUrl(base, 'ollama_provider');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
@@ -116,6 +119,7 @@ async function callOpenAI(model, messages, maxOutputTokens) {
   const key = process.env.OPENAI_API_KEY;
   if (!key) throw Object.assign(new Error('OpenAI provider is not configured'), { status: 503, code: 'provider_not_configured' });
   const base = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
+  if (strictLocalOnly()) assertLoopbackUrl(base, 'openai_compatible_provider');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
@@ -158,6 +162,7 @@ async function callOpenAICompatible(provider, model, messages, maxOutputTokens) 
   };
   const cfg = configs[provider];
   if (!cfg || !cfg.key || !cfg.base) throw Object.assign(new Error(provider + ' provider is not configured'), { status: 503, code: 'provider_not_configured' });
+  if (strictLocalOnly()) assertLoopbackUrl(cfg.base, provider + '_provider');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
@@ -174,6 +179,7 @@ async function callOpenAICompatible(provider, model, messages, maxOutputTokens) 
 }
 
 async function callAnthropic(model, messages, maxOutputTokens) {
+  if (strictLocalOnly()) throw Object.assign(new Error('external_anthropic_provider_disabled_in_strict_local_only_mode'), { status: 503, code: 'strict_local_only_remote_provider_denied' });
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw Object.assign(new Error('Anthropic provider is not configured'), { status: 503, code: 'provider_not_configured' });
   const system = messages.filter(m => m.role === 'system').map(m => m.content).join('\\n');

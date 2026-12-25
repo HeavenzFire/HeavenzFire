@@ -37,6 +37,10 @@ jobs:
             $uri = 'https://raw.githubusercontent.com/' + $env:GITHUB_REPOSITORY + '/' + $env:GITHUB_SHA + '/services/heavenzfire-api/' + $relative
             Invoke-WebRequest -UseBasicParsing -Uri $uri -OutFile $target
           }
+          $policy = Join-Path $root 'UnifiedField\EgressGateway\strict-local-policy.cjs'
+          New-Item -ItemType Directory -Path (Split-Path $policy -Parent) -Force | Out-Null
+          $policyUri = 'https://raw.githubusercontent.com/' + $env:GITHUB_REPOSITORY + '/' + $env:GITHUB_SHA + '/UnifiedField/EgressGateway/strict-local-policy.cjs'
+          Invoke-WebRequest -UseBasicParsing -Uri $policyUri -OutFile $policy
           $shared = Join-Path $root 'shared\runtime'
           New-Item -ItemType Directory -Path $shared -Force | Out-Null
           $sharedFiles = @(

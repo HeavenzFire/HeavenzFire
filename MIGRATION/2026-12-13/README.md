@@ -38,3 +38,15 @@ Do not supply credentials, API keys, cookies, or private tokens. Use redacted co
 A component may be marked migrated only after its source bytes are available, hashes are checked, destination paths are reviewed for collisions, tests are run independently, and the resulting commit SHA is recorded. Existing related files are not overwritten merely because names are similar.
 
 No merge is included in this change.
+
+## Follow-up integration evidence — 2026-12-14
+
+The target repository now has a consolidated infrastructure hardening PR: [HeavenzFire/HeavenzFire#334](https://github.com/HeavenzFire/HeavenzFire/pull/334), branch `integration/unified-field-infrastructure-final-20261214`, inspected head `e742f7fa1e7203e747a788a4bc8aaf65bfe021e5`.
+
+This PR adds and integrates signed PeerLink transport/key custody, strict local-only egress controls, local voice consent/UI wiring, worker measurement tooling, companion action gates, archive attestation/restore controls, and the latest Maryland RFA audit addendum. It is target-repository implementation and hardening; **it is not evidence that the unavailable source workspace was exported or completely migrated**.
+
+The PR commit API was independently inspected: all returned PR commit author/committer names identify the authenticated HeavenzFire GitHub account; no Muse or Meta identity appears in those author/committer fields. This verifies repository metadata only, not the actual human authorship or provenance of source code. Existing repository history has not been rewritten.
+
+The branch is currently 184 commits ahead and six commits behind `main`; the six-commit divergence is documented in the security status register and consists of two accidental add/remove pairs on `main). No force-push or history rewrite was performed.
+
+The original migration status remains `intake_only_source_packet_required`. No item in the 14-item inventory has been marked migrated. The source workspace export is still unavailable in this execution context; therefore original source bytes, per-file SHA-256 manifest, source commit, licences, and source-vs-target byte comparison remain outstanding. The infrastructure PR must not be presented as a substitute for that source packet.
