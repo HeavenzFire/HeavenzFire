@@ -146,6 +146,30 @@ test('approval replay is rejected by the shared admission boundary', async t => 
   assert.ok(replay.reasons.includes('approval_rejected'));
 });
 
+test('incomplete evidence does not consume a one-time approval', async t => {
+  const f = fixture(t);
+  const record = task();
+  const approvalEvidence = signed(f.keys, record, 'write_fixture');
+  const incomplete = await f.coordinator.admit({
+    taskRecord: record,
+    action: 'write_fixture',
+    riskClass: RISK.REVERSIBLE_WRITE,
+    evidence: { status: 'incomplete', refs: [] },
+    approvalEvidence
+  });
+  assert.equal(incomplete.decision, 0);
+  assert.ok(incomplete.reasons.includes('evidence_incomplete'));
+
+  const verified = await f.coordinator.admit({
+    taskRecord: record,
+    action: 'write_fixture',
+    riskClass: RISK.REVERSIBLE_WRITE,
+    evidence: { status: 'verified', refs: ['sha256:' + '9'.repeat(64)] },
+    approvalEvidence
+  });
+  assert.equal(verified.decision, 1);
+});
+
 test('irreversible work is denied even with valid signed approval', async t => {
   const f = fixture(t, {
     policy: {
