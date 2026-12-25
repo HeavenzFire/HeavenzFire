@@ -45,14 +45,22 @@ def canonical(v: Any) -> bytes:
 
 def sha256(data: bytes) -> str: return hashlib.sha256(data).hexdigest()
 
-def contains_phi(v: Any) -> bool:
+def contains_phi(v: Any, field: str | None = None) -> bool:
     if isinstance(v,dict):
-        return any(str(k).lower() in FORBIDDEN_KEYS or contains_phi(x) for k,x in v.items())
-    if isinstance(v,(list,tuple)): return any(contains_phi(x) for x in v)
+        for k,x in v.items():
+            key=str(k).lower()
+            if key in FORBIDDEN_KEYS or contains_phi(x,key): return True
+        return False
+    if isinstance(v,(list,tuple)): return any(contains_phi(x,field) for x in v)
     if isinstance(v,bytes):
         try: v=v.decode("utf-8",errors="strict")
         except UnicodeDecodeError: return True
-    return isinstance(v,str) and any(p.search(v) for _,p in PHI_PATTERNS)
+    if isinstance(v,str):
+        for code,pattern in PHI_PATTERNS:
+            if field in {"timestamp_utc","expires_at","issued_at"} and code=="DATE_OF_BIRTH_PATTERN_DETECTED":
+                continue
+            if pattern.search(v): return True
+    return False
 
 def _fsync(path: Path):
     fd=os.open(str(path),os.O_RDONLY)
