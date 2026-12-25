@@ -39,6 +39,25 @@ function validateEndpoint(value) {
 
 function isRefusal(text) { return REFUSAL.test(String(text || '')); }
 
+function sanitizeProgressObserverError(error) {
+  let raw;
+  try {
+    raw = error && error.message !== undefined ? error.message : error;
+  } catch {
+    raw = '[unreadable observer error]';
+  }
+  let message;
+  try { message = String(raw); }
+  catch { message = '[unprintable observer error]'; }
+  return message
+    .replace(/\bBearer\s+[^\s,;]+/gi, 'Bearer [REDACTED]')
+    .replace(/\b(authorization|api[_-]?key|access[_-]?token|refresh[_-]?token|token|password|passwd|secret)\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi, '$1=[REDACTED]')
+    .replace(/\bsk-[A-Za-z0-9_-]{12,}\b/g, '[REDACTED]')
+    .replace(/(https?:\/\/)[^/\s:@]+:[^@\s/]+@/gi, '$1[REDACTED]@')
+    .replace(/\s+/g, ' ')
+    .slice(0, 200);
+}
+
 function normalizeRoleModels(value, roleIds) {
   if (value === undefined || value === null) return Object.freeze({});
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -66,13 +85,7 @@ async function callLocalModel({ endpoint, model, prompt, maxTokens = 256, temper
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         model,
-        messages: [
-          {
-            role: 'system',
-            content: 'You are one specialist in a sixteen-role engineering DAG. Follow the current role task and its exact output format. Do not repeat upstream role responses. Do not invent repository paths, test results, file changes, metrics, or implementation facts. If evidence is absent, mark it UNKNOWN while still producing the requested role-specific structure.'
-          },
-          { role: 'user', content: prompt }
-        ],
+        messages: [{ role: 'user', content: prompt }],
         stream: false,
         max_tokens: maxTokens,
         temperature
@@ -234,6 +247,52 @@ function makePrompt(role, goal, dependencyResults, context = '') {
   ].join('\n');
 }
 
+function canonicalJson(value) {
+  if (Array.isArray(value)) return '[' + value.map(canonicalJson).join(',') + ']';
+  if (value && typeof value === 'object') {
+    return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonicalJson(value[key])).join(',') + '}';
+  }
+  return JSON.stringify(value);
+}
+function digestCanonical(value) {
+  return crypto.createHash('sha256').update(canonicalJson(value), 'utf8').digest('hex');
+}
+function resolveCheckpointPath(runId, directory) {
+  if (typeof runId !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{7,127}$/.test(runId)) throw new TypeError('runId must contain 8..128 safe characters');
+  const root = path.resolve(__dirname);
+  const target = path.resolve(directory || path.join(__dirname, 'reports', 'runs'));
+  const relative = path.relative(root, target);
+  if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) throw new Error('checkpoint_directory_must_be_inside_quantumlab_workspace');
+  fs.mkdirSync(target, { recursive: true });
+  const realRelative = path.relative(fs.realpathSync(root), fs.realpathSync(target));
+  if (!realRelative || realRelative.startsWith('..') || path.isAbsolute(realRelative)) throw new Error('checkpoint_directory_must_resolve_inside_quantumlab_workspace');
+  return path.join(fs.realpathSync(target), 'sixteen-role-' + runId + '.checkpoints.jsonl');
+}
+function verifyCheckpointJournal(filePath, runId) {
+  const resolved = path.resolve(filePath);
+  const relative = path.relative(path.resolve(__dirname), resolved);
+  if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) throw new Error('checkpoint_path_must_be_inside_quantumlab_workspace');
+  const stat = fs.lstatSync(resolved);
+  if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('checkpoint_path_not_regular_file');
+  const raw = fs.readFileSync(resolved, 'utf8');
+  if (raw && !raw.endsWith('\n')) throw new Error('checkpoint_journal_truncated');
+  const lines = raw.split('\n').filter(Boolean);
+  let previousHash = null;
+  for (let index = 0; index < lines.length; index += 1) {
+    const entry = JSON.parse(lines[index]);
+    if (entry.schema !== 'heavenzfire.role-checkpoint.v1' || entry.runId !== runId ||
+        entry.sequence !== index + 1 || entry.previousHash !== previousHash || typeof entry.hash !== 'string') {
+      throw new Error('checkpoint_journal_structure_invalid');
+    }
+    const unhashed = { ...entry };
+    delete unhashed.hash;
+    const expectedHash = digestCanonical(unhashed);
+    if (entry.hash !== expectedHash) throw new Error('checkpoint_journal_hash_mismatch');
+    previousHash = entry.hash;
+  }
+  return { enabled: true, valid: lines.length > 0, runId, eventCount: lines.length, sha256: previousHash };
+}
+
 async function runSixteenRoleField(options = {}) {
   const goal = String(options.goal || '').trim();
   if (!goal) throw new TypeError('goal is required');
@@ -245,25 +304,94 @@ async function runSixteenRoleField(options = {}) {
   if (!model || model.length > 128) throw new TypeError('model must be non-empty text up to 128 characters');
   const roleIds = new Set(ROLES.map(role => role.id));
   const roleModels = normalizeRoleModels(options.roleModels, roleIds);
-  const maxParallel = Number(options.maxParallel === undefined ? 2 : options.maxParallel);
+  const executionMode = options.executionMode === undefined ? 'concurrent' : String(options.executionMode);
+  if (!['deterministic', 'concurrent'].includes(executionMode)) throw new TypeError('executionMode must be deterministic or concurrent');
+  const maxParallel = Number(options.maxParallel === undefined ? (executionMode === 'deterministic' ? 1 : 2) : options.maxParallel);
   const maxTokens = Number(options.maxTokens === undefined ? 256 : options.maxTokens);
   const timeoutMs = Number(options.timeoutMs === undefined ? 90000 : options.timeoutMs);
+  const observerDrainTimeoutMs = Number(options.observerDrainTimeoutMs === undefined ? 1000 : options.observerDrainTimeoutMs);
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 120000) throw new RangeError('timeoutMs must be 1000..120000');
+  if (!Number.isInteger(observerDrainTimeoutMs) || observerDrainTimeoutMs < 1 || observerDrainTimeoutMs > 30000) throw new RangeError('observerDrainTimeoutMs must be 1..30000');
   if (!Number.isInteger(maxParallel) || maxParallel < 1 || maxParallel > 4) throw new RangeError('maxParallel must be 1..4');
+  if (executionMode === 'deterministic' && maxParallel !== 1) throw new RangeError('deterministic execution requires maxParallel=1');
   if (!Number.isInteger(maxTokens) || maxTokens < 16 || maxTokens > 512) throw new RangeError('maxTokens must be 16..512');
   const invoke = options.invoke || (request => callLocalModel(request));
-  const runId = crypto.randomUUID();
-  const startedAt = new Date().toISOString();
+  const suppliedRunId = options.runId === undefined ? null : String(options.runId);
+  if (executionMode === 'deterministic' && (!suppliedRunId || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{7,127}$/.test(suppliedRunId))) {
+    throw new TypeError('deterministic execution requires a caller-supplied runId of 8..128 safe characters');
+  }
+  if (suppliedRunId && !/^[a-zA-Z0-9][a-zA-Z0-9._-]{7,127}$/.test(suppliedRunId)) throw new TypeError('runId must contain 8..128 safe characters');
+  const runId = suppliedRunId || crypto.randomUUID();
+  const clock = typeof options.now === 'function' ? options.now : () => new Date().toISOString();
+  const nowIso = () => {
+    const value = clock();
+    const parsed = value instanceof Date ? value : new Date(value);
+    if (!Number.isFinite(parsed.getTime())) throw new TypeError('now must return a valid date or ISO timestamp');
+    return parsed.toISOString();
+  };
+  const checkpointEnabled = options.persistCheckpoints === true;
+  if (executionMode === 'deterministic' && !checkpointEnabled) {
+    throw new TypeError('deterministic execution requires persistCheckpoints=true for duplicate-run protection');
+  }
+  const canonicalInputSha256 = digestCanonical({ goal, endpoint, model, roleModels, executionMode, maxParallel, maxTokens, timeoutMs });
+  const checkpointPath = checkpointEnabled
+    ? resolveCheckpointPath(runId, options.checkpointDir || path.join(__dirname, 'reports', 'runs'))
+    : null;
+  let checkpointFd = null;
+  let checkpointSequence = 0;
+  let checkpointPreviousHash = null;
+  let checkpointFailure = null;
+  if (checkpointEnabled) checkpointFd = fs.openSync(checkpointPath, 'wx', 0o600);
+  const startedAt = nowIso();
   const pending = new Set(ROLES.map(role => role.id));
   const records = Object.create(null);
   const active = new Map();
   const byId = new Map(ROLES.map(role => [role.id, role]));
   const onProgress = typeof options.onProgress === 'function' ? options.onProgress : null;
   const progressObserverErrors = [];
+  const pendingProgressObservers = new Set();
+  let observerReportFinalized = false;
+  const recordObserverError = error => {
+    if (observerReportFinalized) return;
+    progressObserverErrors.push(sanitizeProgressObserverError(error));
+  };
+  const appendCheckpoint = event => {
+    if (checkpointFd === null || checkpointFailure) return;
+    const allowed = {};
+    for (const key of ['type', 'roleId', 'title', 'model', 'reason', 'blockedBy', 'active', 'maxParallel', 'timeoutMs', 'finishReason', 'refusal', 'roleSpecificityPassed', 'repairAttempted', 'retryMaxTokens', 'counts', 'modelsUsed', 'status']) {
+      if (event[key] !== undefined) allowed[key] = event[key];
+    }
+    const entry = {
+      schema: 'heavenzfire.role-checkpoint.v1',
+      runId,
+      sequence: ++checkpointSequence,
+      at: nowIso(),
+      previousHash: checkpointPreviousHash,
+      event: allowed
+    };
+    const hash = digestCanonical(entry);
+    try {
+      fs.writeSync(checkpointFd, JSON.stringify({ ...entry, hash }) + '\n', null, 'utf8');
+      fs.fsyncSync(checkpointFd);
+      checkpointPreviousHash = hash;
+    } catch (error) {
+      checkpointFailure = String(error && error.message || error).slice(0, 240);
+    }
+  };
   const emitProgress = event => {
+    appendCheckpoint(event);
     if (!onProgress) return;
-    try { onProgress(Object.freeze({ runId, at: new Date().toISOString(), ...event })); }
-    catch (error) { progressObserverErrors.push(String(error && error.message || error).slice(0, 200)); }
+    try {
+      const observerResult = onProgress(Object.freeze({ runId, at: nowIso(), ...event }));
+      if (observerResult && typeof observerResult.then === 'function') {
+        const observerTask = Promise.resolve(observerResult)
+          .catch(recordObserverError)
+          .finally(() => pendingProgressObservers.delete(observerTask));
+        pendingProgressObservers.add(observerTask);
+      }
+    } catch (error) {
+      recordObserverError(error);
+    }
   };
   emitProgress({ type: 'run_started', roleCount: ROLES.length, maxParallel, timeoutMs });
 
@@ -308,9 +436,7 @@ async function runSixteenRoleField(options = {}) {
             : maxTokens;
           const retryPrompt = prompt + '\n\nREPAIR REQUIRED: The first response failed the role acceptance check (' +
             reason + '). Required deliverable: ' + ROLE_DELIVERABLES[role.id] +
-            '. Literal acceptance anchors: ' + ROLE_SIGNAL_ANCHORS[role.id].join(', ') +
-            '. Required output format: ' + (ROLE_FORMAT_INSTRUCTIONS[role.id] || 'Use concise role-specific bullets.') +
-            '. Return a substantive deliverable of at least 80 characters and include at least two exact anchors. Do not answer with a list of missing items, repeat generic text or upstream wording, or claim unverified execution.';
+            '. Return only the missing, role-specific deliverable. Do not repeat generic text or claim unverified execution.';
           emitProgress({
             type: 'role_repair_started', roleId: role.id, title: role.title,
             model: roleModel, reason, retryMaxTokens
@@ -353,6 +479,7 @@ async function runSixteenRoleField(options = {}) {
           model: roleModel,
           providerModel: output && typeof output.model === 'string' && output.model.trim() ? output.model.trim() : null,
           response, usable, refusal, finishReason,
+          modelOutputTrust: output && output.modelOutputUnverified === true ? 'explicitly_unverified' : 'unverified_by_default',
           roleSpecificity: specificity,
           repair,
           dependencyIds: role.dependsOn.slice(),
@@ -406,10 +533,20 @@ async function runSixteenRoleField(options = {}) {
   );
   const report = {
     schema: 'heavenzfire.sixteen-role-run-report.v1',
-    runId, startedAt, finishedAt: new Date().toISOString(),
-    goal, model, endpoint, maxParallel, maxTokens, timeoutMs,
+    runId, startedAt, finishedAt: nowIso(),
+    goal, model, endpoint, maxParallel, maxTokens, timeoutMs, observerDrainTimeoutMs,
     contextChars: context.length, contextSha256,
-    executionModel: 'classical-concurrent-dag',
+    executionMode,
+    determinism: {
+      mode: executionMode,
+      canonicalInputSha256,
+      scope: executionMode === 'deterministic'
+        ? 'canonical inputs, sequential DAG dispatch order, validation decisions, and checkpoint sequence'
+        : 'best-effort concurrent DAG; completion/event ordering may vary',
+      modelOutputBitwiseGuaranteed: false
+    },
+    executionModel: executionMode === 'deterministic' ? 'deterministic-sequential-dag' : 'classical-concurrent-dag',
+    modelOutputPolicy: 'all-model-generated-role-content-is-unverified-until-independent-review',
     roleCount: ROLES.length, roleRecords, counts,
     modelsUsed: [...new Set(roleRecords.filter(record => ['completed', 'failed', 'review_required'].includes(record.status)).map(record => record.model).filter(Boolean))].sort(),
     qualityGate: {
@@ -423,9 +560,51 @@ async function runSixteenRoleField(options = {}) {
     status: 'review_required',
     ok: false,
     progressObserverErrors,
+    progressObserverDrainTimedOut: false,
+    progressObserversPendingAtReturn: 0,
     executionStarted: true
   };
   emitProgress({ type: 'run_finished', status: report.status, counts, modelsUsed: report.modelsUsed });
+  if (checkpointFd !== null) {
+    fs.closeSync(checkpointFd);
+    checkpointFd = null;
+    if (!checkpointFailure) {
+      try { report.checkpointIntegrity = verifyCheckpointJournal(checkpointPath, runId); }
+      catch (error) { checkpointFailure = String(error && error.message || error).slice(0, 240); }
+    }
+    if (checkpointFailure) {
+      report.checkpointIntegrity = { enabled: true, valid: false, runId, eventCount: checkpointSequence, sha256: checkpointPreviousHash, error: checkpointFailure };
+    }
+    report.checkpointIntegrity.path = checkpointPath;
+    report.qualityGate.passed = report.qualityGate.passed && report.checkpointIntegrity.valid === true;
+  } else {
+    report.checkpointIntegrity = { enabled: false, valid: null };
+  }
+  if (pendingProgressObservers.size) {
+    let drainTimer;
+    let drainTimedOut = false;
+    const drainTimeout = new Promise(resolve => {
+      drainTimer = setTimeout(() => {
+        drainTimedOut = true;
+        resolve();
+      }, observerDrainTimeoutMs);
+    });
+    await Promise.race([
+      Promise.all(Array.from(pendingProgressObservers)),
+      drainTimeout
+    ]);
+    clearTimeout(drainTimer);
+    report.progressObserverDrainTimedOut = drainTimedOut;
+    report.progressObserversPendingAtReturn = pendingProgressObservers.size;
+    if (drainTimedOut) {
+      progressObserverErrors.push(
+        'progress_observer_drain_timeout: ' + pendingProgressObservers.size +
+        ' observer(s) unresolved after ' + observerDrainTimeoutMs + 'ms'
+      );
+    }
+  }
+  observerReportFinalized = true;
+  report.progressObserverErrors = progressObserverErrors.slice();
   return report;
 }
 
@@ -435,23 +614,27 @@ async function main(argv) {
   const flags = {};
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
-    const match = /^--(endpoint|model|max-parallel|max-tokens|timeout-ms|role-models-json|context-file)=(.*)$/.exec(arg);
+    const match = /^--(endpoint|model|max-parallel|max-tokens|timeout-ms|observer-drain-timeout-ms|role-models-json|execution-mode|run-id|context-file)=(.*)$/.exec(arg);
     if (match) flags[match[1]] = match[2];
     else if (arg.startsWith('--')) throw new Error('Unknown option: ' + arg);
     else goalParts.push(arg);
   }
   const goal = goalParts.join(' ').trim();
-  if (!goal) throw new Error('Usage: node sixteen-role-orchestrator.cjs "goal" [--endpoint=http://127.0.0.1:11800] [--model=NAME] [--role-models-json=JSON] [--context-file=PATH] [--max-parallel=2] [--max-tokens=256] [--timeout-ms=90000]');
+  if (!goal) throw new Error('Usage: node sixteen-role-orchestrator.cjs goal [--execution-mode=concurrent|deterministic] [--run-id=ID] and existing endpoint/model/token flags');
   const endpoint = flags.endpoint || process.env.HF_UNIFIED_FIELD_INFERENCE_URL || 'http://127.0.0.1:11800';
   const model = flags.model || process.env.HF_UNIFIED_FIELD_MODEL || 'heavenzfire-qwen-0.5b';
   const roleModels = parseRoleModelsJson(flags, process.env.HF_UNIFIED_FIELD_ROLE_MODELS);
-  const contextFile = flags['context-file'];
-  const context = contextFile ? fs.readFileSync(path.resolve(contextFile), 'utf8') : '';
+  const context = flags['context-file'] ? fs.readFileSync(path.resolve(flags['context-file']), 'utf8') : '';
   const result = await runSixteenRoleField({
     goal, endpoint, model, roleModels, context,
-    maxParallel: Number(flags['max-parallel'] || process.env.HF_UNIFIED_FIELD_MAX_PARALLEL || 2),
+    executionMode: flags['execution-mode'] || 'concurrent',
+    runId: flags['run-id'],
+    persistCheckpoints: true,
+    checkpointDir: path.join(__dirname, 'reports', 'runs'),
+    maxParallel: Number(flags['max-parallel'] || process.env.HF_UNIFIED_FIELD_MAX_PARALLEL || (flags['execution-mode'] === 'deterministic' ? 1 : 2)),
     maxTokens: Number(flags['max-tokens'] || process.env.HF_UNIFIED_FIELD_MAX_TOKENS || 256),
     timeoutMs: Number(flags['timeout-ms'] || process.env.HF_UNIFIED_FIELD_TIMEOUT_MS || 90000),
+    observerDrainTimeoutMs: Number(flags['observer-drain-timeout-ms'] || process.env.HF_UNIFIED_FIELD_OBSERVER_DRAIN_TIMEOUT_MS || 1000),
     onProgress: event => {
       if (event.type === 'role_started') process.stdout.write('[START] ' + event.roleId + ' model=' + event.model + ' active=' + event.active + '/' + event.maxParallel + '\n');
       else if (event.type === 'role_completed') process.stdout.write('[PASS] ' + event.roleId + ' model=' + event.model + ' ' + (event.durationMs ?? '?') + 'ms\n');
@@ -470,6 +653,10 @@ async function main(argv) {
   fs.writeFileSync(path.join(reportDir, 'latest-sixteen-role-run.json'), json, 'utf8');
   const summary = {
     ok: false,
+    runId: result.runId,
+    executionMode: result.executionMode,
+    canonicalInputSha256: result.determinism.canonicalInputSha256,
+    checkpointIntegrity: result.checkpointIntegrity,
     status: result.status,
     executionStarted: result.executionStarted,
     roleCount: result.roleCount,
@@ -491,4 +678,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { ROLES, validateEndpoint, isRefusal, assessRoleSpecificity, makePrompt, callLocalModel, parseRoleModelsJson, runSixteenRoleField };
+module.exports = { ROLES, validateEndpoint, isRefusal, assessRoleSpecificity, makePrompt, callLocalModel, parseRoleModelsJson, canonicalJson, verifyCheckpointJournal, runSixteenRoleField };

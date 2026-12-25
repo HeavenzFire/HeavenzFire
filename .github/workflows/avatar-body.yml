@@ -3,14 +3,20 @@ on:
   push:
     paths:
       - 'UnifiedField/AvatarBody/**'
+      - 'UnifiedField/SensoryEngine/**'
       - '.github/workflows/avatar-body.yml'
   pull_request:
     paths:
       - 'UnifiedField/AvatarBody/**'
+      - 'UnifiedField/SensoryEngine/**'
       - '.github/workflows/avatar-body.yml'
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,5 +24,13 @@ jobs:
           node-version: 20
       - run: node --check UnifiedField/AvatarBody/avatar-body.cjs
       - run: node --check UnifiedField/AvatarBody/avatar-body-server.cjs
+      - run: node --check UnifiedField/AvatarBody/agent-embodiment-registry.cjs
+      - run: node --check UnifiedField/AvatarBody/agent-body-runtime.cjs
+      - run: node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
+      - run: node --test UnifiedField/AvatarBody/agent-embodiment-registry.test.cjs
+      - run: node --test UnifiedField/AvatarBody/agent-body-runtime.test.cjs
+      - run: node --test UnifiedField/AvatarBody/agent-body-server.test.cjs
       - run: node --test UnifiedField/AvatarBody/avatar-body.test.cjs
+      - run: node --test UnifiedField/SensoryEngine/sensory-engine.test.cjs
+      - run: node --test UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs
       - run: node --test UnifiedField/QuantumLab/unified-field-dashboard.test.cjs
