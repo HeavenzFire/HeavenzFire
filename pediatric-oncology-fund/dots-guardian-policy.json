@@ -1,0 +1,114 @@
+{
+  "schema": "heavenzfire.dots.pediatric-oncology-guardian.v1",
+  "project": "Texas-first pediatric oncology family medical-debt diligence",
+  "status": "REFERENCE_POLICY_ONLY_NOT_DEPLOYED",
+  "decision_authority": "Sponsor and governing authority; Zach retains owner approval within lawful delegated authority",
+  "decision_model": {
+    "allow": 1,
+    "abstain": 0,
+    "deny": -1,
+    "default": "ABSTAIN"
+  },
+  "switches": {
+    "intake_enabled": false,
+    "eligibility_service_enabled": false,
+    "payment_intent_enabled": false,
+    "payment_execution_enabled": false,
+    "fundraising_enabled": false,
+    "external_contact_enabled": false,
+    "public_communications_enabled": false,
+    "child_data_collection_enabled": false,
+    "phi_collection_enabled": false,
+    "automated_adverse_decisions_enabled": false
+  },
+  "required_launch_gates": {
+    "fiscal_sponsor_due_diligence_complete": false,
+    "written_sponsor_agreement_and_control_confirmed": false,
+    "texas_charitable_class_and_eligibility_approved": false,
+    "texas_counsel_signoff": false,
+    "funding_and_restrictions_verified": false,
+    "sponsor_controlled_accounting_and_bank_controls_tested": false,
+    "two_distinct_approvers_independently_authenticated": false,
+    "privacy_data_flow_and_security_review_approved": false,
+    "baa_executed_where_counsel_requires": false,
+    "safeguarding_and_accessibility_approved": false,
+    "fraud_controls_and_appeals_tested": false,
+    "append_only_ledger_and_reconciliation_independently_tested": false,
+    "government_payment_route_primary_evidence_reconciled": false,
+    "independent_dots_guardian_verification_complete": false,
+    "zach_exact_scope_approval_recorded": false
+  },
+  "route_evidence_stages": [
+    {
+      "stage": "program_authority_and_appropriation",
+      "status": "UNVERIFIED"
+    },
+    {
+      "stage": "individual_or_class_eligibility_and_authorization",
+      "status": "UNVERIFIED"
+    },
+    {
+      "stage": "funds_released_by_authorized_payor",
+      "status": "UNVERIFIED"
+    },
+    {
+      "stage": "intermediary_or_sponsor_receipt",
+      "status": "UNVERIFIED"
+    },
+    {
+      "stage": "family_selected_or_approved_creditor_settlement",
+      "status": "UNVERIFIED"
+    },
+    {
+      "stage": "independent_settlement_or_debt_adjustment_confirmation",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "privacy": {
+    "child_data_in_repository_or_prompts": false,
+    "identity_store_configured": false,
+    "minimum_necessary_only": true,
+    "no_advertising_or_sale": true,
+    "no_telemetry": true,
+    "retention_and_deletion_tested": false,
+    "incident_response_tested": false
+  },
+  "payment": {
+    "execution_enabled": false,
+    "sponsor_controls_funds": false,
+    "restricted_fund_match": false,
+    "destination_verified": false,
+    "two_person_approval": true,
+    "idempotency_tested": false,
+    "returns_and_reversals_tested": false,
+    "daily_reconciliation_tested": false
+  },
+  "fraud": {
+    "human_review_required": true,
+    "appeal_path_required": true,
+    "demographic_proxies_prohibited": true,
+    "opaque_risk_scores_prohibited": true,
+    "independent_payee_change_verification_required": true
+  },
+  "ledger": {
+    "append_only": true,
+    "provenance_required": true,
+    "hash_chain_required": true,
+    "corrections_are_new_events": true,
+    "contains_child_identifiers": false,
+    "hash_is_not_source_truth_or_settlement_proof": true
+  },
+  "evidence_policy": {
+    "government_payment_gap_is_hypothesis_until_program_specific_primary_records_reconcile": true,
+    "authorization_is_not_disbursement": true,
+    "disbursement_is_not_family_receipt": true,
+    "payment_instruction_is_not_settlement": true,
+    "no_lives_saved_or_cure_claims": true
+  },
+  "notes": [
+    "This policy does not activate any workflow.",
+    "A guardian result cannot authorize intake, fundraising, external contact, or payment.",
+    "Unknown, missing, stale, conflicting, or unverifiable evidence fails closed to ABSTAIN or DENY.",
+    "No child data or patient-specific examples belong in this repository."
+  ]
+}

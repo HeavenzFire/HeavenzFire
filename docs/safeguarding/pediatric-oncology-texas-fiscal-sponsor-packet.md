@@ -127,3 +127,59 @@ No sponsor has been contacted or committed. No funding, family enrollment, payme
 5. Separately authorize any later intake, fundraising, or payment activation only after every launch gate is closed.
 
 **Approval state:** NOT APPROVED TO SEND. This file is a send-ready draft structure, not permission to send.
+
+
+---
+
+## 10. Zach's non-negotiable operating position
+
+**These bills should not be a family's burden to carry alone.** The project position is that public programs and payment authorities may exist while eligible assistance still fails to reach a family or settle an eligible obligation. That is a serious audit hypothesis and a reason to build a remedy path—not yet a repository-proven finding about any named Texas program, agency, hospital, payer, or family.
+
+Before describing a public payment as "available" or "not reaching families," the evidence packet must identify the specific program and period, legal authority and appropriation, eligible population, application/authorization rules, authorized amount, release/disbursement status, intermediary receipt, final family/provider/creditor settlement, returns/rejections, and independent reconciliation. A budget line, appropriation, award announcement, authorization, or payment instruction is not proof that money reached a family or reduced a bill. Do not infer diversion, withholding, fraud, or entitlement from a gap alone.
+
+The intended remedy is to trace the full route, identify the first evidenced break, document who has authority to correct it, and measure actual settlement. The project does not determine legal liability, compel an agency, or promise that a government program will pay a particular bill.
+
+## 11. Dots guardian-at-the-gate contract
+
+Dots is the intended independent guardian for the proposed workflow. This repository currently contains a **policy contract and testable fail-closed reference**, not evidence that a deployed Dots agent, production identity service, or live payment system is operating. Dots may classify, validate, and abstain; it must not invent authority, approve its own evidence, or turn an incomplete record into permission.
+
+The guardian must evaluate these gates independently:
+
+1. **Route and authority:** identify the exact public/private source, program authority, eligibility rule, payor, intermediary, permitted recipient, and settlement endpoint. Track each stage separately: authority/appropriation; eligibility/authorization; release; intermediary receipt; family-selected or creditor settlement; and independently verified adjustment/receipt. Missing stage evidence means ABSTAIN, not presumed delivery.
+2. **Privacy and child protection:** no intake in this phase; no child data, PHI, identity documents, contact details, or family narratives in GitHub, Dots prompts, logs, or test fixtures. A future operator must establish data-controller/processor roles, purpose limitation, lawful basis/consent, minimum necessary collection, secure segregated identity storage, access logging, retention/deletion, incident response, and counsel's HIPAA/state-law determination. BAAs are required only where counsel determines they apply, and before covered vendor access.
+3. **Payment controls:** payment execution remains hard OFF. Any future route requires sponsor control of funds, restricted-fund match, verified destination, family choice unless a lawful restriction controls, two distinct independently authenticated approvers bound to the same amount and destination, idempotency, separation of duties, settlement confirmation, returns/reversals, and reconciliation. An approval or instruction is not a payment.
+4. **Fraud and abuse:** use specific, reviewable anomalies (duplicate claim/payment, altered invoice, destination change, conflicting authority, replayed evidence) with human review and an appeal path. No demographic proxies, opaque risk scores, automated adverse decisions, or denial based only on missing conventional documents. Independently verify payee changes through a previously trusted channel; never trust contact details supplied in the change request itself.
+5. **Evidence ledger:** append-only, time-stamped, provenance-linked events with actor/authority, source reference, event type, amount/currency where relevant, previous-event hash, event hash, and correction/reversal links. Store no child identifiers or clinical data in the ledger. Hash integrity proves only that recorded bytes have not changed; it does not prove source truth, legal entitlement, available funds, or settlement. Independent source reconciliation is mandatory.
+6. **Fail-closed behavior:** absent, stale, conflicting, unverifiable, out-of-scope, or unauthorized evidence yields ABSTAIN or DENY with a reason code and human escalation. No silent retry, inferred consent, automatic escalation to payment, or override by the same actor who supplied the evidence. Owner authorization cannot waive sponsor, counsel, privacy, safeguarding, funding, or independent-control requirements.
+
+### Current switch positions
+
+| Control | Required current state |
+|---|---|
+| Family intake / case creation | OFF |
+| Eligibility decisions / service delivery | OFF |
+| Payment intent / execution / disbursement | OFF |
+| Fundraising / donations / solicitation | OFF |
+| External contact / sponsor inquiry | OFF |
+| Public communications | OFF |
+| Child data / PHI collection | OFF |
+| Automated adverse decisions | OFF |
+
+The machine-readable policy at pediatric-oncology-fund/dots-guardian-policy.json is the canonical reference for these switches and the route evidence stages. dots_guardian.py evaluates readiness but never activates a switch. A passing policy evaluation can only mean "ready for a separate, explicitly authorized governance review"; it can never itself authorize intake, fundraising, contact, or payment.
+
+## 12. Evidence discipline and the Jonas Salk topology seat
+
+The "Jonas Salk topology seat" is a project governance metaphor, not a claim of historical participation, endorsement, or a statement about Salk's views. Its operating principles are: suffering in front; test small and honestly; measure real scale from primary records; publish limitations and negative results; make life-saving knowledge broadly usable; and design the institute so the work can outlive its founder. No claim of a cure, lives saved, or clinical benefit is permitted without the appropriate independent clinical evidence. Any future intellectual-property strategy must be reviewed by counsel; the project's intended direction is non-exclusive access and no patent tollbooth on methods needed to protect children.
+
+## 13. Exact evidence still missing
+
+- A named government program and primary-source evidence establishing the relevant payment authority, amount, eligibility, release, receipt, and settlement chain.
+- A documented Texas charitable class and approved assistance categories.
+- Fiscal sponsor identity, independent diligence, written agreement, sponsor control/discretion, fees, insurance, accounting, and banking.
+- Texas nonprofit/charities counsel's written review; tax and solicitation conclusions; privacy officer determination; safeguarding approval.
+- Verified funding and restrictions, approved award policy, dual approvers, reconciliation and independent audit owner.
+- Production security and privacy controls, data-flow assessment, approved secure vault, retention/deletion and incident-response tests.
+- Independent Dots deployment/verification evidence and an independently tested append-only evidence/reconciliation service.
+- Zach's separate written approval of any exact future external action and, later still, separate activation authorization after all gates close.
+
+**Current result:** no fiscal sponsor, government payment route, committed funding, active intake, active fundraising, or payment route is verified by this packet. All switches remain OFF.
