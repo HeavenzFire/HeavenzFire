@@ -88,4 +88,6 @@ The request-control preflight implements:
 
 A preflight ALLOW means only that these bounded checks passed and the request may proceed to a separate human governance gate. `execution_authorized` is always false. Existing project switches remain OFF. No production service, real PHI processing, sponsor integration, payment rail, or family intake is present.
 
-Twelve synthetic test scenarios were added. A local development harness exercised the equivalent draft and reported 12/12 passing; the committed GitHub tree has no CI run or independently reproduced test result yet. Treat committed-tree test execution as **NOT VERIFIED** until run against this exact HEAD in a reproducible environment.
+Thirteen synthetic test scenarios were added, including a check that the two approvals bind to the canonical evidence-manifest digest. A local development harness exercised the equivalent draft and reported 12/12 passing; the committed GitHub tree has no CI run or independently reproduced test result yet. Treat committed-tree test execution as **NOT VERIFIED** until run against this exact HEAD in a reproducible environment.
+
+The canonical manifest digest is recomputed from the ordered SHA-256/reference pairs and must match the digest bound into both approval envelopes. This prevents an approval for one evidence bundle from being silently reused with another bundle. The manifest references and bytes still require independent provenance review.
