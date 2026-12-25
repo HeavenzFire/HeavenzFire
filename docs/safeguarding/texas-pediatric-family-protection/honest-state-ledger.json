@@ -1,0 +1,120 @@
+{
+  "as_of": "2026-12-24",
+  "repository": "HeavenzFire/HeavenzFire",
+  "branch": "feat/protect-first-pediatric-sponsor-packets-20261221",
+  "state": "DRAFT_ONLY",
+  "claimed_vs_measured": {
+    "sponsor": {
+      "claimed": "Two candidates under diligence; no candidate approved.",
+      "measured": "NONE_SELECTED_NONE_CONTACTED",
+      "evidence_status": "User-supplied directory research; independently unverified."
+    },
+    "counsel": {
+      "claimed": "Counsel review is a required pre-launch gate.",
+      "measured": "NONE_RETAINED_NONE_REVIEWED",
+      "evidence_status": "No engagement or opinion."
+    },
+    "funding": {
+      "claimed": "Potential sponsor models and fee schedules are being evaluated.",
+      "measured": {
+        "received_usd": 0,
+        "committed_usd": 0,
+        "application_fee_authorized_usd": 0,
+        "application_fee_spent_usd": 0
+      },
+      "evidence_status": "No funding or spend evidenced."
+    },
+    "families": {
+      "claimed": "Program intended to protect eligible Texas families.",
+      "measured": {
+        "intake_open": false,
+        "families_enrolled": 0,
+        "families_served": 0,
+        "payments_authorized": 0,
+        "payments_settled": 0,
+        "verified_debt_reduction_usd": 0
+      },
+      "evidence_status": "No operational service."
+    },
+    "switches": {
+      "intake": "OFF",
+      "payment": "OFF",
+      "fundraising": "OFF",
+      "external_contact": "OFF_PENDING_EXACT_ZACH_APPROVAL"
+    },
+    "sponsor_candidates": {
+      "philanthropy_in_action_tyler": {
+        "directory_reported_model_a_fee_percent": 10,
+        "directory_reported_model_c_fee_percent": 8,
+        "directory_reported_government_grant_fee_percent": 15,
+        "directory_reported_application_fee_usd": 250,
+        "application_fee_nonrefundable_reported": true,
+        "application_fee_authorized": false,
+        "contact_route": "dawn@philanthropyinaction.org",
+        "contact_route_approved": false,
+        "501c3_since_2024_reported": true,
+        "independent_verification": "UNKNOWN"
+      },
+      "players_philanthropy_fund": {
+        "directory_reported_fee_percent": 6,
+        "asterisk_explanation": "UNKNOWN",
+        "directory_reported_minimum_budget_usd": 30000,
+        "possible_opening_deposit_usd": 5000,
+        "opening_deposit_confirmed": false,
+        "official_contact_route": "UNKNOWN",
+        "independent_verification": "UNKNOWN"
+      },
+      "social_good_fund": {
+        "status": "EXCLUDED_FROM_CURRENT_SHORTLIST",
+        "reported_reason": "Excludes direct financial mutual aid",
+        "independent_verification": "UNKNOWN"
+      }
+    },
+    "public_funding_research": {
+      "dy11_previous_claim_65m_all_funds_44m_federal": "RETIRED_NOT_VERIFIED",
+      "pinned_hhsc_values_user_supplied": {
+        "recouped_non_state_dsh_all_funds_usd": 44713567.14,
+        "total_recouped_usd": 98565790.78,
+        "redistributed_usd": 83536023.72,
+        "undistributed_usd": 15029767.05,
+        "uc_redistribution_usd": 49389188.0,
+        "earmark_for_individual_families_established": false
+      },
+      "evidence_status": "Values supplied by Zach as pinned HHSC figures; source workbook and independent reconciliation not attached to this ledger. Preserve as USER_SUPPLIED_PENDING_SOURCE_HASH_AND_REVIEW."
+    },
+    "policy_gaps": [
+      {
+        "topic": "lost-work income",
+        "status": "NO_GUARANTEE_IDENTIFIED",
+        "qualification": "Research gap; not a conclusion that no assistance program exists."
+      },
+      {
+        "topic": "above-cliff or privately insured relief",
+        "status": "NO_GUARANTEE_IDENTIFIED",
+        "qualification": "Research gap; eligibility and available assistance require counsel/program validation."
+      },
+      {
+        "topic": "pre-enrollment debt beyond retroactive window",
+        "status": "NO_GUARANTEE_IDENTIFIED",
+        "qualification": "Retroactivity varies by program and circumstances; validate each pathway."
+      },
+      {
+        "topic": "travel/lodging entitlement for non-Medicaid families",
+        "status": "NO_GUARANTEE_IDENTIFIED",
+        "qualification": "Potential charitable assistance requires sponsor and counsel approval."
+      },
+      {
+        "topic": "final outcome measurement (debt actually relieved)",
+        "status": "NO_GUARANTEE_IDENTIFIED",
+        "qualification": "Proposed outcome metric; no program-level guarantee established."
+      }
+    ],
+    "claims_prohibited": [
+      "No lives-saved claim.",
+      "No diversion, fraud, or intentional-withholding claim.",
+      "No claim that public UC/DSH payments are earmarked for an individual child's account.",
+      "No claim that any family has been helped or debt reduced.",
+      "No 72-hour payment guarantee without signed SLA and measured performance."
+    ]
+  }
+}
