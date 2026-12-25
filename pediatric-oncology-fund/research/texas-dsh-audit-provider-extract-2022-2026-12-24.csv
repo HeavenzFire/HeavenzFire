@@ -1,0 +1,6 @@
+dsh_year_end,hospital,medicaid_provider_number,dsh_payment_usd,total_uncompensated_care_costs_usd,payment_under_or_over_ucc_usd,allowed_to_retain_dsh_payment,complies_with_hospital_specific_dsh_limit,source_pdf_page,source_url
+2022-09-30,COVENANT CHILDRENS HOSPITAL,127319504,8809571,1867386,-6942185,Yes,No,12,https://pfd.hhs.texas.gov/sites/default/files/documents/hospital-svcs/2022/2022-dsh-audit-report.pdf
+2022-09-30,OUR CHILDRENS HOUSE,358963201,2008886,4203106,2194220,Yes,Yes,12,https://pfd.hhs.texas.gov/sites/default/files/documents/hospital-svcs/2022/2022-dsh-audit-report.pdf
+2022-09-30,TX SCOTTISH RITE HOSPITAL FOR CHILDREN,315440301,1270475,28324896,27054421,Yes,Yes,12,https://pfd.hhs.texas.gov/sites/default/files/documents/hospital-svcs/2022/2022-dsh-audit-report.pdf
+2022-09-30,CHILDRENS HOSPITAL OF SAN ANTONIO,020844903,11027466,13349481,2322015,Yes,Yes,12,https://pfd.hhs.texas.gov/sites/default/files/documents/hospital-svcs/2022/2022-dsh-audit-report.pdf
+2022-09-30,CHILDRENS MEDICAL CENTER OF PLANO,354178101,2822860,-20825804,-2822860,Yes,No,12,https://pfd.hhs.texas.gov/sites/default/files/documents/hospital-svcs/2022/2022-dsh-audit-report.pdf
