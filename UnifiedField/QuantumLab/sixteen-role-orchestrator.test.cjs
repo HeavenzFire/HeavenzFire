@@ -2,30 +2,32 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { ROLES, validateEndpoint, parseRoleModelsJson, assessRoleSpecificity, makePrompt, runSixteenRoleField } = require('./sixteen-role-orchestrator.cjs');
+const fs = require('node:fs');
+const path = require('node:path');
+const { ROLES, validateEndpoint, parseRoleModelsJson, assessRoleSpecificity, verifyCheckpointJournal, runSixteenRoleField } = require('./sixteen-role-orchestrator.cjs');
 
 function validRoleResponse(roleId) {
   const responses = {
-    architect: 'Component boundaries define interface ownership and concrete contracts across the repository architecture.',
-    planner: 'Ordered steps identify dependencies, checkpoints, and implementation order for the repository work.',
-    researcher: 'Evidence sources distinguish supplied facts, unknowns, and assumptions for this repository assessment.',
-    requirements: 'Acceptance criteria define measurable pass/fail outcomes and testable outcomes for the requested goal.',
-    designer: 'API schema contracts define component interfaces and failure behavior across the integration.',
+    architect: 'Component boundaries, interface ownership, and concrete contracts are defined.',
+    planner: 'Step sequence, dependencies, ordered checkpoints, and implementation order are listed.',
+    researcher: 'Evidence sources, supplied facts, unknowns, and assumptions are separated.',
+    requirements: 'Acceptance criteria define measurable pass/fail outcomes.',
+    designer: 'API schema contracts and failure behavior are specified.',
     builder: [
-      'FILE: UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs | PROPOSED CHANGE: add bounded logic | DEPENDENCIES: none | VERIFICATION: node test',
-      'FILE: UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs | PROPOSED CHANGE: add regression coverage | DEPENDENCIES: a.cjs | VERIFICATION: node test',
-      'FILE: UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs | PROPOSED CHANGE: document operation | DEPENDENCIES: a.cjs | VERIFICATION: review docs'
+      'FILE: UnifiedField/QuantumLab/a.cjs | PROPOSED CHANGE: add bounded logic | DEPENDENCIES: none | VERIFICATION: node test',
+      'FILE: UnifiedField/QuantumLab/b.cjs | PROPOSED CHANGE: add regression coverage | DEPENDENCIES: a.cjs | VERIFICATION: node test',
+      'FILE: UnifiedField/QuantumLab/c.cjs | PROPOSED CHANGE: document operation | DEPENDENCIES: a.cjs | VERIFICATION: review docs'
     ].join('\n'),
-    integrator: 'Integration wiring identifies contract mismatches and compatibility requirements across components.',
-    'test-engineer': 'Executable tests define test cases, expected assertions, and reproducible inputs for validation.',
-    'security-reviewer': 'Threats at trust boundaries require specific mitigation controls and review evidence.',
-    'adversarial-verifier': 'Negative tests cover abuse cases and falsifiable failure conditions for the implementation.',
-    'reliability-engineer': 'Timeouts, retries, recovery, and idempotency define crash behavior and safe restart handling.',
-    'performance-analyst': 'Latency, throughput, token usage, memory usage, and benchmarks define measurable performance.',
-    documentation: 'Operator runbook gives usage instructions and documents limitations for safe operation.',
-    'evidence-auditor': 'Claims are classified verified, unverified, or contradicted with evidence references and provenance.',
-    'release-manager': 'Release gates and rollback conditions define the go/no-go decision for deployment readiness.',
-    synthesis: 'Cross-role agreement, conflicts, risks, and prioritized actions are summarized for synthesis.'
+    integrator: 'Integration wiring and contract mismatches are identified.',
+    'test-engineer': 'Test cases include expected assertions and executable inputs.',
+    'security-reviewer': 'Threats, trust boundaries, and mitigation controls are identified.',
+    'adversarial-verifier': 'Negative tests, abuse cases, and falsifiable failure conditions are specified.',
+    'reliability-engineer': 'Timeout, retry, recovery, idempotency, and crash behavior are covered.',
+    'performance-analyst': 'Latency, throughput, token and memory benchmarks are measurable.',
+    documentation: 'Operator runbook, usage instructions, and limitations are documented.',
+    'evidence-auditor': 'Claims are classified verified, unverified, or contradicted with evidence references.',
+    'release-manager': 'Release gates, rollback conditions, and go/no-go decision are defined.',
+    synthesis: 'Cross-role agreement, conflicts, risks, and prioritized next actions are summarized.'
   };
   return responses[roleId];
 }
@@ -139,7 +141,6 @@ test('rejects unknown role-model mappings and invalid timeouts before dispatch',
     goal: 'invalid timeout', timeoutMs: 999, invoke
   }), /timeoutMs must be 1000..120000/);
 });
-
 
 test('explicit empty role-model CLI value is rejected instead of falling back to environment', () => {
   assert.throws(
@@ -296,4 +297,291 @@ test('worker exceptions are recorded as failures and never become success', asyn
   assert.equal(result.counts.failed, 1);
   assert.equal(result.counts.blocked, 15);
   assert.match(result.roleRecords[0].error, /synthetic worker crash/);
+});
+
+test('builder specificity requires exactly three complete change rows', () => {
+  assert.equal(assessRoleSpecificity('builder', validRoleResponse('builder')).roleSpecificityPassed, true);
+  assert.equal(assessRoleSpecificity('builder', 'FILE: x | PROPOSED CHANGE: y | DEPENDENCIES: z | VERIFICATION: q').roleSpecificityPassed, false);
+});
+
+test('progress observer failures are recorded without corrupting role execution', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Verify progress telemetry failures are isolated from task execution.',
+    maxParallel: 2,
+    invoke: async task => ({
+      response: validRoleResponse(task.roleId),
+      finishReason: 'stop',
+      durationMs: 1
+    }),
+    onProgress: () => {
+      throw new Error('synthetic progress observer failure');
+    }
+  });
+
+  assert.equal(result.counts.completed, 16);
+  assert.equal(result.counts.failed, 0);
+  assert.equal(result.counts.blocked, 0);
+  assert.equal(result.status, 'review_required');
+  assert.equal(result.ok, false);
+  assert.ok(result.progressObserverErrors.length > 0);
+  assert.ok(result.progressObserverErrors.every(error => /synthetic progress observer failure/.test(error)));
+});
+
+test('async progress observer rejections are recorded without becoming unhandled', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Verify rejected async progress observers are isolated.',
+    maxParallel: 2,
+    invoke: async task => ({
+      response: validRoleResponse(task.roleId),
+      finishReason: 'stop',
+      durationMs: 1
+    }),
+    onProgress: async () => {
+      throw new Error('synthetic async progress observer rejection');
+    }
+  });
+
+  assert.equal(result.counts.completed, 16);
+  assert.equal(result.counts.failed, 0);
+  assert.equal(result.counts.blocked, 0);
+  assert.equal(result.status, 'review_required');
+  assert.equal(result.ok, false);
+  assert.ok(result.progressObserverErrors.length > 0);
+  assert.ok(result.progressObserverErrors.every(error => /synthetic async progress observer rejection/.test(error)));
+});
+
+test('delayed async progress observer rejections are drained before the report is returned and serialized', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Verify delayed progress observer failures are included in the returned report.',
+    maxParallel: 2,
+    invoke: async task => ({
+      response: validRoleResponse(task.roleId),
+      finishReason: 'stop',
+      durationMs: 1
+    }),
+    onProgress: event => {
+      if (event.type === 'run_started') {
+        return new Promise((_, reject) => {
+          setTimeout(() => reject(new Error('delayed run-start observer rejection')), 30);
+        });
+      }
+      if (event.type === 'run_finished') {
+        return new Promise((_, reject) => {
+          setTimeout(() => reject(new Error('delayed run-finished observer rejection')), 10);
+        });
+      }
+    }
+  });
+
+  const serializedReport = JSON.parse(JSON.stringify(result));
+  assert.equal(result.counts.completed, 16);
+  assert.equal(result.counts.failed, 0);
+  assert.equal(result.counts.blocked, 0);
+  assert.ok(serializedReport.progressObserverErrors.includes('delayed run-start observer rejection'));
+  assert.ok(serializedReport.progressObserverErrors.includes('delayed run-finished observer rejection'));
+  assert.equal(serializedReport.progressObserverDrainTimedOut, false);
+  assert.equal(serializedReport.progressObserversPendingAtReturn, 0);
+});
+
+test('never-settling progress observers cannot stall the run report indefinitely', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Verify a stuck telemetry observer cannot block report completion.',
+    observerDrainTimeoutMs: 20,
+    invoke: async task => ({
+      response: validRoleResponse(task.roleId),
+      finishReason: 'stop',
+      durationMs: 1
+    }),
+    onProgress: event => event.type === 'run_started' ? new Promise(() => {}) : undefined
+  });
+
+  assert.equal(result.counts.completed, 16);
+  assert.equal(result.status, 'review_required');
+  assert.equal(result.ok, false);
+  assert.equal(result.progressObserverDrainTimedOut, true);
+  assert.equal(result.progressObserversPendingAtReturn, 1);
+  assert.ok(result.progressObserverErrors.some(error => /drain_timeout: 1 observer/.test(error)));
+});
+
+test('progress observer error details are redacted before entering the report', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Verify telemetry errors do not persist credential-like values.',
+    invoke: async task => ({
+      response: validRoleResponse(task.roleId),
+      finishReason: 'stop',
+      durationMs: 1
+    }),
+    onProgress: event => event.type === 'run_started'
+      ? Promise.reject(new Error('Authorization: Bearer bearer-fixture-secret api_key=sk-live-12345678901234567890 password=hunter2 https://user:pass@example.test'))
+      : undefined
+  });
+
+  const joined = result.progressObserverErrors.join(' ');
+  assert.match(joined, /REDACTED/);
+  for (const secret of ['bearer-fixture-secret', 'sk-live-12345678901234567890', 'hunter2', 'user:pass']) {
+    assert.equal(joined.includes(secret), false, 'must not persist ' + secret);
+  }
+});
+
+test('hostile thenable accessors are contained and sanitized', async () => {
+  const hostileThenable = {};
+  Object.defineProperty(hostileThenable, 'then', {
+    get() { throw new Error('password=hostile-fixture-secret'); }
+  });
+  const result = await runSixteenRoleField({
+    goal: 'Verify a throwing then accessor cannot escape observer isolation.',
+    invoke: async task => ({
+      response: validRoleResponse(task.roleId),
+      finishReason: 'stop',
+      durationMs: 1
+    }),
+    onProgress: event => event.type === 'run_started' ? hostileThenable : undefined
+  });
+
+  assert.equal(result.counts.completed, 16);
+  assert.ok(result.progressObserverErrors.some(error => /REDACTED/.test(error)));
+  assert.equal(result.progressObserverErrors.join(' ').includes('hostile-fixture-secret'), false);
+});
+
+test('late observer rejection after drain deadline cannot mutate the returned report snapshot', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Verify a late telemetry rejection cannot mutate an already returned report.',
+    observerDrainTimeoutMs: 10,
+    invoke: async task => ({
+      response: validRoleResponse(task.roleId),
+      finishReason: 'stop',
+      durationMs: 1
+    }),
+    onProgress: event => event.type === 'run_started'
+      ? new Promise((_, reject) => setTimeout(() => reject(new Error('password=late-fixture-secret')), 40))
+      : undefined
+  });
+
+  assert.equal(result.progressObserverDrainTimedOut, true);
+  const snapshot = JSON.stringify(result.progressObserverErrors);
+  await new Promise(resolve => setTimeout(resolve, 60));
+  assert.equal(JSON.stringify(result.progressObserverErrors), snapshot);
+  assert.equal(snapshot.includes('late-fixture-secret'), false);
+});
+
+test('records queue-originated model output as explicitly unverified', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Verify provenance of queued model output.',
+    invoke: async task => ({
+      response: validRoleResponse(task.roleId),
+      finishReason: 'stop',
+      modelOutputUnverified: true
+    })
+  });
+  assert.equal(result.counts.completed, 16);
+  assert.ok(result.roleRecords.every(record => record.modelOutputTrust === 'explicitly_unverified'));
+  assert.match(result.modelOutputPolicy, /unverified/);
+});
+
+test('deterministic mode fixes DAG order, clock, run identity, input digest, and checkpoint journal', async () => {
+  const reportRoot = path.join(__dirname, 'reports');
+  fs.mkdirSync(reportRoot, { recursive: true });
+  const root = fs.mkdtempSync(path.join(reportRoot, 'deterministic-fixture-'));
+  const started = [];
+  const fixedTime = '2026-12-13T00:00:00.000Z';
+  const runId = 'deterministic-fixture-0001';
+  try {
+    const result = await runSixteenRoleField({
+      goal: 'Test a deterministic sequential local orchestration run.',
+      executionMode: 'deterministic',
+      runId,
+      persistCheckpoints: true,
+      checkpointDir: root,
+      now: () => fixedTime,
+      onProgress: event => { if (event.type === 'role_started') started.push(event.roleId); },
+      invoke: async task => ({ response: validRoleResponse(task.roleId), finishReason: 'stop', durationMs: 3 })
+    });
+    assert.equal(result.runId, runId);
+    assert.equal(result.executionMode, 'deterministic');
+    assert.equal(result.executionModel, 'deterministic-sequential-dag');
+    assert.equal(result.maxParallel, 1);
+    assert.equal(result.startedAt, fixedTime);
+    assert.equal(result.finishedAt, fixedTime);
+    assert.match(result.determinism.canonicalInputSha256, /^[a-f0-9]{64}$/);
+    assert.equal(result.determinism.modelOutputBitwiseGuaranteed, false);
+    assert.deepEqual(started, ROLES.map(role => role.id));
+    assert.equal(result.counts.completed, 16);
+    assert.equal(result.qualityGate.passed, true);
+    assert.equal(result.qualityGate.semanticReviewRequired, true);
+    assert.equal(result.checkpointIntegrity.valid, true);
+    const verified = verifyCheckpointJournal(result.checkpointIntegrity.path, runId);
+    assert.equal(verified.valid, true);
+    assert.equal(verified.eventCount, result.checkpointIntegrity.eventCount);
+
+    let duplicateInvocationCount = 0;
+    await assert.rejects(runSixteenRoleField({
+      goal: 'Test a deterministic sequential local orchestration run.',
+      executionMode: 'deterministic',
+      runId,
+      persistCheckpoints: true,
+      checkpointDir: root,
+      now: () => fixedTime,
+      invoke: async () => { duplicateInvocationCount += 1; return { response: 'must not run' }; }
+    }), /EEXIST/);
+    assert.equal(duplicateInvocationCount, 0);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('deterministic mode fails closed without caller run identity, sequential concurrency, or durable journal', async () => {
+  const reportRoot = path.join(__dirname, 'reports');
+  fs.mkdirSync(reportRoot, { recursive: true });
+  const root = fs.mkdtempSync(path.join(reportRoot, 'deterministic-invalid-'));
+  const invoke = async () => { throw new Error('must not dispatch'); };
+  try {
+    await assert.rejects(runSixteenRoleField({
+      goal: 'Reject deterministic mode without a caller-supplied identity.',
+      executionMode: 'deterministic',
+      persistCheckpoints: true,
+      checkpointDir: root,
+      invoke
+    }), /caller-supplied runId/);
+    await assert.rejects(runSixteenRoleField({
+      goal: 'Reject concurrent deterministic dispatch.',
+      executionMode: 'deterministic',
+      runId: 'deterministic-fixture-0002',
+      persistCheckpoints: true,
+      checkpointDir: root,
+      maxParallel: 2,
+      invoke
+    }), /maxParallel=1/);
+    await assert.rejects(runSixteenRoleField({
+      goal: 'Reject deterministic mode without a durable journal.',
+      executionMode: 'deterministic',
+      runId: 'deterministic-fixture-0003',
+      persistCheckpoints: false,
+      checkpointDir: root,
+      invoke
+    }), /persistCheckpoints=true/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('checkpoint journal integrity rejects a modified record', async () => {
+  const reportRoot = path.join(__dirname, 'reports');
+  fs.mkdirSync(reportRoot, { recursive: true });
+  const root = fs.mkdtempSync(path.join(reportRoot, 'checkpoint-tamper-'));
+  const runId = 'checkpoint-tamper-0001';
+  try {
+    const result = await runSixteenRoleField({
+      goal: 'Create a deterministic checkpoint journal for tamper detection.',
+      executionMode: 'deterministic',
+      runId,
+      persistCheckpoints: true,
+      checkpointDir: root,
+      invoke: async task => ({ response: validRoleResponse(task.roleId), finishReason: 'stop' })
+    });
+    assert.equal(result.checkpointIntegrity.valid, true);
+    fs.appendFileSync(result.checkpointIntegrity.path, '{"invalid":true}\n');
+    assert.throws(() => verifyCheckpointJournal(result.checkpointIntegrity.path, runId), /checkpoint_journal_structure_invalid/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });

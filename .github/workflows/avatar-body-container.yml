@@ -1,0 +1,38 @@
+name: Avatar Body Container
+on:
+  push:
+    paths:
+      - 'UnifiedField/AvatarBody/**'
+      - '.github/workflows/avatar-body-container.yml'
+  pull_request:
+    paths:
+      - 'UnifiedField/AvatarBody/**'
+      - '.github/workflows/avatar-body-container.yml'
+jobs:
+  container-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build hardened service image
+        run: docker build -f UnifiedField/AvatarBody/Dockerfile -t heavenzfire-avatar-body:test .
+      - name: Start container with loopback-only host publication
+        run: |
+          docker volume create heavenzfire-ci-state
+          docker run -d --name heavenzfire-avatar-body-ci \
+            -p 127.0.0.1:18799:8799 \
+            -v heavenzfire-ci-state:/var/lib/heavenzfire \
+            heavenzfire-avatar-body:test
+      - name: Verify health and canonical agent registry
+        run: |
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:18799/health > /tmp/health.json; then break; fi
+            sleep 2
+          done
+          node -e "const h=require('/tmp/health.json'); if(!h.ok || h.agentCount!==16 || h.physicalActuationEnabled!==false) process.exit(1)"
+          curl --fail --silent http://127.0.0.1:18799/api/agents > /tmp/agents.json
+          node -e "const a=require('/tmp/agents.json'); if(!a.ok || a.agents.length!==16) process.exit(1)"
+      - name: Cleanup
+        if: always()
+        run: |
+          docker rm -f heavenzfire-avatar-body-ci || true
+          docker volume rm heavenzfire-ci-state || true
