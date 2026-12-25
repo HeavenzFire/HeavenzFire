@@ -1,5 +1,4 @@
 program,report,report_date,county,provider_name,tpi,amount_usd,entry_type,pdf_page,source_line,source_url
-UC,DY15 Uncompensated Care Expenditures FFY2026,2026-10,Bexar,CHRISTUS SANTA ROSA HEALTH CARE,020844903,9424568.00,provider_total,1,5,https://pfd.hhs.texas.gov/sites/default/files/documents/hospital-svcs/2026/2026-uc-dy15-exp.pdf
 UC,DY15 Uncompensated Care Expenditures FFY2026,2026-10,Dallas,CHILDREN'S MEDICAL CENTER OF DALLAS,138910807,27077244.30,provider_total,1,44,https://pfd.hhs.texas.gov/sites/default/files/documents/hospital-svcs/2026/2026-uc-dy15-exp.pdf
 UC,DY15 Uncompensated Care Expenditures FFY2026,2026-10,Dallas,CHILDREN'S MEDICAL CENTER OF DALLAS,354178101,6666627.99,provider_total,2,63,https://pfd.hhs.texas.gov/sites/default/files/documents/hospital-svcs/2026/2026-uc-dy15-exp.pdf
 UC,DY15 Uncompensated Care Expenditures FFY2026,2026-10,Dallas,NEXUS CHILDRENS HOSPITAL-DALLAS LLC,482587901,461793.32,provider_total,2,68,https://pfd.hhs.texas.gov/sites/default/files/documents/hospital-svcs/2026/2026-uc-dy15-exp.pdf
