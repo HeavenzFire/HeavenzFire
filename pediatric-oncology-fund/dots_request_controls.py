@@ -18,9 +18,9 @@ FORBIDDEN_KEYS = {
     "routing_number", "payment_card",
 }
 PATTERNS = (
-    ("SSN_PATTERN_DETECTED", re.compile(r"(?<!\\d)\\d{3}-\\d{2}-\\d{4}(?!\\d)")),
-    ("MEDICAL_RECORD_IDENTIFIER_PATTERN_DETECTED", re.compile(r"(?i)\\b(?:MRN|medical record number)\\s*[:#-]?\\s*[A-Z0-9-]{5,}\\b")),
-    ("FINANCIAL_ACCOUNT_PATTERN_DETECTED", re.compile(r"(?i)\\b(?:account|routing)\\s*(?:number|#)?\\s*[:#-]?\\s*\\d{6,}\\b")),
+    ("SSN_PATTERN_DETECTED", re.compile(r"(?<!\d)\d{3}-\d{2}-\d{4}(?!\d)")),
+    ("MEDICAL_RECORD_IDENTIFIER_PATTERN_DETECTED", re.compile(r"(?i)\b(?:MRN|medical record number)\s*[:#-]?\s*[A-Z0-9-]{5,}\b")),
+    ("FINANCIAL_ACCOUNT_PATTERN_DETECTED", re.compile(r"(?i)\b(?:account|routing)\s*(?:number|#)?\s*[:#-]?\s*\d{6,}\b")),
 )
 
 def _walk(value: Any):
