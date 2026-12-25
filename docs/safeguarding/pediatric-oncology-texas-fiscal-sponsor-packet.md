@@ -220,11 +220,12 @@ A gap between aggregate supplemental payments and an individual account balance 
 ### D. Current extraction and verification status
 
 - Official HHSC program descriptions and the existence of public DSH/UC data series: **VERIFIED from the cited public pages**.
-- Individual provider payment amounts, selected hospital reconciliation, and source-file row-level calculations: **NOT YET EXTRACTED OR INDEPENDENTLY RECONCILED**.
-- Any link from a provider-level payment to a particular child's bill or family debt reduction: **UNKNOWN / NOT ESTABLISHED**.
+- Selected pediatric-provider amounts transcribed from the official October 2026 UC and August 2026 DSH publication PDFs: **EXTRACTED** in Section 15 and the companion CSV. Arithmetic cross-checks: 12 selected pediatric UC rows = $145,014,036.40; six selected DSH entries, including negative rows, net to $20,905,588.73.
+- Complete workbook-level provider calculations, workbook hashes/sheet coordinates, provider bank receipts, and audit/recoupment explanations: **NOT YET DOWNLOADED OR INDEPENDENTLY RECONCILED**.
+- Any link from a provider-level expenditure entry to a particular child's bill or family debt reduction: **UNKNOWN / NOT ESTABLISHED**.
 - Any allegation of diversion, fraud, or withheld family entitlement: **NOT ESTABLISHED**.
 
-Next evidence step is a reproducible, provider-level extraction of the official DSH and UC payment/calculation files for a clearly stated period, preserving original source files, publication dates, hashes, workbook sheet names, row/column provenance, and arithmetic checks. The result must remain aggregate and must not contain patient-level or child-identifying data.
+Next evidence step is to retrieve the official DY15 UC final calculation workbook and relevant DSH payment/redistribution and audit materials, then reconcile the selected report entries to those underlying records and explain positive/negative adjustments. Preserve original source files, publication dates, hashes, workbook sheet names, row/column provenance, and arithmetic checks. The work remains aggregate and must not contain patient-level or child-identifying data.
 
 
 ## 15. First aggregate provider-level extraction — Texas DY15 UC and DSH 2026
