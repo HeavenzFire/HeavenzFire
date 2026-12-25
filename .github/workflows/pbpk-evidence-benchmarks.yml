@@ -4,6 +4,7 @@ on:
     branches:
       - 'feat/**'
       - 'ci/**'
+      - 'fix/**'
       - feat/pbpk-http-provenance-20261220
       - fix/pbpk-evidence-verifier-hardening-20261220
       - feat/pbpk-evidence-service-stage-1
@@ -19,6 +20,7 @@ on:
       - "benchmarks/pbpk-reproducibility-v1/**"
       - "ci/run_pbpk_ci.py"
       - ".github/workflows/pbpk-evidence-benchmarks.yml"
+  workflow_dispatch: {}
   pull_request:
     paths:
       - "pbpk_http_service.py"
@@ -34,6 +36,7 @@ permissions:
   contents: read
 jobs:
   pbpk-regression:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
