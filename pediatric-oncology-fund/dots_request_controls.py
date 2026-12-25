@@ -19,7 +19,7 @@ FORBIDDEN_KEYS = {
     "routing_number", "payment_card", "patient_id", "member_id",
 }
 PHI_PATTERNS = (
-    ("SSN_PATTERN_DETECTED", re.compile(r"(?<!\\d)\\d{3}-\\d{2}-\\d{4}(?!\\d)")),
+    ("SSN_PATTERN_DETECTED", re.compile(r"(?<!\d)\d{3}-\d{2}-\d{4}(?!\d)")),
     ("MEDICAL_RECORD_IDENTIFIER_PATTERN_DETECTED", re.compile(r"(?i)\\b(?:MRN|medical record number)\\s*[:#-]?\\s*[A-Z0-9-]{5,}\\b")),
     ("DATE_OF_BIRTH_PATTERN_DETECTED", re.compile(r"(?<!\\d)(?:19|20)\\d{2}[-/]\\d{2}[-/]\\d{2}(?!\\d)")),
     ("FINANCIAL_ACCOUNT_PATTERN_DETECTED", re.compile(r"(?i)\\b(?:account|routing)\\s*(?:number|#)?\\s*[:#-]?\\s*\\d{6,}\\b")),
@@ -264,8 +264,11 @@ def evaluate_request_controls(request: Any, *, policy_version: str, decision_id:
     binding = request.get("approval_binding", {})
     if not isinstance(binding, dict):
         binding = {}
-    approval, approval_reasons = validate_dual_approval(
-        request.get("approvals"), binding, authenticate_approver, now)
+    if evidence == ALLOW and binding.get("evidence_digest") != manifest_digest:
+        approval, approval_reasons = ABSTAIN, ["APPROVAL_EVIDENCE_DIGEST_MISMATCH"]
+    else:
+        approval, approval_reasons = validate_dual_approval(
+            request.get("approvals"), binding, authenticate_approver, now)
     reasons = evidence_reasons + fap_reasons + approval_reasons
     decision = DENY if DENY in (evidence, fap, approval) else ABSTAIN if ABSTAIN in (evidence, fap, approval) else ALLOW
     status = "DENY" if decision == DENY else "ABSTAIN" if decision == ABSTAIN else "CONTROL_PREFLIGHT_PASS_NO_EXECUTION"
