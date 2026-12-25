@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { ROLES, validateEndpoint, parseRoleModelsJson, assessRoleSpecificity, verifyCheckpointJournal, runSixteenRoleField } = require('./sixteen-role-orchestrator.cjs');
+const { ROLES, validateEndpoint, parseRoleModelsJson, assessRoleSpecificity, makePrompt, verifyCheckpointJournal, runSixteenRoleField } = require('./sixteen-role-orchestrator.cjs');
 
 function validRoleResponse(roleId) {
   const responses = {
@@ -240,11 +240,21 @@ test('builder prompt contains the exact approved three-row output contract', () 
   assert.ok(prompt.includes('UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'));
   assert.match(prompt, /Do not repeat or paraphrase upstream role responses/);
   const plannerPrompt = makePrompt(ROLES.find(role => role.id === 'planner'), 'Plan the review.', []);
-  assert.match(plannerPrompt, /exactly three numbered ordered steps/);
+  assert.match(plannerPrompt, /exactly three lines, one per step/);
+  assert.match(plannerPrompt, /STEP 1:/);
+  assert.match(plannerPrompt, /STEP 2:/);
+  assert.match(plannerPrompt, /STEP 3:/);
   const researcherPrompt = makePrompt(ROLES.find(role => role.id === 'researcher'), 'Research the review.', []);
-  assert.match(researcherPrompt, /Evidence, Sources, Unknowns, Assumptions/);
+  assert.match(researcherPrompt, /EVIDENCE:/);
+  assert.match(researcherPrompt, /SOURCES:/);
+  assert.match(researcherPrompt, /UNKNOWNS:/);
+  assert.match(researcherPrompt, /ASSUMPTIONS:/);
   const requirementsPrompt = makePrompt(ROLES.find(role => role.id === 'requirements'), 'Define acceptance.', []);
-  assert.match(requirementsPrompt, /Acceptance criteria and Measurable pass\/fail/);
+  assert.match(requirementsPrompt, /ACCEPTANCE 1:/);
+  assert.match(requirementsPrompt, /ACCEPTANCE 2:/);
+  assert.match(requirementsPrompt, /ACCEPTANCE 3:/);
+  assert.match(requirementsPrompt, /PASS:/);
+  assert.match(requirementsPrompt, /FAIL:/);
 });
 
 test('builder specificity requires exactly three complete change rows and approved target paths', () => {
@@ -655,11 +665,11 @@ test('a length-truncated role receives one bounded larger retry without relaxing
     invoke: async request => {
       calls += 1;
       if (calls === 1) return { response: 'truncated', finishReason: 'length', durationMs: 1 };
-      retryTokens = request.maxTokens;
+      if (request.repairAttempt === 1) retryTokens = request.maxTokens;
       return { response: validRoleResponse(request.roleId), finishReason: 'stop', durationMs: 1 };
     }
   });
-  assert.ok(retryTokens > 512 && retryTokens <= 1024);
+  assert.equal(retryTokens, 768);
   assert.equal(result.counts.completed, 16);
   assert.equal(result.qualityGate.passed, true);
   assert.equal(result.qualityGate.semanticReviewRequired, true);
