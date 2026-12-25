@@ -101,7 +101,7 @@ The current `dots_request_controls.py` now provides:
 1. **Ingestion screening:** `ingest_request` screens synthetic request objects for prohibited identifier keys and narrow SSN, MRN, date-of-birth, and financial-account patterns. On a match it returns no request payload and records only safe reason codes plus a SHA-256 payload digest. The evaluator repeats screening to reduce accidental bypass. This is pattern-based detection, not comprehensive PHI detection; do not submit real PHI.
 2. **Two approvers:** `validate_dual_approval` requires two approval envelopes and an injected `authenticate_approver` verifier callback. The callback must authenticate each envelope; a caller-provided Boolean is no longer accepted as proof. Same subject twice is DENY; missing verifier, missing approval, or unverifiable identity is ABSTAIN. The tests use synthetic signatures only. Production identity-provider integration is absent.
 3. **Canonical evidence manifest:** every entry must include bytes, a SHA-256 digest, and a unique evidence reference. The computed canonical manifest digest is required on the request and is bound into both approval envelopes. Byte mismatch is DENY; missing bytes/digest/manifest digest is ABSTAIN. Hashes prove byte integrity, not source truth.
-4. **Hospital FAP-first:** a completed hospital financial-assistance screening record, terminal outcome, reviewer, and evidence reference are required. Missing or unresolved screening evidence is ABSTAIN. This is a synthetic policy check, not a hospital integration or eligibility decision.
+4. **Hospital FAP-first:** a completed hospital financial-assistance screening record, terminal outcome, reviewer, and evidence reference present in the verified SHA-256 manifest are required. Missing or unresolved screening evidence is ABSTAIN. This is a synthetic policy check, not a hospital integration or eligibility decision.
 5. **Hash-chained decision events:** the reference `HashChainLedger` creates event hashes linked to the previous event hash and exposes chain verification. ABSTAIN/DENY records contain reason codes and request/evidence digests, not request content. This ledger is in-memory and is not a durable, independently administered production append-only store. If an append callback is absent or fails, the result ABSTAINS.
 
 `execution_authorized` remains false for every outcome, including a complete synthetic preflight ALLOW. All ten operational switches in `dots-guardian-policy.json` were read back as explicitly false: intake, eligibility service, payment intent, payment execution, fundraising, external contact, public communications, child-data collection, PHI collection, and automated adverse decisions.
@@ -109,7 +109,7 @@ The current `dots_request_controls.py` now provides:
 ### Exact verification state for this checkpoint
 
 - `test_dots_guardian.py`: 11 test methods present by static source count.
-- `test_dots_request_controls.py`: 24 test methods present by static source count.
+- `test_dots_request_controls.py`: 25 test methods present by static source count.
 - **Executed tests: 0.** A local `git clone` attempt failed before checkout because the execution environment could not resolve `github.com`; no test command ran and no exit code from a test runner exists.
 - GitHub combined status and workflow-run records must be checked against the final commit; zero checks/runs is not a pass.
 - The test cases are synthetic fixtures only. Independent review and execution in a reproducible environment remain outstanding.
