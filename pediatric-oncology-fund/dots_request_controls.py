@@ -19,13 +19,13 @@ FORBIDDEN_KEYS = {
     "routing_number", "payment_card", "patient_id", "member_id",
 }
 PHI_PATTERNS = (
-    ("SSN_PATTERN_DETECTED", re.compile(r"(?<!\\d)\\d{3}-\\d{2}-\\d{4}(?!\\d)")),
-    ("SSN_COMPACT_PATTERN_DETECTED", re.compile(r"(?<!\\d)\\d{9}(?!\\d)")),
-    ("MEDICAL_RECORD_IDENTIFIER_PATTERN_DETECTED", re.compile(r"\\b(?:MRN|medical record number)\\s*[:#-]?\\s*[A-Z0-9-]{5,}\\b", re.I)),
-    ("DATE_OF_BIRTH_PATTERN_DETECTED", re.compile(r"(?<!\\d)(?:19|20)\\d{2}[-/]\\d{2}[-/]\\d{2}(?!\\d)")),
-    ("FINANCIAL_ACCOUNT_PATTERN_DETECTED", re.compile(r"\\b(?:account|routing)\\s*(?:number|#)?\\s*[:#-]?\\s*\\d{6,}\\b", re.I)),
-    ("EMAIL_PATTERN_DETECTED", re.compile(r"\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b", re.I)),
-    ("PHONE_PATTERN_DETECTED", re.compile(r"(?<!\\d)(?:\\+?1[ .-]?)?(?:\\(\\d{3}\\)|\\d{3})[ .-]\\d{3}[ .-]\\d{4}(?!\\d)")),
+    ("SSN_PATTERN_DETECTED", re.compile(r"(?<!\d)\d{3}-\d{2}-\d{4}(?!\d)")),
+    ("SSN_COMPACT_PATTERN_DETECTED", re.compile(r"(?<!\d)\d{9}(?!\d)")),
+    ("MEDICAL_RECORD_IDENTIFIER_PATTERN_DETECTED", re.compile(r"\b(?:MRN|medical record number)\s*[:#-]?\s*[A-Z0-9-]{5,}\b", re.I)),
+    ("DATE_OF_BIRTH_PATTERN_DETECTED", re.compile(r"(?<!\d)(?:19|20)\d{2}[-/]\d{2}[-/]\d{2}(?!\d)")),
+    ("FINANCIAL_ACCOUNT_PATTERN_DETECTED", re.compile(r"\b(?:account|routing)\s*(?:number|#)?\s*[:#-]?\s*\d{6,}\b", re.I)),
+    ("EMAIL_PATTERN_DETECTED", re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.I)),
+    ("PHONE_PATTERN_DETECTED", re.compile(r"(?<!\d)(?:\+?1[ .-]?)?(?:\(\d{3}\)|\d{3})[ .-]\d{3}[ .-]\d{4}(?!\d)")),
 )
 APPROVAL_BINDING_FIELDS = ("payee_id", "amount_minor", "currency", "purpose", "funding_restriction", "evidence_digest")
 GENESIS_HASH = "0" * 64
