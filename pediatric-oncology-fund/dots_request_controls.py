@@ -45,6 +45,12 @@ def detect_prohibited_data(payload: Any) -> list[str]:
     for key, value in _walk(payload):
         if key.lower() in FORBIDDEN_KEYS:
             reasons.add("PROHIBITED_SENSITIVE_FIELD")
+        if isinstance(value, bytes):
+            try:
+                value = value.decode("utf-8", errors="strict")
+            except UnicodeDecodeError:
+                reasons.add("UNSCANNABLE_BINARY_CONTENT_DENIED")
+                continue
         if isinstance(value, str):
             for code, pattern in PHI_PATTERNS:
                 if pattern.search(value):

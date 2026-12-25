@@ -145,12 +145,15 @@ def sign_approval(approval,key: bytes):
     return hmac.new(key,_signed_bytes(approval),hashlib.sha256).hexdigest()
 
 def authenticate_signed_approvals(approvals,*,keys_by_subject: Mapping[str,bytes],now,
-                                   nonce_store,revoked_subjects=None,revoked_nonces=None):
+                                   nonce_store,expected_binding: Mapping[str,Any] | None = None,
+                                   revoked_subjects=None,revoked_nonces=None):
     from dots_request_controls import ALLOW,ABSTAIN,DENY
     from sqlite_nonce_store import NonceClaim,NonceAlreadyConsumed
     revoked_subjects=revoked_subjects or set(); revoked_nonces=revoked_nonces or set()
+    if not isinstance(expected_binding,Mapping) or set(expected_binding)!=BINDING_FIELDS:
+        return ABSTAIN,["EXPECTED_APPROVAL_SCOPE_MISSING_OR_INVALID"]
     if not isinstance(approvals,list) or len(approvals)!=2: return ABSTAIN,["TWO_SIGNED_APPROVALS_REQUIRED"]
-    subjects=[]; roles=[]; claims=[]; now=now.astimezone(timezone.utc)
+    subjects=[]; roles=[]; claims=[]; scopes=[]; now=now.astimezone(timezone.utc)
     for a in approvals:
         if not isinstance(a,dict) or set(a)-APPROVAL_FIELDS: return DENY,["APPROVAL_ENVELOPE_INVALID"]
         sub,role,nonce=a.get("subject_id"),a.get("role"),a.get("nonce")
@@ -167,8 +170,12 @@ def authenticate_signed_approvals(approvals,*,keys_by_subject: Mapping[str,bytes
         if not isinstance(sig,str) or not hmac.compare_digest(sig,sign_approval(a,key)):
             return ABSTAIN,["APPROVAL_SIGNATURE_INVALID"]
         subjects.append(sub); roles.append(role)
+        scope={k:a.get(k) for k in BINDING_FIELDS}
+        if scope!=dict(expected_binding): return DENY,["APPROVAL_SCOPE_MISMATCH"]
+        scopes.append(scope)
         claims.append(NonceClaim(nonce,sha256(_signed_bytes(a)),exp))
     if len(set(subjects))!=2: return DENY,["DUAL_APPROVAL_IDENTITY_COLLISION"]
+    if scopes[0]!=scopes[1]: return DENY,["APPROVAL_SCOPE_MISMATCH"]
     if set(roles)!={"sponsor_finance_approver","sponsor_program_approver"}: return DENY,["APPROVER_ROLE_PAIR_INVALID"]
     try: nonce_store.consume_many(claims,now=now)
     except NonceAlreadyConsumed: return DENY,["APPROVAL_REPLAY_REJECTED"]

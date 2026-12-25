@@ -12,13 +12,13 @@ ABSTAIN = evidence absent, incomplete, stale, or not independently verified.
 
 | Gate | Required evidence | Status | Evidence / current blocker |
 |---|---|---:|---|
-| A1 Durable append-only ledger | fsync-backed durable append, hash-chain verification, tamper CLI nonzero, restart recovery, no PHI | ABSTAIN | \`dots_hardening.py\`, \`test_dots_hardening.py\`; Muse rerun + filesystem/deployment durability review absent |
-| A2 Signed approver authentication | distinct per-person keys, signature verification, expiry, nonce replay, revocation, identity collision denial | ABSTAIN | HMAC design in \`dots_hardening.py\`; external key registry/custody and independent identity proof absent |
-| A3 PHI boundary | strict allowlist, expanded patterns, adversarial synthetic corpus, hash-only audit | ABSTAIN | \`validate_request_schema\`, \`contains_phi\`, synthetic tests; false-positive/false-negative validation and privacy review absent |
+| A1 Durable append-only ledger | fsync-backed durable append, hash-chain verification, tamper CLI nonzero, restart recovery, no PHI | ABSTAIN | `dots_hardening.py`, `test_dots_hardening.py`; Muse rerun + filesystem/deployment durability review absent |
+| A2 Signed approver authentication | distinct per-person keys, signature verification, expiry, nonce replay, revocation, identity collision denial | ABSTAIN | HMAC design in `dots_hardening.py`; external key registry/custody and independent identity proof absent |
+| A3 PHI boundary | strict allowlist, expanded patterns, adversarial synthetic corpus, hash-only audit | ABSTAIN | `validate_request_schema`, `contains_phi`, synthetic tests; false-positive/false-negative validation and privacy review absent |
 | A4 Evidence provenance | source authenticity, issuer verification, source hashes, correction lineage | ABSTAIN | Existing manifest hash checks are not source-authenticity proof; issuer controls absent |
 | A5 Authorization and settlement | authorization-to-disbursement-to-receipt-to-settlement reconciliation | ABSTAIN | No provider, bank, sponsor, or family settlement integration; no settlement evidence |
-| A6 Fail-closed configuration | schema validation, unknown/missing switches fail closed, signed change record required for ON | ABSTAIN | \`validate_fail_closed_config\`; no independent verifier/key governance for change records |
-| A7 Adversarial resilience | replay, tamper, race, malformed/oversized, expiry, ledger-failure tests | ABSTAIN | \`test_dots_hardening.py\`; exact-head independent rerun absent |
+| A6 Fail-closed configuration | schema validation, unknown/missing switches fail closed, signed change record required for ON | ABSTAIN | `validate_fail_closed_config`; no independent verifier/key governance for change records |
+| A7 Adversarial resilience | replay, tamper, race, malformed/oversized, expiry, ledger-failure tests | ABSTAIN | `test_dots_hardening.py`; exact-head independent rerun absent |
 | A8 Access control and key custody | least privilege, MFA, hardware-backed custody, rotation, revocation, recovery drills | ABSTAIN | No deployed identity/key infrastructure or independent security assessment |
 | A9 Privacy and data lifecycle | data-flow review, retention/deletion, incident response, vendor/BAA determination | ABSTAIN | No approved operator, vault, counsel/privacy review, or operational evidence |
 | A10 Accounting and reconciliation | double-entry books, segregation, daily reconciliation, returns/reversals | ABSTAIN | No sponsor-controlled accounting/bank controls or live reconciliations |
@@ -40,8 +40,8 @@ ABSTAIN = evidence absent, incomplete, stale, or not independently verified.
 
 ## Non-negotiable operating state
 
-- Synthetic-only. \`execution_authorized=false\`.
-- All ten execution/contact/data switches remain explicitly \`false\`.
+- Synthetic-only. `execution_authorized=false`.
+- All ten execution/contact/data switches remain explicitly `false`.
 - Inquiries: DO NOT SEND. No external contact or public communications.
 - $250 is not authorized. No spend, payment intent, or payment execution.
 - Honest program state remains unchanged; no sponsor selected or contacted; no funds received, committed, or spent; no families enrolled or served.

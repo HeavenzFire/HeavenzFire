@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import unittest
 from dots_hardening import (
-    DurableHashChainLedger, GENESIS, SWITCHES, CONFIG_SCHEMA,
+    DurableHashChainLedger, GENESIS, SWITCHES, CONFIG_SCHEMA, BINDING_FIELDS,
     validate_request_schema, contains_phi, authenticate_signed_approvals,
     sign_approval, validate_fail_closed_config,
 )
@@ -35,6 +35,11 @@ class HardeningTests(unittest.TestCase):
                 "reason_codes":["SYNTHETIC"],"payload_sha256":"a"*64,
                 "evidence_manifest_sha256":None,"actor_pseudonymous_ref":"actor-test",
                 "timestamp_utc":NOW.isoformat()}
+    def auth(self,a,**kwargs):
+        scope={k:a[0][k] for k in BINDING_FIELDS}
+        return authenticate_signed_approvals(a,keys_by_subject=KEYS,now=NOW,
+                    nonce_store=kwargs.pop("nonce_store",self.nonces),
+                    expected_binding=kwargs.pop("expected_binding",scope),**kwargs)
     # A1 durable append-only, restart, tamper detection and nonzero CLI
     def test_a1_append_survives_reopen_and_verifies(self):
         self.ledger.append(self.event())
@@ -63,17 +68,22 @@ class HardeningTests(unittest.TestCase):
     # A2 signed identities, expiry, revocation, replay and identity collision
     def test_a2_two_distinct_signed_approvers_pass_and_replay_denies(self):
         a=approvals()
-        self.assertEqual(authenticate_signed_approvals(a,keys_by_subject=KEYS,now=NOW,nonce_store=self.nonces)[0],1)
-        self.assertEqual(authenticate_signed_approvals(a,keys_by_subject=KEYS,now=NOW,nonce_store=self.nonces)[0],-1)
+        self.assertEqual(self.auth(a)[0],1)
+        self.assertEqual(self.auth(a)[0],-1)
     def test_a2_expired_and_revoked_approvals_fail_closed(self):
         a=approvals(); a[0]["expires_at"]=(NOW-timedelta(seconds=1)).isoformat()
         self.assertEqual(authenticate_signed_approvals(a,keys_by_subject=KEYS,now=NOW,nonce_store=self.nonces)[0],0)
         a=approvals()
-        self.assertEqual(authenticate_signed_approvals(a,keys_by_subject=KEYS,now=NOW,nonce_store=self.nonces,
-                         revoked_subjects={"approver-a"})[0],-1)
+        self.assertEqual(self.auth(a,revoked_subjects={"approver-a"})[0],-1)
     def test_a2_same_identity_twice_denies(self):
         a=approvals(); a[1]=dict(a[0])
         self.assertEqual(authenticate_signed_approvals(a,keys_by_subject=KEYS,now=NOW,nonce_store=self.nonces)[0],-1)
+    def test_a2_approval_scope_must_match_both_signatures(self):
+        a=approvals(); a[1]["amount_minor"]+=1
+        a[1]["signature"]=sign_approval(a[1],KEYS["approver-b"])
+        self.assertEqual(self.auth(a)[0],-1)
+        self.assertEqual(authenticate_signed_approvals(approvals(),keys_by_subject=KEYS,now=NOW,
+                         nonce_store=self.nonces)[0],0)
     def test_a2_invalid_signature_abstains(self):
         a=approvals(); a[0]["amount_minor"]=999
         self.assertEqual(authenticate_signed_approvals(a,keys_by_subject=KEYS,now=NOW,nonce_store=self.nonces)[0],0)
@@ -119,10 +129,10 @@ class HardeningTests(unittest.TestCase):
         [t.start() for t in ts]; [t.join() for t in ts]
         self.assertCountEqual(outcomes,["PASS","DENY"])
     def test_a7_malformed_approval_and_nonce_store_failure_fail_closed(self):
-        self.assertEqual(authenticate_signed_approvals([{},{}],keys_by_subject=KEYS,now=NOW,nonce_store=self.nonces)[0],-1)
+        self.assertEqual(self.auth([{},{}])[0],-1)
         class Broken:
             def consume_many(self,*a,**k): raise OSError("synthetic")
-        self.assertEqual(authenticate_signed_approvals(approvals(),keys_by_subject=KEYS,now=NOW,nonce_store=Broken())[0],0)
+        self.assertEqual(self.auth(approvals(),nonce_store=Broken())[0],0)
     def test_a7_ledger_failure_and_malformed_config_fail_closed(self):
         with self.assertRaises(ValueError): self.ledger.append({"status":"ABSTAIN","phi":"000-00-0000"})
         self.assertEqual(validate_fail_closed_config(None)[0],-1)
