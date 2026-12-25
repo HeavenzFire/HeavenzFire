@@ -72,7 +72,7 @@ class HardeningTests(unittest.TestCase):
                              "verify","--ledger",str(self.db)],capture_output=True,text=True)
         self.assertNotEqual(proc.returncode,0)
     def test_a1_phi_never_enters_event(self):
-        bad=self.event(); bad["actor_pseudonymous_ref"]="Synthetic Person"
+        bad=self.event(); bad["actor_pseudonymous_ref"]="Synthetic 000-00-0000"
         with self.assertRaises(ValueError): self.ledger.append(bad)
         bad=self.event(2); bad["actor_pseudonymous_ref"]=b"synthetic 000-00-0000"
         with self.assertRaises(ValueError): self.ledger.append(bad)
