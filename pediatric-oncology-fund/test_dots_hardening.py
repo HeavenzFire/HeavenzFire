@@ -82,16 +82,19 @@ class HardeningTests(unittest.TestCase):
         self.assertEqual(self.auth(a,revoked_subjects={"approver-a"})[0],-1)
     def test_a2_same_identity_twice_denies(self):
         a=approvals(); a[1]=dict(a[0])
-        self.assertEqual(authenticate_signed_approvals(a,keys_by_subject=KEYS,now=NOW,nonce_store=self.nonces)[0],-1)
+        self.assertEqual(self.auth(a)[0],-1)
     def test_a2_approval_scope_must_match_both_signatures(self):
         a=approvals(); a[1]["amount_minor"]+=1
         a[1]["signature"]=sign_approval(a[1],KEYS["approver-b"])
         self.assertEqual(self.auth(a)[0],-1)
+        fresh=SQLiteNonceStore(Path(self.tmp.name)/"scope-ok.sqlite3")
+        self.assertEqual(self.auth(approvals(),nonce_store=fresh)[0],1)
+    def test_a2_missing_expected_scope_abstains(self):
         self.assertEqual(authenticate_signed_approvals(approvals(),keys_by_subject=KEYS,now=NOW,
-                         nonce_store=self.nonces,expected_binding=EXPECTED_SCOPE)[0],0)
+                         nonce_store=self.nonces)[0],0)
     def test_a2_invalid_signature_abstains(self):
         a=approvals(); a[0]["amount_minor"]=999
-        self.assertEqual(authenticate_signed_approvals(a,keys_by_subject=KEYS,now=NOW,nonce_store=self.nonces)[0],0)
+        self.assertEqual(self.auth(a)[0],0)
     # A3 allowlist, patterns, size cap and hash-only events
     def test_a3_unknown_fields_and_phi_patterns_rejected(self):
         self.assertFalse(validate_request_schema({"unknown":"x"})[0])
