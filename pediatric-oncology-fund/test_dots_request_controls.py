@@ -86,6 +86,28 @@ class RequestControlTests(unittest.TestCase):
         self.assertEqual(result["status"],"CONTROL_PREFLIGHT_PASS_NO_EXECUTION")
         self.assertFalse(result["execution_authorized"])
 
+    def test_invalid_request_is_logged_without_payload_and_denied(self):
+        events=[]
+        result=self.evaluate("not-a-request",events.append)
+        self.assertEqual(result["decision"],DENY)
+        self.assertEqual(result["ledger_status"],"APPENDED")
+        self.assertEqual(events[0]["reason_codes"],["REQUEST_OBJECT_INVALID"])
+        self.assertNotIn("not-a-request",repr(events[0]))
+        self.assertFalse(result["execution_authorized"])
+
+    def test_invalid_request_without_ledger_abstains(self):
+        result=self.evaluate("not-a-request")
+        self.assertEqual(result["decision"],ABSTAIN)
+        self.assertEqual(result["ledger_status"],"ABSTAIN_LOGGER_UNAVAILABLE")
+        self.assertFalse(result["execution_authorized"])
+
+    def test_invalid_request_ledger_failure_abstains(self):
+        def broken(_): raise OSError("synthetic failure")
+        result=self.evaluate("not-a-request",broken)
+        self.assertEqual(result["decision"],ABSTAIN)
+        self.assertEqual(result["ledger_status"],"APPEND_FAILED")
+        self.assertFalse(result["execution_authorized"])
+
     def test_invalid_fap_status_denied(self):
         req=valid_request(); req["fap"]={"status":"MAGIC"}
         self.assertEqual(self.evaluate(req,lambda event:None)["decision"],DENY)
