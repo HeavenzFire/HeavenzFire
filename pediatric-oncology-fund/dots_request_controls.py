@@ -109,6 +109,22 @@ def validate_dual_approval(approvals: Any, binding: dict[str, Any],
         return DENY, ["DUAL_APPROVAL_IDENTITY_COLLISION"]
     return ALLOW, []
 
+def _record_decision_event(*, decision: int, status: str, reasons: list[str],
+                          decision_id: str, policy_version: str, digest: str | None,
+                          actor_ref: str | None, timestamp: str,
+                          ledger_append: Callable[[dict[str,Any]],Any] | None) -> tuple[int, str | None, list[str]]:
+    """Append a content-free decision event; fail closed if logging is unavailable."""
+    event={"decision_id":decision_id,"policy_version":policy_version,"status":status,
+           "reason_codes":sorted(set(reasons)),"evidence_manifest_digest":digest,
+           "actor_pseudonymous_ref":actor_ref,"timestamp_utc":timestamp}
+    if ledger_append is None:
+        return ABSTAIN, "ABSTAIN_LOGGER_UNAVAILABLE", sorted(set(reasons+["APPEND_ONLY_LEDGER_UNAVAILABLE"]))
+    try:
+        ledger_append(event)
+        return decision, "APPENDED", sorted(set(reasons))
+    except Exception:
+        return ABSTAIN, "APPEND_FAILED", sorted(set(reasons+["APPEND_ONLY_LEDGER_WRITE_FAILED"]))
+
 def evaluate_request_controls(request: Any, *, policy_version: str, decision_id: str,
                               actor_ref: str | None = None,
                               ledger_append: Callable[[dict[str,Any]],Any] | None = None,
@@ -117,7 +133,14 @@ def evaluate_request_controls(request: Any, *, policy_version: str, decision_id:
     now=now or datetime.now(timezone.utc)
     timestamp=now.astimezone(timezone.utc).isoformat()
     if not isinstance(request,dict):
-        return {"decision":DENY,"status":"DENY","reasons":["REQUEST_OBJECT_INVALID"],"execution_authorized":False}
+        decision,status,reasons=DENY,"DENY",["REQUEST_OBJECT_INVALID"]
+        decision,ledger_status,reasons=_record_decision_event(
+            decision=decision,status=status,reasons=reasons,decision_id=decision_id,
+            policy_version=policy_version,digest=None,actor_ref=actor_ref,
+            timestamp=timestamp,ledger_append=ledger_append)
+        final_status="ABSTAIN" if decision==ABSTAIN else status
+        return {"decision":decision,"status":final_status,"reasons":reasons,
+                "execution_authorized":False,"ledger_status":ledger_status}
     reasons=detect_prohibited_data(request)
     if reasons:
         decision,status=DENY,"DENY"
