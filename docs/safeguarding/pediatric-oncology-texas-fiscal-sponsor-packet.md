@@ -183,3 +183,45 @@ The "Jonas Salk topology seat" is a project governance metaphor, not a claim of 
 - Zach's separate written approval of any exact future external action and, later still, separate activation authorization after all gates close.
 
 **Current result:** no fiscal sponsor, government payment route, committed funding, active intake, active fundraising, or payment route is verified by this packet. All switches remain OFF.
+
+## 14. Public-source route map — first verified Texas pathways (2026-12-24)
+
+This section records what official public sources establish and, just as importantly, what they do not establish. It is a research map, not a finding of wrongdoing or proof that a particular family's account was mishandled.
+
+### A. Medicaid/CHIP coverage and provider billing
+
+- Texas Children's Medicaid (STAR) describes hospital care, specialist access, medicines, and treatment of special health needs/pre-existing conditions among covered services: https://www.hhs.texas.gov/services/health/medicaid-chip/medicaid-chip-programs-services/programs-children-adults-disabilities/programs-children-families/childrens-medicaid-star
+- Texas CHIP describes hospital care, specialists, and treatment of special health needs/pre-existing conditions among covered services, subject to program eligibility and plan rules: https://www.hhs.texas.gov/services/health/medicaid-chip/medicaid-chip-members/chip
+- Texas HHSC's Texas Works handbook says Medicaid pays providers (such as doctors and hospitals), and instructs a recipient who receives a bill to contact the provider to determine why it was not sent to Medicaid. This is a useful billing-resolution lead, not a guarantee that every bill is covered or payable: https://fhb.hhs.texas.gov/handbooks/texas-works-handbook/c-1110-medical-information
+
+**Audit implication:** a potentially actionable family pathway may be a coverage/eligibility/claims/billing correction rather than a transfer of supplemental public funds directly to a household. Any specific account requires its own lawful, consent-based review by the responsible plan/provider and qualified human reviewers. No family account evidence is collected in this phase.
+
+### B. Texas Medicaid supplemental payments: DSH and Uncompensated Care
+
+- HHSC explains that UC payments may be used to reduce actual uncompensated costs for qualifying medical services provided to uninsured people who meet a provider's charity-care policy; eligible provider types and local/federal funding are described on the program page: https://www.hhs.texas.gov/providers/medicaid-business-resources/medicaid-supplemental-payment-directed-payment-programs/supplemental-payment-programs
+- HHSC explains that DSH payments provide additional funding to qualifying hospitals serving large Medicaid/low-income populations, and that DSH funds are not tied to individual services for Medicaid-eligible patients: https://pfd.hhs.texas.gov/hospitals-clinic/hospital-services/disproportionate-share-hospitals
+- HHSC publishes DSH qualification files and annual payment files, including FFY 2023–2027 material on the DSH page above.
+- HHSC publishes UC IGT commitments, advance/final calculation files, reconciliation redistribution files, and annual expenditure/payment information, including DY 11–15 material: https://pfd.hhs.texas.gov/hospitals-clinic/hospital-services/uncompensated-care-payments
+
+**Audit implication:** these sources establish that public Medicaid supplemental payment mechanisms exist and that provider-level payment/calculation records are publicly listed. They do **not** establish that a particular amount was earmarked for a particular child, that a hospital was required to pass a supplemental payment to a family, or that any specific family debt was eligible for reduction. DSH/UC are not family cash-benefit programs. Do not describe a provider payment as money owed to a family.
+
+### C. Evidence chain required before making a finding
+
+For a named provider/program/period, the audit must reconcile:
+
+1. Published program authority, eligibility and provider qualification.
+2. The relevant official payment/advance/final calculation record and its version/date.
+3. Provider-level receipt and any later reconciliation, recoupment, redistribution, or adjustment.
+4. The provider's applicable charity-care policy and the legally relevant accounting treatment of the care.
+5. If examining a specific account in a future authorized phase: coverage and claim adjudication, allowed amount, patient responsibility, charity-care determination, credits/adjustments, and independently confirmed final balance—handled outside this repository through a sponsor/counsel-approved secure process.
+
+A gap between aggregate supplemental payments and an individual account balance is not, by itself, proof of diversion, fraud, improper billing, entitlement, or a legal duty to pay that account. Aggregate program data cannot be joined to identifiable child records in this repository.
+
+### D. Current extraction and verification status
+
+- Official HHSC program descriptions and the existence of public DSH/UC data series: **VERIFIED from the cited public pages**.
+- Individual provider payment amounts, selected hospital reconciliation, and source-file row-level calculations: **NOT YET EXTRACTED OR INDEPENDENTLY RECONCILED**.
+- Any link from a provider-level payment to a particular child's bill or family debt reduction: **UNKNOWN / NOT ESTABLISHED**.
+- Any allegation of diversion, fraud, or withheld family entitlement: **NOT ESTABLISHED**.
+
+Next evidence step is a reproducible, provider-level extraction of the official DSH and UC payment/calculation files for a clearly stated period, preserving original source files, publication dates, hashes, workbook sheet names, row/column provenance, and arithmetic checks. The result must remain aggregate and must not contain patient-level or child-identifying data.
