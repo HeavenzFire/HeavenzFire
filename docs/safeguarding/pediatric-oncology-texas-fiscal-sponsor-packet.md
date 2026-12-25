@@ -356,3 +356,28 @@ The audit's UCC methodology is particularly important: the report explains that 
 **Current measured finding:** a public independent 2022 DSH audit contains provider-level pediatric-hospital entries, including two selected rows explicitly marked "No" for compliance with the hospital-specific DSH limit, while also recording that the hospitals were allowed to retain the payments. The state-level independent accountant's opinion was favorable and reported no findings required under Government Auditing Standards. These statements must be read together, not selectively. This creates a concrete historical reconciliation lead, not a finding of fraud or proof of money withheld from families.
 
 Machine-readable extract: `pediatric-oncology-fund/research/texas-dsh-audit-provider-extract-2022-2026-12-24.csv`. All operating switches remain OFF.
+
+
+## 18. DY11 (2022) UC recoupment and redistribution — newly identified public trail
+
+**Research date:** 2026-12-24. **Primary program source:** HHSC Provider Finance Department's UC Payments page, which lists the DY11 final reconciliation redistribution workbook updated November 5, 2026, alongside the DY11 final-calculation workbook and annual expenditure records. Official page: https://pfd.hhs.texas.gov/hospitals-clinic/hospital-services/uncompensated-care-payments
+
+A November 2026 HHSC notice reproduced in Grayson County Commissioners Court materials states that HHSC identified approximately **$44 million in additional federal funds**, or approximately **$65 million all funds**, for DY11 (2022) UC redistribution. The notice says these additional funds came from **recoupments collected from providers previously overpaid**. It says additional IGTs were required to fund the redistribution, identifies the “UC DY11 Redistribution” tab in the DY11 Final Reconciliation Calculation file, and identifies column Z as the all-funds/payment amount for state hospitals and column AB as IGT transfer amounts for other providers. It states that provider payments were expected December 30, 2026. Reproduced notice: https://agendasuite.org/iip/grayson/file/getfile/41125#page=139
+
+**What this establishes:** a substantial pool of previously overpaid UC provider funds had been recouped and was being routed through a defined redistribution process. This is a concrete program-level recovery and reallocation event. It is not merely a theoretical risk or an inference from annual statewide totals.
+
+**What it does not establish:** the identities or amounts of the providers who were recouped; the provider-by-provider redistribution allocations; whether all IGTs settled; whether payments actually settled on December 30; whether the recipients were pediatric hospitals; whether the funds were restricted to a particular child's account; or whether any family's debt should have been reduced. The approximately $65 million is a notice-level estimate, not a verified bank-settlement total.
+
+**Retrieval limitation:** HHSC lists the DY11 redistribution workbook as updated November 5, 2026, but the linked XLSX was not retrievable in this research pass. The DY11 hospital final-reconciliation workbook linked from HHSC's reconciliation page was also not retrievable. No provider allocation, recoupment identity, or final settlement is transcribed here. Preserve this as UNKNOWN pending source-file acquisition and independent workbook reconciliation.
+
+### Required next reconciliation
+
+1. Acquire the exact HHSC DY11 Final Reconciliation Calculation workbook and DY11 Final Reconciliation Redistribution workbook; record retrieval date, original URL, file hash, workbook metadata, sheet names, and formulas.
+2. Reconcile the “UC DY11 Redistribution” tab, including column Z and column AB, to the final calculation file and the corresponding IGT commitments/settlement evidence.
+3. Match provider identifiers (including TPI) to the 2022 UC final reconciliation hospital report; retain provider name changes and multiple TPIs rather than silently merging entities.
+4. Identify recoupment source rows, amounts, timing, reason codes, and subsequent redistribution recipients. Separate state and federal shares and avoid double counting.
+5. Confirm whether expected December 30, 2026 payments actually settled using a subsequent official HHSC expenditure/payment report or auditable provider receipt evidence.
+6. Only after that provider-level work, compare pediatric-provider rows against the separate 2022 DSH audit and DSHS charity-care/GSIH reporting, aligning data periods and accounting definitions. Do not add UC and DSH amounts.
+7. Keep family-level claims out of this public aggregate analysis. Any account-specific review requires separate lawful authorization, family consent, and sponsor/counsel-approved secure handling.
+
+**Escalation status:** the public record now supports asking for a complete provider-level recoupment and redistribution reconciliation. It does not yet support alleging diversion, fraud, intentional withholding, or family entitlement. The next evidentiary bottleneck is the underlying HHSC XLSX files and settlement/receipt records—not more aggregate headline totals. All project switches remain OFF; no sponsor, agency, hospital, or provider has been contacted by this work.
