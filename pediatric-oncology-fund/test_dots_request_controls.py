@@ -12,7 +12,11 @@ def authenticate_synthetic(approval):
 
 def valid_request():
     content = b"synthetic evidence fixture only"
-    manifest = [{"content_bytes": content, "sha256": sha256_hex(content), "evidence_ref": "synthetic://fixture"}]
+    fap_content = b"synthetic hospital financial assistance screening evidence"
+    manifest = [
+        {"content_bytes": content, "sha256": sha256_hex(content), "evidence_ref": "synthetic://fixture"},
+        {"content_bytes": fap_content, "sha256": sha256_hex(fap_content), "evidence_ref": "synthetic://hospital-fap"},
+    ]
     digest = canonical_manifest_digest(manifest)
     binding = {"payee_id": "SYNTHETIC-PAYEE-001", "amount_minor": 12500, "currency": "USD",
                "purpose": "synthetic residual bill", "funding_restriction": "synthetic-restricted-purpose",
@@ -146,6 +150,12 @@ class RequestControlTests(unittest.TestCase):
     def test_missing_approver_authentication_abstains(self):
         req = valid_request()
         self.assertEqual(self.evaluate(req, verifier=None)["decision"], ABSTAIN)
+
+    def test_hospital_fap_reference_must_be_in_verified_manifest(self):
+        req = valid_request(); req["fap"]["evidence_ref"] = "synthetic://unmanifested-fap"
+        result = self.evaluate(req)
+        self.assertEqual(result["decision"], ABSTAIN)
+        self.assertIn("HOSPITAL_FAP_EVIDENCE_NOT_IN_VERIFIED_MANIFEST", result["reasons"])
 
     def test_missing_hospital_fap_evidence_abstains(self):
         req = valid_request(); req["fap"] = {"status": "DENIED"}
