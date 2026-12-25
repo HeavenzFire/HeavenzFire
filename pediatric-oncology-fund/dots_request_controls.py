@@ -53,14 +53,20 @@ def verify_evidence_manifest(manifest: Any) -> tuple[int, list[str]]:
     for item in manifest:
         if not isinstance(item, dict):
             return DENY, ["EVIDENCE_MANIFEST_ENTRY_INVALID"]
-        data, digest = item.get("content_bytes"), item.get("sha256")
-        if not isinstance(data, bytes) or not isinstance(digest, str):
-            return ABSTAIN, ["EVIDENCE_BYTES_OR_DIGEST_MISSING"]
+        data, digest, evidence_ref = item.get("content_bytes"), item.get("sha256"), item.get("evidence_ref")
+        if not isinstance(data, bytes) or not isinstance(digest, str) or not isinstance(evidence_ref, str) or not evidence_ref:
+            return ABSTAIN, ["EVIDENCE_BYTES_DIGEST_OR_REFERENCE_MISSING"]
         if not re.fullmatch(r"[0-9a-f]{64}", digest):
             return DENY, ["EVIDENCE_DIGEST_FORMAT_INVALID"]
         if sha256_hex(data) != digest:
             return DENY, ["EVIDENCE_HASH_MISMATCH"]
     return ALLOW, []
+
+def canonical_manifest_digest(manifest: Any) -> str | None:
+    if not isinstance(manifest, list) or not manifest or any(not isinstance(x, dict) for x in manifest):
+        return None
+    safe = [{"sha256": x.get("sha256"), "evidence_ref": x.get("evidence_ref")} for x in manifest]
+    return hashlib.sha256(json.dumps(safe, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 def validate_fap_first(fap: Any) -> tuple[int, list[str]]:
     if not isinstance(fap, dict):
@@ -120,12 +126,13 @@ def evaluate_request_controls(request: Any, *, policy_version: str, decision_id:
         fap,fr=validate_fap_first(request.get("fap"))
         binding=request.get("approval_binding",{})
         approval,ar=validate_dual_approval(request.get("approvals"),binding if isinstance(binding,dict) else {},now)
-        reasons=er+fr+ar
-        decision=DENY if DENY in (ev,fap,approval) else ABSTAIN if ABSTAIN in (ev,fap,approval) else ALLOW
+        manifest_digest=canonical_manifest_digest(request.get("evidence_manifest"))
+        binding_digest=binding.get("evidence_digest") if isinstance(binding,dict) else None
+        binding_reasons=[] if manifest_digest and binding_digest==manifest_digest else ["APPROVAL_EVIDENCE_MANIFEST_BINDING_MISMATCH"]
+        reasons=er+fr+ar+binding_reasons
+        decision=DENY if DENY in (ev,fap,approval) else ABSTAIN if ABSTAIN in (ev,fap,approval) or binding_reasons else ALLOW
         status="DENY" if decision==DENY else "ABSTAIN" if decision==ABSTAIN else "CONTROL_PREFLIGHT_PASS_NO_EXECUTION"
-    manifest=request.get("evidence_manifest",[])
-    safe=[{"sha256":x.get("sha256"),"evidence_ref":x.get("evidence_ref")} for x in manifest if isinstance(x,dict)] if isinstance(manifest,list) else []
-    digest=hashlib.sha256(json.dumps(safe,sort_keys=True).encode()).hexdigest() if safe else None
+    digest=canonical_manifest_digest(request.get("evidence_manifest"))
     result={"decision":decision,"status":status,"reasons":sorted(set(reasons)),"execution_authorized":False}
     if decision in (ABSTAIN,DENY):
         event={"decision_id":decision_id,"policy_version":policy_version,"status":status,
