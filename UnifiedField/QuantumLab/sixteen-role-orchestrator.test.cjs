@@ -28,8 +28,8 @@ function validRoleResponse(roleId) {
     designer: 'API schema contracts define component interfaces and failure behavior across the integration.',
     builder: [
       'FILE: UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs | PROPOSED CHANGE: add bounded logic | DEPENDENCIES: none | VERIFICATION: node test',
-      'FILE: UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs | PROPOSED CHANGE: add regression coverage | DEPENDENCIES: a.cjs | VERIFICATION: node test',
-      'FILE: UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs | PROPOSED CHANGE: document operation | DEPENDENCIES: a.cjs | VERIFICATION: review docs'
+      'FILE: UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs | PROPOSED CHANGE: add regression coverage | DEPENDENCIES: UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs | VERIFICATION: node test',
+      'FILE: UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs | PROPOSED CHANGE: document operation | DEPENDENCIES: UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs | VERIFICATION: review docs'
     ].join('\n'),
     integrator: 'Integration wiring identifies contract mismatches and compatibility requirements across components.',
     'test-engineer': 'Executable tests define test cases, expected assertions, and reproducible inputs for validation.',

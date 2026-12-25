@@ -6,6 +6,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const net = require('node:net');
+const http = require('node:http');
 const { spawn, spawnSync } = require('node:child_process');
 
 const ENTRY = path.join(__dirname, 'heavenzfire-mcp.cjs');
@@ -84,7 +85,12 @@ test('MCP endpoint requires bearer authentication and lists bounded tools', asyn
   assert.equal(allowed.status, 200);
   const payload = await allowed.json();
   assert.deepEqual(payload.result.tools.map(tool => tool.name), [
-    'heavenzfire_status', 'list_files', 'read_file', 'write_file', 'run_command'
+    'heavenzfire_status', 'list_files', 'list_directory', 'get_file_info',
+    'find_largest_files', 'search_files', 'create_directory', 'read_file',
+    'write_file', 'run_command', 'browser_create_session', 'browser_list_sessions',
+    'browser_close_session', 'browser_navigate', 'browser_click', 'browser_fill',
+    'browser_press', 'browser_scroll', 'browser_back', 'browser_forward',
+    'browser_reload', 'browser_snapshot', 'browser_screenshot'
   ]);
 });
 
