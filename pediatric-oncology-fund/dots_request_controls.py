@@ -53,6 +53,8 @@ def detect_prohibited_data(payload: Any) -> list[str]:
                 continue
         if isinstance(value, str):
             for code, pattern in PHI_PATTERNS:
+                if key.lower() in {"timestamp_utc","expires_at","issued_at"} and code == "DATE_OF_BIRTH_PATTERN_DETECTED":
+                    continue
                 if pattern.search(value):
                     reasons.add(code)
     return sorted(reasons)
