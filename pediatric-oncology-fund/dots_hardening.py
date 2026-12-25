@@ -69,19 +69,23 @@ def _fsync(path: Path):
 
 class DurableHashChainLedger:
     """SQLite WAL/FULL append-only store. Filesystem durability remains deployment-dependent."""
-    def __init__(self,database):
+    def __init__(self,database,initialize=True):
         if str(database)==":memory:": raise ValueError("file-backed ledger required")
-        self.path=Path(database); self.path.parent.mkdir(parents=True,exist_ok=True)
-        with self._db() as db:
-            db.execute("PRAGMA journal_mode=WAL"); db.execute("PRAGMA synchronous=FULL")
-            db.execute("""CREATE TABLE IF NOT EXISTS ledger_events(
-                seq INTEGER PRIMARY KEY AUTOINCREMENT,event_json TEXT NOT NULL,
-                previous_hash TEXT NOT NULL,event_hash TEXT NOT NULL UNIQUE)""")
-            db.executescript("""CREATE TRIGGER IF NOT EXISTS no_ledger_update BEFORE UPDATE ON ledger_events
-                BEGIN SELECT RAISE(ABORT,'append-only ledger'); END;
-                CREATE TRIGGER IF NOT EXISTS no_ledger_delete BEFORE DELETE ON ledger_events
-                BEGIN SELECT RAISE(ABORT,'append-only ledger'); END;""")
-        self._sync_files()
+        self.path=Path(database)
+        if not initialize and not self.path.is_file():
+            raise FileNotFoundError("ledger file does not exist")
+        if initialize:
+            self.path.parent.mkdir(parents=True,exist_ok=True)
+            with self._db() as db:
+                db.execute("PRAGMA journal_mode=WAL"); db.execute("PRAGMA synchronous=FULL")
+                db.execute("""CREATE TABLE IF NOT EXISTS ledger_events(
+                    seq INTEGER PRIMARY KEY AUTOINCREMENT,event_json TEXT NOT NULL,
+                    previous_hash TEXT NOT NULL,event_hash TEXT NOT NULL UNIQUE)""")
+                db.executescript("""CREATE TRIGGER IF NOT EXISTS no_ledger_update BEFORE UPDATE ON ledger_events
+                    BEGIN SELECT RAISE(ABORT,'append-only ledger'); END;
+                    CREATE TRIGGER IF NOT EXISTS no_ledger_delete BEFORE DELETE ON ledger_events
+                    BEGIN SELECT RAISE(ABORT,'append-only ledger'); END;""")
+            self._sync_files()
     def _db(self):
         db=sqlite3.connect(str(self.path),timeout=10,isolation_level=None)
         db.execute("PRAGMA busy_timeout=10000"); db.execute("PRAGMA synchronous=FULL")
@@ -215,7 +219,10 @@ def main(argv=None):
     parser=argparse.ArgumentParser(); sub=parser.add_subparsers(dest="cmd",required=True)
     v=sub.add_parser("verify"); v.add_argument("--ledger",required=True)
     a=parser.parse_args(argv)
-    result=DurableHashChainLedger(a.ledger).verify()
+    try:
+        result=DurableHashChainLedger(a.ledger,initialize=False).verify()
+    except Exception:
+        result={"valid":False,"events":0,"reason":"LEDGER_FILE_MISSING_OR_UNREADABLE"}
     print(json.dumps(result,sort_keys=True))
     return 0 if result.get("valid") is True else 2
 if __name__=="__main__": raise SystemExit(main())
