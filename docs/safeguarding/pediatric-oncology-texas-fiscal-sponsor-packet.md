@@ -282,3 +282,38 @@ The arithmetic net of only these listed DSH entries is **$20,905,588.73**. It is
 - These public reports do not establish that any particular child's bill was eligible for UC/DSH support, that a provider owed a particular family money, or that a family's balance should have been reduced by these provider-level amounts.
 
 **Current measured finding:** Texas publishes very large provider-level UC and DSH expenditure records, including named pediatric hospitals and pediatric-focused institutions. **Not measured:** whether those amounts reached the providers' accounts as shown, what eligible costs they offset, how each hospital applied charity-care policy to any individual account, or whether a particular family was billed incorrectly. No allegation of diversion, fraud, or entitlement is made.
+
+
+## 16. DSHS 2024 charity-care and community-benefit provider extract
+
+**Source:** Texas Department of State Health Services (DSHS), *Report on Charity Care Costs, Government-Sponsored Indigent Health (GSIH) Care and Community Benefits Provided by Nonprofit Hospitals in Texas — 2024*, prepared by the DSHS Center for Health Statistics, Hospital Survey Unit, 12/13/2025. Source PDF: https://www.dshs.texas.gov/sites/default/files/legislative/2025-Reports/2025-nonprofit-hospital-charity-care-and-community-benefits-report.pdf
+
+**Scope:** ten selected nonprofit pediatric or children's hospitals listed in Table 4 (Medicaid DSH hospitals selecting standard I-2). This is a selected subset of 50 nonprofit hospitals in that table, not all Texas children's hospitals, not all Texas hospitals, and not an oncology-only cohort. Dollar amounts below are the report's 2024 values.
+
+| Provider | Charity care cost | Unreimbursed GSIH cost | Charity + GSIH costs | Community benefits | Net patient revenue |
+|---|---:|---:|---:|---:|---:|
+| Children's Medical Center of Dallas | $65,058,831 | $375,997,449 | $441,056,280 | $274,370,155 | $2,015,202,457 |
+| Children's Medical Center Plano | $14,939,385 | $59,938,204 | $74,877,589 | $19,146,673 | $351,890,205 |
+| CHRISTUS Childrens | $14,158,544 | $41,434,467 | $55,593,011 | $9,089,907 | $310,537,077 |
+| Cook Children's Medical Center | $24,680,037 | $418,767,143 | $443,447,180 | $151,416,938 | $1,881,225,182 |
+| Covenant Children's Hospital | ($12,353,638) | $10,062,890 | ($2,290,748) | $53,930,581 | $447,736,376 |
+| Dell Children's Medical Center | $28,222,657 | $239,985,373 | $268,208,030 | $21,912,016 | $855,530,922 |
+| Driscoll Children's Hospital | $21,162,474 | $0 | $21,162,474 | $331,567,738 | $685,932,487 |
+| El Paso Children's Hospital | $1,026,051 | $4,637,932 | $5,663,983 | $18,334,508 | $206,267,459 |
+| Texas Children's Hospital | $73,907,850 | $700,127,137 | $774,034,987 | $171,998,320 | $2,602,244,939 |
+| Texas Scottish Rite Hospital for Children | $27,814,832 | $18,904,404 | $46,719,236 | $42,519,050 | $121,081,649 |
+
+**Column interpretation:** these are DSHS-reported charity-care costs, unreimbursed costs of government-sponsored indigent health care (GSIH), their combined amount, separately reported community benefits, and net patient revenue. They are not payment receipts to families. Community benefits are not automatically charity care or medical-debt credits. The negative Covenant Children's charity-care figure is reproduced as published and must not be silently converted to zero or interpreted without the report's accounting definitions and underlying records.
+
+**Why this matters:** the report makes the provider-side charity-care and indigent-care reporting visible by hospital. It gives a second evidence layer to compare with HHSC's UC/DSH provider expenditure publications. It does not, without reconciliation, prove that supplemental payments funded a specific charity-care line, that a family qualified, that an account should have been written off, or that a provider failed to apply a credit.
+
+**Independent limitation:** HHSC's separate 2024 Charity Care and Hospital Transparency report warns that the study was completed on an expedited schedule, relied heavily on voluntary hospital self-reported information, and faced significant consistency/accuracy challenges. It should be treated as a useful disclosure baseline, not a comprehensive audited reconciliation. Source: https://www.hhs.texas.gov/sites/default/files/documents/charity-care-hospital-transparency-report-2024.pdf
+
+**Audit sequence now supported by public records:**
+1. Match each selected hospital's DSHS charity-care/GSIH report row to the corresponding provider identity/TPI and the relevant HHSC UC/DSH reporting period; do not assume hospital legal names and TPI identities are one-to-one.
+2. Retrieve the underlying HHSC UC final-calculation and DSH/UC reconciliation workbooks and preserve file hashes, sheet names, row/column coordinates, and report versions.
+3. Reconcile provider-level payment amounts to actual provider receipts, recoupments, redistributions, and final cost calculations using independently verifiable accounting records.
+4. Separately determine, through sponsor/counsel-approved lawful process, how provider charity-care policy and applicable coverage/claim adjudication applied to any individual account. No patient-level data enters this repository.
+5. Record the first evidenced break in the chain. If a source is unavailable or a stage cannot be reconciled, label it UNKNOWN/ABSTAIN; do not allege diversion, fraud, or family entitlement.
+
+**Current status after this extract:** DSHS provider-level charity-care/GSIH values are transcribed for ten selected children's hospitals; the extract is machine-readable at `pediatric-oncology-fund/research/texas-dshs-charity-care-provider-extract-2024-2026-12-24.csv`. The values are publication-level reported amounts, not independently audited hospital ledger values. The UC/DSH workbook and receipt reconciliation remains open. Family-level entitlement, billing error, or debt reduction remains UNKNOWN. All operating switches remain OFF.
