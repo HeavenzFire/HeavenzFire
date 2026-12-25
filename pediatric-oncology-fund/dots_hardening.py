@@ -49,6 +49,9 @@ def contains_phi(v: Any) -> bool:
     if isinstance(v,dict):
         return any(str(k).lower() in FORBIDDEN_KEYS or contains_phi(x) for k,x in v.items())
     if isinstance(v,(list,tuple)): return any(contains_phi(x) for x in v)
+    if isinstance(v,bytes):
+        try: v=v.decode("utf-8",errors="strict")
+        except UnicodeDecodeError: return True
     return isinstance(v,str) and any(p.search(v) for _,p in PHI_PATTERNS)
 
 def _fsync(path: Path):
