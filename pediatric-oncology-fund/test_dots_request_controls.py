@@ -1,20 +1,21 @@
 import unittest
 from datetime import datetime, timezone, timedelta
-from dots_request_controls import ALLOW, ABSTAIN, DENY, detect_prohibited_data, evaluate_request_controls, sha256_hex
+from dots_request_controls import ALLOW, ABSTAIN, DENY, canonical_manifest_digest, detect_prohibited_data, evaluate_request_controls, sha256_hex
 
 NOW=datetime(2026,12,24,12,0,tzinfo=timezone.utc)
 
 def valid_request():
     content=b"synthetic evidence fixture only"
     digest=sha256_hex(content)
+    manifest=[{"content_bytes":content,"sha256":digest,"evidence_ref":"synthetic://fixture"}]
     binding={"payee_id":"SYNTHETIC-PAYEE-001","amount_minor":12500,"currency":"USD",
              "purpose":"synthetic residual bill","funding_restriction":"synthetic-restricted-purpose",
-             "evidence_digest":digest}
+             "evidence_digest":canonical_manifest_digest(manifest)}
     approvals=[]
     for subject,role in (("synthetic-A","sponsor_finance_approver"),("synthetic-B","sponsor_program_approver")):
         approvals.append({**binding,"subject_id":subject,"role":role,"authenticated":True,
                           "expires_at":(NOW+timedelta(hours=1)).isoformat()})
-    return {"evidence_manifest":[{"content_bytes":content,"sha256":digest,"evidence_ref":"synthetic://fixture"}],
+    return {"evidence_manifest":manifest,
             "fap":{"status":"DENIED","evidence_ref":"synthetic://fap","reviewer_id":"synthetic-reviewer"},
             "approval_binding":binding,"approvals":approvals}
 
@@ -37,6 +38,11 @@ class RequestControlTests(unittest.TestCase):
         self.assertEqual(result["decision"],DENY)
         self.assertEqual(result["ledger_status"],"APPENDED")
         self.assertNotIn("content_bytes",repr(events[0]))
+
+    def test_approval_digest_must_bind_to_manifest(self):
+        req=valid_request(); req["approval_binding"]["evidence_digest"]="f"*64
+        for approval in req["approvals"]: approval["evidence_digest"]="f"*64
+        self.assertEqual(self.evaluate(req,lambda event:None)["decision"],ABSTAIN)
 
     def test_pending_fap_abstains(self):
         req=valid_request(); req["fap"]={"status":"PENDING"}
