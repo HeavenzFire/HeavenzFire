@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0.0",
+  "title": "Texas-first pediatric oncology family protection counsel gates",
+  "status": "DRAFT_ONLY_NOT_LEGAL_ADVICE",
+  "jurisdiction_scope": ["Texas", "United States federal"],
+  "operational_switches": {
+    "intake": "OFF",
+    "payment": "OFF",
+    "fundraising": "OFF",
+    "external_contact": "PROHIBITED_PENDING_EXACT_ZACH_APPROVAL",
+    "application_fee_spend": 0
+  },
+  "decision_semantics": {
+    "PASS": "Written evidence reviewed and accepted by the designated independent reviewer.",
+    "ABSTAIN": "Missing, ambiguous, stale, contradictory, or unreviewed evidence; no operation may proceed.",
+    "FAIL": "A required condition is contradicted or prohibited; operation remains disabled."
+  },
+  "gates": [
+    {
+      "id": "G1",
+      "name": "Sponsor identity, eligibility, and authority",
+      "required_evidence": ["exact legal name and EIN", "current IRS determination/status evidence", "state standing and registrations", "authorized signatory", "written sponsor acceptance and control terms"],
+      "reviewers": ["qualified nonprofit counsel", "independent governance reviewer"],
+      "hard_stop": true,
+      "status": "ABSTAIN"
+    },
+    {
+      "id": "G2",
+      "name": "Charitable purpose, class, private benefit, and assistance legality",
+      "required_evidence": ["written charitable purpose", "objective charitable class and eligibility criteria", "Texas/federal legal analysis", "permitted/prohibited assistance matrix", "conflict and related-party policy", "appeal/reconsideration rules"],
+      "reviewers": ["qualified Texas nonprofit/charities counsel", "sponsor compliance officer"],
+      "hard_stop": true,
+      "status": "ABSTAIN"
+    },
+    {
+      "id": "G3",
+      "name": "Coverage coordination and FAP-first pathway",
+      "required_evidence": ["hospital FAP discovery and application workflow", "Medicaid/CHIP/insurance coordination rules", "retroactive coverage analysis", "billing dispute and appeal pathway", "rules for residual balances and non-covered expenses", "no-delay safeguard for urgent care"],
+      "reviewers": ["healthcare counsel", "sponsor program officer"],
+      "hard_stop": true,
+      "status": "ABSTAIN"
+    },
+    {
+      "id": "G4",
+      "name": "Funding, budget, and restricted-use authority",
+      "required_evidence": ["approved line-item budget", "committed and available funding", "donor restriction register", "reserve and liquidity policy", "complete fee schedule", "no unfunded family promises"],
+      "reviewers": ["sponsor CFO/controller", "independent finance reviewer"],
+      "hard_stop": true,
+      "status": "ABSTAIN"
+    },
+    {
+      "id": "G5",
+      "name": "Payment controls and independent reconciliation",
+      "required_evidence": ["sponsor-controlled accounts and payment rails", "two distinct authorized approvers", "segregation of duties", "verified payee controls", "restricted-fund matching", "reversal/refund/exception procedure", "independent reconciliation and audit trail"],
+      "reviewers": ["sponsor finance lead", "independent controls reviewer"],
+      "hard_stop": true,
+      "status": "ABSTAIN"
+    },
+    {
+      "id": "G6",
+      "name": "Privacy, security, child safeguarding, and operations",
+      "required_evidence": ["data map and privacy impact assessment", "HIPAA role determination and BAAs where applicable", "minimum-necessary collection and consent", "encryption/MFA/access/retention/deletion tests", "incident response", "child/family safeguarding and training", "accessibility/language/complaint process", "vendor review"],
+      "reviewers": ["privacy/security counsel", "safeguarding lead", "independent security reviewer"],
+      "hard_stop": true,
+      "status": "ABSTAIN"
+    },
+    {
+      "id": "G7",
+      "name": "Independent readiness review and explicit owner authorization",
+      "required_evidence": ["G1-G6 PASS with evidence references", "independent end-to-end control test report", "documented unresolved-risk register", "signed sponsor authorization", "Zach's separate written approval naming exact scope, date, systems, and switches"],
+      "reviewers": ["independent reviewer", "sponsor authorized officer", "Zach for owner authorization only"],
+      "hard_stop": true,
+      "status": "ABSTAIN"
+    }
+  ],
+  "global_invariants": [
+    "No gate can self-approve its own evidence.",
+    "No automated system may make an adverse family eligibility decision.",
+    "Missing evidence always produces ABSTAIN.",
+    "No gate can enable intake, payment, or fundraising by itself.",
+    "Owner approval cannot override legal, sponsor, funding, privacy, or safeguarding hard stops.",
+    "No PHI, child identifier, family account data, credentials, or bank details may be stored in this repository.",
+    "No sponsor or agency communication occurs without exact recipient/route and exact text approval.",
+    "A payment authorization is not proof of settlement; settlement is not proof of debt reduction."
+  ]
+}
