@@ -77,10 +77,11 @@
         "total_recouped_usd": 98565790.78,
         "redistributed_usd": 83536023.72,
         "undistributed_usd": 15029767.05,
-        "uc_redistribution_usd": 49389188.0,
+        "uc_redistribution_usd": 49389188,
         "earmark_for_individual_families_established": false
       },
-      "evidence_status": "Values supplied by Zach as pinned HHSC figures; source workbook and independent reconciliation not attached to this ledger. Preserve as USER_SUPPLIED_PENDING_SOURCE_HASH_AND_REVIEW."
+      "evidence_status": "Values supplied by Zach as pinned HHSC figures; source workbook and independent reconciliation not attached to this ledger. Preserve as USER_SUPPLIED_PENDING_SOURCE_HASH_AND_REVIEW.",
+      "arithmetic_reconciliation_note": "The supplied redistributed amount ($83,536,023.72) plus undistributed amount ($15,029,767.05) equals $98,565,790.77, which is $0.01 below the supplied total recouped amount ($98,565,790.78). Preserve the one-cent variance; do not silently round or force balance. Resolve against the original HHSC workbook/formula precision and source hash."
     },
     "policy_gaps": [
       {
