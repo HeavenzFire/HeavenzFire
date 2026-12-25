@@ -17,8 +17,6 @@ const {
 const { canonical } = require('./ed25519-approval-broker.cjs');
 
 const SCHEMA = 'heavenzfire.governed-admission.v1';
-const HEX_SHA256 = /^[a-f0-9]{64}$/;
-
 function sha256(value) {
   return crypto.createHash('sha256').update(value, 'utf8').digest('hex');
 }
@@ -90,35 +88,7 @@ function createGovernedAdmissionCoordinator({
     let approvalId = null;
     const approvalRequired = ![RISK.READ_ONLY, RISK.COMPUTE].includes(riskClass);
 
-    if (approvalRequired) {
-      if (!approvalEvidence) {
-        approval = { status: 'pending' };
-      } else if (typeof approvalVerifier !== 'function') {
-        approval = { status: 'pending' };
-      } else {
-        try {
-          const verified = await approvalVerifier({
-            action,
-            subject,
-            evidence: approvalEvidence
-          });
-          if (!verified || verified.approved !== true || typeof verified.approvalId !== 'string') {
-            approval = { status: 'pending' };
-          } else {
-            approval = {
-              status: 'approved',
-              action,
-              taskId: taskRecord.taskId
-            };
-            approvalId = verified.approvalId;
-          }
-        } catch (error) {
-          approval = { status: 'rejected' };
-        }
-      }
-    }
-
-    const admission = evaluateAutonomyAdmission({
+    const admissionInput = {
       action,
       taskId: taskRecord.taskId,
       riskClass,
@@ -128,6 +98,45 @@ function createGovernedAdmissionCoordinator({
       safety,
       budget,
       estimated
+    };
+
+    // Check every non-approval gate before consuming a one-time signature.
+    // A valid approval must not be burned because evidence, isolation, or
+    // resource constraints are still incomplete.
+    const preflight = evaluateAutonomyAdmission({
+      ...admissionInput,
+      approval: approvalRequired ? { status: 'pending' } : approval
+    });
+    const awaitingOnlyApproval = preflight.decision === 0
+      && preflight.reasons.length === 1
+      && preflight.reasons[0] === 'approval_pending';
+
+    if (approvalRequired && approvalEvidence && typeof approvalVerifier === 'function'
+        && awaitingOnlyApproval) {
+      try {
+        const verified = await approvalVerifier({
+          action,
+          subject,
+          evidence: approvalEvidence
+        });
+        if (!verified || verified.approved !== true || typeof verified.approvalId !== 'string') {
+          approval = { status: 'pending' };
+        } else {
+          approval = {
+            status: 'approved',
+            action,
+            taskId: taskRecord.taskId
+          };
+          approvalId = verified.approvalId;
+        }
+      } catch (error) {
+        approval = { status: 'rejected' };
+      }
+    }
+
+    const admission = evaluateAutonomyAdmission({
+      ...admissionInput,
+      approval
     });
 
     const recorded = appendEvidence(ledgerPath, {
