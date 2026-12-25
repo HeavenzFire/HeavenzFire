@@ -1,6 +1,15 @@
 name: PBPK full regression and service evidence
 on:
   push:
+    branches:
+      - 'feat/**'
+      - 'ci/**'
+      - 'fix/**'
+      - feat/pbpk-http-provenance-20261220
+      - fix/pbpk-evidence-verifier-hardening-20261220
+      - feat/pbpk-evidence-service-stage-1
+      - main
+      - 'integration/**'
     paths:
       - "pbpk_http_service.py"
       - "tests/test_pbpk_http_service.py"
@@ -27,6 +36,7 @@ permissions:
   contents: read
 jobs:
   pbpk-regression:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
