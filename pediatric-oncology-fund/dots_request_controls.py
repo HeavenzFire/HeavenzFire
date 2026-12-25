@@ -94,7 +94,7 @@ def verify_evidence_manifest(manifest: Any, declared_manifest_sha256: Any = None
         return DENY, ["CANONICAL_MANIFEST_DIGEST_MISMATCH"]
     return ALLOW, []
 
-def validate_fap_first(fap: Any) -> tuple[int, list[str]]:
+def validate_fap_first(fap: Any, verified_evidence_refs: set[str] | None = None) -> tuple[int, list[str]]:
     if not isinstance(fap, dict):
         return ABSTAIN, ["HOSPITAL_FAP_SCREENING_EVIDENCE_MISSING"]
     if fap.get("provider_type") != "HOSPITAL" or fap.get("screening_type") != "HOSPITAL_FINANCIAL_ASSISTANCE":
@@ -106,6 +106,8 @@ def validate_fap_first(fap: Any) -> tuple[int, list[str]]:
         return ABSTAIN, ["HOSPITAL_FAP_OUTCOME_UNRESOLVED"]
     if not (fap.get("evidence_ref") and fap.get("reviewer_id")):
         return ABSTAIN, ["HOSPITAL_FAP_OUTCOME_LACKS_EVIDENCE_OR_REVIEWER"]
+    if verified_evidence_refs is None or fap.get("evidence_ref") not in verified_evidence_refs:
+        return ABSTAIN, ["HOSPITAL_FAP_EVIDENCE_NOT_IN_VERIFIED_MANIFEST"]
     if status == "NOT_APPLICABLE" and not fap.get("written_reason"):
         return ABSTAIN, ["HOSPITAL_FAP_EXCEPTION_REQUIRES_WRITTEN_REASON"]
     return ALLOW, []
@@ -257,7 +259,8 @@ def evaluate_request_controls(request: Any, *, policy_version: str, decision_id:
     manifest = request.get("evidence_manifest")
     manifest_digest = canonical_manifest_digest(manifest)
     evidence, evidence_reasons = verify_evidence_manifest(manifest, request.get("evidence_manifest_sha256"))
-    fap, fap_reasons = validate_fap_first(request.get("fap"))
+    verified_refs = {item["evidence_ref"] for item in manifest if isinstance(item, dict) and isinstance(item.get("evidence_ref"), str)} if evidence == ALLOW else set()
+    fap, fap_reasons = validate_fap_first(request.get("fap"), verified_refs)
     binding = request.get("approval_binding", {})
     if not isinstance(binding, dict):
         binding = {}
