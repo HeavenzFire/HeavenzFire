@@ -49,6 +49,12 @@ class HardeningTests(unittest.TestCase):
         proc=subprocess.run([sys.executable,str(Path(__file__).with_name("dots_hardening.py")),
                              "verify","--ledger",str(self.db)],capture_output=True,text=True)
         self.assertEqual(proc.returncode,0,proc.stdout+proc.stderr)
+    def test_a1_verify_missing_ledger_exits_nonzero_without_creating_file(self):
+        missing=Path(self.tmp.name)/"missing.sqlite3"
+        proc=subprocess.run([sys.executable,str(Path(__file__).with_name("dots_hardening.py")),
+                             "verify","--ledger",str(missing)],capture_output=True,text=True)
+        self.assertNotEqual(proc.returncode,0)
+        self.assertFalse(missing.exists())
     def test_a1_update_delete_are_rejected(self):
         self.ledger.append(self.event())
         with sqlite3.connect(self.db) as db:
