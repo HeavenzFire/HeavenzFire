@@ -1,0 +1,27 @@
+name: Dots synthetic hardening suite
+on:
+  push:
+    branches:
+      - feat/protect-first-pediatric-sponsor-packets-20261221
+    paths:
+      - "pediatric-oncology-fund/**"
+      - ".github/workflows/dots-hardening.yml"
+  pull_request:
+    paths:
+      - "pediatric-oncology-fund/**"
+      - ".github/workflows/dots-hardening.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run complete pediatric oncology fund suite
+        working-directory: pediatric-oncology-fund
+        run: python -m unittest discover -s . -p "test_*.py" -v

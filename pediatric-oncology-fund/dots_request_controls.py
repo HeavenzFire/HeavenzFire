@@ -19,10 +19,13 @@ FORBIDDEN_KEYS = {
     "routing_number", "payment_card", "patient_id", "member_id",
 }
 PHI_PATTERNS = (
-    ("SSN_PATTERN_DETECTED", re.compile(r"(?<!\d)\d{3}-\d{2}-\d{4}(?!\d)")),
-    ("MEDICAL_RECORD_IDENTIFIER_PATTERN_DETECTED", re.compile(r"(?i)\\b(?:MRN|medical record number)\\s*[:#-]?\\s*[A-Z0-9-]{5,}\\b")),
+    ("SSN_PATTERN_DETECTED", re.compile(r"(?<!\\d)\\d{3}-\\d{2}-\\d{4}(?!\\d)")),
+    ("SSN_COMPACT_PATTERN_DETECTED", re.compile(r"(?<!\\d)\\d{9}(?!\\d)")),
+    ("MEDICAL_RECORD_IDENTIFIER_PATTERN_DETECTED", re.compile(r"\\b(?:MRN|medical record number)\\s*[:#-]?\\s*[A-Z0-9-]{5,}\\b", re.I)),
     ("DATE_OF_BIRTH_PATTERN_DETECTED", re.compile(r"(?<!\\d)(?:19|20)\\d{2}[-/]\\d{2}[-/]\\d{2}(?!\\d)")),
-    ("FINANCIAL_ACCOUNT_PATTERN_DETECTED", re.compile(r"(?i)\\b(?:account|routing)\\s*(?:number|#)?\\s*[:#-]?\\s*\\d{6,}\\b")),
+    ("FINANCIAL_ACCOUNT_PATTERN_DETECTED", re.compile(r"\\b(?:account|routing)\\s*(?:number|#)?\\s*[:#-]?\\s*\\d{6,}\\b", re.I)),
+    ("EMAIL_PATTERN_DETECTED", re.compile(r"\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b", re.I)),
+    ("PHONE_PATTERN_DETECTED", re.compile(r"(?<!\\d)(?:\\+?1[ .-]?)?(?:\\(\\d{3}\\)|\\d{3})[ .-]\\d{3}[ .-]\\d{4}(?!\\d)")),
 )
 APPROVAL_BINDING_FIELDS = ("payee_id", "amount_minor", "currency", "purpose", "funding_restriction", "evidence_digest")
 GENESIS_HASH = "0" * 64
@@ -244,6 +247,18 @@ def evaluate_request_controls(request: Any, *, policy_version: str, decision_id:
             decision, status = ABSTAIN, "ABSTAIN_AUDIT_APPEND_FAILED"
         return {"decision": decision, "status": status, "reasons": reasons,
                 "execution_authorized": False, "ledger_status": ledger_status}
+
+    from dots_hardening import validate_request_schema
+    schema_ok, schema_reason = validate_request_schema(request)
+    if not schema_ok:
+        ledger_status, _ = _append_event(ledger_append, decision_id=decision_id,
+            policy_version=policy_version, status="DENY_SCHEMA", reasons=[schema_reason],
+            payload_sha256=payload_digest, evidence_manifest_sha256=None,
+            actor_ref=actor_ref, timestamp=timestamp)
+        decision, status = (DENY, "DENY_SCHEMA") if ledger_status == "APPENDED" else (ABSTAIN, "ABSTAIN_AUDIT_APPEND_FAILED")
+        return {"decision": decision, "status": status, "reasons": [schema_reason],
+                "payload_sha256": payload_digest, "ledger_status": ledger_status,
+                "execution_authorized": False}
 
     phi_reasons = detect_prohibited_data(request)
     if phi_reasons:

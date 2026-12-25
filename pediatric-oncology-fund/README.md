@@ -62,3 +62,20 @@ The follow-up branch replaces caller-supplied method labels and role-name counti
 **Cryptographic boundary:** this module does not implement a production signature algorithm, identity provider, key registry, hardware key custody, revocation service, or trusted clock. The injected verifier must be backed by an independently governed public-key registry (for example, an Ed25519 verifier with protected key custody) before any real workflow. Unit-test signatures are deterministic fixtures, not production cryptography. Distinct principal IDs are meaningful only if the external verifier binds them to distinct people and rejects duplicate identities/accounts.
 
 This remains a reference-only draft. It is not a legal determination, HIPAA attestation, production intake system, accounting ledger, or payment authorization service.
+
+
+## Synthetic hardening slice (not production authorization)
+
+A hardening module and adversarial tests now specify a file-backed SQLite WAL/FULL
+ledger, append-only update/delete triggers, hash-chain verification CLI, fsync,
+strict request allowlists, expanded PHI-pattern screening, HMAC-signed approver
+envelopes, durable nonce consumption, expiry/revocation checks, and fail-closed
+switch validation. The stdlib signing design uses a unique secret key per
+approver; keys must be held outside this repository in an independently governed
+secret store. HMAC is not public-key non-repudiation. SQLite durability and
+locking depend on the deployed filesystem and require deployment-specific review.
+
+The CI workflow is defined but has **not** been observed running on this commit.
+Run the full suite with \`python -m unittest discover -s . -p "test_*.py" -v\`
+from this directory. A sandbox test result is not a production deployment test.
+See \`PRODUCTION-READINESS-GATES.md\` and \`INTEGRATION-PLAN-196.md\`.
