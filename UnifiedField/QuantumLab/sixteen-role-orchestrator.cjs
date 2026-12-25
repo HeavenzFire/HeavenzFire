@@ -301,6 +301,52 @@ function makePrompt(role, goal, dependencyResults, context = '') {
   ].join('\n');
 }
 
+function canonicalJson(value) {
+  if (Array.isArray(value)) return '[' + value.map(canonicalJson).join(',') + ']';
+  if (value && typeof value === 'object') {
+    return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonicalJson(value[key])).join(',') + '}';
+  }
+  return JSON.stringify(value);
+}
+function digestCanonical(value) {
+  return crypto.createHash('sha256').update(canonicalJson(value), 'utf8').digest('hex');
+}
+function resolveCheckpointPath(runId, directory) {
+  if (typeof runId !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{7,127}$/.test(runId)) throw new TypeError('runId must contain 8..128 safe characters');
+  const root = path.resolve(__dirname);
+  const target = path.resolve(directory || path.join(__dirname, 'reports', 'runs'));
+  const relative = path.relative(root, target);
+  if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) throw new Error('checkpoint_directory_must_be_inside_quantumlab_workspace');
+  fs.mkdirSync(target, { recursive: true });
+  const realRelative = path.relative(fs.realpathSync(root), fs.realpathSync(target));
+  if (!realRelative || realRelative.startsWith('..') || path.isAbsolute(realRelative)) throw new Error('checkpoint_directory_must_resolve_inside_quantumlab_workspace');
+  return path.join(fs.realpathSync(target), 'sixteen-role-' + runId + '.checkpoints.jsonl');
+}
+function verifyCheckpointJournal(filePath, runId) {
+  const resolved = path.resolve(filePath);
+  const relative = path.relative(path.resolve(__dirname), resolved);
+  if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) throw new Error('checkpoint_path_must_be_inside_quantumlab_workspace');
+  const stat = fs.lstatSync(resolved);
+  if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('checkpoint_path_not_regular_file');
+  const raw = fs.readFileSync(resolved, 'utf8');
+  if (raw && !raw.endsWith('\n')) throw new Error('checkpoint_journal_truncated');
+  const lines = raw.split('\n').filter(Boolean);
+  let previousHash = null;
+  for (let index = 0; index < lines.length; index += 1) {
+    const entry = JSON.parse(lines[index]);
+    if (entry.schema !== 'heavenzfire.role-checkpoint.v1' || entry.runId !== runId ||
+        entry.sequence !== index + 1 || entry.previousHash !== previousHash || typeof entry.hash !== 'string') {
+      throw new Error('checkpoint_journal_structure_invalid');
+    }
+    const unhashed = { ...entry };
+    delete unhashed.hash;
+    const expectedHash = digestCanonical(unhashed);
+    if (entry.hash !== expectedHash) throw new Error('checkpoint_journal_hash_mismatch');
+    previousHash = entry.hash;
+  }
+  return { enabled: true, valid: lines.length > 0, runId, eventCount: lines.length, sha256: previousHash };
+}
+
 async function runSixteenRoleField(options = {}) {
   const goal = String(options.goal || '').trim();
   if (!goal) throw new TypeError('goal is required');
