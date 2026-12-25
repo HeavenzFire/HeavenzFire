@@ -11,15 +11,15 @@ from sqlite_nonce_store import SQLiteNonceStore, NonceClaim
 
 NOW=datetime(2026,12,24,12,0,tzinfo=timezone.utc)
 KEYS={"approver-a":b"A"*32,"approver-b":b"B"*32}
+EXPECTED_SCOPE={"payee_id":"synthetic-payee","amount_minor":100,"currency":"USD",
+                "purpose":"synthetic-test","funding_restriction":"synthetic-only","evidence_digest":"a"*64}
 def approvals():
     result=[]
     for subject,role,nonce in (("approver-a","sponsor_finance_approver","n-a"),
                                ("approver-b","sponsor_program_approver","n-b")):
         a={"subject_id":subject,"role":role,"nonce":nonce,
            "expires_at":(NOW+timedelta(hours=1)).isoformat(),
-           "payee_id":"synthetic-payee","amount_minor":100,"currency":"USD",
-           "purpose":"synthetic-test","funding_restriction":"synthetic-only",
-           "evidence_digest":"a"*64}
+           **EXPECTED_SCOPE}
         a["signature"]=sign_approval(a,KEYS[subject]); result.append(a)
     return result
 
@@ -36,10 +36,9 @@ class HardeningTests(unittest.TestCase):
                 "evidence_manifest_sha256":None,"actor_pseudonymous_ref":"actor-test",
                 "timestamp_utc":NOW.isoformat()}
     def auth(self,a,**kwargs):
-        scope={k:a[0][k] for k in BINDING_FIELDS}
         return authenticate_signed_approvals(a,keys_by_subject=KEYS,now=NOW,
                     nonce_store=kwargs.pop("nonce_store",self.nonces),
-                    expected_binding=kwargs.pop("expected_binding",scope),**kwargs)
+                    expected_binding=kwargs.pop("expected_binding",EXPECTED_SCOPE),**kwargs)
     # A1 durable append-only, restart, tamper detection and nonzero CLI
     def test_a1_append_survives_reopen_and_verifies(self):
         self.ledger.append(self.event())
@@ -72,7 +71,7 @@ class HardeningTests(unittest.TestCase):
         self.assertEqual(self.auth(a)[0],-1)
     def test_a2_expired_and_revoked_approvals_fail_closed(self):
         a=approvals(); a[0]["expires_at"]=(NOW-timedelta(seconds=1)).isoformat()
-        self.assertEqual(authenticate_signed_approvals(a,keys_by_subject=KEYS,now=NOW,nonce_store=self.nonces)[0],0)
+        self.assertEqual(self.auth(a)[0],0)
         a=approvals()
         self.assertEqual(self.auth(a,revoked_subjects={"approver-a"})[0],-1)
     def test_a2_same_identity_twice_denies(self):
@@ -83,7 +82,7 @@ class HardeningTests(unittest.TestCase):
         a[1]["signature"]=sign_approval(a[1],KEYS["approver-b"])
         self.assertEqual(self.auth(a)[0],-1)
         self.assertEqual(authenticate_signed_approvals(approvals(),keys_by_subject=KEYS,now=NOW,
-                         nonce_store=self.nonces)[0],0)
+                         nonce_store=self.nonces,expected_binding=EXPECTED_SCOPE)[0],0)
     def test_a2_invalid_signature_abstains(self):
         a=approvals(); a[0]["amount_minor"]=999
         self.assertEqual(authenticate_signed_approvals(a,keys_by_subject=KEYS,now=NOW,nonce_store=self.nonces)[0],0)
