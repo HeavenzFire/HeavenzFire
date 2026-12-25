@@ -225,3 +225,59 @@ A gap between aggregate supplemental payments and an individual account balance 
 - Any allegation of diversion, fraud, or withheld family entitlement: **NOT ESTABLISHED**.
 
 Next evidence step is a reproducible, provider-level extraction of the official DSH and UC payment/calculation files for a clearly stated period, preserving original source files, publication dates, hashes, workbook sheet names, row/column provenance, and arithmetic checks. The result must remain aggregate and must not contain patient-level or child-identifying data.
+
+
+## 15. First aggregate provider-level extraction — Texas DY15 UC and DSH 2026
+
+**Extraction date:** 2026-12-24. **Scope:** selected pediatric hospital/provider names visible in HHSC's published aggregate reports. This is a narrow illustrative extract, not a complete statewide provider reconciliation and not a patient-level analysis.
+
+### UC: DY15 / FFY 2026 expenditure report
+
+HHSC's October 2026 *Demonstration Year 15 Uncompensated Care Expenditures* report states a statewide total of **$4,427,306,827.98**, comprising a stated federal share of **$2,648,857,675.18 (59.83%)** and state share of **$1,778,449,152.80 (40.17%)**. The report labels the entries as total DY15 UC expenditures. It does not say that these sums are cash grants to families or that each entry represents a final family-account credit.
+
+Selected entries whose provider names identify pediatric hospitals or pediatric-focused institutions:
+
+| County | Provider name as published | TPI | DY15 UC expenditure |
+|---|---|---:|---:|
+| Dallas | Children's Medical Center of Dallas | 138910807 | $27,077,244.30 |
+| Dallas | Children's Medical Center of Dallas | 354178101 | $6,666,627.99 |
+| Dallas | Nexus Childrens Hospital-Dallas LLC | 482587901 | $461,793.32 |
+| El Paso | El Paso Children s Hospital Corporation | 291854201 | $4,798,737.86 |
+| Harris | Healthbridge Children's Hospital Houston Ltd | 021185601 | $565,240.59 |
+| Harris | Texas Children's Hospital | 139135109 | $73,098,772.10 |
+| Hidalgo | Driscoll Children's Hospital - Rio Grande Valley | 484438302 | $286,832.73 |
+| Lubbock | Methodist Children's Hospital | 127319504 | $2,533,731.49 |
+| Tarrant | Cook-Fort Worth Children's Medical Center | 021184901 | $15,525,490.27 |
+| Tarrant | Cook Children's Medical Center - Prosper | 466858402 | $2,087,528.80 |
+| Travis | Texas Children's Hospital North Austin Campus | 505321702 | $3,405,411.85 |
+| Dallas | Texas Scottish Rite Hospital for Crippled Children | 315440301 | $8,506,625.10 |
+
+**Selected-row arithmetic:** these 12 published rows sum to **$145,014,036.40**. This is only the sum of the rows listed above, not a complete pediatric-provider total, not a sum of family assistance, and not a measure of debt forgiven. The two Children's Medical Center of Dallas entries have distinct TPI identifiers and are not deduplicated as one payment.
+
+Additional oncology-relevant but not pediatric-only example: the same UC report lists UT MD Anderson Cancer Center (Harris County, TPI 112672402) at **$21,891,722.88**. This is not included in the pediatric-only selected-row sum.
+
+### DSH: FFY 2026 expenditures-for-publication report
+
+HHSC's August 2026 DSH 2026 report states **$2,301,384,357.45** total, comprising a stated state share of **$924,466,096.39** and federal share of **$1,376,918,261.06**. The report contains both positive and negative provider entries. Do not treat a positive line in isolation as net final receipt or infer why an offset appears.
+
+Selected pediatric-provider entries transcribed from the report:
+
+| Provider | TPI | Published positive entry | Published negative entry |
+|---|---:|---:|---:|
+| Healthbridge Children's Hospital - Houston, Ltd. | 021185601 | $4,265,904.98 | — |
+| El Paso Children's Hospital Corporation | 291854201 | $1,509,375.93 | ($1,509,375.93) |
+| Texas Scottish Rite Hospital for Children | 315440301 | $19,085,542.34 | ($3,441,934.92) |
+| Nexus Children's Hospital - Dallas, LLC | 482587901 | $996,076.33 | — |
+
+The arithmetic net of only these listed DSH entries is **$20,905,588.73**. It is not an independently verified cash-receipt total, and the report's positive/negative lines require reconciliation to source-level payment records and applicable audit/recoupment documentation before any conclusion about net funds or their use.
+
+### Reproducibility, limitations, and next step
+
+- A machine-readable CSV containing these selected published rows is stored at `pediatric-oncology-fund/research/texas-dsh-uc-provider-extract-2026-12-24.csv`.
+- UC source: HHSC *2026 DY15 Uncompensated Care Expenditures*, October 2026, PDF pages 1–8; selected row positions: printed PDF pages 1–3, 7–8. Source URL: https://pfd.hhs.texas.gov/sites/default/files/documents/hospital-svcs/2026/2026-uc-dy15-exp.pdf
+- DSH source: HHSC *DSH 2026 Expenditures for Publication*, August 2026, PDF pages 1–3. Source URL: https://pfd.hhs.texas.gov/sites/default/files/documents/hospital-svcs/2026/2026-dsh-pmnt.pdf
+- The linked XLSX final-calculation workbooks were not downloaded in this pass. The extract is transcribed from the official PDFs' published text, not from workbook sheets; therefore no workbook hash, sheet/row coordinate, bank settlement, or underlying hospital ledger has been verified.
+- The statewide UC and DSH totals describe different programs and reporting schedules. **Do not add them together** or present them as one fund.
+- These public reports do not establish that any particular child's bill was eligible for UC/DSH support, that a provider owed a particular family money, or that a family's balance should have been reduced by these provider-level amounts.
+
+**Current measured finding:** Texas publishes very large provider-level UC and DSH expenditure records, including named pediatric hospitals and pediatric-focused institutions. **Not measured:** whether those amounts reached the providers' accounts as shown, what eligible costs they offset, how each hospital applied charity-care policy to any individual account, or whether a particular family was billed incorrectly. No allegation of diversion, fraud, or entitlement is made.
