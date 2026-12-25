@@ -46,6 +46,9 @@ class HardeningTests(unittest.TestCase):
         reopened=DurableHashChainLedger(self.db)
         self.assertTrue(reopened.verify()["valid"])
         self.assertEqual(reopened.verify()["events"],1)
+        proc=subprocess.run([sys.executable,str(Path(__file__).with_name("dots_hardening.py")),
+                             "verify","--ledger",str(self.db)],capture_output=True,text=True)
+        self.assertEqual(proc.returncode,0,proc.stdout+proc.stderr)
     def test_a1_update_delete_are_rejected(self):
         self.ledger.append(self.event())
         with sqlite3.connect(self.db) as db:
@@ -64,6 +67,8 @@ class HardeningTests(unittest.TestCase):
         self.assertNotEqual(proc.returncode,0)
     def test_a1_phi_never_enters_event(self):
         bad=self.event(); bad["actor_pseudonymous_ref"]="Synthetic Person"
+        with self.assertRaises(ValueError): self.ledger.append(bad)
+        bad=self.event(2); bad["actor_pseudonymous_ref"]=b"synthetic 000-00-0000"
         with self.assertRaises(ValueError): self.ledger.append(bad)
     # A2 signed identities, expiry, revocation, replay and identity collision
     def test_a2_two_distinct_signed_approvers_pass_and_replay_denies(self):
