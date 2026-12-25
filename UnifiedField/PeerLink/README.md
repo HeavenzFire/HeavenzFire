@@ -29,6 +29,8 @@ cd .\UnifiedField\BrowserPlatform
 
 The MCP bridge starts the browser service automatically on the first browser-tool call. It binds only to `127.0.0.1:18889`; the workstation MCP service remains on `127.0.0.1:18888`. Each browser session requires an explicit exact-origin allowlist and receives a separate isolated context. Browser tools are part of the MCP workstation bridge; they are not tasks supported by the PeerLink inference protocol described below.
 
+The workstation MCP defaults to the repository root. Writes require a checked-out Git branch other than `main`/`master`; `.git` and credential/key/token/DPAPI files are blocked. PowerShell is disabled unless the local launcher is explicitly started with `-EnableShell`. The default MCP launcher starts loopback only; `-ExposeTunnel` is an explicit, optional third-party Cloudflare relay for remote MCP clients.
+
 For the self-hosted online browser worker, see [UnifiedField/BrowserPlatform](../BrowserPlatform/README.md). Do not expose either local workstation port directly to the public internet.
 
 ## Network modes

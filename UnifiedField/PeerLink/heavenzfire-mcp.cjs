@@ -7,7 +7,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 
 const HOST = process.env.HF_MCP_HOST || '127.0.0.1';
 const PORT = Number(process.env.HF_MCP_PORT || 18888);
@@ -21,6 +21,19 @@ const TOOLS = [
   { name: 'read_file', description: 'Read a UTF-8 text file inside the authorized workstation root (maximum 1 MiB).', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: 'write_file', description: 'Write UTF-8 text to a file inside the authorized workstation root. Creates parent folders. This changes workstation files.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' } }, required: ['path','content'], additionalProperties: false }, annotations: { destructiveHint: true } },
   { name: 'run_command', description: 'Run PowerShell as the logged-in user only when the local launcher was started with -EnableShell. This is privileged arbitrary command execution.', inputSchema: { type: 'object', properties: { command: { type: 'string' }, cwd: { type: 'string' } }, required: ['command'], additionalProperties: false }, annotations: { destructiveHint: true, openWorldHint: true } }
+  { name: 'browser_create_session', description: 'Launch an isolated local HeavenzFire browser session. You must supply exact HTTP(S) origins the agent is allowed to visit.', inputSchema: { type: 'object', properties: { allowedOrigins: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 20 }, startUrl: { type: 'string' } }, required: ['allowedOrigins'], additionalProperties: false }, annotations: { readOnlyHint: false } },
+  { name: 'browser_list_sessions', description: 'List active isolated HeavenzFire browser sessions.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'browser_close_session', description: 'Close an isolated browser session and discard its temporary context.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'], additionalProperties: false }, annotations: { destructiveHint: true } },
+  { name: 'browser_navigate', description: 'Navigate an existing session to an origin already in its allowlist.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' }, url: { type: 'string' } }, required: ['sessionId','url'], additionalProperties: false } },
+  { name: 'browser_click', description: 'Click the first element matching a CSS selector in an existing browser session.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' }, selector: { type: 'string' } }, required: ['sessionId','selector'], additionalProperties: false } },
+  { name: 'browser_fill', description: 'Fill a form control matching a CSS selector in an existing browser session.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' }, selector: { type: 'string' }, value: { type: 'string' } }, required: ['sessionId','selector','value'], additionalProperties: false } },
+  { name: 'browser_press', description: 'Press a keyboard key on the element matching a CSS selector.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' }, selector: { type: 'string' }, key: { type: 'string' } }, required: ['sessionId','selector','key'], additionalProperties: false } },
+  { name: 'browser_scroll', description: 'Scroll the current browser page by the supplied pixel delta.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' }, deltaY: { type: 'number' }, deltaX: { type: 'number' } }, required: ['sessionId'], additionalProperties: false } },
+  { name: 'browser_back', description: 'Navigate the browser session back one history entry.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'], additionalProperties: false } },
+  { name: 'browser_forward', description: 'Navigate the browser session forward one history entry.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'], additionalProperties: false } },
+  { name: 'browser_reload', description: 'Reload the current browser page.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'], additionalProperties: false } },
+  { name: 'browser_snapshot', description: 'Return the current page URL, title, and bounded visible page text.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'], additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'browser_screenshot', description: 'Capture the current browser viewport as JPEG base64.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'], additionalProperties: false }, annotations: { readOnlyHint: true } }
 ];
 
 function reply(res, status, body, headers = {}) {
@@ -82,6 +95,77 @@ async function realSafePath(relative, allowMissing = false) {
   assertInsideRoot(await fs.realpath(ROOT), real);
   return target;
 }
+
+function assertSafeContentPath(relative) {
+  const normalized = String(relative).replace(/\\/g, '/');
+  const segments = normalized.split('/');
+  if (segments.some(segment => segment.toLowerCase() === '.git')) throw new Error('git_metadata_access_denied');
+  const base = path.posix.basename(normalized).toLowerCase();
+  if (base === '.env' || /\.(?:pem|key|pfx|p12|dpapi)$/i.test(base) ||
+      /(?:token|secret|credential|private[-_]?key)/i.test(base)) {
+    throw new Error('credential_or_secret_file_access_denied');
+  }
+}
+function assertWritableBranch() {
+  const rootResult = spawnSync('git', ['-C', ROOT, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', windowsHide: true });
+  if (rootResult.error || rootResult.status !== 0) throw new Error('write_requires_git_repository_root');
+  const gitRoot = path.resolve(String(rootResult.stdout || '').trim());
+  if (process.platform === 'win32' ? gitRoot.toLowerCase() !== ROOT.toLowerCase() : gitRoot !== ROOT) {
+    throw new Error('write_root_must_be_repository_root');
+  }
+  const branchResult = spawnSync('git', ['-C', gitRoot, 'branch', '--show-current'], { encoding: 'utf8', windowsHide: true });
+  const branch = String(branchResult.stdout || '').trim();
+  if (branchResult.error || branchResult.status !== 0 || !branch) throw new Error('write_requires_attached_branch');
+  if (['main', 'master'].includes(branch.toLowerCase())) throw new Error('write_blocked_on_main_branch');
+  return branch;
+}
+const BROWSER_PORT = Number(process.env.HF_BROWSER_PORT || 18889);
+const BROWSER_URL = 'http://127.0.0.1:' + BROWSER_PORT;
+const BROWSER_ENTRY = path.resolve(__dirname, '..', 'BrowserPlatform', 'server.cjs');
+let browserChild;
+
+async function ensureBrowserService() {
+  try {
+    const health = await fetch(BROWSER_URL + '/health', { signal: AbortSignal.timeout(800) });
+    if (health.ok && health.service === 'heavenzfire-browser-platform' && health.mode === 'local') return;
+    if (health.ok) throw new Error('browser_port_occupied_by_unexpected_service_or_mode');
+  } catch {}
+  try { await fs.access(path.join(__dirname, '..', 'BrowserPlatform', 'node_modules', 'playwright')); }
+  catch { throw new Error('browser_runtime_not_installed_run_BrowserPlatform_Install_script'); }
+  if (!Number.isInteger(BROWSER_PORT) || BROWSER_PORT < 1 || BROWSER_PORT > 65535) throw new Error('browser_port_invalid');
+  if (!browserChild || browserChild.exitCode !== null) {
+    browserChild = spawn(process.execPath, [BROWSER_ENTRY], {
+      cwd: path.dirname(BROWSER_ENTRY),
+      windowsHide: true,
+      stdio: 'ignore',
+      env: { ...process.env, HF_BROWSER_MODE: 'local', HF_BROWSER_HOST: '127.0.0.1', HF_BROWSER_PORT: String(BROWSER_PORT), HF_BROWSER_TOKEN: '' }
+    });
+  }
+  const deadline = Date.now() + 20000;
+  while (Date.now() < deadline) {
+    try {
+      const health = await fetch(BROWSER_URL + '/health', { signal: AbortSignal.timeout(1000) });
+      if (health.ok && health.service === 'heavenzfire-browser-platform' && health.mode === 'local') return;
+      if (health.ok) throw new Error('browser_port_occupied_by_unexpected_service_or_mode');
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 300));
+  }
+  throw new Error('HeavenzFire Browser Platform did not start. Confirm Node.js 20.18+ and run npm install plus npx playwright install chromium in UnifiedField/BrowserPlatform.');
+}
+
+async function browserRequest(method, route, payload) {
+  await ensureBrowserService();
+  const response = await fetch(BROWSER_URL + route, {
+    method,
+    headers: payload ? { 'content-type': 'application/json' } : {},
+    body: payload ? JSON.stringify(payload) : undefined,
+    signal: AbortSignal.timeout(25000)
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Browser request failed with HTTP ' + response.status);
+  return data;
+}
+
 async function callTool(name, args) {
   if (name === 'heavenzfire_status') {
     const checks = {};
@@ -98,6 +182,7 @@ async function callTool(name, args) {
     return entries.slice(0, 500).map(e => ({ name: e.name, type: e.isDirectory() ? 'directory' : e.isFile() ? 'file' : 'other' }));
   }
   if (name === 'read_file') {
+    assertSafeContentPath(args.path);
     const target = await realSafePath(args.path);
     const stat = await fs.stat(target);
     if (!stat.isFile() || stat.size > MAX_BODY || stat.nlink > 1) throw new Error('file_not_regular_over_1MiB_or_hardlinked');
@@ -105,6 +190,8 @@ async function callTool(name, args) {
   }
   if (name === 'write_file') {
     if (typeof args.content !== 'string' || Buffer.byteLength(args.content) > MAX_BODY) throw new Error('content_over_1MiB');
+    assertSafeContentPath(args.path);
+    const writeBranch = assertWritableBranch();
     const target = safePath(args.path);
     // Validate the nearest existing ancestor before mkdir: recursive mkdir follows
     // directory symlinks/junctions and could otherwise create directories outside ROOT.
@@ -121,8 +208,9 @@ async function callTool(name, args) {
       const existing = await fs.lstat(target);
       if (existing.isSymbolicLink() || existing.nlink > 1) throw new Error('unsafe_existing_file_link');
     } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    if (assertWritableBranch() !== writeBranch) throw new Error('write_branch_changed_during_operation');
     await fs.writeFile(target, args.content, { encoding: 'utf8', flag: 'w' });
-    return { written: true, path: args.path, bytes: Buffer.byteLength(args.content) };
+    return { written: true, path: args.path, bytes: Buffer.byteLength(args.content), branch: writeBranch };
   }
   if (name === 'run_command') {
     if (process.env.HF_MCP_ENABLE_SHELL !== '1') throw new Error('shell_disabled_enable_with_local_launcher_switch');
@@ -144,6 +232,22 @@ async function callTool(name, args) {
     });
     return result;
   }
+  if (name === 'browser_create_session') return (await browserRequest('POST', '/v1/sessions', args)).session;
+  if (name === 'browser_list_sessions') return await browserRequest('GET', '/v1/sessions');
+  if (name === 'browser_close_session') return await browserRequest('DELETE', '/v1/sessions/' + encodeURIComponent(args.sessionId));
+  const browserActions = {
+    browser_navigate: { type: 'navigate', url: args.url },
+    browser_click: { type: 'click', selector: args.selector },
+    browser_fill: { type: 'fill', selector: args.selector, value: args.value },
+    browser_press: { type: 'press', selector: args.selector, key: args.key },
+    browser_scroll: { type: 'scroll', deltaX: args.deltaX, deltaY: args.deltaY },
+    browser_back: { type: 'back' },
+    browser_forward: { type: 'forward' },
+    browser_reload: { type: 'reload' },
+    browser_snapshot: { type: 'snapshot' },
+    browser_screenshot: { type: 'screenshot' }
+  };
+  if (browserActions[name]) return (await browserRequest('POST', '/v1/sessions/' + encodeURIComponent(args.sessionId) + '/actions', browserActions[name])).result;
   throw new Error('unknown_tool');
 }
 const server = http.createServer(async (req, res) => {
@@ -161,6 +265,16 @@ const server = http.createServer(async (req, res) => {
   if (msg.method === 'tools/call') {
     try {
       const result = await callTool(msg.params?.name, msg.params?.arguments || {});
+      if (msg.params?.name === 'browser_screenshot' && result?.mimeType === 'image/jpeg' && typeof result.base64 === 'string') {
+        return reply(res, 200, rpcResult(msg.id, {
+          content: [
+            { type: 'image', data: result.base64, mimeType: 'image/jpeg' },
+            { type: 'text', text: 'Browser screenshot: ' + result.title + ' — ' + result.url }
+          ],
+          structuredContent: { mimeType: result.mimeType, title: result.title, url: result.url },
+          isError: false
+        }));
+      }
       return reply(res, 200, rpcResult(msg.id, { content: [{ type: 'text', text: typeof result === 'string' ? result : JSON.stringify(result) }], structuredContent: result, isError: false }));
     } catch (e) {
       return reply(res, 200, rpcResult(msg.id, { content: [{ type: 'text', text: String(e.message || e) }], isError: true }));
@@ -172,5 +286,5 @@ if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error('HF_MCP
 if (!['127.0.0.1','::1','localhost'].includes(HOST)) throw new Error('MCP_server_must_bind_loopback');
 if (TOKEN.length < 40) throw new Error('Set HF_MCP_TOKEN to a random secret of at least 40 characters');
 server.listen(PORT, HOST, () => process.stdout.write(JSON.stringify({ event: 'mcp_ready', host: HOST, port: PORT }) + '\n'));
-process.on('SIGINT', () => server.close(() => process.exit(0)));
-process.on('SIGTERM', () => server.close(() => process.exit(0)));
+process.on('SIGINT', () => { if (browserChild && browserChild.exitCode === null) browserChild.kill(); server.close(() => process.exit(0)); });
+process.on('SIGTERM', () => { if (browserChild && browserChild.exitCode === null) browserChild.kill(); server.close(() => process.exit(0)); });

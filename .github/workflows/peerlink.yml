@@ -5,12 +5,14 @@ on:
   pull_request:
     paths:
       - 'UnifiedField/PeerLink/**'
+      - 'UnifiedField/BrowserPlatform/**'
       - 'UnifiedField/LocalOrchestrator/**'
       - '.github/workflows/peerlink.yml'
   push:
     branches: [main]
     paths:
       - 'UnifiedField/PeerLink/**'
+      - 'UnifiedField/BrowserPlatform/**'
       - '.github/workflows/peerlink.yml'
 
 permissions:

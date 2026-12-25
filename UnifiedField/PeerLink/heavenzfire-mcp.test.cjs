@@ -6,7 +6,8 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const net = require('node:net');
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
+const http = require('node:http');
 
 const ENTRY = path.join(__dirname, 'heavenzfire-mcp.cjs');
 const TOKEN = 'mcp-test-token-' + 'x'.repeat(48);
@@ -19,11 +20,13 @@ async function freePort() {
   return port;
 }
 
-async function startServer(t, enableShell = false) {
+async function startServer(t, enableShell = false, branch = 'hf-mcp-test', browserPort = 18889) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-root-'));
   const port = await freePort();
+  const init = spawnSync('git', ['init', '-b', branch, root], { encoding: 'utf8' });
+  if (init.error || init.status !== 0) throw new Error('Git test fixture initialization failed: ' + String(init.stderr || init.error));
   const child = spawn(process.execPath, [ENTRY], {
-    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_ROOT: root, HF_MCP_ENABLE_SHELL: enableShell ? '1' : '0' },
+    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_ROOT: root, HF_MCP_ENABLE_SHELL: enableShell ? '1' : '0', HF_BROWSER_PORT: String(browserPort) },
     stdio: 'ignore'
   });
   const base = 'http://127.0.0.1:' + port;
@@ -128,4 +131,111 @@ test('MCP PowerShell execution is disabled unless explicitly enabled by the loca
   const payload = await response.json();
   assert.equal(payload.result.isError, true);
   assert.match(payload.result.content[0].text, /shell_disabled_enable_with_local_launcher_switch/);
+});
+
+test('MCP writes are refused on main and master branches', async t => {
+  for (const branch of ['main', 'master']) {
+    const { base } = await startServer(t, false, branch);
+    const response = await rpc(base, 'tools/call', {
+      name: 'write_file',
+      arguments: { path: 'notes/blocked.txt', content: 'must not write' }
+    });
+    const payload = await response.json();
+    assert.equal(payload.result.isError, true);
+    assert.match(payload.result.content[0].text, /write_blocked_on_main_branch/);
+  }
+});
+
+test('MCP refuses credential, private-key, and Git metadata file paths', async t => {
+  const { base, root } = await startServer(t);
+  await fs.writeFile(path.join(root, 'approval-private.pem'), 'fixture-private-key');
+  const privateRead = await rpc(base, 'tools/call', {
+    name: 'read_file',
+    arguments: { path: 'approval-private.pem' }
+  });
+  assert.match((await privateRead.json()).result.content[0].text, /credential_or_secret_file_access_denied/);
+  for (const file of ['.env', 'api-token.txt', '.git/config']) {
+    const response = await rpc(base, 'tools/call', {
+      name: 'write_file',
+      arguments: { path: file, content: 'fixture' }
+    });
+    assert.equal((await response.json()).result.isError, true);
+  }
+});
+
+test('MCP exposes bounded browser tools and routes them only to the verified local Browser Platform', async t => {
+  const sessions = [{ id: 'fixture-session', mode: 'local', url: 'about:blank', title: 'Fixture' }];
+  const browser = http.createServer(async (req, res) => {
+    const send = (status, value) => {
+      const bytes = Buffer.from(JSON.stringify(value));
+      res.writeHead(status, { 'content-type': 'application/json', 'content-length': bytes.length });
+      res.end(bytes);
+    };
+    if (req.method === 'GET' && req.url === '/health') {
+      return send(200, { ok: true, service: 'heavenzfire-browser-platform', mode: 'local' });
+    }
+    if (req.method === 'POST' && req.url === '/v1/sessions') {
+      return send(201, { session: sessions[0] });
+    }
+    if (req.method === 'GET' && req.url === '/v1/sessions') {
+      return send(200, { sessions });
+    }
+    if (req.method === 'DELETE' && req.url === '/v1/sessions/fixture-session') {
+      return send(200, { closed: true, id: 'fixture-session' });
+    }
+    if (req.method === 'POST' && req.url === '/v1/sessions/fixture-session/actions') {
+      let raw = '';
+      for await (const chunk of req) raw += chunk.toString('utf8');
+      const action = JSON.parse(raw);
+      if (action.type === 'screenshot') {
+        return send(200, { result: { mimeType: 'image/jpeg', base64: 'ZmFrZQ==', url: 'http://127.0.0.1:18889/', title: 'Fixture' } });
+      }
+      return send(200, { result: { accepted: true, action } });
+    }
+    return send(404, { error: 'not_found' });
+  });
+  const port = await freePort();
+  await new Promise((resolve, reject) => {
+    browser.once('error', reject);
+    browser.listen(port, '127.0.0.1', resolve);
+  });
+  t.after(() => new Promise(resolve => browser.close(resolve)));
+  const { base } = await startServer(t, false, 'hf-mcp-browser-test', port);
+
+  const listed = await (await rpc(base, 'tools/list')).json();
+  const names = listed.result.tools.map(tool => tool.name);
+  for (const name of [
+    'browser_create_session', 'browser_list_sessions', 'browser_close_session',
+    'browser_navigate', 'browser_click', 'browser_fill', 'browser_press',
+    'browser_scroll', 'browser_back', 'browser_forward', 'browser_reload',
+    'browser_snapshot', 'browser_screenshot'
+  ]) assert.ok(names.includes(name), name);
+  assert.equal(listed.result.tools.find(tool => tool.name === 'browser_create_session').inputSchema.required[0], 'allowedOrigins');
+
+  const created = await rpc(base, 'tools/call', {
+    name: 'browser_create_session',
+    arguments: { allowedOrigins: ['https://example.com'], startUrl: 'https://example.com' }
+  });
+  assert.equal((await created.json()).result.structuredContent.id, 'fixture-session');
+
+  const navigated = await rpc(base, 'tools/call', {
+    name: 'browser_navigate',
+    arguments: { sessionId: 'fixture-session', url: 'https://example.com/' }
+  });
+  assert.equal((await navigated.json()).result.structuredContent.accepted, true);
+
+  const screenshot = await rpc(base, 'tools/call', {
+    name: 'browser_screenshot',
+    arguments: { sessionId: 'fixture-session' }
+  });
+  const imagePayload = await screenshot.json();
+  assert.equal(imagePayload.result.content[0].type, 'image');
+  assert.equal(imagePayload.result.content[0].mimeType, 'image/jpeg');
+  assert.equal(imagePayload.result.structuredContent.title, 'Fixture');
+
+  const closed = await rpc(base, 'tools/call', {
+    name: 'browser_close_session',
+    arguments: { sessionId: 'fixture-session' }
+  });
+  assert.equal((await closed.json()).result.structuredContent.closed, true);
 });
