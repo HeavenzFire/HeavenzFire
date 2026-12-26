@@ -21,7 +21,7 @@ This pilot extends the existing research rather than creating a duplicate geomet
 4. Adds an edge for ordinary Euclidean separation `≤0.65`; graph distances are deliberately not wrapped periodically.
 5. Freezes each adjacency matrix using canonical JSON and SHA-256.
 6. Runs the HeavenzFire NumPy greedy/restart/local-improvement baseline.
-7. Runs exact MIS through SciPy 1.16.3's MILP interface backed by HiGHS, requiring an optimal status and zero reported MIP gap.
+7. Runs exact MIS through SciPy 1.16.3's MILP interface backed by HiGHS, with a 30-second wall-clock cap, requiring an optimal status and zero reported MIP gap.
 8. Independently cross-checks every exact optimum with exhaustive enumeration for the pilot sizes.
 9. Runs p=1 QAOA with the registered MIS penalty, three COBYLA starts, a maximum of 30 evaluations per start, 2,048 samples per objective evaluation, and 2,048 validation shots. The QAOA statevector is classical NumPy emulation only.
 
@@ -54,7 +54,7 @@ The runtime uses no network clients, cloud inference, telemetry, or external dat
 
 ## Timing and interpretation
 
-The runner records geometry generation separately from NumPy, HiGHS, exhaustive-oracle, and QAOA simulator times. These are local classical pilot measurements. The simulator runtime is not QPU runtime and is not used as evidence of quantum advantage. The pilot reports whether each method reaches `ceil(0.95*alpha(G))`; it does not claim a speedup.
+The runner records geometry generation separately from NumPy, HiGHS, exhaustive-oracle, and QAOA simulator times. The primary classical comparator is the fastest qualifying certified classical solver, and both geometry-inclusive and solver-only times are retained. These are local classical pilot measurements. The simulator runtime is not QPU runtime and is not used as evidence of quantum advantage. The pilot reports whether each method reaches `ceil(0.95*alpha(G))`; it does not claim a speedup.
 
 The pilot graph generator may produce sparse or trivial instances. That is a result to report, not a reason to silently change the threshold, radius, seed, or graph metric. If the instances are degenerate or trivially solved, the protocol's no-go gate applies.
 
