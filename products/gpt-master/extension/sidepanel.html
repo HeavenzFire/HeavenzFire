@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HeavenzFire GPT Master</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header class="header">
+    <div class="eyebrow">HEAVENZFIRE</div>
+    <h1>GPT Master</h1>
+    <p>Local-first AI command center</p>
+    <div class="status-row"><span class="dot"></span><span id="connection-status">Not connected</span><span class="mode">LOCAL ONLY</span></div>
+  </header>
+
+  <main>
+    <section class="panel" aria-labelledby="pair-title">
+      <h2 id="pair-title">Connect local gateway</h2>
+      <p class="muted">Connect to 127.0.0.1:11800 using a short-lived local pairing token. The token stays in extension session storage and is cleared when the browser session ends.</p>
+      <label for="token">Gateway pairing token</label>
+      <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste local pairing token">
+      <div class="actions">
+        <button id="connect" class="primary">Connect</button>
+        <button id="disconnect" class="secondary" disabled>Disconnect</button>
+      </div>
+      <p id="connect-error" class="error" role="status"></p>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading"><h2>Model</h2><button id="refresh-models" class="text-button" disabled>Refresh</button></div>
+      <select id="model" disabled><option value="">Connect to discover local models</option></select>
+    </section>
+
+    <section class="panel conversation">
+      <h2>Conversation</h2>
+      <div id="messages" class="messages" aria-live="polite">
+        <div class="empty">Connect a local model to begin. No page content is collected automatically.</div>
+      </div>
+      <label for="prompt">Message</label>
+      <textarea id="prompt" rows="4" maxlength="24000" placeholder="Ask GPT Master…" disabled></textarea>
+      <div class="actions">
+        <button id="send" class="primary" disabled>Send</button>
+        <span id="chat-status" class="muted" role="status"></span>
+      </div>
+    </section>
+  </main>
+
+  <footer>Zero telemetry by default · No automatic cloud fallback · User-controlled actions</footer>
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>
