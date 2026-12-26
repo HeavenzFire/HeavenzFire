@@ -71,7 +71,7 @@ function createDevtoolsSnapshotServer(options = {}) {
       if (!session.active || now - Date.parse(session.lastSeenAt) > WORK_SESSION_TTL_MS) {
         session.active = false;
         for (const request of workRequests.values()) {
-          if (request.sessionId === id && ['queued', 'executing'].includes(request.status)) {
+          if (request.sessionId === id && ['queued', 'approved', 'executing'].includes(request.status)) {
             request.status = 'cancelled';
             request.finishedAt = new Date().toISOString();
           }
@@ -151,7 +151,8 @@ function createDevtoolsSnapshotServer(options = {}) {
       return res.end();
     }
 
-    const requestUrl = new URL(req.url, 'http://' + host + ':' + port);\n    const pathname = requestUrl.pathname;
+    const requestUrl = new URL(req.url, 'http://' + host + ':' + port);
+    const pathname = requestUrl.pathname;
     if (req.method === 'GET' && pathname === '/health') {
       return reply(res, 200, {
         ok: true,
@@ -279,12 +280,47 @@ function createDevtoolsSnapshotServer(options = {}) {
       }
       return reply(res, 200, { ok: true, closed: !!session });
     }
+    if (req.method === 'GET' && pathname === '/api/work/pending') {
+      if (origin !== extensionOrigin) return reply(res, 403, { ok: false, error: 'Work approval queue requires the pinned extension origin.' });
+      let session;
+      try { session = getActiveWorkSession(requestUrl.searchParams.get('sessionId')); }
+      catch (error) { return reply(res, 409, { ok: false, error: error.message }); }
+      const request = [...workRequests.values()].find(item => item.sessionId === session.id && item.status === 'queued');
+      return reply(res, 200, { ok: true, request: request ? {
+        id: request.id, action: request.action, status: request.status, createdAt: request.createdAt
+      } : null });
+    }
+    if (req.method === 'POST' && pathname === '/api/work/approve') {
+      if (origin !== extensionOrigin) return reply(res, 403, { ok: false, error: 'Work approvals require the pinned extension origin.' });
+      let input;
+      try { input = await readBody(req, 4096); }
+      catch (error) { return reply(res, 400, { ok: false, error: String(error.message || error).slice(0, 160) }); }
+      let session;
+      try { session = getActiveWorkSession(input.sessionId); }
+      catch (error) { return reply(res, 409, { ok: false, error: error.message }); }
+      const request = workRequests.get(String(input.requestId || ''));
+      if (!request || request.sessionId !== session.id || request.status !== 'queued') {
+        return reply(res, 404, { ok: false, error: 'Matching queued Work request not found.' });
+      }
+      if (input.approved === true) {
+        request.status = 'approved';
+        request.approvedAt = new Date().toISOString();
+        workEvent('WorkTabActionApproved', { requestId: request.id, sessionId: session.id, action: request.action.action });
+      } else if (input.approved === false) {
+        request.status = 'rejected';
+        request.finishedAt = new Date().toISOString();
+        workEvent('WorkTabActionRejected', { requestId: request.id, sessionId: session.id, action: request.action.action });
+      } else {
+        return reply(res, 400, { ok: false, error: 'An explicit approved boolean is required.' });
+      }
+      return reply(res, 200, { ok: true, status: request.status });
+    }
     if (req.method === 'GET' && pathname === '/api/work/next') {
       if (origin !== extensionOrigin) return reply(res, 403, { ok: false, error: 'Work polling requires the pinned extension origin.' });
       let session;
       try { session = getActiveWorkSession(requestUrl.searchParams.get('sessionId')); }
       catch (error) { return reply(res, 409, { ok: false, error: error.message }); }
-      const request = [...workRequests.values()].find(item => item.sessionId === session.id && item.status === 'queued');
+      const request = [...workRequests.values()].find(item => item.sessionId === session.id && item.status === 'approved');
       if (!request) return reply(res, 200, { ok: true, request: null });
       request.status = 'executing';
       request.startedAt = new Date().toISOString();
