@@ -30,7 +30,7 @@ or host configuration was changed.
 | H5 | GitHub dispatch/evidence | Existing GitHub workflow runs tests. No local Dots-to-`workflow_dispatch` adapter or task-bound artifact reconciliation. **NOT IMPLEMENTED** |
 | H6 | Approval gates | Dots has task-digest-bound Ed25519 approvals and signed pause/resume. LocalOrchestrator separately requires its trusted approval verifier. **PARTIAL; retain both gates** |
 | H7 | Reconnect reconciliation | No Dots↔GitHub run reconciliation protocol is implemented. **NOT IMPLEMENTED** |
-| H8 | Executed integration evidence | Historical Dots CI was 15/21, with six fixture failures. This branch repairs four missing owner-key bindings and two PeerLink test setup errors, then adds lease/retry and API coverage. CI on predecessor SHA `78c52a5cb3b18d4575e96064fc65c81046f75226`: 26/26 Dots core/API tests and 8/8 service-arm evidence tests passed. Current branch head adds the focused CI workflow only; exact-head rerun pending. **PARTIAL / CI GREEN ON PREDECESSOR** |
+| H8 | Executed integration evidence | Historical Dots CI was 15/21, with six fixture failures. This branch repairs four missing owner-key bindings and two PeerLink test setup errors, then adds lease/retry and API coverage. CI on predecessor SHA `78c52a5cb3b18d4575e96064fc65c81046f75226`: 26/26 Dots core/API tests and 8/8 service-arm evidence tests passed. Current branch head adds the focused CI workflow only; exact-head rerun pending. **CI GREEN ON PREDECESSOR; exact-head rerun pending** |
 
 ## Authority and dispatch contract
 
@@ -64,6 +64,13 @@ or host configuration was changed.
    and clock skew.
 6. Run the focused Dots suite, Orchestrator regression suite, and fake-transport
    end-to-end suite on this exact branch head before any live dispatch.
+
+## Executed GitHub evidence (2026-12-26)
+
+- Dots hardbake run `51947018507` on `e4367aebcdbbc08af77c7bcea7f2262c30fae36f`: syntax checks passed; 26/26 Dots core/API tests and 8/8 service-arm contract tests passed.
+- Six-arm workflow run `51947018513` on the same SHA: all 6 arm jobs and evidence-ledger job completed successfully; 171/171 reported tests passed; aggregate was **ABSTAIN**, not PASS: 4 PASS, 0 FAIL, 2 ABSTAIN (quality-gate and pbpk-diagnostic). No model inference was executed.
+- Consolidated artifact ID `17911751333`, ZIP digest `sha256:1d1151f9f147dacc437ddbb180fd4a8e82e68ea8f54c88404d16effcdd1e38a5`; final ledger record hash `618e7e912f32b97ee8beffb3a887e1bc2328638f1080176658b7ce3bc1cb83ba`.
+- An earlier run `51946987180` was cancelled by the previous `cancel-in-progress: true` policy and lacked four arm artifacts. The workflow now disables in-progress cancellation and the aggregate records missing arms as ABSTAIN.
 
 ## Verification boundary
 

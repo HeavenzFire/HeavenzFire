@@ -1,4 +1,4 @@
-name: Dots hardbake validation # exact-head CI gate; missing arm artifacts remain ABSTAIN
+name: Dots hardbake validation # exact-head CI gate; missing arm artifacts remain ABSTAIN; ledger contract expanded
 on:
   push:
     branches:

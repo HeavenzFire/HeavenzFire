@@ -57,8 +57,10 @@ node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.t
 
 The focused workflow checks syntax and unit/API behavior, including lease
 heartbeat, cooperative release, bounded retries, and Dots service-arm
-provenance validation. It does not prove host deployment, real PeerLink
-connectivity, GitHub dispatch, or independent verification.
+provenance validation. The six-arm GitHub run recorded 4 PASS and 2 ABSTAIN
+with 171/171 tests passing; the two ABSTAIN arms remain explicit. This does not
+prove host deployment, real PeerLink connectivity, GitHub task dispatch, or
+independent verification.
 
 ## Explicit limits
 

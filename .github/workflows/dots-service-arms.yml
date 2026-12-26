@@ -100,6 +100,8 @@ jobs:
             '|---|---|---|---|',
             rows,
             '',
+            'Missing arm artifacts: ' + (report.missing_arms.length ? report.missing_arms.join(', ') : 'none'),
+            '',
             'Tests: ' + report.tests.passed + '/' + report.tests.total + ' passed; ' + report.tests.failed + ' failed.',
             'Ledger verified: ' + report.ledger_verified + '; final hash: `' + report.final_record_hash + '`.',
             '',

@@ -20,7 +20,7 @@ permissions:
   contents: read
 jobs:
   dots-core:
-    # Hardbake gate covers Dots lease heartbeat, retry fencing, and aggregate provenance.
+    # Hardbake gate covers Dots lease heartbeat, bounded retries, missing-arm ABSTAIN, and aggregate provenance.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
