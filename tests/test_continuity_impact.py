@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 from continuity_archive import ArchiveError, add_record, load_key, restore_record, verify_archive
-from impact_ledger import initialize, monthly_report, record_event, total_report
+from impact_ledger import ImpactLedgerError, record_event as record_impact_event, summarize
 import tools.continuity_archive as package_archive
 
 KEY = bytes([0x11]) * 32
@@ -109,38 +109,93 @@ class ContinuityArchiveTests(unittest.TestCase):
 
 
 class ImpactLedgerTests(unittest.TestCase):
-    def test_counts_unique_people_without_storing_raw_reference(self):
-        with tempfile.TemporaryDirectory() as temp:
-            db = Path(temp) / "impact.sqlite"
-            secret = b"impact-test-secret-material-32-bytes!!"
-            initialize(db)
-            when = datetime(2026, 12, 5, 12, tzinfo=timezone.utc)
-            self.assertTrue(record_event(db, "synthetic-person-1", "reached", secret, when))
-            self.assertFalse(record_event(db, "synthetic-person-1", "reached", secret, when))
-            self.assertTrue(record_event(db, "synthetic-person-1", "helped", secret, when))
-            self.assertTrue(record_event(db, "synthetic-person-2", "reached", secret, when))
-            report = monthly_report(db, "2026-12")
-            self.assertEqual(report["reached"], 2)
-            self.assertEqual(report["helped"], 1)
-            self.assertEqual(total_report(db)["reached"], 2)
-            self.assertNotIn(b"synthetic-person-1", db.read_bytes())
+    def policy_and_request(self, token, status="active"):
+        request = {
+            "subject": token,
+            "action": "impact-measurement",
+            "data_classes": ["pseudonymous-impact-event"],
+            "destination": "local-impact-ledger",
+            "purpose": "synthetic-impact-test",
+        }
+        policy = {
+            "schema_version": "1.0",
+            "grants": [{
+                "id": "grant-" + token,
+                "subject": token,
+                "action": "impact-measurement",
+                "data_classes": ["pseudonymous-impact-event"],
+                "destination": "local-impact-ledger",
+                "purpose": "synthetic-impact-test",
+                "status": status,
+            }],
+        }
+        return policy, request
 
-    def test_different_secret_prevents_cross_database_linkage(self):
+    def test_counts_unique_subjects_and_never_stores_raw_tokens(self):
         with tempfile.TemporaryDirectory() as temp:
-            db = Path(temp) / "impact.sqlite"
-            initialize(db)
-            when = datetime(2026, 12, 5, tzinfo=timezone.utc)
-            record_event(db, "same-pseudonym", "reached", b"a" * 32, when)
-            record_event(db, "same-pseudonym", "reached", b"b" * 32, when)
-            self.assertEqual(monthly_report(db, "2026-12")["reached"], 2)
+            ledger = Path(temp) / "impact.jsonl"
+            first = "synthetic-subject-0001"
+            second = "synthetic-subject-0002"
+            policy, request = self.policy_and_request(first)
+            self.assertTrue(record_impact_event(ledger, "2026-12", "reached", first,
+                                                bytes([0x33]) * 32, policy, request)["recorded"])
+            duplicate = record_impact_event(ledger, "2026-12", "reached", first,
+                                            bytes([0x33]) * 32, policy, request)
+            self.assertFalse(duplicate["recorded"])
+            self.assertTrue(record_impact_event(ledger, "2026-12", "helped", first,
+                                                bytes([0x33]) * 32, policy, request)["recorded"])
+            policy2, request2 = self.policy_and_request(second)
+            self.assertTrue(record_impact_event(ledger, "2026-12", "reached", second,
+                                                bytes([0x33]) * 32, policy2, request2)["recorded"])
+            summary = summarize(ledger, "2026-12")
+            self.assertEqual(summary["periods"]["2026-12"]["reached"], 2)
+            self.assertEqual(summary["periods"]["2026-12"]["helped"], 1)
+            raw = ledger.read_bytes()
+            self.assertNotIn(first.encode(), raw)
+            self.assertNotIn(second.encode(), raw)
 
-    def test_naive_timestamp_rejected(self):
+    def test_different_hmac_keys_prevent_cross_database_linkage(self):
         with tempfile.TemporaryDirectory() as temp:
-            db = Path(temp) / "impact.sqlite"
-            initialize(db)
-            with self.assertRaises(ValueError):
-                record_event(db, "synthetic-person", "reached", b"a" * 32,
-                             datetime(2026, 12, 5))
+            ledger = Path(temp) / "impact.jsonl"
+            token = "synthetic-subject-0003"
+            policy, request = self.policy_and_request(token)
+            record_impact_event(ledger, "2026-12", "reached", token,
+                                bytes([0x41]) * 32, policy, request)
+            record_impact_event(ledger, "2026-12", "reached", token,
+                                bytes([0x42]) * 32, policy, request)
+            self.assertEqual(summarize(ledger, "2026-12")["periods"]["2026-12"]["reached"], 2)
+
+    def test_individual_consent_is_required_and_revocation_denies(self):
+        with tempfile.TemporaryDirectory() as temp:
+            ledger = Path(temp) / "impact.jsonl"
+            token = "synthetic-subject-0004"
+            policy, request = self.policy_and_request(token, status="revoked")
+            with self.assertRaisesRegex(ImpactLedgerError, "consent denied"):
+                record_impact_event(ledger, "2026-12", "reached", token,
+                                    bytes([0x33]) * 32, policy, request)
+            self.assertFalse(ledger.exists())
+
+    def test_invalid_subject_token_and_period_are_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            ledger = Path(temp) / "impact.jsonl"
+            token = "synthetic-subject-0005"
+            policy, request = self.policy_and_request(token)
+            with self.assertRaisesRegex(ImpactLedgerError, "random opaque"):
+                record_impact_event(ledger, "2026-12", "reached", "not-a-valid-token",
+                                    bytes([0x33]) * 32, policy, request)
+            with self.assertRaisesRegex(ImpactLedgerError, "YYYY-MM"):
+                record_impact_event(ledger, "2026-13", "reached", token,
+                                    bytes([0x33]) * 32, policy, request)
+
+    def test_malformed_ledger_fails_closed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            ledger = Path(temp) / "impact.jsonl"
+            ledger.write_text("{malformed\\n", encoding="utf-8")
+            token = "synthetic-subject-0006"
+            policy, request = self.policy_and_request(token)
+            with self.assertRaisesRegex(ImpactLedgerError, "unreadable or malformed"):
+                record_impact_event(ledger, "2026-12", "reached", token,
+                                    bytes([0x33]) * 32, policy, request)
 
 
 if __name__ == "__main__":
