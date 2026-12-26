@@ -206,7 +206,8 @@ function runApprovedPageAction(action, callback) {
       const tag = el.tagName.toLowerCase();
       const type = String(el.type || '').toLowerCase();
       const label = String(el.getAttribute('aria-label') || el.innerText || el.textContent || '').trim().slice(0, 240);
-      if (!(tag === 'button' && type === 'button') && el.getAttribute('role') !== 'button') return fail('Only explicit non-submit buttons can be clicked.');
+      if (tag !== 'button' || type !== 'button') return fail('Only explicit non-submit button elements can be clicked.');
+      if (!label) return fail('Button must have a visible label before it can be considered.');
       if (el.disabled || el.getAttribute('aria-disabled') === 'true') return fail('Target is disabled.');
       if (el.closest('form')) return fail('Buttons inside forms are blocked to prevent form submission.');
       if (/(send|submit|publish|post|buy|purchase|checkout|pay|delete|remove|transfer|message)/i.test(label)) return fail('This action label is blocked by the local safety boundary.');
@@ -216,7 +217,7 @@ function runApprovedPageAction(action, callback) {
     if (a.action === 'fill') {
       const tag = el.tagName.toLowerCase();
       const type = String(el.type || 'text').toLowerCase();
-      const sensitive = /(password|email|secret|token|auth|credential|otp|one.time|credit|card|ssn)/i.test(
+      const sensitive = /(password|email|secret|token|auth|credential|otp|one.time|credit|card|ssn|username|login|account|phone|tel|address)/i.test(
         [el.name, el.id, el.getAttribute('autocomplete'), el.getAttribute('aria-label'), el.getAttribute('placeholder')].join(' ')
       );
       if (sensitive || el.disabled || el.readOnly || (tag !== 'textarea' && !(tag === 'input' && ['text','search'].includes(type)))) return fail('Only enabled, non-sensitive text inputs can be filled.');
