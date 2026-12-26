@@ -35,3 +35,7 @@ jobs:
           node --check UnifiedField/Dots/dots-peerlink-worker.test.cjs
       - name: Unit and API tests
         run: node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs
+      - name: Dots service-arm evidence contract tests
+        run: |
+          node --check scripts/dots-service-arms.mjs
+          node --test scripts/dots-service-arms.test.mjs

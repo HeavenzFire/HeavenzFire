@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {makeLedger,verifyLedger,aggregateResults,ARMS} from './dots-service-arms.mjs';
 
 function fixture(overrides={}) {
- const provenance={repository:'HeavenzFire/HeavenzFire',ref:'refs/heads/feat/test',branch:'feat/test',commit:'a'.repeat(40),runId:'12345',runAttempt:1,workflow:'Dots bounded autonomous service arms',job:'arm'};
+ const provenance={repository:process.env.GITHUB_REPOSITORY||'local',ref:process.env.GITHUB_REF||'local',branch:process.env.GITHUB_REF_NAME||'local',commit:process.env.GITHUB_SHA||'unknown',runId:process.env.GITHUB_RUN_ID||'local',runAttempt:Number(process.env.GITHUB_RUN_ATTEMPT||1),workflow:process.env.GITHUB_WORKFLOW||'local',job:'arm'};
  return {
   schema:'heavenzfire.dots.service-arm-result.v1',
   arm:'uptime-fleet',status:'PASS',completed_at:'2026-12-26T00:00:00.000Z',
