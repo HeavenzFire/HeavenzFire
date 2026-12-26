@@ -8,7 +8,7 @@
 
 This extends the existing OASIS local image library and generation-job lifecycle with an in-repository, prompt/seed-conditioned procedural renderer. The renderer hashes the prompt into stable palette/scale parameters, combines deterministic seeded geometric fields, and evolves a shared latent composition with bounded sinusoidal drift across frames. It writes PNG files using struct/zlib and assembles GIF89a files using an in-repo palette quantizer and LZW encoder.
 
-This is an original procedural graphics engine, **not a trained neural network, diffusion model, or learned text encoder**. Prompt conditioning is deterministic hash conditioning: text changes palette/geometry parameters, but it does not understand natural-language semantics. The seed is reproducible for the same engine version and parameters.
+This is an original procedural graphics engine, **not a trained neural network, diffusion model, or learned text encoder**. A NativeImageProvider adapter also plugs this engine into OASIS's existing durable GenerationManager: OASIS retains its idempotent job state, output-root containment, atomic writes, media-signature checks, and SHA-256 library import. Video frame/GIF export remains a direct engine operation in v1. Prompt conditioning is deterministic hash conditioning: text changes palette/geometry parameters, but it does not understand natural-language semantics. The seed is reproducible for the same engine version and parameters.
 
 ## Quick start
 
