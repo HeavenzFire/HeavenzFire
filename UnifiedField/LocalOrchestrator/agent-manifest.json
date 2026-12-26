@@ -34,7 +34,6 @@
       "id": "designer",
       "objective": "Define component interfaces and failure-state behavior.",
       "dependsOn": [
-        "architect",
         "requirements"
       ]
     },
