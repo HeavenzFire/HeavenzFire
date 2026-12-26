@@ -1,4 +1,4 @@
-name: Dots hardbake validation
+name: Dots hardbake validation # exact-head CI gate
 on:
   push:
     branches:
