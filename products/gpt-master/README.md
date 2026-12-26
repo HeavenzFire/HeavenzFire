@@ -61,6 +61,13 @@ The following are source branches, not merged dependencies. Their current branch
 
 These HEADs are inventory snapshots, not guarantees that the branches remain unchanged. No source branch is merged into this development branch automatically.
 
+## Development entry points
+
+- [Chrome extension](./extension/README.md)
+- [Authenticated local gateway](./gateway/README.md)
+- [Local PowerShell launcher](./Start-GptMaster.ps1) — requires the existing Inference Fabric on port 11820 and locally configured token/origin environment variables.
+- [Integration evidence snapshot](./INTEGRATION-STATUS.md)
+
 ## MVP definition
 
 A usable local MVP must:
