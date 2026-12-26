@@ -76,6 +76,8 @@ jobs:
           node --check UnifiedField/PeerLink/heavenzfire-mcp.cjs
           node --check UnifiedField/PeerLink/heavenzfire-mcp.test.cjs
       - name: Run PeerLink and orchestrator integration tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}
         run: |
           node --test UnifiedField/EgressGateway/egress-gateway.test.cjs
           node --test UnifiedField/EgressGateway/strict-local-policy.test.cjs

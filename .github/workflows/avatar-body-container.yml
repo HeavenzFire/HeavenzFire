@@ -25,12 +25,27 @@ jobs:
       - name: Verify health and canonical agent registry
         run: |
           for attempt in $(seq 1 20); do
-            if curl --fail --silent http://127.0.0.1:18799/health > /tmp/health.json; then break; fi
+            if curl --fail --silent --show-error http://127.0.0.1:18799/health > /tmp/health.json; then break; fi
             sleep 2
           done
+          if [ ! -s /tmp/health.json ]; then
+            echo "Avatar Body health endpoint did not return a non-empty response"
+            exit 1
+          fi
           node -e "const h=require('/tmp/health.json'); if(!h.ok || h.agentCount!==16 || h.physicalActuationEnabled!==false) process.exit(1)"
-          curl --fail --silent http://127.0.0.1:18799/api/agents > /tmp/agents.json
+          curl --fail --silent --show-error http://127.0.0.1:18799/api/agents > /tmp/agents.json
           node -e "const a=require('/tmp/agents.json'); if(!a.ok || a.agents.length!==16) process.exit(1)"
+      - name: Capture container diagnostics on failure
+        if: failure()
+        run: |
+          echo "=== docker ps -a ==="
+          docker ps -a --no-trunc
+          echo "=== container inspect ==="
+          docker inspect heavenzfire-avatar-body-ci || true
+          echo "=== container logs ==="
+          docker logs --timestamps heavenzfire-avatar-body-ci 2>&1 || true
+          echo "=== persisted state permissions ==="
+          docker exec heavenzfire-avatar-body-ci sh -lc 'id; ls -ld /var/lib/heavenzfire; ls -la /var/lib/heavenzfire' || true
       - name: Cleanup
         if: always()
         run: |

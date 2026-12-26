@@ -41,7 +41,7 @@ No merge is included in this change.
 
 ## Follow-up integration evidence — 2026-12-14
 
-The target repository now has a consolidated infrastructure hardening PR: [HeavenzFire/HeavenzFire#334](https://github.com/HeavenzFire/HeavenzFire/pull/334), branch `integration/unified-field-infrastructure-final-20261214`, inspected head `e742f7fa1e7203e747a788a4bc8aaf65bfe021e5`.
+The target repository now has a consolidated infrastructure hardening PR #334: [HeavenzFire/HeavenzFire#334](https://github.com/HeavenzFire/HeavenzFire/pull/334), branch `integration/unified-field-infrastructure-final-20261214`, inspected head `e742f7fa1e7203e747a788a4bc8aaf65bfe021e5`.
 
 This PR adds and integrates signed PeerLink transport/key custody, strict local-only egress controls, local voice consent/UI wiring, worker measurement tooling, companion action gates, archive attestation/restore controls, and the latest Maryland RFA audit addendum. It is target-repository implementation and hardening; **it is not evidence that the unavailable source workspace was exported or completely migrated**.
 

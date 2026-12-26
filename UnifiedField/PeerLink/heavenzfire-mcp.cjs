@@ -170,12 +170,22 @@ const BROWSER_URL = 'http://127.0.0.1:' + BROWSER_PORT;
 const BROWSER_ENTRY = path.resolve(__dirname, '..', 'BrowserPlatform', 'server.cjs');
 let browserChild;
 
+async function browserHealthReady(timeoutMs) {
+  const response = await fetch(BROWSER_URL + '/health', { signal: AbortSignal.timeout(timeoutMs) });
+  if (!response.ok) return false;
+  let health;
+  try { health = await response.json(); }
+  catch { throw new Error('browser_port_occupied_by_unexpected_service_or_mode'); }
+  if (health.service === 'heavenzfire-browser-platform' && health.mode === 'local') return true;
+  throw new Error('browser_port_occupied_by_unexpected_service_or_mode');
+}
+
 async function ensureBrowserService() {
   try {
-    const health = await fetch(BROWSER_URL + '/health', { signal: AbortSignal.timeout(800) });
-    if (health.ok && health.service === 'heavenzfire-browser-platform' && health.mode === 'local') return;
-    if (health.ok) throw new Error('browser_port_occupied_by_unexpected_service_or_mode');
-  } catch {}
+    if (await browserHealthReady(800)) return;
+  } catch (error) {
+    if (error.message === 'browser_port_occupied_by_unexpected_service_or_mode') throw error;
+  }
   try { await fs.access(path.join(__dirname, '..', 'BrowserPlatform', 'node_modules', 'playwright')); }
   catch { throw new Error('browser_runtime_not_installed_run_BrowserPlatform_Install_script'); }
   if (!Number.isInteger(BROWSER_PORT) || BROWSER_PORT < 1 || BROWSER_PORT > 65535) throw new Error('browser_port_invalid');
@@ -190,10 +200,10 @@ async function ensureBrowserService() {
   const deadline = Date.now() + 20000;
   while (Date.now() < deadline) {
     try {
-      const health = await fetch(BROWSER_URL + '/health', { signal: AbortSignal.timeout(1000) });
-      if (health.ok && health.service === 'heavenzfire-browser-platform' && health.mode === 'local') return;
-      if (health.ok) throw new Error('browser_port_occupied_by_unexpected_service_or_mode');
-    } catch {}
+      if (await browserHealthReady(1000)) return;
+    } catch (error) {
+      if (error.message === 'browser_port_occupied_by_unexpected_service_or_mode') throw error;
+    }
     await new Promise(resolve => setTimeout(resolve, 300));
   }
   throw new Error('HeavenzFire Browser Platform did not start. Confirm Node.js 20.18+ and run npm install plus npx playwright install chromium in UnifiedField/BrowserPlatform.');
@@ -390,7 +400,20 @@ const server = http.createServer(async (req, res) => {
   if (msg.method === 'tools/list') return reply(res, 200, rpcResult(msg.id, { tools: TOOLS }));
   if (msg.method === 'tools/call') {
     try {
-      const result = await callTool(msg.params?.name, msg.params?.arguments || {});
+      const toolName = msg.params?.name;
+      const result = await callTool(toolName, msg.params?.arguments || {});
+      if (toolName === 'browser_screenshot') {
+        if (!result || !['image/jpeg', 'image/png'].includes(result.mimeType) ||
+            typeof result.base64 !== 'string' || !result.base64) {
+          throw new Error('browser_screenshot_payload_invalid');
+        }
+        const { base64, ...metadata } = result;
+        return reply(res, 200, rpcResult(msg.id, {
+          content: [{ type: 'image', data: base64, mimeType: metadata.mimeType }],
+          structuredContent: metadata,
+          isError: false
+        }));
+      }
       return reply(res, 200, rpcResult(msg.id, { content: [{ type: 'text', text: typeof result === 'string' ? result : JSON.stringify(result) }], structuredContent: result, isError: false }));
     } catch (e) {
       return reply(res, 200, rpcResult(msg.id, { content: [{ type: 'text', text: String(e.message || e) }], isError: true }));
