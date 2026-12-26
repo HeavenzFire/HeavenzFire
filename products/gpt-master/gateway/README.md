@@ -37,7 +37,19 @@ Start the existing Inference Fabric first, then run:
 node .\products\gpt-master\gateway\server.cjs
 ```
 
-The gateway fails closed if the token is absent or the fabric URL is not exactly `http://127.0.0.1:11820`. The existing legacy `UnifiedField/QuantumLab/heavenzfire-ai-gateway.cjs` also defaults to port 11800; stop that process before starting this gateway. Do not start both on the same port.
+The gateway fails closed if the token or exact extension origin is absent, or if the fabric URL is not exactly `http://127.0.0.1:11820`. The existing legacy `UnifiedField/QuantumLab/heavenzfire-ai-gateway.cjs` also defaults to port 11800; inspect and stop that process manually before starting this gateway. Do not start both on the same port. The guarded helper `products/gpt-master/Start-GptMaster.ps1` checks the fabric and refuses an occupied port; it does not terminate another process.
+
+To route the existing local orchestrator through GPT Master instead of direct model backends, set these in the same local PowerShell session before launching the orchestrator:
+
+```powershell
+$env:HF_ORCHESTRATOR_PROVIDER = 'heavenzfire-api'
+$env:HF_GATEWAY_URL = 'http://127.0.0.1:11800'
+$env:HF_GATEWAY_API_KEY = $env:HF_GPT_MASTER_TOKEN
+$env:HF_GATEWAY_PROVIDER = 'local-fabric'
+$env:HF_GATEWAY_MODEL = 'heavenzfire-unified'
+```
+
+The orchestrator's default provider remains unchanged for legacy compatibility; GPT Master must be selected explicitly.
 
 ## Verify
 
