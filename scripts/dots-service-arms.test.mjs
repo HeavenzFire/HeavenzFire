@@ -56,6 +56,6 @@ test('aggregate rejects invalid status, missing evidence, and contradictory PASS
 test('aggregate rejects inconsistent test counts and ABSTAIN without a reason',()=>{
  const counts=allArms();counts[0]={...counts[0],tests:{total:2,passed:1,failed:0}};
  assert.throws(()=>aggregateResults(counts),/test_counts_invalid/);
- const abstain=allArms({'quality-gate':'ABSTAIN'});abstain[4]={...abstain[4],detail:{}};
+ const abstain=allArms({'quality-gate':'ABSTAIN'});abstain[3]={...abstain[3],detail:{}};
  assert.throws(()=>aggregateResults(abstain),/abstain_reason_missing/);
 });
