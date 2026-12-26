@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 8
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 1
       matrix:
         arm: [uptime-fleet, proof-site, validation-shards, quality-gate, pbpk-diagnostic, ledger-selftest]
     steps:
