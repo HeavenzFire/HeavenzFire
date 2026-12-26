@@ -6,6 +6,24 @@ const { spawn } = require('node:child_process');
 const net = require('node:net');
 const path = require('node:path');
 
+async function rawStatus(port, hostHeader, requestPath = '/api/health') {
+  return new Promise((resolve, reject) => {
+    const socket = net.createConnection({ host: '127.0.0.1', port });
+    let response = '';
+    socket.setTimeout(3000, () => socket.destroy(new Error('raw_http_timeout')));
+    socket.on('connect', () => socket.write(
+      'GET ' + requestPath + ' HTTP/1.1\r\nHost: ' + hostHeader + '\r\nConnection: close\r\n\r\n'
+    ));
+    socket.on('data', chunk => { response += chunk.toString('latin1'); });
+    socket.on('end', () => {
+      const match = response.match(/^HTTP\/1\.[01] ([0-9]{3})/);
+      if (!match) return reject(new Error('raw_http_status_missing'));
+      resolve(Number(match[1]));
+    });
+    socket.on('error', reject);
+  });
+}
+
 async function freePort() {
   const server = net.createServer();
   await new Promise((resolve, reject) => server.listen(0, '127.0.0.1', error => error ? reject(error) : resolve()));
@@ -37,7 +55,7 @@ test('Digital Brain server rejects DNS-rebinding Host and non-local Origin', { t
     const localOrigin = 'http://127.0.0.1:' + port;
     assert.equal((await fetch(base + '/api/health', { headers: { Origin: localOrigin } })).status, 200);
     assert.equal((await fetch(base + '/api/health', { headers: { Origin: 'https://attacker.example' } })).status, 403);
-    assert.equal((await fetch(base + '/api/health', { headers: { Host: 'attacker.example' } })).status, 403);
+    assert.equal(await rawStatus(port, 'attacker.example'), 403);
   } finally {
     if (child.exitCode === null) {
       const exited = new Promise(resolve => child.once('exit', resolve));

@@ -27,6 +27,22 @@ function readBody(req, limit) {
     req.on('error', error => { if (!settled) { settled = true; reject(error); } });
   });
 }
+function readJson(req, limit) {
+  return readBody(req, limit).then(buffer => {
+    try {
+      const value = JSON.parse(buffer.toString('utf8') || '{}');
+      if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        const error = new Error('json_object_required');
+        error.statusCode = 400;
+        throw error;
+      }
+      return value;
+    } catch (error) {
+      if (!error.statusCode) error.statusCode = 400;
+      throw error;
+    }
+  });
+}
 function configuredPipeline() {
   const stt = process.env.HF_WHISPER_CPP_BIN && process.env.HF_WHISPER_MODEL ? createWhisperCppAdapter() : null;
   const tts = process.env.HF_PIPER_BIN && process.env.HF_PIPER_MODEL ? createPiperAdapter() : null;
@@ -107,7 +123,6 @@ function createServer(options = {}) {
       } catch (error) { return send(res, 500, { ok: false, error: String(error.message || error) }); }
     }
     if (req.method === 'POST' && req.url === '/api/voice/transcribe') {
-      if (req.headers['x-hf-voice-consent'] !== 'capture') return send(res, 403, { ok: false, error: 'microphone_consent_required' });
       if (!/^audio\/wav(?:\s*;|$)/i.test(String(req.headers['content-type'] || ''))) return send(res, 415, { ok: false, error: 'Content-Type must be audio/wav' });
       try {
         const authorized = await authorizeCapture(req, { scope: 'microphone_capture', localOnly: true });

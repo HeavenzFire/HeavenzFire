@@ -307,11 +307,17 @@ test('file chain store enforces a single writer and releases its lock on close',
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('file chain store fails closed on a corrupt or truncated journal', () => {
+test('file chain store fails closed on a corrupt or truncated journal', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-file-chain-corrupt-'));
   const filePath = path.join(dir, 'replay-chain.jsonl');
   try {
-    fs.writeFileSync(filePath, '{"version":1}\ncorrupt\n', { mode: 0o600 });
+    const firstStore = new FileChainStore({ filePath });
+    const f = fixture();
+    const verified = await verifier(f, firstStore, { deferCommit: true });
+    assert.equal(verified.ok, true);
+    assert.equal(firstStore.accept(verified.record), true);
+    firstStore.close();
+    fs.appendFileSync(filePath, 'corrupt\n');
     assert.throws(() => new FileChainStore({ filePath }), /file_chain_corrupt_line_2/);
     fs.writeFileSync(filePath, '{"version":1}', { mode: 0o600 });
     assert.throws(() => new FileChainStore({ filePath }), /file_chain_incomplete_tail/);

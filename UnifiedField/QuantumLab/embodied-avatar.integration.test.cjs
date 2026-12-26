@@ -58,9 +58,13 @@ test('Unified Field dashboard embeds the Digital Brain and starts Avatar Body', 
   assert.match(launcher, /127\.0\.0\.1:8799\/health/);
 });
 
-test('avatar speech output follows assistant replies and scales the canvas for device pixel ratio', () => {
+test('avatar speech output uses the local voice service and has no browser or cloud fallback', () => {
   const html = read('HeavenzFire-DigitalBrain.html');
-  assert.match(html, /avatar\.voice&&'speechSynthesis'in window/);
-  assert.match(html, /speechSynthesis\.speak\(new SpeechSynthesisUtterance\(text\)\)/);
+  assert.match(html, /speakWithLocalPiper/);
+  assert.match(html, /fetch\('\/api\/voice\/speak'/);
+  assert.match(html, /localVoice\.ttsAvailable/);
+  assert.match(html, /Browser speech input disabled/);
+  assert.match(html, /browser\/cloud speech fallback is disabled/i);
+  assert.doesNotMatch(html, /speechSynthesis/);
   assert.match(html, /devicePixelRatio/);
 });

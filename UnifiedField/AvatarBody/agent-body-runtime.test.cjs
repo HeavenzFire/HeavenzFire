@@ -15,8 +15,8 @@ test('creates isolated virtual bodies for distinct canonical agents', () => {
       initialAgents: [{ id: 'architect', title: 'Architect' }, { id: 'planner', title: 'Planner' }]
     });
     const runtime = createAgentBodyRuntime({ registry });
-    const a = runtime.move('architect', { delta: { x: 0.2 } });
-    const b = runtime.move('planner', { delta: { z: -0.2 } });
+    const a = runtime.move('architect', { delta: { x: 0.2 }, userConfirmed: true });
+    const b = runtime.move('planner', { delta: { z: -0.2 }, userConfirmed: true });
     assert.equal(a.ok, true);
     assert.equal(b.ok, true);
     assert.deepEqual(runtime.getState('architect').pose.position, { x: 0.2, y: 0, z: 0 });

@@ -19,7 +19,11 @@ test('768 emulated minds instantiate bodies, sense, act, and retain per-vote pro
   });
   assert.equal(report.mindCount, 24);
   assert.equal(report.bodiesInstantiated, 24);
-  assert.equal(report.actionsExecuted, 72);
+  assert.equal(report.actionsAttempted, 72);
+  assert.equal(report.actionsExecuted, 48);
+  assert.equal(report.policyDenialCount, 24);
+  assert.equal(report.policyDenials.every(item => item.error === 'policy_deny' && item.reason === 'action_not_allowlisted'), true);
+  assert.equal(report.actionProvenance.filter(item => item.action === 'move' && item.outcome.error === 'policy_deny').length, 24);
   assert.equal(report.failureCount, 0);
   assert.equal(report.provenanceRecordCount, 121);
   assert.equal(report.actionProvenance.length, 72);
