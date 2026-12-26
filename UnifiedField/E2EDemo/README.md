@@ -89,7 +89,7 @@ In PowerShell, set:
 Then run the same `probe`, `run`, and `verify` commands above. Set
 `$env:COMFY_LCM = "0"` (or remove it) to return to baseline. LCM is a speed/quality
 experiment, not a promised speedup; benchmark it on the TUF using PERF.md before
-adopting it. The runner does not download or install LoRA weights.
+adopting it. The runner does not download or install LoRA weights. Set `COMFY_SEED` to a positive integer to make baseline and LCM runs use the same seed; otherwise a time-derived seed is used.
 
 ### 5. Run (general settings)
 
