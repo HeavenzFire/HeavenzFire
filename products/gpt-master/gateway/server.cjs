@@ -229,7 +229,7 @@ function createGatewayServer({
       }
 
       if (req.method === 'POST' && url.pathname === '/v1/chat/completions') {
-        if (!/^application\\/json(?:\\s*;|$)/i.test(req.headers['content-type'] || '')) {
+        if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] || '')) {
           return send(res, 415, { error: { code: 'content_type_must_be_application_json' } }, auth.corsOrigin);
         }
         const body = await readJson(req);
