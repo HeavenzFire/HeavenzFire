@@ -178,7 +178,7 @@ class ImpactLedgerTests(unittest.TestCase):
     def test_invalid_subject_token_and_period_are_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             ledger = Path(temp) / "impact.jsonl"
-            token = "not-a-valid-token"
+            token = "bad-token"
             policy, request = self.policy_and_request(token)
             with self.assertRaisesRegex(ImpactLedgerError, "random opaque"):
                 record_impact_event(ledger, "2026-12", "reached", token,
