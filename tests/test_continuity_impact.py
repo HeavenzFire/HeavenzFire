@@ -13,7 +13,7 @@ from continuity_archive import ArchiveError, add_record, load_key, restore_recor
 from impact_ledger import initialize, monthly_report, record_event, total_report
 import tools.continuity_archive as package_archive
 
-KEY = b"\\x11" * 32
+KEY = bytes([0x11]) * 32
 POLICY = {
     "schema_version": "1.0",
     "grants": [{
@@ -88,7 +88,7 @@ class ContinuityArchiveTests(unittest.TestCase):
     def test_wrong_key_fails_authenticated_decryption(self):
         result = self.add_fixture()
         with self.assertRaisesRegex(ArchiveError, "authenticated decryption failed"):
-            restore_record(self.root, result["record_id"], Path(self.temp.name) / "wrong.bin", b"\\x22" * 32)
+            restore_record(self.root, result["record_id"], Path(self.temp.name) / "wrong.bin", bytes([0x22]) * 32)
 
     def test_tampered_ciphertext_is_detected(self):
         result = self.add_fixture()
