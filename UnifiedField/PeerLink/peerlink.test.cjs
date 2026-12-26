@@ -136,6 +136,11 @@ test('idempotency prevents duplicate queue records and task types are allowliste
   assert.equal(first.status, 202);
   assert.equal(duplicate.status, 200);
   assert.equal((await duplicate.json()).duplicate, true);
+  const conflict = await request(base, '/v1/tasks', TOKEN, {
+    task: { ...task, task_id: 'peerlink-task-2c', payload: { ...task.payload, messages: [{ role: 'user', content: 'different payload' }] } }
+  });
+  assert.equal(conflict.status, 409);
+  assert.equal((await conflict.json()).error, 'task_idempotency_binding_conflict');
   const rejected = await request(base, '/v1/tasks', TOKEN, { task: { ...task, idempotency_key: 'peerlink-idem-0003', type: 'shell.exec' } });
   assert.equal(rejected.status, 400);
 });
@@ -817,10 +822,11 @@ test('journal replay fails closed on a truncated or corrupt non-empty record', a
   const validJournal = fs.readFileSync(state.journalPath, 'utf8');
   for (const malformedTail of ['{"kind":"task_claimed","task_id":', '{"kind": "task_queued", broken}\n']) {
     fs.writeFileSync(state.journalPath, validJournal + malformedTail, 'utf8');
-    assert.throws(
-      () => createPeerLinkHub({
-        token: TOKEN, host: '127.0.0.1', port: 0, journalPath: state.journalPath
-      }),
+    const corruptHub = createPeerLinkHub({
+      token: TOKEN, host: '127.0.0.1', port: 0, journalPath: state.journalPath
+    });
+    await assert.rejects(
+      corruptHub.listen(),
       /PeerLink journal is corrupt at line 2; refusing unsafe replay/
     );
     assert.equal(fs.readFileSync(state.journalPath, 'utf8'), validJournal + malformedTail);
@@ -967,12 +973,10 @@ test('snapshot checksum mismatch fails closed without replaying uncertain state'
   const envelope = JSON.parse(fs.readFileSync(snapshotPath, 'utf8'));
   envelope.payload.tasks[0].status = 'FAILED';
   fs.writeFileSync(snapshotPath, JSON.stringify(envelope) + '\n', 'utf8');
-  assert.throws(
-    () => createPeerLinkHub({
-      token: TOKEN, host: '127.0.0.1', port: 0, journalPath: state.journalPath
-    }),
-    /snapshot checksum mismatch/
-  );
+  const corruptHub = createPeerLinkHub({
+    token: TOKEN, host: '127.0.0.1', port: 0, journalPath: state.journalPath
+  });
+  await assert.rejects(corruptHub.listen(), /snapshot checksum mismatch/);
 });
 
 test('snapshot remains recoverable when journal compaction fails after snapshot commit', async t => {

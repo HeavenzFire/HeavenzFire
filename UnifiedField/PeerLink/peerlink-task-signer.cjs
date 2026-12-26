@@ -54,7 +54,7 @@ class PeerLinkTaskSigner {
     if (!state || state.schema_version !== 1 || state.senderId !== this.senderId ||
         state.chainId !== this.chainId || !Number.isSafeInteger(state.epoch) ||
         !Number.isSafeInteger(state.seq) || state.seq < 0 ||
-        (state.hash !== null && (typeof state.hash !== 'string' || !/^[a-f0-9]{64}$/.test(state.hash))) ||
+        (state.hash !== null && (typeof state.hash !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(state.hash))) ||
         (state.pending !== null && typeof state.pending !== 'object') ||
         checksum !== digest(state)) fail('peerlink_signer_state_integrity_failure');
     this.state = state;

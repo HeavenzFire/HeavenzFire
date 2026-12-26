@@ -509,8 +509,18 @@ function createPeerLinkHub(options = {}) {
         const task = validateTask(body.task);
         const signedPacket = body.signed_packet;
         const signedRequired = requireSignedPackets || signedPacket !== undefined;
+        const existingId = idempotency.get(task.idempotency_key);
         let verifiedPacketRecord = null;
         let signedPacketMetadata = null;
+        if (!signedRequired && existingId) {
+          const existing = tasks.get(existingId);
+          if (!existing || existing.signed_packet_hash ||
+              existing.type !== task.type ||
+              canonicalize(existing.payload) !== canonicalize(task.payload)) {
+            return send(res, 409, { ok: false, error: 'task_idempotency_binding_conflict' });
+          }
+          return send(res, 200, { ok: true, duplicate: true, task: taskView(existing) });
+        }
         if (signedRequired) {
           if (!packetAuth || !signedPacket || typeof signedPacket !== 'object' || Array.isArray(signedPacket)) {
             return send(res, 401, { ok: false, error: 'signed_task_packet_required' });
@@ -518,7 +528,6 @@ function createPeerLinkHub(options = {}) {
           if (!signedPacketBindingValid(signedPacket, task)) {
             return send(res, 401, { ok: false, error: 'signed_task_packet_binding_invalid' });
           }
-          const existingId = idempotency.get(task.idempotency_key);
           if (existingId) {
             const existing = tasks.get(existingId);
             if (!existing || existing.signed_packet_hash !== signedPacket.packet_hash) {
