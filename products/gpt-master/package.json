@@ -1,0 +1,12 @@
+{
+  "name": "heavenzfire-gpt-master",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test extension/test/*.test.mjs gateway/server.test.cjs",
+    "check": "node --check extension/service-worker.js && node --check extension/sidepanel.js && node --check extension/gateway-client.mjs && node --check gateway/server.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
