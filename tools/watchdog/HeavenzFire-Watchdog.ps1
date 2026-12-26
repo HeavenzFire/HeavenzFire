@@ -49,8 +49,8 @@ function Stop-OptionalByPort([int]$Port,[string]$Name,[string]$ExpectedName,[str
  if($CommandMustContain -and $p.CommandLine-notlike "*$CommandMustContain*"){return}
  Stop-Process -Id $targetPid -Force;Write-Health 'ram-guard-stop' $Name 'STOPPED' @{pid=$targetPid;port=$Port}
 }
-function Start-Mcp{if(Get-Listener 18888){throw 'MCP port occupied; refusing to replace listener'};Start-ProcessSafe $PowerShellExe @('-NoProfile','-ExecutionPolicy','Bypass','-File',$McpLauncher) $Root 'MCP'}
-function Start-BridgePair{if((Get-Listener 18990) -or (Get-Listener 18797)){throw 'PeerLink/orchestrator partial state; refusing unsafe paired restart'};Start-ProcessSafe $PowerShellExe @('-NoProfile','-ExecutionPolicy','Bypass','-File',$BridgeLauncher) $Root 'PeerLink+Orchestrator'}
+function Start-Mcp{if(Get-Listener 18888){throw 'MCP port occupied; refusing to replace listener'};if(Get-CimInstance Win32_Process|Where-Object{$_.CommandLine -like '*heavenzfire-mcp.cjs*'}){throw 'MCP process is already starting'};Start-ProcessSafe $PowerShellExe @('-NoProfile','-ExecutionPolicy','Bypass','-File',$McpLauncher) $Root 'MCP'}
+function Start-BridgePair{if((Get-Listener 18990) -or (Get-Listener 18797)){throw 'PeerLink/orchestrator partial state; refusing unsafe paired restart'};if(Get-CimInstance Win32_Process|Where-Object{$_.CommandLine -like '*peerlink-windows.cjs*' -or $_.CommandLine -like '*orchestrator.cjs*'}){throw 'PeerLink/orchestrator process is already starting'};Start-ProcessSafe $PowerShellExe @('-NoProfile','-ExecutionPolicy','Bypass','-File',$BridgeLauncher) $Root 'PeerLink+Orchestrator'}
 function Start-Blender{if(Get-Process blender -ErrorAction SilentlyContinue){throw 'Blender process exists; refusing duplicate launch'};if(Get-Listener 9876){throw 'Blender bridge port already occupied'};Start-ProcessSafe $BlenderExe @($RoseyBlend,'--python',$BlenderBridge) (Split-Path $BlenderExe) 'Blender'}
 function Start-Comfy{if(Get-Listener 8188){throw 'ComfyUI port occupied'};if(Get-CimInstance Win32_Process|Where-Object{$_.CommandLine -like '*ComfyUI*main.py*'}){throw 'ComfyUI process is already starting'};Start-ProcessSafe $ComfyPython @('main.py','--listen','127.0.0.1','--port','8188','--lowvram') $ComfyRoot 'ComfyUI'}
 function Start-Ollama{if(Get-Process ollama -ErrorAction SilentlyContinue){throw 'Ollama process is already running'};if(Get-Listener 11434){throw 'Ollama port occupied'};Start-ProcessSafe $OllamaExe @('serve') (Split-Path $OllamaExe) 'Ollama'}
@@ -84,6 +84,7 @@ function Invoke-Monitor{
  $forge=Test-LocalHealth 4173 '/';Set-State 'Human-Forge:4173' $forge
  if(-not $forge -and $allowOptional -and -not(Get-Listener 4173)){Start-Tracked 'Human Forge' {Start-HumanForge}}
  if($script:LowMemoryMode -and $free -ge 1.5){$script:LowMemoryMode=$false;Write-Health 'ram-guard-exit' 'system' 'NORMAL' @{}}
+  Write-Health 'health-snapshot' 'system' 'RUNNING' @{}
 }
 try{
  $Mutex=New-Object System.Threading.Mutex($false,$MutexName)
@@ -93,9 +94,4 @@ try{
  if($Once){Invoke-Monitor;exit 0}
  while($true){try{Invoke-Monitor}catch{Write-Health 'monitor-cycle-error' 'system' 'DEGRADED' @{reason=$_.Exception.Message}};Start-Sleep -Seconds ([math]::Max(10,$IntervalSeconds))}
 }finally{if($Held -and $Mutex){try{$Mutex.ReleaseMutex()}catch{}};if($Mutex){$Mutex.Dispose()}}
-
-
-
-
-
 
