@@ -198,7 +198,7 @@ class NativeMediaTests(unittest.TestCase):
         with redirect_stdout(StringIO()):
             self.assertEqual(main(["image", "--prompt", "cli image", "--width", "32", "--height", "32", "--output", str(self.root / "cli.png")]), 0)
             self.assertEqual(main(["video", "--prompt", "cli clip", "--width", "32", "--height", "32", "--frames", "2", "--fps", "2", "--output-dir", str(self.root / "cli-video")]), 0)
-        self.assertEqual((self.root / "cli.png").read_bytes()[:8], b"\\x89PNG\\r\\n\\x1a\\n")
+        self.assertEqual((self.root / "cli.png").read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
         self.assertEqual((self.root / "cli-video" / "animation.gif").read_bytes()[:6], b"GIF89a")
 
     def test_ci_runner_timing_and_output_size(self):
