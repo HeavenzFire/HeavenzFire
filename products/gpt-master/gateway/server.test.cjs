@@ -92,6 +92,30 @@ test('authenticated extension can discover models and health reports authenticat
   });
 });
 
+test('chat endpoint rejects non-JSON content types before parsing', async () => {
+  await withServer({}, async port => {
+    const response = await fetch('http://127.0.0.1:' + port + '/v1/chat/completions', {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + TOKEN, origin: ORIGIN, 'content-type': 'text/plain' },
+      body: '{}'
+    });
+    assert.equal(response.status, 415);
+    assert.equal((await response.json()).error.code, 'content_type_must_be_application_json');
+  });
+});
+
+test('oversized upstream bodies are rejected before JSON parsing', async () => {
+  await withServer({
+    fetchImpl: async () => new Response('x'.repeat(2 * 1024 * 1024 + 1), { status: 200 })
+  }, async port => {
+    const response = await fetch('http://127.0.0.1:' + port + '/v1/models', {
+      headers: { authorization: 'Bearer ' + TOKEN, origin: ORIGIN }
+    });
+    assert.equal(response.status, 502);
+    assert.equal((await response.json()).error.code, 'gateway_upstream_error');
+  });
+});
+
 test('chat requests cannot select streaming or bypass explicit model routing', async () => {
   await withServer({}, async port => {
     const headers = { authorization: 'Bearer ' + TOKEN, origin: ORIGIN, 'content-type': 'application/json' };
