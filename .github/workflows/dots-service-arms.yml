@@ -9,7 +9,7 @@ permissions:
   contents: read
 concurrency:
   group: dots-service-arms-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   arms:
     name: Run bounded service arm (${{ matrix.arm }})

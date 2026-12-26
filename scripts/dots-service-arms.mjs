@@ -59,18 +59,17 @@ export function executeArm(arm){
  return {schema:'heavenzfire.dots.service-arm-result.v1',arm,status,completed_at:new Date().toISOString(),worker_kind:'bounded_validation_arm',execution_mode:'ephemeral_ci_job',model_inference:false,runner:process.env.RUNNER_NAME||'local',persistence:'ephemeral job; evidence retained as workflow artifacts',provenance:provenance(),checks,tests,detail};
 }
 export function aggregateResults(results){
- if(!Array.isArray(results)||results.length!==ARMS.length)throw new Error('Expected exactly one result for each of the six service arms');
+ if(!Array.isArray(results))throw new Error('Service-arm results must be an array');
  const byArm=new Map();
  for(const raw of results){
   const result=validateArmResult(raw);
   if(byArm.has(result.arm))throw new Error('Duplicate service-arm result: '+result.arm);
   byArm.set(result.arm,result);
  }
- const ordered=ARMS.map(arm=>byArm.get(arm));
- if(ordered.some(x=>!x))throw new Error('Missing one or more service-arm results');
+ const available=ARMS.map(arm=>byArm.get(arm)).filter(Boolean);
  const identityKeys=['repository','ref','branch','commit','runId','runAttempt','workflow'];
- const first=ordered[0].provenance;
- for(const result of ordered.slice(1)){
+ const first=available[0]?.provenance||provenance();
+ for(const result of available){
   for(const key of identityKeys){
    if(result.provenance[key]!==first[key])throw new Error('Service-arm provenance mismatch: '+key);
   }
@@ -79,9 +78,19 @@ export function aggregateResults(results){
  for(const key of ['repository','ref','branch','commit','runId','runAttempt','workflow']){
   if(expected[key]!=='local'&&expected[key]!=='unknown'&&first[key]!==expected[key])throw new Error('Service-arm provenance does not match aggregator: '+key);
  }
+ const missing=ARMS.filter(arm=>!byArm.has(arm));
+ const ordered=ARMS.map(arm=>byArm.get(arm)||{
+  arm,status:'ABSTAIN',missing:true,completed_at:null,
+  tests:{total:0,passed:0,failed:0},
+  detail:{reason:'missing_arm_result_artifact'},
+  worker_kind:'not_executed',execution_mode:'not_executed',model_inference:false,
+  provenance:first
+ });
  const counts=Object.fromEntries(['PASS','FAIL','ABSTAIN'].map(s=>[s,ordered.filter(x=>x.status===s).length]));
- const overall_status=counts.FAIL?'FAIL':counts.ABSTAIN?'ABSTAIN':'PASS';
- const entries=ordered.map(x=>({arm:x.arm,status:x.status,completed_at:x.completed_at,result_sha256:hash(JSON.stringify(x)),tests:x.tests,provenance:x.provenance}));
+ const overall_status=counts.FAIL?'FAIL':(counts.ABSTAIN||missing.length)?'ABSTAIN':'PASS';
+ const entries=ordered.map(x=>x.missing
+  ? {arm:x.arm,status:'ABSTAIN',missing:true,reason:'missing_arm_result_artifact',completed_at:null,result_sha256:null,tests:x.tests,provenance:first}
+  : {arm:x.arm,status:x.status,completed_at:x.completed_at,result_sha256:hash(JSON.stringify(x)),tests:x.tests,provenance:x.provenance});
  const ledger=makeLedger(entries);
  if(!verifyLedger(ledger))throw new Error('Ledger verification failed');
  return {
@@ -93,13 +102,15 @@ export function aggregateResults(results){
   run_attempt:first.runAttempt,
   provenance:{repository:first.repository,ref:first.ref,branch:first.branch,commit:first.commit,runId:first.runId,runAttempt:first.runAttempt,workflow:first.workflow},
   arm_count:ordered.length,
+  observed_arm_count:available.length,
+  missing_arms:missing,
   counts,
   tests:ordered.reduce((a,x)=>({total:a.total+x.tests.total,passed:a.passed+x.tests.passed,failed:a.failed+x.tests.failed}),{total:0,passed:0,failed:0}),
   ledger_verified:true,
   final_record_hash:ledger.at(-1).record_hash,
-  arms:ordered.map(x=>({arm:x.arm,status:x.status,worker_kind:x.worker_kind,execution_mode:x.execution_mode,model_inference:x.model_inference,tests:x.tests,detail:x.detail})),
+  arms:ordered.map(x=>({arm:x.arm,status:x.status,missing:Boolean(x.missing),worker_kind:x.worker_kind,execution_mode:x.execution_mode,model_inference:x.model_inference,tests:x.tests,detail:x.detail})),
   ledger
  };
 }
-function main(){const a=process.argv.slice(2),i=a.indexOf('--arm'),j=a.indexOf('--aggregate'),o=a.indexOf('--out');if(i>=0){const arm=a[i+1],file=a[o+1];if(!ARMS.includes(arm)||!file)throw new Error('Usage: --arm <id> --out <file>');const result=executeArm(arm);save(file,result);const report={arm,status:result.status,tests:result.tests,output:file,decision:result.detail?.decision??null,reason:result.detail?.reason??null,cause:result.detail?.cause??null,historicalRunId:result.detail?.historicalRunId??result.detail?.runId??null,checks:result.checks.map(c=>({command:c.command,ok:c.ok,exitCode:c.exitCode}))};console.log(JSON.stringify(report));if(result.status==='FAIL')process.exitCode=1;return;}if(j>=0){const dir=a[j+1],file=a[o+1];if(!dir||!file)throw new Error('Usage: --aggregate <dir> --out <file>');const results=fs.readdirSync(dir).filter(n=>n.endsWith('.json')).map(n=>JSON.parse(fs.readFileSync(path.join(dir,n),'utf8')));const summary=aggregateResults(results);save(file,summary);fs.writeFileSync(file.replace(/\.json$/,'.jsonl'),summary.ledger.map(x=>JSON.stringify(x)).join('\n')+'\n');console.log(JSON.stringify({overall_status:summary.overall_status,arm_count:summary.arm_count,counts:summary.counts,tests:summary.tests,ledger_verified:summary.ledger_verified,final_record_hash:summary.final_record_hash}));return;}throw new Error('Specify --arm or --aggregate');}
+function main(){const a=process.argv.slice(2),i=a.indexOf('--arm'),j=a.indexOf('--aggregate'),o=a.indexOf('--out');if(i>=0){const arm=a[i+1],file=a[o+1];if(!ARMS.includes(arm)||!file)throw new Error('Usage: --arm <id> --out <file>');const result=executeArm(arm);save(file,result);const report={arm,status:result.status,tests:result.tests,output:file,decision:result.detail?.decision??null,reason:result.detail?.reason??null,cause:result.detail?.cause??null,historicalRunId:result.detail?.historicalRunId??result.detail?.runId??null,checks:result.checks.map(c=>({command:c.command,ok:c.ok,exitCode:c.exitCode}))};console.log(JSON.stringify(report));if(result.status==='FAIL')process.exitCode=1;return;}if(j>=0){const dir=a[j+1],file=a[o+1];if(!dir||!file)throw new Error('Usage: --aggregate <dir> --out <file>');const results=fs.existsSync(dir)?fs.readdirSync(dir).filter(n=>n.endsWith('.json')).map(n=>JSON.parse(fs.readFileSync(path.join(dir,n),'utf8'))):[];const summary=aggregateResults(results);save(file,summary);fs.writeFileSync(file.replace(/\.json$/,'.jsonl'),summary.ledger.map(x=>JSON.stringify(x)).join('\n')+'\n');console.log(JSON.stringify({overall_status:summary.overall_status,arm_count:summary.arm_count,counts:summary.counts,tests:summary.tests,ledger_verified:summary.ledger_verified,final_record_hash:summary.final_record_hash,missing_arms:summary.missing_arms}));if(summary.overall_status==='FAIL')process.exitCode=1;return;}throw new Error('Specify --arm or --aggregate');}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))main();

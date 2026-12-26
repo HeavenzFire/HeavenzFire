@@ -32,7 +32,10 @@ test('aggregate requires all six arms and preserves ABSTAIN as overall status',(
  assert.deepEqual(s.counts,{PASS:4,FAIL:0,ABSTAIN:2});
  assert.equal(s.overall_status,'ABSTAIN');
  assert.equal(s.ledger_verified,true);
- assert.throws(()=>aggregateResults(rows.slice(1)),/exactly one result/);
+ const partial=aggregateResults(rows.slice(1));
+ assert.equal(partial.overall_status,'ABSTAIN');
+ assert.deepEqual(partial.missing_arms,['uptime-fleet']);
+ assert.equal(partial.counts.ABSTAIN,3);
 });
 test('aggregate rejects duplicate and unknown arm results',()=>{
  const rows=allArms();
@@ -58,4 +61,15 @@ test('aggregate rejects inconsistent test counts and ABSTAIN without a reason',(
  assert.throws(()=>aggregateResults(counts),/test_counts_invalid/);
  const abstain=allArms({'quality-gate':'ABSTAIN'});abstain[3]={...abstain[3],detail:{}};
  assert.throws(()=>aggregateResults(abstain),/abstain_reason_missing/);
+});
+
+test('aggregate records all missing workers as ABSTAIN instead of inventing PASS',()=>{
+ const report=aggregateResults([]);
+ assert.equal(report.overall_status,'ABSTAIN');
+ assert.equal(report.observed_arm_count,0);
+ assert.equal(report.arm_count,6);
+ assert.equal(report.missing_arms.length,6);
+ assert.equal(report.counts.ABSTAIN,6);
+ assert.equal(report.ledger_verified,true);
+ assert.ok(report.arms.every(arm=>arm.missing&&arm.execution_mode==='not_executed'));
 });

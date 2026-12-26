@@ -1,4 +1,4 @@
-name: Dots hardbake validation # exact-head CI gate; bounded service-arm trigger
+name: Dots hardbake validation # exact-head CI gate; missing arm artifacts remain ABSTAIN
 on:
   push:
     branches:
