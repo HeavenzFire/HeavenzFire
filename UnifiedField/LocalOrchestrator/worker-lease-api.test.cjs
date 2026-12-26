@@ -89,12 +89,18 @@ test('worker API registers, leases, heartbeats and completes with secret lease t
     assert.equal(approved.status, 200);
     assert.equal((await request('/api/worker-fleet/enqueue', { taskId, requiredCapabilities: ['review'] })).status, 202);
     assert.equal((await request('/api/worker-fleet/register', { workerId: 'test-worker', role: 'reviewer', backend: 'test', capabilities: ['review'] })).status, 201);
+    const queuedLedger = await request('/api/tasks', undefined, 'GET');
+    assert.equal(queuedLedger.body.tasks.find(task => task.id === taskId).state, 'approved');
+    assert.equal(queuedLedger.body.tasks.find(task => task.id === taskId).workerLease.status, 'queued');
     assert.equal((await request('/api/worker-fleet/heartbeat-worker', { workerId: 'test-worker' })).status, 200);
 
     const claim = await request('/api/worker-fleet/claim', { workerId: 'test-worker' });
     assert.equal(claim.status, 200);
     assert.equal(claim.body.task.taskId, taskId);
     assert.equal(typeof claim.body.leaseToken, 'string');
+    const claimedLedger = await request('/api/tasks', undefined, 'GET');
+    assert.equal(claimedLedger.body.tasks.find(task => task.id === taskId).state, 'running');
+    assert.equal(claimedLedger.body.tasks.find(task => task.id === taskId).workerLease.status, 'leased');
 
     const snapshot = await request('/api/worker-fleet/snapshot', undefined, 'GET');
     assert.equal(snapshot.body.counts.activeWorkers, 1);
@@ -111,6 +117,10 @@ test('worker API registers, leases, heartbeats and completes with secret lease t
     });
     assert.equal(completed.status, 200);
     assert.equal(completed.body.task.status, 'completed');
+    const completedLedger = await request('/api/tasks', undefined, 'GET');
+    assert.equal(completedLedger.body.tasks.find(task => task.id === taskId).state, 'completed');
+    assert.equal(completedLedger.body.tasks.find(task => task.id === taskId).workerLease.status, 'completed');
+    assert.ok(completedLedger.body.tasks.find(task => task.id === taskId).completedAt);
     const final = await request('/api/worker-fleet/snapshot', undefined, 'GET');
     assert.equal(final.body.counts.activeWorkers, 0);
     assert.equal(final.body.counts.completedTasks, 1);

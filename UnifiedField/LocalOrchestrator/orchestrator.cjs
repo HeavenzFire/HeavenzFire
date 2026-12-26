@@ -398,8 +398,21 @@ function createOrchestrator(options = {}) {
     try { return JSON.parse(body || '{}'); }
     catch { throw Object.assign(new Error('invalid_json'), { statusCode: 400 }); }
   }
+  function syncWorkerLeaseTask(registryTask) {
+    if (!registryTask || typeof registryTask.taskId !== 'string') return null;
+    const task = tasks.get(registryTask.taskId);
+    if (!task) return null;
+    task.workerLease = { status: registryTask.status, attempts: registryTask.attempts, lease: registryTask.lease || null, updatedAt: registryTask.updatedAt || now() };
+    if (registryTask.status === 'leased') { task.state = 'running'; task.error = null; }
+    else if (registryTask.status === 'completed') { task.state = 'completed'; task.completedAt = registryTask.updatedAt || now(); task.error = null; }
+    else if (registryTask.status === 'failed') { task.state = 'failed'; task.error = registryTask.error && (registryTask.error.message || registryTask.error.reason) || 'worker_task_failed'; }
+    else if (registryTask.status === 'queued' && task.state === 'running') { task.state = 'approved'; task.error = null; }
+    task.updatedAt = registryTask.updatedAt || now();
+    ledger.save(task);
+    return task;
+  }
   function publicTask(task) {
-    return { id: task.id, goal: task.goal, candidateCommit: task.candidateCommit || null, state: task.state, verificationStatus: task.verificationStatus || 'not_run', consensus: task.consensus || null, approval: task.approval || null, createdAt: task.createdAt, updatedAt: task.updatedAt, approvedAt: task.approvedAt || null, completedAt: task.completedAt || null, error: task.error || null, execution: task.execution || null, results: task.results || null };
+    return { id: task.id, goal: task.goal, candidateCommit: task.candidateCommit || null, state: task.state, verificationStatus: task.verificationStatus || 'not_run', consensus: task.consensus || null, approval: task.approval || null, workerLease: task.workerLease || null, createdAt: task.createdAt, updatedAt: task.updatedAt, approvedAt: task.approvedAt || null, completedAt: task.completedAt || null, error: task.error || null, execution: task.execution || null, results: task.results || null };
   }
 
   const server = http.createServer(async (req, res) => {
@@ -491,19 +504,28 @@ function createOrchestrator(options = {}) {
             requiredCapabilities: input.requiredCapabilities || [], priority: input.priority === undefined ? 0 : input.priority,
             maxAttempts: input.maxAttempts === undefined ? 3 : input.maxAttempts
           });
+          syncWorkerLeaseTask(queued.task);
           return json(res, queued.duplicate ? 200 : 202, { ...queued, approvalId: task.approval.approvalId });
         }
         if (req.method === 'POST' && url.pathname === '/api/worker-fleet/claim') {
-          return json(res, 200, workerLeaseRegistry.claimTask(await readBody(req)));
+          const claimed = workerLeaseRegistry.claimTask(await readBody(req));
+          if (claimed.task) syncWorkerLeaseTask(claimed.task);
+          return json(res, 200, claimed);
         }
         if (req.method === 'POST' && url.pathname === '/api/worker-fleet/heartbeat') {
-          return json(res, 200, workerLeaseRegistry.heartbeat(await readBody(req)));
+          const heartbeat = workerLeaseRegistry.heartbeat(await readBody(req));
+          syncWorkerLeaseTask(heartbeat.task);
+          return json(res, 200, heartbeat);
         }
         if (req.method === 'POST' && url.pathname === '/api/worker-fleet/complete') {
-          return json(res, 200, workerLeaseRegistry.completeTask(await readBody(req)));
+          const completed = workerLeaseRegistry.completeTask(await readBody(req));
+          syncWorkerLeaseTask(completed.task);
+          return json(res, 200, completed);
         }
         if (req.method === 'POST' && url.pathname === '/api/worker-fleet/fail') {
-          return json(res, 200, workerLeaseRegistry.failTask(await readBody(req)));
+          const failed = workerLeaseRegistry.failTask(await readBody(req));
+          syncWorkerLeaseTask(failed.task);
+          return json(res, 200, failed);
         }
       }
       if (req.method === 'GET' && url.pathname === '/api/tasks') {

@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 // Stateless MCP Streamable HTTP server for the user's own Windows workstation.
 // Node 18+. No third-party runtime dependencies. Protect with a high-entropy bearer token.
@@ -305,7 +305,7 @@ async function callTool(name, args) {
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return reply(res, 204, {});
   const url = new URL(req.url, 'http://127.0.0.1');
-  if (req.method === 'GET' && url.pathname === '/health') return reply(res, 200, { ok: true, service: 'heavenzfire-mcp', protocol: PROTOCOL, oauth: true });
+  if (req.method === 'GET' && url.pathname === '/health') return reply(res, 200, { ok: true, service: 'heavenzfire-mcp', protocol: PROTOCOL, oauth: true, root: ROOT, shellEnabled: process.env.HF_MCP_ENABLE_SHELL === '1', pid: process.pid });
   vlog(`${req.method} ${url.pathname}`);
   if (url.pathname.startsWith('/.well-known/oauth') || url.pathname.startsWith('/oauth/')) {
     try { return await handleOAuth(req, res, url); } catch (e) { return reply(res, 400, { error: String(e.message || e) }); }
