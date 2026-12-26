@@ -45,6 +45,7 @@ def comfy_settings():
         "height": positive_env_int("COMFY_HEIGHT", 768),
         "steps": positive_env_int("COMFY_STEPS", 6 if enabled else 20),
         "cfg": positive_env_float("COMFY_CFG", 1.5 if enabled else 7.0),
+        "seed": positive_env_int("COMFY_SEED", int(time.time()) % 2147483647),
         "lcm": enabled,
         "lora": os.environ.get("COMFY_LCM_LORA", "LCM-SD15.safetensors").strip(),
     }
@@ -126,7 +127,7 @@ def comfy_workflow(prompt):
       "2":{"class_type":"CLIPTextEncode","inputs":{"text":prompt,"clip":clip_ref}},
       "3":{"class_type":"CLIPTextEncode","inputs":{"text":"low quality, blurry, distorted, extra fingers","clip":clip_ref}},
       "4":{"class_type":"EmptyLatentImage","inputs":{"width":settings["width"],"height":settings["height"],"batch_size":1}},
-      "5":{"class_type":"KSampler","inputs":{"seed":int(time.time())%2147483647,"steps":settings["steps"],"cfg":settings["cfg"],
+      "5":{"class_type":"KSampler","inputs":{"seed":settings["seed"],"steps":settings["steps"],"cfg":settings["cfg"],
         "sampler_name":"euler","scheduler":"normal","denoise":1,"model":model_ref,
         "positive":["2",0],"negative":["3",0],"latent_image":["4",0]}},
       "6":{"class_type":"VAEDecode","inputs":{"samples":["5",0],"vae":["1",2]}},
