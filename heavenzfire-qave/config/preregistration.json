@@ -3,7 +3,7 @@
   "experiment_id": "HF-QAVE-GMIS-001",
   "pilot_id": "HF-QAVE-GMIS-001-P0",
   "status": "pilot_protocol_frozen_confirmatory_not_registered",
-  "source_commit": "ce50e937aac7edcb043de4578727ab130a73d5ba",
+  "source_commit": "229bd1e4f90a487a390fcc67e07135c468734bd5",
   "working_date": "2026-12-26",
   "scientific_verdict_before_execution": "quantum_advantage_not_demonstrated",
   "candidate": "Gyroid-constrained maximum independent set",
