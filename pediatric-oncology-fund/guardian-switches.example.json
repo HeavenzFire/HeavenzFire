@@ -1,0 +1,8 @@
+{
+  "schema": "heavenzfire.pediatric-guardian-switches.v1",
+  "guardian_service_enabled": false,
+  "guardian_read_enabled": false,
+  "guardian_contact_enabled": false,
+  "payment_execution_enabled": false,
+  "public_communications_enabled": false
+}
