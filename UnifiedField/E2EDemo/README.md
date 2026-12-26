@@ -56,8 +56,9 @@ Start with the lighter Qwen model and the SD 1.5 checkpoint measured as availabl
 
     $env:OLLAMA_MODEL = "qwen2.5:0.5b"
     $env:COMFY_CHECKPOINT = "v1-5-pruned-emaonly-fp16.safetensors"
-    py -3 UnifiedField\E2EDemo\runner.py probe
-    py -3 UnifiedField\E2EDemo\runner.py run
+    Set-Location UnifiedField\E2EDemo
+    py -3 runner.py probe
+    py -3 runner.py run
 
 The runner unloads Ollama after reasoning (keep_alive:0) before starting ComfyUI, and prints flushed progress messages before both expensive stages. Default image settings are 512x768 at 20 steps. They can be overridden with positive integers:
 
