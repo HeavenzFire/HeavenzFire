@@ -81,7 +81,8 @@ class NativeMediaTests(unittest.TestCase):
                          headers={"Content-Type":"application/json", "X-HeavenzFire-Consent":"yes"})
             response = conn.getresponse(); payload = json.loads(response.read())
             self.assertEqual(response.status, 200); self.assertTrue(payload["ok"])
-            self.assertEqual(Path(payload["result"]["path"]).read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
+            self.assertFalse(Path(payload["result"]["path"]).is_absolute())
+            self.assertEqual((self.root / "http-ok" / "generated.png").read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
             conn.close()
         finally:
             server.shutdown(); server.server_close(); thread.join(timeout=3)
@@ -113,7 +114,8 @@ class NativeMediaTests(unittest.TestCase):
             conn.request("POST", "/generate/video", body=body, headers={"Content-Type":"application/json", "X-HeavenzFire-Consent":"yes"})
             response = conn.getresponse(); payload = json.loads(response.read())
             self.assertEqual(response.status, 200); self.assertEqual(payload["result"]["frame_count"], 2)
-            self.assertEqual(Path(payload["result"]["gif"]).read_bytes()[:6], b"GIF89a")
+            self.assertFalse(Path(payload["result"]["gif"]).is_absolute())
+            self.assertEqual((self.root / "http-video" / "video" / "animation.gif").read_bytes()[:6], b"GIF89a")
             conn.close()
         finally:
             server.shutdown(); server.server_close(); thread.join(timeout=3)
