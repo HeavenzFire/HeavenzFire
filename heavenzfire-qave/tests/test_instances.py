@@ -33,7 +33,7 @@ class GyroidInstanceTests(unittest.TestCase):
 
     def test_insufficient_eligible_points_fail_instead_of_changing_threshold(self):
         with self.assertRaisesRegex(RuntimeError, "eligible grid points"):
-            generate_instance(2, 7, threshold=1e-12)
+            generate_instance(2, 7, threshold=1e-16)
 
     def test_bounds_and_bad_seed_rejected(self):
         for args in ((0, 1), (65, 1), (True, 1), (4, 1.2), (4, 2**63)):
