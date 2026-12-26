@@ -1383,7 +1383,7 @@ test('signed task journal fsync before replay commit is recovered after simulate
   const base = 'http://127.0.0.1:' + address.port + '/';
   const task = {
     task_id: 'recovery-task-1', idempotency_key: 'recovery-idempotency-0001',
-    type: 'inference.chat', payload: { model: 'local-model', messages: [{ role: 'user', content: 'recovery test' }] }
+    type: 'inference.chat', payload: { model: 'local-model', messages: [{ role: 'user', content: 'recovery test' }], max_tokens: 256, temperature: 0.2 }
   };
   const packet = registry.signPacket({
     senderId, chainId, seq: 1, prevHash: null,

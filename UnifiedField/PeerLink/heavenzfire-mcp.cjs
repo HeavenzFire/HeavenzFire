@@ -400,7 +400,20 @@ const server = http.createServer(async (req, res) => {
   if (msg.method === 'tools/list') return reply(res, 200, rpcResult(msg.id, { tools: TOOLS }));
   if (msg.method === 'tools/call') {
     try {
-      const result = await callTool(msg.params?.name, msg.params?.arguments || {});
+      const toolName = msg.params?.name;
+      const result = await callTool(toolName, msg.params?.arguments || {});
+      if (toolName === 'browser_screenshot') {
+        if (!result || !['image/jpeg', 'image/png'].includes(result.mimeType) ||
+            typeof result.base64 !== 'string' || !result.base64) {
+          throw new Error('browser_screenshot_payload_invalid');
+        }
+        const { base64, ...metadata } = result;
+        return reply(res, 200, rpcResult(msg.id, {
+          content: [{ type: 'image', data: base64, mimeType: metadata.mimeType }],
+          structuredContent: metadata,
+          isError: false
+        }));
+      }
       return reply(res, 200, rpcResult(msg.id, { content: [{ type: 'text', text: typeof result === 'string' ? result : JSON.stringify(result) }], structuredContent: result, isError: false }));
     } catch (e) {
       return reply(res, 200, rpcResult(msg.id, { content: [{ type: 'text', text: String(e.message || e) }], isError: true }));
