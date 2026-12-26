@@ -62,7 +62,7 @@ function runEmbodiedCouncil(options = {}) {
   let actionsAttempted = 0;
   let actionsExecuted = 0;
   const failures = [];
-  const policyAbstentions = [];
+  const policyDenials = [];
   const bodyRecords = [];
   const voteProvenance = [];
   const actionProvenance = [];
@@ -121,7 +121,7 @@ function runEmbodiedCouncil(options = {}) {
     const motion = body.move(movementInput);
     actionsAttempted += 1;
     if (motion.ok) actionsExecuted += 1;
-    else if (motion.error === 'policy_abstain') policyAbstentions.push({ mindId, action: 'move', error: motion.error, reason: motion.reason || null });
+    else if (motion.error === 'policy_deny' || motion.error === 'policy_abstain') policyDenials.push({ mindId, action: 'move', error: motion.error, reason: motion.reason || null });
     else failures.push({ mindId, action: 'move', error: motion.error });
     actionProvenance.push({
       actorId: mindId, personaId: archetype.id, timestamp: new Date().toISOString(),
@@ -267,8 +267,8 @@ function runEmbodiedCouncil(options = {}) {
     bodiesInstantiated: bodyRecords.length,
     actionsAttempted,
     actionsExecuted,
-    policyAbstentions,
-    policyAbstentionCount: policyAbstentions.length,
+    policyDenials,
+    policyDenialCount: policyDenials.length,
     failures,
     failureCount: failures.length,
     rounds: 1,
