@@ -2,6 +2,7 @@ import json
 import os
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 from runner import PNG_MAGIC, comfy_dimensions, positive_env_int, run_pipeline, verify_run
 
@@ -19,7 +20,7 @@ class RunnerTests(unittest.TestCase):
         return VALID_PNG, "LOCAL_COMFYUI"
 
     def test_light_mode_defaults(self):
-        with unittest.mock.patch.dict(os.environ, {}, clear=True):
+        with mock.patch.dict(os.environ, {}, clear=True):
             self.assertEqual(comfy_dimensions(), (512, 768, 20))
 
     def test_light_mode_environment_overrides(self):
