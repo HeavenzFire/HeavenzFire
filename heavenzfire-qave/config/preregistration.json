@@ -3,7 +3,6 @@
   "experiment_id": "HF-QAVE-GMIS-001",
   "pilot_id": "HF-QAVE-GMIS-001-P0",
   "status": "pilot_protocol_amended_before_valid_pilot_execution_confirmatory_not_registered",
-  "source_commit": "recorded_per_run_in_run_metadata.json",
   "working_date": "2026-12-26",
   "scientific_verdict_before_execution": "quantum_advantage_not_demonstrated",
   "candidate": "Gyroid-constrained maximum independent set",
@@ -134,5 +133,6 @@
       "infeasible outputs"
     ],
     "exclusions": "None, except a separately documented predeclared technical invalidation with original raw data retained and sensitivity analysis."
-  }
+  },
+  "source_commit_policy": "Record the exact executed GitHub commit SHA in run_metadata.json; no self-referential commit hash is embedded in this protocol file."
 }
