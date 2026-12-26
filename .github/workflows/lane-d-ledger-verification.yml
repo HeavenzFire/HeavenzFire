@@ -1,0 +1,40 @@
+name: Lane D CANOPY ledger verification
+
+on:
+  push:
+    branches:
+      - lane-d/security-ledger-verifier-20261226
+    paths:
+      - 'services/canopy-supervisor/**'
+      - '.github/workflows/lane-d-ledger-verification.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lane-d-ledger-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  canopy-ledger:
+    name: CANOPY syntax and ledger tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout exact branch commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Syntax checks
+        run: |
+          node --check services/canopy-supervisor/supervisor.cjs
+          node --check services/canopy-supervisor/verify-ledger.cjs
+      - name: Run focused CANOPY tests
+        run: |
+          node --test services/canopy-supervisor/supervisor.test.cjs services/canopy-supervisor/verify-ledger.test.cjs
