@@ -105,6 +105,9 @@ test('HeavenzFire Work requires per-action approval and executes only numbered t
   assert.match(panel, /Only enabled, non-sensitive text inputs can be filled/);
   assert.match(panel, /decideWorkApproval\(true\)/);
   assert.match(panel, /decideWorkApproval\(false\)/);
+  assert.match(panel, /with this exact text/);
+  assert.match(panel, /workTargets = Array\.isArray\(result\.interactiveElements\)/);
+  assert.match(panel, /a\.value\.length > 2000/);
   assert.match(mcp, /browser_work_request/);
   assert.doesNotMatch(mcp, /replace_resource/);
 });
