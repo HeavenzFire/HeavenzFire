@@ -35,20 +35,29 @@ function readJson(req) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
+    let settled = false;
     req.on('data', chunk => {
+      if (settled) return;
       size += chunk.length;
       if (size > MAX_BODY_BYTES) {
+        settled = true;
         reject(Object.assign(new Error('request_body_too_large'), { status: 413 }));
-        req.destroy();
+        req.resume();
         return;
       }
       chunks.push(chunk);
     });
     req.on('end', () => {
+      if (settled) return;
+      settled = true;
       try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); }
       catch { reject(Object.assign(new Error('request_json_invalid'), { status: 400 })); }
     });
-    req.on('error', reject);
+    req.on('error', error => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    });
   });
 }
 
@@ -58,8 +67,25 @@ async function readBoundedResponse(response) {
   }
   const declared = Number(response.headers.get('content-length'));
   if (Number.isFinite(declared) && declared > MAX_RESPONSE_BYTES) throw new Error('fabric_response_too_large');
-  const raw = await response.text();
-  if (Buffer.byteLength(raw, 'utf8') > MAX_RESPONSE_BYTES) throw new Error('fabric_response_too_large');
+  if (!response.body) return {};
+  const reader = response.body.getReader();
+  const chunks = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_RESPONSE_BYTES) {
+        await reader.cancel().catch(() => {});
+        throw new Error('fabric_response_too_large');
+      }
+      chunks.push(Buffer.from(value));
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const raw = Buffer.concat(chunks).toString('utf8');
   let payload;
   try { payload = raw ? JSON.parse(raw) : {}; }
   catch { throw new Error('fabric_response_invalid_json'); }
@@ -203,6 +229,9 @@ function createGatewayServer({
       }
 
       if (req.method === 'POST' && url.pathname === '/v1/chat/completions') {
+        if (!/^application\\/json(?:\\s*;|$)/i.test(req.headers['content-type'] || '')) {
+          return send(res, 415, { error: { code: 'content_type_must_be_application_json' } }, auth.corsOrigin);
+        }
         const body = await readJson(req);
         if (typeof body.model !== 'string' || !body.model.trim() ||
             !Array.isArray(body.messages) || !body.messages.length ||
