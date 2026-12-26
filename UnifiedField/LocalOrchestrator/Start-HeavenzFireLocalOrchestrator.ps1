@@ -60,16 +60,21 @@ try {
     [Array]::Clear($approvalBytes, 0, $approvalBytes.Length)
 }
 $Pool = Get-Content -LiteralPath $ModelPoolPath -Raw | ConvertFrom-Json
-if ($Pool.schemaVersion -ne 1 -or $Pool.gateway.provider -ne 'llama.cpp-openai-compatible' -or $Pool.gateway.baseUrl -ne 'http://127.0.0.1:11800' -or $Pool.gateway.activeModel -ne 'heavenzfire-qwen-0.5b' -or $Pool.resourcePolicy.oneLoadedModelAtATime -ne $true -or $Pool.resourcePolicy.maxParallel -ne 1) {
+if ($Pool.schemaVersion -ne 1 -or $Pool.gateway.provider -ne 'heavenzfire-inference-fabric-openai-compatible' -or $Pool.gateway.baseUrl -ne 'http://127.0.0.1:11820' -or $Pool.gateway.activeModel -ne 'heavenzfire-unified' -or $Pool.resourcePolicy.oneLoadedModelAtATime -ne $true -or $Pool.resourcePolicy.maxParallel -ne 1) {
     throw 'Model pool failed loopback gateway or single-model resource-policy validation.'
 }
 $env:HF_ORCHESTRATOR_HOST = '127.0.0.1'
 $env:HF_ORCHESTRATOR_PORT = '18797'
-$env:HF_ORCHESTRATOR_PROVIDER = 'llama-cpp'
+$env:HF_ORCHESTRATOR_PROVIDER = 'heavenzfire-api'
 $env:HF_ORCHESTRATOR_EXECUTION_MODEL = 'dependency-dag'
 $env:HF_LOCAL_MODEL = $Pool.gateway.activeModel
 $env:HF_LLAMA_CPP_MODEL = $Pool.gateway.activeModel
 $env:HF_LLAMA_CPP_URL = $Pool.gateway.baseUrl
+$env:HF_GATEWAY_URL = $Pool.gateway.baseUrl
+$env:HF_GATEWAY_MODEL = $Pool.gateway.activeModel
+$env:HF_GATEWAY_API_KEY = $apiToken
+$env:HF_GATEWAY_PROVIDER = 'openai'
+$env:HF_ORCHESTRATOR_MODEL_POOL_PATH = $ModelPoolPath
 
 $models = Invoke-RestMethod -Uri ($Pool.gateway.baseUrl + '/v1/models') -Method Get
 $installed = @($models.data | ForEach-Object { $_.id })

@@ -88,3 +88,37 @@ This is a separate visualization using reconstructed placeholder graph data. It 
 - Report commit SHAs, test commands, observed results, and limitations.
 - Never mark a component verified based only on intended behavior or a health endpoint.
 - Do not introduce hidden telemetry, unapproved outbound data transfer, unattended execution, or destructive behavior without explicit human authorization.
+
+## Verification snapshot — 2026-12-12 (ZDH)
+
+This snapshot records one observed local verification run. It does not replace CI, a clean-room installation, independent security review, or a production deployment test.
+
+### Automated evidence
+
+- Python: `python -m pytest --confcutdir=tests -q tests` — **80 passed**.
+- Node: **101 canonical test files; 665 tests, 664 passed, 0 failed, 1 skipped**. Duplicate validation worktrees, vendored code, and copied project snapshots were excluded. The skipped cross-repository check requires a CI-only checkout/path configuration.
+- Sophia/Selene integration test: **7 passed** after aligning the test's expected title/name with the current `Sophia Lilith Lovelace` UI.
+- PowerShell parser: **34 primary UnifiedField scripts, 0 parse errors**. A wider 70-file scan found 4 parse errors in embedded/legacy subproject launchers under `QuantumLab/abundance-engine-launch` and `QuantumLab/hearth-shield-launch`; those copies need separate cleanup before their launch paths are shipped.
+- BrowserBridge dependency tree resolves to `puppeteer-core@25.14.0`; the HeavenzFire API package has no declared npm dependencies.
+- `git diff --check` reports trailing blank lines at EOF in `HeavenzFire-DigitalBrain-Server.cjs`, `Selene-HeavenzFire.html`, and `Selene-UnifiedField-Integration.js`, plus line-ending warnings.
+
+### Observed runtime state
+
+- Dashboard: `http://127.0.0.1:8800/health` — HTTP 200; reports local fixed-worker control mode.
+- Avatar Body: `http://127.0.0.1:8799/health` — HTTP 200; reports `mode=simulated` and `physicalActuationEnabled=false`.
+- Ollama: `http://127.0.0.1:11434/api/tags` — HTTP 200.
+- Task inbox: `http://127.0.0.1:18796` — **DARK**, no owned PID; model workers and task execution are disabled.
+- No listener/health response was found for worker port 8798, gateway 8787, orchestrator 8788, or agent 8790.
+- Tailscale CLI and a local 100.64.0.0/10 address were not detected; cross-device connectivity is therefore unverified.
+- Ollama's listener was observed on IPv6 wildcard address `::`, not loopback-only. Treat this as a network-exposure risk until host binding and firewall behavior are explicitly reviewed.
+
+### Release gate: HOLD — not production-ready
+
+1. The active checkout is `backup/2026-12-07-unifiedfield-reviewed` at `af2bd127`, not `main`. Local `main` is reported 203 commits behind `origin/main`.
+2. The root working tree contains 266 modified/untracked entries (including this verification snapshot). Do not merge, rebase, or publish this state as a release without a deliberate reconciliation and review.
+3. The task inbox, worker, gateway, orchestrator, and agent are not running; current health checks prove only the dashboard, simulated Avatar Body, and Ollama endpoints.
+4. BrowserBridge and Attention Guard still require manual real-browser installation/interaction smoke tests. A live two-device remote proposal round trip remains unverified.
+5. The root Python requirements are not release-grade: dependencies are unpinned and `sqlite3` is listed even though it is part of Python's standard library. The shared machine Python environment also reports dependency conflicts; no clean virtual-environment installation was verified.
+6. Complete a security review of Ollama's wildcard bind, update this ledger from current evidence, resolve the ancillary PowerShell parse failures, and establish a clean reproducible release branch before deployment.
+
+No deployment, merge, push, release, or production approval was performed during this verification.

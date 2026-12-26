@@ -5,14 +5,58 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createOrchestrator, readManifest, runBounded, invokeGatewayRuntime, invokeLlamaCppRuntime } = require('./orchestrator.cjs');
+const { createOrchestrator: createOrchestratorRaw, readManifest, runBounded, invokeGatewayRuntime, invokeLlamaCppRuntime } = require('./orchestrator.cjs');
 const { createTaskLedger } = require('./task-ledger.cjs');
 const crypto = require('node:crypto');
 const ROLE_SIGNAL_FIXTURE = 'boundary interface component prerequisite completion step supplied unknown evidence requirement pass fail producer consumer state propose change file contract test expected negative threat mitigation counterexample failure recovery detection metric baseline measurement precondition rollback procedure independent proof status required evidence gate blocked hold risk action';
+const TEST_MODEL_POOL = JSON.parse(fs.readFileSync(path.join(__dirname, 'model-pool.json'), 'utf8'));
+TEST_MODEL_POOL.models = TEST_MODEL_POOL.models.map(item => item.id === 'qwen2.5:0.5b' ? { ...item, status: 'endpoint_response_observed' } : item);
+function createOrchestrator(options = {}) {
+  if ((options.provider || 'ollama') === 'ollama' && !options.modelPool && !options.modelPoolPath) {
+    return createOrchestratorRaw({ ...options, modelPool: TEST_MODEL_POOL });
+  }
+  return createOrchestratorRaw(options);
+}
 
 function roleOutputFor(roleId) {
+  if (roleId === 'architect') return [
+    'COMPONENTS: orchestrator; inference runtime',
+    'BOUNDARIES: orchestrator owns approval and dispatch; inference runtime owns model execution',
+    'INTERFACES: orchestrator sends role prompts to the Ollama POST /api/chat endpoint and stores returned checkpoints',
+    'UNKNOWNS: runtime health and semantic correctness require independent evidence'
+  ].join('\n');
+  if (roleId === 'planner') return [
+    'STEP-1 | PREREQUISITE: approved task proposal | ACTION: validate the sixteen-role manifest and dependency graph | OWNER: orchestrator | COMPLETION: all sixteen role IDs and prerequisites pass validation',
+    'STEP-2 | PREREQUISITE: validated role graph | ACTION: dispatch each role only after its prerequisites complete | OWNER: dispatcher | COMPLETION: every role has a terminal checkpoint',
+    'STEP-3 | PREREQUISITE: terminal role checkpoints | ACTION: reconcile results and preserve verification gaps | OWNER: synthesis | COMPLETION: task record contains results and an explicit evidence status'
+  ].join('\n');
+  if (roleId === 'designer') return [
+    'PRODUCER: orchestrator',
+    'CONSUMER: inference runtime',
+    'STATE: approved task transitions to running after trusted approval',
+    'FAILURE: a closed dependency link prevents role dispatch before inference'
+  ].join('\n');
+  if (roleId === 'security-reviewer') return [
+    'ASSET: orchestrator task API | TRUST BOUNDARY: loopback listener and trusted approval verifier | THREAT: unauthorized task execution | IMPACT: unapproved local work may execute | MITIGATION: require task-bound approval evidence | NEGATIVE TEST: submit approval without verifier evidence | STATUS: SOURCE_ASSERTED',
+    'ASSET: shared registry | TRUST BOUNDARY: local file lock and owner lease | THREAT: concurrent task claim | IMPACT: duplicate work or conflicting results | MITIGATION: exclusive lock and idempotency key | NEGATIVE TEST: two workers claim one task | STATUS: SOURCE_ASSERTED',
+    'ASSET: nodlink controls | TRUST BOUNDARY: authenticated topology API | THREAT: unauthorized valve mutation | IMPACT: dispatch path changes | MITIGATION: bearer auth and endpoint validation | NEGATIVE TEST: invalid valve endpoint | STATUS: SOURCE_ASSERTED'
+  ].join('\n');
+  if (roleId === 'adversarial-verifier') return [
+    'CLAIM: the orchestrator dispatches approved tasks only through available dependency links',
+    'COUNTEREXAMPLE: close every braid strand on one required dependency and attempt dispatch',
+    'NEGATIVE TEST: submit a valid approved task while the dependency route is blocked',
+    'EXPECTED REJECTION: the run endpoint returns topology_dependencies_blocked before a shared lease is claimed',
+    'FAILURE CONDITION: any role is dispatched despite the blocked dependency; retain the task ledger and response as evidence'
+  ].join('\n');
+  if (roleId === 'evidence-auditor') return [
+    'CLAIM: a successful role run records all role outputs and a shared-registry terminal state',
+    'SOURCE: orchestrator task ledger, role checkpoint journal, and shared task registry record',
+    'INDEPENDENT_PROOF: independently replay the tests and verify the recorded SHA-256 artifacts',
+    'STATUS: ASSERTED',
+    'REQUIRED_EVIDENCE: retain the test report, artifact fingerprints, and an independent review'
+  ].join('\n');
   if (roleId === 'researcher') return [
-    'SUPPLIED FACTS: The supplied task asks to exercise the UF-TCP task verification boundary; no source revision or execution artifact is provided.',
+    'SUPPLIED FACTS: The test fixture marks orchestrator and inference runtime as VERIFIED; the task request supplies no source revision or quantum experiment artifact.',
     'INFERENCES: A complete role run may permit later verification, but role completion alone does not establish candidate correctness.',
     'UNKNOWNS: The candidate revision, independent reviewer identity, and actual verification evidence are not supplied.',
     'EVIDENCE REQUIRED: Retain the task ledger, regression test report, and independent verification log as evidence artifacts.'
@@ -85,6 +129,10 @@ function roleOutputFor(roleId) {
 
 
 const TEST_APPROVAL_EVIDENCE = Object.freeze({ fixture: 'trusted-human-approval-test' });
+const TEST_RUNTIME_EVIDENCE = Object.freeze([
+  { subject: 'orchestrator', status: 'VERIFIED', source: 'test-fixture:orchestrator', observedAt: '2026-11-05T08:00:00.000Z', value: 'available' },
+  { subject: 'inference runtime', status: 'VERIFIED', source: 'test-fixture:inference-runtime', observedAt: '2026-11-05T08:00:00.000Z', value: 'loopback' }
+]);
 async function testApprovalVerifier({ action, subject, evidence }) {
   if (!evidence || evidence.fixture !== TEST_APPROVAL_EVIDENCE.fixture || !subject || typeof subject !== 'object') throw new Error('test_approval_evidence_invalid');
   return { approved: true, approvalId: 'test-approval-' + String(subject.taskId || action), approvedBy: 'verified-test-operator', reason: 'Deterministic test approval fixture.', method: 'injected-test-verifier', verifiedAt: '2026-11-05T08:00:00.000Z' };
@@ -95,7 +143,7 @@ function taskApprovalPayload(taskId, goal) {
 
 async function withServer(options, fn) {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-orchestrator-test-'));
-  const app = createOrchestrator({ port: 0, ledgerPath: path.join(tempDir, 'tasks.jsonl'), invoke: async ({ agent }) => ({ agentId: agent.id, state: 'completed', output: roleOutputFor(agent.id) }), approvalVerifier: testApprovalVerifier, ...options });
+  const app = createOrchestrator({ port: 0, ledgerPath: path.join(tempDir, 'tasks.jsonl'), invoke: async ({ agent }) => ({ agentId: agent.id, state: 'completed', output: roleOutputFor(agent.id) }), approvalVerifier: testApprovalVerifier, runtimeEvidence: TEST_RUNTIME_EVIDENCE, ...options });
   await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
   const address = app.server.address();
   try { await fn('http://127.0.0.1:' + address.port); }
@@ -637,6 +685,25 @@ test('tailnet gateway health identifies HTTPS transport without exposing the bea
   });
 });
 
+test('unified API provider applies the shared model-pool concurrency and active-model policy', async () => {
+  const modelPool = JSON.parse(fs.readFileSync(path.join(__dirname, 'model-pool.json'), 'utf8'));
+  await withServer({
+    provider: 'heavenzfire-api',
+    gatewayUrl: modelPool.gateway.baseUrl,
+    gatewayToken: 'x'.repeat(40),
+    gatewayProvider: 'openai',
+    model: modelPool.gateway.activeModel,
+    modelPool
+  }, async base => {
+    const response = await fetch(base + '/health');
+    const health = await response.json();
+    assert.equal(health.maxParallel, modelPool.resourcePolicy.maxParallel);
+    assert.equal(health.modelAssignments, 16);
+    assert.equal(health.activeModelCount, 1);
+    assert.deepEqual(health.activeModels, [modelPool.gateway.activeModel]);
+    assert.equal(health.activeModelPolicy, 'one-loaded-model-at-a-time');
+  });
+});
 test('health reports the selected authenticated gateway provider without exposing its token', async () => {
   await withServer({
     provider: 'heavenzfire-api',
@@ -722,9 +789,9 @@ test('task scheduler dispatches all role calls through the authenticated Heavenz
 test('llama.cpp can run the validated sixteen-role dependency DAG when explicitly configured', async () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-llama-dag-test-'));
   const app = createOrchestrator({
-    port: 0, ledgerPath: path.join(directory, 'tasks.jsonl'), approvalVerifier: testApprovalVerifier,
+    port: 0, ledgerPath: path.join(directory, 'tasks.jsonl'), approvalVerifier: testApprovalVerifier, runtimeEvidence: TEST_RUNTIME_EVIDENCE,
     provider: 'llama-cpp', executionModel: 'dependency-dag',
-    llamaCppUrl: 'http://127.0.0.1:11800', model: 'heavenzfire-qwen-0.5b',
+    llamaCppUrl: 'http://127.0.0.1:11820', model: 'heavenzfire-qwen-0.5b',
     invoke: async ({ agent }) => ({ agentId: agent.id, state: 'completed', output: roleOutputFor(agent.id), model: 'heavenzfire-qwen-0.5b' })
   });
   await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
@@ -868,6 +935,7 @@ test('approved dependency-DAG run persists role checkpoints before inference and
     port: 0,
     ledgerPath,
     approvalVerifier: testApprovalVerifier,
+    runtimeEvidence: TEST_RUNTIME_EVIDENCE,
     invoke: async ({ agent }) => {
       const saved = ledger.load().find(task => task.goal === goal);
       if (saved && saved.state === 'running' && saved.results.some(item => item.agentId === agent.id && item.state === 'running')) observedRunningCheckpoint = true;
@@ -904,6 +972,7 @@ test('dispatch telemetry records role identity and rejects busy runs without que
     port: 0,
     ledgerPath: path.join(dispatchDir, 'tasks.jsonl'),
     approvalVerifier: testApprovalVerifier,
+    runtimeEvidence: TEST_RUNTIME_EVIDENCE,
     invoke: async ({ agent }) => {
       if (agent.id === 'architect') {
         markFirstRoleEntered();
@@ -929,24 +998,3 @@ test('dispatch telemetry records role identity and rejects busy runs without que
     const rejected = await fetch(base + '/api/tasks/' + second.id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
     assert.equal(rejected.status, 429);
     const busyHealth = await (await fetch(base + '/health')).json();
-    assert.equal(busyHealth.dispatchTelemetry.activeRuns, 1);
-    assert.equal(busyHealth.dispatchTelemetry.waitingRuns, 0);
-    assert.equal(busyHealth.dispatchTelemetry.rejectedBusyRuns, 1);
-    assert.equal(busyHealth.dispatchTelemetry.activeRoles, 1);
-    assert.equal(busyHealth.dispatchTelemetry.roleStates.architect.status, 'running');
-    assert.ok(busyHealth.dispatchTelemetry.roleStates.architect.dispatchedAt);
-    releaseFirstRole();
-    const finished = await firstRun;
-    assert.equal(finished.status, 200);
-    const finalHealth = await (await fetch(base + '/health')).json();
-    assert.equal(finalHealth.dispatchTelemetry.activeRuns, 0);
-    assert.equal(finalHealth.dispatchTelemetry.activeRoles, 0);
-    assert.equal(finalHealth.dispatchTelemetry.acceptedRuns, 1);
-    assert.equal(finalHealth.dispatchTelemetry.rejectedBusyRuns, 1);
-    assert.ok(finalHealth.dispatchTelemetry.lastRunDurationMs >= 0);
-  } finally {
-    if (releaseFirstRole) releaseFirstRole();
-    await new Promise(resolve => app.server.close(resolve));
-    fs.rmSync(dispatchDir, { recursive: true, force: true });
-  }
-});

@@ -1,7 +1,7 @@
-﻿'use strict';
+'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const ROOT=__dirname,HOST='127.0.0.1',PORT=8797,MODEL='heavenzfire-qwen-0.5b';
-const INFERENCE='http://127.0.0.1:11800/v1/chat/completions',DIRECT_INFERENCE='http://127.0.0.1:11801/v1/chat/completions',MEMORY=path.join(ROOT,'brain-memory.jsonl'),STATEFILE=path.join(ROOT,'brain-state.json');
+const ROOT=__dirname,HOST='127.0.0.1',PORT=8797,MODEL='heavenzfire-unified';
+const INFERENCE='http://127.0.0.1:11820/v1/chat/completions',MEMORY=path.join(ROOT,'brain-memory.jsonl'),STATEFILE=path.join(ROOT,'brain-state.json');
 let tick=0,requests=0,lastEvent='boot',lastInference=null,goals=[],workingMemory=[],lastPlan=[],lastSensorAt=null,lastSensorSummary='No sensor observations yet';
 const regions=['SENSORY','ASSOCIATION','PLANNING','EVALUATION','MEMORY','LANGUAGE','AVATAR','HEART'];
 function gyroid(x,y,z){return Math.sin(x)*Math.cos(y)+Math.sin(y)*Math.cos(z)+Math.sin(z)*Math.cos(x)}
@@ -34,16 +34,19 @@ function pulse(text,role='input'){
 function terms(s){return String(s).toLowerCase().match(/[a-z0-9]{3,}/g)||[]}
 function retrieve(q){const qs=new Set(terms(q));return readMemory().filter(r=>(r.role==='user'||r.role==='assistant'||r.role==='sensor')&&!/\b(?:TEST|PASS|CANARY|ACCEPTANCE)\b/i.test(String(r.content||''))).map(r=>{const ts=terms(r.content);return {r,score:ts.reduce((n,t)=>n+(qs.has(t)?1:0),0)}}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,4).map(x=>({role:x.r.role,content:x.r.content,at:x.r.at,score:x.score}))}
 async function infer(messages,opts={}){
- const started=Date.now(),payload={model:MODEL,stream:false,messages,temperature:opts.temperature??.25,max_tokens:Math.min(320,opts.num_predict??320)};
- let response,provider='gateway';
- try{response=await fetch(INFERENCE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(120000)});
-  if(!response.ok){const detail=(await response.text()).slice(0,700);lastEvent='gateway HTTP '+response.status+'; attempting direct local inference';response=await fetch(DIRECT_INFERENCE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(120000)});provider='llama.cpp direct fallback';if(!response.ok)throw Error(provider+' HTTP '+response.status+': '+(await response.text()).slice(0,500)+'; gateway detail: '+detail);}
- }catch(e){if(e.message&&e.message.includes('direct fallback'))throw e;provider='llama.cpp direct fallback';response=await fetch(DIRECT_INFERENCE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(120000)});if(!response.ok)throw Error(provider+' HTTP '+response.status+': '+(await response.text()).slice(0,500)+'; initial error: '+e.message);}
- const data=await response.json(),answer=String(data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content||'').trim();if(!answer)throw Error('Empty local model response from '+provider);return {answer,duration_ms:Date.now()-started,provider};
+ const started=Date.now();
+ const payload={model:MODEL,stream:false,messages,temperature:opts.temperature??.25,max_tokens:Math.min(320,opts.num_predict??320)};
+ const response=await fetch(INFERENCE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(30000)});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw Error('Canonical HeavenzFire inference gateway HTTP '+response.status+': '+String(data.error?.message||data.error||'request rejected').slice(0,320));
+ const answer=String(data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content||'').trim();
+ if(!answer)throw Error('Empty local model response from canonical HeavenzFire inference gateway');
+ return {answer,duration_ms:Date.now()-started,provider:data.heavenzfire?.provider||'heavenzfire-inference-fabric'};
 }
 const server=http.createServer(async(req,res)=>{
+ if(req.method==='GET'&&(req.url==='/selene'||req.url==='/selene/')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return fs.createReadStream(path.join(ROOT,'Selene-World.html')).pipe(res)}
  if(req.method==='GET'&&req.url==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return fs.createReadStream(path.join(ROOT,'HeavenzFire-DigitalBrain.html')).pipe(res)}
- if(req.method==='GET'&&req.url==='/api/health')return send(res,200,{ok:true,service:'HeavenzFire Cognitive Runtime',model:MODEL,inference:'http://127.0.0.1:11800/v1',memoryFile:MEMORY,requests,graphNodes:nodes.length,graphEdges:edges.length});
+ if(req.method==='GET'&&req.url==='/api/health')return send(res,200,{ok:true,service:'HeavenzFire Cognitive Runtime',model:MODEL,inference:'http://127.0.0.1:11820/v1',memoryFile:MEMORY,requests,graphNodes:nodes.length,graphEdges:edges.length});
  if(req.method==='GET'&&req.url==='/api/state')return send(res,200,state());
  if(req.method==='GET'&&(/^\/api\/body\/(state|events|observations)(\?.*)?$/.test(req.url))){
   try{const br=await fetch('http://127.0.0.1:8799'+req.url.replace(/^\/api\/body/,'/api'),{signal:AbortSignal.timeout(1800)});let bd;try{bd=await br.json()}catch{bd={ok:false,error:'invalid_body_response'}};return send(res,br.status,{...bd,via:'digital-brain-body-proxy'})}
@@ -85,11 +88,11 @@ if(req.method==='POST'&&req.url==='/api/vision/analyze'){
   workingMemory.push({kind:'turn',text:prompt.slice(0,1000),at:new Date().toISOString()});workingMemory=workingMemory.slice(-30);
   lastPlan=['Perceive input','Retrieve relevant episodes','Update recurrent gyroid graph','Select active goal and context','Generate local response','Evaluate response constraints','Feed response back into graph'];
   record('user',prompt,{activeNodes:active.map(n=>n.id)});persist();
-  const system='You are the local HeavenzFire avatar assistant in a cognitive software prototype. Be honest, useful, and clear. Do not claim to be conscious, biological, or human. Separate facts from hypotheses. Use current message, relevant prior episodes, active goals, and graph activity as context. If uncertain, say so. Do not pretend a tool or action was executed unless the system reports it. The graph is a computational routing/memory aid, not proof of human-like intelligence.\nACTIVE GOALS:\n'+(goals.filter(g=>g.status==='active').map(g=>'- '+g.goal).join('\n')||'(none)')+'\nWORKING MEMORY:\n'+workingMemory.filter(x=>!/\b(?:TEST|PASS|CANARY|ACCEPTANCE)\b/i.test(String(x.text||''))).slice(-4).map(x=>'- '+x.kind+': '+x.text).join('\n')+'\nRETRIEVED EPISODES:\n'+(relevant.map(x=>'- ['+x.role+'] '+x.content).join('\n')||'(no keyword-matched episodes)')+'\nACTIVE GRAPH NODES:\n'+JSON.stringify(active)+'\nGRAPH: '+nodes.length+' nodes sampled near the gyroid implicit surface; '+edges.length+' spatial/recurrent directed connections.';
+  const system='You are the local HeavenzFire avatar assistant in a cognitive software prototype. Be honest, useful, and clear. Do not claim to be conscious, biological, or human. Separate facts from hypotheses. Use current message, relevant prior episodes, active goals, and graph activity as context. If uncertain, say so. Do not pretend a tool or action was executed unless the system reports it. The graph is a computational routing/memory aid, not proof of human-like intelligence.\nCURRENT LOCAL SENSOR OBSERVATION:\n'+lastSensorSummary+'\nACTIVE GOALS:\n'+(goals.filter(g=>g.status==='active').map(g=>'- '+g.goal).join('\n')||'(none)')+'\nWORKING MEMORY:\n'+workingMemory.filter(x=>!/\b(?:TEST|PASS|CANARY|ACCEPTANCE)\b/i.test(String(x.text||''))).slice(-4).map(x=>'- '+x.kind+': '+x.text).join('\n')+'\nRETRIEVED EPISODES:\n'+(relevant.map(x=>'- ['+x.role+'] '+x.content).join('\n')||'(no keyword-matched episodes)')+'\nACTIVE GRAPH NODES:\n'+JSON.stringify(active)+'\nGRAPH: '+nodes.length+' nodes sampled near the gyroid implicit surface; '+edges.length+' spatial/recurrent directed connections.';
   try{
    const result=await infer([{role:'system',content:system},{role:'user',content:prompt}],{});
    record('assistant',result.answer,{model:MODEL,retrievedEpisodes:relevant.map(x=>x.at)});workingMemory.push({kind:'answer',text:result.answer.slice(0,1200),at:new Date().toISOString()});workingMemory=workingMemory.slice(-30);
-   lastInference={at:new Date().toISOString(),model:MODEL,duration_ms:result.duration_ms,retrievedEpisodes:relevant.length,answer_preview:result.answer.slice(0,240)};
+   lastInference={at:new Date().toISOString(),model:MODEL,provider:result.provider,duration_ms:result.duration_ms,retrievedEpisodes:relevant.length,answer_preview:result.answer.slice(0,240)};
    pulse(result.answer,'response');persist();return send(res,200,{ok:true,answer:result.answer,model:MODEL,retrieved:relevant.length,state:state()});
   }catch(e){lastEvent='local inference failed: '+e.message;persist();return send(res,502,{ok:false,error:'Local inference failed: '+e.message,state:state()})}
  }

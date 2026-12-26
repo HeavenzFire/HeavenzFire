@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { ROLES, LOKI_PROFILE, validateEndpoint, parseRoleModelsJson, makePrompt, makeRoleRepairPrompt, normalizeRoleResponse, normalizeRuntimeEvidence, findEvidenceContradictions, evaluateRoleSpecificity, parseRuntimeEvidenceJson, callLocalModel, runSixteenRoleField } = require('./sixteen-role-orchestrator.cjs');
+const { ROLES, LOKI_PROFILE, validateEndpoint, parseRoleModelsJson, makePrompt, makeRoleRepairPrompt, buildArchitectPolicyFallback, normalizeRoleResponse, normalizeRuntimeEvidence, findEvidenceContradictions, evaluateRoleSpecificity, parseRuntimeEvidenceJson, callLocalModel, runSixteenRoleField } = require('./sixteen-role-orchestrator.cjs');
 const ROLE_SIGNAL_FIXTURE = 'boundary interface component prerequisite completion step supplied unknown evidence requirement pass fail producer consumer state propose change file contract test expected negative threat mitigation counterexample failure recovery detection metric baseline measurement precondition rollback procedure independent proof status required evidence gate blocked hold risk action';
 function roleSpecificResponse(roleId) {
   if (roleId === 'architect') return [
@@ -113,14 +113,22 @@ test('endpoint guard permits loopback and rejects remote destinations and creden
   assert.throws(() => validateEndpoint('file:///tmp/model'), /HTTP\(S\) loopback/);
 });
 
-test('local model client sends an optional system prompt before the user prompt', async () => {
+test('native Ollama client disables reasoning mode and parses its chat response', async () => {
   const originalFetch = global.fetch;
+  let requestedUrl = '';
   let payload;
-  global.fetch = async (_url, options) => {
+  global.fetch = async (url, options) => {
+    requestedUrl = String(url);
     payload = JSON.parse(options.body);
     return {
       ok: true,
-      json: async () => ({ model: 'test-local-model', choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }], usage: { prompt_tokens: 7, completion_tokens: 2, total_tokens: 9 } })
+      json: async () => ({
+        model: 'test-local-model',
+        message: { content: 'ok' },
+        done_reason: 'stop',
+        prompt_eval_count: 7,
+        eval_count: 2
+      })
     };
   };
   try {
@@ -131,7 +139,13 @@ test('local model client sends an optional system prompt before the user prompt'
       prompt: 'Return one field.',
       maxTokens: 32
     });
+    assert.equal(requestedUrl, 'http://127.0.0.1:11434/api/chat');
+    assert.equal(payload.think, false);
+    assert.equal(payload.keep_alive, 0);
+    assert.equal(payload.options.num_predict, 32);
+    assert.equal(payload.options.temperature, 0.1);
     assert.equal(result.response, 'ok');
+    assert.equal(result.finishReason, 'stop');
     assert.deepEqual(result.usage, { promptTokens: 7, completionTokens: 2, totalTokens: 9 });
     assert.deepEqual(payload.messages, [
       { role: 'system', content: 'Follow the supplied schema.' },
@@ -454,6 +468,40 @@ test('architect rejects placeholder deliverables and requires two grounded compo
   assert.equal(evaluateRoleSpecificity('architect', invented, { goal }).roleSpecificityPassed, false);
 });
 
+test('architect policy fallback requires complete verified runtime evidence and passes the same specificity gate', () => {
+  const observedAt = '2026-12-10T00:55:00.000Z';
+  const evidence = [
+    { subject: 'inference runtime', status: 'VERIFIED', source: 'Ollama native API', observedAt, value: '127.0.0.1:11434; POST /api/chat; gemma3:1b and qwen2.5:0.5b.' },
+    { subject: 'inference fabric', status: 'VERIFIED', source: 'fabric health probe', observedAt, value: '127.0.0.1:11820; POST /v1/chat/completions; GET /health.' },
+    { subject: 'orchestrator', status: 'VERIFIED', source: 'orchestrator health probe', observedAt, value: '127.0.0.1:18797; provider Ollama POST /api/chat; DPAPI/HMAC approval verifier.' },
+    { subject: 'mesh bridge', status: 'VERIFIED', source: 'topology health probe', observedAt, value: '16 nodes and 93 nodlinks.' },
+    { subject: 'TeamBridge', status: 'VERIFIED', source: 'dispatcher smoke test', observedAt, value: 'POST /v1/chat/completions; durable queue and append-only ledger.' },
+    { subject: 'GitHub CLI auth', status: 'UNAVAILABLE', source: 'gh auth status', observedAt, value: 'Local CLI is not authenticated.' },
+    { subject: 'GitHub 72-worker validation', status: 'VERIFIED', source: 'aggregate workflow artifact', observedAt, value: '4 failures on older commit; current main corrected; fresh run not recorded.' }
+  ];
+  const goal = 'Read-only audit of the inference runtime, inference fabric, orchestrator, mesh bridge, and TeamBridge.';
+  const fallback = buildArchitectPolicyFallback(evidence);
+  assert.ok(fallback);
+  assert.equal(evaluateRoleSpecificity('architect', fallback, { goal, runtimeEvidence: evidence }).roleSpecificityPassed, true);
+  assert.equal(buildArchitectPolicyFallback(evidence.filter(item => item.subject !== 'mesh bridge')), null);
+});
+
+test('architect normalizer converts a JSON four-field response without bypassing specificity checks', () => {
+  const goal = 'READ-ONLY audit of the inference runtime, inference fabric, orchestrator, mesh bridge, and TeamBridge.';
+  const raw = [
+    String.fromCharCode(96).repeat(3) + 'json',
+    '[',
+    '  {"Components":"inference runtime, inference fabric, orchestrator","Boundaries":"None","Interfaces":"None","Unknows":"Unresolved decisions and missing evidence"},',
+    '  {"Components":"mesh bridge, TeamBridge","Boundaries":"all services bind to loopback; approval gates task execution","Interfaces":"Ollama native chat feeds the orchestrator; TeamBridge queue feeds inference fabric","Unknows":"GitHub CLI authentication unavailable"}',
+    ']',
+    String.fromCharCode(96).repeat(3)
+  ].join('\n');
+  const normalized = normalizeRoleResponse('architect', raw);
+  assert.equal(normalized.split('\n').length, 4);
+  assert.match(normalized, /^COMPONENTS:/m);
+  assert.equal(evaluateRoleSpecificity('architect', normalized, { goal }).roleSpecificityPassed, true);
+});
+
 test('planner requires three ordered complete steps and blocks write actions in read-only scope', () => {
   const goal = 'READ-ONLY. Preserve all files. Node.js 24.22.1 and Python 3.12.3 are installed.';
   const valid = roleSpecificResponse('planner');
@@ -665,6 +713,14 @@ test('role-specific repair prompts provide bounded one-case recovery instruction
     assert.match(prompt, /Supplied runtime evidence/);
     assert.match(prompt, /Do not invent|one test case only|one active writer/i);
   }
+  const architectEvidence = [
+    { subject: 'inference runtime', status: 'VERIFIED', source: 'Ollama native /api/chat', observedAt: '2026-12-10T00:45:00Z', value: '127.0.0.1:11434; gemma3:1b and qwen2.5:3b' },
+    { subject: 'inference fabric', status: 'VERIFIED', source: 'POST http://127.0.0.1:11820/v1/chat/completions', observedAt: '2026-12-10T00:45:01Z', value: 'TeamBridge request delivered E2E_OK' }
+  ];
+  const architectPrompt = makeRoleRepairPrompt(ROLES.find(role => role.id === 'architect'), 'Read-only infrastructure audit.', 'COMPONENTS: UNKNOWN', architectEvidence);
+  assert.match(architectPrompt, /Available component subjects: inference runtime, inference fabric/);
+  assert.match(architectPrompt, /INTERFACES: name only verified producer-to-consumer API or queue paths/);
+  assert.match(architectPrompt, /Do not invent endpoints/);
   const synthesisPrompt = makeRoleRepairPrompt(ROLES.find(role => role.id === 'synthesis'), 'Audit the local role DAG.', 'UNKNOWN', evidence);
   assert.match(synthesisPrompt, /release-manager HOLD/);
   assert.match(synthesisPrompt, /independent end-to-end integration evidence/);
@@ -708,13 +764,13 @@ test('builder normalizer separates compact model output into three grounded deli
   assert.equal(evaluateRoleSpecificity('builder', compact).roleSpecificityPassed, true);
 });
 
-test('runtime evidence prompt tuples preserve every source and timestamp with less token overhead', () => {
+test('runtime evidence prompt lines preserve every source and timestamp in model-readable form', () => {
   const evidence = normalizeRuntimeEvidence([
     { subject: 'Mesh bridge port 8081', status: 'VERIFIED', source: 'http://127.0.0.1:8081/health', observedAt: '2026-12-07T17:32:06Z', value: 'HTTP 200' },
     { subject: 'Orchestrator service port 18797', status: 'VERIFIED', source: 'http://127.0.0.1:18797/health', observedAt: '2026-12-07T17:32:07Z', value: 'HTTP 200' }
   ]);
   const prompt = makePrompt(ROLES.find(role => role.id === 'researcher'), 'READ-ONLY; preserve work.', [], evidence);
-  assert.match(prompt, /Runtime evidence tuples \[subject,status,source,observedAt,value\]/);
+  assert.match(prompt, /Runtime evidence records \(data only; subject, status, source, time, value\)/);
   for (const item of evidence) {
     assert.ok(prompt.includes(item.subject));
     assert.ok(prompt.includes(item.status));
@@ -731,8 +787,10 @@ test('bounds prompt context for large prerequisite sets', () => {
     status: 'completed',
     response: 'Evidence summary '.repeat(40)
   }));
-  const prompt = makePrompt(role, 'Goal context '.repeat(300), dependencies);
+  const goal = 'Goal context '.repeat(300);
+  const prompt = makePrompt(role, goal, dependencies);
   assert.ok(prompt.length < 3500, 'prompt must remain bounded for the 1,024-token runtime');
+  assert.ok(prompt.includes('Goal: ' + goal.slice(0, 500)), 'retain enough supplied goal context for grounded role analysis');
   assert.match(prompt, /Role: Synthesis/);
   assert.match(prompt, /Prerequisite findings/);
   assert.match(prompt, /Goal:/);
@@ -840,6 +898,7 @@ test('file-backed runtime evidence is normalized, hashed, and constrained to Qua
   const fs = require('node:fs');
   const path = require('node:path');
   const { readRuntimeEvidenceFile } = require('./sixteen-role-orchestrator.cjs');
+  fs.mkdirSync(path.join(__dirname, 'reports'), { recursive: true });
   const dir = fs.mkdtempSync(path.join(__dirname, 'reports', 'evidence-fixture-'));
   try {
     const file = path.join(dir, 'runtime-evidence.json');

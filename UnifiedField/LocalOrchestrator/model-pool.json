@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "description": "Local multi-model inference pool. Model outputs are untrusted analysis and require evidence-based review.",
   "gateway": {
-    "provider": "llama.cpp-openai-compatible",
-    "baseUrl": "http://127.0.0.1:11800",
-    "upstream": "http://127.0.0.1:11800",
+    "provider": "heavenzfire-inference-fabric-openai-compatible",
+    "baseUrl": "http://127.0.0.1:11820",
+    "upstream": "http://127.0.0.1:11820",
     "loopbackOnly": true,
-    "activeModel": "heavenzfire-qwen-0.5b"
+    "activeModel": "heavenzfire-unified"
   },
   "resourcePolicy": {
     "maxParallel": 1,
@@ -27,12 +27,12 @@
     },
     {
       "id": "qwen2.5:0.5b",
-      "family": "qwen2",
-      "parameters": "494M",
+      "family": "qwen2.5",
+      "parameters": "0.5B",
       "sizeMiB": 379,
-      "role": "planning and concise task decomposition",
-      "status": "endpoint_response_observed",
-      "quality": "not independently quality-validated"
+      "role": "planning and concise task decomposition under the local memory budget",
+      "status": "installed_not_benchmarked",
+      "quality": "Current Ollama inventory confirms installation; live completion, throughput, role specificity, and semantic quality have not yet been revalidated."
     },
     {
       "id": "llama3.2:1b",
@@ -66,7 +66,7 @@
   ],
   "roleAssignments": {
     "adversarial-verifier": "qwen2.5:0.5b",
-    "architect": "gemma3:1b",
+    "architect": "qwen2.5:0.5b",
     "builder": "qwen2.5:0.5b",
     "data-integrity": "gemma3:1b",
     "documentation": "gemma3:1b",

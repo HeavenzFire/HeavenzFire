@@ -1,14 +1,117 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SOPHIA | HeavenzFire</title><style>
-:root{color-scheme:dark;--c:#72eaff;--v:#b58cff;--m:#9bb0c8}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 15%,#1a3153,#080e19 58%,#03060c);color:#eef7ff;font:15px/1.5 Segoe UI,Arial}header{padding:16px 24px;border-bottom:1px solid #72eaff33;background:#07101ddd;display:flex;justify-content:space-between}.brand{letter-spacing:.15em;font-weight:800}.brand small{display:block;color:var(--m);font-size:10px}.status{color:#91f5c1;font-size:12px}main{max-width:1300px;margin:auto;padding:20px;display:grid;grid-template-columns:.9fr 1.1fr;gap:18px}.panel{background:linear-gradient(145deg,#142640ed,#091423ed);border:1px solid #72eaff33;border-radius:20px;box-shadow:0 18px 65px #0008;overflow:hidden}.stage{min-height:650px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;background:radial-gradient(ellipse at 50% 42%,#344d70,#17243a 45%,#091321)}.orbit{position:absolute;width:330px;height:460px;border:1px solid #9c9aff44;border-radius:50%;transform:rotate(18deg);box-shadow:0 0 35px #66e7ff18}.portrait{position:relative;width:min(78%,330px);aspect-ratio:.72;border-radius:48% 48% 42% 42%;background:linear-gradient(120deg,#f3d0bb,#b87978 48%,#402a47 80%);box-shadow:inset -25px -20px 40px #111325aa,0 0 55px #66dfff44;overflow:hidden}.hair{position:absolute;inset:-6% -8% 12%;border-radius:48%;background:linear-gradient(100deg,#100f1e,#54345f 28%,#171323 48%,#80518b 68%,#111321 86%);clip-path:polygon(3% 0,97% 0,100% 100%,85% 72%,76% 100%,65% 70%,53% 100%,42% 72%,28% 100%,17% 70%,0 100%)}.face{position:absolute;left:17%;right:17%;top:18%;height:60%;border-radius:47%;background:linear-gradient(110deg,#f6d5c2,#d69e91 58%,#a66d70)}.brow{position:absolute;top:34%;height:3px;width:27%;background:#4b3039;border-radius:50%}.bl{left:12%}.br{right:12%}.eye{position:absolute;top:40%;width:22%;height:8%;border-radius:50%;background:linear-gradient(#34415a,#090e19);box-shadow:0 0 0 3px #f1c3b1;animation:blink 5.6s infinite}.el{left:15%}.er{right:15%}@keyframes blink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.08)}}.nose{position:absolute;left:48%;top:43%;height:22%;width:5%;border-right:2px solid #a86e70;border-bottom:2px solid #a86e70;border-radius:0 0 12px}.mouth{position:absolute;left:37%;top:74%;width:27%;height:7%;border-bottom:3px solid #8e455c;border-radius:0 0 50% 50%}.shoulders{width:86%;height:110px;margin-top:-8px;border-radius:50% 50% 10% 10%;background:linear-gradient(100deg,#111b2d,#35425e,#111827)}.name{z-index:1;margin-top:14px;font-size:30px;letter-spacing:.18em}.tag{z-index:1;color:#aac7e2;font-size:11px;letter-spacing:.18em}.voice{z-index:1;color:#83eaff;margin-top:15px;font-size:12px;min-height:20px}.right{display:flex;flex-direction:column;gap:15px}.section{padding:18px}.section h2{font-size:13px;letter-spacing:.14em;color:#9eeeff;margin:0 0 12px}.chat{height:260px;overflow:auto;display:flex;flex-direction:column;gap:9px}.msg{padding:10px 13px;border-radius:13px;max-width:94%;white-space:pre-wrap}.bot{background:#172b43;border:1px solid #72eaff28;align-self:flex-start}.you{background:#31254a;border:1px solid #b58cff55;align-self:flex-end}textarea,input{width:100%;background:#07111f;color:#eef7ff;border:1px solid #52718d88;border-radius:11px;padding:11px;font:inherit}textarea{min-height:72px;resize:vertical}button{background:linear-gradient(135deg,#143b59,#32204c);color:#fff;border:1px solid #72eaff77;padding:9px 13px;border-radius:11px;font-weight:650;cursor:pointer;margin:7px 5px 0 0}button:hover{filter:brightness(1.25)}button:disabled{opacity:.5}.hint,.small{font-size:11px;color:var(--m)}.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}.fields{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0}.field{text-align:center;padding:8px 2px;border:1px solid #72eaff44;border-radius:8px;font-size:9px;color:#c9f5ff}.log{background:#050c16;border-radius:10px;padding:10px;max-height:140px;overflow:auto;white-space:pre-wrap;font:11px/1.6 Consolas;color:#a8d9d9}@media(max-width:850px){main{grid-template-columns:1fr}.stage{min-height:520px}}.portrait{width:min(92%,520px);aspect-ratio:4/5;border-radius:26px;background:linear-gradient(145deg,#101426,#26183d);border:1px solid #b58cff66;box-shadow:0 22px 90px #8d4dff35,0 0 35px #66dfff24;overflow:hidden}.portrait img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 28%;filter:saturate(1.04) contrast(1.03)}.stage{background:radial-gradient(ellipse at 50% 36%,#30214d,#101727 52%,#070b14)}.name{color:#f1e8ff;text-shadow:0 0 24px #a77aff88;letter-spacing:.24em}@keyframes sophia-breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-7px) scale(1.012)}}@keyframes sophia-sway{0%,100%{transform:translateX(0) rotate(0)}35%{transform:translateX(3px) rotate(.35deg)}70%{transform:translateX(-2px) rotate(-.25deg)}}@keyframes sophia-speak{0%,100%{filter:saturate(1.04) brightness(1)}50%{filter:saturate(1.16) brightness(1.12)}}@keyframes wave{0%,100%{transform:scaleY(.25);opacity:.55}50%{transform:scaleY(1);opacity:1}}.portrait{transform-origin:50% 75%;animation:sophia-breathe 5.2s ease-in-out infinite,sophia-sway 11s ease-in-out infinite;transition:filter .35s,box-shadow .35s}.stage[data-presence="listening"] .portrait{box-shadow:0 22px 90px #8d4dff55,0 0 55px #66dfff66;filter:saturate(1.13)}.stage[data-presence="thinking"] .portrait{filter:saturate(.94) brightness(1.05)}.stage[data-presence="speaking"] .portrait{animation:sophia-breathe 3.2s ease-in-out infinite,sophia-speak .72s ease-in-out infinite}.stage[data-presence="warm"] .portrait{box-shadow:0 22px 90px #c47cff55,0 0 60px #ffb6df55}.stage[data-presence="concerned"] .portrait{filter:saturate(.9) brightness(.96)}.presence{z-index:1;margin-top:6px;color:#c7aaff;font-size:10px;letter-spacing:.2em;text-align:center}.soundwave{height:22px;display:flex;align-items:center;justify-content:center;gap:4px;margin-top:8px;opacity:.25;transition:opacity .2s}.soundwave i{display:block;width:3px;height:16px;border-radius:5px;background:linear-gradient(#9beeff,#c69cff);transform:scaleY(.25)}.stage[data-presence="speaking"] .soundwave,.stage[data-presence="listening"] .soundwave{opacity:1}.stage[data-presence="speaking"] .soundwave i{animation:wave .52s ease-in-out infinite}.stage[data-presence="listening"] .soundwave i{animation:wave .9s ease-in-out infinite}.soundwave i:nth-child(2n){animation-delay:.12s!important}.soundwave i:nth-child(3n){animation-delay:.24s!important}@media(prefers-reduced-motion:reduce){.portrait,.soundwave i{animation:none!important;transition:none!important}}\n
-#sophiaVideo{display:block;width:100%;height:100%;object-fit:contain;background:#05070d}.portrait{width:min(100%,820px);max-height:64vh;aspect-ratio:16/9;border-radius:18px;background:#05070d;border:1px solid #b58cff66;box-shadow:0 22px 90px #8d4dff35,0 0 35px #66dfff24;overflow:hidden}.shoulders{display:none}.stage{gap:0}/* SOPHIA-FRAMING-FIX-20261207: show the complete source frame, enlarge the avatar stage, and remove the undersized portrait constraint. */
-main{max-width:1600px;grid-template-columns:minmax(0,1.2fr) minmax(420px,.8fr);align-items:stretch}
-.stage{min-height:calc(100vh - 110px);padding:22px 18px;justify-content:center;gap:8px}
-.stage .orbit{width:min(70%,520px);height:min(76%,720px)}
-.portrait{width:100%;max-width:100%;height:auto;max-height:72vh;aspect-ratio:16/9;border-radius:16px;overflow:hidden;transform:none;animation:none}
-#sophiaVideo{width:100%;height:100%;min-height:260px;max-height:72vh;object-fit:contain;object-position:50% 50%;background:#05070d}
-@media(max-width:900px){main{grid-template-columns:1fr}.stage{min-height:unset}.portrait{max-height:58vh}#sophiaVideo{max-height:58vh}}</style></head><body>
-<header><div class="brand">HEAVENZFIRE <small>UNIFIED FIELD Â· LOCAL AVATAR</small></div><div class="status" id="status">â— READY Â· BROWSER</div></header><main><section class="panel stage" id="avatarStage" data-presence="idle"><div class="orbit"></div><div class="portrait"><video id="sophiaVideo" src="/sophia-avatar.mp4" autoplay loop muted playsinline preload="auto" aria-label="Sophia original avatar video"></video></div><div class="shoulders"></div><div class="name">SOPHIA</div><div class="tag">HEAVENZFIRE AI COMPANION</div><div class="voice" id="voice" aria-live="polite">SOPHIA is here · voice ready</div><div class="presence" id="presence" aria-live="polite">PRESENT · READY TO LISTEN</div><div class="soundwave" id="soundwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></section><section class="right">
-<div class="panel section"><h2>LIVE CONVERSATION</h2><div class="chat" id="chat"><div class="msg bot">Hello. Iâ€™m Sophia, your HeavenzFire interface. I can speak replies, listen when you enable the microphone, and connect to your local model when configured. What are we building?</div></div><textarea id="prompt" placeholder="Speak or enter a real engineering taskâ€¦"></textarea><button id="send">Send</button><button id="listen">ðŸŽ™ Start listening</button><button id="stop">Stop voice</button><button id="speak">Read last reply</button></div>
-<div class="panel section"><h2>LIVE EMULATION FABRIC · LOCAL INTEGRATION</h2><div class="row"><div><label class="small">OpenAI-compatible endpoint</label><input id="endpoint" value="http://127.0.0.1:11800/v1/chat/completions"></div><div><label class="small">Model</label><input id="model" value="heavenzfire-qwen-0.5b"></div></div><label class="small">Gateway key (optional; kept in this tab only)</label><input id="key" type="password" placeholder="Enter token if gateway requires it"><button id="test">Test local gateway</button> <span class="hint" id="conn">Not tested</span><p class="hint">Browser access may require gateway CORS permission. No secret is embedded in this HTML.</p></div>
-<div class="panel section"><h2>PERSISTENT GOALS Â· UNIFIED FIELD STATE</h2><div class="hint">Goals are committed to the Digital Brain's persistent state and become available to its planner and memory context.</div><div class="fields"><div class="field">SIGNAL</div><div class="field">PHASE</div><div class="field">INTERFERENCE</div><div class="field">EMULATION</div><div class="field">TOPOLOGY</div><div class="field">ENERGY</div><div class="field">EVIDENCE</div></div><textarea id="work" placeholder="Enter a concrete taskâ€¦"></textarea><button id="run">Commit emulation directive</button><button id="export">Export evidence JSON</button><div class="log" id="log">[ready] Waiting for task.</div></div></section></main>
-<script src="/selene-integration.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b14">
+<meta name="description" content="Sophia Lilith Lovelace — HeavenzFire local digital companion interface.">
+<title>Sophia Lilith Lovelace | HeavenzFire</title>
+<style>
+:root{color-scheme:dark;--bg:#080b14;--panel:#101827;--panel2:#0c1320;--line:#27364d;--cyan:#83e8f5;--violet:#c2a1ff;--muted:#9aaac0;--text:#edf4ff;--good:#91e6b9;--bad:#ff9eaa}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 42% -12%,#253456 0,transparent 48%),linear-gradient(145deg,#090d17,#060910 72%);color:var(--text);font:15px/1.55 "Segoe UI",Arial,sans-serif}
+button,input,textarea{font:inherit}
+button{border:1px solid #45617b;background:linear-gradient(135deg,#18334a,#29203f);color:var(--text);border-radius:10px;padding:10px 14px;cursor:pointer;transition:border-color .18s,transform .18s,background .18s}
+button:hover{border-color:var(--cyan);transform:translateY(-1px)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button:disabled{opacity:.55;cursor:wait;transform:none}
+header{height:68px;padding:0 clamp(16px,3vw,36px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #8addec24;background:#080d18d9;backdrop-filter:blur(16px);position:sticky;top:0;z-index:20}
+.brand{font-size:13px;font-weight:800;letter-spacing:.22em}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:.19em}
+.status{font-size:11px;color:var(--good);letter-spacing:.08em;text-align:right}
+main{max-width:1680px;margin:0 auto;padding:22px;display:grid;grid-template-columns:minmax(0,1.18fr) minmax(360px,.82fr);gap:18px;align-items:start}
+.panel{min-width:0;border:1px solid var(--line);border-radius:18px;background:linear-gradient(155deg,#121e30f5,#0b111df7);box-shadow:0 18px 55px #0005;overflow:hidden}
+.stage{min-height:calc(100vh - 112px);padding:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;background:radial-gradient(ellipse at 50% 34%,#273553,#111a2a 52%,#080d17)}
+.stage:before{content:"";position:absolute;inset:18px;border:1px solid #9c8bda20;border-radius:14px;pointer-events:none}
+.stage-head{position:absolute;top:34px;left:38px;right:38px;display:flex;justify-content:space-between;align-items:center;z-index:3}
+.eyebrow{font-size:10px;letter-spacing:.2em;color:#b5c8df}.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 12px #91e6b9;margin-right:7px}
+.orbit{position:absolute;width:min(78%,680px);height:min(78%,820px);border:1px solid #9b8bdf25;border-radius:50%;transform:rotate(-12deg);box-shadow:0 0 60px #73dff015;pointer-events:none}
+.portrait{position:relative;z-index:1;width:min(100%,620px);height:min(72vh,780px);min-height:420px;aspect-ratio:4/5;border:1px solid #a88df477;border-radius:18px;background:#05070d;box-shadow:0 24px 80px #0009,0 0 40px #9165db22;overflow:hidden}
+#sophiaVideo{display:block;width:100%;height:100%;object-fit:contain;background:#05070d}
+.name{z-index:2;margin-top:18px;text-align:center;font-size:clamp(20px,2.4vw,30px);font-weight:650;letter-spacing:.19em;color:#f3edff;text-shadow:0 0 26px #b18cff55}
+.tag{z-index:2;margin-top:5px;color:#a9bfd7;font-size:10px;letter-spacing:.19em;text-align:center}
+.voice{z-index:2;min-height:24px;margin-top:13px;color:var(--cyan);font-size:12px;text-align:center}
+.presence{z-index:2;color:#c8b1ff;font-size:10px;letter-spacing:.16em;text-align:center}
+.soundwave{height:20px;display:flex;align-items:center;gap:4px;margin-top:9px;opacity:.25}.soundwave i{width:3px;height:15px;border-radius:4px;background:linear-gradient(var(--cyan),var(--violet));transform:scaleY(.25)}
+.stage[data-presence="speaking"] .soundwave,.stage[data-presence="listening"] .soundwave{opacity:1}
+@keyframes wave{50%{transform:scaleY(1)}}.stage[data-presence="speaking"] .soundwave i{animation:wave .5s ease-in-out infinite}.stage[data-presence="listening"] .soundwave i{animation:wave .85s ease-in-out infinite}.soundwave i:nth-child(2n){animation-delay:.12s}.soundwave i:nth-child(3n){animation-delay:.23s}
+.right{display:grid;gap:14px}.section{padding:17px 18px}.section h2{margin:0 0 12px;color:#a9eefa;font-size:11px;letter-spacing:.17em;font-weight:700}
+.small,.hint{font-size:11px;color:var(--muted)}.chat{height:230px;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:2px 3px 10px;scrollbar-color:#40516a transparent}
+.msg{max-width:94%;padding:10px 12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}.bot{align-self:flex-start;background:#17263b;border:1px solid #78ddeb24}.you{align-self:flex-end;background:#2a2040;border:1px solid #b58cff45}
+textarea,input{width:100%;background:#080f1a;border:1px solid #33445b;border-radius:10px;color:var(--text);padding:11px 12px}.textarea-wrap{margin-top:10px}textarea{min-height:72px;resize:vertical}
+.actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.actions button{font-size:12px}
+.field-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.field-label{display:block;margin:0 0 5px;color:var(--muted);font-size:10px;letter-spacing:.08em}
+.log{max-height:130px;overflow:auto;background:#070c14;border:1px solid #1d2a3c;border-radius:9px;padding:10px;color:#b7d6df;font:11px/1.55 Consolas,monospace;white-space:pre-wrap}
+.camera{display:block;width:100%;max-height:190px;min-height:80px;object-fit:cover;background:#070c14;border:1px solid #2c4058;border-radius:10px;margin:10px 0}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid #34445c;border-radius:99px;padding:4px 8px;color:var(--muted);font-size:10px}
+.privacy{margin-top:8px;padding:9px 10px;border-left:2px solid #7ad7e4;background:#0b1724;color:#aebfd2;font-size:10px}
+#sophiaResonanceControls{z-index:8}
+@media(max-width:980px){main{grid-template-columns:1fr}.stage{min-height:auto;padding:72px 18px 24px}.stage-head{top:20px;left:26px;right:26px}.portrait{height:min(68vh,700px);min-height:380px}.right{grid-template-columns:1fr 1fr}.right>.panel:nth-child(2){grid-row:span 2}}
+@media(max-width:620px){main{padding:12px;gap:12px}.right{grid-template-columns:1fr}.right>.panel:nth-child(2){grid-row:auto}.stage{padding:66px 12px 22px}.portrait{min-height:360px;height:58vh}.name{letter-spacing:.1em}.stage-head{left:20px;right:20px}.brand{font-size:11px}}
+@keyframes sophia-breathe{0%,100%{box-shadow:0 0 0 1px #9c8bda20,0 0 35px #73dff015}50%{box-shadow:0 0 0 1px #9c8bda48,0 0 55px #73dff02b}}
+@keyframes sophia-speak{0%,100%{filter:brightness(1)}50%{filter:brightness(1.1)}}
+.stage[data-presence="idle"] .portrait{animation:sophia-breathe 6s ease-in-out infinite}
+.stage[data-presence="speaking"] .portrait{animation:sophia-speak .8s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">HEAVENZFIRE <small>UNIFIED FIELD · SOPHIA INTERFACE</small></div>
+  <div class="status" id="status" role="status" aria-live="polite">● CONNECTING TO LOCAL RUNTIME</div>
+</header>
+<main>
+  <section class="panel stage" id="avatarStage" data-presence="idle" aria-label="Sophia avatar stage">
+    <div class="stage-head"><span class="eyebrow">DIGITAL PRESENCE</span><span class="pill"><span class="live-dot"></span>LOCAL SESSION</span></div>
+    <div class="orbit" aria-hidden="true"></div>
+    <div class="portrait"><video id="sophiaVideo" src="/sophia-avatar.mp4" autoplay muted loop playsinline preload="auto" aria-label="Sophia original face video"></video></div>
+    <div class="name">SOPHIA LILITH LOVELACE</div>
+    <div class="tag">3D AVATAR · VIDEO FACE IDENTITY · DRAG TO ORBIT · SCROLL TO ZOOM</div>
+    <div class="voice" id="voice" aria-live="polite">Establishing local connection…</div>
+    <div class="presence" id="presence" aria-live="polite">PRESENT · READY TO LISTEN</div>
+    <div class="soundwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </section>
+  <section class="right">
+    <section class="panel section" id="environmentPanel">
+      <h2>LOCAL ENVIRONMENT SENSING</h2>
+      <div class="small">Camera access is opt-in. Frames are sent to the local vision service for scene metrics; no face identity recognition is performed by this interface.</div>
+      <video class="camera" id="environmentCamera" autoplay muted playsinline aria-label="Local webcam preview"></video>
+      <div class="actions"><button id="environmentToggle" type="button">Enable camera sensing</button><span class="hint" id="environmentStatus">Camera off · not observing</span></div>
+      <div class="privacy">Camera and microphone are separate permissions. Stop sensing to release the camera immediately. The preview is not uploaded to a cloud service by this page.</div>
+    </section>
+    <section class="panel section">
+      <h2>CONVERSATION</h2>
+      <div class="chat" id="chat" aria-live="polite">
+        <div class="msg bot">Hello. I’m Sophia. I’m connected to the local HeavenzFire interface. Send a message or enable the microphone when you’re ready.</div>
+      </div>
+      <div class="textarea-wrap"><textarea id="prompt" aria-label="Message Sophia" placeholder="What should we work on?" rows="3"></textarea></div>
+      <div class="actions">
+        <button id="send" type="button">Send message</button>
+        <button id="listen" type="button">Start listening</button>
+        <button id="speak" type="button">Read last reply</button>
+        <button id="stop" type="button">Stop voice</button>
+      </div>
+    </section>
+    <section class="panel section">
+      <h2>UNIFIED FIELD CONNECTION</h2>
+      <div class="field-row">
+        <div><span class="field-label">DIGITAL BRAIN</span><div class="pill" id="brainStatus">Checking…</div></div>
+        <div><span class="field-label">AVATAR BODY</span><div class="pill" id="bodyStatus">Checking…</div></div>
+        <div><span class="field-label">PERSISTENT MEMORY</span><div class="pill" id="memoryStatus">Checking…</div></div>
+      </div>
+      <div class="actions"><button id="test" type="button">Refresh connection</button></div>
+      <p class="hint">Inference availability follows the local runtime’s memory-admission gate. A connected interface does not imply that model inference is currently available.</p>
+    </section>
+    <section class="panel section">
+      <h2>PERSISTENT GOALS</h2>
+      <div class="small">Submit a concrete goal to the Digital Brain. The service response determines whether it was committed. Avatar movement controls operate the local simulation only; physical actuation remains disabled.</div>
+      <div class="textarea-wrap"><textarea id="work" aria-label="Persistent goal" placeholder="Describe a goal for the Unified Field…" rows="3"></textarea></div>
+      <div class="actions"><button id="run" type="button">Commit goal</button><button id="export" type="button">Export state and memory</button></div>
+      <div class="log" id="log" role="status" aria-live="polite">[ready] Waiting for local service status.</div>
+    </section>
+  </section>
+</main>
+<script src="/selene-integration.js"></script>
+<script type="module" src="/sophia-3d-avatar.js"></script>
+<script src="/sophia-resonance.js" defer></script>
+</body>
+</html>

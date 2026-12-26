@@ -3,12 +3,14 @@ const http=require('http'),fs=require('fs'),path=require('path'),cp=require('chi
 const HOST='127.0.0.1',PORT=Number(process.env.HF_DASHBOARD_PORT||8800);
 const WORKER_MODEL_ALLOWLIST=Object.freeze(['heavenzfire-qwen-0.5b']);
 const {publishWorkerResultsToJournal}=require('./uf-model-worker-journal-publisher.cjs');
+const fabricRuntime=require('./fabric-runtime.cjs');
 const {OfflineTaskJournal}=require('./uf-bridge-journal.cjs');
 const {createBlueprint,validateBlueprint,buildEvaluationMatrix,REQUIRED_ADVERSARIAL_PROFILES}=require('./worker-forge.cjs');
 const {latestWorkerResults}=require('./worker-result-store.cjs');
 const {draftWorkerBlueprint}=require('./worker-forge-drafter.cjs');
 const {runAdversarialSmokeSuite}=require('./worker-forge-adversarial.cjs');
 const {createWorkerRegistry}=require('./worker-registry.cjs');
+const {createWorkerLeaseRegistry}=require('../LocalOrchestrator/worker-lease-registry.cjs');
 const {remediateBlueprint}=require('./worker-forge-remediation.cjs');
 const {classifyWorkerHealth}=require('./uf-dashboard-health.cjs');
 const {inspectAzrael}=require('./public-interest-resilience/azrael-integration.cjs');
@@ -37,6 +39,7 @@ const BUILD_TARGETS=Object.freeze(['UnifiedField-Dashboard-Server.cjs','UnifiedF
 const GUARDIAN=path.join(ROOT,'144A','guardian-state.json');
 const LOCALAI=path.join(ROOT,'UnifiedField','QuantumLab','LocalAI');
 const workerRegistry=createWorkerRegistry(path.join(LOCALAI,'worker-registry.json'));
+const workerLeaseRegistry=createWorkerLeaseRegistry({eventLogPath:path.resolve(__dirname,'..','LocalOrchestrator','data','worker-leases.jsonl')});
 const WORKER_SCRIPT=path.join(ROOT,'UnifiedField','QuantumLab','Invoke-LocalModelWorkerBatch.ps1');
 let workerRun={running:false,pid:null,startedAt:null,finishedAt:null,exitCode:null,error:null};
 let forgeEvaluationRun={running:false,startedAt:null,finishedAt:null,error:null,result:null,artifact_file:null};
@@ -53,8 +56,8 @@ async function probe(e){
   if(e.id==='ollama')ok=r.ok&&Array.isArray(data&&data.models);
   if(e.id==='discovery')ok=r.ok&&data&&data.ok===true;
   const state=e.id==='worker'?classifyWorkerHealth(r.ok,r.status,data):(!ok?('HTTP '+r.status):'healthy');
-  return {id:e.id,name:e.name,url:e.url,state,latencyMs:Date.now()-start,data};
- }catch(err){return {id:e.id,name:e.name,url:e.url,state:'unreachable',latencyMs:Date.now()-start,error:String(err.message||err)}}
+  return {id:e.id,name:e.name,url:e.url,requirement:e.requirement||'optional',domain:e.domain||'service',state,latencyMs:Date.now()-start,data};
+ }catch(err){return {id:e.id,name:e.name,url:e.url,requirement:e.requirement||'optional',domain:e.domain||'service',state:'unreachable',latencyMs:Date.now()-start,error:String(err.message||err)}}
 }
 function readJson(p){try{return JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,''))}catch{return null}}
 function readApprovalLedger(){if(!fs.existsSync(APPROVAL_LEDGER))return [];return fs.readFileSync(APPROVAL_LEDGER,'utf8').split(/\r?\n/).filter(Boolean).map((line,i)=>{try{return JSON.parse(line)}catch{throw new Error('approval_ledger_corrupt_line_'+(i+1))}})}
@@ -485,6 +488,32 @@ const server=http.createServer(async(req,res)=>{
   res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});
   return res.end(JSON.stringify({ok:true,...BUILD_JOURNAL.inspect()}));
  }
+ if(req.method==='GET'&&req.url==='/fabric/status'){
+  const state=fabricRuntime.status();
+  res.writeHead(state.ok?200:503,{'Content-Type':'application/json; charset=utf-8'});
+  return res.end(JSON.stringify(state));
+ }
+ if(req.method==='GET'&&req.url.startsWith('/fabric/runs/')){
+  const runId=decodeURIComponent(req.url.slice('/fabric/runs/'.length));
+  if(!/^fabric-[A-Za-z0-9-]{8,100}$/.test(runId)){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'invalid_run_id'}));}
+  const record=fabricRuntime.getRun(runId);
+  res.writeHead(record?200:404,{'Content-Type':'application/json; charset=utf-8'});
+  return res.end(JSON.stringify(record||{ok:false,error:'run_not_found'}));
+ }
+ if(req.method==='POST'&&req.url==='/fabric/run'){
+  if(!allowedDashboardOrigin(req.headers.origin||'')){res.writeHead(403,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'Cross-origin request denied'}));}
+  let raw='';
+  try{
+   for await(const chunk of req){raw+=chunk.toString('utf8');if(Buffer.byteLength(raw)>16384){res.writeHead(413,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:'objective exceeds 16 KiB'}));}}
+   const result=fabricRuntime.startRun(JSON.parse(raw||'{}'));
+   res.writeHead(202,{'Content-Type':'application/json; charset=utf-8'});
+   return res.end(JSON.stringify({ok:true,...result,status_url:'/fabric/runs/'+encodeURIComponent(result.run_id)}));
+  }catch(err){
+   const status=Number.isInteger(err.statusCode)?err.statusCode:400;
+   res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});
+   return res.end(JSON.stringify({ok:false,error:String(err.message||err)}));
+  }
+ }
  if(req.method!=='GET'){res.writeHead(405,{'Content-Type':'text/plain'});return res.end('GET only');}
  if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true,service:'heavenzfire-unified-field-dashboard',host:HOST,port:PORT,mode:'local fixed-worker control',meshAuthConfigured:Boolean(MESH_BEARER_TOKEN),meshBridgeUrl:MESH_BRIDGE_URL}));}
  if(req.url==='/api/compression/status'&&req.method==='GET'){
@@ -508,6 +537,10 @@ const server=http.createServer(async(req,res)=>{
   const compression=compressionStatus();
   res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});
   return res.end(JSON.stringify({ok:true,model:readJson(BUILD_MODEL),inference:{model:'heavenzfire-qwen-0.5b',weights:weightPath,weightBytes,api:'http://127.0.0.1:11800/v1',provider:'llama.cpp',usesOllamaApi:false},services,files,compression,compressionResearch:compressionResearchStatus(),workers:{count:reg.count||workers.length,qualified,unqualified:Math.max(0,workers.length-qualified),registry_error:reg.error||null,registry:workers.map(w=>({worker_id:w.worker_id,role:w.role,state:w.state,qualification:w.qualification&&w.qualification.state||'not_qualified',last_smoke:w.last_smoke&&w.last_smoke.state||null}))},forge:{plan_cases:buildEvaluationMatrix(FORGE_AXES,{maxCases:2048}).cell_count,qualification_requires_independent_approval:true},at:new Date().toISOString()}));
+ }
+ if(req.method==='GET'&&req.url==='/api/worker-fleet'){
+  try{res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});return res.end(JSON.stringify({ok:true,...workerLeaseRegistry.snapshot()}));}
+  catch(err){res.writeHead(503,{'Content-Type':'application/json; charset=utf-8'});return res.end(JSON.stringify({ok:false,error:String(err.message||err).slice(0,240)}));}
  }
  if(req.url==='/api/overview'){
   const [sv]=await Promise.all([Promise.all(endpoints.map(probe))]);

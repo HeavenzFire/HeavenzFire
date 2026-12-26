@@ -29,11 +29,12 @@ foreach ($path in $requiredFiles) {
     }
 }
 
-Write-Host "HeavenzFire Unified Field — local diagnostic mode" -ForegroundColor Cyan
+Write-Host "HeavenzFire Unified Field - local diagnostic mode" -ForegroundColor Cyan
 Write-Host "Capability registry: $CapabilityRegistry"
 Write-Host "Node registry:       $NodeRegistry"
 Write-Host "No capability entrypoints will be executed." -ForegroundColor DarkGray
 
+$env:PYTHONPATH = if ($env:PYTHONPATH) { $PSScriptRoot + [IO.Path]::PathSeparator + $env:PYTHONPATH } else { $PSScriptRoot }
 & $python.Source $entrypoint $CapabilityRegistry $NodeRegistry --timeout $TimeoutSeconds
 $exitCode = $LASTEXITCODE
 if ($exitCode -eq 0) {
