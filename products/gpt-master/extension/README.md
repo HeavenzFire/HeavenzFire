@@ -25,7 +25,7 @@ The extension deliberately rejects the current legacy gateway until it returns:
 }
 ```
 
-The gateway must validate the bearer token on every protected route. CORS is not authentication. The current repository gateway has not yet been updated to this contract; do not treat this extension as connected or production-ready until that work and its tests are complete.
+The gateway must validate the bearer token on every protected route. CORS is not authentication. The legacy repository gateway remains unchanged. A separate authenticated replacement is now provided at `../gateway/server.cjs`; it proxies to the existing loopback Inference Fabric on port 11820. Do not run the legacy and GPT Master gateways on port 11800 simultaneously. The new gateway and extension tests still require execution on the target host before the connection can be called verified.
 
 ## Install for development
 
