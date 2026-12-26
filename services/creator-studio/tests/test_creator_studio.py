@@ -147,6 +147,31 @@ class CreatorStudioTests(unittest.TestCase):
         with urlopen(base + f"/v1/artifacts/{created['job_id']}") as response:
             self.assertEqual(response.read(), b"hello api")
 
+    def test_http_rejects_untrusted_host_header(self):
+        server = CreatorStudioHTTPServer(("127.0.0.1", 0), handler_for(self.studio), self.studio)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        request = Request(f"http://127.0.0.1:{server.server_address[1]}/v1/status",
+                          headers={"Host": "attacker.invalid"})
+        with self.assertRaises(HTTPError) as caught:
+            urlopen(request)
+        self.assertEqual(caught.exception.code, 403)
+
+    def test_http_rejects_non_json_post(self):
+        server = CreatorStudioHTTPServer(("127.0.0.1", 0), handler_for(self.studio), self.studio)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        request = Request(f"http://127.0.0.1:{server.server_address[1]}/v1/jobs",
+                          data=b'{"media_type":"text","prompt":"x"}',
+                          headers={"Content-Type": "text/plain"}, method="POST")
+        with self.assertRaises(HTTPError) as caught:
+            urlopen(request)
+        self.assertEqual(caught.exception.code, 400)
+
     def test_http_server_rejects_non_loopback_bind(self):
         with self.assertRaisesRegex(ValueError, "loopback"):
             CreatorStudioHTTPServer(("0.0.0.0", 0), handler_for(self.studio), self.studio)

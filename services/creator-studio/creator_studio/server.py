@@ -40,7 +40,21 @@ def handler_for(studio: CreatorStudio):
         def _json(self, status: int, value):
             self._send(status, json.dumps(value, sort_keys=True, separators=(",", ":")).encode(), "application/json")
 
+        def _local_host(self):
+            host = self.headers.get("Host", "")
+            hostname = urlsplit("//" + host).hostname
+            if not hostname:
+                return False
+            if hostname.lower() == "localhost":
+                return True
+            try:
+                return ip_address(hostname).is_loopback
+            except ValueError:
+                return False
+
         def _body(self):
+            if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+                raise ValueError("content_type_invalid")
             try:
                 length = int(self.headers.get("Content-Length", "0"))
             except ValueError:
@@ -57,6 +71,8 @@ def handler_for(studio: CreatorStudio):
             return value
 
         def do_GET(self):
+            if not self._local_host():
+                return self._json(403, {"error": "host_not_loopback"})
             path = urlsplit(self.path).path
             if path == "/v1/status":
                 return self._json(200, studio.status())
@@ -78,6 +94,8 @@ def handler_for(studio: CreatorStudio):
             return self._json(404, {"error": "route_not_found"})
 
         def do_POST(self):
+            if not self._local_host():
+                return self._json(403, {"error": "host_not_loopback"})
             path = urlsplit(self.path).path
             try:
                 body = self._body()
