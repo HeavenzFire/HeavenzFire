@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.org/schemas/universal-avatar/rig.v1.schema.json",
+  "title": "HeavenzFire Universal Human Avatar Rig v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "rigId", "rigVersion", "coordinateSystem", "units", "jointCount", "joints"],
+  "properties": {
+    "schema": { "const": "heavenzfire.universal-avatar-rig.v1" },
+    "rigId": { "const": "heavenzfire.humanoid.fullbody.v1" },
+    "rigVersion": { "const": 1 },
+    "coordinateSystem": { "const": "right-handed-y-up-meters" },
+    "units": { "const": "meters" },
+    "jointCount": { "type": "integer", "minimum": 50, "maximum": 256 },
+    "joints": {
+      "type": "array",
+      "minItems": 50,
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "parent", "region", "side", "restPosition", "rotationMin", "rotationMax"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
+          "parent": { "type": ["string", "null"] },
+          "region": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "side": { "enum": ["left", "right", "center"] },
+          "restPosition": { "$ref": "#/$defs/vector3" },
+          "rotationMin": { "$ref": "#/$defs/vector3" },
+          "rotationMax": { "$ref": "#/$defs/vector3" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "vector3": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": { "type": "number" }
+    }
+  }
+}
