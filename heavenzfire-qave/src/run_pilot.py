@@ -19,7 +19,7 @@ def run(output):
             er,et=timed_call(exact_solve,a)
             qr,qt=timed_call(optimize,a,optimizer_seed=20261227+ordinal*3)
             checks=verify_pilot(instance,nr,er,qr)
-            if not all((checks["hash"],checks["exact"],checks["exact_matches_exhaustive"],checks["numpy_feasible"],checks["qaoa_sim_feasible"])):
+            if not all((checks["hash"],checks["exact"],checks["exact_matches_exhaustive"],checks["numpy_feasible"],checks["qaoa_execution_valid"])):
                 raise RuntimeError(f"verification failure n={n} k={k}: {checks}")
             rows.append({"experiment_id":"HF-QAVE-GMIS-001-P0","n":n,"k":k,"graph_seed":instance["seed"],
               "instance_sha256":instance["instance_sha256"],"adjacency_sha256":instance["adjacency_sha256"],
