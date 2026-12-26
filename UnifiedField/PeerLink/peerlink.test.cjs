@@ -1392,7 +1392,7 @@ test('signed task journal fsync before replay commit is recovered after simulate
   });
   const accepted = await request(base, '/v1/tasks', TOKEN, { task, signed_packet: packet });
   const body = await accepted.json();
-  assert.equal(accepted.status, 202);
+  assert.equal(accepted.status, 202, 'signed task was rejected: ' + JSON.stringify(body));
   assert.equal(body.replay_reconciliation_pending, true);
   assert.equal(replayStore.snapshot().length, 0);
   assert.match(fs.readFileSync(journalPath, 'utf8'), /signed_packet/);
