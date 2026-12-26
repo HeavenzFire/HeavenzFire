@@ -26,6 +26,6 @@ jobs:
         name: Archive measured pilot results
         with:
           name: gyroid-mis-qave-p0-results
-          path: heavenzfire-qave/results/pilot.csv
+          path: heavenzfire-qave/results/
           if-no-files-found: error
           retention-days: 30
