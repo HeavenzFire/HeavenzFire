@@ -114,6 +114,9 @@ def ollama_reason(request_text):
     prompt = str(json.loads(body.decode("utf-8")).get("response", "")).strip()
     if not prompt:
         raise RuntimeError("Ollama returned an empty prompt")
+    # Optional fixed prompt makes A/B image benchmarking repeatable while
+    # retaining the measured Ollama request in the reasoning stage.
+    prompt = os.environ.get("COMFY_PROMPT_OVERRIDE", "").strip() or prompt
     return prompt, "OLLAMA", model
 
 def comfy_workflow(prompt):
