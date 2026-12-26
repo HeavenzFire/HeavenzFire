@@ -216,6 +216,150 @@ function createDevtoolsSnapshotServer(options = {}) {
         return reply(res, 500, { ok: false, error: String(error.message || error).slice(0, 180) });
       }
     }
+    if (req.method === 'POST' && pathname === '/api/work/session') {
+      if (origin !== extensionOrigin) return reply(res, 403, { ok: false, error: 'Work session registration requires the pinned extension origin.' });
+      let input;
+      try { input = await readBody(req, 4096); }
+      catch (error) { return reply(res, 400, { ok: false, error: String(error.message || error).slice(0, 160) }); }
+      const tabId = Number(input.tabId);
+      let pageUrl;
+      try { pageUrl = new URL(String(input.url || '')); }
+      catch { return reply(res, 400, { ok: false, error: 'A valid inspected page URL is required.' }); }
+      if (!Number.isSafeInteger(tabId) || tabId < 0 || !['http:', 'https:'].includes(pageUrl.protocol)) {
+        return reply(res, 400, { ok: false, error: 'Work sessions require a valid tab ID and HTTP(S) page.' });
+      }
+      const id = require('node:crypto').randomBytes(16).toString('hex');
+      const session = {
+        id, tabId, origin: pageUrl.origin,
+        url: pageUrl.origin + pageUrl.pathname,
+        title: String(input.title || '').slice(0, 300),
+        active: true, createdAt: new Date().toISOString(), lastSeenAt: new Date().toISOString()
+      };
+      workSessions.set(id, session);
+      workEvent('WorkTabSessionEnabled', { sessionId: id, tabId, origin: session.origin });
+      return reply(res, 201, { ok: true, session });
+    }
+    if (req.method === 'POST' && pathname === '/api/work/session/heartbeat') {
+      if (origin !== extensionOrigin) return reply(res, 403, { ok: false, error: 'Work heartbeat requires the pinned extension origin.' });
+      let input;
+      try { input = await readBody(req, 4096); }
+      catch (error) { return reply(res, 400, { ok: false, error: String(error.message || error).slice(0, 160) }); }
+      const session = workSessions.get(String(input.sessionId || ''));
+      if (!session || !session.active || Number(input.tabId) !== session.tabId) {
+        return reply(res, 404, { ok: false, error: 'Work tab session is no longer active.' });
+      }
+      let pageUrl;
+      try { pageUrl = new URL(String(input.url || '')); }
+      catch { return reply(res, 400, { ok: false, error: 'Invalid inspected page URL.' }); }
+      if (pageUrl.origin !== session.origin) {
+        session.active = false;
+        workEvent('WorkTabOriginChanged', { sessionId: session.id, previousOrigin: session.origin, nextOrigin: pageUrl.origin });
+        return reply(res, 409, { ok: false, error: 'Inspected tab changed origin; create a new Work session.' });
+      }
+      session.url = pageUrl.origin + pageUrl.pathname;
+      session.title = String(input.title || '').slice(0, 300);
+      session.lastSeenAt = new Date().toISOString();
+      return reply(res, 200, { ok: true, sessionId: session.id, lastSeenAt: session.lastSeenAt });
+    }
+    if (req.method === 'POST' && pathname === '/api/work/session/close') {
+      if (origin !== extensionOrigin) return reply(res, 403, { ok: false, error: 'Work session close requires the pinned extension origin.' });
+      let input;
+      try { input = await readBody(req, 4096); }
+      catch (error) { return reply(res, 400, { ok: false, error: String(error.message || error).slice(0, 160) }); }
+      const session = workSessions.get(String(input.sessionId || ''));
+      if (session) {
+        session.active = false;
+        for (const request of workRequests.values()) {
+          if (request.sessionId === session.id && ['queued', 'executing'].includes(request.status)) {
+            request.status = 'cancelled';
+            request.finishedAt = new Date().toISOString();
+          }
+        }
+        workEvent('WorkTabSessionDisabled', { sessionId: session.id, tabId: session.tabId });
+      }
+      return reply(res, 200, { ok: true, closed: !!session });
+    }
+    if (req.method === 'GET' && pathname === '/api/work/next') {
+      if (origin !== extensionOrigin) return reply(res, 403, { ok: false, error: 'Work polling requires the pinned extension origin.' });
+      let session;
+      try { session = getActiveWorkSession(url.searchParams.get('sessionId')); }
+      catch (error) { return reply(res, 409, { ok: false, error: error.message }); }
+      const request = [...workRequests.values()].find(item => item.sessionId === session.id && item.status === 'queued');
+      if (!request) return reply(res, 200, { ok: true, request: null });
+      request.status = 'executing';
+      request.startedAt = new Date().toISOString();
+      workEvent('WorkTabActionStarted', { requestId: request.id, sessionId: session.id, action: request.action.action });
+      return reply(res, 200, { ok: true, request: { id: request.id, action: request.action, createdAt: request.createdAt } });
+    }
+    if (req.method === 'POST' && pathname === '/api/work/result') {
+      if (origin !== extensionOrigin) return reply(res, 403, { ok: false, error: 'Work results require the pinned extension origin.' });
+      let input;
+      try { input = await readBody(req, WORK_MAX_RESULT_BYTES); }
+      catch (error) { return reply(res, 400, { ok: false, error: String(error.message || error).slice(0, 160) }); }
+      const request = workRequests.get(String(input.requestId || ''));
+      if (!request || request.sessionId !== String(input.sessionId || '') || request.status !== 'executing') {
+        return reply(res, 404, { ok: false, error: 'Matching executing Work request not found.' });
+      }
+      const serialized = JSON.stringify(input.result === undefined ? null : input.result);
+      if (Buffer.byteLength(serialized, 'utf8') > WORK_MAX_RESULT_BYTES) {
+        return reply(res, 413, { ok: false, error: 'Work result exceeds the 64 KiB limit.' });
+      }
+      request.status = input.ok === true ? 'completed' : 'failed';
+      request.result = input.ok === true ? (input.result === undefined ? null : input.result) : null;
+      request.error = input.ok === true ? null : String(input.error || 'Browser action failed.').slice(0, 500);
+      request.finishedAt = new Date().toISOString();
+      workEvent('WorkTabActionFinished', { requestId: request.id, sessionId: request.sessionId, action: request.action.action, status: request.status });
+      return reply(res, 200, { ok: true, status: request.status });
+    }
+    if (req.method === 'GET' && pathname === '/api/work/sessions') {
+      if (!localAssistantOrigin(origin)) return reply(res, 403, { ok: false, error: 'Work session listing is restricted to the local assistant.' });
+      pruneWorkState();
+      const sessions = [...workSessions.values()].filter(item => item.active).map(item => ({
+        id: item.id, tabId: item.tabId, origin: item.origin, url: item.url,
+        title: item.title, lastSeenAt: item.lastSeenAt
+      }));
+      return reply(res, 200, { ok: true, sessions });
+    }
+    if (req.method === 'POST' && pathname === '/api/work/request') {
+      if (!localAssistantOrigin(origin)) return reply(res, 403, { ok: false, error: 'Work requests are restricted to the local assistant.' });
+      let input;
+      try { input = await readBody(req, WORK_MAX_RESULT_BYTES); }
+      catch (error) { return reply(res, 400, { ok: false, error: String(error.message || error).slice(0, 160) }); }
+      let session;
+      try { session = getActiveWorkSession(input.sessionId); }
+      catch (error) { return reply(res, 409, { ok: false, error: error.message }); }
+      if ([...workRequests.values()].some(item => item.sessionId === session.id && ['queued', 'executing'].includes(item.status))) {
+        return reply(res, 409, { ok: false, error: 'A Work action is already pending for this tab.' });
+      }
+      let action;
+      try { action = validateWorkAction(input, session); }
+      catch (error) { return reply(res, 400, { ok: false, error: String(error.message || error).slice(0, 180) }); }
+      const id = require('node:crypto').randomBytes(16).toString('hex');
+      const request = { id, sessionId: session.id, action, status: 'queued', createdAt: new Date().toISOString(), startedAt: null, finishedAt: null, result: null, error: null };
+      workRequests.set(id, request);
+      workEvent('WorkTabActionQueued', { requestId: id, sessionId: session.id, action: action.action });
+      return reply(res, 202, { ok: true, requestId: id, status: request.status });
+    }
+    const workRequestMatch = pathname.match(/^\/api\/work\/requests\/([a-f0-9]{32})$/);
+    if (req.method === 'GET' && workRequestMatch) {
+      if (!localAssistantOrigin(origin)) return reply(res, 403, { ok: false, error: 'Work request status is restricted to the local assistant.' });
+      pruneWorkState();
+      const request = workRequests.get(workRequestMatch[1]);
+      if (!request) return reply(res, 404, { ok: false, error: 'Work request not found or expired.' });
+      return reply(res, 200, { ok: true, request: { id: request.id, sessionId: request.sessionId, action: request.action.action, status: request.status, result: request.result, error: request.error, createdAt: request.createdAt, startedAt: request.startedAt, finishedAt: request.finishedAt } });
+    }
+    const workCancelMatch = pathname.match(/^\/api\/work\/cancel\/([a-f0-9]{32})$/);
+    if (req.method === 'POST' && workCancelMatch) {
+      if (!localAssistantOrigin(origin)) return reply(res, 403, { ok: false, error: 'Work cancellation is restricted to the local assistant.' });
+      const request = workRequests.get(workCancelMatch[1]);
+      if (!request) return reply(res, 404, { ok: false, error: 'Work request not found.' });
+      if (['queued', 'executing'].includes(request.status)) {
+        request.status = 'cancelled';
+        request.finishedAt = new Date().toISOString();
+        workEvent('WorkTabActionCancelled', { requestId: request.id, sessionId: request.sessionId });
+      }
+      return reply(res, 200, { ok: true, status: request.status });
+    }
     return reply(res, 404, { ok: false, error: 'Not found.' });
   });
 
