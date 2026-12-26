@@ -5,7 +5,7 @@ import argparse
 import json
 from pathlib import Path
 
-from .core import CreatorStudio, OfflineMockProvider, ProviderRegistry, StudioConfig
+from .core import CreatorStudio, LocalDraftProvider, OfflineMockProvider, ProviderRegistry, StudioConfig
 from .server import serve
 
 
@@ -19,14 +19,13 @@ def main(argv=None):
     submit.add_argument("--prompt", required=True)
     submit.add_argument("--provider", default="local-draft")
     submit.add_argument("--key")
-    status = sub.add_parser("status")
-    status = sub.add_parser("job")
-    status.add_argument("job_id")
+    sub.add_parser("status")
+    job_parser = sub.add_parser("job")
+    job_parser.add_argument("job_id")
     run = sub.add_parser("run")
     run.add_argument("job_id")
     args = parser.parse_args(argv)
     registry = ProviderRegistry()
-    from .core import LocalDraftProvider
     registry.register(LocalDraftProvider())
     registry.register(OfflineMockProvider())
     studio = CreatorStudio(StudioConfig.from_env(Path(args.data_dir)), registry)

@@ -26,7 +26,7 @@ In another terminal:
 
 ```sh
 python -m creator_studio.cli --data-dir ./creator-data submit --media-type code --prompt 'print("hello creator")'
-python -m creator_studio.cli --data-dir ./creator-data list
+python -m creator_studio.cli --data-dir ./creator-data status
 ```
 
 The API listens only on `127.0.0.1:8765` by default. API routes:

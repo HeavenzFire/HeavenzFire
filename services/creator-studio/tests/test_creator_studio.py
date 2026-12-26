@@ -14,6 +14,17 @@ from creator_studio.core import (
 from creator_studio.server import CreatorStudioHTTPServer, handler_for
 
 
+class FailingLocalProvider:
+    provider_id = "failing-local"
+    provider_version = "1"
+    network_policy = "none"
+    data_retention = "none"
+    supported_media = frozenset({MediaType.TEXT})
+
+    def generate(self, prompt, media_type, config):
+        raise RuntimeError("private exception detail must not leak")
+
+
 class BadNetworkProvider:
     provider_id = "remote"
     provider_version = "1"
@@ -93,6 +104,14 @@ class CreatorStudioTests(unittest.TestCase):
             self.studio.submit("text", "  ", "key-4")
         with self.assertRaises(KeyError):
             self.studio.get("missing")
+
+    def test_provider_failure_has_deterministic_non_sensitive_code(self):
+        self.studio.registry.register(FailingLocalProvider())
+        job = self.studio.submit("text", "fail safely", "key-fail", "failing-local")
+        failed = self.studio.run(job.job_id)
+        self.assertEqual(failed.state, JobState.FAILED)
+        self.assertEqual(failed.error_code, "provider_execution_failed")
+        self.assertNotIn("private exception", failed.error_code)
 
     def test_artifact_not_ready_before_run(self):
         job = self.studio.submit("text", "draft", "key-5")

@@ -7,6 +7,7 @@ import os
 import sqlite3
 import threading
 import uuid
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import Enum
@@ -195,10 +196,11 @@ class CreatorStudio:
 
     def __init__(self, config: StudioConfig, registry: ProviderRegistry | None = None):
         self.config = config
-        data_dir = Path(self.config.data_dir).expanduser().resolve()
-        data_dir.mkdir(parents=True, exist_ok=True)
-        if data_dir.is_symlink():
+        requested_dir = Path(self.config.data_dir).expanduser()
+        if requested_dir.is_symlink():
             raise StudioError("data directory must not be a symlink")
+        data_dir = requested_dir.resolve()
+        data_dir.mkdir(parents=True, exist_ok=True)
         self.data_dir = data_dir
         self.artifact_dir = data_dir / "artifacts"
         self.artifact_dir.mkdir(exist_ok=True)
@@ -209,11 +211,16 @@ class CreatorStudio:
         self._lock = threading.RLock()
         self._initialize()
 
+    @contextmanager
     def _connect(self):
         db = sqlite3.connect(self.db_path, timeout=15)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA busy_timeout=15000")
-        return db
+        try:
+            with db:
+                yield db
+        finally:
+            db.close()
 
     @staticmethod
     def _now() -> str:
