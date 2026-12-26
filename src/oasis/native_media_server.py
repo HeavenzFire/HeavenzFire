@@ -68,6 +68,8 @@ class MediaRequestHandler(BaseHTTPRequestHandler):
             return self._reply(403, {"ok": False, "error": "origin_or_host_not_allowed"})
         if self.headers.get("X-HeavenzFire-Consent") != "yes":
             return self._reply(403, {"ok": False, "error": "explicit_consent_required"})
+        if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+            return self._reply(415, {"ok": False, "error": "application_json_required"})
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if not 1 <= length <= 8192:
@@ -78,10 +80,13 @@ class MediaRequestHandler(BaseHTTPRequestHandler):
             if self.path == "/generate/image":
                 result = self.server.engine.generate_image(prompt, self.server.output_dir / "generated.png",
                     seed=seed, width=width, height=height)
+                result["path"] = "generated.png"
             elif self.path == "/generate/video":
                 result = self.server.engine.generate_video(prompt, self.server.output_dir / "video",
                     seed=seed, width=width, height=height, fps=body.get("fps", 6),
                     duration=body.get("duration", 2.), frames=body.get("frames"))
+                result["gif"] = "video/animation.gif"
+                result["frames"] = ["video/" + Path(name).name for name in result["frames"]]
             else:
                 return self._reply(404, {"ok": False, "error": "not_found"})
             return self._reply(200, {"ok": True, "result": result}, self.headers.get("Origin"))
