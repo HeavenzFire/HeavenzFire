@@ -56,10 +56,10 @@ From the repository root in PowerShell:
     $env:OLLAMA_MODEL = "qwen2.5:3b"
     $env:COMFY_CHECKPOINT = "your-checkpoint-filename.safetensors"
     py -3 UnifiedField\E2EDemo\runner.py probe
-    py -3 UnifiedField\E2EDemo\runner.py run --root .
+    py -3 UnifiedField\E2EDemo\runner.py --root . run
 
 Copy run_id from output, then verify:
-    py -3 UnifiedField\E2EDemo\runner.py verify RUN_ID --root .
+    py -3 UnifiedField\E2EDemo\runner.py --root . verify RUN_ID
 
 Outputs are local: runs\<run-id>\ and forge_inbox\<run-id>\. Open/import the staged asset in Human Forge and confirm the application recognizes it; this script does not automate the Human Forge UI.
 
@@ -81,7 +81,7 @@ The endpoint must accept JSON with model and prompt fields, Bearer authorization
 ## Tests
 
 Standard-library tests with fake backends:
-    py -3 -m unittest -v UnifiedField\E2EDemo\test_runner.py
+    py -3 UnifiedField\E2EDemo\test_runner.py
 
 ## Honest negatives / unfinished work
 
