@@ -46,6 +46,81 @@ function createDevtoolsSnapshotServer(options = {}) {
   const eventsPath = options.eventsPath || EVENTS_PATH;
   const dataRoot = path.dirname(snapshotPath);
   const snapshotStore = createDevtoolsSnapshotStore(snapshotPath);
+  const workSessions = new Map();
+  const workRequests = new Map();
+  const WORK_SESSION_TTL_MS = 15000;
+  const WORK_REQUEST_TTL_MS = 120000;
+  const WORK_MAX_RESULT_BYTES = 65536;
+  function localAssistantOrigin(origin) {
+    return !origin || origin === 'http://' + host + ':' + port;
+  }
+  function workEvent(type, details) {
+    try {
+      fs.mkdirSync(dataRoot, { recursive: true });
+      fs.appendFileSync(eventsPath, JSON.stringify({
+        schema: 'heavenzfire.devtools-event.v1',
+        timestamp: new Date().toISOString(),
+        type,
+        details
+      }) + '\\n', 'utf8');
+    } catch {}
+  }
+  function pruneWorkState() {
+    const now = Date.now();
+    for (const [id, session] of workSessions) {
+      if (!session.active || now - Date.parse(session.lastSeenAt) > WORK_SESSION_TTL_MS) {
+        session.active = false;
+        for (const request of workRequests.values()) {
+          if (request.sessionId === id && ['queued', 'executing'].includes(request.status)) {
+            request.status = 'cancelled';
+            request.finishedAt = new Date().toISOString();
+          }
+        }
+      }
+    }
+    for (const [id, request] of workRequests) {
+      if (now - Date.parse(request.createdAt) > WORK_REQUEST_TTL_MS) workRequests.delete(id);
+    }
+  }
+  function getActiveWorkSession(id) {
+    pruneWorkState();
+    const session = workSessions.get(String(id || ''));
+    if (!session || !session.active || Date.now() - Date.parse(session.lastSeenAt) > WORK_SESSION_TTL_MS) {
+      throw new Error('work_tab_session_inactive_enable_work_in_devtools');
+    }
+    return session;
+  }
+  function validateWorkAction(input, session) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('work_action_required');
+    const action = String(input.action || '');
+    const selector = typeof input.selector === 'string' ? input.selector.trim() : '';
+    if (['snapshot'].includes(action)) return { action };
+    if (['inspect', 'click', 'fill', 'press'].includes(action)) {
+      if (!selector || selector.length > 300) throw new Error('work_selector_must_be_1_to_300_characters');
+      if (action === 'fill') {
+        if (typeof input.value !== 'string' || input.value.length > 20000) throw new Error('work_fill_value_over_20000_characters');
+        return { action, selector, value: input.value };
+      }
+      if (action === 'press') {
+        const allowedKeys = new Set(['Enter', 'Escape', 'Tab', 'ArrowUp', 'ArrowDown', 'Backspace', 'Delete', 'Control+A', 'Meta+A']);
+        if (!allowedKeys.has(input.key)) throw new Error('work_key_not_allowlisted');
+        return { action, selector, key: input.key };
+      }
+      return { action, selector };
+    }
+    if (action === 'replace_resource') {
+      if (typeof input.resourceUrl !== 'string' || typeof input.content !== 'string' || input.content.length > 500000) {
+        throw new Error('work_resource_url_and_content_required_content_max_500000');
+      }
+      let resource;
+      try { resource = new URL(input.resourceUrl); } catch { throw new Error('work_resource_url_invalid'); }
+      if (!['http:', 'https:'].includes(resource.protocol) || resource.origin !== session.origin) {
+        throw new Error('work_resource_must_match_active_tab_origin');
+      }
+      return { action, resourceUrl: input.resourceUrl, content: input.content };
+    }
+    throw new Error('work_action_not_allowlisted');
+  }
 
   function reply(res, status, payload) {
     res.writeHead(status, {
