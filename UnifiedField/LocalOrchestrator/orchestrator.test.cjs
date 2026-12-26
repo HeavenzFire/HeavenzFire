@@ -635,6 +635,29 @@ test('gateway adapter sends authenticated provider/model provenance and captures
   assert.equal(result.output, 'Independent review proposal.');
 });
 
+test('gateway adapter records actual local fabric provider provenance', async () => {
+  const result = await invokeGatewayRuntime({
+    agent: { id: 'evidence-auditor', objective: 'Verify provider provenance.' },
+    goal: 'Run a local inference check.',
+    model: 'heavenzfire-unified',
+    gatewayUrl: 'http://127.0.0.1:11800',
+    gatewayToken: 'local-bearer-token-12345678901234567890',
+    gatewayProvider: 'local-fabric',
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => ({
+        id: 'hf-local-123',
+        model: 'heavenzfire-unified',
+        choices: [{ message: { content: 'Evidence-backed response.' } }],
+        heavenzfire: { provider: 'ollama', source_model: 'qwen2.5:0.5b', routing: 'explicit' }
+      })
+    })
+  });
+  assert.equal(result.state, 'completed');
+  assert.equal(result.provider, 'ollama');
+  assert.equal(result.model, 'qwen2.5:0.5b');
+});
+
 test('gateway adapter fails closed on authentication and empty-response errors', async () => {
   const base = {
     agent: { id: 'builder', objective: 'Implement a scoped patch.' },
