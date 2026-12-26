@@ -98,7 +98,7 @@ function createDevtoolsSnapshotServer(options = {}) {
     if (['inspect', 'click', 'fill', 'press'].includes(action)) {
       if (!/^hf:(0|[1-9][0-9]{0,2})$/.test(selector)) throw new Error('work_selector_must_be_a_numbered_target_from_the_latest_snapshot');
       if (action === 'fill') {
-        if (typeof input.value !== 'string' || input.value.length > 20000) throw new Error('work_fill_value_over_20000_characters');
+        if (typeof input.value !== 'string' || input.value.length > 2000) throw new Error('work_fill_value_over_2000_characters');
         return { action, selector, value: input.value };
       }
       if (action === 'press') {
