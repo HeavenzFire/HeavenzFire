@@ -81,8 +81,8 @@ function createGatewayServer({
   if (host !== DEFAULT_HOST) throw new Error('gateway_must_bind_to_127_0_0_1');
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('gateway_port_invalid');
   const upstream = validateFabricUrl(fabricUrl);
-  if (extensionOrigin && !/^chrome-extension:\/\/[a-p]{32}$/.test(extensionOrigin)) {
-    throw new Error('extension_origin_invalid');
+  if (!/^chrome-extension:\/\/[a-p]{32}$/.test(extensionOrigin)) {
+    throw new Error('HF_GPT_MASTER_EXTENSION_ORIGIN_must_be_configured');
   }
   if (typeof fetchImpl !== 'function') throw new TypeError('fetch_implementation_required');
 
@@ -101,6 +101,7 @@ function createGatewayServer({
       headers.vary = 'Origin';
     }
     res.writeHead(status, headers);
+    if (status === 204) return res.end();
     res.end(JSON.stringify(payload));
   }
 
@@ -144,7 +145,13 @@ function createGatewayServer({
   const server = http.createServer(async (req, res) => {
     const origin = req.headers.origin || '';
     if (req.method === 'OPTIONS') {
-      if (!extensionOrigin || origin !== extensionOrigin || !isLoopback(req.socket.remoteAddress)) {
+      const expectedHost = host + ':' + (server.address() && server.address().port || port);
+      const requestedMethod = req.headers['access-control-request-method'];
+      const requestedHeaders = String(req.headers['access-control-request-headers'] || '')
+        .split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
+      if (req.headers.host !== expectedHost || origin !== extensionOrigin ||
+          !isLoopback(req.socket.remoteAddress) || !['GET', 'POST'].includes(requestedMethod) ||
+          requestedHeaders.some(value => !['authorization', 'content-type'].includes(value))) {
         return send(res, 403, { error: { code: 'preflight_rejected' } });
       }
       return send(res, 204, {}, origin);
