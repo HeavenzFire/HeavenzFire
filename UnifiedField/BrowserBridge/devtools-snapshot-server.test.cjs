@@ -165,6 +165,11 @@ test('Work queue requires explicit panel approval and accepts only indexed targe
     });
     assert.equal(invalidSelector.status, 400);
     assert.match(invalidSelector.body.error, /numbered_target/);
+    const oversizedFill = await request(port, 'POST', '/api/work/request', {
+      sessionId, action: 'fill', selector: 'hf:0', value: 'x'.repeat(2001)
+    });
+    assert.equal(oversizedFill.status, 400);
+    assert.match(oversizedFill.body.error, /over_2000_characters/);
 
     const rejectedQueue = await request(port, 'POST', '/api/work/request', {
       sessionId, action: 'fill', selector: 'hf:0', value: 'fixture'
