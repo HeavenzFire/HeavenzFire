@@ -21,6 +21,7 @@
     <button class="tab" data-tab="network">Network</button>
     <button class="tab" data-tab="workers">Service Workers</button>
     <button class="tab" data-tab="workspace">Workspace / Overrides</button>
+    <button class="tab" data-tab="work">Work</button>
   </nav>
   <main>
     <section class="view active" id="view-overview">
@@ -95,6 +96,28 @@
       </div>
       <p class="muted">Shows registrations visible to the inspected page. This is separate from the HeavenzFire extension's own background service worker.</p>
       <pre id="workers-output" class="output">Not inspected yet.</pre>
+    </section>
+
+    <section class="view" id="view-work">
+      <h1>HeavenzFire Work</h1>
+      <div class="card">
+        <h2>Current inspected Chrome tab</h2>
+        <p class="muted">Enable a short-lived, tab-scoped control session. The local HeavenzFire MCP can then request one bounded action at a time. This panel must remain open.</p>
+        <div class="toolbar">
+          <button id="enable-work">Enable Work for this tab</button>
+          <span id="work-status" class="status">Disabled · no tab actions are permitted.</span>
+        </div>
+        <p id="work-session-info" class="muted">No active Work session.</p>
+      </div>
+      <div class="card">
+        <h2>Action boundary</h2>
+        <ul>
+          <li>Allowed: page snapshot, CSS selector inspection, click, text-field fill, limited keypress, and exact-origin DevTools resource replacement.</li>
+          <li>No arbitrary JavaScript, shell, downloads, credential access, cookies, request headers, or cross-origin navigation.</li>
+          <li>One queued action per tab; session expires when this panel stops heartbeating.</li>
+          <li>Actions and outcomes are recorded in the local DevTools event ledger.</li>
+        </ul>
+      </div>
     </section>
 
     <section class="view" id="view-workspace">
