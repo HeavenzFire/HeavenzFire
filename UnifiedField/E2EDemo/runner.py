@@ -23,10 +23,35 @@ def positive_env_int(name, default):
         raise ValueError(name + " must be a positive integer")
     return value
 
+def positive_env_float(name, default):
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = float(raw)
+    except ValueError as exc:
+        raise ValueError(name + " must be a positive number") from exc
+    if value <= 0:
+        raise ValueError(name + " must be a positive number")
+    return value
+
+def lcm_enabled():
+    return os.environ.get("COMFY_LCM", "").strip() == "1"
+
+def comfy_settings():
+    enabled = lcm_enabled()
+    return {
+        "width": positive_env_int("COMFY_WIDTH", 512),
+        "height": positive_env_int("COMFY_HEIGHT", 768),
+        "steps": positive_env_int("COMFY_STEPS", 6 if enabled else 20),
+        "cfg": positive_env_float("COMFY_CFG", 1.5 if enabled else 7.0),
+        "lcm": enabled,
+        "lora": os.environ.get("COMFY_LCM_LORA", "LCM-SD15.safetensors").strip(),
+    }
+
 def comfy_dimensions():
-    return (positive_env_int("COMFY_WIDTH", 512),
-            positive_env_int("COMFY_HEIGHT", 768),
-            positive_env_int("COMFY_STEPS", 20))
+    settings = comfy_settings()
+    return settings["width"], settings["height"], settings["steps"]
 
 def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
@@ -94,18 +119,29 @@ def comfy_workflow(prompt):
     checkpoint = os.environ.get("COMFY_CHECKPOINT", "").strip()
     if not checkpoint:
         raise RuntimeError("COMFY_CHECKPOINT is not set")
-    width, height, steps = comfy_dimensions()
-    return {
+    settings = comfy_settings()
+    model_ref, clip_ref = ["1", 0], ["1", 1]
+    workflow = {
       "1":{"class_type":"CheckpointLoaderSimple","inputs":{"ckpt_name":checkpoint}},
-      "2":{"class_type":"CLIPTextEncode","inputs":{"text":prompt,"clip":["1",1]}},
-      "3":{"class_type":"CLIPTextEncode","inputs":{"text":"low quality, blurry, distorted, extra fingers","clip":["1",1]}},
-      "4":{"class_type":"EmptyLatentImage","inputs":{"width":width,"height":height,"batch_size":1}},
-      "5":{"class_type":"KSampler","inputs":{"seed":int(time.time())%2147483647,"steps":steps,"cfg":7,
-        "sampler_name":"euler","scheduler":"normal","denoise":1,"model":["1",0],
+      "2":{"class_type":"CLIPTextEncode","inputs":{"text":prompt,"clip":clip_ref}},
+      "3":{"class_type":"CLIPTextEncode","inputs":{"text":"low quality, blurry, distorted, extra fingers","clip":clip_ref}},
+      "4":{"class_type":"EmptyLatentImage","inputs":{"width":settings["width"],"height":settings["height"],"batch_size":1}},
+      "5":{"class_type":"KSampler","inputs":{"seed":int(time.time())%2147483647,"steps":settings["steps"],"cfg":settings["cfg"],
+        "sampler_name":"euler","scheduler":"normal","denoise":1,"model":model_ref,
         "positive":["2",0],"negative":["3",0],"latent_image":["4",0]}},
       "6":{"class_type":"VAEDecode","inputs":{"samples":["5",0],"vae":["1",2]}},
       "7":{"class_type":"SaveImage","inputs":{"filename_prefix":"heavenzfire_e2e","images":["6",0]}}
     }
+    if settings["lcm"]:
+        if not settings["lora"]:
+            raise RuntimeError("COMFY_LCM_LORA must name an installed LCM LoRA")
+        workflow["8"] = {"class_type":"LoraLoader","inputs":{
+            "lora_name":settings["lora"],"strength_model":1.0,"strength_clip":1.0,
+            "model":["1",0],"clip":["1",1]}}
+        workflow["2"]["inputs"]["clip"] = ["8",1]
+        workflow["3"]["inputs"]["clip"] = ["8",1]
+        workflow["5"]["inputs"]["model"] = ["8",0]
+    return workflow
 
 def comfy_image(prompt):
     body, _ = request_bytes(COMFY_URL + "/prompt", {"prompt":comfy_workflow(prompt)}, timeout=30)
@@ -176,6 +212,7 @@ def probe():
     return 0 if report["ollama"]["reachable"] else 2
 
 def run_pipeline(root, reason_backend=None, image_backend=None, run_id=None):
+    started = time.perf_counter()
     root = Path(root).resolve()
     run_id = run_id or (time.strftime("%Y%m%dT%H%M%SZ",time.gmtime()) + "-" + uuid.uuid4().hex[:8])
     run_dir, forge_dir = root/"runs"/run_id, root/"forge_inbox"/run_id
@@ -183,8 +220,14 @@ def run_pipeline(root, reason_backend=None, image_backend=None, run_id=None):
     ledger, previous = run_dir/"ledger.jsonl", "0"*64
     result = {"schema":"heavenzfire.e2e.result.v1","run_id":run_id,"request":REQUEST,
       "status":"ABSTAIN","reason_backend":None,"image_source":None,
-      "forge_inbox_staged":False,"glb_produced":False}
+      "forge_inbox_staged":False,"glb_produced":False,
+      "reason_ms":0.0,"image_ms":0.0,"forge_ms":0.0,"total_ms":0.0}
+    def persist():
+        result["total_ms"] = round((time.perf_counter()-started)*1000, 3)
+        (run_dir/"result.json").write_text(json.dumps(result,indent=2,sort_keys=True)+"\\n",encoding="utf-8")
+        return result
     previous = append_event(ledger, {"step":"request","request":REQUEST}, previous)
+    stage_started = time.perf_counter()
     try:
         print("[E2E] Starting Ollama reasoning...", flush=True)
         prompt, backend, model = (reason_backend or ollama_reason)(REQUEST)
@@ -196,11 +239,13 @@ def run_pipeline(root, reason_backend=None, image_backend=None, run_id=None):
     except Exception as exc:
         result.update({"status":"ABSTAIN","reason":"reason step failed: " + str(exc)})
         append_event(ledger, {"step":"reason","status":"ABSTAIN","error":str(exc)}, previous)
-        (run_dir/"result.json").write_text(json.dumps(result,indent=2,sort_keys=True)+"\n",encoding="utf-8")
-        return result
+        result["reason_ms"] = round((time.perf_counter()-stage_started)*1000, 3)
+        return persist()
+    result["reason_ms"] = round((time.perf_counter()-stage_started)*1000, 3)
+    stage_started = time.perf_counter()
     try:
-        width, height, steps = comfy_dimensions()
-        print(f"[E2E] Starting image generation ({width}x{height}, {steps} steps)...", flush=True)
+        settings = comfy_settings()
+        print(f"[E2E] Starting image generation ({settings['width']}x{settings['height']}, {settings['steps']} steps, LCM={settings['lcm']})...", flush=True)
         data, source = (image_backend or generate_image)(result["prompt"])
         kind = image_kind(data)
         if not kind:
@@ -215,14 +260,16 @@ def run_pipeline(root, reason_backend=None, image_backend=None, run_id=None):
     except Exception as exc:
         result.update({"status":"FAIL","reason":"image step failed: " + str(exc)})
         append_event(ledger, {"step":"image","status":"FAIL","error":str(exc)}, previous)
-        (run_dir/"result.json").write_text(json.dumps(result,indent=2,sort_keys=True)+"\n",encoding="utf-8")
-        return result
+        result["image_ms"] = round((time.perf_counter()-stage_started)*1000, 3)
+        return persist()
+    result["image_ms"] = round((time.perf_counter()-stage_started)*1000, 3)
+    stage_started = time.perf_counter()
     try:
         forge_dir.mkdir(parents=True, exist_ok=False)
         shutil.copy2(image_path, forge_dir/image_path.name)
         manifest = {"schema":"heavenzfire.forge-inbox.v1","run_id":run_id,
           "image":image_path.name,"sha256":digest,"prompt":result["prompt"],"glb_produced":False}
-        (forge_dir/"manifest.json").write_text(json.dumps(manifest,indent=2,sort_keys=True)+"\n",encoding="utf-8")
+        (forge_dir/"manifest.json").write_text(json.dumps(manifest,indent=2,sort_keys=True)+"\\n",encoding="utf-8")
         result.update({"forge_inbox_staged":True,"forge_manifest":"forge_inbox/"+run_id+"/manifest.json"})
         previous = append_event(ledger, {"step":"forge_inbox","staged":True,
             "sha256":digest,"glb_produced":False}, previous)
@@ -232,8 +279,8 @@ def run_pipeline(root, reason_backend=None, image_backend=None, run_id=None):
     except Exception as exc:
         result.update({"status":"FAIL","reason":"Forge inbox staging failed: " + str(exc)})
         append_event(ledger, {"step":"forge_inbox","status":"FAIL","error":str(exc)}, previous)
-    (run_dir/"result.json").write_text(json.dumps(result,indent=2,sort_keys=True)+"\n",encoding="utf-8")
-    return result
+    result["forge_ms"] = round((time.perf_counter()-stage_started)*1000, 3)
+    return persist()
 
 def verify_run(root, run_id):
     root = Path(root).resolve()
