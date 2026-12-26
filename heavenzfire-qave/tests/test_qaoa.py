@@ -40,6 +40,9 @@ class QAOAMISTests(unittest.TestCase):
         self.assertTrue(all(len(row["sampled_basis_states"]) == 64 for row in a["raw_optimizer_measurements"]))
         self.assertEqual(len(a["raw_validation_samples"]), 64)
         self.assertTrue(all(0 <= value < 8 for value in a["raw_validation_samples"]))
+        if a["best_validation_feasible"]:
+            self.assertTrue(verify_independent_set(graph, a["best_validation_selected"])["feasible"])
+            self.assertEqual(a["best_validation_size"], len(a["best_validation_selected"]))
         self.assertGreaterEqual(a["parameters"][0], 0.0)
         self.assertLessEqual(a["parameters"][0], 2 * math.pi)
         self.assertGreaterEqual(a["parameters"][1], 0.0)
