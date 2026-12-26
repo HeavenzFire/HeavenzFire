@@ -1,0 +1,44 @@
+name: Dots hardbake validation
+on:
+  push:
+    branches:
+      - hardbake/local-orchestrator-dots
+    paths:
+      - 'UnifiedField/Dots/**'
+      - 'UnifiedField/LocalOrchestrator/**'
+      - 'scripts/dots-service-arms.mjs'
+      - 'scripts/dots-service-arms.test.mjs'
+      - '.github/workflows/dots-hardbake-ci.yml'
+  pull_request:
+    paths:
+      - 'UnifiedField/Dots/**'
+      - 'UnifiedField/LocalOrchestrator/**'
+      - 'scripts/dots-service-arms.mjs'
+      - 'scripts/dots-service-arms.test.mjs'
+      - '.github/workflows/dots-hardbake-ci.yml'
+permissions:
+  contents: read
+jobs:
+  dots-hardbake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check UnifiedField/Dots/dots-core.cjs
+          node --check UnifiedField/Dots/dots-server.cjs
+          node --check UnifiedField/Dots/dots.cjs
+          node --check UnifiedField/Dots/dots-owner.cjs
+          node --check UnifiedField/Dots/dots-peerlink-worker.cjs
+          node --check UnifiedField/Dots/dots-core.test.cjs
+          node --check UnifiedField/Dots/dots-server.test.cjs
+          node --check UnifiedField/Dots/dots-peerlink-worker.test.cjs
+          node --check scripts/dots-service-arms.mjs
+      - name: Dots core and API tests
+        run: node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs
+      - name: Dots service-arm evidence contract tests
+        run: node --test scripts/dots-service-arms.test.mjs
