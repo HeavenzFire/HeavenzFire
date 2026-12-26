@@ -66,6 +66,18 @@ test('wrong extension origin is rejected even with the correct token', async () 
   });
 });
 
+test('extension preflight accepts only the configured origin and allowed headers', async () => {
+  await withServer({}, async port => {
+    const response = await fetch('http://127.0.0.1:' + port + '/v1/chat/completions', {
+      method: 'OPTIONS',
+      headers: { origin: ORIGIN, 'access-control-request-method': 'POST', 'access-control-request-headers': 'authorization,content-type' }
+    });
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get('access-control-allow-origin'), ORIGIN);
+    assert.equal(await response.text(), '');
+  });
+});
+
 test('authenticated extension can discover models and health reports authenticated mode', async () => {
   await withServer({}, async port => {
     const headers = { authorization: 'Bearer ' + TOKEN, origin: ORIGIN };
