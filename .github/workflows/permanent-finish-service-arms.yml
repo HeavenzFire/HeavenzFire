@@ -48,15 +48,15 @@ jobs:
         run: |
           set -euo pipefail
           case "$ARM" in
-  integration) OUT=integration-arm.json ;;
-  workflow) OUT=workflow-arm.json ;;
-  dots) OUT=dots-proof-arm.json ;;
-  pediatric) OUT=pediatric-guardian-arm.json ;;
-  security) OUT=security-consent-arm.json ;;
-  ledger) OUT=ledger-arm.json ;;
-  *) echo "unknown arm: $ARM" >&2; exit 2 ;;
-esac
-node scripts/permanent-service-arms.mjs --arm "$ARM" --out "$OUT"
+            integration) OUT=integration-arm.json ;;
+            workflow) OUT=workflow-arm.json ;;
+            dots) OUT=dots-proof-arm.json ;;
+            pediatric) OUT=pediatric-guardian-arm.json ;;
+            security) OUT=security-consent-arm.json ;;
+            ledger) OUT=ledger-arm.json ;;
+            *) echo "unknown arm: $ARM" >&2; exit 2 ;;
+          esac
+          node scripts/permanent-service-arms.mjs --arm "$ARM" --out "$OUT"
       - name: Upload synthetic verification evidence
         if: always()
         uses: actions/upload-artifact@v4
