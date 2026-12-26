@@ -1,7 +1,7 @@
 name: Dots bounded autonomous service arms
 on:
   push:
-    branches: ['feat/**', 'ci/**', 'hardbake/local-orchestrator-dots']
+    branches: ['feat/**', 'ci/**', 'hardbake/**']
   workflow_dispatch:
   schedule:
     - cron: '23 */6 * * *'

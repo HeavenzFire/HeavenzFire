@@ -1,4 +1,4 @@
-name: Dots hardbake validation # exact-head CI gate
+name: Dots hardbake validation # exact-head CI gate; bounded service-arm trigger
 on:
   push:
     branches:
