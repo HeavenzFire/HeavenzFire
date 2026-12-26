@@ -1,0 +1,46 @@
+name: Native Media v2 — synthetic DDPM
+on:
+  push:
+    branches: [feat/native-media-ddpm-v2-main-20261226]
+    paths:
+      - "src/oasis/native_media_diffusion.py"
+      - "src/oasis/native_media_train.py"
+      - "tests/test_oasis_native_media_diffusion.py"
+      - ".github/workflows/native-media-ddpm-v2.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/oasis/native_media_diffusion.py"
+      - "src/oasis/native_media_train.py"
+      - "tests/test_oasis_native_media_diffusion.py"
+      - ".github/workflows/native-media-ddpm-v2.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  train-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      # Same pinned dependency provisioning already proven by merged Gyroid QAVE CI.
+      # Network is used only in this isolated setup step; training and tests have no egress.
+      - name: Provision pinned NumPy runtime using existing QAVE dependency policy
+        run: python -m pip install numpy==2.2.6 scipy==1.15.3
+      - name: Run diffusion tests including socket egress denial
+        run: python -m unittest discover -s tests -p 'test_oasis_native_media_diffusion.py' -v
+      - name: Train tiny DDPM on generated synthetic data and export evidence
+        run: python -m src.oasis.native_media_train --output-dir build/native-media-v2 --steps 120
+      - name: Archive trained weights, provenance, sample and GIF
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-media-v2-tiny-ddpm
+          path: build/native-media-v2/
+          if-no-files-found: error
+          retention-days: 30
