@@ -52,11 +52,20 @@ class GuardianDecision:
     config_valid: bool
 
 
+def _reject_duplicate_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate configuration key")
+        result[key] = value
+    return result
+
+
 def parse_switches(raw: Any) -> GuardianSwitches:
     """Parse a complete, exact-schema mapping; every error resolves to all-OFF."""
     if isinstance(raw, (str, bytes, bytearray)):
         try:
-            raw = json.loads(raw)
+            raw = json.loads(raw, object_pairs_hook=_reject_duplicate_keys)
         except (ValueError, TypeError, UnicodeDecodeError):
             return GuardianSwitches.off("CONFIG_MALFORMED")
     if not isinstance(raw, Mapping):
