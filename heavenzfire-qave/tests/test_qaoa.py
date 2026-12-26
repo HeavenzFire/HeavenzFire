@@ -36,6 +36,10 @@ class QAOAMISTests(unittest.TestCase):
         self.assertEqual(a["execution_mode"], "numpy_statevector_emulation")
         self.assertEqual(len(a["optimizer_starts"]), 3)
         self.assertLessEqual(a["objective_evaluations"], 36)
+        self.assertGreaterEqual(a["parameters"][0], 0.0)
+        self.assertLessEqual(a["parameters"][0], 2 * math.pi)
+        self.assertGreaterEqual(a["parameters"][1], 0.0)
+        self.assertLessEqual(a["parameters"][1], math.pi)
 
     def test_bounds_rejected(self):
         graph = ((0,1),(1,0))
