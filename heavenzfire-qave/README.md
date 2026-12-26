@@ -54,9 +54,11 @@ The runtime uses no network clients, cloud inference, telemetry, or external dat
 
 ## Timing and interpretation
 
-The runner records geometry generation separately from NumPy, HiGHS, exhaustive-oracle, and QAOA simulator times. The primary classical comparator is the fastest qualifying certified classical solver, and both geometry-inclusive and solver-only times are retained. These are local classical pilot measurements. The simulator runtime is not QPU runtime and is not used as evidence of quantum advantage. The pilot reports whether each method reaches `ceil(0.95*alpha(G))`; it does not claim a speedup.
+The runner records geometry generation separately from NumPy, HiGHS, exhaustive-oracle, and QAOA simulator times. It also records geometry-inclusive times. The primary classical comparator is the fastest qualifying certified classical solver at the same registered quality target. Full selected-vertex outputs are retained in `classical_solutions.json`. These are local classical pilot measurements. The simulator runtime is not QPU runtime and is not used as evidence of quantum advantage. The pilot reports whether each method reaches `ceil(0.95*alpha(G))`; it does not claim a speedup.
 
-The runner preserves every QAOA optimizer-evaluation shot sequence and validation shot sequence in `qaoa_measurements.json.gz`, together with seeds, graph hashes, environment metadata, and artifact SHA-256 hashes. Raw measurements are retained even when unfavorable.\n\nThe pilot graph generator may produce sparse or trivial instances. That is a result to report, not a reason to silently change the threshold, radius, seed, or graph metric. If the instances are degenerate or trivially solved, the protocol's no-go gate applies.
+The runner preserves every QAOA optimizer-evaluation shot sequence and validation shot sequence in `qaoa_measurements.json.gz`, together with seeds, graph hashes, environment metadata, and artifact SHA-256 hashes. Raw measurements are retained even when unfavorable.
+
+The pilot graph generator may produce sparse or trivial instances. That is a result to report, not a reason to silently change the threshold, radius, seed, or graph metric. If the instances are degenerate or trivially solved, the protocol's no-go gate applies.
 
 ## Confirmatory experiment remains separate
 
