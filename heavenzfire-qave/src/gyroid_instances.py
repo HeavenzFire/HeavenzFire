@@ -35,7 +35,7 @@ class GyroidMISInstance:
                 "adjacency_sha256": self.graph_sha256}
 
 def gyroid_slice(x, y):
-    """g(x,y,0) = sin(x)cos(y) + sin(y) + sin(x)."""
+    """g(x,y,0) = sin(x)cos(y) + sin(y), the canonical repository gyroid slice."""
     return np.sin(x) * np.cos(y) + np.sin(y)
 
 def build_adjacency(points, radius: float = EDGE_RADIUS):
