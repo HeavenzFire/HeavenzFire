@@ -71,6 +71,8 @@ def run(output_dir: Path):
                 "measurement_bit_order": qaoa_result["measurement_bit_order"] if qaoa_result else "basis_state_bit_i_is_vertex_i",
                 "result": ({"parameters": qaoa_result["parameters"], "expected_score_exact": qaoa_result["expected_score_exact"],
                     "best_validation_score": qaoa_result["best_validation_score"],
+                    "best_validation_observed_score": qaoa_result["best_validation_observed_score"],
+                    "best_validation_size": qaoa_result["best_validation_size"],
                     "best_validation_selected": qaoa_result["best_validation_selected"],
                     "best_validation_feasible": qaoa_result["best_validation_feasible"],
                     "feasible_shot_fraction": qaoa_result["feasible_shot_fraction"]} if qaoa_result else None)})
@@ -103,6 +105,7 @@ def run(output_dir: Path):
                 "fastest_classical_qualifying_seconds": f"{fastest_classical:.9f}",
                 "numpy_end_to_end_seconds": f"{geometry_seconds + numpy_seconds:.9f}",
                 "highs_end_to_end_seconds": f"{geometry_seconds + exact_seconds:.9f}",
+                "exhaustive_end_to_end_seconds": f"{geometry_seconds + exhaustive_seconds:.9f}",
                 "qaoa_emulator_end_to_end_seconds": f"{geometry_seconds + qaoa_seconds:.9f}" if qaoa_seconds is not None else "",
                 "qaoa_emulator_to_classical_ratio": f"{qaoa_seconds / fastest_classical:.9f}" if qaoa_qualifies and qaoa_seconds is not None else "",
                 "qaoa_simulator_seconds": f"{qaoa_seconds:.9f}" if qaoa_seconds is not None else "", "quality_target_size": target,
@@ -117,7 +120,7 @@ def run(output_dir: Path):
     (output_dir / "seed_manifest.json").write_text(json.dumps(optimizer_manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     (output_dir / "classical_solutions.json").write_text(json.dumps(classical_records, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     summary = {"schema":"heavenzfire.qave.gmis-pilot-results.v1", "status":"pilot_executed_simulator_only",
-        "instances":len(rows), "all_exact_optima_certified":all(r["exact_certified"] for r in rows),
+        "instances":len(rows), "all_exact_optima_certified":all(r["highs_consistent_with_exhaustive"] for r in rows),
         "all_numpy_solutions_feasible":all(r["numpy_feasible"] for r in rows),
         "qaoa_quality_target_hits":sum(bool(r["qaoa_qualifies"]) for r in rows),
         "qaoa_runs_completed":sum(not bool(r["qaoa_error"]) for r in rows),
