@@ -225,7 +225,7 @@ def run_pipeline(root, reason_backend=None, image_backend=None, run_id=None):
       "reason_ms":0.0,"image_ms":0.0,"forge_ms":0.0,"total_ms":0.0}
     def persist():
         result["total_ms"] = round((time.perf_counter()-started)*1000, 3)
-        (run_dir/"result.json").write_text(json.dumps(result,indent=2,sort_keys=True)+"\\n",encoding="utf-8")
+        (run_dir/"result.json").write_text(json.dumps(result,indent=2,sort_keys=True)+"\n",encoding="utf-8")
         return result
     previous = append_event(ledger, {"step":"request","request":REQUEST}, previous)
     stage_started = time.perf_counter()
@@ -270,7 +270,7 @@ def run_pipeline(root, reason_backend=None, image_backend=None, run_id=None):
         shutil.copy2(image_path, forge_dir/image_path.name)
         manifest = {"schema":"heavenzfire.forge-inbox.v1","run_id":run_id,
           "image":image_path.name,"sha256":digest,"prompt":result["prompt"],"glb_produced":False}
-        (forge_dir/"manifest.json").write_text(json.dumps(manifest,indent=2,sort_keys=True)+"\\n",encoding="utf-8")
+        (forge_dir/"manifest.json").write_text(json.dumps(manifest,indent=2,sort_keys=True)+"\n",encoding="utf-8")
         result.update({"forge_inbox_staged":True,"forge_manifest":"forge_inbox/"+run_id+"/manifest.json"})
         previous = append_event(ledger, {"step":"forge_inbox","staged":True,
             "sha256":digest,"glb_produced":False}, previous)
