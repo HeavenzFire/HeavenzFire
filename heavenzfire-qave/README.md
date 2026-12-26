@@ -54,7 +54,7 @@ The runtime uses no network clients, cloud inference, telemetry, or external dat
 
 ## Timing and interpretation
 
-The runner records geometry generation separately from NumPy, HiGHS, exhaustive-oracle, and QAOA simulator times. It also records geometry-inclusive times. The primary classical comparator is the fastest qualifying certified classical solver at the same registered quality target. Full selected-vertex outputs are retained in `classical_solutions.json`. These are local classical pilot measurements. The simulator runtime is not QPU runtime and is not used as evidence of quantum advantage. The pilot reports whether each method reaches `ceil(0.95*alpha(G))`; it does not claim a speedup.
+The runner records geometry generation separately from NumPy, HiGHS, exhaustive-oracle, and QAOA simulator times. It also records geometry-inclusive times. The primary classical comparator is the fastest validated classical method at the same registered quality target; the exact reference establishes alpha(G), and each candidate solution is independently feasibility-checked. Full selected-vertex outputs are retained in `classical_solutions.json`. These are local classical pilot measurements. The simulator runtime is not QPU runtime and is not used as evidence of quantum advantage. The pilot reports whether each method reaches `ceil(0.95*alpha(G))`; it does not claim a speedup.
 
 The runner preserves every QAOA optimizer-evaluation shot sequence and validation shot sequence in `qaoa_measurements.json.gz`, together with seeds, graph hashes, environment metadata, and artifact SHA-256 hashes. Raw measurements are retained even when unfavorable.
 
