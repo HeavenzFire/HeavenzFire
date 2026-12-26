@@ -2,7 +2,8 @@
 from __future__ import annotations
 import argparse, csv, json, sys, os, platform
 from pathlib import Path
-ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
+PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 SRC = Path(__file__).resolve().parent
 sys.path.insert(0, str(SRC))
 from gyroid_instances import generate_instance
@@ -11,7 +12,7 @@ from exact_mis import solve_exact, solve_exhaustive
 from qaoa_mis import solve_qaoa_simulator
 from timing import timed
 from verify import verify_independent_set, component_sizes
-sys.path.insert(0, str(ROOT / 'UnifiedField' / 'QuantumLab'))
+sys.path.insert(0, str(REPO_ROOT / 'UnifiedField' / 'QuantumLab'))
 from quantum.bridge.api import health as quantum_backend_health
 import numpy as np, scipy
 
@@ -84,7 +85,7 @@ def run(output_dir: Path):
     (output_dir / "instances.json").write_text(json.dumps(graph_records, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     (output_dir / "seed_manifest.json").write_text(json.dumps(optimizer_manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     summary = {"schema": "heavenzfire.qave.gmis-pilot-results.v1", "status": "pilot_executed_simulator_only",
-               "instances": len(rows), "hardware_health": hardware_health,
+               "instances": len(rows), "hardware_health": hardware_health, "hardware_reason": hardware_reason,
                "environment": {"python": sys.version, "platform": platform.platform(),
                                "cpu_count": os.cpu_count(), "numpy": np.__version__, "scipy": scipy.__version__},
                "all_exact_optima_certified": all(r["exact_certified"] for r in rows),
@@ -100,6 +101,6 @@ def run(output_dir: Path):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output-dir", type=Path, default=ROOT / "results")
+    parser.add_argument("--output-dir", type=Path, default=PACKAGE_ROOT / "results")
     args = parser.parse_args()
     run(args.output_dir)
