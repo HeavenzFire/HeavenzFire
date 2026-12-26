@@ -94,10 +94,19 @@ def solve_qaoa_simulator(adjacency, *, optimizer_seeds, validation_seed: int,
     validation_rng = np.random.default_rng(validation_seed)
     samples = validation_rng.choice(len(probabilities), size=shots, p=probabilities)
     sampled_bits = [tuple((int(index) >> bit) & 1 for bit in range(n)) for index in samples]
-    scored = [(float(costs[int(index)]), bits, int(index)) for index, bits in zip(samples, sampled_bits)]
-    best_measured_score, best_bits, _ = max(scored, key=lambda row: row[0])
-    selected = [i for i, bit in enumerate(best_bits) if bit]
-    feasibility = verify_independent_set(adjacency, selected)
+    scored = []
+    for index, bits in zip(samples, sampled_bits):
+        selected_for_sample = [i for i, bit in enumerate(bits) if bit]
+        check = verify_independent_set(adjacency, selected_for_sample)
+        if check["feasible"]:
+            scored.append((len(selected_for_sample), float(costs[int(index)]), selected_for_sample, int(index)))
+    observed_best_score = float(np.max(costs[samples]))
+    if scored:
+        best_size, best_measured_score, selected, _ = max(scored, key=lambda row: (row[0], row[1]))
+        feasibility = verify_independent_set(adjacency, selected)
+    else:
+        best_size, best_measured_score, selected = 0, observed_best_score, []
+        feasibility = {"feasible": False, "size": 0, "conflicts": []}
     feasible_count = sum(1 for bits in sampled_bits
                          if verify_independent_set(adjacency, [i for i, bit in enumerate(bits) if bit])["feasible"])
     return {"method": "p=1 QAOA exact NumPy statevector + shot sampling (classical emulator)",
@@ -111,6 +120,8 @@ def solve_qaoa_simulator(adjacency, *, optimizer_seeds, validation_seed: int,
             "raw_optimizer_measurements": raw_optimizer_measurements,
             "raw_validation_samples": [int(value) for value in samples],
             "best_validation_score": best_measured_score,
+            "best_validation_observed_score": observed_best_score,
+            "best_validation_size": best_size,
             "best_validation_selected": selected,
             "best_validation_feasible": feasibility["feasible"],
             "feasible_shot_fraction": feasible_count / shots,
