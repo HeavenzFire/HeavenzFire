@@ -100,12 +100,12 @@ def authorize_guardian_action(
 
     if not switches.config_valid:
         return GuardianDecision(selected.value, False, switches.config_reason, False)
-    if not switches.guardian_service_enabled:
-        return GuardianDecision(selected.value, False, "GUARDIAN_SERVICE_OFF", True)
     if not guardian_authorized:
         return GuardianDecision(selected.value, False, "GUARDIAN_AUTHORIZATION_REQUIRED", True)
     if not guardian_consent_confirmed:
         return GuardianDecision(selected.value, False, "GUARDIAN_CONSENT_REQUIRED", True)
+    if not switches.guardian_service_enabled:
+        return GuardianDecision(selected.value, False, "GUARDIAN_SERVICE_OFF", True)
 
     enabled = {
         GuardianAction.READ: switches.guardian_read_enabled,
