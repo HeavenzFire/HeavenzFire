@@ -85,6 +85,39 @@ class NativeMediaTests(unittest.TestCase):
             conn.close()
         finally:
             server.shutdown(); server.server_close(); thread.join(timeout=3)
+    def test_http_loopback_origin_and_preflight(self):
+        server = LocalMediaServer(self.root / "cors", port=0)
+        thread = threading.Thread(target=server.serve_forever, daemon=True); thread.start()
+        try:
+            origin = f"http://127.0.0.1:{server.server_port}"
+            conn = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=3)
+            conn.request("OPTIONS", "/generate/image", headers={"Origin":origin, "Access-Control-Request-Method":"POST", "Access-Control-Request-Headers":"content-type,x-heavenzfire-consent"})
+            response = conn.getresponse(); response.read()
+            self.assertEqual(response.status, 204)
+            self.assertEqual(response.getheader("Access-Control-Allow-Origin"), origin)
+            conn.close()
+            conn = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=3)
+            conn.request("GET", "/health", headers={"Origin":"https://not-local.example"})
+            response = conn.getresponse(); payload = json.loads(response.read())
+            self.assertEqual(response.status, 403); self.assertEqual(payload["error"], "origin_or_host_not_allowed")
+            conn.close()
+        finally:
+            server.shutdown(); server.server_close(); thread.join(timeout=3)
+
+    def test_http_video_endpoint_generates_gif(self):
+        server = LocalMediaServer(self.root / "http-video", port=0)
+        thread = threading.Thread(target=server.serve_forever, daemon=True); thread.start()
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=3)
+            body = json.dumps({"prompt":"short loop", "seed":6, "width":32, "height":32, "fps":2, "frames":2})
+            conn.request("POST", "/generate/video", body=body, headers={"Content-Type":"application/json", "X-HeavenzFire-Consent":"yes"})
+            response = conn.getresponse(); payload = json.loads(response.read())
+            self.assertEqual(response.status, 200); self.assertEqual(payload["result"]["frame_count"], 2)
+            self.assertEqual(Path(payload["result"]["gif"]).read_bytes()[:6], b"GIF89a")
+            conn.close()
+        finally:
+            server.shutdown(); server.server_close(); thread.join(timeout=3)
+
     def test_ci_runner_timing_and_output_size(self):
         start = time.perf_counter()
         image = self.engine.generate_image("benchmark procedural composition", self.root / "bench.png", seed=1, width=96, height=96)
