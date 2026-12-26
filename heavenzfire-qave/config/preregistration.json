@@ -1,0 +1,138 @@
+{
+  "schema": "heavenzfire.qave.gmis-preregistration.v1",
+  "experiment_id": "HF-QAVE-GMIS-001",
+  "pilot_id": "HF-QAVE-GMIS-001-P0",
+  "status": "pilot_protocol_amended_before_valid_pilot_execution_confirmatory_not_registered",
+  "source_commit": "recorded_per_run_in_run_metadata.json",
+  "working_date": "2026-12-26",
+  "scientific_verdict_before_execution": "quantum_advantage_not_demonstrated",
+  "candidate": "Gyroid-constrained maximum independent set",
+  "geometry": {
+    "field": "sin(x)*cos(y)+sin(y), derived from sin(x)*cos(y)+sin(y)*cos(z)+sin(z)*cos(x) at z=0",
+    "slice": "z=0",
+    "grid_size": [
+      64,
+      64
+    ],
+    "domain": "[0,2*pi) x [0,2*pi)",
+    "level_set_threshold": 0.35,
+    "candidate_selection": "seeded NumPy Generator choice without replacement",
+    "edge_radius": 0.65,
+    "edge_distance": "ordinary Euclidean; graph distance is not periodic",
+    "insufficient_candidates": "fail; do not adjust threshold",
+    "graph_freeze": "canonical JSON adjacency SHA-256",
+    "expected_eligible_points_on_registered_grid": 776
+  },
+  "pilot": {
+    "sizes": [
+      8,
+      12,
+      16
+    ],
+    "instances_per_size": 3,
+    "graph_seed_formula": "20261226 + 1000*n + k, k=0,1,2",
+    "optimizer_seed_formula": "20261227 + 3*instance_index + start_index",
+    "optimizer_seed_start": 20261227,
+    "validation_seed_formula": "20270000 + instance_index",
+    "qaoa_layers": 1,
+    "qaoa_initial_state": "Hadamard on every qubit",
+    "qaoa_cost": "C(x)=sum_i x_i - 2*sum_(i,j in E) x_i*x_j",
+    "mixer": "H_M=sum_i X_i",
+    "optimizer": "COBYLA",
+    "parameter_starts": 3,
+    "maximum_evaluations_per_start": 30,
+    "shots_per_objective_evaluation": 2048,
+    "validation_shots_per_graph": 2048,
+    "error_mitigation": "none",
+    "simulator": "NumPy exact statevector, debugging/correctness only",
+    "real_qpu": "mandatory for any advantage claim; not configured or executed in this pilot"
+  },
+  "classical_baselines": {
+    "baseline_a": "HeavenzFire NumPy greedy independent set, 128 seeded restarts, 1-for-2 local improvement, 30-second wall-clock cap",
+    "baseline_b": "SciPy 1.16.3 milp using bundled HiGHS, binary variables and edge constraints x_i+x_j<=1, 30-second wall-clock cap; require optimal status and zero reported MIP gap",
+    "independent_optimum_cross_check": "exhaustive enumeration for n<=24",
+    "primary_comparator": "fastest qualifying certified classical result at equal quality; both classical solvers have 30-second caps; report solver-only and geometry-inclusive end-to-end times"
+  },
+  "quality": {
+    "exact_optimum": "alpha(G), certified by HiGHS and cross-checked by exhaustive enumeration",
+    "qualifying_solution": "independent set of size >= ceil(0.95*alpha(G))",
+    "uncertified_instance": "cannot contribute evidence of advantage"
+  },
+  "timing": {
+    "clock": "time.perf_counter",
+    "report": [
+      "geometry generation",
+      "NumPy solve",
+      "HiGHS solve",
+      "exhaustive cross-check",
+      "QAOA simulator optimization and sampling"
+    ],
+    "queueing": "not applicable; no QPU execution",
+    "end_to_end_quantum": "not measurable; no QPU configured"
+  },
+  "statistical_protocol": {
+    "pilot_is_confirmatory": false,
+    "confirmatory_sizes": [
+      24,
+      32,
+      40
+    ],
+    "instances_per_size": 30,
+    "qpu_executions_per_graph": 3,
+    "classical_repetitions_per_graph": 3,
+    "planned_qpu_executions": 270,
+    "paired_bootstrap_replicates": 10000,
+    "familywise_alpha": 0.05,
+    "holm_correction_groups": 3,
+    "advantage_threshold": "Holm-adjusted paired-bootstrap one-sided 95% lower confidence bound for speedup >1.20 at every preregistered size, with independent replication",
+    "confirmation_prerequisites": [
+      "hardware, backend, connectivity, calibration snapshot and transpilation settings frozen",
+      "mature exact solver and version pinned",
+      "all graph files and seed manifest archived",
+      "resource cap and timeout frozen",
+      "independent reviewer able to regenerate graphs and analyses"
+    ],
+    "independent_seed_count_per_size": 30,
+    "held_out_testing": true,
+    "tuning_data_separate_from_confirmatory_instances": true,
+    "speedup_definition": "fastest certified classical wall-clock time to the same >=95% of alpha(G) quality target divided by full end-to-end QPU wall-clock time to that same target; report compilation, queue, execution, optimization, decoding, and verification separately and in aggregate"
+  },
+  "hardware_and_cost": {
+    "configured_backend": null,
+    "qpu_executions": 0,
+    "estimated_cost": "not estimated; no backend selected and no purchase or paid access authorized",
+    "cost_ceiling": null,
+    "status": "no_hardware_execution"
+  },
+  "no_go_conditions": [
+    "graph encoding cannot execute on available hardware",
+    "exact quality certification is impractical",
+    "hardware cost exceeds a separately approved frozen budget",
+    "timing evidence cannot be preserved",
+    "instances are degenerate or trivially solved",
+    "quantum implementation cannot meet the quality requirement",
+    "any outcome or failed run is omitted from the audit trail"
+  ],
+  "prohibited_inference": "Classical statevector emulation is not quantum computation and cannot establish quantum advantage.",
+  "protocol_version": "1.1.0",
+  "amendment": {
+    "date": "2026-12-26",
+    "reason": "The initial pilot incorrectly added an extra sin(x) term to the z=0 slice. The canonical repository field is sin(x)cos(y)+sin(y)cos(z)+sin(z)cos(x); substituting z=0 yields sin(x)cos(y)+sin(y).",
+    "effect": "This correction changes the eligible candidate population and graph instances. Results from the incorrect field are inadmissible. Corrected instances and hashes must be regenerated.",
+    "supersedes": "Initial HF-QAVE-GMIS-001-P0 draft implementation; original incorrect-field pilot is invalidated."
+  },
+  "outcome_retention": {
+    "policy": "No unfavorable or expensive outcome may be silently excluded. All attempted runs are retained in the intention-to-measure record.",
+    "mandatory_records": [
+      "slow runs",
+      "failed optimization attempts",
+      "poor measurement results",
+      "timeouts",
+      "unfavorable calibration",
+      "high-error circuits",
+      "backend errors",
+      "infeasible outputs"
+    ],
+    "exclusions": "None, except a separately documented predeclared technical invalidation with original raw data retained and sensitivity analysis."
+  }
+}
