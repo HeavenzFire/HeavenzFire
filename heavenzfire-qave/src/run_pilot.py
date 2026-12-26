@@ -38,7 +38,7 @@ def run(output_dir: Path):
             validation_seed = VALIDATION_SEED_BASE + instance_index
             optimizer_manifest.append({"n": n, "k": k, "graph_seed": graph_seed,
                                        "optimizer_seeds": opt_seeds, "validation_seed": validation_seed})
-            numpy_result, numpy_seconds = timed(solve_numpy, instance.adjacency, seed=graph_seed, restarts=128)
+            numpy_result, numpy_seconds = timed(solve_numpy, instance.adjacency, seed=graph_seed, restarts=128, time_limit=30.0)
             exact_result, exact_seconds = timed(solve_exact, instance.adjacency, time_limit=30.0)
             exhaustive_result, exhaustive_seconds = timed(solve_exhaustive, instance.adjacency, max_vertices=24)
             if not exact_result["certified"] or exact_result["alpha"] != exhaustive_result["alpha"]:
@@ -50,6 +50,13 @@ def run(output_dir: Path):
             alpha = exact_result["alpha"]
             target = int(__import__("math").ceil(0.95 * alpha))
             components = component_sizes(instance.adjacency)
+            target = int(__import__("math").ceil(0.95 * alpha))
+            classical_candidates = []
+            if numpy_result["size"] >= target:
+                classical_candidates.append((numpy_seconds, "numpy"))
+            if exact_result["certified"] and exact_result["alpha"] >= target:
+                classical_candidates.append((exact_seconds, "highs_exact"))
+            primary_classical_seconds, primary_classical_method = min(classical_candidates)
             rows.append({
                 "n": n, "instance_index": k, "graph_seed": graph_seed,
                 "eligible_points": instance.eligible_count, "edge_count": len(instance.edges),
@@ -61,6 +68,9 @@ def run(output_dir: Path):
                 "exact_certified": exact_result["certified"],
                 "numpy_mis_size": numpy_result["size"], "numpy_feasible": True,
                 "numpy_qualifies": numpy_result["size"] >= target, "numpy_seconds": f"{numpy_seconds:.9f}",
+                "primary_classical_method": primary_classical_method,
+                "primary_classical_solver_seconds": f"{primary_classical_seconds:.9f}",
+                "primary_classical_end_to_end_seconds": f"{geometry_seconds + primary_classical_seconds:.9f}",
                 "highs_mis_size": exact_result["alpha"], "highs_certified": exact_result["certified"],
                 "highs_seconds": f"{exact_seconds:.9f}", "exhaustive_seconds": f"{exhaustive_seconds:.9f}",
                 "qaoa_expected_score": f"{qaoa_result['expected_score_exact']:.9f}",
@@ -69,6 +79,7 @@ def run(output_dir: Path):
                 "qaoa_feasible_shot_fraction": f"{qaoa_result['feasible_shot_fraction']:.9f}",
                 "qaoa_qualifies": qaoa_result["best_validation_feasible"] and len(qaoa_result["best_validation_selected"]) >= target,
                 "qaoa_simulator_seconds": f"{qaoa_seconds:.9f}",
+                "qaoa_simulator_end_to_end_seconds": f"{geometry_seconds + qaoa_seconds:.9f}",
                 "quality_target_size": target, "hardware_status": hardware_status + "_not_executed",
                 "quantum_advantage": "not_demonstrated"
             })
