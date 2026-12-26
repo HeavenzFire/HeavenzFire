@@ -42,7 +42,11 @@ const TOOLS = [
   { name: 'browser_forward', description: 'Navigate the browser session forward one history entry.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'], additionalProperties: false } },
   { name: 'browser_reload', description: 'Reload the current browser page.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'], additionalProperties: false } },
   { name: 'browser_snapshot', description: 'Return the current page URL, title, and bounded visible page text.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'], additionalProperties: false }, annotations: { readOnlyHint: true } },
-  { name: 'browser_screenshot', description: 'Capture the current browser viewport as JPEG base64.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'], additionalProperties: false }, annotations: { readOnlyHint: true } }
+  { name: 'browser_screenshot', description: 'Capture the current browser viewport as JPEG base64.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'], additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'browser_work_list_sessions', description: 'List explicitly enabled, short-lived Chrome DevTools Work tab sessions.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'browser_work_request', description: 'Queue one bounded action for an explicitly enabled Chrome DevTools Work tab. State-changing actions require approval in the DevTools panel.', inputSchema: { type: 'object', properties: { sessionId: { type: 'string' }, action: { type: 'string', enum: ['snapshot','inspect','click','fill','press','replace_resource'] }, selector: { type: 'string' }, value: { type: 'string' }, key: { type: 'string' }, resourceUrl: { type: 'string' }, content: { type: 'string' } }, required: ['sessionId','action'], additionalProperties: false }, annotations: { destructiveHint: true } },
+  { name: 'browser_work_get_request', description: 'Read the status and result of a queued Chrome DevTools Work action.', inputSchema: { type: 'object', properties: { requestId: { type: 'string' } }, required: ['requestId'], additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'browser_work_cancel_request', description: 'Cancel a queued or in-progress Chrome DevTools Work action.', inputSchema: { type: 'object', properties: { requestId: { type: 'string' } }, required: ['requestId'], additionalProperties: false }, annotations: { destructiveHint: true } }
 ];
 
 function reply(res, status, body, headers = {}) {
@@ -167,6 +171,8 @@ async function walkFiles(root, visit) {
 }
 const BROWSER_PORT = Number(process.env.HF_BROWSER_PORT || 18889);
 const BROWSER_URL = 'http://127.0.0.1:' + BROWSER_PORT;
+const WORK_BRIDGE_PORT = Number(process.env.HF_DEVTOOLS_PORT || 18995);
+const WORK_BRIDGE_URL = 'http://127.0.0.1:' + WORK_BRIDGE_PORT;
 const BROWSER_ENTRY = path.resolve(__dirname, '..', 'BrowserPlatform', 'server.cjs');
 let browserChild;
 
@@ -219,6 +225,21 @@ async function browserRequest(method, route, payload) {
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'Browser request failed with HTTP ' + response.status);
+  return data;
+}
+
+async function workBridgeRequest(method, route, payload) {
+  const response = await fetch(WORK_BRIDGE_URL + route, {
+    method,
+    headers: payload ? { 'content-type': 'application/json' } : {},
+    body: payload ? JSON.stringify(payload) : undefined,
+    signal: AbortSignal.timeout(10000),
+    cache: 'no-store'
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.ok !== true) {
+    throw new Error(data.error || 'HeavenzFire Work bridge HTTP ' + response.status);
+  }
   return data;
 }
 
@@ -384,6 +405,22 @@ async function callTool(name, args) {
     browser_screenshot: { type: 'screenshot' }
   };
   if (browserActions[name]) return (await browserRequest('POST', '/v1/sessions/' + encodeURIComponent(args.sessionId) + '/actions', browserActions[name])).result;
+  if (name === 'browser_work_list_sessions') return (await workBridgeRequest('GET', '/api/work/sessions')).sessions;
+  if (name === 'browser_work_request') {
+    const payload = { sessionId: args.sessionId, action: args.action };
+    for (const key of ['selector','value','key','resourceUrl','content']) {
+      if (args[key] !== undefined) payload[key] = args[key];
+    }
+    return await workBridgeRequest('POST', '/api/work/request', payload);
+  }
+  if (name === 'browser_work_get_request') {
+    if (!/^[a-f0-9]{32}$/.test(String(args.requestId || ''))) throw new Error('invalid_work_request_id');
+    return (await workBridgeRequest('GET', '/api/work/requests/' + args.requestId)).request;
+  }
+  if (name === 'browser_work_cancel_request') {
+    if (!/^[a-f0-9]{32}$/.test(String(args.requestId || ''))) throw new Error('invalid_work_request_id');
+    return await workBridgeRequest('POST', '/api/work/cancel/' + args.requestId, {});
+  }
   throw new Error('unknown_tool');
 }
 const server = http.createServer(async (req, res) => {
