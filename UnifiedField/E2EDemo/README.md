@@ -72,6 +72,25 @@ Only after a complete light-mode PASS should Zach try the heavier Realistic Visi
 
 A heavier checkpoint can still exceed available memory; change one variable at a time and preserve the prior successful run. PASS still requires the saved image, Forge inbox staging, and disk verification.
 
+### 5. Optional LCM fast lane (experimental; off by default)
+
+The LCM lane is opt-in and assumes the compatible SD 1.5 LCM LoRA is already installed at
+`ComfyUI/models/loras/LCM-SD15.safetensors`. It uses ComfyUI's `LoraLoader` node and
+changes the sampler defaults to 6 steps and CFG 1.5. The baseline path remains unchanged
+when `COMFY_LCM` is unset or not exactly `1`.
+
+In PowerShell, set:
+
+    $env:COMFY_LCM = "1"
+    $env:COMFY_LCM_LORA = "LCM-SD15.safetensors"
+    $env:COMFY_STEPS = "6"
+    $env:COMFY_CFG = "1.5"
+
+Then run the same `probe`, `run`, and `verify` commands above. Set
+`$env:COMFY_LCM = "0"` (or remove it) to return to baseline. LCM is a speed/quality
+experiment, not a promised speedup; benchmark it on the TUF using PERF.md before
+adopting it. The runner does not download or install LoRA weights.
+
 ### 5. Run (general settings)
 
 From the repository root in PowerShell:
