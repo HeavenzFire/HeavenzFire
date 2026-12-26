@@ -62,7 +62,7 @@ function createDevtoolsSnapshotServer(options = {}) {
         timestamp: new Date().toISOString(),
         type,
         details
-      }) + '\\n', 'utf8');
+      }) + '\n', 'utf8');
     } catch {}
   }
   function pruneWorkState() {
@@ -151,7 +151,7 @@ function createDevtoolsSnapshotServer(options = {}) {
       return res.end();
     }
 
-    const pathname = new URL(req.url, 'http://' + host + ':' + port).pathname;
+    const requestUrl = new URL(req.url, 'http://' + host + ':' + port);\n    const pathname = requestUrl.pathname;
     if (req.method === 'GET' && pathname === '/health') {
       return reply(res, 200, {
         ok: true,
@@ -282,7 +282,7 @@ function createDevtoolsSnapshotServer(options = {}) {
     if (req.method === 'GET' && pathname === '/api/work/next') {
       if (origin !== extensionOrigin) return reply(res, 403, { ok: false, error: 'Work polling requires the pinned extension origin.' });
       let session;
-      try { session = getActiveWorkSession(url.searchParams.get('sessionId')); }
+      try { session = getActiveWorkSession(requestUrl.searchParams.get('sessionId')); }
       catch (error) { return reply(res, 409, { ok: false, error: error.message }); }
       const request = [...workRequests.values()].find(item => item.sessionId === session.id && item.status === 'queued');
       if (!request) return reply(res, 200, { ok: true, request: null });
