@@ -62,9 +62,19 @@ test('HTTP API exposes canonical identities and isolates each agent body', async
   assert.ok(agents.agents.some(agent => agent.agentId === 'architect'));
   assert.ok(agents.agents.some(agent => agent.agentId === 'planner'));
 
-  const moved = await fetch(base + '/api/move', {
+  const deniedMove = await fetch(base + '/api/move', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ agentId: 'architect', delta: { x: 0.2 } })
+  });
+  assert.equal(deniedMove.status, 400);
+  const deniedResult = await deniedMove.json();
+  assert.equal(deniedResult.ok, false);
+  const unchanged = await (await fetch(base + '/api/state?agentId=architect')).json();
+  assert.equal(unchanged.state.pose.position.x, 0);
+
+  const moved = await fetch(base + '/api/move', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ agentId: 'architect', delta: { x: 0.2 }, userConfirmed: true })
   });
   assert.equal(moved.status, 200);
   const architect = await (await fetch(base + '/api/state?agentId=architect')).json();
