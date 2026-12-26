@@ -105,9 +105,20 @@
         <p class="muted">Enable a short-lived, tab-scoped control session. The local HeavenzFire MCP can then request one bounded action at a time. This panel must remain open.</p>
         <div class="toolbar">
           <button id="enable-work">Enable Work for this tab</button>
+          <button id="disable-work" disabled>Disable Work</button>
           <span id="work-status" class="status">Disabled · no tab actions are permitted.</span>
         </div>
         <p id="work-session-info" class="muted">No active Work session.</p>
+        <div id="work-approval" class="card" hidden>
+          <h2>Action awaiting your approval</h2>
+          <p id="work-approval-summary" class="muted">No pending action.</p>
+          <div class="toolbar">
+            <button id="approve-work">Approve this action</button>
+            <button id="reject-work">Reject</button>
+          </div>
+          <p class="muted">Approval applies to this single action only. It does not authorize later actions.</p>
+        </div>
+        <pre id="work-result" class="output">No Work actions executed.</pre>
       </div>
       <div class="card">
         <h2>Action boundary</h2>
