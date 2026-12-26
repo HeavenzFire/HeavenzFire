@@ -47,6 +47,10 @@ class MediaRequestHandler(BaseHTTPRequestHandler):
         if not self._host_allowed() or not self._origin_allowed() or self.headers.get("Access-Control-Request-Method") != "POST":
             return self._reply(403, {"ok": False, "error": "preflight_not_allowed"})
         self.send_response(204)
+        origin = self.headers.get("Origin")
+        if origin:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, X-HeavenzFire-Consent")
         self.send_header("Cache-Control", "no-store")
