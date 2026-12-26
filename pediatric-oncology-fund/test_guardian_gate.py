@@ -81,7 +81,7 @@ class GuardianGateTests(unittest.TestCase):
                 guardian_consent_confirmed=consent,
             )
             self.assertFalse(decision.allowed)
-            self.assertEqual(decision.reason_code, "GUARDIAN_SERVICE_OFF")
+            self.assertEqual(decision.reason_code, reason)
 
     def test_unknown_action_fails_closed(self):
         switches = parse_switches(off_fixture())
