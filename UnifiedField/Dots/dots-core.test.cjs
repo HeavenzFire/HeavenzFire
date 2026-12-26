@@ -82,6 +82,8 @@ test('expired leases are requeued and fenced against stale same-worker results',
   approve(core, task, ownerPrivateKey, now);
   const firstLease = core.claimNext('worker-a');
   now = 3500;
+  assert.equal(core.claimNext('worker-a'), null);
+  now = 4500;
   const reclaimed = core.claimNext('worker-a');
   assert.equal(reclaimed.id, task.id);
   assert.equal(reclaimed.workerId, 'worker-a');

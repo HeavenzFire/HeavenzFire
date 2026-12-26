@@ -20,7 +20,7 @@ permissions:
   contents: read
 jobs:
   dots-core:
-    # Hardbake branch validation gate; this comment changes with each branch-only CI revision.
+    # Hardbake branch validation gate; CI evidence is pinned to this branch's exact head.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
