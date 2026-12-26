@@ -1,6 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const net = require('node:net');
 const { createServer } = require('./voice-service.cjs');
 const { createVoicePipeline } = require('./voice-pipeline.cjs');
 
@@ -11,6 +12,24 @@ function wav() {
   b.writeUInt16LE(1, 22); b.writeUInt32LE(16000, 24); b.writeUInt32LE(32000, 28);
   b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(0, 40);
   return b;
+}
+
+async function rawStatus(port, hostHeader, requestPath = '/health') {
+  return new Promise((resolve, reject) => {
+    const socket = net.createConnection({ host: '127.0.0.1', port });
+    let response = '';
+    socket.setTimeout(3000, () => socket.destroy(new Error('raw_http_timeout')));
+    socket.on('connect', () => socket.write(
+      'GET ' + requestPath + ' HTTP/1.1\r\nHost: ' + hostHeader + '\r\nConnection: close\r\n\r\n'
+    ));
+    socket.on('data', chunk => { response += chunk.toString('latin1'); });
+    socket.on('end', () => {
+      const match = response.match(/^HTTP\/1\.[01] ([0-9]{3})/);
+      if (!match) return reject(new Error('raw_http_status_missing'));
+      resolve(Number(match[1]));
+    });
+    socket.on('error', reject);
+  });
 }
 
 async function withServer(pipeline, fn, options = {}) {
@@ -81,8 +100,8 @@ test('speech endpoint returns local WAV; interrupt endpoint is safe when idle', 
 test('voice service rejects DNS-rebinding Host headers and remote browser Origins', async () => {
   const pipeline = createVoicePipeline();
   await withServer(pipeline, async base => {
-    const badHost = await fetch(base + '/health', { headers: { Host: 'attacker.example' } });
-    assert.equal(badHost.status, 403);
+    const port = Number(new URL(base).port);
+    assert.equal(await rawStatus(port, 'attacker.example'), 403);
     const badOrigin = await fetch(base + '/health', { headers: { Origin: 'https://attacker.example' } });
     assert.equal(badOrigin.status, 403);
     const localOrigin = await fetch(base + '/health', { headers: { Origin: 'http://127.0.0.1:8797' } });

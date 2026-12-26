@@ -59,8 +59,10 @@ function runEmbodiedCouncil(options = {}) {
   if (!archetypes.length) throw new Error('no_consent_eligible_emulation_archetypes');
   const excludedLivingPersonas = SEED_PERSONAS.filter(persona => persona.personaStatus === 'living').map(persona => persona.id);
   const started = performance.now();
+  let actionsAttempted = 0;
   let actionsExecuted = 0;
   const failures = [];
+  const policyAbstentions = [];
   const bodyRecords = [];
   const voteProvenance = [];
   const actionProvenance = [];
@@ -101,8 +103,9 @@ function runEmbodiedCouncil(options = {}) {
       data: { fixture: 'council-body-v1', seat, archetypeId: archetype.id, seed }
     };
     const perception = body.observe(observationInput);
-    actionsExecuted += 1;
-    if (!perception.ok) failures.push({ mindId, action: 'observe', error: perception.error });
+    actionsAttempted += 1;
+    if (perception.ok) actionsExecuted += 1;
+    else failures.push({ mindId, action: 'observe', error: perception.error });
     actionProvenance.push({
       actorId: mindId, personaId: archetype.id, timestamp: perception.observation?.receivedAt || new Date().toISOString(),
       action: 'observe', inputs: observationInput, inputsSha256: Consensus.sha256(observationInput),
@@ -116,8 +119,10 @@ function runEmbodiedCouncil(options = {}) {
       source: 'council-emulation-harness'
     };
     const motion = body.move(movementInput);
-    actionsExecuted += 1;
-    if (!motion.ok) failures.push({ mindId, action: 'move', error: motion.error });
+    actionsAttempted += 1;
+    if (motion.ok) actionsExecuted += 1;
+    else if (motion.error === 'policy_abstain') policyAbstentions.push({ mindId, action: 'move', error: motion.error, reason: motion.reason || null });
+    else failures.push({ mindId, action: 'move', error: motion.error });
     actionProvenance.push({
       actorId: mindId, personaId: archetype.id, timestamp: new Date().toISOString(),
       action: 'move', inputs: movementInput, inputsSha256: Consensus.sha256(movementInput),
@@ -198,6 +203,7 @@ function runEmbodiedCouncil(options = {}) {
     };
     room.publish(mindId, OWNER_ID, 'vote-provenance', voteRecord);
     room.votePerspective(mindId, proposalId, position, 'Deterministic emulation perspective; not an independent human or model review.');
+    actionsAttempted += 1;
     actionsExecuted += 1;
     const perspectiveInput = { proposalId, position, countedAsIndependentVote: false };
     const perspectiveOutcome = { voteId: voteRecord.voteId, dispatched: true, countedAsIndependentVote: false };
@@ -259,7 +265,10 @@ function runEmbodiedCouncil(options = {}) {
     archetypeIds: archetypes.map(persona => persona.id),
     excludedLivingPersonas,
     bodiesInstantiated: bodyRecords.length,
+    actionsAttempted,
     actionsExecuted,
+    policyAbstentions,
+    policyAbstentionCount: policyAbstentions.length,
     failures,
     failureCount: failures.length,
     rounds: 1,
