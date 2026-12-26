@@ -83,3 +83,28 @@ test('Background service worker limits page-worker inspection to the active-tab 
   assert.match(source, /127\.0\.0\.1:18995\/api\/devtools\/snapshot/);
   assert.doesNotMatch(source, /https:\/\//);
 });
+
+test('HeavenzFire Work requires per-action approval and executes only numbered tab targets', () => {
+  const panel = fs.readFileSync(path.join(root, 'panel.js'), 'utf8');
+  const panelHtml = fs.readFileSync(path.join(root, 'panel.html'), 'utf8');
+  const server = fs.readFileSync(path.join(root, 'devtools-snapshot-server.cjs'), 'utf8');
+  const mcp = fs.readFileSync(path.join(root, '..', 'PeerLink', 'heavenzfire-mcp.cjs'), 'utf8');
+
+  for (const id of ['enable-work', 'disable-work', 'work-approval', 'approve-work', 'reject-work', 'work-result']) {
+    assert.match(panelHtml, new RegExp('id="' + id + '"'));
+  }
+  for (const route of ['/api/work/session', '/api/work/session/heartbeat', '/api/work/pending', '/api/work/approve', '/api/work/next', '/api/work/result']) {
+    assert.ok(server.includes(route), 'server route missing: ' + route);
+  }
+  assert.match(server, /item\.status === 'approved'/);
+  assert.match(server, /work_selector_must_be_a_numbered_target/);
+  assert.match(server, /\['queued', 'approved', 'executing'\]/);
+  assert.match(panel, /hf:\(0\|\[1-9\]\[0-9\]\{0,2\}\)/);
+  assert.match(panel, /tag !== 'button' \|\| type !== 'button'/);
+  assert.match(panel, /Buttons inside forms are blocked/);
+  assert.match(panel, /Only enabled, non-sensitive text inputs can be filled/);
+  assert.match(panel, /decideWorkApproval\(true\)/);
+  assert.match(panel, /decideWorkApproval\(false\)/);
+  assert.match(mcp, /browser_work_request/);
+  assert.doesNotMatch(mcp, /replace_resource/);
+});
