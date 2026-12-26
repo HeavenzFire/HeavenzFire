@@ -186,7 +186,7 @@ class NativeMediaTests(unittest.TestCase):
         result = manager.run(job.job_id, NativeImageProvider())
         self.assertEqual(result.state, JobState.SUCCEEDED)
         data = Path(result.output_path).read_bytes()
-        self.assertEqual(data[:8], b"\\x89PNG\\r\\n\\x1a\\n")
+        self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
         self.assertEqual(bridge.get(result.image_id).sha256, result.output_sha256)
         self.assertEqual(result.provenance["provider_network_policy"], "none")
         self.assertEqual(result.provenance["provider_data_retention"], "none")
