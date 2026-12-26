@@ -1,0 +1,58 @@
+name: Permanent finish service arms
+on:
+  schedule:
+    - cron: '41 3 * * *'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'UnifiedField/Integration/**'
+      - 'UnifiedField/AvatarBody/**'
+      - 'UnifiedField/QuantumLab/**'
+      - 'pediatric-oncology-fund/**'
+      - 'scripts/dots-service-arms.*'
+      - 'scripts/permanent-service-arms.*'
+      - '.github/workflows/dots-service-arms.yml'
+      - '.github/workflows/permanent-finish-service-arms.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: permanent-finish-service-arms-\${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  service-arm:
+    name: Bounded service arm (\${{ matrix.arm }})
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        arm: [integration, workflow, dots, pediatric, security, ledger]
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: false
+      - name: Verify checked-out commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "VERIFIED_COMMIT=$GITHUB_SHA"
+      - name: Execute bounded service arm
+        shell: bash
+        env:
+          ARM: \${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          node scripts/permanent-service-arms.mjs --arm "$ARM" --out "evidence-$ARM.json"
+      - name: Upload synthetic verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: permanent-service-arm-\${{ matrix.arm }}
+          path: evidence-\${{ matrix.arm }}.json
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,0 +1,5 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import {runArm} from './permanent-service-arms.mjs';
+test('six bounded arms emit complete contracts',()=>{for(const a of ['integration','workflow','dots','pediatric','security','ledger']){const r=runArm(a);assert.equal(r.arm,a);for(const k of ['owner','schedule','killCriteria','evidence','failClosed','operation'])assert.ok(r[k]);assert.match(r.evidenceSha256,/^[a-f0-9]{64}$/);}});
+test('pediatric guardian keeps all eight switches OFF',()=>{const r=runArm('pediatric');const g=r.checks.find(x=>x.command[0]==='guardian-switch-audit');assert.equal(g.ok,true);assert.ok(Object.values(g.flags).every(v=>v===false));});
+test('Dots cron is configuration, not proof of completed run',()=>{const r=runArm('dots');const d=r.checks.find(x=>x.command[0]==='dots-schedule-audit');assert.equal(d.configured,true);assert.match(d.cron,/^\d+ \*\/\d+ \* \* \*$/);});
+test('unknown worker IDs are rejected',()=>assert.throws(()=>runArm('unbounded-agent'),/unknown_service_arm/));
