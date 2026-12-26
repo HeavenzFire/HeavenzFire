@@ -11,7 +11,7 @@ class GyroidInstanceTests(unittest.TestCase):
     def test_slice_matches_registered_z_zero_expression(self):
         import numpy as np
         for x, y in ((0.2, 0.4), (1.3, 2.1), (5.9, 0.7)):
-            expected = math.sin(x) * math.cos(y) + math.sin(y) + math.sin(x)
+            expected = math.sin(x) * math.cos(y) + math.sin(y)
             self.assertAlmostEqual(float(gyroid_slice(np.array(x), np.array(y))), expected, places=14)
 
     def test_registered_grid_and_threshold_generate_seeded_graph(self):
@@ -41,7 +41,7 @@ class GyroidInstanceTests(unittest.TestCase):
 
     def test_insufficient_eligible_points_fail_instead_of_changing_threshold(self):
         with self.assertRaisesRegex(RuntimeError, "eligible grid points"):
-            generate_instance(2, 7, threshold=1e-16)
+            generate_instance(5, 7, grid_size=2, threshold=1e-16)
 
     def test_bounds_and_bad_seed_rejected(self):
         for args in ((0, 1), (65, 1), (True, 1), (4, 1.2), (4, 2**63)):
