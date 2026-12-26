@@ -58,7 +58,9 @@ Baseline:
 $env:COMFY_LCM = "0"
 $env:COMFY_STEPS = "20"
 $env:COMFY_CFG = "7"
-# Set the same checkpoint, prompt, and positive seed recorded for the LCM run.\n$env:COMFY_PROMPT_OVERRIDE = "Paste the exact prompt from the first run here."\n$env:COMFY_SEED = "5936109"
+# Set the same checkpoint, prompt, and positive seed recorded for the LCM run.
+$env:COMFY_PROMPT_OVERRIDE = "Paste the exact prompt from the first run here."
+$env:COMFY_SEED = "5936109"
 py -3 UnifiedField\E2EDemo\runner.py run
 ```
 
@@ -69,7 +71,9 @@ $env:COMFY_LCM = "1"
 $env:COMFY_LCM_LORA = "LCM-SD15.safetensors"
 $env:COMFY_STEPS = "6"
 $env:COMFY_CFG = "1.5"
-# Keep checkpoint, prompt, dimensions, and seed identical to baseline.\n$env:COMFY_PROMPT_OVERRIDE = "Paste the exact prompt from the first run here."\n$env:COMFY_SEED = "5936109"
+# Keep checkpoint, prompt, dimensions, and seed identical to baseline.
+$env:COMFY_PROMPT_OVERRIDE = "Paste the exact prompt from the first run here."
+$env:COMFY_SEED = "5936109"
 py -3 UnifiedField\E2EDemo\runner.py run
 ```
 
