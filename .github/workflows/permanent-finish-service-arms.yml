@@ -17,11 +17,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: permanent-finish-service-arms-\${{ github.ref }}
+  group: permanent-finish-service-arms-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   service-arm:
-    name: Bounded service arm (\${{ matrix.arm }})
+    name: Bounded service arm (${{ matrix.arm }})
     runs-on: [self-hosted, linux, x64]
     timeout-minutes: 12
     strategy:
@@ -44,7 +44,7 @@ jobs:
       - name: Execute bounded service arm
         shell: bash
         env:
-          ARM: \${{ matrix.arm }}
+          ARM: ${{ matrix.arm }}
         run: |
           set -euo pipefail
           case "$ARM" in
@@ -61,7 +61,7 @@ node scripts/permanent-service-arms.mjs --arm "$ARM" --out "$OUT"
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: permanent-service-arm-\${{ matrix.arm }}
-          path: evidence-\${{ matrix.arm }}.json
+          name: permanent-service-arm-${{ matrix.arm }}
+          path: "*.json"
           if-no-files-found: warn
           retention-days: 14
