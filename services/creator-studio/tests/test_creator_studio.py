@@ -69,8 +69,11 @@ class CreatorStudioTests(unittest.TestCase):
             provider = self.studio.registry.resolve(kind, "offline-mock")
             self.assertIn(kind, provider.supported_media)
         self.assertEqual(self.studio.registry.resolve(MediaType.CODE).provider_id, "local-draft")
+        self.assertEqual(self.studio.registry.resolve(MediaType.IMAGE).provider_id, "offline-mock")
+        local_only = ProviderRegistry()
+        local_only.register(LocalDraftProvider())
         with self.assertRaises(UnsupportedMediaType):
-            self.studio.registry.resolve(MediaType.IMAGE)
+            local_only.resolve(MediaType.IMAGE)
 
     def test_local_draft_lifecycle_and_integrity(self):
         job = self.studio.submit("code", 'print("creator")', "key-1")
