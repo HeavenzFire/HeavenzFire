@@ -72,10 +72,48 @@ function cursorValue(value, fallback = 0) {
 function missingAgent(result) {
   return result && result.error === 'agent_not_found';
 }
+function isLoopbackHost(hostHeader) {
+  if (typeof hostHeader !== 'string' || !hostHeader) return false;
+  try {
+    const parsed = new URL('http://' + hostHeader);
+    return ['127.0.0.1', 'localhost', '[::1]'].includes(parsed.hostname) &&
+      parsed.username === '' && parsed.password === '' &&
+      parsed.pathname === '/' && parsed.search === '' && parsed.hash === '';
+  } catch { return false; }
+}
+const POST_ROUTES = new Set([
+  '/api/perception', '/api/move', '/api/hardware-status',
+  '/api/sensory/observe', '/api/sensory/fuse',
+  '/api/sensory/channel-status', '/api/sensory/permission'
+]);
 
 const server = http.createServer(async (req, res) => {
+  if (!isLoopbackHost(req.headers.host)) return send(res, 403, { ok: false, error: 'host_not_allowed' });
+  const origin = req.headers.origin;
+  if (origin && !ORIGINS.has(origin)) return send(res, 403, { ok: false, error: 'origin_not_allowed' });
+  if (origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
   const url = new URL(req.url, 'http://' + HOST + ':' + PORT);
   const route = url.pathname;
+
+  if (req.method === 'OPTIONS') {
+    const requestedMethod = String(req.headers['access-control-request-method'] || '').toUpperCase();
+    const requestedHeaders = String(req.headers['access-control-request-headers'] || '')
+      .split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
+    if (!origin || requestedMethod !== 'POST' || !POST_ROUTES.has(route) ||
+        requestedHeaders.some(header => header !== 'content-type')) {
+      return send(res, 403, { ok: false, error: 'preflight_not_allowed' });
+    }
+    res.writeHead(204, {
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Cache-Control': 'no-store',
+      'Vary': 'Origin, Access-Control-Request-Method, Access-Control-Request-Headers'
+    });
+    return res.end();
+  }
 
   if (req.method === 'GET' && route === '/health') {
     return send(res, 200, {
@@ -125,7 +163,6 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'method_not_allowed' });
-  if (req.headers.origin && !ORIGINS.has(req.headers.origin)) return send(res, 403, { ok: false, error: 'origin_not_allowed' });
   if (req.headers['content-type'] && !req.headers['content-type'].toLowerCase().includes('application/json')) {
     return send(res, 415, { ok: false, error: 'application_json_required' });
   }
