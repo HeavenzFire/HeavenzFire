@@ -78,6 +78,17 @@ def allow_intent(decision=None, config=None, records=None, registry=None, **kw):
 
 
 class EligibilityTests(unittest.TestCase):
+    def test_disabled_program_never_approves_eligibility(self):
+        result = evaluate_eligibility(
+            req(), cfg(service_enabled=False),
+            verification_verifier=test_verifier, now=NOW,
+        )
+        self.assertEqual(result.status, CaseStatus.HUMAN_REVIEW)
+        self.assertEqual(
+            result.reason_codes,
+            ("PROGRAM_DISABLED_PENDING_GOVERNANCE_APPROVAL",),
+        )
+
     def test_signed_verification_and_human_signoff(self):
         result = evaluate_eligibility(req(), cfg(), verification_verifier=test_verifier, now=NOW)
         self.assertEqual(result.status, CaseStatus.APPROVED)
@@ -197,6 +208,13 @@ class ApprovalTests(unittest.TestCase):
             amount_minor_units=10000, destination_digest=DESTINATION, now=NOW,
         )
         self.assertEqual(result, (False, "TRUSTED_APPROVAL_VERIFIER_UNAVAILABLE"))
+
+    def test_disabled_program_blocks_payment_intent(self):
+        result = allow_intent(config=cfg(service_enabled=False))
+        self.assertEqual(
+            result,
+            (False, "PROGRAM_DISABLED_PENDING_GOVERNANCE_APPROVAL"),
+        )
 
     def test_execution_remains_disabled(self):
         result = allow_intent(config=cfg(payment_execution_enabled=True))
