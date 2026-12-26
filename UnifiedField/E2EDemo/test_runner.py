@@ -45,6 +45,7 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(workflow["8"]["inputs"]["lora_name"], "LCM-SD15.safetensors")
         self.assertEqual(workflow["5"]["inputs"]["steps"], 6)
         self.assertEqual(workflow["5"]["inputs"]["cfg"], 1.5)
+        self.assertIsInstance(workflow["5"]["inputs"]["seed"], int)
         self.assertEqual(workflow["5"]["inputs"]["model"], ["8", 0])
         self.assertEqual(workflow["2"]["inputs"]["clip"], ["8", 1])
 
