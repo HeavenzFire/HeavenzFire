@@ -10,6 +10,7 @@ let workSession = null;
 let workHeartbeatTimer = null;
 let workPollTimer = null;
 let workPendingRequestId = null;
+let workTargets = [];
 let workBusy = false;
 
 function workStatus(message, tone) {
@@ -78,6 +79,8 @@ async function sendWorkHeartbeat() {
   if (!workSession) return;
   inspectedPageMeta(async (error, meta) => {
     if (error) { workStatus('Work paused: ' + error.message, 'warning'); return; }
+    if (workSession.url !== meta.url) workTargets = [];
+    workSession.url = meta.url;
     try {
       await workApi('POST', '/api/work/session/heartbeat', {
         sessionId: workSession.id, tabId, url: meta.url, title: meta.title
@@ -108,13 +111,16 @@ async function disableWork() {
   workStatus('Work disabled · pending actions cancelled.', '');
 }
 function describeWorkAction(action) {
-  const target = action && action.selector ? ' · target ' + action.selector : '';
   if (!action) return 'Unknown action';
   if (action.action === 'snapshot') return 'Capture a bounded page snapshot (visible text and interactive element labels).';
-  if (action.action === 'inspect') return 'Inspect the selected page element' + target + '.';
-  if (action.action === 'click') return 'Click the selected non-submit button' + target + '.';
-  if (action.action === 'fill') return 'Fill a non-sensitive text field' + target + '.';
-  if (action.action === 'press') return 'Send an allowlisted keyboard key to the selected element' + target + '.';
+  const match = /^hf:(0|[1-9][0-9]{0,2})$/.exec(String(action.selector || ''));
+  const target = match ? workTargets[Number(match[1])] : null;
+  const label = target && target.label ? '“' + target.label + '”' : 'unlabeled element';
+  const reference = (action.selector || 'missing target') + ' · ' + label;
+  if (action.action === 'inspect') return 'Inspect ' + reference + '.';
+  if (action.action === 'click') return 'Click the non-submit button ' + reference + '.';
+  if (action.action === 'fill') return 'Fill ' + reference + ' with this exact text: ' + JSON.stringify(String(action.value || ''));
+  if (action.action === 'press') return 'Send key ' + JSON.stringify(action.key) + ' to ' + reference + '.';
   return 'Unsupported action: ' + String(action.action || 'unknown');
 }
 async function pollWorkQueue() {
@@ -221,7 +227,7 @@ function runApprovedPageAction(action, callback) {
         [el.name, el.id, el.getAttribute('autocomplete'), el.getAttribute('aria-label'), el.getAttribute('placeholder')].join(' ')
       );
       if (sensitive || el.disabled || el.readOnly || (tag !== 'textarea' && !(tag === 'input' && ['text','search'].includes(type)))) return fail('Only enabled, non-sensitive text inputs can be filled.');
-      if (typeof a.value !== 'string' || a.value.length > 20000) return fail('Text value is invalid or too long.');
+      if (typeof a.value !== 'string' || a.value.length > 2000) return fail('Text value is invalid or exceeds the 2,000-character limit.');
       const setter = tag === 'textarea' ? Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set : Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
       setter.call(el, a.value);
       el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -251,6 +257,9 @@ async function executeWorkRequest(request) {
   $('work-approval').hidden = true;
   workStatus('Executing approved ' + request.action.action + ' action…', 'good');
   runApprovedPageAction(request.action, async result => {
+    if (request.action.action === 'snapshot' && result.ok === true) {
+      workTargets = Array.isArray(result.interactiveElements) ? result.interactiveElements : [];
+    }
     try {
       await workApi('POST', '/api/work/result', {
         sessionId: workSession.id,
