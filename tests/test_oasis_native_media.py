@@ -3,6 +3,9 @@ from pathlib import Path
 from unittest.mock import patch
 from src.oasis.native_media import MediaGenerationError, NativeMediaEngine, render_rgb
 from src.oasis.native_media_server import LocalMediaServer
+from src.oasis.bridge import OASISBridge
+from src.oasis.generation import GenerationManager, JobState
+from src.oasis.native_media_provider import NativeImageProvider
 
 def _decode_gif_frames(data):
     if data[:6] != b"GIF89a": raise AssertionError("bad GIF header")
@@ -174,6 +177,19 @@ class NativeMediaTests(unittest.TestCase):
             conn.close()
         finally:
             server.shutdown(); server.server_close(); thread.join(timeout=3)
+
+    def test_native_provider_reuses_oasis_durable_job_and_library(self):
+        library = self.root / "oasis-library"; library.mkdir()
+        bridge = OASISBridge([library], self.root / "oasis-bridge-state")
+        manager = GenerationManager(bridge, library, self.root / "oasis-job-state")
+        job = manager.submit("native OASIS provider integration", {"seed":7,"width":32,"height":32}, "native-image-job-1")
+        result = manager.run(job.job_id, NativeImageProvider())
+        self.assertEqual(result.state, JobState.SUCCEEDED)
+        data = Path(result.output_path).read_bytes()
+        self.assertEqual(data[:8], b"\\x89PNG\\r\\n\\x1a\\n")
+        self.assertEqual(bridge.get(result.image_id).sha256, result.output_sha256)
+        self.assertEqual(result.provenance["provider_network_policy"], "none")
+        self.assertEqual(result.provenance["provider_data_retention"], "none")
 
     def test_ci_runner_timing_and_output_size(self):
         start = time.perf_counter()
