@@ -1,7 +1,7 @@
 import unittest,numpy as np
 from exact_mis import solve as exact
 from numpy_mis import solve as heuristic
-from verify import verify_solution
+from verify import verify_solution,exhaustive_alpha
 
 class Tests(unittest.TestCase):
  def test_path_graph_optimum(self):
@@ -14,4 +14,9 @@ class Tests(unittest.TestCase):
   a=np.array([[0,1,0],[1,0,1],[0,1,0]],dtype=np.uint8); self.assertEqual(heuristic(a,42),heuristic(a,42)); self.assertTrue(verify_solution(a,heuristic(a,42)["vertices"]))
  def test_reject_asymmetric(self):
   with self.assertRaises(ValueError): exact(np.array([[0,1],[0,0]],dtype=np.uint8))
+ def test_exhaustive_independent_crosscheck(self):
+  a=np.array([[0,1,0,0],[1,0,1,0],[0,1,0,1],[0,0,1,0]],dtype=np.uint8)
+  self.assertEqual(exhaustive_alpha(a),exact(a)["size"])
+ def test_exhaustive_verifier_bound(self):
+  with self.assertRaises(ValueError): exhaustive_alpha(np.zeros((21,21),dtype=np.uint8))
 if __name__=="__main__": unittest.main()
