@@ -31,3 +31,22 @@ def mis_penalty_score(adjacency, bits):
     selected = [i for i, bit in enumerate(bits) if bit]
     edge_conflicts = sum(adjacency[i][j] for pos, i in enumerate(selected) for j in selected[pos + 1:])
     return len(selected) - 2 * edge_conflicts
+
+def component_sizes(adjacency):
+    n = validate_adjacency(adjacency)
+    unseen = set(range(n))
+    sizes = []
+    while unseen:
+        root = min(unseen)
+        unseen.remove(root)
+        stack = [root]
+        size = 0
+        while stack:
+            vertex = stack.pop()
+            size += 1
+            neighbors = [other for other in tuple(unseen) if adjacency[vertex][other]]
+            for other in neighbors:
+                unseen.remove(other)
+                stack.append(other)
+        sizes.append(size)
+    return sorted(sizes, reverse=True)
