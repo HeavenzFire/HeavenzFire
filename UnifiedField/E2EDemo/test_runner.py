@@ -24,13 +24,13 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(comfy_dimensions(), (512, 768, 20))
 
     def test_light_mode_environment_overrides(self):
-        with unittest.mock.patch.dict(os.environ, {
+        with mock.patch.dict(os.environ, {
             "COMFY_WIDTH": "640", "COMFY_HEIGHT": "896", "COMFY_STEPS": "16"
         }, clear=True):
             self.assertEqual(comfy_dimensions(), (640, 896, 16))
 
     def test_light_mode_environment_rejects_invalid_values(self):
-        with unittest.mock.patch.dict(os.environ, {"COMFY_STEPS": "0"}, clear=True):
+        with mock.patch.dict(os.environ, {"COMFY_STEPS": "0"}, clear=True):
             with self.assertRaisesRegex(ValueError, "COMFY_STEPS"):
                 comfy_dimensions()
 
