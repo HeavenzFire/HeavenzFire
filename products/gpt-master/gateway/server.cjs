@@ -106,17 +106,18 @@ function createGatewayServer({
   }
 
   function authorize(req) {
-    if (!isLoopback(req.socket.remoteAddress)) return { ok: false, status: 403, code: 'loopback_client_required' };
+    if (!isLoopback(req.socket.remoteAddress)) return { ok: false, status: 403, code: 'loopback_client_required', corsOrigin: null };
     const expectedHost = host + ':' + (server.address() && server.address().port || port);
-    if (req.headers.host !== expectedHost) return { ok: false, status: 403, code: 'host_header_rejected' };
+    if (req.headers.host !== expectedHost) return { ok: false, status: 403, code: 'host_header_rejected', corsOrigin: null };
     const origin = req.headers.origin || '';
-    if (origin && (!extensionOrigin || origin !== extensionOrigin)) {
-      return { ok: false, status: 403, code: 'extension_origin_rejected' };
+    if (origin && origin !== extensionOrigin) {
+      return { ok: false, status: 403, code: 'extension_origin_rejected', corsOrigin: null };
     }
+    const corsOrigin = origin === extensionOrigin ? origin : null;
     const authorization = req.headers.authorization || '';
     const match = /^Bearer ([A-Za-z0-9._~-]{32,512})$/.exec(authorization);
-    if (!match || !safeEqual(match[1], token)) return { ok: false, status: 401, code: 'gateway_auth_required' };
-    return { ok: true, corsOrigin: origin || null };
+    if (!match || !safeEqual(match[1], token)) return { ok: false, status: 401, code: 'gateway_auth_required', corsOrigin };
+    return { ok: true, corsOrigin };
   }
 
   async function upstreamRequest(path, method = 'GET', body = undefined) {
