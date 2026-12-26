@@ -290,6 +290,12 @@ def evaluate_eligibility(
     verification_verifier: Callable[[str, bytes, str], bool] | None = None,
     now: datetime | None = None, revoked_verification_nonces: Iterable[str] = (),
 ):
+    if not config.service_enabled:
+        return EligibilityDecision(
+            CaseStatus.HUMAN_REVIEW,
+            ("PROGRAM_DISABLED_PENDING_GOVERNANCE_APPROVAL",),
+            True,
+        )
     if not re.fullmatch(r"CASE-[A-Z0-9]{8,32}", request.case_id):
         return EligibilityDecision(CaseStatus.HUMAN_REVIEW, ("INVALID_OR_NONPSEUDONYMOUS_CASE_ID",), True)
     if request.child_age_years < 0 or request.requested_amount_minor_units <= 0:
@@ -393,6 +399,8 @@ def payment_intent_allowed(
     revoked_approval_nonces: Iterable[str] = (),
     approval_nonce_registry: ApprovalNonceRegistry | None = None,
 ):
+    if not config.service_enabled:
+        return False, "PROGRAM_DISABLED_PENDING_GOVERNANCE_APPROVAL"
     if decision.status != CaseStatus.APPROVED:
         return False, "CASE_NOT_APPROVED"
     if config.payment_execution_enabled:
