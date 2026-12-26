@@ -12,19 +12,94 @@ export function makeLedger(entries){let prev='0'.repeat(64);return entries.map((
 export function verifyLedger(rows){let prev='0'.repeat(64);for(let i=0;i<rows.length;i++){const {sequence,previous_hash,entry,record_hash}=rows[i];if(sequence!==i+1||previous_hash!==prev)return false;if(hash(JSON.stringify({sequence,previous_hash,entry}))!==record_hash)return false;prev=record_hash;}return true;}
 function execute(command,args){const r=spawnSync(command,args,{cwd:ROOT,encoding:'utf8',timeout:240000,maxBuffer:4*1024*1024});const stdout=String(r.stdout||''),stderr=String(r.stderr||'');const m=stdout.match(/# tests (\d+)[\s\S]*?# pass (\d+)[\s\S]*?# fail (\d+)/)||stdout.match(/PBPK_CI_SUMMARY total=(\d+) passed=(\d+) failed=(\d+)/);return {command:[command,...args],exitCode:r.status,ok:r.status===0&&!r.error,timedOut:Boolean(r.error&&r.error.code==='ETIMEDOUT'),tests:m?{total:+m[1],passed:+m[2],failed:+m[3]}:null,stdout:stdout.slice(-16000),stderr:stderr.slice(-4000)};}
 function save(file,value){fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,JSON.stringify(value,null,2)+'\n');}
+function provenance(){
+ const attempt=Number(process.env.GITHUB_RUN_ATTEMPT||1);
+ return {
+  repository:process.env.GITHUB_REPOSITORY||'local',
+  ref:process.env.GITHUB_REF||'local',
+  branch:process.env.GITHUB_REF_NAME||'local',
+  commit:process.env.GITHUB_SHA||'unknown',
+  runId:process.env.GITHUB_RUN_ID||'local',
+  runAttempt:Number.isSafeInteger(attempt)&&attempt>0?attempt:1,
+  workflow:process.env.GITHUB_WORKFLOW||'local',
+  job:process.env.GITHUB_JOB||'local'
+ };
+}
+function validateArmResult(result){
+ if(!result||result.schema!=='heavenzfire.dots.service-arm-result.v1')throw new Error('arm_result_schema_invalid');
+ if(!ARMS.includes(result.arm))throw new Error('arm_result_unknown_arm');
+ if(!['PASS','FAIL','ABSTAIN'].includes(result.status))throw new Error('arm_result_status_invalid');
+ if(!Array.isArray(result.checks)||result.checks.length===0)throw new Error('arm_result_checks_missing');
+ for(const check of result.checks){
+  if(!check||typeof check.ok!=='boolean'||!Array.isArray(check.command)||check.command.some(x=>typeof x!=='string'))throw new Error('arm_result_check_invalid');
+ }
+ const t=result.tests;
+ if(!t||!Number.isSafeInteger(t.total)||!Number.isSafeInteger(t.passed)||!Number.isSafeInteger(t.failed)||t.total<0||t.passed<0||t.failed<0||t.total!==t.passed+t.failed)throw new Error('arm_result_test_counts_invalid');
+ const failedCheck=result.checks.some(check=>check.ok===false);
+ if(result.status==='PASS'&&(failedCheck||t.failed!==0))throw new Error('arm_result_pass_contradicts_evidence');
+ if(result.status==='FAIL'&&!failedCheck&&t.failed===0)throw new Error('arm_result_fail_without_failure_evidence');
+ if(result.status==='ABSTAIN'&&!(result.detail&&typeof result.detail.reason==='string'&&result.detail.reason.trim()))throw new Error('arm_result_abstain_reason_missing');
+ const p=result.provenance;
+ if(!p||!['repository','ref','branch','commit','runId','runAttempt','workflow','job'].every(k=>p[k]!==undefined&&p[k]!==null&&String(p[k]).length>0))throw new Error('arm_result_provenance_missing');
+ if(!Number.isSafeInteger(p.runAttempt)||p.runAttempt<1)throw new Error('arm_result_provenance_attempt_invalid');
+ return result;
+}
+
 export function executeArm(arm){
  const checks=[];let status='PASS',detail={};
  if(arm==='uptime-fleet'){checks.push(execute('node',['--check','ops/uptime100/fleet.mjs']),execute('node',['--test','ops/uptime100/fleet.test.mjs']));detail={scope:'Uptime100 syntax and regression suite; expected topology 8 archetypes x 13 replicas = 104.'};}
  else if(arm==='proof-site'){checks.push(execute('node',['--test','.github/workflows/pages.test.cjs']));const files=['UnifiedField/AgentHive/online/index.html','UnifiedField/AgentHive/online/proof.html','UnifiedField/AgentHive/online/swarm16.mjs'];const present=files.filter(f=>fs.existsSync(path.join(ROOT,f)));checks.push({command:['filesystem',...files],ok:present.length===files.length,exitCode:present.length===files.length?0:1,filesPresent:present.length,filesRequired:files.length});detail={scope:'Pages boundary tests and source-file presence only; no deploy or network access.',filesPresent:present};}
  else if(arm==='validation-shards'){checks.push(execute('node',['--test','UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs','UnifiedField/QuantumLab/semantic-review.test.cjs','UnifiedField/QuantumLab/deterministic-agent-fleet.test.cjs','UnifiedField/QuantumLab/tasker-queue-invoke.test.cjs']));detail={scope:'Four deterministic regression suites; no model inference, queue dispatch, remote backend, or live worker.'};}
- else if(arm==='quality-gate'){checks.push(execute('node',['--test','UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs']));status='ABSTAIN';detail={historicalRuns:[{runId:51548409376,model:'qwen2.5:1.5b',maxTokens:512,completed:2,reviewRequired:2,blocked:12,failed:0,unitTestsPassed:22,unitTestsFailed:0},{runId:51548822899,model:'qwen2.5:1.5b',maxTokens:512,completed:2,reviewRequired:2,blocked:12,failed:0,unitTestsPassed:22,unitTestsFailed:0}],decision:'ABSTAIN',reason:'All-16 role-specific output gate was not met. No paid/remote inference and no weakening of acceptance criteria.'};checks.push({command:['quality-gate','historical-evidence-classification'],ok:true,exitCode:0});}
- else if(arm==='pbpk-diagnostic'){checks.push(execute('python3',['ci/run_pbpk_ci.py']));status=checks[0].ok?'ABSTAIN':'FAIL';detail={currentSuite:'ci/run_pbpk_ci.py',historicalRunId:51548820326,runId:51548820326,headSha:'2b696f669710a0233e901f1fa50734683491ae81',event:'push',conclusion:'failure',jobsObserved:0,logsAvailable:false,cause:'UNKNOWN',reason:'GitHub run metadata reports failure; jobs endpoint returned total_count=0 and jobs=[]; log endpoint returned HTTP 404. No test failure/root cause can be attributed.'};checks.push({command:['pbpk','historical-run-metadata-classification'],ok:true,exitCode:0});}
+ else if(arm==='quality-gate'){checks.push(execute('node',['--test','UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs']));status='ABSTAIN';detail={historicalEvidenceClass:'historical_reference_not_current_execution',historicalRuns:[{runId:51548409376,model:'qwen2.5:1.5b',maxTokens:512,completed:2,reviewRequired:2,blocked:12,failed:0,unitTestsPassed:22,unitTestsFailed:0},{runId:51548822899,model:'qwen2.5:1.5b',maxTokens:512,completed:2,reviewRequired:2,blocked:12,failed:0,unitTestsPassed:22,unitTestsFailed:0}],decision:'ABSTAIN',reason:'This arm runs regression tests only; it does not execute the 16-role model DAG. Historical model-run outcomes are references, not current-run evidence.'};checks.push({command:['quality-gate','historical-evidence-classification'],ok:true,exitCode:0});}
+ else if(arm==='pbpk-diagnostic'){checks.push(execute('python3',['ci/run_pbpk_ci.py']));status=checks[0].ok?'ABSTAIN':'FAIL';detail={currentSuite:'ci/run_pbpk_ci.py',historicalEvidenceClass:'historical_reference_not_current_execution',historicalRunId:51548820326,historicalHeadSha:'2b696f669710a0233e901f1fa50734683491ae81',historicalConclusion:'failure',historicalCause:'UNKNOWN',reason:'This diagnostic run does not certify the PBPK suite as a product capability; historical run metadata was insufficient to attribute its failure.'};checks.push({command:['pbpk','historical-run-metadata-classification'],ok:true,exitCode:0});}
  else if(arm==='ledger-selftest'){const rows=makeLedger([{arm:'a',status:'PASS'},{arm:'b',status:'ABSTAIN'},{arm:'c',status:'PASS'}]);const good=verifyLedger(rows);const bad=rows.map(x=>({...x}));bad[1].entry={arm:'b',status:'PASS'};const detects=!verifyLedger(bad);checks.push({command:['ledger','chain-and-tamper-selftest'],ok:good&&detects,exitCode:good&&detects?0:1,records:rows.length,tamperDetected:detects});detail={scope:'SHA-256 chained records, sequence/link verification, tamper detection.'};}
  else throw new Error('Unknown arm '+arm);
  if(checks.some(c=>!c.ok))status='FAIL';
  const tests=checks.reduce((a,c)=>c.tests?{total:a.total+c.tests.total,passed:a.passed+c.tests.passed,failed:a.failed+c.tests.failed}:a,{total:0,passed:0,failed:0});
- return {schema:'heavenzfire.dots.service-arm-result.v1',arm,status,completed_at:new Date().toISOString(),runner:'GitHub-hosted ubuntu-latest',persistence:'ephemeral job, not a persistent AI agent',checks,tests,detail};
+ return {schema:'heavenzfire.dots.service-arm-result.v1',arm,status,completed_at:new Date().toISOString(),worker_kind:'bounded_validation_arm',execution_mode:'ephemeral_ci_job',model_inference:false,runner:process.env.RUNNER_NAME||'local',persistence:'ephemeral job; evidence retained as workflow artifacts',provenance:provenance(),checks,tests,detail};
 }
-export function aggregateResults(results){const ordered=ARMS.map(a=>results.find(x=>x.arm===a));if(ordered.some(x=>!x))throw new Error('Missing one or more service-arm results');const entries=ordered.map(x=>({arm:x.arm,status:x.status,completed_at:x.completed_at,result_sha256:hash(JSON.stringify(x)),tests:x.tests}));const ledger=makeLedger(entries);if(!verifyLedger(ledger))throw new Error('Ledger verification failed');return {schema:'heavenzfire.dots.service-arms-ledger.v1',branch:process.env.GITHUB_REF_NAME||'local',commit:process.env.GITHUB_SHA||'unknown',arm_count:ordered.length,counts:Object.fromEntries(['PASS','FAIL','ABSTAIN'].map(s=>[s,ordered.filter(x=>x.status===s).length])),tests:ordered.reduce((a,x)=>({total:a.total+x.tests.total,passed:a.passed+x.tests.passed,failed:a.failed+x.tests.failed}),{total:0,passed:0,failed:0}),ledger_verified:true,final_record_hash:ledger.at(-1).record_hash,arms:ordered.map(x=>({arm:x.arm,status:x.status,tests:x.tests,detail:x.detail})),ledger};}
-function main(){const a=process.argv.slice(2),i=a.indexOf('--arm'),j=a.indexOf('--aggregate'),o=a.indexOf('--out');if(i>=0){const arm=a[i+1],file=a[o+1];if(!ARMS.includes(arm)||!file)throw new Error('Usage: --arm <id> --out <file>');const result=executeArm(arm);save(file,result);const report={arm,status:result.status,tests:result.tests,output:file,decision:result.detail?.decision??null,reason:result.detail?.reason??null,cause:result.detail?.cause??null,historicalRunId:result.detail?.historicalRunId??result.detail?.runId??null,checks:result.checks.map(c=>({command:c.command,ok:c.ok,exitCode:c.exitCode}))};console.log(JSON.stringify(report));if(result.status==='FAIL')process.exitCode=1;return;}if(j>=0){const dir=a[j+1],file=a[o+1];if(!dir||!file)throw new Error('Usage: --aggregate <dir> --out <file>');const results=fs.readdirSync(dir).filter(n=>n.endsWith('.json')).map(n=>JSON.parse(fs.readFileSync(path.join(dir,n),'utf8')));const summary=aggregateResults(results);save(file,summary);fs.writeFileSync(file.replace(/\.json$/,'.jsonl'),summary.ledger.map(x=>JSON.stringify(x)).join('\n')+'\n');console.log(JSON.stringify({arm_count:summary.arm_count,counts:summary.counts,tests:summary.tests,ledger_verified:summary.ledger_verified,final_record_hash:summary.final_record_hash}));return;}throw new Error('Specify --arm or --aggregate');}
+export function aggregateResults(results){
+ if(!Array.isArray(results)||results.length!==ARMS.length)throw new Error('Expected exactly one result for each of the six service arms');
+ const byArm=new Map();
+ for(const raw of results){
+  const result=validateArmResult(raw);
+  if(byArm.has(result.arm))throw new Error('Duplicate service-arm result: '+result.arm);
+  byArm.set(result.arm,result);
+ }
+ const ordered=ARMS.map(arm=>byArm.get(arm));
+ if(ordered.some(x=>!x))throw new Error('Missing one or more service-arm results');
+ const identityKeys=['repository','ref','branch','commit','runId','runAttempt','workflow'];
+ const first=ordered[0].provenance;
+ for(const result of ordered.slice(1)){
+  for(const key of identityKeys){
+   if(result.provenance[key]!==first[key])throw new Error('Service-arm provenance mismatch: '+key);
+  }
+ }
+ const expected=provenance();
+ for(const key of ['repository','ref','branch','commit','runId','runAttempt','workflow']){
+  if(expected[key]!=='local'&&expected[key]!=='unknown'&&first[key]!==expected[key])throw new Error('Service-arm provenance does not match aggregator: '+key);
+ }
+ const counts=Object.fromEntries(['PASS','FAIL','ABSTAIN'].map(s=>[s,ordered.filter(x=>x.status===s).length]));
+ const overall_status=counts.FAIL?'FAIL':counts.ABSTAIN?'ABSTAIN':'PASS';
+ const entries=ordered.map(x=>({arm:x.arm,status:x.status,completed_at:x.completed_at,result_sha256:hash(JSON.stringify(x)),tests:x.tests,provenance:x.provenance}));
+ const ledger=makeLedger(entries);
+ if(!verifyLedger(ledger))throw new Error('Ledger verification failed');
+ return {
+  schema:'heavenzfire.dots.service-arms-ledger.v1',
+  overall_status,
+  branch:first.branch,
+  commit:first.commit,
+  run_id:first.runId,
+  run_attempt:first.runAttempt,
+  provenance:{repository:first.repository,ref:first.ref,branch:first.branch,commit:first.commit,runId:first.runId,runAttempt:first.runAttempt,workflow:first.workflow},
+  arm_count:ordered.length,
+  counts,
+  tests:ordered.reduce((a,x)=>({total:a.total+x.tests.total,passed:a.passed+x.tests.passed,failed:a.failed+x.tests.failed}),{total:0,passed:0,failed:0}),
+  ledger_verified:true,
+  final_record_hash:ledger.at(-1).record_hash,
+  arms:ordered.map(x=>({arm:x.arm,status:x.status,worker_kind:x.worker_kind,execution_mode:x.execution_mode,model_inference:x.model_inference,tests:x.tests,detail:x.detail})),
+  ledger
+ };
+}
+function main(){const a=process.argv.slice(2),i=a.indexOf('--arm'),j=a.indexOf('--aggregate'),o=a.indexOf('--out');if(i>=0){const arm=a[i+1],file=a[o+1];if(!ARMS.includes(arm)||!file)throw new Error('Usage: --arm <id> --out <file>');const result=executeArm(arm);save(file,result);const report={arm,status:result.status,tests:result.tests,output:file,decision:result.detail?.decision??null,reason:result.detail?.reason??null,cause:result.detail?.cause??null,historicalRunId:result.detail?.historicalRunId??result.detail?.runId??null,checks:result.checks.map(c=>({command:c.command,ok:c.ok,exitCode:c.exitCode}))};console.log(JSON.stringify(report));if(result.status==='FAIL')process.exitCode=1;return;}if(j>=0){const dir=a[j+1],file=a[o+1];if(!dir||!file)throw new Error('Usage: --aggregate <dir> --out <file>');const results=fs.readdirSync(dir).filter(n=>n.endsWith('.json')).map(n=>JSON.parse(fs.readFileSync(path.join(dir,n),'utf8')));const summary=aggregateResults(results);save(file,summary);fs.writeFileSync(file.replace(/\.json$/,'.jsonl'),summary.ledger.map(x=>JSON.stringify(x)).join('\n')+'\n');console.log(JSON.stringify({overall_status:summary.overall_status,arm_count:summary.arm_count,counts:summary.counts,tests:summary.tests,ledger_verified:summary.ledger_verified,final_record_hash:summary.final_record_hash}));return;}throw new Error('Specify --arm or --aggregate');}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))main();

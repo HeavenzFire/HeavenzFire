@@ -1,7 +1,61 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeLedger,verifyLedger,aggregateResults,ARMS} from './dots-service-arms.mjs';
+
+function fixture(overrides={}) {
+ const provenance={repository:'HeavenzFire/HeavenzFire',ref:'refs/heads/feat/test',branch:'feat/test',commit:'a'.repeat(40),runId:'12345',runAttempt:1,workflow:'Dots bounded autonomous service arms',job:'arm'};
+ return {
+  schema:'heavenzfire.dots.service-arm-result.v1',
+  arm:'uptime-fleet',status:'PASS',completed_at:'2026-12-26T00:00:00.000Z',
+  worker_kind:'bounded_validation_arm',execution_mode:'ephemeral_ci_job',model_inference:false,
+  runner:'ubuntu-latest',persistence:'ephemeral job; evidence retained as workflow artifacts',
+  provenance,checks:[{command:['node','--check','file.mjs'],ok:true,exitCode:0}],
+  tests:{total:2,passed:2,failed:0},detail:{scope:'bounded deterministic test'},
+  ...overrides
+ };
+}
+function allArms(statusOverrides={}) {
+ return ARMS.map(arm=>fixture({
+  arm,
+  status:statusOverrides[arm]||'PASS',
+  detail:statusOverrides[arm]==='ABSTAIN'?{reason:'not executed by design'}:{scope:'test'}
+ }));
+}
+
 test('ledger links sequential records',()=>{const r=makeLedger([{v:1},{v:2},{v:3}]);assert.equal(r[0].previous_hash,'0'.repeat(64));assert.equal(r[1].previous_hash,r[0].record_hash);assert.equal(verifyLedger(r),true);});
 test('ledger detects content tampering',()=>{const r=makeLedger([{v:'safe'}]);r[0].entry.v='changed';assert.equal(verifyLedger(r),false);});
 test('ledger rejects reordered records',()=>{const r=makeLedger([{v:1},{v:2}]);assert.equal(verifyLedger([r[1],r[0]]),false);});
-test('aggregate requires all six arms and preserves abstentions',()=>{const rows=ARMS.map(arm=>({arm,status:['quality-gate','pbpk-diagnostic'].includes(arm)?'ABSTAIN':'PASS',completed_at:'2026-12-24T00:00:00.000Z',tests:{total:1,passed:1,failed:0},detail:{}}));const s=aggregateResults(rows);assert.equal(s.arm_count,6);assert.deepEqual(s.counts,{PASS:4,FAIL:0,ABSTAIN:2});assert.equal(s.ledger_verified,true);assert.throws(()=>aggregateResults(rows.slice(1)),/Missing/);});
+test('aggregate requires all six arms and preserves ABSTAIN as overall status',()=>{
+ const rows=allArms({'quality-gate':'ABSTAIN','pbpk-diagnostic':'ABSTAIN'});
+ const s=aggregateResults(rows);
+ assert.equal(s.arm_count,6);
+ assert.deepEqual(s.counts,{PASS:4,FAIL:0,ABSTAIN:2});
+ assert.equal(s.overall_status,'ABSTAIN');
+ assert.equal(s.ledger_verified,true);
+ assert.throws(()=>aggregateResults(rows.slice(1)),/exactly one result/);
+});
+test('aggregate rejects duplicate and unknown arm results',()=>{
+ const rows=allArms();
+ assert.throws(()=>aggregateResults([...rows.slice(0,5),rows[0]]),/Duplicate/);
+ assert.throws(()=>aggregateResults([...rows.slice(0,5),fixture({arm:'not-a-worker'})]),/unknown_arm/);
+});
+test('aggregate rejects provenance drift between worker jobs',()=>{
+ const rows=allArms();
+ rows[3]={...rows[3],provenance:{...rows[3].provenance,commit:'b'.repeat(40)}};
+ assert.throws(()=>aggregateResults(rows),/provenance mismatch/);
+});
+test('aggregate rejects invalid status, missing evidence, and contradictory PASS',()=>{
+ const rows=allArms();
+ rows[0]={...rows[0],status:'MAYBE'};
+ assert.throws(()=>aggregateResults(rows),/status_invalid/);
+ const missing=allArms();missing[1]={...missing[1],checks:[]};
+ assert.throws(()=>aggregateResults(missing),/checks_missing/);
+ const contradiction=allArms();contradiction[2]={...contradiction[2],checks:[{command:['node','--test'],ok:false,exitCode:1}]};
+ assert.throws(()=>aggregateResults(contradiction),/pass_contradicts_evidence/);
+});
+test('aggregate rejects inconsistent test counts and ABSTAIN without a reason',()=>{
+ const counts=allArms();counts[0]={...counts[0],tests:{total:2,passed:1,failed:0}};
+ assert.throws(()=>aggregateResults(counts),/test_counts_invalid/);
+ const abstain=allArms({'quality-gate':'ABSTAIN'});abstain[4]={...abstain[4],detail:{}};
+ assert.throws(()=>aggregateResults(abstain),/abstain_reason_missing/);
+});
