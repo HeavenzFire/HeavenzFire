@@ -4,6 +4,60 @@ from unittest.mock import patch
 from src.oasis.native_media import MediaGenerationError, NativeMediaEngine, render_rgb
 from src.oasis.native_media_server import LocalMediaServer
 
+def _decode_gif_frames(data):
+    if data[:6] != b"GIF89a": raise AssertionError("bad GIF header")
+    width, height = int.from_bytes(data[6:8], "little"), int.from_bytes(data[8:10], "little")
+    packed = data[10]; pos = 13
+    if packed & 0x80: pos += 3 * (2 ** ((packed & 7) + 1))
+    decoded = []
+    while pos < len(data):
+        marker = data[pos]; pos += 1
+        if marker == 0x3B: break
+        if marker == 0x21:
+            pos += 1
+            while True:
+                size = data[pos]; pos += 1
+                if size == 0: break
+                pos += size
+            continue
+        if marker != 0x2C: raise AssertionError("invalid GIF block marker")
+        left, top, fw, fh, flags = __import__("struct").unpack("<HHHHB", data[pos:pos+9]); pos += 9
+        self_size = data[pos]; pos += 1
+        chunks = bytearray()
+        while True:
+            size = data[pos]; pos += 1
+            if size == 0: break
+            chunks.extend(data[pos:pos+size]); pos += size
+        clear, end = 1 << self_size, (1 << self_size) + 1
+        code_size, next_code = self_size + 1, (1 << self_size) + 2
+        table = [bytes([i]) for i in range(clear)] + [None, None]
+        bitpos, previous, pixels = 0, None, bytearray()
+        while bitpos + code_size <= len(chunks) * 8:
+            bytepos, shift = divmod(bitpos, 8)
+            word = int.from_bytes(chunks[bytepos:bytepos+3], "little")
+            code = (word >> shift) & ((1 << code_size) - 1)
+            bitpos += code_size
+            if code == clear:
+                table = [bytes([i]) for i in range(clear)] + [None, None]
+                code_size, next_code, previous = self_size + 1, (1 << self_size) + 2, None
+                continue
+            if code == end: break
+            if code < len(table) and table[code] is not None: entry = table[code]
+            elif code == next_code and previous is not None: entry = previous + previous[:1]
+            else: raise AssertionError("invalid GIF LZW code")
+            pixels.extend(entry)
+            if previous is not None and next_code < 4096:
+                if len(table) == next_code: table.append(previous + entry[:1])
+                else: table[next_code] = previous + entry[:1]
+                next_code += 1
+                if next_code == (1 << code_size) and code_size < 12: code_size += 1
+            previous = entry
+        if fw != width or fh != height or len(pixels) != width * height:
+            raise AssertionError("GIF frame dimensions or decoded pixel count invalid")
+        decoded.append(bytes(pixels))
+    return decoded
+
+
 class NativeMediaTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -41,6 +95,7 @@ class NativeMediaTests(unittest.TestCase):
         self.assertEqual(int.from_bytes(gif[6:8], "little"), 48)
         self.assertEqual(int.from_bytes(gif[8:10], "little"), 40)
         self.assertEqual(gif.count(b"\x21\xf9\x04"), 6)
+        self.assertEqual(len(_decode_gif_frames(gif)), 6)
         self.assertTrue(gif.endswith(b"\x3b"))
     def test_video_determinism(self):
         a = self.engine.generate_video("moving abstract garden", self.root / "one", seed=3, width=32, height=32, frames=4, fps=4)
