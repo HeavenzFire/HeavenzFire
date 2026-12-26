@@ -152,3 +152,30 @@ C:\\Users\\rucke\\HeavenzFire\\UnifiedField\\BrowserBridge\\extension
 ```
 
 Pin HeavenzFire, open the target page, click the extension action once to grant the tab-scoped permission, then open F12 and select **HeavenzFire**. The local BrowserBridge service uses port 18795; the local snapshot bridge is started separately with `Start-DevToolsSnapshotBridge.ps1` on port 18995. No cloud account or remote telemetry endpoint is involved.
+## HeavenzFire Work: approved, tab-scoped control
+
+The DevTools panel now exposes a bounded Work session for the currently inspected tab. This is a local execution path; it does not depend on a hosted browser agent or a metered browser-control API.
+
+### Start and enable
+
+1. From this directory, run `powershell -ExecutionPolicy Bypass -File .\\Start-DevToolsSnapshotBridge.ps1`. The service binds only to `127.0.0.1:18995`.
+2. In Chrome, open `chrome://extensions`, enable Developer mode, and load this directory as an unpacked extension (or reload the existing HeavenzFire extension after updating its files).
+3. Open the target HTTP(S) tab, open DevTools, and select the **HeavenzFire** panel.
+4. Select **Work**, click **Enable Work for this tab**, and keep the panel open. The session is tab-scoped and expires after 15 seconds without a heartbeat.
+
+### Approval and execution contract
+
+- The local MCP may queue one action at a time for an explicitly enabled tab.
+- The panel displays each queued action. Nothing executes until the user approves that exact action in the panel. Rejecting or closing the session cancels it.
+- Run a fresh `snapshot` action first. It returns numbered element handles such as `hf:0` and `hf:1`; subsequent element actions must use one of those handles. A stale or disconnected element fails closed.
+- Supported actions: snapshot, inspect, click an explicit non-submit button outside a form, fill an enabled non-sensitive text field, and a small keyboard allowlist. Enter, form submission, arbitrary JavaScript, resource replacement, credentials, cookies, shell, downloads, cross-origin navigation, and external publishing/payment actions are not available.
+- Page results are returned to the local MCP. The local event ledger records session, approval, action, and completion metadata; it does not intentionally store page field values.
+- The panel must remain open for heartbeats, approvals, and execution. Closing DevTools stops the heartbeat; the session expires and pending work is cancelled.
+
+### MCP operations
+
+The local MCP exposes `browser_work_list_sessions`, `browser_work_request`, `browser_work_get_request`, and `browser_work_cancel_request`. Configure `HF_DEVTOOLS_PORT=18995` for the MCP process. Queue only `snapshot` first, then use the returned `hf:N` handle for a bounded follow-up action. Check the request result after approving it in the panel.
+
+### Local verification
+
+Run `npm test` from this directory. The DevTools server tests include the approval lifecycle, indexed-target validation, completion, rejection, and cancellation. A successful CI run validates repository code; it does not prove that the local extension is loaded or that the local bridge is running on a particular computer.
