@@ -109,3 +109,84 @@ test('snapshot bridge answers extension CORS preflight only for the pinned origi
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('Work queue requires explicit panel approval and accepts only indexed targets', async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-work-approval-'));
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  const server = createDevtoolsSnapshotServer({
+    port,
+    snapshotPath: path.join(directory, 'latest.json'),
+    eventsPath: path.join(directory, 'events.jsonl')
+  });
+  try {
+    await new Promise(resolve => server.listen(port, '127.0.0.1', resolve));
+    const extension = EXTENSION_ORIGIN;
+    const enabled = await request(port, 'POST', '/api/work/session', {
+      tabId: 7, url: 'https://example.com/editor', title: 'Work approval fixture'
+    }, extension);
+    assert.equal(enabled.status, 201);
+    const sessionId = enabled.body.session.id;
+
+    const queued = await request(port, 'POST', '/api/work/request', {
+      sessionId, action: 'snapshot'
+    });
+    assert.equal(queued.status, 202);
+    const requestId = queued.body.requestId;
+
+    const pending = await request(port, 'GET', '/api/work/pending?sessionId=' + sessionId, undefined, extension);
+    assert.equal(pending.status, 200);
+    assert.equal(pending.body.request.id, requestId);
+    const beforeApproval = await request(port, 'GET', '/api/work/next?sessionId=' + sessionId, undefined, extension);
+    assert.equal(beforeApproval.status, 200);
+    assert.equal(beforeApproval.body.request, null);
+
+    const approved = await request(port, 'POST', '/api/work/approve', {
+      sessionId, requestId, approved: true
+    }, extension);
+    assert.equal(approved.status, 200);
+    assert.equal(approved.body.status, 'approved');
+
+    const ready = await request(port, 'GET', '/api/work/next?sessionId=' + sessionId, undefined, extension);
+    assert.equal(ready.status, 200);
+    assert.equal(ready.body.request.id, requestId);
+
+    const result = await request(port, 'POST', '/api/work/result', {
+      sessionId, requestId, ok: true, result: { ok: true, page: { title: 'Fixture' } }
+    }, extension);
+    assert.equal(result.status, 200);
+    assert.equal(result.body.status, 'completed');
+
+    const status = await request(port, 'GET', '/api/work/requests/' + requestId);
+    assert.equal(status.status, 200);
+    assert.equal(status.body.request.status, 'completed');
+
+    const invalidSelector = await request(port, 'POST', '/api/work/request', {
+      sessionId, action: 'click', selector: 'button[type=submit]'
+    });
+    assert.equal(invalidSelector.status, 400);
+    assert.match(invalidSelector.body.error, /numbered_target/);
+
+    const rejectedQueue = await request(port, 'POST', '/api/work/request', {
+      sessionId, action: 'fill', selector: 'hf:0', value: 'fixture'
+    });
+    assert.equal(rejectedQueue.status, 202);
+    const rejected = await request(port, 'POST', '/api/work/approve', {
+      sessionId, requestId: rejectedQueue.body.requestId, approved: false
+    }, extension);
+    assert.equal(rejected.status, 200);
+    assert.equal(rejected.body.status, 'rejected');
+
+    const closeQueue = await request(port, 'POST', '/api/work/request', {
+      sessionId, action: 'snapshot'
+    });
+    assert.equal(closeQueue.status, 202);
+    const closed = await request(port, 'POST', '/api/work/session/close', { sessionId }, extension);
+    assert.equal(closed.status, 200);
+    const cancelled = await request(port, 'GET', '/api/work/requests/' + closeQueue.body.requestId);
+    assert.equal(cancelled.status, 200);
+    assert.equal(cancelled.body.request.status, 'cancelled');
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
