@@ -4,6 +4,271 @@ const $ = id => document.getElementById(id);
 const tabId = chrome.devtools.inspectedWindow.tabId;
 const state = { resources: [], selectedResource: null, requests: [], workers: null, pageMeta: null, domInspection: null, workspaceFolders: { workspace: null, overrides: null } };
 
+
+const WORK_BASE = 'http://127.0.0.1:18995';
+let workSession = null;
+let workHeartbeatTimer = null;
+let workPollTimer = null;
+let workPendingRequestId = null;
+let workBusy = false;
+
+function workStatus(message, tone) {
+  $('work-status').textContent = message;
+  $('work-status').className = 'status' + (tone ? ' ' + tone : '');
+}
+async function workApi(method, route, payload) {
+  const response = await fetch(WORK_BASE + route, {
+    method,
+    headers: payload ? { 'Content-Type': 'application/json' } : {},
+    body: payload ? JSON.stringify(payload) : undefined,
+    cache: 'no-store',
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+    signal: AbortSignal.timeout(5000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.ok !== true) {
+    throw new Error(String(data.error || ('Local Work bridge HTTP ' + response.status)));
+  }
+  return data;
+}
+function inspectedPageMeta(callback) {
+  evalPage('({url:location.href,title:document.title})', (error, meta) => {
+    if (error) { callback(error); return; }
+    let parsed;
+    try { parsed = new URL(meta.url); }
+    catch { callback(new Error('The inspected page URL is invalid.')); return; }
+    if (!['http:', 'https:'].includes(parsed.protocol)) {
+      callback(new Error('Work is limited to inspected HTTP(S) pages.'));
+      return;
+    }
+    callback(null, { url: parsed.origin + parsed.pathname, title: meta.title || '' });
+  });
+}
+function updateWorkSessionUi() {
+  const enabled = !!workSession;
+  $('enable-work').disabled = enabled;
+  $('disable-work').disabled = !enabled;
+  $('work-session-info').textContent = enabled
+    ? 'Enabled for tab ' + tabId + ' · ' + workSession.origin + ' · expires after 15 seconds without heartbeat.'
+    : 'No active Work session.';
+}
+async function enableWork() {
+  if (workSession) return;
+  workStatus('Enabling scoped tab session…');
+  inspectedPageMeta(async (error, meta) => {
+    if (error) { workStatus(error.message, 'warning'); return; }
+    try {
+      const result = await workApi('POST', '/api/work/session', {
+        tabId, url: meta.url, title: meta.title
+      });
+      workSession = result.session;
+      updateWorkSessionUi();
+      workStatus('Work enabled · approval required for every action.', 'good');
+      workHeartbeatTimer = setInterval(sendWorkHeartbeat, 5000);
+      workPollTimer = setInterval(pollWorkQueue, 900);
+      await sendWorkHeartbeat();
+      await pollWorkQueue();
+    } catch (failure) {
+      workStatus('Could not enable Work: ' + failure.message, 'warning');
+    }
+  });
+}
+async function sendWorkHeartbeat() {
+  if (!workSession) return;
+  inspectedPageMeta(async (error, meta) => {
+    if (error) { workStatus('Work paused: ' + error.message, 'warning'); return; }
+    try {
+      await workApi('POST', '/api/work/session/heartbeat', {
+        sessionId: workSession.id, tabId, url: meta.url, title: meta.title
+      });
+    } catch (failure) {
+      workStatus('Work session ended: ' + failure.message, 'warning');
+      stopWorkLocal();
+    }
+  });
+}
+function stopWorkLocal() {
+  if (workHeartbeatTimer) clearInterval(workHeartbeatTimer);
+  if (workPollTimer) clearInterval(workPollTimer);
+  workHeartbeatTimer = null;
+  workPollTimer = null;
+  workSession = null;
+  workPendingRequestId = null;
+  workBusy = false;
+  $('work-approval').hidden = true;
+  updateWorkSessionUi();
+}
+async function disableWork() {
+  if (!workSession) return;
+  const sessionId = workSession.id;
+  try { await workApi('POST', '/api/work/session/close', { sessionId }); }
+  catch (failure) { workStatus('Local close failed; session will expire: ' + failure.message, 'warning'); }
+  stopWorkLocal();
+  workStatus('Work disabled · pending actions cancelled.', '');
+}
+function describeWorkAction(action) {
+  const target = action && action.selector ? ' · target ' + action.selector : '';
+  if (!action) return 'Unknown action';
+  if (action.action === 'snapshot') return 'Capture a bounded page snapshot (visible text and interactive element labels).';
+  if (action.action === 'inspect') return 'Inspect the selected page element' + target + '.';
+  if (action.action === 'click') return 'Click the selected non-submit button' + target + '.';
+  if (action.action === 'fill') return 'Fill a non-sensitive text field' + target + '.';
+  if (action.action === 'press') return 'Send an allowlisted keyboard key to the selected element' + target + '.';
+  return 'Unsupported action: ' + String(action.action || 'unknown');
+}
+async function pollWorkQueue() {
+  if (!workSession || workBusy) return;
+  try {
+    const query = '?sessionId=' + encodeURIComponent(workSession.id);
+    const pending = await workApi('GET', '/api/work/pending' + query);
+    if (pending.request) {
+      workPendingRequestId = pending.request.id;
+      $('work-approval').hidden = false;
+      $('work-approval-summary').textContent = describeWorkAction(pending.request.action);
+      workStatus('One action is waiting for your approval.', 'warning');
+    } else {
+      workPendingRequestId = null;
+      $('work-approval').hidden = true;
+    }
+    const ready = await workApi('GET', '/api/work/next' + query);
+    if (ready.request) await executeWorkRequest(ready.request);
+  } catch (failure) {
+    workStatus('Work bridge unavailable: ' + failure.message, 'warning');
+  }
+}
+async function decideWorkApproval(approved) {
+  if (!workSession || !workPendingRequestId) return;
+  const requestId = workPendingRequestId;
+  $('approve-work').disabled = true;
+  $('reject-work').disabled = true;
+  try {
+    const result = await workApi('POST', '/api/work/approve', {
+      sessionId: workSession.id, requestId, approved
+    });
+    $('work-result').textContent = approved
+      ? 'Approved one action. It will execute in this inspected tab.'
+      : 'Rejected one action. It will not execute.';
+    $('work-approval').hidden = true;
+    workPendingRequestId = null;
+    workStatus(approved ? 'Action approved · executing…' : 'Action rejected.', approved ? 'good' : '');
+  } catch (failure) {
+    workStatus('Approval decision failed: ' + failure.message, 'warning');
+  } finally {
+    $('approve-work').disabled = false;
+    $('reject-work').disabled = false;
+    await pollWorkQueue();
+  }
+}
+function runApprovedPageAction(action, callback) {
+  const runner = function(a) {
+    const fail = message => ({ ok: false, error: message });
+    if (!a || typeof a !== 'object') return fail('Invalid action payload.');
+    if (a.action === 'snapshot') {
+      const candidates = Array.from(document.querySelectorAll('button,a[href],input,textarea,select,[role="button"],[tabindex]'))
+        .filter(el => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && !el.disabled && el.getAttribute('aria-hidden') !== 'true';
+        }).slice(0, 300);
+      window.__HF_WORK_TARGETS__ = candidates;
+      const interactiveElements = candidates.map((el, index) => {
+        const r = el.getBoundingClientRect();
+        const type = String(el.type || '').toLowerCase();
+        return {
+          target: 'hf:' + index,
+          tag: el.tagName.toLowerCase(),
+          role: el.getAttribute('role') || '',
+          type: type === 'password' ? '[redacted]' : type,
+          label: String(el.getAttribute('aria-label') || el.innerText || el.textContent || el.getAttribute('placeholder') || '').trim().slice(0, 180),
+          disabled: !!el.disabled,
+          rect: { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) }
+        };
+      });
+      return {
+        ok: true,
+        page: { url: location.origin + location.pathname, title: document.title, readyState: document.readyState },
+        viewport: { width: innerWidth, height: innerHeight },
+        text: String(document.body ? document.body.innerText : '').slice(0, 12000),
+        interactiveElements
+      };
+    }
+    const match = /^hf:(0|[1-9][0-9]{0,2})$/.exec(String(a.selector || ''));
+    if (!match) return fail('Target must be a numbered hf:N element from the latest snapshot.');
+    const index = Number(match[1]);
+    const targets = window.__HF_WORK_TARGETS__;
+    const el = Array.isArray(targets) ? targets[index] : null;
+    if (!el || !el.isConnected) return fail('Target is stale; capture a fresh snapshot.');
+    if (a.action === 'inspect') {
+      const r = el.getBoundingClientRect();
+      return { ok: true, target: 'hf:' + index, tag: el.tagName.toLowerCase(), role: el.getAttribute('role') || '', label: String(el.getAttribute('aria-label') || el.innerText || el.textContent || '').trim().slice(0, 500), disabled: !!el.disabled, rect: { x:r.x, y:r.y, width:r.width, height:r.height } };
+    }
+    if (a.action === 'click') {
+      const tag = el.tagName.toLowerCase();
+      const type = String(el.type || '').toLowerCase();
+      const label = String(el.getAttribute('aria-label') || el.innerText || el.textContent || '').trim().slice(0, 240);
+      if (!(tag === 'button' && type === 'button') && el.getAttribute('role') !== 'button') return fail('Only explicit non-submit buttons can be clicked.');
+      if (el.disabled || el.getAttribute('aria-disabled') === 'true') return fail('Target is disabled.');
+      if (el.closest('form')) return fail('Buttons inside forms are blocked to prevent form submission.');
+      if (/(send|submit|publish|post|buy|purchase|checkout|pay|delete|remove|transfer|message)/i.test(label)) return fail('This action label is blocked by the local safety boundary.');
+      el.click();
+      return { ok: true, clicked: 'hf:' + index, label };
+    }
+    if (a.action === 'fill') {
+      const tag = el.tagName.toLowerCase();
+      const type = String(el.type || 'text').toLowerCase();
+      const sensitive = /(password|email|secret|token|auth|credential|otp|one.time|credit|card|ssn)/i.test(
+        [el.name, el.id, el.getAttribute('autocomplete'), el.getAttribute('aria-label'), el.getAttribute('placeholder')].join(' ')
+      );
+      if (sensitive || el.disabled || el.readOnly || (tag !== 'textarea' && !(tag === 'input' && ['text','search'].includes(type)))) return fail('Only enabled, non-sensitive text inputs can be filled.');
+      if (typeof a.value !== 'string' || a.value.length > 20000) return fail('Text value is invalid or too long.');
+      const setter = tag === 'textarea' ? Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set : Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      setter.call(el, a.value);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return { ok: true, filled: 'hf:' + index, characters: a.value.length };
+    }
+    if (a.action === 'press') {
+      const keys = new Set(['Escape','Tab','ArrowUp','ArrowDown','Backspace','Delete','Control+A','Meta+A']);
+      if (!keys.has(a.key)) return fail('Key is not allowlisted.');
+      const key = a.key.endsWith('+A') ? 'a' : a.key;
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ctrlKey: a.key === 'Control+A', metaKey: a.key === 'Meta+A' });
+      el.dispatchEvent(event);
+      el.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true, ctrlKey: a.key === 'Control+A', metaKey: a.key === 'Meta+A' }));
+      return { ok: true, pressed: a.key, target: 'hf:' + index };
+    }
+    return fail('Action is not implemented in the inspected tab.');
+  };
+  const expression = '(' + runner.toString() + ')(' + JSON.stringify(action) + ')';
+  evalPage(expression, (error, result) => {
+    if (error) callback({ ok: false, error: error.message });
+    else callback(result && typeof result === 'object' ? result : { ok: false, error: 'Page action returned no structured result.' });
+  });
+}
+async function executeWorkRequest(request) {
+  if (!workSession || workBusy) return;
+  workBusy = true;
+  $('work-approval').hidden = true;
+  workStatus('Executing approved ' + request.action.action + ' action…', 'good');
+  runApprovedPageAction(request.action, async result => {
+    try {
+      await workApi('POST', '/api/work/result', {
+        sessionId: workSession.id,
+        requestId: request.id,
+        ok: result.ok === true,
+        result: result.ok === true ? result : null,
+        error: result.ok === true ? undefined : String(result.error || 'Page action failed.')
+      });
+      $('work-result').textContent = JSON.stringify(result, null, 2);
+      workStatus(result.ok ? 'Approved action completed.' : 'Approved action failed safely.', result.ok ? 'good' : 'warning');
+    } catch (failure) {
+      $('work-result').textContent = 'Could not record the action result: ' + failure.message;
+      workStatus('Result recording failed; inspect the local event ledger.', 'warning');
+    } finally {
+      workBusy = false;
+    }
+  });
+}
+
 function setStatus(message) { $('status-line').textContent = message; }
 function safeUrl(value) {
   try {
@@ -292,6 +557,11 @@ function shareSnapshot(includeSource) {
     setStatus('Inspection snapshot saved to the local HeavenzFire bridge.');
   });
 }
+$('enable-work').addEventListener('click', enableWork);
+$('disable-work').addEventListener('click', disableWork);
+$('approve-work').addEventListener('click', () => decideWorkApproval(true));
+$('reject-work').addEventListener('click', () => decideWorkApproval(false));
+updateWorkSessionUi();
 $('inspect-selector').addEventListener('click', inspectSelector);
 $('refresh-sources').addEventListener('click', refreshOverview);
 $('refresh-runtime').addEventListener('click', refreshRuntime);
