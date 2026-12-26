@@ -1,10 +1,14 @@
 """p=1 QAOA MIS classical statevector emulator; never a hardware backend."""
 from __future__ import annotations
-import math
+import math, sys
+from pathlib import Path
 import numpy as np
 from scipy.optimize import minimize
 from verify import validate_adjacency, verify_independent_set
-from UnifiedField.QuantumLab.quantum.research.w7_3_hybrid.hybrid import _apply_rx
+# Resolve the existing QuantumLab package from the repository root when this file is run as a script.
+QUANTUMLAB = Path(__file__).resolve().parents[2] / 'UnifiedField' / 'QuantumLab'
+sys.path.insert(0, str(QUANTUMLAB))
+from quantum.research.w7_3_hybrid.hybrid import _apply_rx
 
 def _cost_vector(adjacency):
     n = validate_adjacency(adjacency)
