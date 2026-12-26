@@ -195,13 +195,14 @@ class CreatorStudio:
 
     def __init__(self, config: StudioConfig, registry: ProviderRegistry | None = None):
         self.config = config
-        self.config.data_dir = Path(self.config.data_dir).expanduser().resolve()
-        self.config.data_dir.mkdir(parents=True, exist_ok=True)
-        if self.config.data_dir.is_symlink():
+        data_dir = Path(self.config.data_dir).expanduser().resolve()
+        data_dir.mkdir(parents=True, exist_ok=True)
+        if data_dir.is_symlink():
             raise StudioError("data directory must not be a symlink")
-        self.artifact_dir = self.config.data_dir / "artifacts"
+        self.data_dir = data_dir
+        self.artifact_dir = data_dir / "artifacts"
         self.artifact_dir.mkdir(exist_ok=True)
-        self.db_path = self.config.data_dir / "creator_studio.sqlite3"
+        self.db_path = data_dir / "creator_studio.sqlite3"
         self.registry = registry or ProviderRegistry()
         if registry is None:
             self.registry.register(LocalDraftProvider())
