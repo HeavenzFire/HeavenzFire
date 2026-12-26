@@ -1,8 +1,9 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
-from runner import PNG_MAGIC, run_pipeline, verify_run
+from runner import PNG_MAGIC, comfy_dimensions, positive_env_int, run_pipeline, verify_run
 
 VALID_PNG = PNG_MAGIC + b"\x00" * 12000
 
@@ -16,6 +17,22 @@ class RunnerTests(unittest.TestCase):
         return "adult character portrait, dark hair with violet highlights, violet eyes", "OLLAMA", "fake-ollama"
     def image(self, prompt):
         return VALID_PNG, "LOCAL_COMFYUI"
+
+    def test_light_mode_defaults(self):
+        with unittest.mock.patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(comfy_dimensions(), (512, 768, 20))
+
+    def test_light_mode_environment_overrides(self):
+        with unittest.mock.patch.dict(os.environ, {
+            "COMFY_WIDTH": "640", "COMFY_HEIGHT": "896", "COMFY_STEPS": "16"
+        }, clear=True):
+            self.assertEqual(comfy_dimensions(), (640, 896, 16))
+
+    def test_light_mode_environment_rejects_invalid_values(self):
+        with unittest.mock.patch.dict(os.environ, {"COMFY_STEPS": "0"}, clear=True):
+            with self.assertRaisesRegex(ValueError, "COMFY_STEPS"):
+                comfy_dimensions()
+
     def test_full_pipeline_pass_with_fake_backends(self):
         result = run_pipeline(self.root,self.reason,self.image,"pass-case")
         self.assertEqual(result["status"],"PASS")
