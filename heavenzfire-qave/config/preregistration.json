@@ -47,13 +47,13 @@
     "real_qpu": "mandatory for any advantage claim; not configured or executed in this pilot"
   },
   "classical_baselines": {
-    "baseline_a": "HeavenzFire NumPy greedy independent set, 128 seeded restarts, 1-for-2 local improvement, 30-second wall-clock cap",
-    "baseline_b": "SciPy 1.16.3 milp using bundled HiGHS, binary variables and edge constraints x_i+x_j<=1, 30-second wall-clock cap; require optimal status and zero reported MIP gap",
+    "baseline_a": "HeavenzFire NumPy greedy independent set, 128 seeded restarts and 1-for-2 local improvement; fixed restart budget, no wall-clock cutoff",
+    "baseline_b": "SciPy 1.16.3 milp using bundled HiGHS, binary variables and edge constraints x_i+x_j<=1; 30-second wall-clock cap; require optimal status and zero reported MIP gap",
     "independent_optimum_cross_check": "exhaustive enumeration for n<=24",
-    "primary_comparator": "fastest qualifying certified classical result at equal quality; both classical solvers have 30-second caps; report solver-only and geometry-inclusive end-to-end times"
+    "primary_comparator": "Fastest validated classical method that reaches the identical >=95% of alpha(G) target; every solution is feasibility-checked, and alpha(G) is independently established by the pilot exact reference. Report only equal-quality comparisons."
   },
   "quality": {
-    "exact_optimum": "alpha(G), certified by HiGHS and cross-checked by exhaustive enumeration",
+    "exact_optimum": "alpha(G), exhaustively certified for pilot n<=16 and cross-checked against HiGHS optimal status and zero MIP gap; confirmatory runs require a mature exact solver and independent certification",
     "qualifying_solution": "independent set of size >= ceil(0.95*alpha(G))",
     "uncertified_instance": "cannot contribute evidence of advantage"
   },
@@ -94,7 +94,7 @@
     "independent_seed_count_per_size": 30,
     "held_out_testing": true,
     "tuning_data_separate_from_confirmatory_instances": true,
-    "speedup_definition": "fastest certified classical wall-clock time to the same >=95% of alpha(G) quality target divided by full end-to-end QPU wall-clock time to that same target; report compilation, queue, execution, optimization, decoding, and verification separately and in aggregate"
+    "speedup_definition": "fastest independently validated classical method that reaches the same >=95% of alpha(G) quality target divided by full end-to-end QPU wall-clock time to that same target; alpha(G) must be certified independently; report compilation, queue, execution, optimization, decoding, and verification separately and in aggregate"
   },
   "hardware_and_cost": {
     "configured_backend": null,
