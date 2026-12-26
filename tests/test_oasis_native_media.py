@@ -1,4 +1,6 @@
 import http.client, json, socket, tempfile, threading, time, unittest, zlib
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 from src.oasis.native_media import MediaGenerationError, NativeMediaEngine, render_rgb
@@ -6,6 +8,7 @@ from src.oasis.native_media_server import LocalMediaServer
 from src.oasis.bridge import OASISBridge
 from src.oasis.generation import GenerationManager, JobState
 from src.oasis.native_media_provider import NativeImageProvider
+from src.oasis.native_media_cli import main
 
 def _decode_gif_frames(data):
     if data[:6] != b"GIF89a": raise AssertionError("bad GIF header")
@@ -190,6 +193,13 @@ class NativeMediaTests(unittest.TestCase):
         self.assertEqual(bridge.get(result.image_id).sha256, result.output_sha256)
         self.assertEqual(result.provenance["provider_network_policy"], "none")
         self.assertEqual(result.provenance["provider_data_retention"], "none")
+
+    def test_cli_image_and_video_commands(self):
+        with redirect_stdout(StringIO()):
+            self.assertEqual(main(["image", "--prompt", "cli image", "--width", "32", "--height", "32", "--output", str(self.root / "cli.png")]), 0)
+            self.assertEqual(main(["video", "--prompt", "cli clip", "--width", "32", "--height", "32", "--frames", "2", "--fps", "2", "--output-dir", str(self.root / "cli-video")]), 0)
+        self.assertEqual((self.root / "cli.png").read_bytes()[:8], b"\\x89PNG\\r\\n\\x1a\\n")
+        self.assertEqual((self.root / "cli-video" / "animation.gif").read_bytes()[:6], b"GIF89a")
 
     def test_ci_runner_timing_and_output_size(self):
         start = time.perf_counter()
