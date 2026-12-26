@@ -36,3 +36,7 @@ CI verifies fixed-probe denoising loss decreases by at least 5%, deterministic s
 4. Semantic conditioning and competitive quality: requires a licensed dataset at much larger scale, text/image encoder training, robust safety evaluation, and substantially greater compute; costs cannot be responsibly estimated as a small extension and may reach $100k–$millions. No spending or data acquisition is authorized by this roadmap.
 
 All cost/resource figures are planning estimates, not quotes or commitments.
+
+## CI provisioning blocker
+
+The first GitHub-hosted run (`51921644518`, commit `41481d568152a6a3893b464838b1c24b715020e4`) stopped at the preinstalled-NumPy check: the runner Python had no NumPy module. Tests and training were skipped; no weights artifact or CI loss/timing result exists yet. The workflow intentionally does not download packages because this lane's build policy forbids outbound dependency installation. CI can turn green only when a pinned NumPy runtime is provisioned on an approved offline/self-hosted runner or an offline dependency artifact is approved. Do not treat local prototype metrics as CI evidence.
