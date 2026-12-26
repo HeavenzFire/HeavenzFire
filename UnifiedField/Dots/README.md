@@ -1,0 +1,75 @@
+# HeavenzFire Dots Core
+
+Dots is a local-first, owner-governed task supervisor. Its journal, owner key,
+approval decisions, and lease authority remain on the workstation. It is not
+a general-purpose autonomous tool executor.
+
+## Components
+
+- `dots-core.cjs`: append-only JSONL journal, SHA-256 hash chain, fsync,
+  fail-closed replay, idempotent task creation, due-time scheduling,
+  Ed25519 task approvals, signed pause/resume, expiring leases, fencing
+  generations, bounded retries, and worker capability filters.
+- `dots-server.cjs` / `dots.cjs`: loopback-only API, default
+  `127.0.0.1:18799`, bearer authentication, bounded request bodies, and
+  explicit task/lease routes.
+- `dots-owner.cjs`: local key generation and owner-signing client. Private
+  keys stay outside the repository.
+- `dots-peerlink-worker.cjs`: opt-in inference adapter; disabled unless
+  `HF_DOTS_PEERLINK_WORKER=true`; uses the existing PeerLink client.
+- `.github/workflows/heavenzfire-dots.yml`: syntax and unit/API tests only.
+
+## Service boundaries
+
+- Dots control API: `127.0.0.1:18799`.
+- LocalOrchestrator: `127.0.0.1:18797`.
+- Existing inference gateway: `127.0.0.1:11800`.
+- Existing PeerLink transport: `127.0.0.1:18990`.
+
+Port 11800 is already the inference gateway. Dots must not bind to it.
+LocalOrchestrator approval remains an independent gate; a Dots approval is not
+silently converted into an Orchestrator approval.
+
+## Run locally
+
+Generate the owner keypair and API token on the workstation. Keep private
+keys and tokens in local protected storage; never commit, upload, or paste
+them into chat.
+
+```powershell
+$keys = Join-Path $env:LOCALAPPDATA 'HeavenzFire\Dots\owner-keys'
+node UnifiedField/Dots/dots-owner.cjs keygen $keys
+$env:HF_DOTS_OWNER_PUBLIC_KEY_FILE = Join-Path $keys 'dots-owner-ed25519-public.pem'
+$env:HF_DOTS_OWNER_PRIVATE_KEY_FILE = Join-Path $keys 'dots-owner-ed25519-private.pem'
+$env:HF_DOTS_TOKEN = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+node UnifiedField/Dots/dots.cjs
+```
+
+The API is loopback-only. Do not expose port 18799 to a LAN or public network.
+Run exactly one Dots process against a journal file; multi-process journal
+locking is not implemented.
+
+## Tests
+
+```sh
+node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs
+```
+
+The focused workflow checks syntax and unit/API behavior. It does not prove
+host deployment, real PeerLink connectivity, GitHub dispatch, or independent
+verification.
+
+## Explicit limits
+
+- Owner signatures prove possession of the configured key, not real-world
+  identity.
+- Hash chaining detects accidental/tampered records only when the expected
+  chain head is trusted; a local attacker able to rewrite the whole journal
+  can recompute it.
+- Owner pause stops new leases; it does not terminate already-running work.
+- Lease fencing rejects stale completion but cannot stop stale work outside
+  Dots; adapters must enforce idempotency at side-effect boundaries.
+- No GitHub workflow dispatch, shell execution, browser action, spending,
+  outreach, publication, credential access, or destructive operation is
+  enabled by this module.
+- GitHub Actions workers are ephemeral CI jobs, not persistent Dots agents.

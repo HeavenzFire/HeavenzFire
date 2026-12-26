@@ -1,0 +1,37 @@
+name: HeavenzFire Dots tests
+on:
+  push:
+    branches:
+      - feat/heavenzfire-dots-core-*
+      - hardbake/local-orchestrator-dots
+    paths:
+      - 'UnifiedField/Dots/**'
+      - '.github/workflows/heavenzfire-dots.yml'
+  pull_request:
+    paths:
+      - 'UnifiedField/Dots/**'
+      - '.github/workflows/heavenzfire-dots.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dots-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check UnifiedField/Dots/dots-core.cjs
+          node --check UnifiedField/Dots/dots-server.cjs
+          node --check UnifiedField/Dots/dots.cjs
+          node --check UnifiedField/Dots/dots-owner.cjs
+          node --check UnifiedField/Dots/dots-peerlink-worker.cjs
+          node --check UnifiedField/Dots/dots-core.test.cjs
+          node --check UnifiedField/Dots/dots-server.test.cjs
+          node --check UnifiedField/Dots/dots-peerlink-worker.test.cjs
+      - name: Unit and API tests
+        run: node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs
