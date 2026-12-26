@@ -96,28 +96,17 @@ function createDevtoolsSnapshotServer(options = {}) {
     const selector = typeof input.selector === 'string' ? input.selector.trim() : '';
     if (['snapshot'].includes(action)) return { action };
     if (['inspect', 'click', 'fill', 'press'].includes(action)) {
-      if (!selector || selector.length > 300) throw new Error('work_selector_must_be_1_to_300_characters');
+      if (!/^hf:(0|[1-9][0-9]{0,2})$/.test(selector)) throw new Error('work_selector_must_be_a_numbered_target_from_the_latest_snapshot');
       if (action === 'fill') {
         if (typeof input.value !== 'string' || input.value.length > 20000) throw new Error('work_fill_value_over_20000_characters');
         return { action, selector, value: input.value };
       }
       if (action === 'press') {
-        const allowedKeys = new Set(['Enter', 'Escape', 'Tab', 'ArrowUp', 'ArrowDown', 'Backspace', 'Delete', 'Control+A', 'Meta+A']);
+        const allowedKeys = new Set(['Escape', 'Tab', 'ArrowUp', 'ArrowDown', 'Backspace', 'Delete', 'Control+A', 'Meta+A']);
         if (!allowedKeys.has(input.key)) throw new Error('work_key_not_allowlisted');
         return { action, selector, key: input.key };
       }
       return { action, selector };
-    }
-    if (action === 'replace_resource') {
-      if (typeof input.resourceUrl !== 'string' || typeof input.content !== 'string' || input.content.length > 500000) {
-        throw new Error('work_resource_url_and_content_required_content_max_500000');
-      }
-      let resource;
-      try { resource = new URL(input.resourceUrl); } catch { throw new Error('work_resource_url_invalid'); }
-      if (!['http:', 'https:'].includes(resource.protocol) || resource.origin !== session.origin) {
-        throw new Error('work_resource_must_match_active_tab_origin');
-      }
-      return { action, resourceUrl: input.resourceUrl, content: input.content };
     }
     throw new Error('work_action_not_allowlisted');
   }
@@ -271,7 +260,7 @@ function createDevtoolsSnapshotServer(options = {}) {
       if (session) {
         session.active = false;
         for (const request of workRequests.values()) {
-          if (request.sessionId === session.id && ['queued', 'executing'].includes(request.status)) {
+          if (request.sessionId === session.id && ['queued', 'approved', 'executing'].includes(request.status)) {
             request.status = 'cancelled';
             request.finishedAt = new Date().toISOString();
           }
