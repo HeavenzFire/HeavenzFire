@@ -19,10 +19,10 @@ const DEFAULT_MODEL = process.env.HF_LOCAL_MODEL || 'qwen2.5:0.5b';
 const DEFAULT_OLLAMA = 'http://127.0.0.1:11434';
 const DEFAULT_LLAMA_CPP = 'http://127.0.0.1:18080';
 const DEFAULT_PROVIDER = process.env.HF_ORCHESTRATOR_PROVIDER || 'ollama';
-const DEFAULT_GATEWAY = process.env.HF_GATEWAY_URL || 'http://127.0.0.1:18796';
+const DEFAULT_GATEWAY = process.env.HF_GATEWAY_URL || 'http://127.0.0.1:11800';
 const DEFAULT_GATEWAY_TRANSPORT = process.env.HF_GATEWAY_TRANSPORT || 'loopback';
 const DEFAULT_PEERLINK_URL = process.env.HF_PEERLINK_URL || 'http://127.0.0.1:18990';
-const GATEWAY_PROVIDERS = Object.freeze(['gemini', 'ollama', 'openai', 'anthropic', 'mistral', 'qwen', 'groq', 'openrouter', 'custom']);
+const GATEWAY_PROVIDERS = Object.freeze(['local-fabric', 'gemini', 'ollama', 'openai', 'anthropic', 'mistral', 'qwen', 'groq', 'openrouter', 'custom']);
 const MANIFEST_PATH = path.join(__dirname, 'agent-manifest.json');
 
 function isTailscaleIPv4(hostname) {
@@ -133,12 +133,16 @@ async function invokeGatewayRuntime({ agent, goal, model, gatewayUrl, gatewayTok
     const payload = await response.json();
     const content = payload && payload.choices && payload.choices[0] && payload.choices[0].message && payload.choices[0].message.content;
     if (typeof content !== 'string' || !content.trim()) throw new Error('gateway_empty_response');
+    const observedProvider = payload.heavenzfire && typeof payload.heavenzfire.provider === 'string'
+      ? payload.heavenzfire.provider : gatewayProvider;
+    const observedModel = payload.heavenzfire && typeof payload.heavenzfire.source_model === 'string'
+      ? payload.heavenzfire.source_model : (payload.model || model);
     return {
       agentId: agent.id,
       state: 'completed',
       output: content.slice(0, 12000),
-      model: payload.model || model,
-      provider: gatewayProvider,
+      model: observedModel,
+      provider: observedProvider,
       providerRequestId: typeof payload.id === 'string' ? payload.id : null
     };
   } catch (error) {
@@ -211,7 +215,7 @@ function createOrchestrator(options = {}) {
   const useDependencyDag = provider === 'ollama' || provider === 'peerlink' || options.executionModel === 'dependency-dag' || process.env.HF_ORCHESTRATOR_EXECUTION_MODEL === 'dependency-dag';
   const executionProvider = provider === 'ollama' ? 'ollama' : provider === 'llama-cpp' ? 'llama.cpp' : provider === 'peerlink' ? 'peerlink' : 'openai';
   if (!['ollama', 'llama-cpp', 'heavenzfire-api', 'peerlink'].includes(provider)) throw new Error('orchestrator_provider_unsupported');
-  const model = options.model || (provider === 'heavenzfire-api' ? process.env.HF_GATEWAY_MODEL || process.env.OPENAI_MODEL || 'gpt-4.1-mini' : provider === 'llama-cpp' ? process.env.HF_LLAMA_CPP_MODEL || process.env.HF_LOCAL_MODEL || 'qwen2.5-0.5b-instruct-q4_k_m.gguf' : provider === 'peerlink' ? process.env.HF_PEERLINK_MODEL || 'heavenzfire-fast' : DEFAULT_MODEL);
+  const model = options.model || (provider === 'heavenzfire-api' ? process.env.HF_GATEWAY_MODEL || 'heavenzfire-unified' : provider === 'llama-cpp' ? process.env.HF_LLAMA_CPP_MODEL || process.env.HF_LOCAL_MODEL || 'qwen2.5-0.5b-instruct-q4_k_m.gguf' : provider === 'peerlink' ? process.env.HF_PEERLINK_MODEL || 'heavenzfire-fast' : DEFAULT_MODEL);
   const ollamaUrl = options.ollamaUrl || DEFAULT_OLLAMA;
   let modelPool = null;
   let roleModels = Object.create(null);
@@ -254,7 +258,7 @@ function createOrchestrator(options = {}) {
       throw new Error('llama_cpp_must_use_http_loopback_without_credentials');
     }
   }
-  const gatewayProvider = options.gatewayProvider || process.env.HF_GATEWAY_PROVIDER || 'openai';
+  const gatewayProvider = options.gatewayProvider || process.env.HF_GATEWAY_PROVIDER || 'local-fabric';
   if (provider === 'peerlink') {
     validatePeerLinkUrl(peerLinkUrl);
     if (typeof peerLinkToken !== 'string' || peerLinkToken.length < 32) throw new Error('peerlink_bearer_token_required');
