@@ -8,11 +8,11 @@ a general-purpose autonomous tool executor.
 
 - `dots-core.cjs`: append-only JSONL journal, SHA-256 hash chain, fsync,
   fail-closed replay, idempotent task creation, due-time scheduling,
-  Ed25519 task approvals, signed pause/resume, expiring leases, fencing
-  generations, bounded retries, and worker capability filters.
+  Ed25519 task approvals, signed pause/resume, expiring leases, fenced heartbeat/release, owner-approved bounded retries
+  (0–5, default 2), capped backoff, and worker capability filters.
 - `dots-server.cjs` / `dots.cjs`: loopback-only API, default
   `127.0.0.1:18799`, bearer authentication, bounded request bodies, and
-  explicit task/lease routes.
+  explicit claim/heartbeat/release/complete/fail lease routes.
 - `dots-owner.cjs`: local key generation and owner-signing client. Private
   keys stay outside the repository.
 - `dots-peerlink-worker.cjs`: opt-in inference adapter; disabled unless
@@ -55,9 +55,10 @@ locking is not implemented.
 node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs
 ```
 
-The focused workflow checks syntax and unit/API behavior. It does not prove
-host deployment, real PeerLink connectivity, GitHub dispatch, or independent
-verification.
+The focused workflow checks syntax and unit/API behavior, including lease
+heartbeat, cooperative release, bounded retries, and Dots service-arm
+provenance validation. It does not prove host deployment, real PeerLink
+connectivity, GitHub dispatch, or independent verification.
 
 ## Explicit limits
 

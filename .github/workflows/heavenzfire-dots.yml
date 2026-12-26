@@ -20,7 +20,7 @@ permissions:
   contents: read
 jobs:
   dots-core:
-    # Hardbake branch validation gate; CI evidence is pinned to this branch's exact head.
+    # Hardbake gate covers Dots lease heartbeat, retry fencing, and aggregate provenance.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

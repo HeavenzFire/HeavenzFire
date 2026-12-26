@@ -24,13 +24,13 @@ or host configuration was changed.
 | Gate | Capability | Current state |
 |---|---|---|
 | H1 | Dots core/API and narrow adapters | Dots Core, loopback API, owner CLI, and opt-in PeerLink adapter imported. LocalOrchestrator remains a separate service. **PARTIAL** |
-| H2 | Worker identity and leases | Dots worker IDs, capability filters, expiring leases, and generation fencing exist. Cross-service lease reconciliation is not wired. **PARTIAL** |
-| H3 | Durable offline queue | Dots uses append/fsync JSONL journal, idempotency keys, due-time scheduling, and bounded retries. No SQLite WAL bridge or GitHub reconnect replay exists. **PARTIAL** |
+| H2 | Worker identity and leases | Dots worker IDs, capability filters, expiring leases, fenced heartbeat/release, generation fencing, and replay-validated lease events now exist. Cross-service lease reconciliation is not wired. **PARTIAL** |
+| H3 | Durable offline queue | Dots uses append/fsync JSONL journal, idempotency keys, due-time scheduling, owner-bound maxRetries (0–5), retry backoff capped at five minutes, and delayed cooperative release. No SQLite WAL bridge or GitHub reconnect replay exists. **PARTIAL** |
 | H4 | Hash-chained ledger | Canonical JSON SHA-256 event chain, sequence/link checks, and fail-closed replay exist. No signed checkpoint or independent anchor. **IMPLEMENTED IN Dots Core; bounded trust** |
 | H5 | GitHub dispatch/evidence | Existing GitHub workflow runs tests. No local Dots-to-`workflow_dispatch` adapter or task-bound artifact reconciliation. **NOT IMPLEMENTED** |
 | H6 | Approval gates | Dots has task-digest-bound Ed25519 approvals and signed pause/resume. LocalOrchestrator separately requires its trusted approval verifier. **PARTIAL; retain both gates** |
 | H7 | Reconnect reconciliation | No Dots↔GitHub run reconciliation protocol is implemented. **NOT IMPLEMENTED** |
-| H8 | Executed integration evidence | Historical Dots CI was 15/21, with six fixture failures. This branch repairs four missing owner-key bindings and two PeerLink test setup errors. New CI is pending. **PENDING** |
+| H8 | Executed integration evidence | Historical Dots CI was 15/21, with six fixture failures. This branch repairs four missing owner-key bindings and two PeerLink test setup errors, then adds lease/retry and API coverage. CI on predecessor SHA `78c52a5cb3b18d4575e96064fc65c81046f75226`: 26/26 Dots core/API tests and 8/8 service-arm evidence tests passed. Current branch head adds the focused CI workflow only; exact-head rerun pending. **PARTIAL / CI GREEN ON PREDECESSOR** |
 
 ## Authority and dispatch contract
 
