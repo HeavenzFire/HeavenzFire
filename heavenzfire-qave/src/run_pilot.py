@@ -48,7 +48,6 @@ def run(output_dir: Path):
             qaoa_result, qaoa_seconds = timed(solve_qaoa_simulator, instance.adjacency,
                 optimizer_seeds=opt_seeds, validation_seed=validation_seed, shots=2048, max_evaluations=30)
             alpha = exact_result["alpha"]
-            target = int(__import__("math").ceil(0.95 * alpha))
             components = component_sizes(instance.adjacency)
             target = int(__import__("math").ceil(0.95 * alpha))
             classical_candidates = []
