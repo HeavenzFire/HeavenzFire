@@ -1,0 +1,102 @@
+{
+  "schema": "heavenzfire.qave.gmis-preregistration.v1",
+  "experiment_id": "HF-QAVE-GMIS-001",
+  "pilot_id": "HF-QAVE-GMIS-001-P0",
+  "status": "pilot_protocol_frozen_confirmatory_not_registered",
+  "source_commit": "fd1389b7b01beeda02153202802bd290c6ac1fe4",
+  "working_date": "2026-12-26",
+  "scientific_verdict_before_execution": "quantum_advantage_not_demonstrated",
+  "candidate": "Gyroid-constrained maximum independent set",
+  "geometry": {
+    "field": "sin(x)*cos(y)+sin(y)+sin(x)",
+    "slice": "z=0",
+    "grid_size": [64, 64],
+    "domain": "[0,2*pi) x [0,2*pi)",
+    "level_set_threshold": 0.35,
+    "candidate_selection": "seeded NumPy Generator choice without replacement",
+    "edge_radius": 0.65,
+    "edge_distance": "ordinary Euclidean; graph distance is not periodic",
+    "insufficient_candidates": "fail; do not adjust threshold",
+    "graph_freeze": "canonical JSON adjacency SHA-256"
+  },
+  "pilot": {
+    "sizes": [8, 12, 16],
+    "instances_per_size": 3,
+    "graph_seed_formula": "20261226 + 1000*n + k, k=0,1,2",
+    "optimizer_seed_formula": "20261227 + 3*instance_index + start_index",
+    "optimizer_seed_start": 20261227,
+    "validation_seed_formula": "20270000 + instance_index",
+    "qaoa_layers": 1,
+    "qaoa_initial_state": "Hadamard on every qubit",
+    "qaoa_cost": "C(x)=sum_i x_i - 2*sum_(i,j in E) x_i*x_j",
+    "mixer": "H_M=sum_i X_i",
+    "optimizer": "COBYLA",
+    "parameter_starts": 3,
+    "maximum_evaluations_per_start": 30,
+    "shots_per_objective_evaluation": 2048,
+    "validation_shots_per_graph": 2048,
+    "error_mitigation": "none",
+    "simulator": "NumPy exact statevector, debugging/correctness only",
+    "real_qpu": "mandatory for any advantage claim; not configured or executed in this pilot"
+  },
+  "classical_baselines": {
+    "baseline_a": "HeavenzFire NumPy greedy independent set, 128 seeded restarts, 1-for-2 local improvement",
+    "baseline_b": "SciPy 1.16.3 milp using bundled HiGHS, binary variables and edge constraints x_i+x_j<=1; require optimal status and zero reported MIP gap",
+    "independent_optimum_cross_check": "exhaustive enumeration for n<=24",
+    "primary_comparator": "fastest certified classical result at equal quality; pilot reports solver-only times and separates geometry generation"
+  },
+  "quality": {
+    "exact_optimum": "alpha(G), certified by HiGHS and cross-checked by exhaustive enumeration",
+    "qualifying_solution": "independent set of size >= ceil(0.95*alpha(G))",
+    "uncertified_instance": "cannot contribute evidence of advantage"
+  },
+  "timing": {
+    "clock": "time.perf_counter",
+    "report": ["geometry generation", "NumPy solve", "HiGHS solve", "exhaustive cross-check", "QAOA simulator optimization and sampling"],
+    "queueing": "not applicable; no QPU execution",
+    "end_to_end_quantum": "not measurable; no QPU configured"
+  },
+  "statistical_protocol": {
+    "pilot_is_confirmatory": false,
+    "confirmatory_sizes": [24, 32, 40],
+    "instances_per_size": 20,
+    "qpu_executions_per_graph": 3,
+    "classical_repetitions_per_graph": 3,
+    "planned_qpu_executions": 180,
+    "paired_bootstrap_replicates": 10000,
+    "familywise_alpha": 0.05,
+    "holm_correction_groups": 3,
+    "advantage_threshold": "adjusted lower confidence bound >1.20 at every size and independent replication",
+    "confirmation_prerequisites": [
+      "hardware, backend, connectivity, calibration snapshot and transpilation settings frozen",
+      "mature exact solver and version pinned",
+      "all graph files and seed manifest archived",
+      "resource cap and timeout frozen",
+      "independent reviewer able to regenerate graphs and analyses"
+    ]
+  },
+  "hardware_and_cost": {
+    "configured_backend": null,
+    "qpu_executions": 0,
+    "estimated_cost": "not estimated; no backend selected and no purchase or paid access authorized",
+    "cost_ceiling": null,
+    "status": "no_hardware_execution"
+  },
+  "exclusions": [
+    "slow runs",
+    "failed optimization attempts",
+    "poor measurement results",
+    "timeouts",
+    "unfavorable calibration",
+    "high-error circuits"
+  ],
+  "no_go_conditions": [
+    "graph encoding cannot execute on available hardware",
+    "exact quality certification is impractical",
+    "hardware cost exceeds a separately approved frozen budget",
+    "timing evidence cannot be preserved",
+    "instances are degenerate or trivially solved",
+    "quantum implementation cannot meet the quality requirement"
+  ],
+  "prohibited_inference": "Classical statevector emulation is not quantum computation and cannot establish quantum advantage."
+}
