@@ -195,13 +195,11 @@ function createPeerLinkHub(options = {}) {
     });
     if (!historical.ok) throw new Error('signed_task_journal_signature_invalid:' + historical.reason);
     if (!packetAuth.store.has(historical.record)) {
-      const sequential = await verifySignedPacket({
-        packet, keyring: authKeyring(), store: packetAuth.store,
-        now: packet.issued_at, maxClockSkewMs: 0,
-        deferCommit: true, allowRevokedKey: true
-      });
-      if (!sequential.ok) throw new Error('signed_task_journal_replay_reconciliation_failed:' + sequential.reason);
-      if (!await packetAuth.store.accept(sequential.record)) {
+      // The signature was verified in historical mode (which permits a now-revoked
+      // signing key). FileChainStore.accept performs the current sequence check
+      // atomically; a second verifySignedPacket call cannot combine allowRevokedKey
+      // with sequence checking by design.
+      if (!await packetAuth.store.accept(historical.record)) {
         throw new Error('signed_task_journal_replay_reconciliation_failed');
       }
     }
