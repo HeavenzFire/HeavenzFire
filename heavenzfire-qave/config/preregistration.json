@@ -3,7 +3,7 @@
   "experiment_id": "HF-QAVE-GMIS-001",
   "pilot_id": "HF-QAVE-GMIS-001-P0",
   "status": "pilot_protocol_frozen_confirmatory_not_registered",
-  "source_commit": "8fe51a7102c29dcca818377d8ed8466167a8862e",
+  "source_commit": "426e73ce49ec28693d400751f0f6b74ab33ea835",
   "working_date": "2026-12-26",
   "scientific_verdict_before_execution": "quantum_advantage_not_demonstrated",
   "candidate": "Gyroid-constrained maximum independent set",
@@ -40,10 +40,10 @@
     "real_qpu": "mandatory for any advantage claim; not configured or executed in this pilot"
   },
   "classical_baselines": {
-    "baseline_a": "HeavenzFire NumPy greedy independent set, 128 seeded restarts, 1-for-2 local improvement",
-    "baseline_b": "SciPy 1.16.3 milp using bundled HiGHS, binary variables and edge constraints x_i+x_j<=1; require optimal status and zero reported MIP gap",
+    "baseline_a": "HeavenzFire NumPy greedy independent set, 128 seeded restarts, 1-for-2 local improvement, 30-second wall-clock cap",
+    "baseline_b": "SciPy 1.16.3 milp using bundled HiGHS, binary variables and edge constraints x_i+x_j<=1, 30-second wall-clock cap; require optimal status and zero reported MIP gap",
     "independent_optimum_cross_check": "exhaustive enumeration for n<=24",
-    "primary_comparator": "fastest certified classical result at equal quality; pilot reports solver-only times and separates geometry generation"
+    "primary_comparator": "fastest qualifying certified classical result at equal quality; both classical solvers have 30-second caps; report solver-only and geometry-inclusive end-to-end times"
   },
   "quality": {
     "exact_optimum": "alpha(G), certified by HiGHS and cross-checked by exhaustive enumeration",
