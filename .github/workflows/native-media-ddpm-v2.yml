@@ -25,7 +25,7 @@ jobs:
       - name: Verify preinstalled NumPy (no package downloads)
         run: python -c "import numpy; print('NUMPY_VERSION', numpy.__version__)"
       - name: Run diffusion and no-egress tests
-        run: python -m unittest tests.test_oasis_native_media_diffusion -v
+        run: python -m unittest discover -s tests -p 'test_oasis_native_media_diffusion.py' -v
       - name: Train tiny DDPM on generated synthetic data
         run: python -m src.oasis.native_media_train --output-dir build/native-media-v2 --steps 120
       - name: Archive trained weights, provenance, sample and GIF
