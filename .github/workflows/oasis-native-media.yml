@@ -33,4 +33,4 @@ jobs:
       - name: Run deterministic media tests
         run: python -m unittest discover -s tests -p 'test_oasis_native_media.py' -v
       - name: Compile source
-        run: python -m py_compile src/oasis/native_media.py src/oasis/native_media_server.py src/oasis/native_media_cli.py
+        run: python -m py_compile src/oasis/native_media.py src/oasis/native_media_server.py src/oasis/native_media_cli.py src/oasis/native_media_provider.py
