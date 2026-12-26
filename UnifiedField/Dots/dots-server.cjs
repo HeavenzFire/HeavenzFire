@@ -78,6 +78,14 @@ function createDotsServer(options = {}) {
         const body = await readBody(request);
         return send(response, 200, { ok: true, task: core.claimNext(body.workerId, body.types) });
       }
+      if (request.method === 'POST' && url.pathname === '/v1/leases/heartbeat') {
+        const body = await readBody(request);
+        return send(response, 200, { ok: true, task: core.heartbeatTask(body.taskId, body.workerId, body.leaseGeneration, body.leaseMs) });
+      }
+      if (request.method === 'POST' && url.pathname === '/v1/leases/release') {
+        const body = await readBody(request);
+        return send(response, 200, { ok: true, task: core.releaseTask(body.taskId, body.workerId, body.leaseGeneration, body.reason, body.delayMs) });
+      }
       const approve = url.pathname.match(/^\/v1\/tasks\/([A-Za-z0-9-]+)\/approve$/);
       if (request.method === 'POST' && approve) {
         const task = core.approveTask(approve[1], await readBody(request));
@@ -97,7 +105,7 @@ function createDotsServer(options = {}) {
       const failed = url.pathname.match(/^\/v1\/tasks\/([A-Za-z0-9-]+)\/fail$/);
       if (request.method === 'POST' && failed) {
         const body = await readBody(request);
-        const task = core.failTask(failed[1], body.workerId, body.leaseGeneration, body.error);
+        const task = core.failTask(failed[1], body.workerId, body.leaseGeneration, body.error, { retryable: body.retryable === true, retryDelayMs: body.retryDelayMs });
         return send(response, 200, { ok: true, task });
       }
       return send(response, 404, { ok: false, error: 'not_found' });

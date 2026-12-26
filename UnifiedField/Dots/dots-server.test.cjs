@@ -79,3 +79,19 @@ test('signed owner control endpoint pauses lease admission', async t => {
   const status = await request(base, '/v1/status');
   assert.equal((await status.json()).status.paused, true);
 });
+
+test('authenticated lease API supports heartbeat and delayed cooperative release', async t => {
+  const { base, core, privateKey } = await setup(t);
+  const created = await request(base, '/v1/tasks', 'POST', { title: 'Lease API test', type: 'review', input: { goal: 'exercise lease API' }, maxRetries: 1 });
+  const task = (await created.json()).task;
+  const approval = { approvedBy: 'local-owner', reason: 'Lease API test approval', issuedAt: Date.now(), expiresAt: Date.now() + 60000 };
+  approval.signature = crypto.sign(null, Buffer.from(canonicalJson(core.approvalPayload(task.id, approval))), privateKey).toString('base64');
+  await request(base, '/v1/tasks/' + task.id + '/approve', 'POST', approval);
+  const claim = await request(base, '/v1/leases/claim', 'POST', { workerId: 'lease-api-worker' });
+  const lease = (await claim.json()).task;
+  const heartbeat = await request(base, '/v1/leases/heartbeat', 'POST', { taskId: task.id, workerId: 'lease-api-worker', leaseGeneration: lease.leaseGeneration, leaseMs: 120000 });
+  assert.equal(heartbeat.status, 200);
+  const release = await request(base, '/v1/leases/release', 'POST', { taskId: task.id, workerId: 'lease-api-worker', leaseGeneration: lease.leaseGeneration, reason: 'capacity_busy', delayMs: 1000 });
+  assert.equal(release.status, 200);
+  assert.equal((await release.json()).task.status, 'queued');
+});

@@ -81,7 +81,7 @@ test('expired leases are requeued and fenced against stale same-worker results',
   const task = makeTask(core);
   approve(core, task, ownerPrivateKey, now);
   const firstLease = core.claimNext('worker-a');
-  now = 2500;
+  now = 3500;
   const reclaimed = core.claimNext('worker-a');
   assert.equal(reclaimed.id, task.id);
   assert.equal(reclaimed.workerId, 'worker-a');
@@ -173,4 +173,63 @@ test('owner control signatures cannot be replayed', t => {
   control.signature = crypto.sign(null, Buffer.from(canonicalJson(payload)), ownerPrivateKey).toString('base64');
   core.setRunState(control);
   assert.throws(() => core.setRunState(control), { code: 'owner_control_replay' });
+});
+
+test('lease heartbeat extends only the current fenced lease and survives replay', t => {
+  let now = 1000;
+  const { core, ownerPrivateKey, journalPath, ownerPublicKeyPem } = setup(t, { now: () => now, leaseMs: 1000 });
+  const task = makeTask(core);
+  approve(core, task, ownerPrivateKey, now);
+  const lease = core.claimNext('worker-a');
+  now = 1500;
+  const renewed = core.heartbeatTask(task.id, 'worker-a', lease.leaseGeneration, 2000);
+  assert.equal(renewed.leaseUntil, 3500);
+  assert.throws(() => core.heartbeatTask(task.id, 'worker-b', lease.leaseGeneration, 2000), { code: 'lease_not_owned' });
+  core.close();
+  const recovered = createDotsCore({ journalPath, ownerPublicKeyPem, now: () => now, leaseMs: 1000 });
+  assert.equal(recovered.listTasks()[0].leaseUntil, 3500);
+  recovered.close();
+});
+
+test('cooperative release requeues without consuming retry budget and respects delay', t => {
+  let now = 1000;
+  const { core, ownerPrivateKey } = setup(t, { now: () => now, leaseMs: 1000 });
+  const task = makeTask(core, { maxRetries: 1 });
+  approve(core, task, ownerPrivateKey, now);
+  const lease = core.claimNext('worker-a');
+  const released = core.releaseTask(task.id, 'worker-a', lease.leaseGeneration, 'orchestrator_busy', 5000);
+  assert.equal(released.status, 'queued');
+  assert.equal(released.retryCount, 0);
+  assert.equal(core.claimNext('worker-b'), null);
+  now += 5000;
+  const reclaimed = core.claimNext('worker-b');
+  assert.equal(reclaimed.id, task.id);
+  assert.equal(reclaimed.retryCount, 0);
+});
+
+test('retryable failures and expired leases obey the owner-approved retry bound', t => {
+  let now = 1000;
+  const { core, ownerPrivateKey } = setup(t, { now: () => now, leaseMs: 1000 });
+  const task = makeTask(core, { maxRetries: 1 });
+  approve(core, task, ownerPrivateKey, now);
+  const first = core.claimNext('worker-a');
+  core.failTask(task.id, 'worker-a', first.leaseGeneration, 'temporary transport error', { retryable: true, retryDelayMs: 1000 });
+  assert.equal(core.listTasks()[0].status, 'queued');
+  assert.equal(core.listTasks()[0].retryCount, 1);
+  now += 1000;
+  const second = core.claimNext('worker-a');
+  assert.equal(second.id, task.id);
+  now += 1001;
+  assert.equal(core.claimNext('worker-a'), null);
+  assert.equal(core.listTasks()[0].status, 'failed');
+  assert.equal(core.listTasks()[0].error, 'lease_expired_max_retries_exceeded');
+});
+
+test('maxRetries is bounded and included in the owner-approved task digest', t => {
+  const { core, ownerPrivateKey } = setup(t);
+  assert.throws(() => makeTask(core, { maxRetries: 6 }), { code: 'invalid_max_retries' });
+  const task = makeTask(core, { maxRetries: 0 });
+  const changed = { ...task, maxRetries: 1 };
+  assert.notEqual(core.approvalPayload(task.id, { approvedBy: 'owner', reason: 'test', issuedAt: Date.now(), expiresAt: Date.now()+1000 }).taskDigest,
+    require('node:crypto').createHash('sha256').update(canonicalJson({ id: changed.id, title: changed.title, type: changed.type, input: changed.input, createdAt: changed.createdAt, runAt: changed.runAt, maxRetries: changed.maxRetries })).digest('hex'));
 });

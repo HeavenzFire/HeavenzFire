@@ -69,10 +69,9 @@ async function main(argv = process.argv.slice(2)) {
     const { tasks } = await response.json();
     const task = tasks.find(item => item.id === taskId);
     if (!task) throw new Error('Task not found');
-    const taskDigest = sha256(canonicalJson({
-      id: task.id, title: task.title, type: task.type, input: task.input,
-      createdAt: task.createdAt, runAt: task.runAt
-    }));
+    const digestSubject = { id: task.id, title: task.title, type: task.type, input: task.input, createdAt: task.createdAt, runAt: task.runAt };
+    if (Object.prototype.hasOwnProperty.call(task, 'maxRetries')) digestSubject.maxRetries = task.maxRetries;
+    const taskDigest = sha256(canonicalJson(digestSubject));
     const issuedAt = Date.now();
     const payload = {
       domain: 'heavenzfire.dots.task-approval.v1',

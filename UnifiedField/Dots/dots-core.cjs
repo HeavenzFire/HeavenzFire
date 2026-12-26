@@ -71,7 +71,7 @@ function createDotsCore(options = {}) {
   function apply(record) {
     const p = record.payload;
     if (record.type === 'task.created') {
-      tasks.set(p.task.id, { ...p.task, status: 'awaiting_approval', approved: false, workerId: null, leaseUntil: null, leaseGeneration: 0, result: null, error: null });
+      tasks.set(p.task.id, { ...p.task, status: 'awaiting_approval', approved: false, workerId: null, leaseUntil: null, leaseGeneration: 0, retryCount: 0, nextAttemptAt: 0, result: null, error: null });
       idempotency.set(p.task.idempotencyKey, p.task.id);
     } else if (record.type === 'task.approved') {
       const task = tasks.get(p.id);
@@ -94,10 +94,43 @@ function createDotsCore(options = {}) {
       lastOwnerControlIssuedAt = control.issuedAt;
     } else if (record.type === 'task.claimed') {
       const task = tasks.get(p.id);
-      if (task) { task.status = 'leased'; task.workerId = p.workerId; task.leaseUntil = p.leaseUntil; task.leaseGeneration = p.leaseGeneration; }
+      if (!task || task.status !== 'queued' || p.leaseGeneration !== task.leaseGeneration + 1 ||
+          typeof p.workerId !== 'string' || !Number.isSafeInteger(p.leaseUntil) || p.leaseUntil <= 0) {
+        fail('journal_lease_event_invalid', 'Lease claim event is inconsistent with task state');
+      }
+      task.status = 'leased'; task.workerId = p.workerId; task.leaseUntil = p.leaseUntil;
+      task.leaseGeneration = p.leaseGeneration; task.nextAttemptAt = 0; task.error = null;
+    } else if (record.type === 'task.heartbeat') {
+      const task = tasks.get(p.id);
+      if (!task || task.status !== 'leased' || task.workerId !== p.workerId ||
+          task.leaseGeneration !== p.leaseGeneration || !Number.isSafeInteger(p.leaseUntil) ||
+          p.leaseUntil <= task.leaseUntil) fail('journal_lease_event_invalid', 'Lease heartbeat event is invalid');
+      task.leaseUntil = p.leaseUntil;
+    } else if (record.type === 'task.released') {
+      const task = tasks.get(p.id);
+      if (!task || task.status !== 'leased' || task.workerId !== p.workerId ||
+          task.leaseGeneration !== p.leaseGeneration || !Number.isSafeInteger(p.retryAt) ||
+          p.retryAt < 0 || typeof p.reason !== 'string') fail('journal_lease_event_invalid', 'Lease release event is invalid');
+      task.status = 'queued'; task.workerId = null; task.leaseUntil = null;
+      task.nextAttemptAt = p.retryAt; task.error = p.reason;
+    } else if (record.type === 'task.retry_queued') {
+      const task = tasks.get(p.id);
+      if (!task || task.status !== 'leased' || task.workerId !== p.workerId ||
+          task.leaseGeneration !== p.leaseGeneration || task.retryCount >= (task.maxRetries ?? 2) ||
+          !Number.isSafeInteger(p.retryAt) || p.retryAt < 0) fail('journal_retry_event_invalid', 'Retry event is invalid');
+      task.retryCount += 1; task.status = 'queued'; task.workerId = null; task.leaseUntil = null;
+      task.nextAttemptAt = p.retryAt; task.error = p.error;
     } else if (record.type === 'task.lease_expired') {
       const task = tasks.get(p.id);
-      if (task && task.status === 'leased') { task.status = 'queued'; task.workerId = null; task.leaseUntil = null; }
+      if (task && task.status === 'leased') {
+        task.workerId = null; task.leaseUntil = null;
+        if (task.retryCount < (task.maxRetries ?? 2)) {
+          const retryAt = Number.isSafeInteger(p.retryAt) && p.retryAt >= 0 ? p.retryAt : 0;
+          task.retryCount += 1; task.status = 'queued'; task.nextAttemptAt = retryAt; task.error = 'lease_expired';
+        } else {
+          task.status = 'failed'; task.error = 'lease_expired_max_retries_exceeded';
+        }
+      }
     } else if (record.type === 'task.completed') {
       const task = tasks.get(p.id);
       if (task) { task.status = 'completed'; task.result = p.result; task.workerId = null; task.leaseUntil = null; }
@@ -171,6 +204,8 @@ function createDotsCore(options = {}) {
     if (existingId) return publicTask(getTask(existingId));
     const runAt = input.runAt === undefined ? now() : Number(input.runAt);
     if (!Number.isSafeInteger(runAt) || runAt < 0) fail('invalid_run_at', 'runAt must be a non-negative Unix timestamp in milliseconds');
+    const maxRetries = input.maxRetries === undefined ? 2 : Number(input.maxRetries);
+    if (!Number.isSafeInteger(maxRetries) || maxRetries < 0 || maxRetries > 5) fail('invalid_max_retries', 'maxRetries must be an integer from 0 to 5');
     const task = {
       id: String(idFactory()),
       idempotencyKey,
@@ -178,17 +213,17 @@ function createDotsCore(options = {}) {
       type: input.type,
       input: safeJson(input.input === undefined ? {} : input.input, 'task input'),
       createdAt: now(),
-      runAt
+      runAt,
+      maxRetries
     };
     append('task.created', { task });
     return publicTask(getTask(task.id));
   }
 
   function taskDigest(task) {
-    return sha256(canonicalJson({
-      id: task.id, title: task.title, type: task.type, input: task.input,
-      createdAt: task.createdAt, runAt: task.runAt
-    }));
+    const subject = { id: task.id, title: task.title, type: task.type, input: task.input, createdAt: task.createdAt, runAt: task.runAt };
+    if (Object.prototype.hasOwnProperty.call(task, 'maxRetries')) subject.maxRetries = task.maxRetries;
+    return sha256(canonicalJson(subject));
   }
 
   function approvalPayload(id, approval = {}) {
@@ -267,10 +302,13 @@ function createDotsCore(options = {}) {
     if (!Array.isArray(allowedTypes) || !allowedTypes.length || allowedTypes.some(type => !TASK_TYPES.has(type))) fail('invalid_task_capability', 'Worker task capabilities must be a non-empty list of supported task types');
     const timestamp = now();
     for (const task of tasks.values()) {
-      if (task.status === 'leased' && task.leaseUntil <= timestamp) append('task.lease_expired', { id: task.id });
+      if (task.status === 'leased' && task.leaseUntil <= timestamp) {
+        const retryAt = task.retryCount < (task.maxRetries ?? 2) ? timestamp + Math.min(300000, 1000 * (2 ** task.retryCount)) : null;
+        append('task.lease_expired', { id: task.id, retryAt });
+      }
     }
     if (paused) return null;
-    const task = [...tasks.values()].find(item => item.status === 'queued' && item.approved && item.runAt <= timestamp && allowedTypes.includes(item.type));
+    const task = [...tasks.values()].find(item => item.status === 'queued' && item.approved && item.runAt <= timestamp && (item.nextAttemptAt || 0) <= timestamp && allowedTypes.includes(item.type));
     if (!task) return null;
     append('task.claimed', { id: task.id, workerId, leaseUntil: timestamp + leaseMs, leaseGeneration: task.leaseGeneration + 1 });
     return publicTask(getTask(task.id));
@@ -283,11 +321,37 @@ function createDotsCore(options = {}) {
     return publicTask(getTask(id));
   }
 
-  function failTask(id, workerId, leaseGeneration, error) {
+  function heartbeatTask(id, workerId, leaseGeneration, durationMs = leaseMs) {
+    const task = getTask(id);
+    if (task.status !== 'leased' || task.workerId !== workerId || task.leaseGeneration !== leaseGeneration || task.leaseUntil <= now()) fail('lease_not_owned', 'Worker does not hold the current fenced lease');
+    const duration = Number(durationMs);
+    if (!Number.isSafeInteger(duration) || duration < 1000 || duration > 300000) fail('invalid_lease_duration', 'Lease duration must be 1000..300000 ms');
+    const leaseUntil = now() + duration;
+    if (leaseUntil <= task.leaseUntil) fail('lease_not_extended', 'Heartbeat must extend the current lease');
+    append('task.heartbeat', { id, workerId, leaseGeneration, leaseUntil });
+    return publicTask(getTask(id));
+  }
+
+  function releaseTask(id, workerId, leaseGeneration, reason, delayMs = 1000) {
+    const task = getTask(id);
+    if (task.status !== 'leased' || task.workerId !== workerId || task.leaseGeneration !== leaseGeneration || task.leaseUntil <= now()) fail('lease_not_owned', 'Worker does not hold the current fenced lease');
+    if (typeof reason !== 'string' || !reason.trim() || reason.length > 500) fail('release_reason_required', 'Lease release requires a reason');
+    const delay = Number(delayMs);
+    if (!Number.isSafeInteger(delay) || delay < 0 || delay > 300000) fail('invalid_release_delay', 'Release delay must be 0..300000 ms');
+    append('task.released', { id, workerId, leaseGeneration, reason: reason.trim(), retryAt: now() + delay });
+    return publicTask(getTask(id));
+  }
+
+  function failTask(id, workerId, leaseGeneration, error, options = {}) {
     const task = getTask(id);
     if (task.status !== 'leased' || task.workerId !== workerId || task.leaseGeneration !== leaseGeneration || task.leaseUntil <= now()) fail('lease_not_owned', 'Worker does not hold the current fenced lease for this task');
     const message = typeof error === 'string' ? error.trim().slice(0, 500) : 'worker_failed';
-    append('task.failed', { id, error: message || 'worker_failed' });
+    if (options.retryable === true && task.retryCount < (task.maxRetries ?? 2)) {
+      const delay = Number.isSafeInteger(options.retryDelayMs) ? Math.max(0, Math.min(options.retryDelayMs, 300000)) : Math.min(300000, 1000 * (2 ** task.retryCount));
+      append('task.retry_queued', { id, workerId, leaseGeneration, error: message || 'worker_failed', retryAt: now() + delay });
+    } else {
+      append('task.failed', { id, error: message || 'worker_failed' });
+    }
     return publicTask(getTask(id));
   }
 
@@ -311,7 +375,7 @@ function createDotsCore(options = {}) {
 
   function close() { closed = true; }
 
-  return Object.freeze({ createTask, approveTask, approvalPayload, controlPayload, setRunState, claimNext, completeTask, failTask, cancelTask, listTasks, status, close });
+  return Object.freeze({ createTask, approveTask, approvalPayload, controlPayload, setRunState, claimNext, heartbeatTask, releaseTask, completeTask, failTask, cancelTask, listTasks, status, close });
 }
 
 module.exports = { createDotsCore, canonicalJson };
