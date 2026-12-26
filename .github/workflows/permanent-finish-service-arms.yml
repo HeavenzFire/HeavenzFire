@@ -33,8 +33,10 @@ jobs:
       - name: Checkout exact revision
         uses: actions/checkout@v4
         with:
-          persist-credentials: false
           submodules: false
+      - name: Remove checkout token before executing service-arm code
+        shell: bash
+        run: git config --local --unset-all http.https://github.com/.extraheader || true
       - name: Verify checked-out commit
         shell: bash
         run: |
