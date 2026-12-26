@@ -7,8 +7,8 @@ A local, stdlib-only Python runner. No telemetry. Ollama and ComfyUI are contact
 ## Pipeline
 
 1. Fixed Human Forge portrait request.
-2. Local Ollama at http://127.0.0.1:11434/api/generate expands it into one prompt. OLLAMA_MODEL defaults to qwen2.5:3b. Reason failure is ABSTAIN; no fake prompt.
-3. Local ComfyUI at http://127.0.0.1:8188 is tried first: checkpoint-based txt2img, poll /history, download /view.
+2. Local Ollama at http://127.0.0.1:11434/api/generate expands it into one prompt. OLLAMA_MODEL defaults to qwen2.5:3b. The request sets keep_alive:0 so Ollama unloads the model after reasoning and releases memory before image generation. Reason failure is ABSTAIN; no fake prompt.
+3. Local ComfyUI at http://127.0.0.1:8188 is tried first: checkpoint-based txt2img, poll /history, download /view. COMFY_WIDTH, COMFY_HEIGHT, and COMFY_STEPS default to 512, 768, and 20.
 4. If local image generation fails, explicitly configured HF_ONLINE_IMAGE_URL, HF_ONLINE_IMAGE_KEY, HF_ONLINE_IMAGE_MODEL may be tried. It is always labeled ONLINE.
 5. PNG/JPEG magic and >10,000-byte validation rejects placeholders.
 6. Image and manifest.json are copied to forge_inbox/<run-id>/; manifest includes SHA-256, prompt, glb_produced:false.
@@ -37,7 +37,7 @@ In PowerShell:
 6. Start run_nvidia_gpu.bat. Wait for the console to report the local server on port 8188.
 7. Confirm http://127.0.0.1:8188/system_stats responds.
 
-**CUDA note:** the portable NVIDIA package supplies a bundled Python/PyTorch CUDA environment; the NVIDIA driver is still required. CUDA/model compatibility and performance on Zach's exact TUF GPU remain unverified until checked on that machine. Begin with a modest checkpoint and the 768x1024 workflow; do not assume a model fits VRAM.
+**CUDA note:** the portable NVIDIA package supplies a bundled Python/PyTorch CUDA environment; the NVIDIA driver is still required. CUDA/model compatibility and performance on Zach's exact TUF GPU remain unverified until checked on that machine. Begin with light mode (512x768, 20 steps); do not assume a model fits VRAM.
 
 ### 3. Checkpoint and license
 
@@ -50,7 +50,28 @@ These are open-weight, license-restricted models, not unrestricted public-domain
 Set the exact checkpoint filename in PowerShell:
     $env:COMFY_CHECKPOINT = "your-checkpoint-filename.safetensors"
 
-### 4. Run
+### 4. Light mode for 8 GB machines
+
+Start with the lighter Qwen model and the SD 1.5 checkpoint measured as available on Zach's TUF. In PowerShell, from the repository root:
+
+    $env:OLLAMA_MODEL = "qwen2.5:0.5b"
+    $env:COMFY_CHECKPOINT = "v1-5-pruned-emaonly-fp16.safetensors"
+    py -3 UnifiedField\E2EDemo\runner.py probe
+    py -3 UnifiedField\E2EDemo\runner.py run
+
+The runner unloads Ollama after reasoning (keep_alive:0) before starting ComfyUI, and prints flushed progress messages before both expensive stages. Default image settings are 512x768 at 20 steps. They can be overridden with positive integers:
+
+    $env:COMFY_WIDTH = "512"
+    $env:COMFY_HEIGHT = "768"
+    $env:COMFY_STEPS = "20"
+
+Only after a complete light-mode PASS should Zach try the heavier Realistic Vision checkpoint as a second attempt:
+
+    $env:COMFY_CHECKPOINT = "Realistic_Vision_V5.1_fp16-no-ema.safetensors"
+
+A heavier checkpoint can still exceed available memory; change one variable at a time and preserve the prior successful run. PASS still requires the saved image, Forge inbox staging, and disk verification.
+
+### 5. Run (general settings)
 
 From the repository root in PowerShell:
     $env:OLLAMA_MODEL = "qwen2.5:3b"
@@ -63,7 +84,7 @@ Copy run_id from output, then verify:
 
 Outputs are local: runs\<run-id>\ and forge_inbox\<run-id>\. Open/import the staged asset in Human Forge and confirm the application recognizes it; this script does not automate the Human Forge UI.
 
-### 5. Optional online image fallback
+### 6. Optional online image fallback
 
 Leave disabled for local-only use. If deliberately enabled, configure all three values in the current PowerShell session:
     $env:HF_ONLINE_IMAGE_URL = "https://provider.example/endpoint"
