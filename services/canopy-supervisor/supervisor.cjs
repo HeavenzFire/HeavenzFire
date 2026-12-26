@@ -9,7 +9,29 @@ const DEFAULT_SERVICES=[
 {id:'guardian',url:process.env.HF_CANOPY_GUARDIAN_URL||'http://127.0.0.1:18994/health'}];
 function validateTarget(t){if(!t||typeof t.id!=='string'||!/^[a-z][a-z0-9-]{1,40}$/.test(t.id))throw Error('invalid_service_id');const u=new URL(t.url);if(u.protocol!=='http:'||!LOOPBACK.has(u.hostname.toLowerCase())||u.username||u.password||u.search||u.hash)throw Error('service_target_must_be_plain_http_loopback_without_credentials');return{id:t.id,url:u.toString()};}
 function eventHash(e){const b={sequence:e.sequence,at:e.at,service:e.service,state:e.state,statusCode:e.statusCode,latencyMs:e.latencyMs,errorCode:e.errorCode,previousHash:e.previousHash};return crypto.createHash('sha256').update(JSON.stringify(b)).digest('hex');}
-function verifyLedger(file){if(!fs.existsSync(file))return{valid:true,entries:0,head:'0'.repeat(64)};const lines=fs.readFileSync(file,'utf8').split(/\r?\n/).filter(Boolean);let prev='0'.repeat(64);for(let i=0;i<lines.length;i++){let e;try{e=JSON.parse(lines[i]);}catch{return{valid:false,entries:i,line:i+1,reason:'invalid_json'};}if(e.sequence!==i+1||e.previousHash!==prev||typeof e.hash!=='string'||eventHash(e)!==e.hash)return{valid:false,entries:i,line:i+1,reason:'hash_chain_mismatch'};prev=e.hash;}return{valid:true,entries:lines.length,head:prev};}
+function verifyLedger(file){
+ const zero='0'.repeat(64);
+ if(typeof file!=='string'||!file.trim())return{valid:false,entries:0,line:0,reason:'invalid_path'};
+ if(!fs.existsSync(file))return{valid:true,entries:0,head:zero,missing:true};
+ let raw;try{raw=fs.readFileSync(file,'utf8');}catch{return{valid:false,entries:0,line:0,reason:'read_error'};}
+ if(raw.length===0)return{valid:true,entries:0,head:zero,empty:true};
+ const lines=raw.split(/\r?\n/);if(lines[lines.length-1]==='')lines.pop();
+ let prev=zero;
+ const allowed=new Set(['sequence','at','service','state','statusCode','latencyMs','errorCode','previousHash','hash']);
+ for(let i=0;i<lines.length;i++){
+  let e;try{e=JSON.parse(lines[i]);}catch{return{valid:false,entries:i,line:i+1,reason:'invalid_json'};}
+  if(!e||typeof e!=='object'||Array.isArray(e))return{valid:false,entries:i,line:i+1,reason:'invalid_entry'};
+  if(Object.keys(e).some(k=>!allowed.has(k))||Object.keys(e).length!==allowed.size)return{valid:false,entries:i,line:i+1,reason:'invalid_fields'};
+  if(!Number.isSafeInteger(e.sequence)||e.sequence!==i+1||e.previousHash!==prev)return{valid:false,entries:i,line:i+1,reason:'sequence_or_link_mismatch'};
+  if(typeof e.at!=='string'||Number.isNaN(Date.parse(e.at))||typeof e.service!=='string'||!/^[a-z][a-z0-9-]{1,40}$/.test(e.service)||!['UP','DOWN','DEGRADED'].includes(e.state))return{valid:false,entries:i,line:i+1,reason:'invalid_entry'};
+  if(!(e.statusCode===null||(Number.isInteger(e.statusCode)&&e.statusCode>=100&&e.statusCode<=599))||!Number.isSafeInteger(e.latencyMs)||e.latencyMs<0||!(e.errorCode===null||typeof e.errorCode==='string')||typeof e.hash!=='string'||!/^[a-f0-9]{64}$/.test(e.hash)||typeof e.previousHash!=='string'||!/^[a-f0-9]{64}$/.test(e.previousHash))return{valid:false,entries:i,line:i+1,reason:'invalid_entry'};
+  let calculated;try{calculated=eventHash(e);}catch{return{valid:false,entries:i,line:i+1,reason:'invalid_entry'};}
+  if(calculated!==e.hash)return{valid:false,entries:i,line:i+1,reason:'hash_chain_mismatch'};
+  prev=e.hash;
+  if(lines[i]==='')return{valid:false,entries:i,line:i+1,reason:'empty_line'};
+ }
+ return{valid:true,entries:lines.length,head:prev};
+}
 function defaultStateDir(){return path.join(process.env.LOCALAPPDATA||path.join(os.homedir(),'.local','share'),'HeavenzFire','Canopy');}
 function createCanopySupervisor(o={}){const host=o.host||'127.0.0.1';if(!LOOPBACK.has(host))throw Error('canopy_api_must_bind_loopback');const port=Number(o.port??18992);if(!Number.isInteger(port)||port<0||port>65535)throw Error('invalid_canopy_port');const intervalMs=Math.max(5000,Math.min(Number(o.intervalMs||15000),300000)),timeoutMs=Math.max(500,Math.min(Number(o.timeoutMs||2500),15000)),services=(o.services||DEFAULT_SERVICES).map(validateTarget);if(new Set(services.map(x=>x.id)).size!==services.length)throw Error('duplicate_service_id');const stateDir=path.resolve(o.stateDir||process.env.HF_CANOPY_STATE_DIR||defaultStateDir()),ledgerPath=path.join(stateDir,'canopy-events.jsonl'),fetchImpl=o.fetchImpl||globalThis.fetch,now=o.now||(()=>new Date());let server=null,timer=null,busy=false,snapshot={checkedAt:null,services:[]},ledger=verifyLedger(ledgerPath);if(!ledger.valid)throw Error('canopy_ledger_integrity_failure_line_'+ledger.line);
 function append(result){fs.mkdirSync(stateDir,{recursive:true});const b={sequence:ledger.entries+1,at:now().toISOString(),service:result.service,state:result.state,statusCode:result.statusCode,latencyMs:result.latencyMs,errorCode:result.errorCode,previousHash:ledger.head},e={...b,hash:eventHash(b)},fd=fs.openSync(ledgerPath,'a',0o600);try{fs.writeSync(fd,JSON.stringify(e)+'\n');fs.fsyncSync(fd);}finally{fs.closeSync(fd);}ledger={valid:true,entries:e.sequence,head:e.hash};}
