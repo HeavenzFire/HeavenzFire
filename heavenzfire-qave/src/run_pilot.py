@@ -24,7 +24,7 @@ def run(output_dir: Path):
     for n in SIZES:
         for k in range(3):
             graph_seed = GRAPH_SEED_BASE + 1000 * n + k
-            instance = generate_instance(n, graph_seed)
+            instance, geometry_seconds = timed(generate_instance, n, graph_seed)
             graph_records.append(instance.as_dict())
             opt_seeds = [OPTIMIZER_SEED_BASE + instance_index * 3 + start for start in range(3)]
             validation_seed = VALIDATION_SEED_BASE + instance_index
@@ -44,6 +44,7 @@ def run(output_dir: Path):
             rows.append({
                 "n": n, "instance_index": k, "graph_seed": graph_seed,
                 "eligible_points": instance.eligible_count, "edge_count": len(instance.edges),
+                "geometry_generation_seconds": f"{geometry_seconds:.9f}",
                 "adjacency_sha256": instance.graph_sha256, "alpha_exact": alpha,
                 "exact_certified": exact_result["certified"],
                 "numpy_mis_size": numpy_result["size"], "numpy_feasible": True,
