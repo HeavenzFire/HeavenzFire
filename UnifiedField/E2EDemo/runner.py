@@ -11,6 +11,23 @@ COMFY_URL = "http://127.0.0.1:8188"
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 JPEG_MAGIC = b"\xff\xd8\xff"
 
+def positive_env_int(name, default):
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise ValueError(name + " must be a positive integer") from exc
+    if value <= 0:
+        raise ValueError(name + " must be a positive integer")
+    return value
+
+def comfy_dimensions():
+    return (positive_env_int("COMFY_WIDTH", 512),
+            positive_env_int("COMFY_HEIGHT", 768),
+            positive_env_int("COMFY_STEPS", 20))
+
 def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
@@ -67,7 +84,7 @@ def ollama_reason(request_text):
     model = os.environ.get("OLLAMA_MODEL", "qwen2.5:3b")
     body, _ = request_bytes(OLLAMA_URL + "/api/generate",
         {"model": model, "prompt": "Expand this request into one detailed image-generation prompt. Return only the prompt:\n" + request_text,
-         "stream": False}, timeout=120)
+         "stream": False, "keep_alive": 0}, timeout=120)
     prompt = str(json.loads(body.decode("utf-8")).get("response", "")).strip()
     if not prompt:
         raise RuntimeError("Ollama returned an empty prompt")
@@ -77,12 +94,13 @@ def comfy_workflow(prompt):
     checkpoint = os.environ.get("COMFY_CHECKPOINT", "").strip()
     if not checkpoint:
         raise RuntimeError("COMFY_CHECKPOINT is not set")
+    width, height, steps = comfy_dimensions()
     return {
       "1":{"class_type":"CheckpointLoaderSimple","inputs":{"ckpt_name":checkpoint}},
       "2":{"class_type":"CLIPTextEncode","inputs":{"text":prompt,"clip":["1",1]}},
       "3":{"class_type":"CLIPTextEncode","inputs":{"text":"low quality, blurry, distorted, extra fingers","clip":["1",1]}},
-      "4":{"class_type":"EmptyLatentImage","inputs":{"width":768,"height":1024,"batch_size":1}},
-      "5":{"class_type":"KSampler","inputs":{"seed":int(time.time())%2147483647,"steps":24,"cfg":7,
+      "4":{"class_type":"EmptyLatentImage","inputs":{"width":width,"height":height,"batch_size":1}},
+      "5":{"class_type":"KSampler","inputs":{"seed":int(time.time())%2147483647,"steps":steps,"cfg":7,
         "sampler_name":"euler","scheduler":"normal","denoise":1,"model":["1",0],
         "positive":["2",0],"negative":["3",0],"latent_image":["4",0]}},
       "6":{"class_type":"VAEDecode","inputs":{"samples":["5",0],"vae":["1",2]}},
@@ -168,6 +186,7 @@ def run_pipeline(root, reason_backend=None, image_backend=None, run_id=None):
       "forge_inbox_staged":False,"glb_produced":False}
     previous = append_event(ledger, {"step":"request","request":REQUEST}, previous)
     try:
+        print("[E2E] Starting Ollama reasoning...", flush=True)
         prompt, backend, model = (reason_backend or ollama_reason)(REQUEST)
         if not str(prompt).strip():
             raise RuntimeError("reason backend returned an empty prompt")
@@ -180,6 +199,8 @@ def run_pipeline(root, reason_backend=None, image_backend=None, run_id=None):
         (run_dir/"result.json").write_text(json.dumps(result,indent=2,sort_keys=True)+"\n",encoding="utf-8")
         return result
     try:
+        width, height, steps = comfy_dimensions()
+        print(f"[E2E] Starting image generation ({width}x{height}, {steps} steps)...", flush=True)
         data, source = (image_backend or generate_image)(result["prompt"])
         kind = image_kind(data)
         if not kind:
