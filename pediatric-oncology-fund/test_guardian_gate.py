@@ -37,6 +37,17 @@ class GuardianGateTests(unittest.TestCase):
         self.assertFalse(switches.config_valid)
         self.assertTrue(all(getattr(switches, name) is False for name in SWITCH_NAMES))
 
+    def test_duplicate_json_keys_are_ambiguous_and_resolve_all_off(self):
+        duplicate = (
+            '{"schema":"' + SCHEMA + '","guardian_service_enabled":true,'
+            '"guardian_service_enabled":false,"guardian_read_enabled":false,'
+            '"guardian_contact_enabled":false,"payment_execution_enabled":false,'
+            '"public_communications_enabled":false}'
+        )
+        switches = parse_switches(duplicate)
+        self.assertFalse(switches.config_valid)
+        self.assertTrue(all(getattr(switches, name) is False for name in SWITCH_NAMES))
+
     def test_incomplete_unknown_or_non_boolean_config_resolves_all_off(self):
         incomplete = off_fixture()
         incomplete.pop("guardian_contact_enabled")
