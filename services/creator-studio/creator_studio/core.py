@@ -184,6 +184,9 @@ class ProviderRegistry:
         if not matches:
             raise UnsupportedMediaType("no_provider_for_media_type")
         if len(matches) > 1:
+            preferred = [provider for provider in matches if provider.provider_id == "local-draft"]
+            if preferred:
+                return preferred[0]
             raise ProviderError("provider_selection_required")
         return matches[0]
 
