@@ -15,11 +15,11 @@ import re
 from typing import Iterable
 
 
-CASE_TOKEN = re.compile(r"CASE-[A-Z0-9]{8,32}\\Z")
-FUND_ID = re.compile(r"FUND-[A-Z0-9-]{2,32}\\Z")
-ACTOR_ID = re.compile(r"ACTOR-[A-Z0-9-]{2,32}\\Z")
-ALLOCATION_ID = re.compile(r"ALLOC-[A-Z0-9-]{2,32}\\Z")
-DIGEST_REF = re.compile(r"sha256:[a-f0-9]{64}\\Z")
+CASE_TOKEN = re.compile(r"CASE-[A-Z0-9]{8,32}\Z")
+FUND_ID = re.compile(r"FUND-[A-Z0-9-]{2,32}\Z")
+ACTOR_ID = re.compile(r"ACTOR-[A-Z0-9-]{2,32}\Z")
+ALLOCATION_ID = re.compile(r"ALLOC-[A-Z0-9-]{2,32}\Z")
+DIGEST_REF = re.compile(r"sha256:[a-f0-9]{64}\Z")
 
 
 class EventType(str, Enum):
