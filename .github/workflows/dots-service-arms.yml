@@ -88,24 +88,24 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const report = JSON.parse(fs.readFileSync('dots-service-arms-ledger.json', 'utf8'));
-          const rows = report.arms.map(arm => `| ${arm.arm} | ${arm.status} | ${arm.execution_mode} | ${arm.model_inference ? 'yes' : 'no'} |`).join('\\n');
+          const rows = report.arms.map(arm => '| ' + arm.arm + ' | ' + arm.status + ' | ' + arm.execution_mode + ' | ' + (arm.model_inference ? 'yes' : 'no') + ' |').join('\n');
           const summary = [
             '## Dots service-arm result',
             '',
-            `**Aggregate: ${report.overall_status}** — this is the measured arm outcome, not the GitHub workflow conclusion.`,
+            '**Aggregate: ' + report.overall_status + '** — this is the measured arm outcome, not the GitHub workflow conclusion.',
             '',
-            `Commit: \`\${report.commit}\` · Run: \`\${report.run_id}\` · Attempt: \`\${report.run_attempt}\``,
+            'Commit: `' + report.commit + '` · Run: `' + report.run_id + '` · Attempt: `' + report.run_attempt + '`',
             '',
             '| Arm | Outcome | Execution | Model inference |',
             '|---|---|---|---|',
             rows,
             '',
-            `Tests: \${report.tests.passed}/\${report.tests.total} passed; \${report.tests.failed} failed.`,
-            `Ledger verified: \${report.ledger_verified}; final hash: \`\${report.final_record_hash}\`.`,
+            'Tests: ' + report.tests.passed + '/' + report.tests.total + ' passed; ' + report.tests.failed + ' failed.',
+            'Ledger verified: ' + report.ledger_verified + '; final hash: `' + report.final_record_hash + '`.',
             '',
             'A green Actions workflow means the bounded jobs and evidence aggregation completed. It does not convert ABSTAIN into PASS or imply persistent AI agents.'
-          ].join('\\n');
-          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\\n');
+          ].join('\n');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
           NODE
       - name: Upload consolidated ledger
         uses: actions/upload-artifact@v4
