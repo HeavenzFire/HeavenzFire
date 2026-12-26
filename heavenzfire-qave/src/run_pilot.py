@@ -1,6 +1,6 @@
 """Execute the fixed nine-instance P0 pilot; simulator output is never QPU evidence."""
 from __future__ import annotations
-import argparse, csv, json, sys
+import argparse, csv, json, sys, os, platform
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = Path(__file__).resolve().parent
@@ -10,7 +10,10 @@ from numpy_mis import solve_numpy
 from exact_mis import solve_exact, solve_exhaustive
 from qaoa_mis import solve_qaoa_simulator
 from timing import timed
-from verify import verify_independent_set
+from verify import verify_independent_set, component_sizes
+sys.path.insert(0, str(ROOT / 'UnifiedField' / 'QuantumLab'))
+from quantum.bridge.api import health as quantum_backend_health
+import numpy as np, scipy
 
 SIZES = (8, 12, 16)
 GRAPH_SEED_BASE = 20261226
@@ -19,7 +22,11 @@ VALIDATION_SEED_BASE = 20270000
 
 def run(output_dir: Path):
     output_dir.mkdir(parents=True, exist_ok=True)
-    rows, graph_records, optimizer_manifest = [], [], []
+    rows, graph_records, optimizer_manifest, solver_records = [], [], [], []
+    hardware_health = quantum_backend_health('hardware')
+    hardware_state = hardware_health.get('backend', {})
+    hardware_status = hardware_state.get('status', 'unknown')
+    hardware_reason = hardware_state.get('reason', 'not supplied')
     instance_index = 0
     for n in SIZES:
         for k in range(3):
@@ -41,9 +48,13 @@ def run(output_dir: Path):
                 optimizer_seeds=opt_seeds, validation_seed=validation_seed, shots=2048, max_evaluations=30)
             alpha = exact_result["alpha"]
             target = int(__import__("math").ceil(0.95 * alpha))
+            components = component_sizes(instance.adjacency)
             rows.append({
                 "n": n, "instance_index": k, "graph_seed": graph_seed,
                 "eligible_points": instance.eligible_count, "edge_count": len(instance.edges),
+                "component_sizes": json.dumps(components, separators=(",", ":")),
+                "max_component_size": max(components),
+                "isolated_vertices": sum(1 for size in components if size == 1),
                 "geometry_generation_seconds": f"{geometry_seconds:.9f}",
                 "adjacency_sha256": instance.graph_sha256, "alpha_exact": alpha,
                 "exact_certified": exact_result["certified"],
@@ -57,9 +68,15 @@ def run(output_dir: Path):
                 "qaoa_feasible_shot_fraction": f"{qaoa_result['feasible_shot_fraction']:.9f}",
                 "qaoa_qualifies": qaoa_result["best_validation_feasible"] and len(qaoa_result["best_validation_selected"]) >= target,
                 "qaoa_simulator_seconds": f"{qaoa_seconds:.9f}",
-                "quality_target_size": target, "hardware_status": "not_executed_no_configured_qpu",
+                "quality_target_size": target, "hardware_status": hardware_status + "_not_executed",
                 "quantum_advantage": "not_demonstrated"
             })
+            solver_records.append({"n": n, "instance_index": k, "graph_seed": graph_seed,
+                "adjacency_sha256": instance.graph_sha256, "geometry_generation_seconds": geometry_seconds,
+                "numpy": numpy_result, "numpy_seconds": numpy_seconds,
+                "highs_exact": exact_result, "highs_seconds": exact_seconds,
+                "exhaustive_oracle": exhaustive_result, "exhaustive_seconds": exhaustive_seconds,
+                "qaoa_simulator": qaoa_result, "qaoa_simulator_seconds": qaoa_seconds})
             instance_index += 1
     with (output_dir / "pilot.csv").open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
@@ -67,10 +84,13 @@ def run(output_dir: Path):
     (output_dir / "instances.json").write_text(json.dumps(graph_records, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     (output_dir / "seed_manifest.json").write_text(json.dumps(optimizer_manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     summary = {"schema": "heavenzfire.qave.gmis-pilot-results.v1", "status": "pilot_executed_simulator_only",
-               "instances": len(rows), "all_exact_optima_certified": all(r["exact_certified"] for r in rows),
+               "instances": len(rows), "hardware_health": hardware_health,
+               "environment": {"python": sys.version, "platform": platform.platform(),
+                               "cpu_count": os.cpu_count(), "numpy": np.__version__, "scipy": scipy.__version__},
+               "all_exact_optima_certified": all(r["exact_certified"] for r in rows),
                "all_numpy_solutions_feasible": all(r["numpy_feasible"] for r in rows),
                "qpu_executions": 0, "quantum_advantage": "not_demonstrated",
-               "rows": rows}
+               "seed_manifest": optimizer_manifest, "solver_records": solver_records, "rows": rows}
     (output_dir / "pilot_summary.json").write_text(json.dumps(summary, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     print("HF_QAVE_PILOT_SUMMARY=" + json.dumps(summary, sort_keys=True))
     print("HF_QAVE_PILOT_CSV_BEGIN")
