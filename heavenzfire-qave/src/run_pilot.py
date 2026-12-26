@@ -19,12 +19,14 @@ def run(output):
             er,et=timed_call(exact_solve,a)
             qr,qt=timed_call(optimize,a,optimizer_seed=20261227+ordinal*3)
             checks=verify_pilot(instance,nr,er,qr)
-            if not all((checks["hash"],checks["exact"],checks["numpy_feasible"],checks["qaoa_sim_feasible"])):
+            if not all((checks["hash"],checks["exact"],checks["exact_matches_exhaustive"],checks["numpy_feasible"],checks["qaoa_sim_feasible"])):
                 raise RuntimeError(f"verification failure n={n} k={k}: {checks}")
             rows.append({"experiment_id":"HF-QAVE-GMIS-001-P0","n":n,"k":k,"graph_seed":instance["seed"],
               "instance_sha256":instance["instance_sha256"],"adjacency_sha256":instance["adjacency_sha256"],
               "edge_count":int(a.sum()//2),"numpy_size":nr["size"],"numpy_time_s":f"{nt:.9f}",
-              "exact_alpha":er["size"],"exact_time_s":f"{et:.9f}","exact_nodes":er["nodes_visited"],
+              "exact_alpha":er["size"],"exhaustive_alpha":checks["exhaustive_alpha"],
+              "exact_matches_exhaustive":checks["exact_matches_exhaustive"],
+              "exact_time_s":f"{et:.9f}","exact_nodes":er["nodes_visited"],
               "qaoa_sim_size":qr["size"],"qaoa_sim_feasible":qr["feasible"],"qaoa_sim_time_s":f"{qt:.9f}",
               "qaoa_evaluations":qr["evaluations_total"],"qaoa_simulator_samples":qr["simulator_samples"],
               "quality_target":checks["quality_target"],"numpy_meets_quality":checks["numpy_meets_quality"],
@@ -42,4 +44,7 @@ def run(output):
 if __name__=="__main__":
     p=argparse.ArgumentParser(); p.add_argument("--output",default="heavenzfire-qave/results/pilot.csv"); args=p.parse_args()
     rows=run(args.output)
-    print(json.dumps({"instances":len(rows),"exact_optima_certified":sum(x["exact_optimum_certified"] is True for x in rows),"qpu_executions":0,"quantum_advantage":False,"result":args.output},sort_keys=True))
+    compact=[{k:r[k] for k in ("n","k","edge_count","numpy_size","exact_alpha","qaoa_sim_size","qaoa_sim_meets_quality","numpy_time_s","exact_time_s","qaoa_sim_time_s")} for r in rows]
+    print(json.dumps({"instances":len(rows),"exact_optima_certified":sum(x["exact_optimum_certified"] is True for x in rows),
+      "exact_exhaustive_crosschecks":sum(x["exact_matches_exhaustive"] is True for x in rows),
+      "qpu_executions":0,"quantum_advantage":False,"results":compact,"result_file":args.output},sort_keys=True))
