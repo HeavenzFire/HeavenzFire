@@ -29,11 +29,11 @@ jobs:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
       - run: git init -q . && git remote add origin https://x-access-token:$TOKEN@github.com/$REPO.git && git sparse-checkout init --cone && git sparse-checkout set UnifiedField/LocalOrchestrator && git fetch -q --depth=1 origin $SHA && git checkout -q FETCH_HEAD
-      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=1 --shard=$SHARD --shards=20 --per=25 --offset=0
+      - run: WAVE=1 PER=25 OFFSET=0 PREV_DIR=prev node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs
       - uses: actions/upload-artifact@v7
         with:
           name: dots-wave1-shard-${{ matrix.shard }}
-          path: dots-state/
+          path: wave*-shard-*.json
           retention-days: 7
           if-no-files-found: error
   wave2:
@@ -57,11 +57,11 @@ jobs:
           pattern: dots-wave1-shard-*
           path: prev
           merge-multiple: true
-      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=2 --shard=$SHARD --shards=20 --per=25 --offset=500
+      - run: WAVE=2 PER=25 OFFSET=500 PREV_DIR=prev node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs
       - uses: actions/upload-artifact@v7
         with:
           name: dots-wave2-shard-${{ matrix.shard }}
-          path: dots-state/
+          path: wave*-shard-*.json
           retention-days: 7
           if-no-files-found: error
   wave3:
@@ -85,11 +85,11 @@ jobs:
           pattern: dots-wave2-shard-*
           path: prev
           merge-multiple: true
-      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=3 --shard=$SHARD --shards=20 --per=50 --offset=1000
+      - run: WAVE=3 PER=50 OFFSET=1000 PREV_DIR=prev node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs
       - uses: actions/upload-artifact@v7
         with:
           name: dots-wave3-shard-${{ matrix.shard }}
-          path: dots-state/
+          path: wave*-shard-*.json
           retention-days: 7
           if-no-files-found: error
   wave4:
@@ -113,11 +113,11 @@ jobs:
           pattern: dots-wave3-shard-*
           path: prev
           merge-multiple: true
-      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=4 --shard=$SHARD --shards=20 --per=100 --offset=2000
+      - run: WAVE=4 PER=100 OFFSET=2000 PREV_DIR=prev node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs
       - uses: actions/upload-artifact@v7
         with:
           name: dots-wave4-shard-${{ matrix.shard }}
-          path: dots-state/
+          path: wave*-shard-*.json
           retention-days: 7
           if-no-files-found: error
   wave5:
@@ -141,11 +141,11 @@ jobs:
           pattern: dots-wave4-shard-*
           path: prev
           merge-multiple: true
-      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=5 --shard=$SHARD --shards=20 --per=200 --offset=4000
+      - run: WAVE=5 PER=200 OFFSET=4000 PREV_DIR=prev node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs
       - uses: actions/upload-artifact@v7
         with:
           name: dots-wave5-shard-${{ matrix.shard }}
-          path: dots-state/
+          path: wave*-shard-*.json
           retention-days: 7
           if-no-files-found: error
   wave6:
@@ -169,10 +169,10 @@ jobs:
           pattern: dots-wave5-shard-*
           path: prev
           merge-multiple: true
-      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=6 --shard=$SHARD --shards=20 --per=100 --offset=8000
+      - run: WAVE=6 PER=100 OFFSET=8000 PREV_DIR=prev node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs
       - uses: actions/upload-artifact@v7
         with:
           name: dots-wave6-shard-${{ matrix.shard }}
-          path: dots-state/
+          path: wave*-shard-*.json
           retention-days: 7
           if-no-files-found: error
