@@ -1,0 +1,8 @@
+{
+  "id": "meter-ledger-checkpoint-retention-proof",
+  "status": "synthetic_contract_added",
+  "proof": "binary Merkle inclusion for retained entries",
+  "pruning": "explicit sequence gaps; pruned history unavailable",
+  "external_trust_anchor": false,
+  "physical_measurements": null
+}

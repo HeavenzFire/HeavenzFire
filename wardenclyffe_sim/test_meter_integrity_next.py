@@ -90,3 +90,19 @@ class RobustClockOutlierPolicy(unittest.TestCase):
   self.assertEqual(compare_clock_fit_with_robust_policy([{"elapsed_s":1,"offset_ms":0},{"elapsed_s":1,"offset_ms":1},{"elapsed_s":2,"offset_ms":2}])["reason"],"nonfinite_or_duplicate_epochs")
  def test_insufficient_epochs_rejected(self):
   self.assertFalse(compare_clock_fit_with_robust_policy([{"elapsed_s":0,"offset_ms":0},{"elapsed_s":1,"offset_ms":1}])["valid"])
+
+class LedgerRetentionInclusionProof(unittest.TestCase):
+ def test_valid_inclusion(self):
+  hashes=[format(i,"064x") for i in range(5)]
+  p=build_retained_inclusion_proof(hashes,3); self.assertTrue(verify_retained_inclusion_proof(p)["valid"])
+ def test_tampered_path_rejected(self):
+  hashes=[format(i,"064x") for i in range(4)]
+  p=build_retained_inclusion_proof(hashes,1); p["proof"][0]["hash"]="f"*64
+  self.assertFalse(verify_retained_inclusion_proof(p)["valid"])
+ def test_invalid_index_rejected(self):
+  self.assertFalse(build_retained_inclusion_proof(["0"*64],2)["valid"])
+ def test_pruned_and_retained_gaps_explicit(self):
+  r=describe_retention_gaps(4,[7,8,11])
+  self.assertEqual(r["explicit_gaps"],[[5,6],[9,10]]); self.assertFalse(r["history_before_prune_available"])
+ def test_duplicate_retained_sequence_rejected(self):
+  self.assertFalse(describe_retention_gaps(2,[4,4])["valid"])

@@ -178,3 +178,55 @@ def compare_clock_fit_with_robust_policy(sync_epochs, *, outlier_mad_scale=3.5):
     return {"valid":True,"ols_slope_ms_per_s":ols_slope,"robust_slope_ms_per_s":robust_slope,
             "robust_intercept_ms":robust_intercept,"residuals_ms":residuals,"median_absolute_deviation_ms":mad,
             "outlier_indices":outliers,"outlier_threshold_ms":threshold,"measured":False}
+
+def _merkle_parent(left_hex, right_hex):
+    import hashlib
+    return hashlib.sha256(b"\x01"+bytes.fromhex(left_hex)+bytes.fromhex(right_hex)).hexdigest()
+
+def build_retained_inclusion_proof(entry_hashes, index):
+    """Build a deterministic binary Merkle proof for a retained synthetic ledger entry."""
+    import hashlib
+    if not entry_hashes or not isinstance(index,int) or index<0 or index>=len(entry_hashes):
+        return {"valid":False,"reason":"invalid_leaf_index_or_empty_tree","measured":False}
+    if any(not isinstance(x,str) or len(x)!=64 or any(c not in "0123456789abcdef" for c in x) for x in entry_hashes):
+        return {"valid":False,"reason":"invalid_leaf_hash","measured":False}
+    level=[hashlib.sha256(b"\x00"+bytes.fromhex(x)).hexdigest() for x in entry_hashes]
+    position=index; proof=[]
+    while len(level)>1:
+        sibling=position^1
+        if sibling>=len(level): sibling=position
+        proof.append({"side":"left" if sibling<position else "right","hash":level[sibling]})
+        level=[_merkle_parent(level[i],level[i+1] if i+1<len(level) else level[i]) for i in range(0,len(level),2)]
+        position//=2
+    return {"valid":True,"leaf_index":index,"leaf_count":len(entry_hashes),"leaf_hash":entry_hashes[index],
+            "root_sha256":level[0],"proof":proof,"measured":False}
+
+def verify_retained_inclusion_proof(proof):
+    import hashlib
+    if not proof.get("valid") or not isinstance(proof.get("leaf_hash"),str):
+        return {"valid":False,"reason":"invalid_proof_envelope","external_trust_anchor":False,"measured":False}
+    try:
+        value=hashlib.sha256(b"\x00"+bytes.fromhex(proof["leaf_hash"])).hexdigest()
+        for item in proof["proof"]:
+            sibling=item["hash"]
+            value=_merkle_parent(sibling,value) if item["side"]=="left" else _merkle_parent(value,sibling)
+        ok=value==proof["root_sha256"]
+    except (KeyError,TypeError,ValueError):
+        ok=False
+    return {"valid":ok,"reason":None if ok else "inclusion_path_mismatch","external_trust_anchor":False,"measured":False}
+
+def describe_retention_gaps(pruned_through_sequence, retained_sequences):
+    """Report pruned history separately from retained records; never infer missing data."""
+    if not isinstance(pruned_through_sequence,int) or pruned_through_sequence<0 or any(not isinstance(x,int) or x<0 for x in retained_sequences):
+        return {"valid":False,"reason":"invalid_retention_metadata","measured":False}
+    if retained_sequences!=sorted(set(retained_sequences)):
+        return {"valid":False,"reason":"retained_sequences_not_strictly_ordered","measured":False}
+    gaps=[]
+    if retained_sequences:
+        start=pruned_through_sequence+1
+        end=retained_sequences[0]-1
+        if end>=start: gaps.append([start,end])
+        for left,right in zip(retained_sequences,retained_sequences[1:]):
+            if right>left+1: gaps.append([left+1,right-1])
+    return {"valid":True,"pruned_through_sequence":pruned_through_sequence,"retained_sequences":retained_sequences,
+            "explicit_gaps":gaps,"history_before_prune_available":False,"external_trust_anchor":False,"measured":False}
