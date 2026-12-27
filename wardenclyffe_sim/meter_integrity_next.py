@@ -277,3 +277,34 @@ def validate_certificate_status(certificate, sample_utc):
     if stamp<start or stamp>end: return {"valid":False,"reason":"outside_certificate_validity","measured":False}
     if revoked_at and stamp>=revoked_at: return {"valid":False,"reason":"certificate_revoked","revoked_at_utc":revoked_at.isoformat(),"measured":False}
     return {"valid":True,"reason":None,"revoked":False,"measured":False}
+
+def interpolate_calibration(points, query, *, certificate_start_utc=None, certificate_end_utc=None):
+    """Linear interpolation only inside calibrated point range and optional certificate interval."""
+    from datetime import datetime
+    try:
+        x=float(query)
+        parsed=[(float(p["input"]),float(p["output"])) for p in points]
+    except (KeyError,TypeError,ValueError):
+        return {"valid":False,"reason":"invalid_calibration_point","measured":False}
+    import math
+    if not math.isfinite(x) or len(parsed)<2 or any(not math.isfinite(a) or not math.isfinite(b) for a,b in parsed):
+        return {"valid":False,"reason":"invalid_or_insufficient_calibration_points","measured":False}
+    if any(parsed[i][0]>=parsed[i+1][0] for i in range(len(parsed)-1)):
+        return {"valid":False,"reason":"calibration_inputs_not_strictly_increasing","measured":False}
+    if x<parsed[0][0] or x>parsed[-1][0]:
+        return {"valid":False,"reason":"extrapolation_forbidden","measured":False}
+    for key,value in (("certificate_start",certificate_start_utc),("certificate_end",certificate_end_utc)):
+        if value is not None:
+            try: stamp=datetime.fromisoformat(str(value).replace("Z","+00:00"))
+            except (TypeError,ValueError): return {"valid":False,"reason":"invalid_certificate_boundary","measured":False}
+            if stamp.tzinfo is None: return {"valid":False,"reason":"timezone_required","measured":False}
+            if key=="certificate_start": start=stamp
+            else: end=stamp
+    if certificate_start_utc is not None and certificate_end_utc is not None and start>end:
+        return {"valid":False,"reason":"invalid_certificate_interval","measured":False}
+    for i in range(len(parsed)-1):
+        x0,y0=parsed[i]; x1,y1=parsed[i+1]
+        if x0<=x<=x1:
+            value=y0+(x-x0)*(y1-y0)/(x1-x0)
+            return {"valid":True,"output":value,"segment":[i,i+1],"extrapolated":False,"measured":False}
+    return {"valid":False,"reason":"calibration_segment_not_found","measured":False}

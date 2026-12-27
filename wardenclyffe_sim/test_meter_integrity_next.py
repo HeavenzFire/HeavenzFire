@@ -137,3 +137,14 @@ class CertificateExpiryRevocationWindow(unittest.TestCase):
   self.assertTrue(validate_certificate_status(self.cert,"2026-11-30T23:59:59Z")["valid"])
  def test_naive_utc_rejected(self):
   self.assertEqual(validate_certificate_status(self.cert,"2026-11-30T23:59:59")["reason"],"timezone_required")
+
+class CalibrationInterpolationBoundaryPolicy(unittest.TestCase):
+ def setUp(self): self.points=[{"input":0,"output":0},{"input":10,"output":20},{"input":20,"output":30}]
+ def test_interior_interpolation(self):
+  r=interpolate_calibration(self.points,5); self.assertTrue(r["valid"]); self.assertAlmostEqual(r["output"],10)
+ def test_exact_lower_boundary(self): self.assertTrue(interpolate_calibration(self.points,0)["valid"])
+ def test_exact_upper_boundary(self): self.assertTrue(interpolate_calibration(self.points,20)["valid"])
+ def test_below_range_extrapolation_rejected(self):
+  self.assertEqual(interpolate_calibration(self.points,-0.01)["reason"],"extrapolation_forbidden")
+ def test_nonmonotonic_points_rejected(self):
+  self.assertFalse(interpolate_calibration([{"input":0,"output":0},{"input":0,"output":2}],0)["valid"])
