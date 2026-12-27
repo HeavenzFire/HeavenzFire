@@ -60,6 +60,7 @@ const oauthTokens = new Map();  // sha256(access token) -> expires
 const oauthRefresh = new Map(); // sha256(refresh token) -> expires
 const sha256 = v => crypto.createHash('sha256').update(String(v)).digest('hex');
 const b64url = b => b.toString('base64url');
+// Only SHA-256 grant hashes and expiry metadata survive restart; bearer plaintext stays client-side.
 const OAUTH_STATE_DIR = path.resolve(process.env.HF_MCP_STATE_DIR || path.join(os.homedir(), 'AppData', 'Local', 'HeavenzFire', 'state'));
 const OAUTH_STATE_FILE = path.join(OAUTH_STATE_DIR, 'mcp-oauth-state.json');
 let oauthPersistChain = Promise.resolve();
