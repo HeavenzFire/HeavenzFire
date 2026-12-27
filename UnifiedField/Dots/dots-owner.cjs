@@ -3,6 +3,8 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const { createDotsCore } = require('./dots-core.cjs');
+const { createSignedCheckpoint, verifySignedCheckpoint } = require('./dots-checkpoint.cjs');
 
 function canonicalize(value) {
   if (Array.isArray(value)) return value.map(canonicalize);
@@ -26,6 +28,14 @@ function privateKey() {
 }
 function sign(payload) {
   return crypto.sign(null, Buffer.from(canonicalJson(payload)), privateKey()).toString('base64');
+}
+function openJournal(journalPath) {
+  const file = path.resolve(journalPath || '');
+  if (!journalPath) throw new Error('journal path is required');
+  const stat = fs.lstatSync(file);
+  if (stat.isSymbolicLink() || !stat.isFile()) throw new Error('Dots journal must be a regular file');
+  const publicPem = crypto.createPublicKey(privateKey()).export({ type: 'spki', format: 'pem' });
+  return createDotsCore({ journalPath: file, ownerPublicKeyPem: publicPem });
 }
 function localBase() {
   const base = new URL(process.env.HF_DOTS_URL || 'http://127.0.0.1:18799');
@@ -58,6 +68,34 @@ async function main(argv = process.argv.slice(2)) {
     fs.writeFileSync(privatePath, pair.privateKey, { mode: 0o600, flag: 'wx' });
     fs.writeFileSync(publicPath, pair.publicKey, { mode: 0o644, flag: 'wx' });
     process.stdout.write(JSON.stringify({ privateKeyPath: privatePath, publicKeyPath: publicPath, privateKeyPermissions: '0600', warning: 'Back up the private key securely; never commit or upload it.' }) + '\n');
+    return;
+  }
+  if (command === 'checkpoint') {
+    const [journalPath, outputPath] = args;
+    if (!journalPath || !outputPath) throw new Error('Usage: node dots-owner.cjs checkpoint <journal-path> <output-file-outside-repo>');
+    const core = openJournal(journalPath);
+    let checkpoint;
+    try { checkpoint = createSignedCheckpoint(core.status(), privateKey()); }
+    finally { core.close(); }
+    const target = path.resolve(outputPath);
+    const repoRoot = path.resolve(__dirname, '..', '..');
+    const relative = path.relative(repoRoot, target);
+    if (!relative.startsWith('..') && !path.isAbsolute(relative)) throw new Error('Checkpoint output must be outside the repository');
+    fs.mkdirSync(path.dirname(target), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(target, JSON.stringify(checkpoint, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
+    process.stdout.write(JSON.stringify({ checkpointPath: target, sequence: checkpoint.sequence, headHash: checkpoint.headHash, signed: true, permissions: '0600' }) + '\n');
+    return;
+  }
+  if (command === 'verify-checkpoint') {
+    const [journalPath, checkpointPath] = args;
+    if (!journalPath || !checkpointPath) throw new Error('Usage: node dots-owner.cjs verify-checkpoint <journal-path> <checkpoint-file>');
+    const checkpoint = JSON.parse(fs.readFileSync(path.resolve(checkpointPath), 'utf8'));
+    const core = openJournal(journalPath);
+    let valid;
+    try { valid = verifySignedCheckpoint(checkpoint, crypto.createPublicKey(privateKey()), core.status()); }
+    finally { core.close(); }
+    if (!valid) throw new Error('Signed checkpoint does not match the current verified journal head');
+    process.stdout.write(JSON.stringify({ verified: true, sequence: checkpoint.sequence, headHash: checkpoint.headHash }) + '\n');
     return;
   }
   if (command === 'approve') {
@@ -101,7 +139,7 @@ async function main(argv = process.argv.slice(2)) {
     process.stdout.write(JSON.stringify({ paused: result.control.paused, signed: true, issuedAt }) + '\n');
     return;
   }
-  throw new Error('Commands: keygen [directory] | approve <task-id> <reason> | pause <reason> | resume <reason>');
+  throw new Error('Commands: keygen [directory] | approve <task-id> <reason> | checkpoint <journal-path> <output-file> | verify-checkpoint <journal-path> <checkpoint-file> | pause <reason> | resume <reason>');
 }
 if (require.main === module) main().catch(error => {
   process.stderr.write(JSON.stringify({ error: String(error.message || error).slice(0, 300) }) + '\n');
