@@ -36,6 +36,9 @@ function createHttpAdapters({
   const dots = {
     async listTasks() { return (await request(dBase, dotsToken, '/v1/tasks')).tasks; },
     async claimNext(workerId, types) { return (await request(dBase, dotsToken, '/v1/leases/claim', 'POST', { workerId, types })).task; },
+    async heartbeatTask(taskId, workerId, leaseGeneration, leaseMs = 60000) {
+      return (await request(dBase, dotsToken, '/v1/leases/heartbeat', 'POST', { taskId, workerId, leaseGeneration, leaseMs })).task;
+    },
     async releaseTask(taskId, workerId, leaseGeneration, reason, delayMs) {
       return (await request(dBase, dotsToken, '/v1/leases/release', 'POST', { taskId, workerId, leaseGeneration, reason, delayMs })).task;
     },
