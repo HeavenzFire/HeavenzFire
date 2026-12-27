@@ -32,6 +32,8 @@ on:
       - 'tools/archive-attestation-cli.cjs'
       - 'tools/archive-attestation-cli.test.cjs'
       - '.github/workflows/peerlink.yml'
+      - 'blender_solar_system_safe.py'
+      - 'tests/solar-system-safe-script.test.cjs'
   push:
     branches: [main, hardbake/local-orchestrator-dots]
     paths:
@@ -54,6 +56,8 @@ on:
       - 'UnifiedField/QuantumLab/vision-abstain-ui.test.cjs'
 
 permissions:
+      - 'blender_solar_system_safe.py'
+      - 'tests/solar-system-safe-script.test.cjs'
   contents: read
 
 jobs:
@@ -102,6 +106,7 @@ jobs:
           node --check UnifiedField/AvatarBody/agent-neural-runtime.cjs
           node --check UnifiedField/AvatarBody/agent-body-runtime.cjs
           node --check UnifiedField/AvatarBody/avatar-body-server.cjs
+          python3 -c "import ast,pathlib; ast.parse(pathlib.Path('blender_solar_system_safe.py').read_text(encoding='utf-8'))"
       - name: Run PeerLink and orchestrator integration tests
         env:
           PYTHONPATH: ${{ github.workspace }}
@@ -119,6 +124,9 @@ jobs:
           node --test UnifiedField/QuantumLab/vision-abstain.test.cjs
           node --test UnifiedField/QuantumLab/brain-state-store.test.cjs
           node --test UnifiedField/QuantumLab/brain-memory-store.test.cjs
+          node --test tests/solar-system-safe-script.test.cjs
+          node --test UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.security.test.cjs
+          node --test UnifiedField/QuantumLab/vision-abstain-ui.test.cjs
           node --test UnifiedField/AvatarBody/agent-neural-runtime.test.cjs UnifiedField/AvatarBody/agent-body-runtime.test.cjs UnifiedField/AvatarBody/agent-body-server.test.cjs
           node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs
           node --test UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs
