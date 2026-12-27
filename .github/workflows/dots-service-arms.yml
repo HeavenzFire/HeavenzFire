@@ -51,8 +51,8 @@ jobs:
         with:
           name: dots-arm-${{ matrix.arm }}
           path: |
-          arm-${{ matrix.arm }}.json
-          brain-${{ matrix.arm }}.json
+            arm-${{ matrix.arm }}.json
+              brain-${{ matrix.arm }}.json
           if-no-files-found: error
           retention-days: 14
   evidence-ledger:
