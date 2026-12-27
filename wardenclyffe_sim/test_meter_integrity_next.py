@@ -314,3 +314,23 @@ class ChannelSequenceResetRolloverPolicy(unittest.TestCase):
  def test_gaps_reported_and_order_preserved(self):
   r=validate_channel_sequence_resets_and_rollovers([{"sequence":1,"sequence_epoch":"e1"},{"sequence":4,"sequence_epoch":"e1"}])
   self.assertEqual(r["sequence_gaps"],[2,3]); self.assertTrue(r["source_order_preserved"])
+
+class DerivedUnitDimensionAlgebra(unittest.TestCase):
+ def setUp(self):
+  self.registry={"m":{"dimension":{"L":1},"factor_num":1,"factor_den":1},
+   "s":{"dimension":{"T":1},"factor_num":1,"factor_den":1},
+   "m_per_s":{"dimension_vector":{"L":1,"T":-1},"factor_num":1,"factor_den":1,
+    "components":[{"unit":"m","exponent":1},{"unit":"s","exponent":-1}]}}
+ def test_exact_derived_unit(self):
+  r=validate_derived_unit_dimension_algebra(self.registry,"u3")
+  self.assertTrue(r["valid"]); self.assertEqual(r["resolved_units"]["m_per_s"]["dimension_vector"],{"L":1,"T":-1})
+ def test_wrong_dimension_rejected(self):
+  reg=dict(self.registry); reg["m_per_s"]={**self.registry["m_per_s"],"dimension_vector":{"L":1}}
+  self.assertEqual(validate_derived_unit_dimension_algebra(reg,"u3")["reason"],"derived_dimension_vector_mismatch")
+ def test_wrong_exact_factor_rejected(self):
+  reg=dict(self.registry); reg["m_per_s"]={**self.registry["m_per_s"],"factor_num":2}
+  self.assertEqual(validate_derived_unit_dimension_algebra(reg,"u3")["reason"],"derived_factor_mismatch")
+ def test_cycle_rejected(self):
+  reg={"a":{"dimension_vector":{},"factor_num":1,"factor_den":1,"components":[{"unit":"b","exponent":1}]},
+   "b":{"dimension_vector":{},"factor_num":1,"factor_den":1,"components":[{"unit":"a","exponent":1}]}}
+  self.assertEqual(validate_derived_unit_dimension_algebra(reg,"u3")["reason"],"derived_unit_cycle")

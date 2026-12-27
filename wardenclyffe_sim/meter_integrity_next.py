@@ -622,3 +622,49 @@ def validate_channel_sequence_resets_and_rollovers(records, *, counter_modulus=N
             return {"valid":False,"reason":"invalid_sequence_record","record_index":index,"measured":False}
     return {"valid":True,"sequence_gaps":gaps,"events":events,"source_order_preserved":True,
         "records_reordered":False,"measured":False}
+
+def validate_derived_unit_dimension_algebra(registry, version):
+    """Resolve base and derived unit dimensions/factors using exact rational arithmetic."""
+    from fractions import Fraction
+    if not isinstance(version,str) or not version.strip() or not isinstance(registry,dict) or not registry:
+        return {"valid":False,"reason":"versioned_unit_registry_required","measured":False}
+    resolved={}; visiting=set()
+    def resolve(name):
+        if name in resolved: return resolved[name]
+        if name in visiting: raise ValueError("derived_unit_cycle")
+        if name not in registry: raise KeyError("unknown_component_unit")
+        visiting.add(name); item=registry[name]
+        dim=item.get("dimension")
+        if isinstance(dim,dict):
+            if any(not isinstance(k,str) or isinstance(v,bool) or not isinstance(v,int) for k,v in dim.items()):
+                raise ValueError("invalid_base_dimension_vector")
+            factor=Fraction(item["factor_num"],item["factor_den"])
+            if factor<=0: raise ValueError("invalid_base_unit_factor")
+            result=(dict(dim),factor)
+        else:
+            components=item.get("components")
+            if not isinstance(components,list) or not components: raise ValueError("derived_components_required")
+            total={}; factor=Fraction(1,1)
+            for comp in components:
+                unit=comp.get("unit"); exponent=comp.get("exponent")
+                if isinstance(exponent,bool) or not isinstance(exponent,int): raise ValueError("invalid_derived_exponent")
+                child_dim,child_factor=resolve(unit)
+                for key,power in child_dim.items(): total[key]=total.get(key,0)+power*exponent
+                factor*=child_factor**exponent
+            expected=item.get("dimension_vector")
+            normalized={k:v for k,v in total.items() if v}
+            if expected!=normalized: raise ValueError("derived_dimension_vector_mismatch")
+            declared=Fraction(item["factor_num"],item["factor_den"])
+            if declared!=factor: raise ValueError("derived_factor_mismatch")
+            result=(normalized,factor)
+        visiting.remove(name); resolved[name]=result; return result
+    try:
+        for name in registry: resolve(name)
+    except KeyError as e: return {"valid":False,"reason":str(e.args[0]),"measured":False}
+    except (ValueError,TypeError,ZeroDivisionError) as e: return {"valid":False,"reason":str(e) or "invalid_unit_definition","measured":False}
+    import hashlib,json
+    try: raw=json.dumps(registry,sort_keys=True,separators=(",",":"),allow_nan=False).encode("utf-8")
+    except (TypeError,ValueError): return {"valid":False,"reason":"unit_registry_not_canonicalizable","measured":False}
+    return {"valid":True,"registry_version":version,"registry_sha256":hashlib.sha256(raw).hexdigest(),
+        "resolved_units":{k:{"dimension_vector":v[0],"factor_num":v[1].numerator,"factor_den":v[1].denominator} for k,v in resolved.items()},
+        "measured":False}

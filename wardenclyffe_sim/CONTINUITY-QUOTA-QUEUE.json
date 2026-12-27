@@ -1,5 +1,5 @@
 {
-  "active_slice": "meter-channel-sequence-reset-rollover-policy",
+  "active_slice": "meter-derived-unit-dimension-algebra",
   "branch": "hardbake/local-orchestrator-dots",
   "completed": [
     {
@@ -2690,6 +2690,19 @@
       },
       "physical_measurements": null,
       "hardware_validation": null
+    },
+    {
+      "id": "meter-derived-unit-dimension-algebra",
+      "branch": "hardbake/local-orchestrator-dots",
+      "report": "wardenclyffe_sim/METER-DERIVED-UNIT-DIMENSION-ALGEBRA.json",
+      "status": "implemented_pending_actions_validation",
+      "tests": {
+        "new_tests": 4,
+        "passed": null,
+        "failed": null
+      },
+      "physical_measurements": null,
+      "hardware_validation": null
     }
   ],
   "continuity_design": {
@@ -2769,10 +2782,6 @@
   },
   "next_slice_proposal": [
     {
-      "id": "meter-derived-unit-dimension-algebra",
-      "scope": "Validate derived-unit dimension vectors and exact rational factors against a versioned registry; reject inconsistent derived definitions."
-    },
-    {
       "id": "meter-ledger-checkpoint-domain-separation",
       "scope": "Add schema/type domain separation to canonical checkpoint digests and test cross-object substitution resistance without claiming cryptographic signatures."
     },
@@ -2808,11 +2817,11 @@
   "latest_round": {
     "id": "meter-covariance-reset-derived-unit-domain-certificate-round",
     "completed_slices": [
-      "meter-unit-registry-version-and-provenance",
       "meter-ledger-checkpoint-canonicalization-version",
       "meter-certificate-chain-issuer-binding",
       "meter-calibration-covariance-model-versioning",
-      "meter-channel-sequence-reset-rollover-policy"
+      "meter-channel-sequence-reset-rollover-policy",
+      "meter-derived-unit-dimension-algebra"
     ],
     "tests_passed": null,
     "tests_failed": null,
