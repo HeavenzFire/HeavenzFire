@@ -2913,6 +2913,20 @@
       "physical_measurements": null,
       "hardware_validation": null,
       "acquisition_source_verification": null
+    },
+    {
+      "id": "meter-ledger-retention-inclusion-proof-lifecycle",
+      "branch": "hardbake/local-orchestrator-dots",
+      "status": "pending_actions",
+      "report": "wardenclyffe_sim/METER-LEDGER-RETENTION-INCLUSION-PROOF-LIFECYCLE.json",
+      "tests": {
+        "new_tests": 4,
+        "cumulative_passed": 149,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "hardware_validation": null,
+      "retention_external_anchor": null
     }
   ],
   "continuity_design": {
@@ -2992,10 +3006,6 @@
   },
   "next_slice_proposal": [
     {
-      "id": "meter-ledger-retention-inclusion-proof-lifecycle",
-      "scope": "Test inclusion-proof generation, retention-gap semantics, checkpoint rotation, and stale-proof rejection under schema-version changes."
-    },
-    {
       "id": "meter-certificate-status-evidence-freshness-window",
       "scope": "Apply explicit freshness windows and chronology rules to synthetic certificate-status evidence; never infer external PKI trust."
     }
@@ -3023,7 +3033,7 @@
   "queue_status": "ready_for_next_round",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T16:42:00Z",
+  "updated_utc": "2026-12-27T16:43:00Z",
   "latest_round": {
     "id": "meter-covariance-reset-derived-unit-domain-certificate-round",
     "completed_slices": [

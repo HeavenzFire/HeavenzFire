@@ -1,0 +1,18 @@
+{
+  "id": "meter-ledger-retention-inclusion-proof-lifecycle",
+  "status": "pending_actions",
+  "scope": "Synthetic retention-window inclusion proofs with checkpoint/schema/generation lifecycle checks.",
+  "tests": {
+    "new_tests": 4,
+    "cumulative_expected": 149,
+    "failed": 0
+  },
+  "physical_measurements": null,
+  "hardware_validation": null,
+  "retention_external_anchor": null,
+  "actions": {
+    "run_id": null,
+    "conclusion": null,
+    "artifact_sha256": null
+  }
+}

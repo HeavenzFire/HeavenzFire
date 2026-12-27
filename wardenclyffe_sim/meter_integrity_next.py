@@ -1019,3 +1019,41 @@ def verify_acquisition_provenance_hash_chain(chain):
             return {"valid":False,"reason":"acquisition_replay_or_sequence_regression","record_index":index,"measured":False}
         seen_ids.add(rid); seen_sequences[key]=seq; previous=expected
     return {"valid":True,"chain_head":previous,"record_count":len(chain),"measured":False}
+
+
+def build_retention_lifecycle_proof(entry_hashes, index, *, checkpoint_id, schema_version, retention_generation, retained_from_index, retained_to_index):
+    """Build an inclusion proof scoped to a specific retained checkpoint window."""
+    if not isinstance(checkpoint_id,str) or not checkpoint_id or not isinstance(schema_version,str) or not schema_version:
+        return {"valid":False,"reason":"checkpoint_and_schema_identity_required","measured":False}
+    if not isinstance(retention_generation,int) or retention_generation<0:
+        return {"valid":False,"reason":"invalid_retention_generation","measured":False}
+    if not isinstance(retained_from_index,int) or not isinstance(retained_to_index,int) or retained_from_index<0 or retained_to_index<retained_from_index or retained_to_index>=len(entry_hashes):
+        return {"valid":False,"reason":"invalid_retention_window","measured":False}
+    if not isinstance(index,int) or index<retained_from_index or index>retained_to_index:
+        return {"valid":False,"reason":"entry_outside_retention_window","measured":False}
+    proof=build_retained_inclusion_proof(entry_hashes[retained_from_index:retained_to_index+1],index-retained_from_index)
+    if not proof["valid"]: return proof
+    return {"valid":True,"checkpoint_id":checkpoint_id,"schema_version":schema_version,
+        "retention_generation":retention_generation,"retained_from_index":retained_from_index,
+        "retained_to_index":retained_to_index,"absolute_leaf_index":index,
+        "retained_leaf_count":retained_to_index-retained_from_index+1,
+        "inclusion_proof":proof,"measured":False}
+
+def verify_retention_lifecycle_proof(record, *, expected_checkpoint_id, expected_schema_version, expected_retention_generation):
+    """Reject stale checkpoint/schema/retention generations and invalid inclusion paths."""
+    if not isinstance(record,dict) or not record.get("valid"):
+        return {"valid":False,"reason":"invalid_retention_proof_envelope","measured":False}
+    if record.get("checkpoint_id")!=expected_checkpoint_id or record.get("schema_version")!=expected_schema_version:
+        return {"valid":False,"reason":"stale_checkpoint_or_schema_identity","measured":False}
+    if record.get("retention_generation")!=expected_retention_generation:
+        return {"valid":False,"reason":"stale_retention_generation","measured":False}
+    lo=record.get("retained_from_index"); hi=record.get("retained_to_index"); absolute=record.get("absolute_leaf_index")
+    if not all(isinstance(v,int) for v in (lo,hi,absolute)) or lo<0 or hi<lo or not lo<=absolute<=hi:
+        return {"valid":False,"reason":"invalid_retention_window_metadata","measured":False}
+    proof=record.get("inclusion_proof",{})
+    if not proof.get("valid") or proof.get("leaf_index")!=absolute-lo or proof.get("leaf_count")!=hi-lo+1:
+        return {"valid":False,"reason":"retention_proof_window_mismatch","measured":False}
+    checked=verify_retained_inclusion_proof(proof)
+    if not checked["valid"]: return {"valid":False,"reason":"retention_inclusion_path_invalid","measured":False}
+    return {"valid":True,"checkpoint_id":expected_checkpoint_id,"schema_version":expected_schema_version,
+        "retention_generation":expected_retention_generation,"absolute_leaf_index":absolute,"measured":False}

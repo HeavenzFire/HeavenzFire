@@ -524,3 +524,23 @@ class AcquisitionProvenanceHashChain(unittest.TestCase):
   chain=build_acquisition_provenance_hash_chain(self.records)["chain"]
   altered=[dict(x) for x in chain]; altered[0]["calibration_revision"]="c8"
   self.assertEqual(verify_acquisition_provenance_hash_chain(altered)["reason"],"acquisition_chain_link_or_digest_mismatch")
+
+
+class LedgerRetentionInclusionProofLifecycle(unittest.TestCase):
+ def setUp(self):
+  self.entries=[hashlib.sha256(str(i).encode()).hexdigest() for i in range(6)]
+  self.kw={"checkpoint_id":"cp-9","schema_version":"meter-ledger-v3","retention_generation":4,"retained_from_index":2,"retained_to_index":5}
+ def test_retained_inclusion_proof_verifies(self):
+  p=build_retention_lifecycle_proof(self.entries,3,**self.kw)
+  r=verify_retention_lifecycle_proof(p,expected_checkpoint_id="cp-9",expected_schema_version="meter-ledger-v3",expected_retention_generation=4)
+  self.assertTrue(r["valid"]); self.assertEqual(r["absolute_leaf_index"],3)
+ def test_entry_outside_retention_window_rejected(self):
+  self.assertEqual(build_retention_lifecycle_proof(self.entries,1,**self.kw)["reason"],"entry_outside_retention_window")
+ def test_stale_checkpoint_schema_or_generation_rejected(self):
+  p=build_retention_lifecycle_proof(self.entries,3,**self.kw)
+  self.assertEqual(verify_retention_lifecycle_proof(p,expected_checkpoint_id="cp-8",expected_schema_version="meter-ledger-v3",expected_retention_generation=4)["reason"],"stale_checkpoint_or_schema_identity")
+  self.assertEqual(verify_retention_lifecycle_proof(p,expected_checkpoint_id="cp-9",expected_schema_version="meter-ledger-v4",expected_retention_generation=4)["reason"],"stale_checkpoint_or_schema_identity")
+  self.assertEqual(verify_retention_lifecycle_proof(p,expected_checkpoint_id="cp-9",expected_schema_version="meter-ledger-v3",expected_retention_generation=5)["reason"],"stale_retention_generation")
+ def test_tampered_window_metadata_rejected(self):
+  p=build_retention_lifecycle_proof(self.entries,3,**self.kw); p["retained_to_index"]=4
+  self.assertEqual(verify_retention_lifecycle_proof(p,expected_checkpoint_id="cp-9",expected_schema_version="meter-ledger-v3",expected_retention_generation=4)["reason"],"retention_proof_window_mismatch")
