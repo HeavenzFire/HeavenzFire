@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { ENVELOPE_SCHEMA, createDispatchLedger, createGithubEvidenceAdapter } = require('./github-evidence-adapter.cjs');
+const { ENVELOPE_SCHEMA, createDispatchLedger, createGithubApiEvidenceVerifier, createGithubEvidenceAdapter } = require('./github-evidence-adapter.cjs');
 
 function fixture(t, options = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-github-evidence-'));
@@ -14,14 +14,14 @@ function fixture(t, options = {}) {
   const ledgerPath = path.join(root, 'github-dispatch.jsonl');
   const ledger = createDispatchLedger({ filePath: ledgerPath });
   const now = options.now || (() => 1700000000000);
-  const workflowAllowlist = ['dots-hardbake.yml'];
+  const workflowAllowlist = ['heavenzfire-dots.yml'];
   const envelope = {
     schema: ENVELOPE_SCHEMA,
     taskId: crypto.randomUUID(),
     idempotencyKey: crypto.randomUUID(),
     inputDigest: 'a'.repeat(64),
     sourceCommit: 'b'.repeat(40),
-    workflowId: 'dots-hardbake.yml',
+    workflowId: 'heavenzfire-dots.yml',
     ref: 'hardbake/local-orchestrator-dots',
     capabilities: ['review', 'test'],
     expiresAt: now() + 60000
@@ -99,7 +99,7 @@ test('reconciliation requires exact verified run, artifact, commit, and current 
     taskId: f.envelope.taskId, idempotencyKey: f.envelope.idempotencyKey,
     inputDigest: f.envelope.inputDigest, workflowId: f.envelope.workflowId,
     ref: f.envelope.ref, headSha: f.envelope.sourceCommit, runId: 9001,
-    runStatus: 'completed', conclusion: 'success', artifactId: 7001,
+    runStatus: 'completed', conclusion: 'success', artifactId: 7001, artifactName: 'dots-evidence-' + f.envelope.taskId + '-' + f.envelope.idempotencyKey,
     artifactDigest: 'sha256:' + 'c'.repeat(64), artifactExpiresAt: f.now() + 60000,
     workerId: 'peer-a', leaseGeneration: 3, issuedAt: f.now()
   };
@@ -116,7 +116,7 @@ test('branch drift and task substitution are rejected', async t => {
     taskId: f.envelope.taskId, idempotencyKey: f.envelope.idempotencyKey,
     inputDigest: f.envelope.inputDigest, workflowId: f.envelope.workflowId,
     ref: f.envelope.ref, headSha: 'd'.repeat(40), runId: 9002,
-    runStatus: 'completed', conclusion: 'success', artifactId: 7002,
+    runStatus: 'completed', conclusion: 'success', artifactId: 7002, artifactName: 'dots-evidence-' + f.envelope.taskId + '-' + f.envelope.idempotencyKey,
     artifactDigest: 'e'.repeat(64), artifactExpiresAt: f.now() + 60000,
     workerId: 'peer-a', leaseGeneration: 1, issuedAt: f.now()
   };
@@ -130,7 +130,7 @@ test('partial acknowledgement, expired artifacts, stale leases, and clock skew a
     taskId: f.envelope.taskId, idempotencyKey: f.envelope.idempotencyKey,
     inputDigest: f.envelope.inputDigest, workflowId: f.envelope.workflowId,
     ref: f.envelope.ref, headSha: f.envelope.sourceCommit, runId: 9003,
-    runStatus: 'completed', conclusion: 'success', artifactId: 7003,
+    runStatus: 'completed', conclusion: 'success', artifactId: 7003, artifactName: 'dots-evidence-' + f.envelope.taskId + '-' + f.envelope.idempotencyKey,
     artifactDigest: 'f'.repeat(64), artifactExpiresAt: f.now() + 60000,
     workerId: 'peer-a', leaseGeneration: 2, issuedAt: f.now()
   };
@@ -139,6 +139,58 @@ test('partial acknowledgement, expired artifacts, stale leases, and clock skew a
   assert.equal((await f.adapter.reconcile(f.envelope, { ...base, runId: 9004, artifactExpiresAt: f.now() - 1 }, lease)).reason, 'artifact_expired_or_expiry_missing');
   assert.equal((await f.adapter.reconcile(f.envelope, { ...base, runId: 9005, issuedAt: f.now() + 60000 }, lease)).reason, 'evidence_clock_skew_exceeded');
   assert.equal((await f.adapter.reconcile(f.envelope, { ...base, runId: 9006 }, { ...lease, leaseUntil: f.now() - 1 })).reason, 'lease_expired_or_fencing_mismatch');
+});
+
+test('read-only GitHub API verifier binds exact workflow run and artifact metadata', async t => {
+  const f = fixture(t);
+  const expectedName = 'dots-evidence-' + f.envelope.taskId + '-' + f.envelope.idempotencyKey;
+  const expiresAt = f.now() + 60000;
+  const evidence = {
+    runId: 9101,
+    artifactId: 7101,
+    artifactName: expectedName,
+    artifactDigest: 'd'.repeat(64),
+    artifactExpiresAt: expiresAt
+  };
+  const calls = [];
+  const verifier = createGithubApiEvidenceVerifier({
+    now: f.now,
+    credentialProvider: async () => 'read-only-github-token-' + 'x'.repeat(20),
+    transport: async request => {
+      calls.push(request);
+      if (request.path.endsWith('/actions/runs/9101')) return {
+        status: 200,
+        body: {
+          id: 9101, event: 'workflow_dispatch',
+          path: '.github/workflows/heavenzfire-dots.yml@refs/heads/hardbake/local-orchestrator-dots',
+          head_branch: f.envelope.ref, head_sha: f.envelope.sourceCommit,
+          status: 'completed', conclusion: 'success'
+        }
+      };
+      return { status: 200, body: { artifacts: [{
+        id: 7101, name: expectedName, expired: false,
+        digest: 'sha256:' + 'd'.repeat(64), expires_at: new Date(expiresAt).toISOString()
+      }] } };
+    }
+  });
+  assert.equal(await verifier(evidence, f.envelope), true);
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every(call => call.method === 'GET'));
+  assert.equal(calls.some(call => call.path.includes('workflow_dispatches')), false);
+});
+
+test('read-only GitHub API verifier rejects branch drift, wrong artifact, and expired metadata', async t => {
+  const f = fixture(t);
+  const expectedName = 'dots-evidence-' + f.envelope.taskId + '-' + f.envelope.idempotencyKey;
+  const evidence = { runId: 9102, artifactId: 7102, artifactName: expectedName, artifactDigest: 'e'.repeat(64), artifactExpiresAt: f.now() + 60000 };
+  const verifier = createGithubApiEvidenceVerifier({
+    now: f.now,
+    credentialProvider: async () => 'read-only-github-token-' + 'x'.repeat(20),
+    transport: async request => request.path.endsWith('/actions/runs/9102')
+      ? { status: 200, body: { id: 9102, event: 'workflow_dispatch', path: '.github/workflows/heavenzfire-dots.yml@refs/heads/main', head_branch: 'main', head_sha: f.envelope.sourceCommit, status: 'completed', conclusion: 'success' } }
+      : { status: 200, body: { artifacts: [{ id: 7102, name: expectedName, expired: true, digest: 'e'.repeat(64), expires_at: new Date(f.now() - 1).toISOString() }] } }
+  });
+  assert.equal(await verifier(evidence, f.envelope), false);
 });
 
 test('missing trusted evidence verifier abstains without trusting caller fields', async t => {
