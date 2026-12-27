@@ -79,9 +79,11 @@ function evaluateEvidence(task, orchestratorTask, commitEvidence) {
   return { decision: 1, reason: 'dots_and_orchestrator_approvals_and_github_commit_bound' };
 }
 
-function createUnifiedDispatch({ dots, orchestrator, github, executeLocal, ledger, workerId = 'unified-field-dispatch', now = Date.now }) {
+function createUnifiedDispatch({ dots, orchestrator, github, executeLocal, ledger, workerId = 'unified-field-dispatch', now = Date.now, heartbeatIntervalMs = 15000, leaseDurationMs = 60000 }) {
   for (const [name, value] of Object.entries({ dots, orchestrator, github, executeLocal, ledger })) if (!value) throw new TypeError(name + '_adapter_required');
   if (typeof executeLocal !== 'function' || typeof ledger.append !== 'function') throw new TypeError('invalid_execution_or_ledger_adapter');
+  if (typeof dots.heartbeatTask !== 'function') throw new TypeError('dots_heartbeat_adapter_required');
+  if (!Number.isSafeInteger(heartbeatIntervalMs) || heartbeatIntervalMs < 1 || !Number.isSafeInteger(leaseDurationMs) || leaseDurationMs < 1000 || leaseDurationMs > 300000 || heartbeatIntervalMs >= leaseDurationMs) throw new TypeError('invalid_lease_heartbeat_policy');
   const active = new Set();
 
   async function dispatchOne() {
@@ -116,13 +118,40 @@ function createUnifiedDispatch({ dots, orchestrator, github, executeLocal, ledge
     }
 
     active.add(leased.id);
+    let heartbeatCount = 0;
+    let heartbeatFailure = null;
+    let heartbeatInFlight = Promise.resolve();
+    let heartbeatTimer = null;
+    const sendHeartbeat = async () => {
+      if (heartbeatFailure) return;
+      try {
+        const renewed = await dots.heartbeatTask(leased.id, workerId, leased.leaseGeneration, leaseDurationMs);
+        if (!renewed || renewed.id !== leased.id || renewed.status !== 'leased' ||
+            renewed.workerId !== workerId || renewed.leaseGeneration !== leased.leaseGeneration) {
+          throw new Error('dots_lease_heartbeat_unverified');
+        }
+        heartbeatCount += 1;
+      } catch (error) {
+        heartbeatFailure = new Error('dots_lease_heartbeat_failed:' + String(error && error.message || error).slice(0, 300));
+      }
+    };
+    const stopHeartbeat = async () => {
+      if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+      await heartbeatInFlight;
+    };
     let job = createJob(leased.id);
-    job = transitionJob(job, 'leased', 1);
-    ledger.append({ taskId: leased.id, state: 'leased', gateDecision: 1, candidateCommit, atMs: now() });
     try {
+      job = transitionJob(job, 'leased', 1);
+      ledger.append({ taskId: leased.id, state: 'leased', gateDecision: 1, candidateCommit, atMs: now() });
+      heartbeatTimer = setInterval(() => {
+        heartbeatInFlight = heartbeatInFlight.then(sendHeartbeat);
+      }, heartbeatIntervalMs);
+      if (heartbeatTimer && typeof heartbeatTimer.unref === 'function') heartbeatTimer.unref();
       job = transitionJob(job, 'running', 1);
       ledger.append({ taskId: leased.id, state: 'running', gateDecision: 1, candidateCommit, atMs: now() });
       const execution = await executeLocal({ dotsTask: leased, orchestratorTask, commitEvidence });
+      await stopHeartbeat();
+      if (heartbeatFailure) throw heartbeatFailure;
       const completedTask = execution && (execution.task || execution);
       if (!completedTask || !['completed', 'verified'].includes(completedTask.state)) {
         throw new Error('orchestrator_execution_not_completed');
@@ -138,7 +167,7 @@ function createUnifiedDispatch({ dots, orchestrator, github, executeLocal, ledge
           outputSha256, candidateCommit, evidence: commitEvidence
         });
         job = transitionJob(job, 'abstained', 0);
-        const record = ledger.append({ taskId: leased.id, state: job.state, gateDecision: 0, candidateCommit, outputSha256, reason: 'independent_verification_not_accept', atMs: now() });
+        const record = ledger.append({ taskId: leased.id, state: job.state, gateDecision: 0, candidateCommit, outputSha256, leaseHeartbeats: heartbeatCount, reason: 'independent_verification_not_accept', atMs: now() });
         return { taskId: leased.id, state: job.state, gateDecision: 0, outputSha256, ledgerHash: record.hash };
       }
 
@@ -146,13 +175,14 @@ function createUnifiedDispatch({ dots, orchestrator, github, executeLocal, ledge
         state: 'succeeded', outputSha256, candidateCommit, evidence: commitEvidence
       });
       job = transitionJob(job, 'succeeded', 1);
-      const record = ledger.append({ taskId: leased.id, state: job.state, gateDecision: 1, candidateCommit, outputSha256, atMs: now() });
+      const record = ledger.append({ taskId: leased.id, state: job.state, gateDecision: 1, candidateCommit, outputSha256, leaseHeartbeats: heartbeatCount, atMs: now() });
       return { taskId: leased.id, state: job.state, outputSha256, ledgerHash: record.hash };
     } catch (error) {
+      await stopHeartbeat();
       const reason = String(error && error.message || error).slice(0, 400);
       try { await dots.failTask(leased.id, workerId, leased.leaseGeneration, reason, { retryable: false }); } catch {}
       job = transitionJob(job, 'failed', 1);
-      ledger.append({ taskId: leased.id, state: job.state, gateDecision: 1, candidateCommit, reason, atMs: now() });
+      ledger.append({ taskId: leased.id, state: job.state, gateDecision: 1, candidateCommit, leaseHeartbeats: heartbeatCount, reason, atMs: now() });
       return { taskId: leased.id, state: job.state, reason };
     } finally {
       active.delete(leased.id);
