@@ -285,7 +285,8 @@ test('builder prompt contains the exact approved three-row output contract', () 
   assert.ok(prompt.includes('UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'));
   assert.match(prompt, /Do not repeat or paraphrase upstream role responses/);
   const plannerPrompt = makePrompt(ROLES.find(role => role.id === 'planner'), 'Plan the review.', []);
-  assert.match(plannerPrompt, /exactly three steps, one per step/);\n  assert.match(plannerPrompt, /three 3-line blocks/);
+  assert.match(plannerPrompt, /exactly three steps, one per step/);
+  assert.match(plannerPrompt, /three 3-line blocks/);
   assert.match(plannerPrompt, /STEP 1:/);
   assert.match(plannerPrompt, /STEP 2:/);
   assert.match(plannerPrompt, /STEP 3:/);
