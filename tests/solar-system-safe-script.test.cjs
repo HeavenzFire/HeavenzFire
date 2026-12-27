@@ -18,6 +18,9 @@ test('solar flythrough camera and timeline are isolated from the bedroom scene',
   assert.match(script, /main_scene\.camera != original_camera/);
   assert.match(script, /main_scene\.frame_start != original_frame_start/);
   assert.match(script, /main_scene\.render\.engine != original_engine/);
+  assert.match(script, /bpy\.context\.mode != 'OBJECT'/);
+  assert.match(script, /original_selected = list\(bpy\.context\.selected_objects\)/);
+  assert.match(script, /bpy\.context\.view_layer\.objects\.active = original_active/);
   assert.doesNotMatch(script, /bpy\.context\.scene\.camera\s*=/);
 });
 
