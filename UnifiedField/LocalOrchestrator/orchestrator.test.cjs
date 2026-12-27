@@ -1746,7 +1746,7 @@ test('task scheduler dispatches all 16 roles through the authenticated PeerLink 
       headers: { 'content-type': 'application/json' },
       body: '{}'
     });
-    assert.equal(response.status, 200);
+    assert.equal(response.status, 200, await response.clone().text());
     const result = (await response.json()).task;
     assert.equal(submissions, 16);
     assert.equal(result.results.length, 16);
