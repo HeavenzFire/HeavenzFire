@@ -2324,6 +2324,86 @@
         "actions_run_id": 52129777282,
         "artifact_sha256": "1399a8bf119ad97fa0da088ce971c39fb6604abf330ea7b127155953fb327d7e"
       }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "meter-sequence-gap-recovery-policy",
+      "report": "wardenclyffe_sim/METER-SEQUENCE-GAP-RECOVERY-POLICY.json",
+      "status": "verified_synthetic_validation",
+      "tests": {
+        "passed": 5,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "github": {
+        "commit": "1aeff4a8ebf277fe8e7b28910ef36a7403171fcf",
+        "actions_run_id": 52131189867,
+        "artifact_sha256": "2b8c13230b37e5ea2f6ddcf103f5d4617efb2e23243ca0d58eff5495ba7a0c82"
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "meter-uncertainty-certificate-binding",
+      "report": "wardenclyffe_sim/METER-UNCERTAINTY-CERTIFICATE-BINDING.json",
+      "status": "verified_synthetic_validation",
+      "tests": {
+        "passed": 4,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "github": {
+        "commit": "600b08a1aad309517c00ba9aad19f29f913a09d6",
+        "actions_run_id": 52131203376,
+        "artifact_sha256": "0d287a5bb1b5da6cc1021c4d96fe78640f40aa261b1727939d79f824f8af8def"
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "meter-cross-clock-drift-regression",
+      "report": "wardenclyffe_sim/METER-CROSS-CLOCK-DRIFT-REGRESSION.json",
+      "status": "verified_synthetic_validation",
+      "tests": {
+        "passed": 4,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "github": {
+        "commit": "c4ba55c99779f57878c101e4ef13e8c881ee7eb7",
+        "actions_run_id": 52131213223,
+        "artifact_sha256": "a11df22244b105b6f9df9915bbb14449156d5bfbc0c1aa10948559a86180cf45"
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "meter-ledger-checkpoint-and-key-rotation",
+      "report": "wardenclyffe_sim/METER-LEDGER-CHECKPOINT-KEY-ROTATION.json",
+      "status": "verified_synthetic_validation",
+      "tests": {
+        "passed": 4,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "github": {
+        "commit": "a761ed352cac5031ed8e66aac0eaedeee58aa458",
+        "actions_run_id": 52131224092,
+        "artifact_sha256": "d32fddb70e5d0169c044f1d5f03c1b34bc81c52ceccd525748351a19a7963730"
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "meter-sensor-range-and-saturation-detection",
+      "report": "wardenclyffe_sim/METER-SENSOR-RANGE-SATURATION.json",
+      "status": "verified_synthetic_validation",
+      "tests": {
+        "passed": 5,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "github": {
+        "commit": "0d7b13fb0a76c5849bdabaab4285461c0e5919b4",
+        "actions_run_id": 52131234158,
+        "artifact_sha256": "e58f4cd3ee644f0899bdf74898338d7b9bdbf15e6c554579e7d504d63bf30438"
+      }
     }
   ],
   "continuity_design": {
@@ -2403,20 +2483,20 @@
   },
   "next_slice_proposal": [
     {
-      "id": "meter-sequence-gap-recovery-policy",
-      "scope": "Specify explicit recoverable versus terminal gaps and replay checkpoint behavior with deterministic fixtures."
+      "id": "meter-acquisition-uncertainty-budget-composition",
+      "scope": "Compose calibration, quantization, timing and repeatability uncertainty terms with explicit covariance assumptions and synthetic fixtures."
     },
     {
-      "id": "meter-uncertainty-certificate-binding",
-      "scope": "Bind uncertainty metadata to calibration certificate identity and reject mismatched units/coverage."
+      "id": "meter-sequence-watermark-resume-integrity",
+      "scope": "Validate restart watermarks, replay cursor monotonicity and duplicate suppression across synthetic restart boundaries."
     },
     {
-      "id": "meter-cross-clock-drift-regression",
-      "scope": "Fit bounded drift envelopes across synthetic sync epochs and reject discontinuities."
+      "id": "meter-clock-fit-robust-outlier-policy",
+      "scope": "Compare ordinary least squares with a deterministic robust outlier policy and expose residual diagnostics."
     },
     {
-      "id": "meter-ledger-checkpoint-and-key-rotation",
-      "scope": "Add verifiable ledger checkpoints and key-rotation metadata without claiming external signatures."
+      "id": "meter-ledger-checkpoint-retention-proof",
+      "scope": "Verify retained checkpoint inclusion proofs and explicit gaps in pruned history without claiming external trust anchors."
     }
   ],
   "policy": {
@@ -2444,15 +2524,15 @@
   "schema_version": 1,
   "updated_utc": "2026-12-27T00:00:00Z",
   "latest_round": {
-    "id": "meter-sequence-uncertainty-alignment-ledger-null-guard-round",
+    "id": "meter-recovery-certificate-drift-checkpoint-saturation-round",
     "completed_slices": [
-      "meter-sample-sequence-gap-and-duplicate-detection",
-      "meter-uncertainty-field-contract-and-covariance",
-      "meter-multi-instrument-clock-alignment",
-      "meter-immutable-acquisition-ledger-chain",
-      "meter-evidence-null-guard-and-report-contract"
+      "meter-sequence-gap-recovery-policy",
+      "meter-uncertainty-certificate-binding",
+      "meter-cross-clock-drift-regression",
+      "meter-ledger-checkpoint-and-key-rotation",
+      "meter-sensor-range-and-saturation-detection"
     ],
-    "tests_passed": 17,
+    "tests_passed": 22,
     "tests_failed": 0,
     "physical_measurements": null,
     "all_actions_success": true,
