@@ -26,6 +26,9 @@ The current MCP bridge does not expose the broader directory-inspection/search h
 The workstation MCP defaults to the repository root. Writes require a checked-out Git branch other than main/master; .git and credential/key/token/DPAPI files are blocked. PowerShell is disabled unless the local launcher is explicitly started with -EnableShell. The default MCP launcher starts loopback only; -ExposeTunnel is an explicit, optional third-party Cloudflare relay for remote MCP clients.
 
 Do not expose either local workstation port directly to the public internet.
+## Separate Browser Platform
+
+The standalone Browser Platform remains available through its own loopback HTTP and Streamable HTTP MCP service. It is not currently proxied by the workstation MCP bridge and its browser tools are not advertised by heavenzfire-mcp.cjs. For local Windows installation, direct MCP connection details, and self-hosted online deployment, see the [Browser Platform README](../BrowserPlatform/README.md). The local service defaults to 127.0.0.1:18889; connect to its own /mcp endpoint from the same machine.
 ## Network modes
 
 ### Loopback development
