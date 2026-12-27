@@ -1,7 +1,7 @@
 {
   "id": "meter-derived-unit-registry-dependency-lock",
-  "status": "pending_actions",
-  "scope": "Record transitive derived-unit dependencies and registry digests; reject dependency drift and cycles across versions; synthetic only.",
+  "status": "verified",
+  "scope": "Synthetic meter integrity validation slice; no physical measurement claim.",
   "validation": "four deterministic synthetic tests",
   "physical_measurements": null,
   "hardware_validation": null,
@@ -11,8 +11,10 @@
     "failed": 0
   },
   "actions": {
-    "run_id": null,
-    "conclusion": null,
-    "artifact_sha256": null
+    "run_id": 52137822300,
+    "conclusion": "success",
+    "commit": "6327635c3ebe265622debe6ce5301d4aba34cbc5",
+    "artifact_sha256": "9029bc07b04d72f26b2c4e404aa5decaf5a7a2e307ef980a26573cb3275fbb99",
+    "artifact_expired": false
   }
 }

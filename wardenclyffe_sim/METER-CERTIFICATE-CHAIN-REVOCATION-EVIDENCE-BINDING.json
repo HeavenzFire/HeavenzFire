@@ -1,7 +1,7 @@
 {
   "id": "meter-certificate-chain-revocation-evidence-binding",
-  "status": "pending_actions",
-  "scope": "Bind synthetic revocation decisions to evidence IDs and timestamps; reject missing, conflicting, or temporally inconsistent evidence; no external PKI trust claim.",
+  "status": "verified",
+  "scope": "Synthetic meter integrity validation slice; no physical measurement claim.",
   "validation": "four deterministic synthetic tests",
   "physical_measurements": null,
   "hardware_validation": null,
@@ -12,8 +12,10 @@
     "failed": 0
   },
   "actions": {
-    "run_id": null,
-    "conclusion": null,
-    "artifact_sha256": null
+    "run_id": 52138004508,
+    "conclusion": "success",
+    "commit": "da3bbc403d0bc76d8958021af271bac65ce40737",
+    "artifact_sha256": "09a44482f7b19edfb67de085c88e661f3c4ef4825d5c484c507d04759d3fc362",
+    "artifact_expired": false
   }
 }

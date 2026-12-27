@@ -1,7 +1,7 @@
 {
   "id": "meter-channel-reset-epoch-provenance",
-  "status": "pending_actions",
-  "scope": "Bind synthetic reset events to authorized reset identity, unique event IDs, and explicit epoch provenance; no physical acquisition.",
+  "status": "verified",
+  "scope": "Synthetic meter integrity validation slice; no physical measurement claim.",
   "validation": "four deterministic synthetic tests",
   "physical_measurements": null,
   "hardware_validation": null,
@@ -11,8 +11,10 @@
     "failed": 0
   },
   "actions": {
-    "run_id": null,
-    "conclusion": null,
-    "artifact_sha256": null
+    "run_id": 52137744200,
+    "conclusion": "success",
+    "commit": "f4a671ab9f975bd99ea2cb6cb3b360938100989a",
+    "artifact_sha256": "ba207a6177ab55dc146bb84e25d93fc3db31307051c9434440eb49c857234002",
+    "artifact_expired": false
   }
 }

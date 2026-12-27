@@ -2784,7 +2784,8 @@
         "conclusion": "success",
         "artifact_sha256": "32ed6032029870b924d3ce04bb7b0cef3b40499b1bf3a73b202d05a319c0b738",
         "artifact_expired": false
-      }
+      },
+      "note": "Initial CI run identified a condition-number diagnostic gap; corrected before successful validation."
     },
     {
       "id": "meter-channel-reset-epoch-provenance",
@@ -2852,7 +2853,7 @@
     {
       "id": "meter-certificate-chain-revocation-evidence-binding",
       "branch": "hardbake/local-orchestrator-dots",
-      "status": "pending_actions",
+      "status": "verified",
       "report": "wardenclyffe_sim/METER-CERTIFICATE-CHAIN-REVOCATION-EVIDENCE-BINDING.json",
       "tests": {
         "new_tests": 4,
@@ -2861,7 +2862,14 @@
       },
       "physical_measurements": null,
       "hardware_validation": null,
-      "avatar_live_proof": null
+      "avatar_live_proof": null,
+      "commit": "da3bbc403d0bc76d8958021af271bac65ce40737",
+      "actions": {
+        "run_id": 52138004508,
+        "conclusion": "success",
+        "artifact_sha256": "09a44482f7b19edfb67de085c88e661f3c4ef4825d5c484c507d04759d3fc362",
+        "artifact_expired": false
+      }
     }
   ],
   "continuity_design": {
@@ -2929,17 +2937,38 @@
     "staged_paths": 0
   },
   "next_round_proposal": {
-    "round": "next-five-meter-integrity-slices",
-    "scope": "Cloud-only synthetic meter integrity; branch-only, cumulative Actions artifacts, no local probes, production GATE_HOLD.",
+    "round": "next-five-meter-integrity-provenance-slices",
+    "scope": "Cloud-only synthetic validation, branch-only commits, cumulative Actions artifacts; no local probes; production GATE_HOLD.",
     "slices": [
-      "meter-calibration-covariance-positive-semidefinite-scaling",
-      "meter-channel-reset-epoch-provenance",
-      "meter-derived-unit-registry-dependency-lock",
-      "meter-ledger-domain-separation-schema-migration",
-      "meter-certificate-chain-revocation-evidence-binding"
+      "meter-calibration-drift-time-validity-envelope",
+      "meter-multichannel-clock-uncertainty-covariance",
+      "meter-acquisition-provenance-hash-chain",
+      "meter-ledger-retention-inclusion-proof-lifecycle",
+      "meter-certificate-status-evidence-freshness-window"
     ]
   },
-  "next_slice_proposal": [],
+  "next_slice_proposal": [
+    {
+      "id": "meter-calibration-drift-time-validity-envelope",
+      "scope": "Validate calibration effective intervals, drift bounds, and interpolation eligibility against timestamped synthetic evidence; keep measured drift null."
+    },
+    {
+      "id": "meter-multichannel-clock-uncertainty-covariance",
+      "scope": "Propagate channel timestamp uncertainty and cross-channel covariance into synchronization bounds; reject missing or non-PSD covariance."
+    },
+    {
+      "id": "meter-acquisition-provenance-hash-chain",
+      "scope": "Bind acquisition batches to source identity, sequence epoch, calibration revision, and predecessor digest; detect replay and provenance substitution."
+    },
+    {
+      "id": "meter-ledger-retention-inclusion-proof-lifecycle",
+      "scope": "Test inclusion-proof generation, retention-gap semantics, checkpoint rotation, and stale-proof rejection under schema-version changes."
+    },
+    {
+      "id": "meter-certificate-status-evidence-freshness-window",
+      "scope": "Apply explicit freshness windows and chronology rules to synthetic certificate-status evidence; never infer external PKI trust."
+    }
+  ],
   "policy": {
     "do_not_lower_ram_gate": true,
     "lawful_continuity_only": true,
@@ -2960,10 +2989,10 @@
     "use_local_models_and_durable_work_queue": true
   },
   "queue_id": "CONTINUITY-QUOTA",
-  "queue_status": "completed",
+  "queue_status": "ready_for_next_round",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T16:32:00Z",
+  "updated_utc": "2026-12-27T16:32:30Z",
   "latest_round": {
     "id": "meter-covariance-reset-derived-unit-domain-certificate-round",
     "completed_slices": [
