@@ -1,6 +1,7 @@
 'use strict';
 
 const { createAvatarBody } = require('./avatar-body.cjs');
+const { createAgentNeuralRuntime } = require('./agent-neural-runtime.cjs');
 
 function createAgentBodyRuntime(options = {}) {
   const registry = options.registry;
@@ -8,6 +9,7 @@ function createAgentBodyRuntime(options = {}) {
     throw new TypeError('agent_embodiment_registry_required');
   }
   const createBody = typeof options.createBody === 'function' ? options.createBody : createAvatarBody;
+  const neural = options.neuralRuntime || createAgentNeuralRuntime({ registry, stateRoot: options.neuralStateRoot, now: options.now });
   const bodies = new Map();
 
   function resolve(agentId = 'architect') {
@@ -36,11 +38,15 @@ function createAgentBodyRuntime(options = {}) {
   function call(agentId, method, input) {
     const body = resolve(agentId);
     if (!body) return { ok: false, error: 'agent_not_found' };
-    return body[method](input);
+    const result = body[method](input);
+    if (result && result.ok) neural.pulse(agentId, input, method);
+    return result;
   }
   return Object.freeze({
     listAgents,
     getEmbodiment,
+    getCognitionState: agentId => neural.getState(agentId),
+    cognitionDescriptor: neural.describe,
     getState: agentId => { const body = resolve(agentId); return body ? body.getState() : null; },
     getEvents: (agentId, after) => { const body = resolve(agentId); return body ? body.getEvents(after) : null; },
     getObservations: (agentId, limit) => { const body = resolve(agentId); return body ? body.getObservations(limit) : null; },
