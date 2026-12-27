@@ -98,7 +98,7 @@ function createDispatchLedger(options = {}) {
     }
   }
   function append(type, payload) {
-    inspectLedger();
+    const existing = inspectLedger();
     const event = {
       sequence: sequence + 1,
       previousHash,
@@ -106,10 +106,12 @@ function createDispatchLedger(options = {}) {
       payload,
       hash: sha256(canonicalJson({ sequence: sequence + 1, previousHash, type, payload }))
     };
+    const line = Buffer.from(canonicalJson(event) + '\n', 'utf8');
+    if ((existing ? existing.size : 0) + line.length > MAX_LEDGER_BYTES) fail('dispatch_ledger_size_limit_exceeded');
     const fd = fs.openSync(filePath, 'a', 0o600);
     try {
-      const line = Buffer.from(canonicalJson(event) + '\n', 'utf8');
-      fs.writeSync(fd, line);
+      let offset = 0;
+      while (offset < line.length) offset += fs.writeSync(fd, line, offset, line.length - offset);
       fs.fsyncSync(fd);
     } finally { fs.closeSync(fd); }
     apply(event);
