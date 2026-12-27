@@ -3,8 +3,8 @@ on:
   push:
     branches: [hardbake/local-orchestrator-dots]
     paths:
-      - 'wardenclyffe_sim/meter_integrity_extensions.py'
-      - 'wardenclyffe_sim/test_meter_integrity_extensions.py'
+      - 'wardenclyffe_sim/meter_integrity_next.py'
+      - 'wardenclyffe_sim/test_meter_integrity_next.py'
       - 'wardenclyffe_sim/METER-*.json'
       - '.github/workflows/meter-integrity-validation.yml'
   workflow_dispatch:
@@ -19,13 +19,13 @@ jobs:
         with:
           python-version: '3.12'
       - name: Run deterministic synthetic contract tests
-        run: python -m unittest wardenclyffe_sim.test_meter_integrity_extensions -v
+        run: python -m unittest wardenclyffe_sim.test_meter_integrity_next -v
       - name: Hash slice reports
         run: sha256sum wardenclyffe_sim/METER-*.json > wardenclyffe_sim/METER-SHA256SUMS.txt
       - name: Upload reports and hashes
         uses: actions/upload-artifact@v4
         with:
-          name: meter-integrity-${{ github.sha }}
+          name: meter-integrity-next-${{ github.sha }}
           path: |
             wardenclyffe_sim/METER-*.json
             wardenclyffe_sim/METER-SHA256SUMS.txt

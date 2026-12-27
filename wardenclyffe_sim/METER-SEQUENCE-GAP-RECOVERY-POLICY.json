@@ -1,0 +1,14 @@
+{
+  "schema": "heavenzfire.synthetic-meter-integrity.v1",
+  "slice": "meter-sequence-gap-recovery-policy",
+  "status": "synthetic_validation_only",
+  "scope": "Explicit recoverable versus terminal gap classification and replay checkpoint behavior.",
+  "tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "physical_measurements": null,
+  "measured": false,
+  "hardware_connected": false,
+  "cryptographic_signatures_verified": false
+}

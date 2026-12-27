@@ -1,0 +1,99 @@
+"""Synthetic-only meter recovery, calibration, clock and ledger policy helpers."""
+import hashlib, json
+from datetime import datetime
+
+def _canon(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+def classify_sequence_gap(expected_sequence, observed_sequence, *, max_reorder_window=3, checkpoint_sequence=None):
+    if not all(isinstance(x,int) and x>=0 for x in (expected_sequence,observed_sequence,max_reorder_window)):
+        return {"status":"invalid","recoverable":False,"reason":"invalid_sequence_or_window","measured":False}
+    if observed_sequence < expected_sequence:
+        return {"status":"duplicate_or_stale","recoverable":False,"reason":"below_expected","measured":False}
+    if observed_sequence == expected_sequence:
+        return {"status":"contiguous","recoverable":True,"missing":[],"checkpoint_sequence":checkpoint_sequence,"measured":False}
+    missing=list(range(expected_sequence,observed_sequence))
+    recoverable=len(missing)<=max_reorder_window
+    if checkpoint_sequence is not None and observed_sequence<=checkpoint_sequence:
+        recoverable=False
+    return {"status":"recoverable_gap" if recoverable else "terminal_gap","recoverable":recoverable,
+            "missing":missing,"checkpoint_sequence":checkpoint_sequence,
+            "reason":None if recoverable else "gap_exceeds_window_or_checkpoint","measured":False}
+
+def bind_uncertainty_to_certificate(record, certificate):
+    required=("certificate_id","instrument_id","valid_from_utc","valid_to_utc","voltage_unit","current_unit","coverage_probability")
+    if any(k not in certificate for k in required):
+        return {"valid":False,"reason":"incomplete_certificate","measured":False}
+    try:
+        stamp=datetime.fromisoformat(record["utc"].replace("Z","+00:00"))
+        start=datetime.fromisoformat(certificate["valid_from_utc"].replace("Z","+00:00"))
+        end=datetime.fromisoformat(certificate["valid_to_utc"].replace("Z","+00:00"))
+        probability=float(certificate["coverage_probability"])
+        voltage=float(record["voltage_v"]); current=float(record["current_a"])
+    except (KeyError,TypeError,ValueError,AttributeError):
+        return {"valid":False,"reason":"invalid_binding_fields","measured":False}
+    if stamp.tzinfo is None or start.tzinfo is None or end.tzinfo is None or not start<=stamp<=end:
+        return {"valid":False,"reason":"outside_certificate_validity","measured":False}
+    if record.get("instrument_id")!=certificate["instrument_id"] or record.get("certificate_id")!=certificate["certificate_id"]:
+        return {"valid":False,"reason":"identity_mismatch","measured":False}
+    if record.get("voltage_unit")!=certificate["voltage_unit"] or record.get("current_unit")!=certificate["current_unit"]:
+        return {"valid":False,"reason":"unit_mismatch","measured":False}
+    if not 0<probability<1 or min(voltage,current)<0:
+        return {"valid":False,"reason":"coverage_or_reading_out_of_bounds","measured":False}
+    return {"valid":True,"certificate_id":certificate["certificate_id"],"coverage_probability":probability,"measured":False}
+
+def fit_clock_drift(sync_epochs, *, max_abs_drift_ppm=100.0, max_residual_ms=2.0):
+    """Least-squares offset-vs-elapsed-time fit; no clock is adjusted."""
+    if len(sync_epochs)<2:
+        return {"valid":False,"reason":"insufficient_sync_epochs","measured":False}
+    try:
+        xs=[float(x["elapsed_s"]) for x in sync_epochs]
+        ys=[float(x["offset_ms"]) for x in sync_epochs]
+    except (KeyError,TypeError,ValueError):
+        return {"valid":False,"reason":"invalid_sync_epoch","measured":False}
+    if any(not __import__("math").isfinite(x) for x in xs+ys) or len(set(xs))<2:
+        return {"valid":False,"reason":"nonfinite_or_duplicate_epochs","measured":False}
+    xm=sum(xs)/len(xs); ym=sum(ys)/len(ys)
+    denom=sum((x-xm)**2 for x in xs)
+    slope=sum((x-xm)*(y-ym) for x,y in zip(xs,ys))/denom
+    intercept=ym-slope*xm
+    residuals=[y-(intercept+slope*x) for x,y in zip(xs,ys)]
+    max_res=max(abs(r) for r in residuals)
+    drift_ppm=slope*1000.0
+    valid=abs(drift_ppm)<=max_abs_drift_ppm and max_res<=max_residual_ms
+    return {"valid":valid,"drift_ppm":drift_ppm,"intercept_ms":intercept,"max_residual_ms":max_res,
+            "reason":None if valid else "drift_or_residual_limit_exceeded","measured":False}
+
+def build_ledger_checkpoint(entries, *, checkpoint_id, key_id, previous_checkpoint_sha256=None):
+    """Hash checkpoint metadata; key_id is an identifier, never key material or a signature."""
+    if not checkpoint_id or not key_id:
+        raise ValueError("checkpoint_id and key_id are required")
+    body={"checkpoint_id":checkpoint_id,"key_id":key_id,"entry_count":len(entries),
+          "ledger_head_sha256":entries[-1]["entry_sha256"] if entries else "0"*64,
+          "previous_checkpoint_sha256":previous_checkpoint_sha256}
+    digest=hashlib.sha256(_canon(body)).hexdigest()
+    return {**body,"checkpoint_sha256":digest,"signed":False,"measured":False}
+
+def verify_checkpoint_chain(checkpoints):
+    previous=None
+    for index,cp in enumerate(checkpoints):
+        body={k:cp.get(k) for k in ("checkpoint_id","key_id","entry_count","ledger_head_sha256","previous_checkpoint_sha256")}
+        digest=hashlib.sha256(_canon(body)).hexdigest()
+        if cp.get("checkpoint_sha256")!=digest or cp.get("previous_checkpoint_sha256")!=previous:
+            return {"valid":False,"index":index,"reason":"checkpoint_chain_mismatch","measured":False}
+        if index and cp.get("key_id")==checkpoints[index-1].get("key_id") and cp.get("rotation_required",False):
+            return {"valid":False,"index":index,"reason":"rotation_not_applied","measured":False}
+        previous=digest
+    return {"valid":True,"checkpoint_count":len(checkpoints),"measured":False}
+
+def classify_sensor_range(value, *, lower, upper, saturation_low=None, saturation_high=None):
+    """Flag clipping/overrange; never clamp or synthesize a replacement reading."""
+    try: v=float(value); lo=float(lower); hi=float(upper)
+    except (TypeError,ValueError): return {"status":"missing_or_invalid","accepted":False,"value":None,"measured":False}
+    if lo>hi: return {"status":"invalid_range","accepted":False,"value":None,"measured":False}
+    if saturation_low is not None and v<=float(saturation_low):
+        return {"status":"low_saturation","accepted":False,"value":v,"measured":False}
+    if saturation_high is not None and v>=float(saturation_high):
+        return {"status":"high_saturation","accepted":False,"value":v,"measured":False}
+    if v<lo or v>hi: return {"status":"out_of_range","accepted":False,"value":v,"measured":False}
+    return {"status":"in_range","accepted":True,"value":v,"measured":False}

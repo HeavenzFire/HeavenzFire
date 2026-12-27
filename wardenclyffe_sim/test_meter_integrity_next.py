@@ -1,0 +1,49 @@
+import unittest
+from wardenclyffe_sim.meter_integrity_next import *
+
+class SequenceRecoveryPolicy(unittest.TestCase):
+ def test_contiguous(self): self.assertEqual(classify_sequence_gap(4,4)["status"],"contiguous")
+ def test_small_gap_recoverable(self): self.assertTrue(classify_sequence_gap(4,6,max_reorder_window=2)["recoverable"])
+ def test_large_gap_terminal(self): self.assertFalse(classify_sequence_gap(4,9,max_reorder_window=2)["recoverable"])
+ def test_checkpoint_prevents_replay(self): self.assertFalse(classify_sequence_gap(4,5,checkpoint_sequence=5)["recoverable"])
+ def test_stale_sample(self): self.assertEqual(classify_sequence_gap(4,3)["status"],"duplicate_or_stale")
+
+class CertificateBinding(unittest.TestCase):
+ def setUp(self):
+  self.cert={"certificate_id":"CAL-7","instrument_id":"M-2","valid_from_utc":"2026-01-01T00:00:00Z","valid_to_utc":"2027-01-01T00:00:00Z","voltage_unit":"V","current_unit":"A","coverage_probability":0.95}
+  self.record={"certificate_id":"CAL-7","instrument_id":"M-2","utc":"2026-12-01T00:00:00Z","voltage_unit":"V","current_unit":"A","voltage_v":12,"current_a":2}
+ def test_valid_binding(self): self.assertTrue(bind_uncertainty_to_certificate(self.record,self.cert)["valid"])
+ def test_wrong_instrument(self): self.assertEqual(bind_uncertainty_to_certificate(dict(self.record,instrument_id="M-3"),self.cert)["reason"],"identity_mismatch")
+ def test_wrong_units(self): self.assertEqual(bind_uncertainty_to_certificate(dict(self.record,voltage_unit="mV"),self.cert)["reason"],"unit_mismatch")
+ def test_expired_certificate(self): self.assertEqual(bind_uncertainty_to_certificate(dict(self.record,utc="2028-01-01T00:00:00Z"),self.cert)["reason"],"outside_certificate_validity")
+
+class ClockDriftRegression(unittest.TestCase):
+ def test_linear_drift_fit(self):
+  r=fit_clock_drift([{"elapsed_s":0,"offset_ms":0},{"elapsed_s":10,"offset_ms":1},{"elapsed_s":20,"offset_ms":2}]); self.assertTrue(r["valid"]); self.assertAlmostEqual(r["drift_ppm"],100)
+ def test_discontinuity_rejected(self):
+  r=fit_clock_drift([{"elapsed_s":0,"offset_ms":0},{"elapsed_s":10,"offset_ms":0},{"elapsed_s":20,"offset_ms":20}]); self.assertFalse(r["valid"])
+ def test_insufficient_epochs(self): self.assertFalse(fit_clock_drift([{"elapsed_s":0,"offset_ms":0}])["valid"])
+ def test_duplicate_epoch_rejected(self): self.assertEqual(fit_clock_drift([{"elapsed_s":1,"offset_ms":0},{"elapsed_s":1,"offset_ms":1}])["reason"],"nonfinite_or_duplicate_epochs")
+
+class LedgerCheckpointRotation(unittest.TestCase):
+ def test_checkpoint_chain(self):
+  a=build_ledger_checkpoint([] ,checkpoint_id="cp1",key_id="key-A")
+  b=build_ledger_checkpoint([{"entry_sha256":"a"*64}],checkpoint_id="cp2",key_id="key-B",previous_checkpoint_sha256=a["checkpoint_sha256"])
+  self.assertTrue(verify_checkpoint_chain([a,b])["valid"])
+ def test_tamper_detected(self):
+  a=build_ledger_checkpoint([],checkpoint_id="cp1",key_id="key-A"); a["ledger_head_sha256"]="f"*64
+  self.assertFalse(verify_checkpoint_chain([a])["valid"])
+ def test_broken_link_detected(self):
+  a=build_ledger_checkpoint([],checkpoint_id="cp1",key_id="key-A")
+  b=build_ledger_checkpoint([],checkpoint_id="cp2",key_id="key-B",previous_checkpoint_sha256="0"*64)
+  self.assertFalse(verify_checkpoint_chain([a,b])["valid"])
+ def test_missing_key_identity_rejected(self):
+  with self.assertRaises(ValueError): build_ledger_checkpoint([],checkpoint_id="cp",key_id="")
+
+class SensorRangeSaturation(unittest.TestCase):
+ def test_in_range(self): self.assertTrue(classify_sensor_range(5,lower=0,upper=10)["accepted"])
+ def test_over_range(self): self.assertEqual(classify_sensor_range(11,lower=0,upper=10)["status"],"out_of_range")
+ def test_low_saturation(self): self.assertEqual(classify_sensor_range(-1,lower=0,upper=10,saturation_low=-1)["status"],"low_saturation")
+ def test_high_saturation(self): self.assertEqual(classify_sensor_range(10,lower=0,upper=10,saturation_high=10)["status"],"high_saturation")
+ def test_missing_not_imputed(self):
+  r=classify_sensor_range(None,lower=0,upper=10); self.assertIsNone(r["value"]); self.assertFalse(r["accepted"])
