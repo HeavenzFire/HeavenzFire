@@ -10,6 +10,14 @@
       "tests_failed": 0,
       "hashes_in_actions_artifact": true,
       "physical_measurement": false
+    },
+    {
+      "slice": "quantization-quality-energy-frontier",
+      "report": "wardenclyffe_sim/QUANTIZATION-QUALITY-ENERGY-FRONTIER.json",
+      "tests_passed": 1,
+      "tests_failed": 0,
+      "hashes_in_actions_artifact": true,
+      "physical_measurement": false
     }
   ]
 }

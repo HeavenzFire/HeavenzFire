@@ -1,0 +1,11 @@
+{
+  "slice": "quantization-quality-energy-frontier",
+  "status": "comparison_harness_verified_no_model_inference",
+  "tests": {
+    "passed": 1,
+    "failed": 0
+  },
+  "physical_measurement": false,
+  "evidence": "CLOUD_UNIT_TEST_HARNESS",
+  "detail": "Same-suite Q4/Q8 comparison schema implemented. No model outputs or energy measurements collected; quality and joules remain null until matched observations exist."
+}

@@ -1995,6 +1995,17 @@
         "failed": 0
       },
       "note": "Harness for wall watts, idle baseline, duration and actual output-token count. No calibrated meter or synchronized sample available; local inference not started below RAM gate."
+    },
+    {
+      "id": "quantization-quality-energy-frontier",
+      "branch": "hardbake/local-orchestrator-dots",
+      "status": "verified_harness_measurement_gate_open",
+      "report": "wardenclyffe_sim/QUANTIZATION-QUALITY-ENERGY-FRONTIER.json",
+      "tests": {
+        "passed": 1,
+        "failed": 0
+      },
+      "note": "Same-suite Q4/Q8 comparison schema implemented. No model outputs or energy measurements collected; quality and joules remain null until matched observations exist."
     }
   ],
   "continuity_design": {
@@ -2112,11 +2123,6 @@
   "queue_status": "queued",
   "queued_slices": [
     {
-      "id": "quantization-quality-energy-frontier",
-      "scope": "same prompt suite compare Q4_K_M and Q8_0 quality and energy when measured",
-      "status": "queued"
-    },
-    {
       "id": "hierarchical-router-ablation",
       "scope": "measure small-model routing, escalation rate and quality",
       "status": "queued"
@@ -2133,5 +2139,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T14:32:16.070Z"
+  "updated_utc": "2026-12-27T14:32:21.550Z"
 }
