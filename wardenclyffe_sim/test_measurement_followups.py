@@ -95,3 +95,13 @@ class MeterRawReplayIntegrityTests(unittest.TestCase):
   raw=b"abc";x=verify_meter_replay_fixture(base64.b64encode(raw).decode(),hashlib.sha256(raw).hexdigest(),expected_length=4);self.assertFalse(x["valid"])
  def test_malformed_base64_rejected(self):
   self.assertFalse(verify_meter_replay_fixture("%%%","0"*64)["valid"])
+
+from wardenclyffe_sim.measurement_followups import validate_calibration_certificate
+class MeterCalibrationTraceabilityTests(unittest.TestCase):
+ def setUp(self):
+  self.cert={"certificate_id":"CERT-FIXTURE-1","issuer":"Fixture Lab","instrument_id":"fixture-meter-01","valid_from_utc":"2026-01-01T00:00:00Z","valid_until_utc":"2027-01-01T00:00:00Z","certificate_sha256":"a"*64}
+ def test_acquisition_inside_validity_window(self):self.assertTrue(validate_calibration_certificate(self.cert,acquired_utc="2026-12-27T00:00:00Z")["valid"])
+ def test_expired_certificate_rejected(self):self.assertFalse(validate_calibration_certificate(self.cert,acquired_utc="2027-01-02T00:00:00Z")["valid"])
+ def test_instrument_identity_retained(self):self.assertEqual(validate_calibration_certificate(self.cert,acquired_utc="2026-06-01T00:00:00Z")["instrument_id"],"fixture-meter-01")
+ def test_missing_certificate_digest_rejected(self):
+  x=dict(self.cert);del x["certificate_sha256"];self.assertFalse(validate_calibration_certificate(x,acquired_utc="2026-06-01T00:00:00Z")["valid"])

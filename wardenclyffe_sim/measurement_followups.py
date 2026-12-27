@@ -154,3 +154,22 @@ def verify_meter_replay_fixture(payload_b64, expected_sha256, *, expected_length
     if expected_length is not None: valid=valid and len(raw)==int(expected_length)
     return {"valid":valid,"payload_sha256":digest,"payload_length":len(raw),
             "reason":None if valid else "payload_integrity_mismatch","measured":False}
+
+def validate_calibration_certificate(certificate, *, acquired_utc):
+    required=("certificate_id","issuer","instrument_id","valid_from_utc","valid_until_utc","certificate_sha256")
+    if any(k not in certificate for k in required):
+        return {"valid":False,"reason":"missing_certificate_fields","measured":False}
+    try:
+        acquired=datetime.fromisoformat(acquired_utc.replace("Z","+00:00"))
+        start=datetime.fromisoformat(certificate["valid_from_utc"].replace("Z","+00:00"))
+        end=datetime.fromisoformat(certificate["valid_until_utc"].replace("Z","+00:00"))
+        if not all(x.tzinfo is not None for x in (acquired,start,end)):raise ValueError("timezone required")
+    except (ValueError,TypeError,AttributeError) as exc:
+        return {"valid":False,"reason":"invalid_certificate_time","detail":str(exc),"measured":False}
+    digest=str(certificate["certificate_sha256"])
+    if len(digest)!=64 or any(c not in "0123456789abcdef" for c in digest.lower()):
+        return {"valid":False,"reason":"invalid_certificate_digest","measured":False}
+    valid=start<=acquired<=end
+    return {"valid":valid,"reason":None if valid else "certificate_outside_validity_window",
+            "certificate_id":certificate["certificate_id"],"issuer":certificate["issuer"],
+            "instrument_id":certificate["instrument_id"],"measured":False}

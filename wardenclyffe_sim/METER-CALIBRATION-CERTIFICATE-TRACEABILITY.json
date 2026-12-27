@@ -1,0 +1,12 @@
+{
+  "slice": "meter-calibration-certificate-traceability",
+  "status": "synthetic_certificate_traceability_verified",
+  "tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "actual_certificates": null,
+  "issuer_signature_verification": null,
+  "measured": false,
+  "note": "Validity and identity schema checked against synthetic certificate fixture; no certificate authority or digital trust chain asserted."
+}
