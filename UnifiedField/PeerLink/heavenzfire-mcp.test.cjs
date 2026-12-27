@@ -20,13 +20,14 @@ async function freePort() {
   return port;
 }
 
-async function startServer(t, enableShell = false, branch = 'hf-mcp-test', browserPort, extraRoots = {}) {
+async function startServer(t, enableShell = false, branch = 'hf-mcp-test', browserPort, extraRoots = {}, stateDir) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-root-'));
+  const oauthStateDir = stateDir || await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-oauth-state-'));
   const init = spawnSync('git', ['init', '-b', branch, root], { encoding: 'utf8', windowsHide: true });
   if (init.error || init.status !== 0) throw new Error('Git fixture init failed: ' + String(init.stderr || init.error));
   const port = await freePort();
   const child = spawn(process.execPath, [ENTRY], {
-    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_ROOT: root, HF_MCP_EXTRA_ROOTS: JSON.stringify(extraRoots), HF_MCP_ENABLE_SHELL: enableShell ? '1' : '0', ...(browserPort ? { HF_BROWSER_PORT: String(browserPort) } : {}) },
+    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_ROOT: root, HF_MCP_EXTRA_ROOTS: JSON.stringify(extraRoots), HF_MCP_STATE_DIR: oauthStateDir, HF_MCP_ENABLE_SHELL: enableShell ? '1' : '0', ...(browserPort ? { HF_BROWSER_PORT: String(browserPort) } : {}) },
     stdio: 'ignore'
   });
   const base = 'http://127.0.0.1:' + port;
@@ -47,8 +48,9 @@ async function startServer(t, enableShell = false, branch = 'hf-mcp-test', brows
     child.kill();
     await fs.rm(root, { recursive: true, force: true });
     for (const extraRoot of Object.values(extraRoots)) await fs.rm(extraRoot, { recursive: true, force: true });
+    if (!stateDir) await fs.rm(oauthStateDir, { recursive: true, force: true });
   });
-  return { root, base, branch };
+  return { root, base, branch, child, stateDir: oauthStateDir };
 }
 
 async function rpc(base, method, params = {}, token = TOKEN) {
@@ -58,6 +60,77 @@ async function rpc(base, method, params = {}, token = TOKEN) {
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params })
   });
 }
+
+async function createOAuthGrant(base) {
+  const redirectUri = 'https://chatgpt.com/connector/oauth/callback';
+  const authorize = new URLSearchParams({
+    client_id: 'heavenzfire-gpt',
+    redirect_uri: redirectUri,
+    response_type: 'code',
+    state: 'mcp-oauth-restart-test'
+  });
+  const page = await fetch(base + '/oauth/authorize?' + authorize.toString());
+  assert.equal(page.status, 200);
+  const approved = await fetch(base + '/oauth/authorize', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: authorize.toString()
+  });
+  assert.equal(approved.status, 302);
+  const code = new URL(approved.headers.get('location')).searchParams.get('code');
+  assert.ok(code);
+  const tokenResponse = await fetch(base + '/oauth/token', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirectUri }).toString()
+  });
+  assert.equal(tokenResponse.status, 200);
+  return tokenResponse.json();
+}
+
+test('OAuth access and refresh grants survive MCP restart without storing bearer secrets', async t => {
+  const stateDir = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-oauth-persist-'));
+  t.after(() => fs.rm(stateDir, { recursive: true, force: true }));
+  const first = await startServer(t, false, 'hf-mcp-test', undefined, {}, stateDir);
+  const issued = await createOAuthGrant(first.base);
+  const statePath = path.join(stateDir, 'mcp-oauth-state.json');
+  const persisted = JSON.parse(await fs.readFile(statePath, 'utf8'));
+  assert.equal(persisted.version, 1);
+  assert.equal(persisted.access.length, 1);
+  assert.equal(persisted.refresh.length, 1);
+  assert.equal(persisted.access[0][0].length, 64);
+  assert.equal(persisted.refresh[0][0].length, 64);
+  const diskText = await fs.readFile(statePath, 'utf8');
+  assert.equal(diskText.includes(issued.access_token), false);
+  assert.equal(diskText.includes(issued.refresh_token), false);
+
+  first.child.kill();
+  await new Promise(resolve => first.child.once('close', resolve));
+  const second = await startServer(t, false, 'hf-mcp-test', undefined, {}, stateDir);
+  const authenticated = await rpc(second.base, 'ping', {}, issued.access_token);
+  assert.equal(authenticated.status, 200);
+  assert.deepEqual((await authenticated.json()).result.result, {});
+
+  const rotatedResponse = await fetch(second.base + '/oauth/token', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: issued.refresh_token }).toString()
+  });
+  assert.equal(rotatedResponse.status, 200);
+  const rotated = await rotatedResponse.json();
+  assert.ok(rotated.access_token);
+  assert.ok(rotated.refresh_token);
+  const reused = await fetch(second.base + '/oauth/token', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: issued.refresh_token }).toString()
+  });
+  assert.equal(reused.status, 400);
+  const afterRotation = JSON.parse(await fs.readFile(statePath, 'utf8'));
+  assert.equal(afterRotation.refresh.some(([hash]) => hash === persisted.refresh[0][0]), false);
+  assert.equal(afterRotation.refresh.some(([hash]) => hash === require('node:crypto').createHash('sha256').update(rotated.refresh_token).digest('hex')), true);
+});
+
 
 test('MCP health endpoint does not disclose the authorized filesystem root', async t => {
   const { base, root } = await startServer(t);
