@@ -1,6 +1,31 @@
 import bpy, math, random, os, re, json
 from datetime import datetime
 
+MIN_FREE_RAM_BYTES = 2 * 1024**3
+
+def available_ram_bytes():
+    try:
+        if os.name == 'nt':
+            import ctypes
+            class MEMORYSTATUSEX(ctypes.Structure):
+                _fields_ = [('dwLength', ctypes.c_ulong), ('dwMemoryLoad', ctypes.c_ulong),
+                            ('ullTotalPhys', ctypes.c_ulonglong), ('ullAvailPhys', ctypes.c_ulonglong),
+                            ('ullTotalPageFile', ctypes.c_ulonglong), ('ullAvailPageFile', ctypes.c_ulonglong),
+                            ('ullTotalVirtual', ctypes.c_ulonglong), ('ullAvailVirtual', ctypes.c_ulonglong),
+                            ('ullAvailExtendedVirtual', ctypes.c_ulonglong)]
+            status = MEMORYSTATUSEX()
+            status.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+            if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+                return None
+            return int(status.ullAvailPhys)
+        return int(os.sysconf('SC_AVPHYS_PAGES') * os.sysconf('SC_PAGE_SIZE'))
+    except Exception:
+        return None
+
+free_ram = available_ram_bytes()
+if free_ram is None or free_ram < MIN_FREE_RAM_BYTES:
+    raise RuntimeError('RAM guard: require at least 2 GiB available; current bytes=' + str(free_ram))
+
 # Safe additive build: preserve the active bedroom scene, its camera, timeline,
 # render engine, avatars, and all existing objects. Solar system is also placed
 # in its own scene for an isolated flythrough.
