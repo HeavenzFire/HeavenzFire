@@ -9,20 +9,33 @@ class BrainLoopTests(unittest.TestCase):
  def test_only_real_inference_record_increments_counter(self):
   with tempfile.TemporaryDirectory() as d:
    ledger=Ledger(Path(d)/"ledger.json");self.assertEqual(ledger.data["total_inferences"],0)
-   ledger.add("ollama_ci_surrogate","qwen2.5:0.5b","prompt","actual response",1,"task",None,None,{"eval_count":8})
+   ledger.add("ollama_ci_surrogate","qwen2.5:0.5b","prompt","actual response",1,"task",None,None,{"eval_count":8,"wall_duration_ms":2.5},worker_id="dots-worker-1")
    self.assertEqual(ledger.data["ollama_ci_surrogate_inferences"],1);self.assertEqual(ledger.data["total_inferences"],1)
    lines=ledger.jsonl_path.read_text(encoding="utf-8").splitlines()
    record=json.loads(lines[-1])
-   self.assertEqual(record["worker_id"],"dots-brain-loop")
-   self.assertIn("prompt_sha256",record);self.assertIn("response_sha256",record)
+   self.assertEqual(record["worker_id"],"dots-worker-1")
+   self.assertEqual(record["phase"],"initial")
+   self.assertEqual(record["model"],"qwen2.5:0.5b")
+   self.assertEqual(record["prompt_length"],len(b"prompt"))
+   self.assertEqual(record["response_length"],len(b"actual response"))
+   self.assertEqual(record["latency_ms"],2.5)
+   self.assertEqual(record["prompt_sha256"],h("prompt"))
+   self.assertEqual(record["response_sha256"],h("actual response"))
+   self.assertTrue(record["timestamp"])
    self.assertNotIn("actual response",ledger.jsonl_path.read_text(encoding="utf-8"))
  def test_append_only_refinement_and_more_than_four_inferences(self):
   with tempfile.TemporaryDirectory() as d:
-   ledger=Ledger(Path(d)/"ledger.json")
-   for index in range(6):
-    ledger.add("ollama_ci_surrogate","qwen2.5:0.5b","prompt-"+str(index),"response-"+str(index),
-               1 if index==0 else 2,"task-"+str(index),None,None,
-               {"eval_count":8,"wall_duration_ms":1.0},worker_id="dots-worker-"+str(index+1))
+   ledger_path=Path(d)/"ledger.json"
+   for worker_index in range(1,4):
+    for phase in ("initial","refinement"):
+     ledger=Ledger(ledger_path)
+     iteration=1 if phase=="initial" else 2
+     prompt=f"{worker_index}-{phase}-prompt"
+     response=f"{worker_index}-{phase}-response"
+     ledger.add("ollama_ci_surrogate","qwen2.5:0.5b",prompt,response,iteration,
+                f"task-{worker_index}",None,None,{"eval_count":8,"wall_duration_ms":1.0},
+                phase=phase,worker_id=f"dots-worker-{worker_index}")
+   ledger=Ledger(ledger_path)
    lines=ledger.jsonl_path.read_text(encoding="utf-8").splitlines()
    records=[json.loads(line) for line in lines]
    self.assertEqual(len(records),6)
@@ -30,6 +43,9 @@ class BrainLoopTests(unittest.TestCase):
    self.assertGreater(len(records),4)
    for index,record in enumerate(records,1):
     self.assertEqual(record["sequence"],index)
+   for worker_index in range(1,4):
+    worker_records=[record for record in records if record["worker_id"]==f"dots-worker-{worker_index}"]
+    self.assertEqual({record["phase"] for record in worker_records},{"initial","refinement"})
  def test_gpt_packet_provenance_hash(self):
   p={"schema":"heavenzfire.dots.gpt-task.v1","task_id":"t","goal":"g","constraints":[],"acceptance":[],"provenance":{"author_thread":"GPT-6-thread","model":"GPT-6","inference_id":"thread"}}
   p["provenance_sha256"]=h(canonical(p));validate_packet(p);p["goal"]="tampered"

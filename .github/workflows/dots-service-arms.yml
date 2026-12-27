@@ -178,21 +178,57 @@ jobs:
         working-directory: wardenclyffe_sim/dots_brain
         run: python -m unittest -v test_brain_loop.py
       - name: Execute actual Ollama inference loop
-        run: python wardenclyffe_sim/dots_brain/brain_loop.py --mode ci-surrogate --ledger dots-brain-evidence/inference-ledger.json --out dots-brain-evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          for worker in dots-worker-1 dots-worker-2 dots-worker-3; do
+            DOTS_WORKER_ID="$worker" python wardenclyffe_sim/dots_brain/brain_loop.py \
+              --mode ci-surrogate \
+              --ledger dots-brain-evidence/inference-ledger.json \
+              --out "dots-brain-evidence/$worker"
+          done
         env:
           DOTS_OLLAMA_MODEL: qwen2.5:0.5b
       - name: Verify real inference counts and changed artifact
         run: |
           python - <<'PY'
-          import json
+          import datetime,hashlib,json,math,re
           d=json.load(open('dots-brain-evidence/inference-ledger.json'))
-          assert d['ollama_ci_surrogate_inferences']>=2 and d['ollama_local_inferences']==0 and d['gpt_thread_inferences']>=1
-          assert d['total_inferences']==sum(d[k] for k in ('ollama_local_inferences','ollama_ci_surrogate_inferences','gpt_thread_inferences'))
-          r=json.load(open('dots-brain-evidence/loop-result.json'))
-          assert r['status']=='PASS' and len(r['iterations'])>=2
-          artifact_hashes=[x['artifact_sha256'] for x in r['iterations'] if x.get('artifact_sha256')]
-          assert len(set(artifact_hashes))>=2, r
-          print(json.dumps({'counts':{k:d[k] for k in ('ollama_local_inferences','ollama_ci_surrogate_inferences','gpt_thread_inferences','total_inferences')},'model':r['model'],'iterations':r['iterations']},indent=2))
+          count_keys=('ollama_local_inferences','ollama_ci_surrogate_inferences','gpt_thread_inferences','total_inferences')
+          ci_inference_count=d['ollama_ci_surrogate_inferences']
+          assert ci_inference_count>4 and ci_inference_count>=6, ci_inference_count
+          assert d['ollama_local_inferences']==0 and d['gpt_thread_inferences']>=1
+          assert d['total_inferences']>4 and d['total_inferences']==sum(d[k] for k in count_keys[:-1])
+          records=[json.loads(line) for line in open('dots-brain-evidence/inference-ledger.jsonl',encoding='utf-8') if line.strip()]
+          assert len(records)==ci_inference_count, (len(records),ci_inference_count)
+          previous='0'*64
+          workers={f'dots-worker-{i}' for i in range(1,4)}
+          phases={worker:set() for worker in workers}
+          for sequence,record in enumerate(records,1):
+              unsigned={k:v for k,v in record.items() if k!='record_hash'}
+              encoded=json.dumps(unsigned,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()
+              assert record['sequence']==sequence and record['previous_hash']==previous
+              assert hashlib.sha256(encoded).hexdigest()==record['record_hash']
+              previous=record['record_hash']
+              assert record['worker_id'] in workers
+              assert record['phase'] in ('initial','refinement')
+              assert record['model']=='qwen2.5:0.5b'
+              assert re.fullmatch(r'[0-9a-f]{64}',record['prompt_sha256'])
+              assert re.fullmatch(r'[0-9a-f]{64}',record['response_sha256'])
+              assert isinstance(record['prompt_length'],int) and record['prompt_length']>0
+              assert isinstance(record['response_length'],int) and record['response_length']>0
+              assert isinstance(record['latency_ms'],(int,float)) and math.isfinite(record['latency_ms']) and record['latency_ms']>=0
+              datetime.datetime.fromisoformat(record['timestamp'].replace('Z','+00:00'))
+              phases[record['worker_id']].add(record['phase'])
+          assert set(record['worker_id'] for record in records)==workers
+          assert all(phases[worker]=={'initial','refinement'} for worker in workers), phases
+          artifact_hashes=[]
+          for worker in sorted(workers):
+              result=json.load(open(f'dots-brain-evidence/{worker}/loop-result.json',encoding='utf-8'))
+              assert result['status']=='PASS' and len(result['iterations'])>=2
+              artifact_hashes.extend(x['artifact_sha256'] for x in result['iterations'] if x.get('artifact_sha256'))
+          assert len(set(artifact_hashes))>=2, artifact_hashes
+          print(json.dumps({'counts':{k:d[k] for k in count_keys},'ci_inference_count':ci_inference_count,'ci_worker_count':len(workers),'ci_ledger_record_count':len(records),'model':'qwen2.5:0.5b'},indent=2))
           PY
       - name: Upload real brain-loop evidence
         if: always()
@@ -200,9 +236,6 @@ jobs:
         with:
           name: dots-real-brain-loop-evidence
           path: |
-            dots-brain-evidence/inference-ledger.json
-            dots-brain-evidence/generated_queue_policy.py
-            dots-brain-evidence/loop-result.json
-            dots-brain-evidence/test-output-iteration-*.txt
+            dots-brain-evidence/**
           if-no-files-found: error
           retention-days: 30

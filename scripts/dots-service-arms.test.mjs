@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {makeLedger,verifyLedger,aggregateResults,ARMS} from './dots-service-arms.mjs';
+import {makeLedger,verifyLedger,aggregateResults,readArmResults,ARMS} from './dots-service-arms.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
-const workflow=readFileSync(new URL('../.github/workflows/dots-service-arms.yml',import.meta.url),'utf8');
+const workflow=fs.readFileSync(new URL('../.github/workflows/dots-service-arms.yml',import.meta.url),'utf8');
 
 function fixture(overrides={}) {
  const provenance={repository:process.env.GITHUB_REPOSITORY||'local',ref:process.env.GITHUB_REF||'local',branch:process.env.GITHUB_REF_NAME||'local',commit:process.env.GITHUB_SHA||'unknown',runId:process.env.GITHUB_RUN_ID||'local',runAttempt:Number(process.env.GITHUB_RUN_ATTEMPT||1),workflow:process.env.GITHUB_WORKFLOW||'local',job:'arm'};
@@ -28,6 +30,17 @@ function allArms(statusOverrides={}) {
 test('ledger links sequential records',()=>{const r=makeLedger([{v:1},{v:2},{v:3}]);assert.equal(r[0].previous_hash,'0'.repeat(64));assert.equal(r[1].previous_hash,r[0].record_hash);assert.equal(verifyLedger(r),true);});
 test('ledger detects content tampering',()=>{const r=makeLedger([{v:'safe'}]);r[0].entry.v='changed';assert.equal(verifyLedger(r),false);});
 test('ledger rejects reordered records',()=>{const r=makeLedger([{v:1},{v:2}]);assert.equal(verifyLedger([r[1],r[0]]),false);});
+test('arm result loader excludes brain summaries without relaxing result validation',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'dots-arm-results-'));
+ try{
+  const rows=allArms();
+  for(const row of rows)fs.writeFileSync(path.join(dir,`arm-${row.arm}.json`),JSON.stringify(row));
+  fs.writeFileSync(path.join(dir,'arm-uptime-fleet-brain.json'),JSON.stringify({worker_id:'dots-arm-uptime-fleet'}));
+  assert.equal(readArmResults(dir).length,ARMS.length);
+  fs.writeFileSync(path.join(dir,'arm-uptime-fleet.json'),JSON.stringify({schema:'invalid'}));
+  assert.throws(()=>aggregateResults(readArmResults(dir)),/schema_invalid/);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
 test('aggregate requires all six arms and preserves ABSTAIN as overall status',()=>{
  const rows=allArms({'quality-gate':'ABSTAIN','pbpk-diagnostic':'ABSTAIN'});
  const s=aggregateResults(rows);
