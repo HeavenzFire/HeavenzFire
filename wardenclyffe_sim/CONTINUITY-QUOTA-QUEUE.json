@@ -3174,7 +3174,7 @@
     }
   ],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T17:30:00.000Z",
+  "updated_utc": "2026-12-27T17:31:00.000Z",
   "latest_round": {
     "id": "calibration-clock-acquisition-retention-certificate-plus-report-verification",
     "completed_slices": [
@@ -3235,13 +3235,17 @@
         "ordinal": 1,
         "scope": "Canonical record envelope, normalized UTC timestamp, SHA-256 content commitment, provenance, append-only evidence events; no legal-status inference.",
         "branch": "hardbake/local-orchestrator-dots",
-        "status": "awaiting_ci",
+        "status": "verified",
         "execution_scope": "GitHub Actions cloud-only",
         "requires_owner_signed_approval": true,
         "legal_review_required": true,
-        "commit": null,
-        "actions_run_id": null,
-        "artifact_sha256": null
+        "commit": "a1843f57e2c06cd117cf6dd9bbfaaa4c6b7bbfc0",
+        "actions_run_id": 52144707358,
+        "artifact_sha256": "d3cc7771493c893df04c0bb26fb600f3bb89fc6d438a3239e1d178dae7422d31",
+        "tests": {
+          "passed": 5,
+          "failed": 0
+        }
       },
       {
         "id": "inventor-ownership-contribution-chain",
@@ -4304,8 +4308,16 @@
         }
       ],
       "lease_protocol": "fleet/schema.sql",
-      "dispatch_status": "blocked_until_authenticated_api_and_managed_postgres_are_deployed_and_worker_credentials_are provisioned",
+      "dispatch_status": "blocked_until_authenticated_api_and_managed_postgres_are_deployed_and_worker_credentials_are_provisioned",
       "note": "Unique logical task IDs are reserved per slot; no lease UUID or heartbeat is fabricated. A slot counts running only after an authenticated unexpired lease, start event, and fresh heartbeat."
     }
+  },
+  "fleet_control_plane_verification": {
+    "commit": "a1843f57e2c06cd117cf6dd9bbfaaa4c6b7bbfc0",
+    "actions_run_id": 52144707261,
+    "conclusion": "success",
+    "evidence": "PostgreSQL 16 schema apply plus claim/start/heartbeat/fencing/expiry integration script passed",
+    "artifact_sha256": null,
+    "note": "The earlier two runs failed; first exposed an ambiguous PL/pgSQL reference, second repeated it because the query was not fully qualified. The corrected query passed in this run."
   }
 }
