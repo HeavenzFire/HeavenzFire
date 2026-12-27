@@ -59,7 +59,12 @@ The Planner validator and prompt were refined to accept either:
 
 The validation still requires exactly three ordered steps, non-empty actions, explicit dependencies, and observable checkpoints. Missing fields or reordered steps remain rejected. A regression test was added for both valid formats and invalid/incomplete blocks.
 
-The 16-role workflow's push filter now includes this branch, in addition to `main`, so future branch commits affecting the role runner can trigger its CI. The GitHub API did not return a new workflow run for the latest commit in this session; therefore the new validator change is **committed but not yet CI-verified**.
+The 16-role workflow's push filter now includes this branch, in addition to `main`, so future branch commits affecting the role runner can trigger its CI. Subsequent cloud verification on commit `ede50c756390d65b317efca655d3463c8b2be5a9`:
+- Unified Field 16-role workflow run `52150837970`: **113/113 tests passed**, 0 failed across six suites; Windows PowerShell 5.1 parser and MicroSandbox container acceptance also passed.
+- Dots bounded service-arm run `52150837974`: validation shard **58/58 passed**; aggregate **179/179 tests passed**, 0 failed; six arms = 4 PASS / 2 ABSTAIN / 0 FAIL; evidence ledger verified, final record hash `85b965a00d1f74a29c0a2006666ff8867028600739fe6c985fe373b1b8860c60`.
+- Unified Field integration run `52150837972` and Local Orchestrator run `52150837892` both completed successfully.
+
+These are deterministic CI/regression checks, not a fresh live 16-role inference run. The latest measured live-model diagnostic remains 4 completed / 2 review-required / 10 blocked, with the role quality gate not passed. Semantic review is still required.
 
 ## Release decision
 
