@@ -1,0 +1,12 @@
+{
+  "slice": "meter-clock-offset-and-uncertainty-bound",
+  "status": "synthetic_clock_quality_gate_verified",
+  "tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "actual_clock_offset_ms": null,
+  "actual_uncertainty_ms": null,
+  "clock_modified": false,
+  "measured": false
+}

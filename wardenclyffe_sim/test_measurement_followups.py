@@ -105,3 +105,11 @@ class MeterCalibrationTraceabilityTests(unittest.TestCase):
  def test_instrument_identity_retained(self):self.assertEqual(validate_calibration_certificate(self.cert,acquired_utc="2026-06-01T00:00:00Z")["instrument_id"],"fixture-meter-01")
  def test_missing_certificate_digest_rejected(self):
   x=dict(self.cert);del x["certificate_sha256"];self.assertFalse(validate_calibration_certificate(x,acquired_utc="2026-06-01T00:00:00Z")["valid"])
+
+from wardenclyffe_sim.measurement_followups import validate_meter_clock_quality
+class MeterClockQualityTests(unittest.TestCase):
+ def setUp(self):self.sample={"clock_offset_ms":12.5,"clock_uncertainty_ms":4.0,"acquired_utc":"2026-12-27T09:00:00Z","monotonic_ns":1000}
+ def test_within_clock_bounds_accepted(self):self.assertTrue(validate_meter_clock_quality(self.sample)["valid"])
+ def test_excess_offset_rejected(self):self.assertFalse(validate_meter_clock_quality(dict(self.sample,clock_offset_ms=101))["valid"])
+ def test_excess_uncertainty_rejected(self):self.assertFalse(validate_meter_clock_quality(dict(self.sample,clock_uncertainty_ms=26))["valid"])
+ def test_naive_timestamp_rejected(self):self.assertFalse(validate_meter_clock_quality(dict(self.sample,acquired_utc="2026-12-27T09:00:00"))["valid"])

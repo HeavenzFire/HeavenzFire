@@ -173,3 +173,16 @@ def validate_calibration_certificate(certificate, *, acquired_utc):
     return {"valid":valid,"reason":None if valid else "certificate_outside_validity_window",
             "certificate_id":certificate["certificate_id"],"issuer":certificate["issuer"],
             "instrument_id":certificate["instrument_id"],"measured":False}
+
+def validate_meter_clock_quality(record, *, max_offset_ms=100.0, max_uncertainty_ms=25.0):
+    try:
+        offset=float(record["clock_offset_ms"]);uncertainty=float(record["clock_uncertainty_ms"])
+        stamp=datetime.fromisoformat(record["acquired_utc"].replace("Z","+00:00"))
+        mono=int(record["monotonic_ns"])
+    except (KeyError,ValueError,TypeError,AttributeError) as exc:
+        return {"valid":False,"reason":"invalid_clock_metadata","detail":str(exc),"measured":False}
+    if stamp.tzinfo is None or mono<0 or uncertainty<0:
+        return {"valid":False,"reason":"invalid_clock_metadata","measured":False}
+    valid=abs(offset)<=max_offset_ms and uncertainty<=max_uncertainty_ms
+    return {"valid":valid,"reason":None if valid else "clock_quality_out_of_bounds",
+            "absolute_offset_ms":abs(offset),"uncertainty_ms":uncertainty,"measured":False}
