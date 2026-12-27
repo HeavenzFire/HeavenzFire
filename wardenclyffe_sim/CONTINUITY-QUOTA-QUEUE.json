@@ -2244,6 +2244,86 @@
         "actions_run_id": 52128396922,
         "artifact_sha256": "c92a99fb04f8fe86140fd26515ecea8f0a1f79555925b26c6e6e39e82a0f54f6"
       }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "meter-sample-sequence-gap-and-duplicate-detection",
+      "report": "wardenclyffe_sim/METER-SAMPLE-SEQUENCE-GAP-DUPLICATE.json",
+      "status": "verified_synthetic_validation",
+      "tests": {
+        "passed": 4,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "github": {
+        "commit": "500ca81e1d109378e49ba795765838c6545be0bf",
+        "actions_run_id": 52129732228,
+        "artifact_sha256": "b5bd0dcc1be3ddb1143b9c3838e4bfbcb8fb6d4901dcd098cf7bbff9e357dc15"
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "meter-uncertainty-field-contract-and-covariance",
+      "report": "wardenclyffe_sim/METER-UNCERTAINTY-FIELD-COVARIANCE.json",
+      "status": "verified_synthetic_validation",
+      "tests": {
+        "passed": 4,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "github": {
+        "commit": "913a03e856896891440c5d9d9b59bc7f2fd7dff0",
+        "actions_run_id": 52129743862,
+        "artifact_sha256": "bed848e2236477c2b531a45a66a918d4e028c54c96b36cc75765c9d32915d68b"
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "meter-multi-instrument-clock-alignment",
+      "report": "wardenclyffe_sim/METER-MULTI-INSTRUMENT-CLOCK-ALIGNMENT.json",
+      "status": "verified_synthetic_validation",
+      "tests": {
+        "passed": 3,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "github": {
+        "commit": "5184073bfe36c7633695e6eade5dfe7e2245e1e8",
+        "actions_run_id": 52129754271,
+        "artifact_sha256": "2a62bcdc498bfd60236e08ebc058b701bec04a0d4ae49b5004da2b04794a2b97"
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "meter-immutable-acquisition-ledger-chain",
+      "report": "wardenclyffe_sim/METER-IMMUTABLE-ACQUISITION-LEDGER-CHAIN.json",
+      "status": "verified_synthetic_validation",
+      "tests": {
+        "passed": 4,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "github": {
+        "commit": "24ee5af43ace4f826581265a4e7b6a9174ceaf71",
+        "actions_run_id": 52129765929,
+        "artifact_sha256": "5ac70c5a623a595fb4a01b8c3b6c9f139c7f105ee63b735d43c8ccadca1bdbd9"
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "meter-evidence-null-guard-and-report-contract",
+      "report": "wardenclyffe_sim/METER-EVIDENCE-NULL-GUARD.json",
+      "status": "verified_synthetic_validation",
+      "tests": {
+        "passed": 2,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "github": {
+        "commit": "1855b0e1b2430ec15dc262a75a835627efb2d99c",
+        "actions_run_id": 52129777282,
+        "artifact_sha256": "1399a8bf119ad97fa0da088ce971c39fb6604abf330ea7b127155953fb327d7e"
+      }
     }
   ],
   "continuity_design": {
@@ -2323,20 +2403,20 @@
   },
   "next_slice_proposal": [
     {
-      "id": "meter-sample-sequence-gap-and-duplicate-detection",
-      "scope": "Add replay-window gap detection, out-of-order handling, and duplicate policy with synthetic sequence fixtures."
+      "id": "meter-sequence-gap-recovery-policy",
+      "scope": "Specify explicit recoverable versus terminal gaps and replay checkpoint behavior with deterministic fixtures."
     },
     {
-      "id": "meter-uncertainty-field-contract-and-covariance",
-      "scope": "Validate uncertainty fields, units, covariance bounds and propagated power uncertainty without real meter inputs."
+      "id": "meter-uncertainty-certificate-binding",
+      "scope": "Bind uncertainty metadata to calibration certificate identity and reject mismatched units/coverage."
     },
     {
-      "id": "meter-multi-instrument-clock-alignment",
-      "scope": "Test cross-instrument UTC/monotonic alignment envelopes and uncertainty-aware joins using synthetic records."
+      "id": "meter-cross-clock-drift-regression",
+      "scope": "Fit bounded drift envelopes across synthetic sync epochs and reject discontinuities."
     },
     {
-      "id": "meter-immutable-acquisition-ledger-chain",
-      "scope": "Add append-only hash chaining for adapter records with tamper, truncation and reorder detection using fixture payloads."
+      "id": "meter-ledger-checkpoint-and-key-rotation",
+      "scope": "Add verifiable ledger checkpoints and key-rotation metadata without claiming external signatures."
     }
   ],
   "policy": {
@@ -2362,19 +2442,20 @@
   "queue_status": "completed",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T15:14:20.928Z",
+  "updated_utc": "2026-12-27T00:00:00Z",
   "latest_round": {
-    "id": "meter-adapter-and-replay-integrity-round",
+    "id": "meter-sequence-uncertainty-alignment-ledger-null-guard-round",
     "completed_slices": [
-      "meter-acquisition-adapter-contract-and-replay-fixtures",
-      "meter-raw-payload-replay-integrity",
-      "meter-calibration-certificate-traceability",
-      "meter-clock-offset-and-uncertainty-bound",
-      "meter-adapter-schema-compatibility"
+      "meter-sample-sequence-gap-and-duplicate-detection",
+      "meter-uncertainty-field-contract-and-covariance",
+      "meter-multi-instrument-clock-alignment",
+      "meter-immutable-acquisition-ledger-chain",
+      "meter-evidence-null-guard-and-report-contract"
     ],
-    "tests_passed": 22,
+    "tests_passed": 17,
     "tests_failed": 0,
     "physical_measurements": null,
-    "all_actions_success": true
+    "all_actions_success": true,
+    "execution_scope": "GitHub Actions cloud-only; no local probes or process changes"
   }
 }

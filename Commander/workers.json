@@ -1,6 +1,0 @@
-[
-  {
-    "id": "sixteen-role-dag",
-    "script": "Commander/workers/sixteen-role-dag.cjs"
-  }
-]
