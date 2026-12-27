@@ -55,6 +55,7 @@ jobs:
             dots-arm-*-inference.jsonl
           if-no-files-found: error
           retention-days: 14
+      - {"name":"Upload brain inference","uses":"actions/upload-artifact@v6","if":"always()","with":{"name":"dots-brain-${{ matrix.arm }}","path":"brain-${{ matrix.arm }}.json","if-no-files-found":"error","retention-days":14}}
   evidence-ledger:
     if: always()
     needs: [arms]
@@ -77,7 +78,7 @@ jobs:
         with:
           node-version: '24'
       - name: Download all arm evidence
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v6
         with:
           pattern: dots-arm-*
           path: arm-results
