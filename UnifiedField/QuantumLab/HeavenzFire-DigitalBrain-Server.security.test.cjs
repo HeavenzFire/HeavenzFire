@@ -98,6 +98,58 @@ test('Digital Brain sensory proxy updates only the selected Avatar Body cognitiv
   }
 });
 
+test('Digital Brain reports corrupt episodic memory as unavailable and refuses chat writes', { timeout: 12000 }, async t => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-brain-memory-failclosed-'));
+  const port = await freePort();
+  const memoryFile = path.join(root, 'brain-memory.jsonl');
+  fs.writeFileSync(memoryFile, '{broken}\\n', 'utf8');
+  const child = spawn(process.execPath, [path.join(__dirname, 'HeavenzFire-DigitalBrain-Server.cjs')], {
+    env: {
+      ...process.env,
+      HEAVENZFIRE_DIGITAL_BRAIN_PORT: String(port),
+      HEAVENZFIRE_BRAIN_MEMORY_FILE: memoryFile,
+      HEAVENZFIRE_BRAIN_STATE_FILE: path.join(root, 'brain-state.json')
+    },
+    stdio: ['ignore', 'ignore', 'pipe']
+  });
+  let errors = '';
+  child.stderr.on('data', chunk => { errors += chunk.toString(); });
+  const base = 'http://127.0.0.1:' + port;
+  try {
+    let ready = false;
+    for (let i = 0; i < 80; i += 1) {
+      if (child.exitCode !== null) throw new Error('digital_brain_exited: ' + errors);
+      try { const response = await fetch(base + '/api/health'); if (response.ok) { ready = true; break; } } catch {}
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    assert.equal(ready, true, errors);
+    const health = await (await fetch(base + '/api/health')).json();
+    assert.equal(health.state.memoryAvailable, false);
+    assert.equal(health.state.memoryCount, null);
+    assert.equal(health.state.memoryError, 'memory_log_invalid_line_1');
+    const memory = await fetch(base + '/api/memory');
+    assert.equal(memory.status, 503);
+    assert.equal((await memory.json()).error, 'memory_integrity_failure');
+    const chat = await fetch(base + '/api/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ message: 'Do not infer from corrupt memory.' })
+    });
+    assert.equal(chat.status, 503);
+    assert.equal((await chat.json()).error, 'memory_unavailable');
+    assert.equal(fs.readFileSync(memoryFile, 'utf8'), '{broken}\\n');
+  } finally {
+    if (child.exitCode === null) {
+      const exited = new Promise(resolve => child.once('exit', resolve));
+      child.kill('SIGTERM');
+      await exited;
+    }
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('Digital Brain server rejects DNS-rebinding Host and non-local Origin', { timeout: 15000 }, async () => {
   const port = await freePort();
   const child = spawn(process.execPath, [path.join(__dirname, 'HeavenzFire-DigitalBrain-Server.cjs')], {
