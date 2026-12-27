@@ -1690,6 +1690,7 @@ test('PeerLink provider requires authenticated hub configuration and reports rem
 test('task scheduler dispatches all 16 roles through the authenticated PeerLink provider', async () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-peerlink-scheduler-test-'));
   let submissions = 0;
+  const submittedRoles = new Map();
   const app = createOrchestrator({
     port: 0,
     ledgerPath: path.join(directory, 'tasks.jsonl'),
@@ -1709,15 +1710,23 @@ test('task scheduler dispatches all 16 roles through the authenticated PeerLink 
         const body = JSON.parse(options.body);
         assert.equal(body.task.type, 'inference.chat');
         assert.equal(body.task.payload.model, 'heavenzfire-qwen');
+        const userText = body.task.payload.messages.find(message => message.role === 'user')?.content || '';
+        const roleId = /Role: [^(]+\(([a-z0-9-]+)\)/.exec(userText)?.[1] || /Role: ([a-z0-9-]+)/.exec(userText)?.[1];
+        assert.ok(roleId);
+        submittedRoles.set(body.task.task_id, roleId);
         return Response.json({ ok: true, task: { task_id: body.task.task_id } }, { status: 202 });
       }
       if (/^\/v1\/tasks\/uf-[0-9a-f-]{36}$/.test(parsed.pathname) && options.method === 'GET') {
+        const taskId = parsed.pathname.slice('/v1/tasks/'.length);
+        const roleId = submittedRoles.get(taskId);
+        assert.ok(roleId);
+        submittedRoles.delete(taskId);
         return Response.json({
           ok: true,
           task: {
             status: 'COMPLETED',
             peer_id: 'arm64-test-node',
-            result: { model: 'heavenzfire-qwen', response: 'peerlink-role-result-' + submissions }
+            result: { model: 'heavenzfire-qwen', response: roleOutputFor(roleId) }
           }
         });
       }
