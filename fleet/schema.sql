@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS fleet_tasks (
 
 CREATE INDEX IF NOT EXISTS fleet_tasks_claim_idx
   ON fleet_tasks (priority DESC, created_at ASC)
-  WHERE state = 'queued' AND attempt < max_attempts;
+  WHERE fleet_tasks.state = 'queued' AND fleet_tasks.attempt < fleet_tasks.max_attempts;
 CREATE INDEX IF NOT EXISTS fleet_tasks_expiry_idx
   ON fleet_tasks (lease_expires_at)
   WHERE state IN ('leased','running','submitted');
@@ -105,7 +105,7 @@ BEGIN
   IF NOT FOUND THEN RETURN; END IF;
 
   UPDATE fleet_tasks
-     SET state = 'leased', attempt = attempt + 1, fence = fence + 1,
+     SET state = 'leased', attempt = fleet_tasks.attempt + 1, fence = fleet_tasks.fence + 1,
          lease_id = v_lease, lease_owner = p_worker_id,
          lease_expires_at = clock_timestamp() + make_interval(secs => p_lease_seconds),
          updated_at = clock_timestamp()
