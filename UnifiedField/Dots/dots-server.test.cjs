@@ -155,7 +155,7 @@ test('GitHub reconciliation cannot complete a task with stale or mismatched leas
   const ledger = createDispatchLedger({ filePath: path.join(ledgerRoot, 'dispatch.jsonl') });
   const adapter = createGithubEvidenceAdapter({
     enabled: true,
-    workflowAllowlist: ['dots-hardbake.yml'],
+    workflowAllowlist: ['heavenzfire-dots.yml'],
     ledger,
     now,
     evidenceVerifier: async () => true
