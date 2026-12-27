@@ -17,6 +17,8 @@ function canonicalize(value) {
 }
 function canonicalJson(value) { return JSON.stringify(canonicalize(value)); }
 function sha256(value) { return crypto.createHash('sha256').update(value).digest('hex'); }
+function asPrivateKey(value) { return value && value.type === 'private' ? value : crypto.createPrivateKey(value); }
+function asPublicKey(value) { return value && value.type === 'public' ? value : crypto.createPublicKey(value); }
 
 function createSignedCheckpoint(status, privateKey, options = {}) {
   if (!status || !Number.isSafeInteger(status.sequence) || status.sequence < 0 ||
@@ -24,7 +26,7 @@ function createSignedCheckpoint(status, privateKey, options = {}) {
       status.taskCount < 0 || typeof status.paused !== 'boolean') {
     throw new TypeError('dots_checkpoint_status_invalid');
   }
-  const key = crypto.createPrivateKey(privateKey);
+  const key = asPrivateKey(privateKey);
   if (key.asymmetricKeyType !== 'ed25519') throw new TypeError('dots_checkpoint_requires_ed25519');
   const publicKey = crypto.createPublicKey(key);
   const payload = {
@@ -54,7 +56,7 @@ function verifySignedCheckpoint(checkpoint, publicKey, expectedStatus) {
       typeof checkpoint.paused !== 'boolean' || !Number.isSafeInteger(checkpoint.issuedAt) ||
       typeof checkpoint.signature !== 'string') return false;
   let key;
-  try { key = crypto.createPublicKey(publicKey); } catch { return false; }
+  try { key = asPublicKey(publicKey); } catch { return false; }
   if (key.asymmetricKeyType !== 'ed25519') return false;
   const payload = { ...checkpoint };
   delete payload.signature;
