@@ -2113,7 +2113,7 @@
     "branch": "hardbake/local-orchestrator-dots",
     "commit_performed": false,
     "completed_queue_items": 140,
-    "free_ram_mb": 364,
+    "free_ram_mb": 412,
     "lightweight_pause_threshold_mb": 160,
     "main_checkout_performed": false,
     "manifest_hash_entries": 291,
@@ -2145,7 +2145,7 @@
   },
   "latest_environment_evidence": {
     "branch": "hardbake/local-orchestrator-dots",
-    "free_ram_mb": 364,
+    "free_ram_mb": 412,
     "protected_pids_alive": [
       25108,
       25832,
@@ -2153,6 +2153,7 @@
       25284,
       23972
     ],
+    "cli_pid_alive": 14568,
     "staged_paths": 0
   },
   "next_round_proposal": {
@@ -2168,20 +2169,20 @@
   },
   "next_slice_proposal": [
     {
-      "id": "clock-drift-holdover-sensitivity",
-      "scope": "synthetic monotonic-vs-UTC clock drift and holdover bounds; no physical oscillator characterization"
+      "id": "measurement-provenance-bundle-signature-chain",
+      "scope": "bind instrument certificate, raw-data digest and acquisition metadata into a verifiable provenance bundle; synthetic fixtures only"
     },
     {
-      "id": "power-meter-uncertainty-propagation",
-      "scope": "propagate voltage/current/calibration uncertainties into power uncertainty with covariance guard; synthetic fixtures only"
+      "id": "utc-leap-rollover-and-clock-discontinuity",
+      "scope": "test UTC leap/rollover boundaries, timezone offsets and monotonic discontinuity detection without system-clock changes"
     },
     {
-      "id": "token-count-reconciliation",
-      "scope": "validate tokenizer-reported versus streamed token counts and timestamp alignment; no live inference"
+      "id": "calibration-uncertainty-monte-carlo",
+      "scope": "Monte Carlo validate first-order voltage/current uncertainty propagation and covariance bounds; synthetic inputs only"
     },
     {
-      "id": "idle-baseline-stability-gating",
-      "scope": "segment idle-power baselines and reject drift/outliers under explicit synthetic test fixtures; no wall-meter data"
+      "id": "idle-baseline-window-selection",
+      "scope": "compare robust idle-window estimators and minimum sample/window-length sensitivity; no wall-meter acquisition"
     }
   ],
   "policy": {
@@ -2207,5 +2208,5 @@
   "queue_status": "completed",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T14:55:01.590Z"
+  "updated_utc": "2026-12-27T14:55:45.499Z"
 }
