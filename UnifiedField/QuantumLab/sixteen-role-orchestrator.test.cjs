@@ -257,6 +257,17 @@ test('role-specificity failure triggers one targeted repair and opens the qualit
   assert.equal(result.roleRecords[0].roleSpecificity.roleSpecificityPassed, true);
 });
 
+test('planner accepts compact rows and explicit three-line step blocks without weakening required fields', () => {
+  const compact = validRoleResponse('planner');
+  assert.equal(assessRoleSpecificity('planner', compact).roleSpecificityPassed, true);
+  const expanded = compact.split('\n').flatMap(line => line.split(' | ')).join('\n');
+  assert.equal(assessRoleSpecificity('planner', expanded).roleSpecificityPassed, true);
+  const incomplete = expanded.replace(/^CHECKPOINT:.*(?:\r?\n|$)/m, '');
+  assert.equal(assessRoleSpecificity('planner', incomplete).roleSpecificityPassed, false);
+  const reordered = expanded.replace('STEP 2:', 'STEP 3:');
+  assert.equal(assessRoleSpecificity('planner', reordered).roleSpecificityPassed, false);
+});
+
 test('role-specific acceptance requires substantive output and at least two literal anchors', () => {
   assert.equal(assessRoleSpecificity('architect', validRoleResponse('architect')).roleSpecificityPassed, true);
   assert.equal(assessRoleSpecificity('requirements', 'Acceptance criteria are required.').roleSpecificityPassed, false);
@@ -274,7 +285,7 @@ test('builder prompt contains the exact approved three-row output contract', () 
   assert.ok(prompt.includes('UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'));
   assert.match(prompt, /Do not repeat or paraphrase upstream role responses/);
   const plannerPrompt = makePrompt(ROLES.find(role => role.id === 'planner'), 'Plan the review.', []);
-  assert.match(plannerPrompt, /exactly three lines, one per step/);
+  assert.match(plannerPrompt, /exactly three steps, one per step/);\n  assert.match(plannerPrompt, /three 3-line blocks/);
   assert.match(plannerPrompt, /STEP 1:/);
   assert.match(plannerPrompt, /STEP 2:/);
   assert.match(plannerPrompt, /STEP 3:/);
