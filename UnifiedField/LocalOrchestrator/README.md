@@ -68,6 +68,7 @@ The API key for OpenAI (or another hosted provider) remains only in the API serv
 - A topology plan is rechecked after the shared registry claim. If a valve closes during the claim window, the run is rejected before inference.
 - Signed approval evidence is stored privately, omitted from public task responses, and reverified against the exact task ID and goal hash immediately before every run. Legacy approved snapshots without evidence are downgraded to `proposed`.
 - Async observer/checkpoint failures fail the overall run without being added to the count of failed role executions.
+- Role snapshots are emitted at running and terminal transitions so the task ledger records checkpoints before finalization. PeerLink DAG records retain each provider task ID and peer ID for traceability; these identifiers do not constitute independent verification.
 
 ## Task lifecycle
 
