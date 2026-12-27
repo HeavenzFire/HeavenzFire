@@ -1,7 +1,8 @@
-name: Dots 500 Cloud
-# Logical 500 Dots agents on GitHub Actions: 20 matrix shards x 25 agents.
-# Within Actions limits (256-job matrix cap); max-parallel 10.
-# Branch-only trigger; read-only token; local machine only reads results back.
+name: Dots Cascade 10000
+# Waves cumulative: 500 -> 1000 -> 2000 -> 4000 -> 8000 -> 10000 cap.
+# Each wave trains from prior wave artifacts (validate + hash chain).
+# 20 shards/wave, max-parallel 10, sequential needs, Actions limits respected.
+# Branch-only, read-only token, no merge/send/spend/delete.
 'on':
   workflow_dispatch:
   push:
@@ -10,63 +11,98 @@ name: Dots 500 Cloud
 permissions:
   contents: read
 concurrency:
-  group: dots-500-cloud-${{ github.ref }}
+  group: dots-cascade-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  dots:
-    name: shard-${{ matrix.shard }}
+  wave1:
+    name: wave1-shard-${{ matrix.shard }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      max-parallel: 10
-      matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
-    env:
-      SHARD: ${{ matrix.shard }}
+    strategy: {fail-fast: false, max-parallel: 10, matrix: {shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
+    env: {WAVE: '1', OFFSET: '0', PER: '25', SHARD: '${{ matrix.shard }}'}
     steps:
       - uses: actions/checkout@v4
-      - name: Run 25 logical Dots agents
-        run: |
-          node <<'NODE'
-          const fs=require('fs'),crypto=require('crypto');
-          const shard=+process.env.SHARD, per=25, queue=233;
-          const agents=[];
-          for(let i=1;i<=per;i++){
-            const id=shard*per+i, slice=((id-1)%queue)+1;
-            let h='dot-'+id+'-slice-'+slice;
-            for(let k=0;k<5000;k++) h=crypto.createHash('sha256').update(h).digest('hex');
-            agents.push({id,slice,status:'completed',hash:h.slice(0,16)});
-            console.log('agent '+id+'/500 slice '+slice+' completed');
-          }
-          fs.writeFileSync('shard-'+shard+'.json',JSON.stringify({shard,agents},null,2));
-          console.log('shard '+shard+': '+agents.length+' agents completed');
-          NODE
+      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs
       - uses: actions/upload-artifact@v4
-        with:
-          name: dots-shard-${{ matrix.shard }}
-          path: shard-${{ matrix.shard }}.json
-          retention-days: 7
-  aggregate:
-    name: aggregate-500
-    needs: dots
+        with: {name: 'dots-wave1-shard-${{ matrix.shard }}', path: 'wave1-shard-${{ matrix.shard }}.json', retention-days: 7}
+  wave2:
+    name: wave2-shard-${{ matrix.shard }}
+    needs: wave1
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy: {fail-fast: false, max-parallel: 10, matrix: {shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
+    env: {WAVE: '2', OFFSET: '500', PER: '25', SHARD: '${{ matrix.shard }}', PREV_DIR: prev}
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with:
-          pattern: dots-shard-*
-          path: artifacts
-          merge-multiple: true
-      - name: Count measured agents
-        run: |
-          node <<'NODE'
-          const fs=require('fs');
-          const files=fs.readdirSync('artifacts').filter(f=>f.endsWith('.json'));
-          let total=0,ids=new Set();
-          for(const f of files){const d=JSON.parse(fs.readFileSync('artifacts/'+f,'utf8'));for(const a of d.agents){total++;ids.add(a.id);}}
-          const line='Dots 500 Cloud: shards='+files.length+' agents_completed='+total+' unique_ids='+ids.size;
-          console.log(line);
-          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## '+line+'\n');
-          if(total!==500||ids.size!==500) process.exit(1);
-          NODE
+        with: {pattern: 'dots-wave1-shard-*', path: prev, merge-multiple: true}
+      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs
+      - uses: actions/upload-artifact@v4
+        with: {name: 'dots-wave2-shard-${{ matrix.shard }}', path: 'wave2-shard-${{ matrix.shard }}.json', retention-days: 7}
+  wave3:
+    name: wave3-shard-${{ matrix.shard }}
+    needs: wave2
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy: {fail-fast: false, max-parallel: 10, matrix: {shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
+    env: {WAVE: '3', OFFSET: '1000', PER: '50', SHARD: '${{ matrix.shard }}', PREV_DIR: prev}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'dots-wave2-shard-*', path: prev, merge-multiple: true}
+      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs
+      - uses: actions/upload-artifact@v4
+        with: {name: 'dots-wave3-shard-${{ matrix.shard }}', path: 'wave3-shard-${{ matrix.shard }}.json', retention-days: 7}
+  wave4:
+    name: wave4-shard-${{ matrix.shard }}
+    needs: wave3
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy: {fail-fast: false, max-parallel: 10, matrix: {shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
+    env: {WAVE: '4', OFFSET: '2000', PER: '100', SHARD: '${{ matrix.shard }}', PREV_DIR: prev}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'dots-wave3-shard-*', path: prev, merge-multiple: true}
+      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs
+      - uses: actions/upload-artifact@v4
+        with: {name: 'dots-wave4-shard-${{ matrix.shard }}', path: 'wave4-shard-${{ matrix.shard }}.json', retention-days: 7}
+  wave5:
+    name: wave5-shard-${{ matrix.shard }}
+    needs: wave4
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy: {fail-fast: false, max-parallel: 10, matrix: {shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
+    env: {WAVE: '5', OFFSET: '4000', PER: '200', SHARD: '${{ matrix.shard }}', PREV_DIR: prev}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'dots-wave4-shard-*', path: prev, merge-multiple: true}
+      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs
+      - uses: actions/upload-artifact@v4
+        with: {name: 'dots-wave5-shard-${{ matrix.shard }}', path: 'wave5-shard-${{ matrix.shard }}.json', retention-days: 7}
+  wave6:
+    name: wave6-shard-${{ matrix.shard }}
+    needs: wave5
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy: {fail-fast: false, max-parallel: 10, matrix: {shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
+    env: {WAVE: '6', OFFSET: '8000', PER: '100', SHARD: '${{ matrix.shard }}', PREV_DIR: prev}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'dots-wave5-shard-*', path: prev, merge-multiple: true}
+      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs
+      - uses: actions/upload-artifact@v4
+        with: {name: 'dots-wave6-shard-${{ matrix.shard }}', path: 'wave6-shard-${{ matrix.shard }}.json', retention-days: 7}
+  aggregate:
+    name: aggregate-cap10000
+    needs: [wave1, wave2, wave3, wave4, wave5, wave6]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env: {MODE: aggregate}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'dots-wave*-shard-*', path: artifacts, merge-multiple: true}
+      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs
