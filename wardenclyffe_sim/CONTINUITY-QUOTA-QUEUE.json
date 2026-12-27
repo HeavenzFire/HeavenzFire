@@ -2574,66 +2574,96 @@
       "id": "meter-calibration-uncertainty-interpolation-propagation",
       "branch": "hardbake/local-orchestrator-dots",
       "report": "wardenclyffe_sim/METER-CALIBRATION-UNCERTAINTY-INTERPOLATION-PROPAGATION.json",
-      "status": "implemented_pending_actions_validation",
+      "status": "verified",
       "tests": {
         "new_tests": 4,
-        "failed": null,
-        "passed": null
+        "cumulative_passed": 76,
+        "failed": 0
       },
       "physical_measurements": null,
-      "hardware_validation": null
+      "hardware_validation": null,
+      "commit": "7dfc5b73b386a0f5697507f7135d49316809367e",
+      "actions": {
+        "run_id": 52135344565,
+        "conclusion": "success",
+        "artifact_sha256": "59007dacd4d4c39ae985aed1d4a2f0d9d47fa1c12c36965f6ba7d2276830d8d1"
+      }
     },
     {
       "id": "meter-channel-sequence-epoch-alignment",
       "branch": "hardbake/local-orchestrator-dots",
       "report": "wardenclyffe_sim/METER-CHANNEL-SEQUENCE-EPOCH-ALIGNMENT.json",
-      "status": "implemented_pending_actions_validation",
+      "status": "verified",
       "tests": {
         "new_tests": 4,
-        "failed": null,
-        "passed": null
+        "cumulative_passed": 80,
+        "failed": 0
       },
       "physical_measurements": null,
-      "hardware_validation": null
+      "hardware_validation": null,
+      "commit": "7519282f87c489eb61066344c538f71cf5bb50c8",
+      "actions": {
+        "run_id": 52135379262,
+        "conclusion": "success",
+        "artifact_sha256": "0f6df3d83bcbc9f08a8504538507df1df07a5fa609811f0564465347453cfa4a"
+      }
     },
     {
       "id": "meter-unit-registry-version-and-provenance",
       "branch": "hardbake/local-orchestrator-dots",
       "report": "wardenclyffe_sim/METER-UNIT-REGISTRY-VERSION-PROVENANCE.json",
-      "status": "implemented_pending_actions_validation",
+      "status": "verified",
       "tests": {
         "new_tests": 4,
-        "failed": null,
-        "passed": null
+        "cumulative_passed": 84,
+        "failed": 0
       },
       "physical_measurements": null,
-      "hardware_validation": null
+      "hardware_validation": null,
+      "commit": "475289fb195bded3162ce7d24031f7d57be2dda6",
+      "actions": {
+        "run_id": 52135391318,
+        "conclusion": "success",
+        "artifact_sha256": "3b5d69ec829bf477148d19784e846f365a0dea3052e7f139febc74310ebd2a10"
+      }
     },
     {
       "id": "meter-ledger-checkpoint-canonicalization-version",
       "branch": "hardbake/local-orchestrator-dots",
       "report": "wardenclyffe_sim/METER-LEDGER-CHECKPOINT-CANONICALIZATION-VERSION.json",
-      "status": "implemented_pending_actions_validation",
+      "status": "verified",
       "tests": {
         "new_tests": 4,
-        "failed": null,
-        "passed": null
+        "cumulative_passed": 88,
+        "failed": 0
       },
       "physical_measurements": null,
-      "hardware_validation": null
+      "hardware_validation": null,
+      "commit": "af40539999ffa0b4cad04b335b46f1faffae8e55",
+      "actions": {
+        "run_id": 52135462454,
+        "conclusion": "success",
+        "artifact_sha256": "b5d214fb22d096f255f40d67d0b050dfdc84cb90e0c94c357a191d3cce8d64d7"
+      }
     },
     {
       "id": "meter-certificate-chain-issuer-binding",
       "branch": "hardbake/local-orchestrator-dots",
       "report": "wardenclyffe_sim/METER-CERTIFICATE-CHAIN-ISSUER-BINDING.json",
-      "status": "implemented_pending_actions_validation",
+      "status": "verified",
       "tests": {
         "new_tests": 4,
-        "failed": null,
-        "passed": null
+        "cumulative_passed": 92,
+        "failed": 0
       },
       "physical_measurements": null,
-      "hardware_validation": null
+      "hardware_validation": null,
+      "commit": "68c8d6e8dacfbeb12cc30651e9b431b10fa88d1d",
+      "actions": {
+        "run_id": 52135502508,
+        "conclusion": "success",
+        "artifact_sha256": "c99fbfef2771437124ecb19f5ceae800bdd995f218ca76b0670f208724603bc8"
+      }
     }
   ],
   "continuity_design": {
@@ -2732,10 +2762,10 @@
     "use_local_models_and_durable_work_queue": true
   },
   "queue_id": "CONTINUITY-QUOTA",
-  "queue_status": "validation_pending",
+  "queue_status": "completed",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T16:14:00Z",
+  "updated_utc": "2026-12-27T16:18:00Z",
   "latest_round": {
     "id": "meter-uncertainty-epoch-registry-ledger-certificate-round",
     "completed_slices": [
@@ -2745,12 +2775,49 @@
       "meter-ledger-checkpoint-canonicalization-version",
       "meter-certificate-chain-issuer-binding"
     ],
-    "tests_passed": null,
-    "tests_failed": null,
+    "tests_passed": 92,
+    "tests_failed": 0,
     "physical_measurements": null,
     "hardware_validation": null,
     "avatar_live_proof": null,
-    "execution_scope": "GitHub connector branch-only; five sequential commits; cumulative Actions pending; no local probes or process changes",
+    "per_slice_actions": [
+      {
+        "id": "meter-calibration-uncertainty-interpolation-propagation",
+        "run_id": 52135344565,
+        "conclusion": "success",
+        "cumulative_tests": 76,
+        "artifact_sha256": "59007dacd4d4c39ae985aed1d4a2f0d9d47fa1c12c36965f6ba7d2276830d8d1"
+      },
+      {
+        "id": "meter-channel-sequence-epoch-alignment",
+        "run_id": 52135379262,
+        "conclusion": "success",
+        "cumulative_tests": 80,
+        "artifact_sha256": "0f6df3d83bcbc9f08a8504538507df1df07a5fa609811f0564465347453cfa4a"
+      },
+      {
+        "id": "meter-unit-registry-version-and-provenance",
+        "run_id": 52135391318,
+        "conclusion": "success",
+        "cumulative_tests": 84,
+        "artifact_sha256": "3b5d69ec829bf477148d19784e846f365a0dea3052e7f139febc74310ebd2a10"
+      },
+      {
+        "id": "meter-ledger-checkpoint-canonicalization-version",
+        "run_id": 52135462454,
+        "conclusion": "success",
+        "cumulative_tests": 88,
+        "artifact_sha256": "b5d214fb22d096f255f40d67d0b050dfdc84cb90e0c94c357a191d3cce8d64d7"
+      },
+      {
+        "id": "meter-certificate-chain-issuer-binding",
+        "run_id": 52135502508,
+        "conclusion": "success",
+        "cumulative_tests": 92,
+        "artifact_sha256": "c99fbfef2771437124ecb19f5ceae800bdd995f218ca76b0670f208724603bc8"
+      }
+    ],
+    "execution_scope": "GitHub connector branch-only; five sequential commits; five successful cumulative synthetic meter Actions runs with uploaded artifacts; no local probes or process changes",
     "constraints": {
       "production_gate": "GATE_HOLD",
       "ram_status": "critical_user_reported",

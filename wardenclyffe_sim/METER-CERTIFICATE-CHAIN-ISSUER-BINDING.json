@@ -1,10 +1,20 @@
 {
   "id": "meter-certificate-chain-issuer-binding",
-  "status": "implemented_pending_actions_validation",
+  "status": "verified",
   "scope": "Validate synthetic issuer/subject linkage and trust-anchor identifiers; explicitly not PKI trust absent external signature verification.",
   "validation": "deterministic synthetic unit tests",
   "physical_measurements": null,
   "hardware_validation": null,
   "avatar_live_proof": null,
-  "external_signature_verification": null
+  "external_signature_verification": null,
+  "tests": {
+    "cumulative_passed": 92,
+    "failed": 0
+  },
+  "actions": {
+    "run_id": 52135502508,
+    "conclusion": "success",
+    "commit": "68c8d6e8dacfbeb12cc30651e9b431b10fa88d1d",
+    "artifact_sha256": "c99fbfef2771437124ecb19f5ceae800bdd995f218ca76b0670f208724603bc8"
+  }
 }
