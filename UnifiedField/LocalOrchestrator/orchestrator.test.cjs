@@ -1579,7 +1579,7 @@ test('PeerLink DAG scales concurrency to currently available worker peers', asyn
   assert.equal(peak, 2);
 });
 
-test('PeerLink DAG executes more than four roles concurrently only with 16 peers and RAM headroom', async () => {
+test('PeerLink DAG executes more than four roles concurrently only with 16 peers and RAM headroom', async t => {
   let active = 0;
   let peak = 0;
   const capacityGovernor = createCapacityGovernor({
@@ -1635,6 +1635,7 @@ test('PeerLink DAG executes more than four roles concurrently only with 16 peers
   });
   assert.ok(peak > 4, 'measured role concurrency should exceed four');
   assert.ok(peak <= 16);
+  t.diagnostic('measured_peak_role_concurrency=' + peak + '/16');
 });
 
 test('PeerLink run remains approved and undispatched when no worker is available', async () => {
