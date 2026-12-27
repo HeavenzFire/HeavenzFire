@@ -2094,6 +2094,81 @@
         "failed": 0
       },
       "note": "No physical instrument or clock queried; synthetic fixtures only."
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "measurement-provenance-bundle-signature-chain",
+      "report": "wardenclyffe_sim/MEASUREMENT-PROVENANCE-BUNDLE-SIGNATURE-CHAIN.json",
+      "status": "verified_synthetic_signature_harness",
+      "tests": {
+        "passed": 4,
+        "failed": 0
+      },
+      "github": {
+        "commit": "4afbe439fc0b15a72d22076278601990b84ac32e",
+        "actions_run_id": 52126967142,
+        "artifact_sha256": "f0d7c806f718a970d00e1a9ff29dd412e08da0a4a621fb8e174ca20b24fd01d4"
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "utc-leap-rollover-and-clock-discontinuity",
+      "report": "wardenclyffe_sim/UTC-LEAP-ROLLOVER-CLOCK-DISCONTINUITY.json",
+      "status": "verified_synthetic_boundary_validation",
+      "tests": {
+        "passed": 4,
+        "failed": 0
+      },
+      "github": {
+        "commit": "ebd428056bbba97477ed65dd1d3c0545d042b1eb",
+        "actions_run_id": 52127018617,
+        "artifact_sha256": "141c6a6c7c5e2677eca47accd859bc9fe4faca4aa5398b7cac2f7d35a5fcfa46"
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "calibration-uncertainty-monte-carlo",
+      "report": "wardenclyffe_sim/CALIBRATION-UNCERTAINTY-MONTE-CARLO.json",
+      "status": "verified_synthetic_monte_carlo_validation",
+      "tests": {
+        "passed": 4,
+        "failed": 0
+      },
+      "github": {
+        "commit": "30aad0d09b4e1f62ea31b972b1ffe76bc5308d00",
+        "actions_run_id": 52127053096,
+        "artifact_sha256": "e690d642ce51d32b0711adc4827e73d40da21494186a76d0d9b7cffc4ab140a9"
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "idle-baseline-window-selection",
+      "report": "wardenclyffe_sim/IDLE-BASELINE-WINDOW-SELECTION.json",
+      "status": "verified_synthetic_window_estimator_comparison",
+      "tests": {
+        "passed": 4,
+        "failed": 0
+      },
+      "github": {
+        "commit": "626339364ac36dcf0956fe8be2a8480eda523176",
+        "actions_run_id": 52127080750,
+        "artifact_sha256": "b280fa82e5a009b47de8e281d9701d7bc92dcad496649f842de90267d526f358"
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "electrical-unit-conversion-dimensional-guard",
+      "report": "wardenclyffe_sim/ELECTRICAL-UNIT-CONVERSION-DIMENSIONAL-GUARD.json",
+      "status": "verified_synthetic_unit_guard",
+      "tests": {
+        "passed": 5,
+        "failed": 0
+      },
+      "github": {
+        "commit": "d8f0fd16682726f931122a9d268284009a615b0a",
+        "actions_run_id": 52127107655,
+        "artifact_sha256": "f89c9044de225535010b229ac348fe77cd1e5a3f0dc6bea935206fe79e54343f"
+      }
     }
   ],
   "continuity_design": {
@@ -2113,7 +2188,7 @@
     "branch": "hardbake/local-orchestrator-dots",
     "commit_performed": false,
     "completed_queue_items": 140,
-    "free_ram_mb": 412,
+    "free_ram_mb": 622,
     "lightweight_pause_threshold_mb": 160,
     "main_checkout_performed": false,
     "manifest_hash_entries": 291,
@@ -2141,11 +2216,12 @@
     },
     "queued_items_remaining": 0,
     "staged_paths": 0,
-    "talk_status": "not independently verified; untouched"
+    "talk_status": "no listener on 9876; avatar Python processes not found",
+    "cli_pid_alive": 14568
   },
   "latest_environment_evidence": {
     "branch": "hardbake/local-orchestrator-dots",
-    "free_ram_mb": 412,
+    "free_ram_mb": 622,
     "protected_pids_alive": [
       25108,
       25832,
@@ -2154,6 +2230,8 @@
       23972
     ],
     "cli_pid_alive": 14568,
+    "talk_listener_9876": false,
+    "avatar_python_processes": [],
     "staged_paths": 0
   },
   "next_round_proposal": {
@@ -2169,20 +2247,8 @@
   },
   "next_slice_proposal": [
     {
-      "id": "measurement-provenance-bundle-signature-chain",
-      "scope": "bind instrument certificate, raw-data digest and acquisition metadata into a verifiable provenance bundle; synthetic fixtures only"
-    },
-    {
-      "id": "utc-leap-rollover-and-clock-discontinuity",
-      "scope": "test UTC leap/rollover boundaries, timezone offsets and monotonic discontinuity detection without system-clock changes"
-    },
-    {
-      "id": "calibration-uncertainty-monte-carlo",
-      "scope": "Monte Carlo validate first-order voltage/current uncertainty propagation and covariance bounds; synthetic inputs only"
-    },
-    {
-      "id": "idle-baseline-window-selection",
-      "scope": "compare robust idle-window estimators and minimum sample/window-length sensitivity; no wall-meter acquisition"
+      "id": "meter-acquisition-adapter-contract-and-replay-fixtures",
+      "scope": "Define a strict typed adapter contract for calibrated meter samples, immutable raw payload digests, acquisition UTC/monotonic stamps and replay fixtures; reject missing provenance and keep all actual readings null until a real certified source is connected."
     }
   ],
   "policy": {
@@ -2208,5 +2274,19 @@
   "queue_status": "completed",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T14:55:45.499Z"
+  "updated_utc": "2026-12-27T15:04:23.164Z",
+  "latest_round": {
+    "id": "measurement-integrity-followup-round",
+    "completed_slices": [
+      "measurement-provenance-bundle-signature-chain",
+      "utc-leap-rollover-and-clock-discontinuity",
+      "calibration-uncertainty-monte-carlo",
+      "idle-baseline-window-selection",
+      "electrical-unit-conversion-dimensional-guard"
+    ],
+    "tests_passed": 21,
+    "tests_failed": 0,
+    "physical_measurements": null,
+    "all_actions_success": true
+  }
 }
