@@ -42,6 +42,7 @@ $allowedTracked = @(
     'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs',
     'UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs',
     'UnifiedField/LocalOrchestrator/orchestrator.cjs',
+    'UnifiedField/LocalOrchestrator/agent-manifest.json',
     'UnifiedField/LocalOrchestrator/orchestrator.test.cjs',
     'UnifiedField/LocalOrchestrator/README.md',
     'UnifiedField/Dots/README.md'
