@@ -92,8 +92,8 @@ test('uncertain transport outcome is persisted and never retried automatically',
 });
 
 test('reconciliation requires exact verified run, artifact, commit, and current fenced lease', async t => {
-  markAccepted(f);
   const f = fixture(t);
+  markAccepted(f);
   const lease = { status: 'leased', workerId: 'peer-a', leaseGeneration: 3, leaseUntil: f.now() + 30000 };
   const evidence = {
     taskId: f.envelope.taskId, idempotencyKey: f.envelope.idempotencyKey,
@@ -110,8 +110,8 @@ test('reconciliation requires exact verified run, artifact, commit, and current 
 });
 
 test('branch drift and task substitution are rejected', async t => {
-  markAccepted(f);
   const f = fixture(t);
+  markAccepted(f);
   const evidence = {
     taskId: f.envelope.taskId, idempotencyKey: f.envelope.idempotencyKey,
     inputDigest: f.envelope.inputDigest, workflowId: f.envelope.workflowId,
@@ -124,8 +124,8 @@ test('branch drift and task substitution are rejected', async t => {
 });
 
 test('partial acknowledgement, expired artifacts, stale leases, and clock skew abstain', async t => {
-  markAccepted(f);
   const f = fixture(t);
+  markAccepted(f);
   const base = {
     taskId: f.envelope.taskId, idempotencyKey: f.envelope.idempotencyKey,
     inputDigest: f.envelope.inputDigest, workflowId: f.envelope.workflowId,
