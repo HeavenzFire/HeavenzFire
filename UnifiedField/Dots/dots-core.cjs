@@ -375,7 +375,7 @@ function createDotsCore(options = {}) {
 
   function close() { closed = true; }
 
-  return Object.freeze({ createTask, approveTask, approvalPayload, controlPayload, setRunState, claimNext, heartbeatTask, releaseTask, completeTask, failTask, cancelTask, listTasks, status, close });
+  return Object.freeze({ createTask, approveTask, approvalPayload, taskDigest: id => taskDigest(getTask(id)), controlPayload, setRunState, claimNext, heartbeatTask, releaseTask, completeTask, failTask, cancelTask, listTasks, status, close });
 }
 
 module.exports = { createDotsCore, canonicalJson };
