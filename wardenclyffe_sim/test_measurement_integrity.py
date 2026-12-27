@@ -1,0 +1,14 @@
+import unittest
+from wardenclyffe_sim.measurement_integrity import validate_instrument_provenance,validate_clock_sync
+class ProvenanceClockTests(unittest.TestCase):
+ def record(self): return {"instrument_id":"meter-A","serial_number":"S1","calibration_id":"CAL1","calibration_expires_utc":"2027-01-01T00:00:00Z","units":"W","sample_rate_hz":1,"timestamp_source":"PTP","raw_data_sha256":"a"*64,"calibrated":True}
+ def test_valid_provenance_fixture(self): self.assertTrue(validate_instrument_provenance(self.record(),observed_utc="2026-12-27T00:00:00Z")["provenance_valid"])
+ def test_expired_calibration_rejected(self): r=self.record();r["calibration_expires_utc"]="2020-01-01T00:00:00Z";self.assertFalse(validate_instrument_provenance(r,observed_utc="2026-12-27T00:00:00Z")["measurement_authorized"])
+ def test_bad_raw_hash_rejected(self): r=self.record();r["raw_data_sha256"]="bad";self.assertFalse(validate_instrument_provenance(r,observed_utc="2026-12-27T00:00:00Z")["raw_hash_valid"])
+ def test_clock_sync_valid_fixture(self):
+  s=[{"utc":"2026-12-27T00:00:00Z","monotonic_ns":1_000_000_000,"offset_ms":2,"uncertainty_ms":1},{"utc":"2026-12-27T00:00:01Z","monotonic_ns":2_000_000_000,"offset_ms":3,"uncertainty_ms":1}];self.assertTrue(validate_clock_sync(s)["clock_valid"])
+ def test_nonmonotonic_clock_rejected(self):
+  s=[{"utc":"2026-12-27T00:00:00Z","monotonic_ns":2,"offset_ms":0,"uncertainty_ms":1},{"utc":"2026-12-27T00:00:01Z","monotonic_ns":1,"offset_ms":0,"uncertainty_ms":1}];self.assertFalse(validate_clock_sync(s)["clock_valid"])
+ def test_excess_uncertainty_rejected(self):
+  s=[{"utc":"2026-12-27T00:00:00Z","monotonic_ns":1,"offset_ms":0,"uncertainty_ms":1},{"utc":"2026-12-27T00:00:01Z","monotonic_ns":1_000_000_001,"offset_ms":0,"uncertainty_ms":20}];self.assertFalse(validate_clock_sync(s)["clock_valid"])
+if __name__=="__main__":unittest.main()

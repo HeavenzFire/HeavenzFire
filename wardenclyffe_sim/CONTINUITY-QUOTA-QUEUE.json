@@ -1,5 +1,5 @@
 {
-  "active_slice": null,
+  "active_slice": "instrument-provenance-clock-sync-validation",
   "branch": "hardbake/local-orchestrator-dots",
   "completed": [
     {
@@ -2113,24 +2113,20 @@
   },
   "next_slice_proposal": [
     {
-      "id": "ollama-wall-power-token-benchmark",
-      "scope": "instrument wall watts, token counts, latency and idle baseline"
+      "id": "clock-drift-holdover-sensitivity",
+      "scope": "synthetic monotonic-vs-UTC clock drift and holdover bounds; no physical oscillator characterization"
     },
     {
-      "id": "quantization-quality-energy-frontier",
-      "scope": "same prompt suite compare Q4_K_M and Q8_0 quality/energy when measured"
+      "id": "power-meter-uncertainty-propagation",
+      "scope": "propagate voltage/current/calibration uncertainties into power uncertainty with covariance guard; synthetic fixtures only"
     },
     {
-      "id": "hierarchical-router-ablation",
-      "scope": "measure small-model routing, escalation rate and quality"
+      "id": "token-count-reconciliation",
+      "scope": "validate tokenizer-reported versus streamed token counts and timestamp alignment; no live inference"
     },
     {
-      "id": "sleep-wake-energy-crossover",
-      "scope": "measure idle savings against reload/wake energy"
-    },
-    {
-      "id": "harvested-power-calibration",
-      "scope": "site-measure RF/light/thermal DC under calibrated loads"
+      "id": "idle-baseline-stability-gating",
+      "scope": "segment idle-power baselines and reject drift/outliers under explicit synthetic test fixtures; no wall-meter data"
     }
   ],
   "policy": {
@@ -2153,8 +2149,34 @@
     "use_local_models_and_durable_work_queue": true
   },
   "queue_id": "CONTINUITY-QUOTA",
-  "queue_status": "completed",
-  "queued_slices": [],
+  "queue_status": "in_progress",
+  "queued_slices": [
+    {
+      "id": "instrument-provenance-clock-sync-validation",
+      "scope": "validate instrument identity, calibration chain, raw-data hashes, UTC provenance, clock offset/uncertainty and monotonic sample ordering; no instrument data supplied",
+      "status": "queued"
+    },
+    {
+      "id": "clock-drift-holdover-sensitivity",
+      "scope": "synthetic monotonic-vs-UTC clock drift and holdover bounds; no physical oscillator characterization",
+      "status": "queued"
+    },
+    {
+      "id": "power-meter-uncertainty-propagation",
+      "scope": "propagate voltage/current/calibration uncertainties into power uncertainty with covariance guard; synthetic fixtures only",
+      "status": "queued"
+    },
+    {
+      "id": "token-count-reconciliation",
+      "scope": "validate tokenizer-reported versus streamed token counts and timestamp alignment; no live inference",
+      "status": "queued"
+    },
+    {
+      "id": "idle-baseline-stability-gating",
+      "scope": "segment idle-power baselines and reject drift/outliers under explicit synthetic test fixtures; no wall-meter data",
+      "status": "queued"
+    }
+  ],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T14:42:12.411Z"
+  "updated_utc": "2026-12-27T14:51:28.270Z"
 }

@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Verify CLI and energy slice harnesses
-        run: python -m unittest wardenclyffe_sim.test_hfide_cli wardenclyffe_sim.test_ai_energy_followups -v 2>&1 | tee tests.txt
+        run: python -m unittest wardenclyffe_sim.test_hfide_cli wardenclyffe_sim.test_ai_energy_followups wardenclyffe_sim.test_measurement_integrity -v 2>&1 | tee tests.txt
       - name: Generate SHA-256 evidence
         run: find wardenclyffe_sim -maxdepth 1 -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
