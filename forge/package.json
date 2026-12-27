@@ -1,0 +1,9 @@
+{
+  "name": "@heavenzfire/forge",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Offline-first, self-hostable HeavenzFire development platform",
+  "type": "module",
+  "scripts": { "start": "node server.mjs", "test": "node --test" },
+  "engines": { "node": ">=20" }
+}
