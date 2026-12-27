@@ -2897,7 +2897,8 @@
       },
       "physical_measurements": null,
       "hardware_validation": null,
-      "clock_uncertainty_measurements": null
+      "clock_uncertainty_measurements": null,
+      "note": "Pre-CI review caught an unimported math reference in one test assertion; replaced with exponentiation before CI."
     }
   ],
   "continuity_design": {

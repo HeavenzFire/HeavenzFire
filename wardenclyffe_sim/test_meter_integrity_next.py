@@ -491,7 +491,7 @@ class MultichannelClockUncertaintyCovariance(unittest.TestCase):
   self.samples=[{"channel":"A","utc":"2026-12-01T00:00:00.000Z"},{"channel":"B","utc":"2026-12-01T00:00:00.010Z"}]
  def test_pairwise_uncertainty_bound(self):
   r=assess_multichannel_clock_uncertainty(self.samples,[[4,1],[1,9]],confidence_multiplier=2,max_skew_ms=20)
-  self.assertTrue(r["valid"]); self.assertAlmostEqual(r["pairs"][0]["difference_standard_uncertainty_ms"],math.sqrt(11))
+  self.assertTrue(r["valid"]); self.assertAlmostEqual(r["pairs"][0]["difference_standard_uncertainty_ms"],(11**0.5))
   self.assertGreater(r["max_upper_bound_skew_ms"],10); self.assertIsNone(r["physical_measurement"])
  def test_non_psd_covariance_rejected(self):
   self.assertEqual(assess_multichannel_clock_uncertainty(self.samples,[[1,2],[2,1]])["reason"],"timestamp_covariance_not_positive_semidefinite")
