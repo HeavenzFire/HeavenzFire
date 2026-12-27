@@ -1,7 +1,8 @@
 name: Dots Cascade 10000
 # Waves: 500 -> 1000 -> 2000 -> 4000 -> 8000 -> 10000 cap, prior artifacts.
-# Node24: checkout v7, upload-artifact v7, download-artifact v8.
-# persist-credentials false avoids git-config unset exit128 annotation.
+# Node24: upload-artifact v7, download-artifact v8. No checkout action:
+# manual sparse fetch avoids broken submodule planetary-mesh-global
+# (gitlink with no .gitmodules url) causing git exit128 in checkout.
 'on':
   workflow_dispatch:
   push:
@@ -16,20 +17,19 @@ jobs:
   wave1:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      SHARD: ${{ matrix.shard }}
+      TOKEN: ${{ github.token }}
+      SHA: ${{ github.sha }}
+      REPO: ${{ github.repository }}
     strategy:
       fail-fast: false
       max-parallel: 10
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-          submodules: false
-          sparse-checkout: UnifiedField/LocalOrchestrator
-      - env:
-          SHARD: ${{ matrix.shard }}
-        run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=1 --shard=$SHARD --shards=20 --per=25 --offset=0
+      - run: git init -q . && git remote add origin https://x-access-token:$TOKEN@github.com/$REPO.git && git sparse-checkout init --cone && git sparse-checkout set UnifiedField/LocalOrchestrator && git fetch -q --depth=1 origin $SHA && git checkout -q FETCH_HEAD
+      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=1 --shard=$SHARD --shards=20 --per=25 --offset=0
       - uses: actions/upload-artifact@v7
         with:
           name: dots-wave1-shard-${{ matrix.shard }}
@@ -40,25 +40,24 @@ jobs:
     needs: wave1
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      SHARD: ${{ matrix.shard }}
+      TOKEN: ${{ github.token }}
+      SHA: ${{ github.sha }}
+      REPO: ${{ github.repository }}
     strategy:
       fail-fast: false
       max-parallel: 10
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-          submodules: false
-          sparse-checkout: UnifiedField/LocalOrchestrator
+      - run: git init -q . && git remote add origin https://x-access-token:$TOKEN@github.com/$REPO.git && git sparse-checkout init --cone && git sparse-checkout set UnifiedField/LocalOrchestrator && git fetch -q --depth=1 origin $SHA && git checkout -q FETCH_HEAD
       - uses: actions/download-artifact@v8
         with:
           pattern: dots-wave1-shard-*
           path: prev
           merge-multiple: true
-      - env:
-          SHARD: ${{ matrix.shard }}
-        run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=2 --shard=$SHARD --shards=20 --per=25 --offset=500
+      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=2 --shard=$SHARD --shards=20 --per=25 --offset=500
       - uses: actions/upload-artifact@v7
         with:
           name: dots-wave2-shard-${{ matrix.shard }}
@@ -69,25 +68,24 @@ jobs:
     needs: wave2
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      SHARD: ${{ matrix.shard }}
+      TOKEN: ${{ github.token }}
+      SHA: ${{ github.sha }}
+      REPO: ${{ github.repository }}
     strategy:
       fail-fast: false
       max-parallel: 10
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-          submodules: false
-          sparse-checkout: UnifiedField/LocalOrchestrator
+      - run: git init -q . && git remote add origin https://x-access-token:$TOKEN@github.com/$REPO.git && git sparse-checkout init --cone && git sparse-checkout set UnifiedField/LocalOrchestrator && git fetch -q --depth=1 origin $SHA && git checkout -q FETCH_HEAD
       - uses: actions/download-artifact@v8
         with:
           pattern: dots-wave2-shard-*
           path: prev
           merge-multiple: true
-      - env:
-          SHARD: ${{ matrix.shard }}
-        run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=3 --shard=$SHARD --shards=20 --per=50 --offset=1000
+      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=3 --shard=$SHARD --shards=20 --per=50 --offset=1000
       - uses: actions/upload-artifact@v7
         with:
           name: dots-wave3-shard-${{ matrix.shard }}
@@ -98,25 +96,24 @@ jobs:
     needs: wave3
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      SHARD: ${{ matrix.shard }}
+      TOKEN: ${{ github.token }}
+      SHA: ${{ github.sha }}
+      REPO: ${{ github.repository }}
     strategy:
       fail-fast: false
       max-parallel: 10
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-          submodules: false
-          sparse-checkout: UnifiedField/LocalOrchestrator
+      - run: git init -q . && git remote add origin https://x-access-token:$TOKEN@github.com/$REPO.git && git sparse-checkout init --cone && git sparse-checkout set UnifiedField/LocalOrchestrator && git fetch -q --depth=1 origin $SHA && git checkout -q FETCH_HEAD
       - uses: actions/download-artifact@v8
         with:
           pattern: dots-wave3-shard-*
           path: prev
           merge-multiple: true
-      - env:
-          SHARD: ${{ matrix.shard }}
-        run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=4 --shard=$SHARD --shards=20 --per=100 --offset=2000
+      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=4 --shard=$SHARD --shards=20 --per=100 --offset=2000
       - uses: actions/upload-artifact@v7
         with:
           name: dots-wave4-shard-${{ matrix.shard }}
@@ -127,25 +124,24 @@ jobs:
     needs: wave4
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      SHARD: ${{ matrix.shard }}
+      TOKEN: ${{ github.token }}
+      SHA: ${{ github.sha }}
+      REPO: ${{ github.repository }}
     strategy:
       fail-fast: false
       max-parallel: 10
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-          submodules: false
-          sparse-checkout: UnifiedField/LocalOrchestrator
+      - run: git init -q . && git remote add origin https://x-access-token:$TOKEN@github.com/$REPO.git && git sparse-checkout init --cone && git sparse-checkout set UnifiedField/LocalOrchestrator && git fetch -q --depth=1 origin $SHA && git checkout -q FETCH_HEAD
       - uses: actions/download-artifact@v8
         with:
           pattern: dots-wave4-shard-*
           path: prev
           merge-multiple: true
-      - env:
-          SHARD: ${{ matrix.shard }}
-        run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=5 --shard=$SHARD --shards=20 --per=200 --offset=4000
+      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=5 --shard=$SHARD --shards=20 --per=200 --offset=4000
       - uses: actions/upload-artifact@v7
         with:
           name: dots-wave5-shard-${{ matrix.shard }}
@@ -156,25 +152,24 @@ jobs:
     needs: wave5
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      SHARD: ${{ matrix.shard }}
+      TOKEN: ${{ github.token }}
+      SHA: ${{ github.sha }}
+      REPO: ${{ github.repository }}
     strategy:
       fail-fast: false
       max-parallel: 10
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-          submodules: false
-          sparse-checkout: UnifiedField/LocalOrchestrator
+      - run: git init -q . && git remote add origin https://x-access-token:$TOKEN@github.com/$REPO.git && git sparse-checkout init --cone && git sparse-checkout set UnifiedField/LocalOrchestrator && git fetch -q --depth=1 origin $SHA && git checkout -q FETCH_HEAD
       - uses: actions/download-artifact@v8
         with:
           pattern: dots-wave5-shard-*
           path: prev
           merge-multiple: true
-      - env:
-          SHARD: ${{ matrix.shard }}
-        run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=6 --shard=$SHARD --shards=20 --per=100 --offset=8000
+      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=6 --shard=$SHARD --shards=20 --per=100 --offset=8000
       - uses: actions/upload-artifact@v7
         with:
           name: dots-wave6-shard-${{ matrix.shard }}
