@@ -50,3 +50,6 @@ class ProvenanceClockTests(unittest.TestCase):
         from wardenclyffe_sim.measurement_integrity import assess_idle_baseline
         with self.assertRaises(ValueError):assess_idle_baseline([4,4,4])
 if __name__=="__main__":unittest.main()
+
+
+from wardenclyffe_sim.test_measurement_followups import *
