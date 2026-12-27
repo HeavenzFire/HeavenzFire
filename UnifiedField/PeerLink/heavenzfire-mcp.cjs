@@ -55,11 +55,58 @@ function reply(res, status, body, headers = {}) {
 function rpcError(id, code, message) { return { jsonrpc: '2.0', id: id ?? null, error: { code, message } }; }
 function rpcResult(id, result) { return { jsonrpc: '2.0', id, result }; }
 const OAUTH_CLIENT_ID = process.env.HF_MCP_OAUTH_CLIENT_ID || 'heavenzfire-gpt';
-const oauthCodes = new Map();   // sha256(code) -> {redirectUri, codeChallenge, expires}
+const oauthCodes = new Map();   // Short-lived authorization codes stay memory-only.
 const oauthTokens = new Map();  // sha256(access token) -> expires
 const oauthRefresh = new Map(); // sha256(refresh token) -> expires
 const sha256 = v => crypto.createHash('sha256').update(String(v)).digest('hex');
 const b64url = b => b.toString('base64url');
+const OAUTH_STATE_DIR = path.resolve(process.env.HF_MCP_STATE_DIR || path.join(os.homedir(), 'AppData', 'Local', 'HeavenzFire', 'state'));
+const OAUTH_STATE_FILE = path.join(OAUTH_STATE_DIR, 'mcp-oauth-state.json');
+let oauthPersistChain = Promise.resolve();
+
+async function loadOAuthState() {
+  await fs.mkdir(OAUTH_STATE_DIR, { recursive: true });
+  let stat;
+  try { stat = await fs.lstat(OAUTH_STATE_FILE); }
+  catch (error) { if (error.code === 'ENOENT') return; throw error; }
+  if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink > 1 || stat.size > 65536)
+    throw new Error('oauth_state_file_unsafe');
+  const state = JSON.parse(await fs.readFile(OAUTH_STATE_FILE, 'utf8'));
+  if (!state || state.version !== 1 || !Array.isArray(state.access) || !Array.isArray(state.refresh))
+    throw new Error('oauth_state_file_invalid');
+  const now = Date.now();
+  for (const [map, entries] of [[oauthTokens, state.access], [oauthRefresh, state.refresh]]) {
+    for (const entry of entries) {
+      if (!Array.isArray(entry) || entry.length !== 2 || !/^[a-f0-9]{64}$/.test(entry[0]) ||
+          !Number.isFinite(entry[1]) || entry[1] <= now)
+        throw new Error('oauth_state_entry_invalid');
+      map.set(entry[0], entry[1]);
+    }
+  }
+}
+
+function persistOAuthState() {
+  const operation = oauthPersistChain.then(async () => {
+    prune(oauthTokens);
+    prune(oauthRefresh);
+    await fs.mkdir(OAUTH_STATE_DIR, { recursive: true });
+    const snapshot = JSON.stringify({
+      version: 1,
+      access: [...oauthTokens.entries()],
+      refresh: [...oauthRefresh.entries()]
+    });
+    const temporary = OAUTH_STATE_FILE + '.' + process.pid + '.' + crypto.randomBytes(8).toString('hex') + '.tmp';
+    try {
+      await fs.writeFile(temporary, snapshot, { encoding: 'utf8', flag: 'wx', mode: 0o600 });
+      await fs.rename(temporary, OAUTH_STATE_FILE);
+    } catch (error) {
+      try { await fs.unlink(temporary); } catch {}
+      throw error;
+    }
+  });
+  oauthPersistChain = operation.catch(() => {});
+  return operation;
+}
 function secretEqual(supplied, expected) {
   const a = Buffer.from(String(supplied || '')), b = Buffer.from(String(expected || ''));
   return b.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
@@ -143,19 +190,27 @@ async function handleOAuth(req, res, url) {
     const clientSecret = f.get('client_secret') || basicSecret;
     if (clientId && clientId !== OAUTH_CLIENT_ID) return reply(res, 401, { error: 'invalid_client' });
     if (clientSecret && !secretEqual(clientSecret, TOKEN)) return reply(res, 401, { error: 'invalid_client' });
-    const issue = () => {
+    const issue = async (replacedRefreshHash = null) => {
       const access = b64url(crypto.randomBytes(32));
       const refresh = b64url(crypto.randomBytes(32));
-      oauthTokens.set(sha256(access), Date.now() + 60 * 60 * 1000);
-      oauthRefresh.set(sha256(refresh), Date.now() + 30 * 24 * 60 * 60 * 1000);
+      const accessHash = sha256(access);
+      const refreshHash = sha256(refresh);
+      if (replacedRefreshHash) oauthRefresh.delete(replacedRefreshHash);
+      oauthTokens.set(accessHash, Date.now() + 60 * 60 * 1000);
+      oauthRefresh.set(refreshHash, Date.now() + 30 * 24 * 60 * 60 * 1000);
+      try { await persistOAuthState(); }
+      catch (error) {
+        oauthTokens.delete(accessHash);
+        oauthRefresh.delete(refreshHash);
+        throw error;
+      }
       return reply(res, 200, { access_token: access, token_type: 'Bearer', expires_in: 3600, refresh_token: refresh, scope: 'mcp' });
     };
     if (f.get('grant_type') === 'refresh_token') {
       prune(oauthRefresh);
       const key = sha256(f.get('refresh_token') || '');
       if ((oauthRefresh.get(key) || 0) <= Date.now()) return reply(res, 400, { error: 'invalid_grant' });
-      oauthRefresh.delete(key);
-      return issue();
+      return issue(key);
     }
     if (f.get('grant_type') !== 'authorization_code') return reply(res, 400, { error: 'unsupported_grant_type' });
     prune(oauthCodes);
@@ -345,6 +400,11 @@ const server = http.createServer(async (req, res) => {
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error('HF_MCP_PORT_invalid');
 if (!['127.0.0.1','::1','localhost'].includes(HOST)) throw new Error('MCP_server_must_bind_loopback');
 if (TOKEN.length < 40) throw new Error('Set HF_MCP_TOKEN to a random secret of at least 40 characters');
-server.listen(PORT, HOST, () => vlog(`HeavenzFire MCP VISIBLE TERMINAL ready on ${HOST}:${PORT} root=${ROOT} shell=${process.env.HF_MCP_ENABLE_SHELL === '1' ? 'ENABLED' : 'disabled'} log=${LOG_FILE}`));
+loadOAuthState().then(() => {
+  server.listen(PORT, HOST, () => vlog(`HeavenzFire MCP VISIBLE TERMINAL ready on ${HOST}:${PORT} root=${ROOT} shell=${process.env.HF_MCP_ENABLE_SHELL === '1' ? 'ENABLED' : 'disabled'} log=${LOG_FILE}`));
+}).catch(error => {
+  process.stderr.write('HeavenzFire MCP startup blocked: ' + String(error.message || error) + '\n');
+  process.exitCode = 1;
+});
 process.on('SIGINT', () => server.close(() => process.exit(0)));
 process.on('SIGTERM', () => server.close(() => process.exit(0)));
