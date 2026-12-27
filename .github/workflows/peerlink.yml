@@ -88,6 +88,7 @@ jobs:
           node --test UnifiedField/PeerLink/peerlink.test.cjs
           node --test UnifiedField/PeerLink/heavenzfire-mcp.test.cjs
           node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs
+          node --test UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs
 
       - name: Parse Windows PowerShell launchers
         if: always()
