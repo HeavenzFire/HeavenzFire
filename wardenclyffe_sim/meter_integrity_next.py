@@ -737,6 +737,10 @@ def validate_covariance_psd_scale_aware(matrix, *, relative_tolerance=1e-10, con
         return {"valid":True,"scale":0.0,"minimum_pivot_scaled":0.0,"condition_proxy":1.0,"measured":False}
     if any(a[i][i]<0 for i in range(n)) or any(abs(a[i][j]-a[j][i])>relative_tolerance*scale for i in range(n) for j in range(n)):
         return {"valid":False,"reason":"covariance_not_symmetric_positive_diagonal","measured":False}
+    positive_diagonal=[a[i][i]/scale for i in range(n) if a[i][i]>0]
+    diagonal_condition=(max(positive_diagonal)/min(positive_diagonal)) if positive_diagonal else 1.0
+    if diagonal_condition>condition_limit:
+        return {"valid":False,"reason":"covariance_ill_conditioned","condition_proxy":diagonal_condition,"measured":False}
     a=[[v/scale for v in row] for row in a]
     pivots=[]
     for k in range(n):

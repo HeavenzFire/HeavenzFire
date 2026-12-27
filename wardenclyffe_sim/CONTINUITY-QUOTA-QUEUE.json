@@ -2768,7 +2768,7 @@
     {
       "id": "meter-calibration-covariance-positive-semidefinite-scaling",
       "branch": "hardbake/local-orchestrator-dots",
-      "status": "pending_actions",
+      "status": "pending_actions_fix",
       "report": "wardenclyffe_sim/METER-CALIBRATION-COVARIANCE-POSITIVE-SEMIDEFINITE-SCALING.json",
       "tests": {
         "new_tests": 4,
@@ -2777,7 +2777,8 @@
       },
       "physical_measurements": null,
       "hardware_validation": null,
-      "avatar_live_proof": null
+      "avatar_live_proof": null,
+      "note": "Initial CI exposed an ill-conditioning diagnostic gap; fixed by checking scaled positive diagonal dynamic range before semidefinite factorization."
     }
   ],
   "continuity_design": {

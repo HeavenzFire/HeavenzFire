@@ -2,7 +2,7 @@
   "id": "meter-calibration-covariance-positive-semidefinite-scaling",
   "status": "pending_actions",
   "scope": "Scale-aware PSD validation and numerical tolerance boundaries for versioned covariance matrices; synthetic only.",
-  "validation": "four deterministic unit tests",
+  "validation": "four deterministic unit tests; CI correction adds diagonal dynamic-range condition guard",
   "physical_measurements": null,
   "hardware_validation": null,
   "avatar_live_proof": null,
