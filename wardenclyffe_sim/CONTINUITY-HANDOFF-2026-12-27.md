@@ -28,7 +28,7 @@
 - Inspected `HeavenzFire/-JUDGEMENT-DAY-` at `6b0e48e22b69476726d39a7c5dea8e7498f05169`.
 - `spirit.py` and protocol-related files are present. Three imported Python modules are absent from that snapshot; no `protocols/` directory exists.
 - `guardian.user.js` is present, uses `@match *://*/*`, runs at document start, loops every 5 seconds, and can replace page body content. No Greek/Quinn literal was found in that userscript or indexed searches. Treat it as broad-impact/unapproved, not as a trusted deployment.
-- Inspected tree: 172 file blobs, 16 directories, 191 total entries; 1,254-file claim is not supported by this snapshot and may refer to another local path/snapshot.
+- Inspected `-JUDGEMENT-DAY-` tree: 172 file blobs, 16 directories, 191 total entries. Also inspected `Artificial-Time-Dilation` at `82434c6b603a08f0de682da3ac1433dff668e355`: 83 file blobs, 40 directories, 123 total entries. Neither snapshot supports 1,254 files; a separate local folder or another snapshot remains possible and was not inspected.
 - Administrator auto-login and Seat Pipeline 9-record/0-ack claims are not corroborated by inspected indexed GitHub evidence.
 - “Email NOT sent” cannot be verified from GitHub; mailbox state remains unknown/unverified.
 - Downloads secrets were not inspected. Zach move/rotate remains a note only; no credential was read, moved, or rotated.

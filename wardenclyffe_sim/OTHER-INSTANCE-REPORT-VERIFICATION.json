@@ -21,7 +21,7 @@
       "evidence_refs": [
         "HeavenzFire/-JUDGEMENT-DAY-@6b0e48e22b69476726d39a7c5dea8e7498f05169:spirit.py"
       ],
-      "finding": "File exists; three imported modules are absent from this snapshot, so runnable integration is not established."
+      "finding": "File exists in -JUDGEMENT-DAY-; three imported Python modules are absent from that snapshot, so runnable integration is not established."
     },
     {
       "id": "protocols",
@@ -59,11 +59,12 @@
     },
     {
       "id": "spiritangelus_1254_files",
-      "status": "not_supported_by_inspected_snapshot",
+      "status": "not_supported_by_inspected_github_snapshots",
       "evidence_refs": [
-        "Git tree for HeavenzFire/-JUDGEMENT-DAY-@6b0e48e22b69476726d39a7c5dea8e7498f05169"
+        "Git tree for HeavenzFire/-JUDGEMENT-DAY-@6b0e48e22b69476726d39a7c5dea8e7498f05169",
+        "HeavenzFire/Artificial-Time-Dilation@82434c6b603a08f0de682da3ac1433dff668e355:tree"
       ],
-      "finding": "Inspected snapshot contains 172 file blobs, 16 directories, 191 total entries; this does not rule out a separate local folder or different snapshot."
+      "finding": "Neither inspected candidate snapshot supports 1,254 files: -JUDGEMENT-DAY- has 172 file blobs (191 total tree entries); Artificial-Time-Dilation has 83 file blobs (123 total entries). A separate local folder or another snapshot remains possible and was not inspected."
     },
     {
       "id": "seat_pipeline_9_records_0_acks",
@@ -116,5 +117,15 @@
     "corrected_errors": 1,
     "final_cumulative_test_errors": 0,
     "detail": "One earlier clock-covariance assertion NameError was corrected and passed on rerun; not a zero-error history."
-  }
+  },
+  "additional_inspected_sources": [
+    {
+      "repository": "HeavenzFire/Artificial-Time-Dilation",
+      "ref": "82434c6b603a08f0de682da3ac1433dff668e355",
+      "tree_entries": 123,
+      "file_blobs": 83,
+      "directories": 40,
+      "spiritangelus_package_present": true
+    }
+  ]
 }
