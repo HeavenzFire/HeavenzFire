@@ -10,6 +10,8 @@ const script = fs.readFileSync(path.join(__dirname, '..', 'blender_solar_system_
 test('solar build is additive and never deletes existing scene objects', () => {
   assert.match(script, /HF_SolarSystem_Collection/);
   assert.match(script, /HF_SolarSystem_Scene/);
+  assert.match(script, /MIN_FREE_RAM_BYTES = 2 \* 1024\*\*3/);
+  assert.match(script, /free_ram is None or free_ram < MIN_FREE_RAM_BYTES/);
   assert.doesNotMatch(script, /bpy\.ops\.object\.delete|bpy\.data\.objects\.remove|bpy\.data\.collections\.remove/);
 });
 
