@@ -14,6 +14,8 @@ on:
       - 'UnifiedField/BrowserBridge/bridge-server.cjs'
       - 'UnifiedField/QuantumLab/heavenzfire-ai-gateway.cjs'
       - 'UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.cjs'
+      - 'UnifiedField/QuantumLab/HeavenzFire-DigitalBrain.html'
+      - 'UnifiedField/QuantumLab/vision-abstain-ui.test.cjs'
       - 'UnifiedField/QuantumLab/vision-abstain.*'
       - 'UnifiedField/QuantumLab/brain-state-store.*'
       - 'UnifiedField/QuantumLab/brain-memory-store.*'
@@ -111,6 +113,7 @@ jobs:
           node --test UnifiedField/Integration/unified-dispatch.test.cjs
           node --test UnifiedField/Integration/unified-http-adapters.test.cjs
           node --test UnifiedField/QuantumLab/vision-abstain.test.cjs
+          node --test UnifiedField/QuantumLab/vision-abstain-ui.test.cjs
           node --test UnifiedField/QuantumLab/brain-state-store.test.cjs
           node --test UnifiedField/QuantumLab/brain-memory-store.test.cjs
           node --test UnifiedField/AvatarBody/agent-neural-runtime.test.cjs UnifiedField/AvatarBody/agent-body-runtime.test.cjs UnifiedField/AvatarBody/agent-body-server.test.cjs
