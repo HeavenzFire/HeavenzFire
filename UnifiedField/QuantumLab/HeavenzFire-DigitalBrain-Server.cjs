@@ -1,5 +1,7 @@
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
+const { applyVisionAbstention } = require('./vision-abstain.cjs');
+const { writeJsonAtomic, readJsonState } = require('./brain-state-store.cjs');
 const ROOT=__dirname,HOST='127.0.0.1',PORT=Number(process.env.HEAVENZFIRE_DIGITAL_BRAIN_PORT||8797),MODEL='heavenzfire-qwen-0.5b';
 const ALLOWED_ORIGINS=new Set(['http://127.0.0.1:'+PORT,'http://localhost:'+PORT]);
 const INFERENCE='http://127.0.0.1:11800/v1/chat/completions',MEMORY=path.join(ROOT,'brain-memory.jsonl'),STATEFILE=path.join(ROOT,'brain-state.json');
@@ -24,8 +26,9 @@ function send(res,status,obj){res.writeHead(status,{'Content-Type':'application/
 function parse(req){return new Promise((resolve,reject)=>{let b='';req.on('data',c=>{b+=c;if(b.length>16000){reject(Error('Request too large'));req.destroy()}});req.on('end',()=>{try{resolve(JSON.parse(b||'{}'))}catch(e){reject(e)}})})}
 function readMemory(){try{return fs.readFileSync(MEMORY,'utf8').split(/\r?\n/).filter(Boolean).map(x=>JSON.parse(x))}catch(e){return []}}
 function record(role,content,meta={}){const row={at:new Date().toISOString(),role,content:String(content).slice(0,5000),...meta};fs.appendFileSync(MEMORY,JSON.stringify(row)+'\n',{encoding:'utf8',flag:'a'});return row}
-function persist(){try{fs.writeFileSync(STATEFILE,JSON.stringify({goals,workingMemory:workingMemory.slice(-30),lastPlan,tick,requests},null,2),'utf8')}catch(e){lastEvent='state persistence warning: '+e.message}}
-function loadState(){try{const x=JSON.parse(fs.readFileSync(STATEFILE,'utf8'));goals=Array.isArray(x.goals)?x.goals:[];workingMemory=Array.isArray(x.workingMemory)?x.workingMemory:[];lastPlan=Array.isArray(x.lastPlan)?x.lastPlan:[];tick=Number(x.tick)||0;requests=Number(x.requests)||0}catch(e){}}
+// Atomic snapshot replacement keeps prior state intact; malformed recovery is surfaced, never silently reset.
+function persist(){try{writeJsonAtomic(STATEFILE,{goals,workingMemory:workingMemory.slice(-30),lastPlan,tick,requests})}catch(e){lastEvent='state persistence warning: '+String(e.message||e).slice(0,160)}}
+function loadState(){try{const x=readJsonState(STATEFILE);goals=Array.isArray(x.goals)?x.goals:[];workingMemory=Array.isArray(x.workingMemory)?x.workingMemory:[];lastPlan=Array.isArray(x.lastPlan)?x.lastPlan:[];tick=Number(x.tick)||0;requests=Number(x.requests)||0}catch(e){if(e.code!=='ENOENT')lastEvent='state recovery unavailable: '+String(e.message||e).slice(0,160)}}
 function pulse(text,role='input'){
  tick++;const seed=crypto.createHash('sha256').update(String(text)+':'+tick+':'+role).digest();
  const old=nodes.map(n=>n.activation);
@@ -79,7 +82,7 @@ if(req.method==='POST'&&req.url==='/api/vision/analyze'){
     if(bytes<1)return send(res,400,{ok:false,error:'empty camera frame'});
     const vr=await fetch('http://127.0.0.1:11802/analyze',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:Buffer.concat(chunks),signal:AbortSignal.timeout(3500)});
     let vd;try{vd=await vr.json()}catch{vd={ok:false,error:'invalid vision response'}}
-    return send(res,vr.status,vd)
+    return send(res,vr.status,applyVisionAbstention(vd))
   }catch(e){return send(res,503,{ok:false,error:'local vision request failed: '+String(e.message||e).slice(0,160)})}
 }if(req.method==='POST'&&req.url==='/api/sense'){
   let b;try{b=await parse(req)}catch(e){return send(res,400,{ok:false,error:'Invalid observation'})}

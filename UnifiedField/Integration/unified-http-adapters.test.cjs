@@ -24,6 +24,7 @@ test('HTTP adapters bind Dots, Orchestrator and read-only GitHub evidence', asyn
     else if (String(url).endsWith('/api/tasks')) payload = { tasks: [{ id: 'orch-a', state: 'approved' }] };
     else if (String(url).endsWith('/api/tasks/orch-a/run')) payload = { task: { id: 'orch-a', state: 'completed' } };
     else if (String(url).endsWith('/v1/leases/claim')) payload = { task: { id: 'dots-a' } };
+    else if (String(url).endsWith('/v1/leases/heartbeat')) payload = { task: { id: 'dots-a', status: 'leased', workerId: 'worker-a', leaseGeneration: 1 } };
     return { ok: true, status: 200, json: async () => payload };
   };
   const adapters = createHttpAdapters({
@@ -31,10 +32,11 @@ test('HTTP adapters bind Dots, Orchestrator and read-only GitHub evidence', asyn
     githubGetCommit: async sha => ({ repository: 'HeavenzFire/HeavenzFire', sha, exists: true })
   });
   assert.equal((await adapters.dots.listTasks())[0].id, 'dots-a');
+  assert.equal((await adapters.dots.heartbeatTask('dots-a', 'worker-a', 1, 60000)).leaseGeneration, 1);
   assert.equal((await adapters.orchestrator.getTask('orch-a')).state, 'approved');
   assert.equal((await adapters.orchestrator.runApproved('orch-a')).task.state, 'completed');
   assert.equal((await adapters.github.getCommit('a'.repeat(40))).exists, true);
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 4);
   assert.ok(calls.every(call => call.url.startsWith('http://127.0.0.1:')));
   assert.ok(calls.some(call => call.authorization === 'Bearer ' + 'd'.repeat(40)));
   assert.ok(calls.some(call => call.authorization === 'Bearer ' + 'o'.repeat(40)));

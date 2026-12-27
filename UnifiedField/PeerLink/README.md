@@ -23,7 +23,24 @@ The separate heavenzfire-mcp.cjs service exposes a deliberately narrow authentic
 
 The current MCP bridge does not expose the broader directory-inspection/search helpers or Browser Platform controls. The Browser Platform is a separate service and must not be described as wired into this MCP until its bounded adapters and tests are present.
 
+The launcher stores its primary workstation bearer in a Windows DPAPI-protected file under `%LOCALAPPDATA%\\HeavenzFire\\state`. OAuth access and refresh grants are retained across MCP restarts in `mcp-oauth-state.json` in that same per-user state directory. This OAuth file contains only SHA-256 token hashes and expiry timestamps, never bearer or refresh-token plaintext. Refresh-token rotation is persisted atomically; expired grants are pruned, and malformed or linked state files prevent startup rather than silently discarding approvals. The launcher passes the state directory explicitly to the server.
+
 The workstation MCP defaults to the repository root. Writes require a checked-out Git branch other than main/master; .git and credential/key/token/DPAPI files are blocked. PowerShell is disabled unless the local launcher is explicitly started with -EnableShell. The default MCP launcher starts loopback only; -ExposeTunnel is an explicit, optional third-party Cloudflare relay for remote MCP clients.
+
+A separately authorized application root can be added with the launcher's -HumanForgeRoot parameter. It is restricted to the exact Human Forge application directory and is addressed using the @human-forge/ path prefix (for example, @human-forge/src). The scope does not include the user's profile or sibling projects. Extra-root writes are accepted only when that root resolves inside a Git worktree on hardbake/local-orchestrator-dots; traversal and symlink escapes remain blocked. -Restart restarts only the verified Node process running this exact MCP entrypoint so the new scope takes effect. Do not use -FullProfile for this workflow.
+
+When the local shell is available, run `powershell -NoProfile -File .\\UnifiedField\\PeerLink\\Reconcile-HardbakeBranch.ps1` from the repository root to reconcile local and GitHub history. The script operates only on `hardbake/local-orchestrator-dots`, fetches that exact remote branch, and refuses staged or unrelated tracked changes. It only restores a changed tracked file when its content hash exactly matches the fetched branch, never touches untracked files, merges without force, pushes only the hardbake branch, and verifies that local and remote HEADs match. Conflicts abort the attempted merge.
+
+## Branch validation evidence
+
+Measured on the hardbake development branch:
+- MCP scope and OAuth restart regression suite: 15/15 passed, including restart restoration, hashed-only disk state, and refresh-token rotation.
+- PeerLink hub/agent suite: 39/39 passed.
+- LocalOrchestrator suite: 60/60 passed at commit `cc7de638ab1de3864b6e4bd85b9f9321be837b67`.
+- Sixteen-role scheduler suite: 35/35 passed at the same commit.
+- Windows PowerShell parser accepted `Reconcile-HardbakeBranch.ps1` in the branch CI run. The script has not yet been executed against the workstation's local Git metadata.
+
+These are separate test suites and runs; they do not establish that the workstation has multiple live inference peers or that the Human Forge app is launched.
 
 A separately authorized application root can be added with the launcher's -HumanForgeRoot parameter. It is restricted to the exact Human Forge application directory and is addressed using the @human-forge/ path prefix (for example, @human-forge/src). The scope does not include the user's profile or sibling projects. Extra-root writes are accepted only when that root resolves inside a Git worktree on hardbake/local-orchestrator-dots; traversal and symlink escapes remain blocked. -Restart restarts only the verified Node process running this exact MCP entrypoint so the new scope takes effect. Do not use -FullProfile for this workflow.
 

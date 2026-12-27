@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "description": "Canonical sixteen-role dependency DAG. The QuantumLab role registry is the execution source of truth; this manifest is validated against it.",
-  "maxParallel": 4,
+  "maxParallel": 16,
   "maxGoalChars": 4000,
   "agents": [
     {

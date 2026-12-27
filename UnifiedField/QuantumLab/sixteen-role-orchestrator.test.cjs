@@ -100,6 +100,40 @@ test('runs all roles through the DAG with bounded concurrency and retains semant
   assert.equal(result.ok, false);
 });
 
+test('parallelism above four requires explicit capacity approval', async () => {
+  await assert.rejects(runSixteenRoleField({
+    goal: 'Reject unguarded concurrency above four.',
+    endpoint: 'http://127.0.0.1:11800',
+    maxParallel: 5,
+    invoke: async task => ({ response: validRoleResponse(task.roleId), finishReason: 'stop' })
+  }), /capacity_approval_required_above_four_workers/);
+});
+
+test('capacity-approved role DAG can use more than four concurrent workers', async () => {
+  let active = 0;
+  let peak = 0;
+  const result = await runSixteenRoleField({
+    goal: 'Exercise capacity-approved distributed role concurrency.',
+    endpoint: 'http://127.0.0.1:11800',
+    maxParallel: 16,
+    capacityApproved: true,
+    invoke: async task => {
+      active += 1;
+      peak = Math.max(peak, active);
+      await new Promise(resolve => setTimeout(resolve, 8));
+      active -= 1;
+      return { response: validRoleResponse(task.roleId), finishReason: 'stop', durationMs: 8 };
+    }
+  });
+  assert.equal(result.roleCount, 16);
+  assert.equal(result.maxParallel, 16);
+  assert.ok(peak > 4, 'DAG should demonstrate more than four concurrent role invocations');
+  assert.ok(peak <= 16);
+  assert.equal(result.counts.completed, 16);
+  assert.equal(result.counts.failed, 0);
+  assert.equal(result.status, 'review_required');
+});
+
 test('routes roles across configured local models and emits live progress events', async () => {
   const events = [];
   const calls = [];
@@ -674,6 +708,24 @@ test('a length-truncated role receives one bounded larger retry without relaxing
   assert.equal(result.qualityGate.passed, true);
   assert.equal(result.qualityGate.semanticReviewRequired, true);
   assert.equal(result.status, 'review_required');
+});
+
+test('onRoleUpdate emits full running and terminal role snapshots for orchestrator checkpointing', async () => {
+  const updates = [];
+  const result = await runSixteenRoleField({
+    goal: 'Verify role snapshots are emitted for durable orchestrator checkpoints.',
+    maxParallel: 1,
+    invoke: async request => ({ response: validRoleResponse(request.roleId), finishReason: 'stop', providerRequestId: 'peer-task-' + request.roleId, peerId: 'peer-test-01' }),
+    onRoleUpdate: record => updates.push(record)
+  });
+  assert.equal(result.roleCount, 16);
+  assert.equal(updates.filter(record => record.status === 'running').length, 16);
+  assert.equal(updates.filter(record => record.status === 'completed').length, 16);
+  assert.equal(new Set(updates.filter(record => record.status === 'completed').map(record => record.roleId)).size, 16);
+  assert.equal(result.providerRequestIds.length, 16);
+  assert.deepEqual(result.peersUsed, ['peer-test-01']);
+  assert.ok(updates.filter(record => record.status === 'completed').every(record => record.providerRequestId && record.peerId === 'peer-test-01'));
+  assert.ok(updates.filter(record => record.status === 'completed').every(record => record.response && record.usable === true));
 });
 
 test('bounded repository context is included as untrusted data and recorded by digest', async () => {

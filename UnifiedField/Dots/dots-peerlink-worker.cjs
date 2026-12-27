@@ -7,7 +7,11 @@ function createDotsPeerLinkWorker(options = {}) {
   const peerLinkToken = options.peerLinkToken || process.env.HF_PEERLINK_TOKEN;
   const pollIntervalMs = Math.max(100, Math.min(Number(options.pollIntervalMs || 1000), 10000));
   const timeoutMs = Math.max(1000, Math.min(Number(options.timeoutMs || 240000), 240000));
+  const heartbeatIntervalMs = Math.max(1, Math.min(Number(options.heartbeatIntervalMs || 15000), 60000));
+  const leaseDurationMs = Math.max(1000, Math.min(Number(options.leaseDurationMs || 300000), 300000));
   if (!core) throw new Error('Dots Core instance is required');
+  if (typeof core.heartbeatTask !== 'function') throw new Error('Dots Core lease heartbeat is required');
+  if (heartbeatIntervalMs >= leaseDurationMs) throw new Error('Dots lease heartbeat interval must be shorter than lease duration');
   if (!/^[A-Za-z0-9._-]{1,64}$/.test(workerId)) throw new Error('Dots worker ID is invalid');
   if (typeof peerLinkToken !== 'string' || peerLinkToken.length < 32) throw new Error('HF_PEERLINK_TOKEN must contain at least 32 characters');
   const invoke = options.invokePeerLinkRuntime || require('../PeerLink/peerlink-client.cjs').invokePeerLinkRuntime;
@@ -16,12 +20,40 @@ function createDotsPeerLinkWorker(options = {}) {
   async function runOnce() {
     const task = core.claimNext(workerId, ['inference']);
     if (!task) return { status: 'idle' };
+    let heartbeatCount = 0;
+    let heartbeatFailure = null;
+    let heartbeatInFlight = Promise.resolve();
+    let heartbeatTimer = null;
+    const stopHeartbeat = async () => {
+      if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+      await heartbeatInFlight;
+    };
+    const startHeartbeat = () => {
+      const sendHeartbeat = async () => {
+        if (heartbeatFailure) return;
+        try {
+          const renewed = core.heartbeatTask(task.id, workerId, task.leaseGeneration, leaseDurationMs);
+          if (!renewed || renewed.id !== task.id || renewed.status !== 'leased' ||
+              renewed.workerId !== workerId || renewed.leaseGeneration !== task.leaseGeneration) {
+            throw new Error('dots_lease_heartbeat_unverified');
+          }
+          heartbeatCount += 1;
+        } catch (error) {
+          heartbeatFailure = new Error('dots_lease_heartbeat_failed:' + String(error && error.message || error).slice(0, 300));
+        }
+      };
+      heartbeatTimer = setInterval(() => {
+        heartbeatInFlight = heartbeatInFlight.then(sendHeartbeat);
+      }, heartbeatIntervalMs);
+      if (heartbeatTimer && typeof heartbeatTimer.unref === 'function') heartbeatTimer.unref();
+    };
     try {
       const input = task.input || {};
       if (!input.agent || typeof input.agent.id !== 'string' || typeof input.agent.objective !== 'string' ||
           typeof input.goal !== 'string' || !input.goal.trim()) {
         throw new Error('inference task requires agent.id, agent.objective, and a non-empty goal');
       }
+      startHeartbeat();
       const result = await invoke({
         agent: input.agent,
         goal: input.goal,
@@ -36,6 +68,8 @@ function createDotsPeerLinkWorker(options = {}) {
         taskId: 'dots-' + task.id,
         idempotencyKey: 'dots-inference:' + task.id
       });
+      await stopHeartbeat();
+      if (heartbeatFailure) throw heartbeatFailure;
       if (!result || result.state !== 'completed' || typeof result.output !== 'string' || !result.output.trim()) {
         throw new Error('peerlink_invalid_result');
       }
@@ -44,16 +78,18 @@ function createDotsPeerLinkWorker(options = {}) {
         state: result.state,
         output: result.output,
         model: result.model,
-        peerId: result.peerId || null
+        peerId: result.peerId || null,
+        leaseHeartbeats: heartbeatCount
       });
-      return { status: 'completed', taskId: task.id, result: completed.result };
+      return { status: 'completed', taskId: task.id, result: completed.result, leaseHeartbeats: heartbeatCount };
     } catch (error) {
+      await stopHeartbeat();
       const message = String(error.code || error.message || 'peerlink_worker_failed').slice(0, 500);
       try {
         core.failTask(task.id, workerId, task.leaseGeneration, message);
-        return { status: 'failed', taskId: task.id, error: message };
+        return { status: 'failed', taskId: task.id, error: message, leaseHeartbeats: heartbeatCount };
       } catch (leaseError) {
-        return { status: 'lease_lost', taskId: task.id, error: String(leaseError.code || leaseError.message || 'lease_lost').slice(0, 200) };
+        return { status: 'lease_lost', taskId: task.id, error: String(leaseError.code || leaseError.message || 'lease_lost').slice(0, 200), leaseHeartbeats: heartbeatCount };
       }
     }
   }

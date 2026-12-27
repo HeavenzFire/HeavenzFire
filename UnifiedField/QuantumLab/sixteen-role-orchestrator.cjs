@@ -361,12 +361,14 @@ async function runSixteenRoleField(options = {}) {
   const executionMode = options.executionMode === undefined ? 'concurrent' : String(options.executionMode);
   if (!['deterministic', 'concurrent'].includes(executionMode)) throw new TypeError('executionMode must be deterministic or concurrent');
   const maxParallel = Number(options.maxParallel === undefined ? (executionMode === 'deterministic' ? 1 : 2) : options.maxParallel);
+  const capacityApproved = options.capacityApproved === true;
   const maxTokens = Number(options.maxTokens === undefined ? 256 : options.maxTokens);
   const timeoutMs = Number(options.timeoutMs === undefined ? 90000 : options.timeoutMs);
   const observerDrainTimeoutMs = Number(options.observerDrainTimeoutMs === undefined ? 1000 : options.observerDrainTimeoutMs);
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 120000) throw new RangeError('timeoutMs must be 1000..120000');
   if (!Number.isInteger(observerDrainTimeoutMs) || observerDrainTimeoutMs < 1 || observerDrainTimeoutMs > 30000) throw new RangeError('observerDrainTimeoutMs must be 1..30000');
-  if (!Number.isInteger(maxParallel) || maxParallel < 1 || maxParallel > 4) throw new RangeError('maxParallel must be 1..4');
+  if (!Number.isInteger(maxParallel) || maxParallel < 1 || maxParallel > 16) throw new RangeError('maxParallel must be 1..16');
+  if (maxParallel > 4 && !capacityApproved) throw new Error('capacity_approval_required_above_four_workers');
   if (executionMode === 'deterministic' && maxParallel !== 1) throw new RangeError('deterministic execution requires maxParallel=1');
   if (!Number.isInteger(maxTokens) || maxTokens < 16 || maxTokens > 512) throw new RangeError('maxTokens must be 16..512');
   const invoke = options.invoke || (request => callLocalModel(request));
@@ -387,7 +389,7 @@ async function runSixteenRoleField(options = {}) {
   if (executionMode === 'deterministic' && !checkpointEnabled) {
     throw new TypeError('deterministic execution requires persistCheckpoints=true for duplicate-run protection');
   }
-  const canonicalInputSha256 = digestCanonical({ goal, endpoint, model, roleModels, executionMode, maxParallel, maxTokens, timeoutMs });
+  const canonicalInputSha256 = digestCanonical({ goal, endpoint, model, roleModels, executionMode, maxParallel, capacityApproved, maxTokens, timeoutMs });
   const checkpointPath = checkpointEnabled
     ? resolveCheckpointPath(runId, options.checkpointDir || path.join(__dirname, 'reports', 'runs'))
     : null;
@@ -402,6 +404,7 @@ async function runSixteenRoleField(options = {}) {
   const active = new Map();
   const byId = new Map(ROLES.map(role => [role.id, role]));
   const onProgress = typeof options.onProgress === 'function' ? options.onProgress : null;
+  const onRoleUpdate = typeof options.onRoleUpdate === 'function' ? options.onRoleUpdate : null;
   const progressObserverErrors = [];
   const pendingProgressObservers = new Set();
   let observerReportFinalized = false;
@@ -434,6 +437,10 @@ async function runSixteenRoleField(options = {}) {
   };
   const emitProgress = event => {
     appendCheckpoint(event);
+    if (onRoleUpdate && event && typeof event.roleId === 'string' && records[event.roleId]) {
+      try { onRoleUpdate(Object.freeze({ runId, at: nowIso(), eventType: event.type, ...records[event.roleId] })); }
+      catch (error) { recordObserverError(error); }
+    }
     if (!onProgress) return;
     try {
       const observerResult = onProgress(Object.freeze({ runId, at: nowIso(), ...event }));
@@ -534,6 +541,8 @@ async function runSixteenRoleField(options = {}) {
           status: usable ? 'completed' : 'review_required',
           model: roleModel,
           providerModel: output && typeof output.model === 'string' && output.model.trim() ? output.model.trim() : null,
+          providerRequestId: output && typeof output.providerRequestId === 'string' ? output.providerRequestId : null,
+          peerId: output && typeof output.peerId === 'string' ? output.peerId : null,
           response, usable, refusal, finishReason,
           modelOutputTrust: output && output.modelOutputUnverified === true ? 'explicitly_unverified' : 'unverified_by_default',
           roleSpecificity: specificity,
@@ -605,6 +614,8 @@ async function runSixteenRoleField(options = {}) {
     modelOutputPolicy: 'all-model-generated-role-content-is-unverified-until-independent-review',
     roleCount: ROLES.length, roleRecords, counts,
     modelsUsed: [...new Set(roleRecords.filter(record => ['completed', 'failed', 'review_required'].includes(record.status)).map(record => record.model).filter(Boolean))].sort(),
+    providerRequestIds: roleRecords.map(record => record.providerRequestId).filter(Boolean),
+    peersUsed: [...new Set(roleRecords.map(record => record.peerId).filter(Boolean))].sort(),
     qualityGate: {
       passed: structuralPassed && roleSpecificityPassed,
       structuralChecksOnly: true,

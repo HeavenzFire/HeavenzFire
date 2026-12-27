@@ -142,11 +142,20 @@ function validConsensus(candidateCommit) {
   };
 }
 
-test('manifest contains 16 unique named roles and caps parallelism at four', () => {
+test('manifest contains 16 unique named roles and permits up to 16 peer-backed slots', () => {
   const manifest = readManifest();
   assert.equal(manifest.agents.length, 16);
   assert.equal(new Set(manifest.agents.map(agent => agent.id)).size, 16);
-  assert.ok(manifest.maxParallel >= 1 && manifest.maxParallel <= 4);
+  assert.ok(manifest.maxParallel >= 1 && manifest.maxParallel <= 16);
+});
+
+test('manifest rejects more than sixteen parallel slots', t => {
+  const source = readManifest();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-manifest-cap-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const file = path.join(root, 'agent-manifest.json');
+  fs.writeFileSync(file, JSON.stringify({ ...source, maxParallel: 17 }), 'utf8');
+  assert.throws(() => readManifest(file), /maxParallel_must_be_1_to_16/);
 });
 
 test('refuses non-loopback bind addresses and remote Ollama endpoints', () => {
@@ -1432,9 +1441,10 @@ test('PeerLink-backed orchestrator completes a real 16-role hub-agent round trip
     if (url.pathname === '/v1/chat/completions') {
       const body = JSON.parse(init.body);
       assert.equal(body.max_tokens, 384);
-      assert.equal(body.temperature, 0);
+      assert.equal(body.temperature, 0.1);
       const userText = body.messages.find(message => message.role === 'user')?.content || '';
-      assert.match(userText, /ROLE-SPECIFIC OUTPUT CONTRACT:/);
+      assert.match(userText, /Required deliverable:/);
+      assert.match(userText, /Literal role-specific acceptance anchors:/);
       const roleId = /Role: [^(]+\(([a-z0-9-]+)\)/.exec(userText)?.[1] || /Role: ([a-z0-9-]+)/.exec(userText)?.[1];
       return {
         ok: true, status: 200,
@@ -1569,6 +1579,65 @@ test('PeerLink DAG scales concurrency to currently available worker peers', asyn
   assert.equal(peak, 2);
 });
 
+test('PeerLink DAG executes more than four roles concurrently only with 16 peers and RAM headroom', async t => {
+  let active = 0;
+  let peak = 0;
+  const capacityGovernor = createCapacityGovernor({
+    maxWorkers: 16,
+    resourceProvider: () => ({
+      capturedAt: new Date().toISOString(),
+      platform: 'test',
+      cpuCount: 16,
+      totalMemoryBytes: 8 * 1024 ** 3,
+      availableMemoryBytes: 4 * 1024 ** 3,
+      processRssBytes: 128 * 1024 ** 2
+    })
+  });
+  await withServer({
+    provider: 'peerlink',
+    peerLinkUrl: 'http://127.0.0.1:18990',
+    peerLinkToken: 'p'.repeat(32),
+    capacityGovernor,
+    fetchImpl: async input => {
+      assert.equal(new URL(input).pathname, '/health');
+      return { ok: true, json: async () => ({ peers_online: 16, active_leases: 0 }) };
+    },
+    invoke: async ({ agent }) => {
+      active++;
+      peak = Math.max(peak, active);
+      await new Promise(resolve => setTimeout(resolve, 12));
+      active--;
+      return { state: 'completed', output: roleOutputFor(agent.id), model: 'remote-worker-model' };
+    }
+  }, async base => {
+    const health = await (await fetch(base + '/health')).json();
+    assert.equal(health.peerLinkAvailableWorkers, 16);
+    assert.equal(health.maxParallel, 16);
+    assert.equal(health.capacity.grantedWorkers, 16);
+    const goal = 'Verify capacity-approved sixteen-role execution over the authenticated PeerLink worker pool.';
+    const created = await fetch(base + '/api/tasks', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal })
+    });
+    const task = (await created.json()).task;
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(taskApprovalPayload(task.id, goal))
+    });
+    assert.equal(approved.status, 200);
+    const ran = await fetch(base + '/api/tasks/' + task.id + '/run', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
+    });
+    assert.equal(ran.status, 200, await ran.clone().text());
+    const result = await ran.json();
+    assert.equal(result.completedRoles, 16);
+    assert.equal(result.failedRoles, 0);
+    assert.equal(result.task.execution.maxParallel, 16);
+  });
+  assert.ok(peak > 4, 'measured role concurrency should exceed four');
+  assert.ok(peak <= 16);
+  t.diagnostic('measured_peak_role_concurrency=' + peak + '/16');
+});
+
 test('PeerLink run remains approved and undispatched when no worker is available', async () => {
   let invoked = 0;
   await withServer({
@@ -1681,7 +1750,7 @@ test('PeerLink provider requires authenticated hub configuration and reports rem
     const health = await response.json();
     assert.equal(health.provider, 'peerlink');
     assert.equal(health.model, 'heavenzfire-qwen');
-    assert.equal(health.execution, 'authenticated-peerlink-remote-inference');
+    assert.equal(health.execution, 'authenticated-peerlink-worker-queue-dependency-dag');
     assert.equal(JSON.stringify(health).includes('peerlink-test-token'), false);
   });
 });
@@ -1689,6 +1758,7 @@ test('PeerLink provider requires authenticated hub configuration and reports rem
 test('task scheduler dispatches all 16 roles through the authenticated PeerLink provider', async () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-peerlink-scheduler-test-'));
   let submissions = 0;
+  const submittedRoles = new Map();
   const app = createOrchestrator({
     port: 0,
     ledgerPath: path.join(directory, 'tasks.jsonl'),
@@ -1699,21 +1769,32 @@ test('task scheduler dispatches all 16 roles through the authenticated PeerLink 
     model: 'heavenzfire-qwen',
     fetchImpl: async (url, options) => {
       const parsed = new URL(url);
+      if (parsed.pathname === '/health' && options.method === 'GET') {
+        return Response.json({ ok: true, peers_online: 1, active_leases: 0 });
+      }
       assert.equal(options.headers.authorization, 'Bearer peerlink-test-token-12345678901234567890');
       if (parsed.pathname === '/v1/tasks' && options.method === 'POST') {
         submissions += 1;
         const body = JSON.parse(options.body);
         assert.equal(body.task.type, 'inference.chat');
         assert.equal(body.task.payload.model, 'heavenzfire-qwen');
+        const userText = body.task.payload.messages.find(message => message.role === 'user')?.content || '';
+        const roleId = /Role: [^(]+\(([a-z0-9-]+)\)/.exec(userText)?.[1] || /Role: ([a-z0-9-]+)/.exec(userText)?.[1];
+        assert.ok(roleId);
+        submittedRoles.set(body.task.task_id, roleId);
         return Response.json({ ok: true, task: { task_id: body.task.task_id } }, { status: 202 });
       }
       if (/^\/v1\/tasks\/uf-[0-9a-f-]{36}$/.test(parsed.pathname) && options.method === 'GET') {
+        const taskId = parsed.pathname.slice('/v1/tasks/'.length);
+        const roleId = submittedRoles.get(taskId);
+        assert.ok(roleId);
+        submittedRoles.delete(taskId);
         return Response.json({
           ok: true,
           task: {
             status: 'COMPLETED',
             peer_id: 'arm64-test-node',
-            result: { model: 'heavenzfire-qwen', response: 'peerlink-role-result-' + submissions }
+            result: { model: 'heavenzfire-qwen', response: roleOutputFor(roleId) }
           }
         });
       }
@@ -1742,7 +1823,7 @@ test('task scheduler dispatches all 16 roles through the authenticated PeerLink 
       headers: { 'content-type': 'application/json' },
       body: '{}'
     });
-    assert.equal(response.status, 200);
+    assert.equal(response.status, 200, await response.clone().text());
     const result = (await response.json()).task;
     assert.equal(submissions, 16);
     assert.equal(result.results.length, 16);

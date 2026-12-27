@@ -60,6 +60,47 @@ test('PeerLink worker records inference failures without claiming success', asyn
   assert.equal(core.listTasks()[0].error, 'peerlink_unavailable');
 });
 
+test('PeerLink worker renews its fenced lease during long inference', async t => {
+  const { core, privateKey } = setup(t);
+  const task = core.createTask({
+    title: 'Long-running inference', type: 'inference',
+    input: { agent: { id: 'reviewer', objective: 'Review supplied evidence' }, goal: 'Check a longer-running request.' }
+  });
+  approve(core, task, privateKey);
+  const worker = createDotsPeerLinkWorker({
+    core, peerLinkToken: TOKEN, heartbeatIntervalMs: 5, leaseDurationMs: 300000,
+    invokePeerLinkRuntime: async () => {
+      await new Promise(resolve => setTimeout(resolve, 35));
+      return { state: 'completed', output: 'Long-running review completed.', model: 'local-model', peerId: 'peer-a' };
+    }
+  });
+  const result = await worker.runOnce();
+  assert.equal(result.status, 'completed');
+  assert.ok(result.leaseHeartbeats >= 1);
+  assert.ok(core.listTasks()[0].result.leaseHeartbeats >= 1);
+});
+
+test('PeerLink worker refuses success after losing its lease heartbeat', async t => {
+  const { core, privateKey } = setup(t);
+  const task = core.createTask({
+    title: 'Lease loss inference', type: 'inference',
+    input: { agent: { id: 'reviewer', objective: 'Review supplied evidence' }, goal: 'Fail closed on lost lease.' }
+  });
+  approve(core, task, privateKey);
+  const failingCore = { ...core, heartbeatTask: () => { throw new Error('lease_not_owned'); } };
+  const worker = createDotsPeerLinkWorker({
+    core: failingCore, peerLinkToken: TOKEN, heartbeatIntervalMs: 5, leaseDurationMs: 300000,
+    invokePeerLinkRuntime: async () => {
+      await new Promise(resolve => setTimeout(resolve, 35));
+      return { state: 'completed', output: 'This result must not be accepted.', model: 'local-model', peerId: 'peer-a' };
+    }
+  });
+  const result = await worker.runOnce();
+  assert.equal(result.status, 'failed');
+  assert.match(result.error, /dots_lease_heartbeat_failed:lease_not_owned/);
+  assert.equal(core.listTasks()[0].status, 'failed');
+});
+
 test('PeerLink worker requires explicit token and valid task payload', async t => {
   const { core, privateKey } = setup(t);
   assert.throws(() => createDotsPeerLinkWorker({ core, peerLinkToken: 'weak' }), /at least 32 characters/);

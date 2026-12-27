@@ -7,11 +7,15 @@ on:
       - 'UnifiedField/PeerLink/**'
       - 'UnifiedField/BrowserPlatform/**'
       - 'UnifiedField/LocalOrchestrator/**'
+      - 'UnifiedField/Integration/**'
       - 'MIGRATION/**'
       - 'tests/migration-packet-inventory.test.cjs'
       - 'UnifiedField/EgressGateway/**'
       - 'UnifiedField/BrowserBridge/bridge-server.cjs'
       - 'UnifiedField/QuantumLab/heavenzfire-ai-gateway.cjs'
+      - 'UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.cjs'
+      - 'UnifiedField/QuantumLab/vision-abstain.*'
+      - 'UnifiedField/QuantumLab/brain-state-store.*'
       - 'UnifiedField/QuantumLab/archive-attestation*'
       - 'UnifiedField/InferenceFabric/**'
       - 'UnifiedField/TermuxAgent/fabric.cjs'
@@ -24,9 +28,13 @@ on:
       - 'tools/archive-attestation-cli.test.cjs'
       - '.github/workflows/peerlink.yml'
   push:
-    branches: [main]
+    branches: [main, hardbake/local-orchestrator-dots]
     paths:
       - 'UnifiedField/PeerLink/**'
+      - 'UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.cjs'
+      - 'UnifiedField/QuantumLab/vision-abstain.*'
+      - 'UnifiedField/QuantumLab/brain-state-store.*'
+      - 'UnifiedField/Integration/**'
       - 'UnifiedField/BrowserPlatform/**'
       - 'UnifiedField/EgressGateway/**'
       - 'UnifiedField/InferenceFabric/**'
@@ -75,6 +83,11 @@ jobs:
           node --check UnifiedField/PeerLink/peerlink.test.cjs
           node --check UnifiedField/PeerLink/heavenzfire-mcp.cjs
           node --check UnifiedField/PeerLink/heavenzfire-mcp.test.cjs
+          node --check UnifiedField/Integration/unified-dispatch.cjs
+          node --check UnifiedField/Integration/unified-http-adapters.cjs
+          node --check UnifiedField/QuantumLab/vision-abstain.cjs
+          node --check UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.cjs
+          node --check UnifiedField/QuantumLab/brain-state-store.cjs
       - name: Run PeerLink and orchestrator integration tests
         env:
           PYTHONPATH: ${{ github.workspace }}
@@ -87,14 +100,21 @@ jobs:
           python tests/test_archive_longevity.py
           node --test UnifiedField/PeerLink/peerlink.test.cjs
           node --test UnifiedField/PeerLink/heavenzfire-mcp.test.cjs
+          node --test UnifiedField/Integration/unified-dispatch.test.cjs
+          node --test UnifiedField/Integration/unified-http-adapters.test.cjs
+          node --test UnifiedField/QuantumLab/vision-abstain.test.cjs
+          node --test UnifiedField/QuantumLab/brain-state-store.test.cjs
           node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs
+          node --test UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs
 
       - name: Parse Windows PowerShell launchers
+        if: always()
         shell: pwsh
         run: |
           $scripts = @(
             'UnifiedField/PeerLink/Start-HeavenzFire-Bridge.ps1',
             'UnifiedField/PeerLink/Start-HeavenzFire-MCP.ps1',
+            'UnifiedField/PeerLink/Reconcile-HardbakeBranch.ps1',
             'UnifiedField/PeerLink/Copy-HeavenzFire-MCPKey.ps1',
             'UnifiedField/PeerLink/Copy-HeavenzFire-PeerLinkKey.ps1',
             'UnifiedField/PeerLink/Start-HeavenzFire-PeerLinkTunnel.ps1',

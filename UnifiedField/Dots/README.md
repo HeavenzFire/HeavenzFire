@@ -57,8 +57,7 @@ node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.t
 
 The focused workflow checks syntax and unit/API behavior, including lease
 heartbeat, cooperative release, bounded retries, and Dots service-arm
-provenance validation. The six-arm GitHub run recorded 4 PASS and 2 ABSTAIN
-with 171/171 tests passing; the two ABSTAIN arms remain explicit. This does not
+provenance validation. The six-arm GitHub run at branch commit `b233b714fb9d81ae922d0645fb776e2e05429553` recorded 4 PASS and 2 ABSTAIN, 0 FAIL, 173/173 tests passing, a verified evidence ledger, and no missing arm artifacts. The two ABSTAIN arms remain explicit; a green workflow does not convert them into PASS. This does not
 prove host deployment, real PeerLink connectivity, GitHub task dispatch, or
 independent verification.
 
