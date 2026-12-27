@@ -130,3 +130,20 @@ def compose_uncertainty_budget(components, correlation):
     if variance < -1e-9: return {"valid":False,"reason":"negative_propagated_variance","measured":False}
     return {"valid":True,"standard_uncertainty":math.sqrt(max(0.0,variance)),"variance":max(0.0,variance),
             "components":names,"correlation_assumption":"caller_supplied_matrix","measured":False}
+
+def resume_after_watermark(committed_watermark, replay_cursor, incoming_sequences):
+    """Resume a synthetic acquisition stream without replaying committed records."""
+    if not isinstance(committed_watermark,int) or committed_watermark<0 or not isinstance(replay_cursor,int) or replay_cursor<committed_watermark+1:
+        return {"valid":False,"reason":"invalid_or_regressed_resume_cursor","accepted":[],"measured":False}
+    if any(not isinstance(x,int) or x<0 for x in incoming_sequences):
+        return {"valid":False,"reason":"invalid_sequence","accepted":[],"measured":False}
+    fresh=[x for x in incoming_sequences if x>=replay_cursor]
+    if any(fresh[i]<=fresh[i-1] for i in range(1,len(fresh))):
+        return {"valid":False,"reason":"nonmonotonic_fresh_sequence","accepted":[],"measured":False}
+    duplicates=[x for x in incoming_sequences if x<=committed_watermark or x<replay_cursor]
+    gaps=[]
+    for left,right in zip(fresh,fresh[1:]):
+        if right>left+1: gaps.extend(range(left+1,right))
+    next_watermark=max([committed_watermark]+fresh)
+    return {"valid":True,"accepted":fresh,"suppressed_duplicates":duplicates,"missing_sequences":gaps,
+            "next_watermark":next_watermark,"next_replay_cursor":next_watermark+1,"measured":False}

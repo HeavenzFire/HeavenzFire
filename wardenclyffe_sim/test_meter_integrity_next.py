@@ -62,3 +62,16 @@ class AcquisitionUncertaintyBudget(unittest.TestCase):
   self.assertFalse(compose_uncertainty_budget([{"name":"a","standard_uncertainty":-1}],[[1]])["valid"])
  def test_dimension_mismatch(self):
   self.assertEqual(compose_uncertainty_budget([{"name":"a","standard_uncertainty":1}],[])["reason"],"dimension_mismatch")
+
+class WatermarkResumeIntegrity(unittest.TestCase):
+ def test_restart_replay_is_suppressed(self):
+  r=resume_after_watermark(10,11,[8,9,10,11,12])
+  self.assertEqual(r["accepted"],[11,12]); self.assertEqual(r["suppressed_duplicates"],[8,9,10])
+ def test_cursor_regression_rejected(self):
+  self.assertFalse(resume_after_watermark(10,10,[11])["valid"])
+ def test_fresh_sequence_must_increase(self):
+  self.assertEqual(resume_after_watermark(4,5,[5,7,6])["reason"],"nonmonotonic_fresh_sequence")
+ def test_restart_watermark_advances(self):
+  r=resume_after_watermark(4,5,[5,6]); self.assertEqual(r["next_watermark"],6); self.assertEqual(r["next_replay_cursor"],7)
+ def test_gap_reported_not_filled(self):
+  r=resume_after_watermark(4,5,[5,8]); self.assertEqual(r["missing_sequences"],[6,7])
