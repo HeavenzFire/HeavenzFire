@@ -1,5 +1,5 @@
 {
-  "active_slice": "power-meter-uncertainty-propagation",
+  "active_slice": "token-count-reconciliation",
   "branch": "hardbake/local-orchestrator-dots",
   "completed": [
     {
@@ -2050,6 +2050,17 @@
         "failed": 0
       },
       "note": "No oscillator was characterized and no physical timebase was sampled."
+    },
+    {
+      "id": "power-meter-uncertainty-propagation",
+      "branch": "hardbake/local-orchestrator-dots",
+      "status": "verified_synthetic_uncertainty_model",
+      "report": "wardenclyffe_sim/POWER-METER-UNCERTAINTY-PROPAGATION.json",
+      "tests": {
+        "passed": 3,
+        "failed": 0
+      },
+      "note": "Synthetic unit fixtures only; no meter readings or calibration certificates supplied."
     }
   ],
   "continuity_design": {
@@ -2095,7 +2106,7 @@
         "alive": true
       }
     },
-    "queued_items_remaining": 4,
+    "queued_items_remaining": 3,
     "staged_paths": 0,
     "talk_status": "not independently verified; untouched"
   },
@@ -2168,11 +2179,6 @@
       "status": "queued"
     },
     {
-      "id": "power-meter-uncertainty-propagation",
-      "scope": "propagate voltage/current/calibration uncertainties into power uncertainty with covariance guard; synthetic fixtures only",
-      "status": "queued"
-    },
-    {
       "id": "token-count-reconciliation",
       "scope": "validate tokenizer-reported versus streamed token counts and timestamp alignment; no live inference",
       "status": "queued"
@@ -2184,5 +2190,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T14:51:58.686Z"
+  "updated_utc": "2026-12-27T14:53:07.624Z"
 }

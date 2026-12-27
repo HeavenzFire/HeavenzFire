@@ -22,4 +22,13 @@ class ProvenanceClockTests(unittest.TestCase):
     def test_holdover_zero_drift_not_finite_claim(self):
         from wardenclyffe_sim.measurement_integrity import clock_holdover_seconds
         self.assertIsNone(clock_holdover_seconds(current_offset_ms=0,drift_ppm=0,uncertainty_ms=1)["holdover_seconds"])
+    def test_power_uncertainty_uncorrelated(self):
+        from wardenclyffe_sim.measurement_integrity import propagate_power_uncertainty
+        x=propagate_power_uncertainty(volts=10,amps=2,voltage_std=.1,current_std=.2);self.assertAlmostEqual(x["power_std_w"],(0.2**2+2**2)**.5);self.assertFalse(x["measured"])
+    def test_power_uncertainty_correlation(self):
+        from wardenclyffe_sim.measurement_integrity import propagate_power_uncertainty
+        x=propagate_power_uncertainty(volts=10,amps=2,voltage_std=.1,current_std=.2,correlation=1);self.assertAlmostEqual(x["power_std_w"],2.2)
+    def test_invalid_correlation_rejected(self):
+        from wardenclyffe_sim.measurement_integrity import propagate_power_uncertainty
+        with self.assertRaises(ValueError):propagate_power_uncertainty(volts=1,amps=1,voltage_std=1,current_std=1,correlation=1.1)
 if __name__=="__main__":unittest.main()

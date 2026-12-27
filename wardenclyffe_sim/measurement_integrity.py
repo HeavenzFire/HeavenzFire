@@ -41,3 +41,12 @@ def clock_holdover_seconds(*, current_offset_ms, drift_ppm, uncertainty_ms, max_
         raise ValueError("invalid clock holdover inputs")
     if drift_ppm==0:return {"holdover_seconds":None,"bounded":False,"note":"zero drift estimate cannot establish a finite holdover limit"}
     return {"holdover_seconds":margin/(drift_ppm/1000.0),"bounded":True,"measured":False}
+
+
+def propagate_power_uncertainty(*, volts, amps, voltage_std, current_std, correlation=0.0):
+    """First-order V*I uncertainty propagation; supplied data remain unverified."""
+    if min(volts, amps, voltage_std, current_std) < 0 or abs(correlation)>1:
+        raise ValueError("invalid measurement or correlation")
+    variance=(amps*voltage_std)**2+(volts*current_std)**2+2*volts*amps*correlation*voltage_std*current_std
+    if variance < -1e-15:raise ValueError("uncertainty covariance is not positive semidefinite")
+    return {"power_w":volts*amps,"power_std_w":variance**0.5,"measured":False,"note":"propagated from caller-supplied values; instrument provenance required for measurement claim"}
