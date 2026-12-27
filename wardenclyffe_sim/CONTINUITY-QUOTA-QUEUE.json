@@ -2404,6 +2404,86 @@
         "actions_run_id": 52131234158,
         "artifact_sha256": "e58f4cd3ee644f0899bdf74898338d7b9bdbf15e6c554579e7d504d63bf30438"
       }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "meter-acquisition-uncertainty-budget-composition",
+      "report": "wardenclyffe_sim/METER-ACQUISITION-UNCERTAINTY-BUDGET.json",
+      "status": "verified_synthetic_validation",
+      "tests": {
+        "passed": 5,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "github": {
+        "commit": "1ae061390be31a2e89c2f7b7a000ff4117e5af04",
+        "actions_run_id": 52132521043,
+        "artifact_sha256": "992752c980a8223d560bca3062091b0dfc7fecc66a997885a0b1dff3bc86eb01"
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "meter-sequence-watermark-resume-integrity",
+      "report": "wardenclyffe_sim/METER-SEQUENCE-WATERMARK-RESUME.json",
+      "status": "verified_synthetic_validation",
+      "tests": {
+        "passed": 5,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "github": {
+        "commit": "4b09c9d4bf567acce41281a8dcb2d4442400d092",
+        "actions_run_id": 52132582897,
+        "artifact_sha256": "ed207a572e0e17e05710b602f66cb9ec3a9256d437cf7dde2fc39b33c84d311e"
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "meter-clock-fit-robust-outlier-policy",
+      "report": "wardenclyffe_sim/METER-CLOCK-ROBUST-OUTLIER-POLICY.json",
+      "status": "verified_synthetic_validation",
+      "tests": {
+        "passed": 5,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "github": {
+        "commit": "8e7019f6ed78f53edf38ca7c2eca22d2e3f6574e",
+        "actions_run_id": 52132650707,
+        "artifact_sha256": "393a08d13c4651be6e5a12957dfcb503ead8b1baf112058c4eaaf20c215c32da"
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "meter-ledger-checkpoint-retention-proof",
+      "report": "wardenclyffe_sim/METER-LEDGER-RETENTION-PROOF.json",
+      "status": "verified_synthetic_validation",
+      "tests": {
+        "passed": 5,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "github": {
+        "commit": "3bbb4d49a37bf098c056af6f6ddc9e8ca7ac6d4c",
+        "actions_run_id": 52132701005,
+        "artifact_sha256": "bafed26f3b23405c246404cf944a22faf873db7697a3881bc64f2fbb55ec728b"
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "meter-acquisition-evidence-envelope-provenance",
+      "report": "wardenclyffe_sim/METER-ACQUISITION-EVIDENCE-ENVELOPE.json",
+      "status": "verified_synthetic_validation",
+      "tests": {
+        "passed": 5,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "github": {
+        "commit": "fcfc4390eb14536641c67515d512f67c6749880d",
+        "actions_run_id": 52132751746,
+        "artifact_sha256": "e0f5b12fcc4b88b2cf5e48c609499a8480467c66811417e6df00fd917d20ea04"
+      }
     }
   ],
   "continuity_design": {
@@ -2483,20 +2563,24 @@
   },
   "next_slice_proposal": [
     {
-      "id": "meter-acquisition-uncertainty-budget-composition",
-      "scope": "Compose calibration, quantization, timing and repeatability uncertainty terms with explicit covariance assumptions and synthetic fixtures."
+      "id": "meter-certificate-expiry-and-revocation-window",
+      "scope": "Test certificate boundary timestamps, revocation effective times and explicit stale-certificate rejection with synthetic UTC fixtures."
     },
     {
-      "id": "meter-sequence-watermark-resume-integrity",
-      "scope": "Validate restart watermarks, replay cursor monotonicity and duplicate suppression across synthetic restart boundaries."
+      "id": "meter-calibration-interpolation-boundary-policy",
+      "scope": "Specify calibration interpolation versus forbidden extrapolation at certificate and range boundaries."
     },
     {
-      "id": "meter-clock-fit-robust-outlier-policy",
-      "scope": "Compare ordinary least squares with a deterministic robust outlier policy and expose residual diagnostics."
+      "id": "meter-multichannel-synchronization-coherence",
+      "scope": "Validate channel timestamp skew, common acquisition epochs and explicit incoherence flags without correcting source data."
     },
     {
-      "id": "meter-ledger-checkpoint-retention-proof",
-      "scope": "Verify retained checkpoint inclusion proofs and explicit gaps in pruned history without claiming external trust anchors."
+      "id": "meter-unit-dimensional-conversion-guard",
+      "scope": "Add dimension-aware unit conversion checks with exact rational factors and reject incompatible dimensions."
+    },
+    {
+      "id": "meter-ledger-fork-reconciliation-policy",
+      "scope": "Detect divergent checkpoint branches and require explicit common-ancestor provenance without auto-merging records."
     }
   ],
   "policy": {
@@ -2522,20 +2606,30 @@
   "queue_status": "completed",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T00:00:00Z",
+  "updated_utc": "2026-12-27T15:50:00Z",
   "latest_round": {
-    "id": "meter-recovery-certificate-drift-checkpoint-saturation-round",
+    "id": "meter-uncertainty-watermark-robust-clock-retention-provenance-round",
     "completed_slices": [
-      "meter-sequence-gap-recovery-policy",
-      "meter-uncertainty-certificate-binding",
-      "meter-cross-clock-drift-regression",
-      "meter-ledger-checkpoint-and-key-rotation",
-      "meter-sensor-range-and-saturation-detection"
+      "meter-acquisition-uncertainty-budget-composition",
+      "meter-sequence-watermark-resume-integrity",
+      "meter-clock-fit-robust-outlier-policy",
+      "meter-ledger-checkpoint-retention-proof",
+      "meter-acquisition-evidence-envelope-provenance"
     ],
-    "tests_passed": 22,
+    "tests_passed": 47,
     "tests_failed": 0,
     "physical_measurements": null,
+    "hardware_validation": null,
+    "avatar_live_proof": null,
     "all_actions_success": true,
-    "execution_scope": "GitHub Actions cloud-only; no local probes or process changes"
+    "execution_scope": "GitHub branch-only commits; five successful GitHub Actions runs and artifacts; no local probes or process changes",
+    "constraints": {
+      "production_gate": "GATE_HOLD",
+      "ram_status": "critical_user_reported",
+      "blender_talk": "untouched",
+      "avatar_live": false,
+      "codespace": "blocked_by_gh_auth",
+      "cli_ide": "running_user_reported"
+    }
   }
 }
