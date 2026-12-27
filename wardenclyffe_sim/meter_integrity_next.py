@@ -230,3 +230,32 @@ def describe_retention_gaps(pruned_through_sequence, retained_sequences):
             if right>left+1: gaps.append([left+1,right-1])
     return {"valid":True,"pruned_through_sequence":pruned_through_sequence,"retained_sequences":retained_sequences,
             "explicit_gaps":gaps,"history_before_prune_available":False,"external_trust_anchor":False,"measured":False}
+
+def validate_acquisition_evidence_envelope(envelope, raw_payload):
+    """Bind synthetic raw bytes to UTC, sequence, instrument and unit provenance."""
+    import hashlib, math
+    from datetime import datetime
+    required=("instrument_id","source_id","utc","sequence","units","raw_payload_sha256")
+    if any(k not in envelope for k in required):
+        return {"valid":False,"reason":"missing_provenance_field","measured":False}
+    try:
+        stamp=datetime.fromisoformat(str(envelope["utc"]).replace("Z","+00:00"))
+        sequence=envelope["sequence"]
+        units=envelope["units"]
+        expected=str(envelope["raw_payload_sha256"])
+    except (TypeError,ValueError):
+        return {"valid":False,"reason":"invalid_provenance_field","measured":False}
+    if stamp.tzinfo is None or not envelope["instrument_id"] or not envelope["source_id"] or not isinstance(sequence,int) or sequence<0:
+        return {"valid":False,"reason":"invalid_identity_time_or_sequence","measured":False}
+    if not isinstance(units,dict) or not units or any(not isinstance(k,str) or not isinstance(v,str) or not v for k,v in units.items()):
+        return {"valid":False,"reason":"invalid_unit_map","measured":False}
+    payload=raw_payload if isinstance(raw_payload,bytes) else str(raw_payload).encode("utf-8")
+    actual=hashlib.sha256(payload).hexdigest()
+    if expected!=actual:
+        return {"valid":False,"reason":"raw_payload_hash_mismatch","measured":False}
+    body={"instrument_id":envelope["instrument_id"],"source_id":envelope["source_id"],"utc":stamp.isoformat(),
+          "sequence":sequence,"units":dict(sorted(units.items())),"raw_payload_sha256":actual}
+    digest=hashlib.sha256(_canon(body)).hexdigest()
+    return {"valid":True,"evidence_sha256":digest,"raw_payload_sha256":actual,"sequence":sequence,
+            "instrument_id":envelope["instrument_id"],"source_id":envelope["source_id"],
+            "physical_measurement":None,"measured":False}

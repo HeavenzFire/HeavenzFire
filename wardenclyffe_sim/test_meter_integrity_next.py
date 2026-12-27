@@ -106,3 +106,20 @@ class LedgerRetentionInclusionProof(unittest.TestCase):
   self.assertEqual(r["explicit_gaps"],[[5,6],[9,10]]); self.assertFalse(r["history_before_prune_available"])
  def test_duplicate_retained_sequence_rejected(self):
   self.assertFalse(describe_retention_gaps(2,[4,4])["valid"])
+
+class AcquisitionEvidenceEnvelope(unittest.TestCase):
+ def setUp(self):
+  import hashlib
+  self.payload=b"synthetic fixture"
+  self.envelope={"instrument_id":"SIM-1","source_id":"fixture-A","utc":"2026-12-27T12:00:00Z","sequence":7,
+   "units":{"voltage":"V"},"raw_payload_sha256":hashlib.sha256(self.payload).hexdigest()}
+ def test_valid_envelope_bound_to_raw_hash(self):
+  r=validate_acquisition_evidence_envelope(self.envelope,self.payload); self.assertTrue(r["valid"]); self.assertIsNone(r["physical_measurement"])
+ def test_payload_tamper_rejected(self):
+  self.assertEqual(validate_acquisition_evidence_envelope(self.envelope,b"changed")["reason"],"raw_payload_hash_mismatch")
+ def test_naive_timestamp_rejected(self):
+  e=dict(self.envelope,utc="2026-12-27T12:00:00"); self.assertEqual(validate_acquisition_evidence_envelope(e,self.payload)["reason"],"invalid_identity_time_or_sequence")
+ def test_missing_source_rejected(self):
+  e=dict(self.envelope); e.pop("source_id"); self.assertFalse(validate_acquisition_evidence_envelope(e,self.payload)["valid"])
+ def test_empty_units_rejected(self):
+  e=dict(self.envelope,units={}); self.assertEqual(validate_acquisition_evidence_envelope(e,self.payload)["reason"],"invalid_unit_map")
