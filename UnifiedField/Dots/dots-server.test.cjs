@@ -8,14 +8,15 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { createDotsCore, canonicalJson } = require('./dots-core.cjs');
 const { createDotsServer } = require('./dots-server.cjs');
+const { createDispatchLedger, createGithubEvidenceAdapter, ENVELOPE_SCHEMA } = require('./github-evidence-adapter.cjs');
 
 const TOKEN = 'dots-test-token-' + 'x'.repeat(40);
 
-async function setup(t) {
+async function setup(t, options = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'heavenzfire-dots-api-'));
   const owner = crypto.generateKeyPairSync('ed25519');
   const core = createDotsCore({ journalPath: path.join(dir, 'events.jsonl'), ownerPublicKeyPem: owner.publicKey.export({ type: 'spki', format: 'pem' }) });
-  const server = createDotsServer({ core, token: TOKEN, host: '127.0.0.1', port: 0 });
+  const server = createDotsServer({ core, token: TOKEN, host: '127.0.0.1', port: 0, githubEvidenceAdapter: options.githubEvidenceAdapter });
   const address = await server.listen();
   const base = 'http://127.0.0.1:' + address.port;
   t.after(async () => { await server.close(); core.close(); fs.rmSync(dir, { recursive: true, force: true }); });
@@ -67,6 +68,111 @@ test('oversized and malformed request bodies are rejected', async t => {
   assert.equal(malformed.status, 400);
   const oversized = await fetch(new URL('/v1/tasks', base), { method: 'POST', headers: { authorization: 'Bearer ' + TOKEN, 'content-type': 'application/json' }, body: JSON.stringify({ padding: 'x'.repeat(70000) }) });
   assert.equal(oversized.status, 413);
+});
+
+test('GitHub dispatch requires Dots approval and reconciles only a verified current lease', async t => {
+  const ledgerRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-dots-github-ledger-'));
+  t.after(() => fs.rmSync(ledgerRoot, { recursive: true, force: true }));
+  const now = () => Date.now();
+  const ledger = createDispatchLedger({ filePath: path.join(ledgerRoot, 'dispatch.jsonl') });
+  let transportCalls = 0;
+  const adapter = createGithubEvidenceAdapter({
+    enabled: true,
+    workflowAllowlist: ['dots-hardbake.yml'],
+    ledger,
+    now,
+    credentialProvider: async () => 'test-github-token-' + 'x'.repeat(24),
+    transport: async () => { transportCalls++; return { status: 204 }; },
+    evidenceVerifier: async evidence => evidence.apiVerified === true
+  });
+  const { base, core, privateKey } = await setup(t, { githubEvidenceAdapter: adapter });
+  const sourceCommit = 'b'.repeat(40);
+  const created = await request(base, '/v1/tasks', 'POST', {
+    title: 'Validate hardbake workflow',
+    type: 'review',
+    input: { sourceCommit, goal: 'Run bounded validation only.' }
+  });
+  assert.equal(created.status, 201);
+  const task = (await created.json()).task;
+  const envelope = {
+    schema: ENVELOPE_SCHEMA,
+    taskId: task.id,
+    idempotencyKey: crypto.randomUUID(),
+    inputDigest: core.taskDigest(task.id),
+    sourceCommit,
+    workflowId: 'dots-hardbake.yml',
+    ref: 'hardbake/local-orchestrator-dots',
+    capabilities: ['review', 'test'],
+    expiresAt: now() + 60000
+  };
+
+  const blocked = await request(base, '/v1/github/dispatch', 'POST', { taskId: task.id, envelope });
+  assert.equal(blocked.status, 409);
+  assert.equal(transportCalls, 0);
+
+  const approval = { approvedBy: 'local-owner', reason: 'Explicit Dots dispatch approval', issuedAt: now(), expiresAt: now() + 60000 };
+  approval.signature = crypto.sign(null, Buffer.from(canonicalJson(core.approvalPayload(task.id, approval))), privateKey).toString('base64');
+  assert.equal((await request(base, '/v1/tasks/' + task.id + '/approve', 'POST', approval)).status, 200);
+
+  const dispatched = await request(base, '/v1/github/dispatch', 'POST', { taskId: task.id, envelope });
+  assert.equal(dispatched.status, 202);
+  assert.equal(transportCalls, 1);
+  const duplicate = await request(base, '/v1/github/dispatch', 'POST', { taskId: task.id, envelope });
+  assert.equal(duplicate.status, 200);
+  assert.equal(transportCalls, 1);
+
+  const claim = await request(base, '/v1/leases/claim', 'POST', { workerId: 'github-evidence-worker' });
+  const lease = (await claim.json()).task;
+  const evidence = {
+    apiVerified: true,
+    taskId: task.id,
+    idempotencyKey: envelope.idempotencyKey,
+    inputDigest: envelope.inputDigest,
+    workflowId: envelope.workflowId,
+    ref: envelope.ref,
+    headSha: sourceCommit,
+    runId: 99001,
+    runStatus: 'completed',
+    conclusion: 'success',
+    artifactId: 88001,
+    artifactDigest: 'c'.repeat(64),
+    artifactExpiresAt: now() + 60000,
+    workerId: lease.workerId,
+    leaseGeneration: lease.leaseGeneration,
+    issuedAt: now()
+  };
+  const reconciled = await request(base, '/v1/github/reconcile', 'POST', { taskId: task.id, envelope, evidence });
+  assert.equal(reconciled.status, 200);
+  const result = await reconciled.json();
+  assert.equal(result.task.status, 'completed');
+  assert.equal(result.task.result.githubEvidence.runId, 99001);
+});
+
+test('GitHub reconciliation cannot complete a task with stale or mismatched lease evidence', async t => {
+  const ledgerRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-dots-github-stale-'));
+  t.after(() => fs.rmSync(ledgerRoot, { recursive: true, force: true }));
+  const now = () => Date.now();
+  const adapter = createGithubEvidenceAdapter({
+    enabled: true,
+    workflowAllowlist: ['dots-hardbake.yml'],
+    ledger: createDispatchLedger({ filePath: path.join(ledgerRoot, 'dispatch.jsonl') }),
+    now,
+    evidenceVerifier: async () => true
+  });
+  const { base, core, privateKey } = await setup(t, { githubEvidenceAdapter: adapter });
+  const sourceCommit = 'd'.repeat(40);
+  const created = await request(base, '/v1/tasks', 'POST', { title: 'Stale evidence test', type: 'review', input: { sourceCommit } });
+  const task = (await created.json()).task;
+  const approval = { approvedBy: 'local-owner', reason: 'Lease test', issuedAt: now(), expiresAt: now() + 60000 };
+  approval.signature = crypto.sign(null, Buffer.from(canonicalJson(core.approvalPayload(task.id, approval))), privateKey).toString('base64');
+  await request(base, '/v1/tasks/' + task.id + '/approve', 'POST', approval);
+  const lease = (await (await request(base, '/v1/leases/claim', 'POST', { workerId: 'current-worker' })).json()).task;
+  const envelope = { schema: ENVELOPE_SCHEMA, taskId: task.id, idempotencyKey: crypto.randomUUID(), inputDigest: core.taskDigest(task.id), sourceCommit, workflowId: 'dots-hardbake.yml', ref: 'hardbake/local-orchestrator-dots', capabilities: ['review'], expiresAt: now() + 60000 };
+  const evidence = { apiVerified: true, taskId: task.id, idempotencyKey: envelope.idempotencyKey, inputDigest: envelope.inputDigest, workflowId: envelope.workflowId, ref: envelope.ref, headSha: sourceCommit, runId: 99002, runStatus: 'completed', conclusion: 'success', artifactId: 88002, artifactDigest: 'e'.repeat(64), artifactExpiresAt: now() + 60000, workerId: 'stale-worker', leaseGeneration: lease.leaseGeneration, issuedAt: now() };
+  const response = await request(base, '/v1/github/reconcile', 'POST', { taskId: task.id, envelope, evidence });
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).reconciliation.reason, 'lease_expired_or_fencing_mismatch');
+  assert.equal(core.listTasks()[0].status, 'leased');
 });
 
 test('signed owner control endpoint pauses lease admission', async t => {
