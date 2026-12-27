@@ -216,3 +216,21 @@ class CalibrationUncertaintyInterpolationPropagation(unittest.TestCase):
   pts=self.points+[{"input":20,"output":30,"standard_uncertainty":1}]
   r=propagate_calibration_interpolation_uncertainty(pts,5,[[1,.9,.9],[.9,1,-.9],[.9,-.9,1]])
   self.assertEqual(r["reason"],"correlation_matrix_not_positive_semidefinite")
+
+class ChannelSequenceEpochAlignment(unittest.TestCase):
+ def setUp(self):
+  self.channels=[{"channel":"a","records":[{"sequence":1,"epoch_id":"E1","utc":"2026-12-27T12:00:00Z"},{"sequence":3,"epoch_id":"E1","utc":"2026-12-27T12:00:00.001Z"}]},
+   {"channel":"b","records":[{"sequence":4,"epoch_id":"E1","utc":"2026-12-27T12:00:00.002Z"}]}]
+ def test_gaps_reported_without_reordering(self):
+  r=align_channel_sequence_epochs(self.channels,max_skew_ms=10)
+  self.assertTrue(r["valid"]); self.assertEqual(r["sequence_gaps"]["a"],[2]); self.assertTrue(r["source_order_preserved"])
+ def test_epoch_mismatch_rejected(self):
+  c=[dict(self.channels[0]),dict(self.channels[1])]; c[1]={"channel":"b","records":[dict(self.channels[1]["records"][0],epoch_id="E2")]}
+  self.assertEqual(align_channel_sequence_epochs(c,max_skew_ms=10)["reason"],"channel_epoch_mismatch")
+ def test_nonmonotonic_sequence_rejected(self):
+  c=[{"channel":"a","records":[{"sequence":2,"epoch_id":"E1","utc":"2026-12-27T12:00:00Z"},{"sequence":1,"epoch_id":"E1","utc":"2026-12-27T12:00:00Z"}]}]
+  self.assertEqual(align_channel_sequence_epochs(c,max_skew_ms=10)["reason"],"nonmonotonic_channel_sequence")
+ def test_skew_exceeded(self):
+  c=[{"channel":"a","records":[{"sequence":1,"epoch_id":"E1","utc":"2026-12-27T12:00:00Z"}]},
+     {"channel":"b","records":[{"sequence":1,"epoch_id":"E1","utc":"2026-12-27T12:00:00.1Z"}]}]
+  self.assertEqual(align_channel_sequence_epochs(c,max_skew_ms=10)["reason"],"channel_skew_exceeded")

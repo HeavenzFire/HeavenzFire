@@ -437,3 +437,40 @@ def propagate_calibration_interpolation_uncertainty(points, query, correlation_m
     return {"valid":True,"output":output,"standard_uncertainty":math.sqrt(max(0.0,variance)),
             "segment":list(segment),"weights":weights,"covariance_assumption":"explicit_correlation_matrix",
             "measured":False,"physical_measurement":None}
+
+def align_channel_sequence_epochs(channels, *, max_skew_ms):
+    """Validate channel-local monotone sequences and epoch identity without reordering records."""
+    import math
+    try: limit=float(max_skew_ms)
+    except (TypeError,ValueError): return {"valid":False,"reason":"invalid_skew_limit","measured":False}
+    if not math.isfinite(limit) or limit<0 or not isinstance(channels,list) or not channels:
+        return {"valid":False,"reason":"invalid_skew_limit_or_empty_channels","measured":False}
+    from datetime import datetime
+    names=set(); all_times=[]; gaps={}; sequence_ends={}
+    for channel in channels:
+        try:
+            name=str(channel["channel"]); rows=channel["records"]
+            if not name or name in names or not isinstance(rows,list) or not rows: raise ValueError()
+            names.add(name); previous=None; channel_gaps=[]; epochs=set()
+            for row in rows:
+                seq=row["sequence"]; epoch=str(row["epoch_id"])
+                stamp=datetime.fromisoformat(str(row["utc"]).replace("Z","+00:00"))
+                if isinstance(seq,bool) or not isinstance(seq,int) or seq<0 or stamp.tzinfo is None or not epoch: raise ValueError()
+                if previous is not None:
+                    if seq<=previous: return {"valid":False,"reason":"nonmonotonic_channel_sequence","channel":name,"measured":False}
+                    if seq>previous+1: channel_gaps.extend(range(previous+1,seq))
+                previous=seq; epochs.add(epoch); all_times.append(stamp.timestamp()*1000.0)
+            if len(epochs)!=1: return {"valid":False,"reason":"mixed_epoch_within_channel","channel":name,"measured":False}
+            gaps[name]=channel_gaps; sequence_ends[name]=previous
+        except (KeyError,TypeError,ValueError):
+            return {"valid":False,"reason":"invalid_channel_sequence_record","measured":False}
+    # All channel tails must refer to the same acquisition epoch.
+    epoch_ids=set()
+    for ch in channels:
+        epoch_ids.add(str(ch["records"][-1]["epoch_id"]))
+    if len(epoch_ids)!=1: return {"valid":False,"reason":"channel_epoch_mismatch","measured":False}
+    skew=max(all_times)-min(all_times)
+    return {"valid":skew<=limit,"coherent":skew<=limit,"epoch_id":next(iter(epoch_ids)),
+            "sequence_gaps":gaps,"sequence_ends":sequence_ends,"max_skew_ms":skew,
+            "reason":None if skew<=limit else "channel_skew_exceeded",
+            "source_order_preserved":True,"records_reordered":False,"measured":False}

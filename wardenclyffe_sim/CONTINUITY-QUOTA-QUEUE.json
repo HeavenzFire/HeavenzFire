@@ -1,5 +1,5 @@
 {
-  "active_slice": "meter-calibration-uncertainty-interpolation-propagation",
+  "active_slice": "meter-channel-sequence-epoch-alignment",
   "branch": "hardbake/local-orchestrator-dots",
   "completed": [
     {
@@ -2582,6 +2582,19 @@
       },
       "physical_measurements": null,
       "hardware_validation": null
+    },
+    {
+      "id": "meter-channel-sequence-epoch-alignment",
+      "branch": "hardbake/local-orchestrator-dots",
+      "report": "wardenclyffe_sim/METER-CHANNEL-SEQUENCE-EPOCH-ALIGNMENT.json",
+      "status": "implemented_pending_actions_validation",
+      "tests": {
+        "new_tests": 4,
+        "failed": null,
+        "passed": null
+      },
+      "physical_measurements": null,
+      "hardware_validation": null
     }
   ],
   "continuity_design": {
@@ -2661,10 +2674,6 @@
   },
   "next_slice_proposal": [
     {
-      "id": "meter-channel-sequence-epoch-alignment",
-      "scope": "Cross-check per-channel sequence numbers and common acquisition epochs; flag gaps and skew without reordering source records."
-    },
-    {
       "id": "meter-unit-registry-version-and-provenance",
       "scope": "Bind conversions to a versioned unit registry and registry digest; reject unversioned or mutated definitions."
     },
@@ -2704,11 +2713,11 @@
   "latest_round": {
     "id": "meter-uncertainty-epoch-registry-ledger-certificate-round",
     "completed_slices": [
-      "meter-calibration-interpolation-boundary-policy",
       "meter-multichannel-synchronization-coherence",
       "meter-unit-dimensional-conversion-guard",
       "meter-ledger-fork-reconciliation-policy",
-      "meter-calibration-uncertainty-interpolation-propagation"
+      "meter-calibration-uncertainty-interpolation-propagation",
+      "meter-channel-sequence-epoch-alignment"
     ],
     "tests_passed": null,
     "tests_failed": null,

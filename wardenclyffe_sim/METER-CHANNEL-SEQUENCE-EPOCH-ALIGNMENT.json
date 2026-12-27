@@ -1,0 +1,13 @@
+{
+  "id": "meter-channel-sequence-epoch-alignment",
+  "status": "implemented_pending_actions_validation",
+  "scope": "Cross-check per-channel monotone sequence records and shared acquisition epochs; expose gaps/skew without reordering source data.",
+  "validation": "deterministic synthetic unit tests; cumulative workflow",
+  "physical_measurements": null,
+  "hardware_validation": null,
+  "avatar_live_proof": null,
+  "limitations": [
+    "synthetic fixtures only",
+    "no calibrated instrument observations"
+  ]
+}
