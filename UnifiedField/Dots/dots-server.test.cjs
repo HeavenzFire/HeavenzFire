@@ -168,7 +168,7 @@ test('GitHub reconciliation cannot complete a task with stale or mismatched leas
   approval.signature = crypto.sign(null, Buffer.from(canonicalJson(core.approvalPayload(task.id, approval))), privateKey).toString('base64');
   await request(base, '/v1/tasks/' + task.id + '/approve', 'POST', approval);
   const lease = (await (await request(base, '/v1/leases/claim', 'POST', { workerId: 'current-worker' })).json()).task;
-  const envelope = { schema: ENVELOPE_SCHEMA, taskId: task.id, idempotencyKey: crypto.randomUUID(), inputDigest: core.taskDigest(task.id), sourceCommit, workflowId: 'dots-hardbake.yml', ref: 'hardbake/local-orchestrator-dots', capabilities: ['review'], expiresAt: now() + 60000 };
+  const envelope = { schema: ENVELOPE_SCHEMA, taskId: task.id, idempotencyKey: crypto.randomUUID(), inputDigest: core.taskDigest(task.id), sourceCommit, workflowId: 'heavenzfire-dots.yml', ref: 'hardbake/local-orchestrator-dots', capabilities: ['review'], expiresAt: now() + 60000 };
   ledger.reserve(envelope);
   ledger.update(envelope.idempotencyKey, 'accepted', 'test_dispatch_accepted');
   const evidence = { apiVerified: true, taskId: task.id, idempotencyKey: envelope.idempotencyKey, inputDigest: envelope.inputDigest, workflowId: envelope.workflowId, ref: envelope.ref, headSha: sourceCommit, runId: 99002, runStatus: 'completed', conclusion: 'success', artifactId: 88002, artifactName: 'dots-evidence-' + task.id + '-' + envelope.idempotencyKey, artifactDigest: 'e'.repeat(64), artifactExpiresAt: now() + 60000, workerId: 'stale-worker', leaseGeneration: lease.leaseGeneration, issuedAt: now() };
