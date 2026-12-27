@@ -259,3 +259,21 @@ def validate_acquisition_evidence_envelope(envelope, raw_payload):
     return {"valid":True,"evidence_sha256":digest,"raw_payload_sha256":actual,"sequence":sequence,
             "instrument_id":envelope["instrument_id"],"source_id":envelope["source_id"],
             "physical_measurement":None,"measured":False}
+
+def validate_certificate_status(certificate, sample_utc):
+    """Validate UTC validity and revocation-effective boundaries, inclusive/exclusive by policy."""
+    from datetime import datetime
+    try:
+        stamp=datetime.fromisoformat(str(sample_utc).replace("Z","+00:00"))
+        start=datetime.fromisoformat(str(certificate["valid_from_utc"]).replace("Z","+00:00"))
+        end=datetime.fromisoformat(str(certificate["valid_to_utc"]).replace("Z","+00:00"))
+        revoked=certificate.get("revoked_at_utc")
+        revoked_at=datetime.fromisoformat(str(revoked).replace("Z","+00:00")) if revoked else None
+    except (KeyError,TypeError,ValueError):
+        return {"valid":False,"reason":"invalid_certificate_time_fields","measured":False}
+    if any(x.tzinfo is None for x in (stamp,start,end)) or (revoked_at and revoked_at.tzinfo is None):
+        return {"valid":False,"reason":"timezone_required","measured":False}
+    if start>end: return {"valid":False,"reason":"invalid_validity_interval","measured":False}
+    if stamp<start or stamp>end: return {"valid":False,"reason":"outside_certificate_validity","measured":False}
+    if revoked_at and stamp>=revoked_at: return {"valid":False,"reason":"certificate_revoked","revoked_at_utc":revoked_at.isoformat(),"measured":False}
+    return {"valid":True,"reason":None,"revoked":False,"measured":False}

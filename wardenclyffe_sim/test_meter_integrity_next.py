@@ -123,3 +123,17 @@ class AcquisitionEvidenceEnvelope(unittest.TestCase):
   e=dict(self.envelope); e.pop("source_id"); self.assertFalse(validate_acquisition_evidence_envelope(e,self.payload)["valid"])
  def test_empty_units_rejected(self):
   e=dict(self.envelope,units={}); self.assertEqual(validate_acquisition_evidence_envelope(e,self.payload)["reason"],"invalid_unit_map")
+
+class CertificateExpiryRevocationWindow(unittest.TestCase):
+ def setUp(self):
+  self.cert={"valid_from_utc":"2026-01-01T00:00:00Z","valid_to_utc":"2027-01-01T00:00:00Z","revoked_at_utc":"2026-12-01T00:00:00Z"}
+ def test_start_boundary_inclusive(self):
+  self.assertTrue(validate_certificate_status(self.cert,"2026-01-01T00:00:00Z")["valid"])
+ def test_expiry_boundary_inclusive(self):
+  self.assertTrue(validate_certificate_status(self.cert,"2027-01-01T00:00:00Z")["valid"])
+ def test_revocation_boundary_effective(self):
+  self.assertEqual(validate_certificate_status(self.cert,"2026-12-01T00:00:00Z")["reason"],"certificate_revoked")
+ def test_pre_revocation_valid(self):
+  self.assertTrue(validate_certificate_status(self.cert,"2026-11-30T23:59:59Z")["valid"])
+ def test_naive_utc_rejected(self):
+  self.assertEqual(validate_certificate_status(self.cert,"2026-11-30T23:59:59")["reason"],"timezone_required")
