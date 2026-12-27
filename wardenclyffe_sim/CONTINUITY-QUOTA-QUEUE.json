@@ -2731,17 +2731,38 @@
     "staged_paths": 0
   },
   "next_round_proposal": {
-    "round": "twenty_fourth_round",
-    "scope": "cloud-only deterministic synthetic validation; branch-only, cumulative Actions, artifact digests, honest measurement nulls",
+    "round": "twenty_fifth_round",
+    "scope": "Cloud-only synthetic meter integrity; branch-only sequential slices, cumulative Actions artifacts, no local probes, measured values remain null absent instruments.",
     "slices": [
-      "meter-calibration-uncertainty-interpolation-propagation",
-      "meter-channel-sequence-epoch-alignment",
-      "meter-unit-registry-version-and-provenance",
-      "meter-ledger-checkpoint-canonicalization-version",
-      "meter-certificate-chain-issuer-binding"
+      "meter-calibration-covariance-model-versioning",
+      "meter-channel-sequence-reset-rollover-policy",
+      "meter-derived-unit-dimension-algebra",
+      "meter-ledger-checkpoint-domain-separation",
+      "meter-certificate-chain-validity-revocation-consistency"
     ]
   },
-  "next_slice_proposal": [],
+  "next_slice_proposal": [
+    {
+      "id": "meter-calibration-covariance-model-versioning",
+      "scope": "Bind calibration uncertainty propagation to a versioned covariance model and unit basis; reject stale or dimensionally inconsistent covariance assumptions."
+    },
+    {
+      "id": "meter-channel-sequence-reset-rollover-policy",
+      "scope": "Define explicit per-channel reset and counter-rollover markers; reject ambiguous discontinuities and preserve original record order."
+    },
+    {
+      "id": "meter-derived-unit-dimension-algebra",
+      "scope": "Validate derived-unit dimension vectors and exact rational factors against a versioned registry; reject inconsistent derived definitions."
+    },
+    {
+      "id": "meter-ledger-checkpoint-domain-separation",
+      "scope": "Add schema/type domain separation to canonical checkpoint digests and test cross-object substitution resistance without claiming cryptographic signatures."
+    },
+    {
+      "id": "meter-certificate-chain-validity-revocation-consistency",
+      "scope": "Check synthetic validity intervals and revocation ordering across every chain member and anchor; do not assert external PKI trust."
+    }
+  ],
   "policy": {
     "do_not_lower_ram_gate": true,
     "lawful_continuity_only": true,
@@ -2765,7 +2786,7 @@
   "queue_status": "completed",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T16:18:00Z",
+  "updated_utc": "2026-12-27T16:20:00Z",
   "latest_round": {
     "id": "meter-uncertainty-epoch-registry-ledger-certificate-round",
     "completed_slices": [
