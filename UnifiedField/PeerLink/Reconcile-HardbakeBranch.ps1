@@ -34,6 +34,8 @@ $allowedTracked = @(
     'UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.cjs',
     'UnifiedField/QuantumLab/vision-abstain.cjs',
     'UnifiedField/QuantumLab/vision-abstain.test.cjs',
+    'UnifiedField/QuantumLab/brain-state-store.cjs',
+    'UnifiedField/QuantumLab/brain-state-store.test.cjs'
     '.github/workflows/peerlink.yml'
     'UnifiedField/Dots/dots-peerlink-worker.cjs',
     'UnifiedField/Dots/dots-peerlink-worker.test.cjs',
