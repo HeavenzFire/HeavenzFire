@@ -1,5 +1,5 @@
 {
-  "active_slice": "instrument-provenance-clock-sync-validation",
+  "active_slice": "power-meter-uncertainty-propagation",
   "branch": "hardbake/local-orchestrator-dots",
   "completed": [
     {
@@ -2039,6 +2039,17 @@
         "failed": 0
       },
       "note": "No calibrated RF, PV/light or thermal site samples or retained instrument provenance were supplied. Harness now refuses to label uncalibrated or mixed-calibration sums as measured DC power; actual voltage, current and watts remain null."
+    },
+    {
+      "id": "clock-drift-holdover-sensitivity",
+      "branch": "hardbake/local-orchestrator-dots",
+      "status": "verified_synthetic_holdover_model",
+      "report": "wardenclyffe_sim/CLOCK-DRIFT-HOLDOVER-SENSITIVITY.json",
+      "tests": {
+        "passed": 3,
+        "failed": 0
+      },
+      "note": "No oscillator was characterized and no physical timebase was sampled."
     }
   ],
   "continuity_design": {
@@ -2084,7 +2095,7 @@
         "alive": true
       }
     },
-    "queued_items_remaining": 0,
+    "queued_items_remaining": 4,
     "staged_paths": 0,
     "talk_status": "not independently verified; untouched"
   },
@@ -2157,11 +2168,6 @@
       "status": "queued"
     },
     {
-      "id": "clock-drift-holdover-sensitivity",
-      "scope": "synthetic monotonic-vs-UTC clock drift and holdover bounds; no physical oscillator characterization",
-      "status": "queued"
-    },
-    {
       "id": "power-meter-uncertainty-propagation",
       "scope": "propagate voltage/current/calibration uncertainties into power uncertainty with covariance guard; synthetic fixtures only",
       "status": "queued"
@@ -2178,5 +2184,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T14:51:28.270Z"
+  "updated_utc": "2026-12-27T14:51:58.686Z"
 }

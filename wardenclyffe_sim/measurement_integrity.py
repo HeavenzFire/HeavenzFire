@@ -32,3 +32,12 @@ def validate_clock_sync(samples, *, max_abs_offset_ms=50.0, max_uncertainty_ms=1
  drift=((offsets[-1]-offsets[0])/span*1000) if span>0 else None
  valid=ordered and utc_ordered and max(abs(x) for x in offsets)<=max_abs_offset_ms and max(float(s["uncertainty_ms"]) for s in samples)<=max_uncertainty_ms and drift is not None
  return {"clock_valid":valid,"monotonic_ordered":ordered,"utc_ordered":utc_ordered,"max_abs_offset_ms":max(abs(x) for x in offsets),"max_uncertainty_ms":max(float(s["uncertainty_ms"]) for s in samples),"drift_ppm":drift,"measurement_authorized":valid,"note":"synthetic or supplied sync observations only; does not prove hardware clock accuracy"}
+
+
+def clock_holdover_seconds(*, current_offset_ms, drift_ppm, uncertainty_ms, max_abs_offset_ms=50.0):
+    """Conservative linear holdover bound; model only, not oscillator test."""
+    margin=max_abs_offset_ms-abs(current_offset_ms)-uncertainty_ms
+    if margin<0 or drift_ppm<0 or uncertainty_ms<0:
+        raise ValueError("invalid clock holdover inputs")
+    if drift_ppm==0:return {"holdover_seconds":None,"bounded":False,"note":"zero drift estimate cannot establish a finite holdover limit"}
+    return {"holdover_seconds":margin/(drift_ppm/1000.0),"bounded":True,"measured":False}

@@ -1,0 +1,20 @@
+{
+  "slice": "clock-drift-holdover-sensitivity",
+  "status": "synthetic-holdover-sensitivity-harness",
+  "tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "actual_oscillator_data": {
+    "drift_ppm": null,
+    "offset_ms": null,
+    "uncertainty_ms": null,
+    "holdover_seconds": null
+  },
+  "model": {
+    "equation": "(maximum_offset - absolute_current_offset - uncertainty) / (drift_ppm / 1000)",
+    "classification": "linear deterministic sensitivity only",
+    "measured": false
+  },
+  "note": "No oscillator was characterized and no physical timebase was sampled."
+}
