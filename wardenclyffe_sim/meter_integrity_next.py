@@ -719,3 +719,40 @@ def validate_certificate_chain_validity_and_revocation(certificates, trusted_anc
     return {"valid":True,"certificate_ids":structural["certificate_ids"],"trust_anchor_id":structural["trust_anchor_id"],
         "validity_checked_for_all_chain_members":True,"revocation_checked_for_all_chain_members":True,
         "synthetic_structure_only":True,"pki_trust":False,"external_signature_verification":None,"measured":False}
+
+
+def validate_covariance_psd_scale_aware(matrix, *, relative_tolerance=1e-10, condition_limit=1e12):
+    """Scale-aware PSD/conditioning guard for synthetic covariance matrices."""
+    import math
+    if not isinstance(matrix,list) or not matrix or any(not isinstance(row,list) or len(row)!=len(matrix) for row in matrix):
+        return {"valid":False,"reason":"covariance_dimension_mismatch","measured":False}
+    n=len(matrix)
+    try: a=[[float(v) for v in row] for row in matrix]
+    except (TypeError,ValueError): return {"valid":False,"reason":"covariance_nonfinite_or_invalid","measured":False}
+    if any(not math.isfinite(v) for row in a for v in row):
+        return {"valid":False,"reason":"covariance_nonfinite_or_invalid","measured":False}
+    scale=max((abs(a[i][i]) for i in range(n)),default=0.0)
+    if scale==0:
+        if any(abs(v)>0 for row in a for v in row): return {"valid":False,"reason":"covariance_zero_scale_with_nonzero_terms","measured":False}
+        return {"valid":True,"scale":0.0,"minimum_pivot_scaled":0.0,"condition_proxy":1.0,"measured":False}
+    if any(a[i][i]<0 for i in range(n)) or any(abs(a[i][j]-a[j][i])>relative_tolerance*scale for i in range(n) for j in range(n)):
+        return {"valid":False,"reason":"covariance_not_symmetric_positive_diagonal","measured":False}
+    a=[[v/scale for v in row] for row in a]
+    pivots=[]
+    for k in range(n):
+        pivot=a[k][k]
+        pivots.append(pivot)
+        if pivot < -relative_tolerance:
+            return {"valid":False,"reason":"covariance_not_positive_semidefinite","minimum_pivot_scaled":min(pivots),"measured":False}
+        if abs(pivot)<=relative_tolerance:
+            if any(abs(a[i][k])>relative_tolerance*10 for i in range(k+1,n)):
+                return {"valid":False,"reason":"covariance_not_positive_semidefinite","minimum_pivot_scaled":min(pivots),"measured":False}
+            continue
+        for i in range(k+1,n):
+            for j in range(k+1,n):
+                a[i][j]-=a[i][k]*a[k][j]/pivot
+    positive=[p for p in pivots if p>relative_tolerance]
+    condition_proxy=(max(positive)/min(positive)) if positive else 1.0
+    if condition_proxy>condition_limit:
+        return {"valid":False,"reason":"covariance_ill_conditioned","condition_proxy":condition_proxy,"measured":False}
+    return {"valid":True,"scale":scale,"minimum_pivot_scaled":min(pivots),"condition_proxy":condition_proxy,"relative_tolerance":relative_tolerance,"measured":False}

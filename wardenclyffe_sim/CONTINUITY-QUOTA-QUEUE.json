@@ -2764,6 +2764,20 @@
         "artifact_sha256": "4bcf16b890fd8054625d9f3f55167d97fd548fcd3dcc4ff82c0c5af4d2be0f3c",
         "artifact_expired": false
       }
+    },
+    {
+      "id": "meter-calibration-covariance-positive-semidefinite-scaling",
+      "branch": "hardbake/local-orchestrator-dots",
+      "status": "pending_actions",
+      "report": "wardenclyffe_sim/METER-CALIBRATION-COVARIANCE-POSITIVE-SEMIDEFINITE-SCALING.json",
+      "tests": {
+        "new_tests": 4,
+        "cumulative_passed": 116,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "hardware_validation": null,
+      "avatar_live_proof": null
     }
   ],
   "continuity_design": {
@@ -2843,10 +2857,6 @@
   },
   "next_slice_proposal": [
     {
-      "id": "meter-calibration-covariance-positive-semidefinite-scaling",
-      "scope": "Test scale-aware PSD validation and numerical tolerance boundaries for versioned calibration covariance models; reject ill-conditioned or non-finite matrices."
-    },
-    {
       "id": "meter-channel-reset-epoch-provenance",
       "scope": "Bind channel reset events to explicit reset authority and epoch provenance; reject unproven reset markers while preserving source order."
     },
@@ -2886,7 +2896,7 @@
   "queue_status": "completed",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T16:42:00Z",
+  "updated_utc": "2026-12-27T00:00:00Z",
   "latest_round": {
     "id": "meter-covariance-reset-derived-unit-domain-certificate-round",
     "completed_slices": [

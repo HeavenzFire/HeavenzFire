@@ -367,3 +367,18 @@ class CertificateChainValidityRevocationConsistency(unittest.TestCase):
  def test_expired_anchor_rejected(self):
   c=[self.chain[0],dict(self.chain[1],not_after_utc="2026-01-01T00:00:00Z")]
   self.assertEqual(validate_certificate_chain_validity_and_revocation(c,["lab-anchor"],"2026-12-01T00:00:00Z")["reason"],"certificate_outside_validity_interval")
+
+
+class CalibrationCovariancePsdScaling(unittest.TestCase):
+ def test_scale_invariance(self):
+  a=[[4.0,1.0],[1.0,2.0]]
+  self.assertTrue(validate_covariance_psd_scale_aware(a)["valid"])
+  self.assertTrue(validate_covariance_psd_scale_aware([[v*1e-18 for v in r] for r in a])["valid"])
+  self.assertTrue(validate_covariance_psd_scale_aware([[v*1e18 for v in r] for r in a])["valid"])
+ def test_indefinite_rejected(self):
+  self.assertEqual(validate_covariance_psd_scale_aware([[1,2],[2,1]])["reason"],"covariance_not_positive_semidefinite")
+ def test_nonfinite_and_asymmetric_rejected(self):
+  self.assertEqual(validate_covariance_psd_scale_aware([[1,float("nan")],[float("nan"),1]])["reason"],"covariance_nonfinite_or_invalid")
+  self.assertEqual(validate_covariance_psd_scale_aware([[1,0.2],[0.1,1]])["reason"],"covariance_not_symmetric_positive_diagonal")
+ def test_ill_conditioned_rejected(self):
+  self.assertEqual(validate_covariance_psd_scale_aware([[1,0],[0,1e-14]],condition_limit=1e10)["reason"],"covariance_ill_conditioned")
