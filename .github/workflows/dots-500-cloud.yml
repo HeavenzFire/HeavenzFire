@@ -106,3 +106,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {pattern: 'dots-wave*-shard-*', path: artifacts, merge-multiple: true}
       - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs
+
+# Continuous cycle: specialty roles in agent script; schedule added in workflow_dispatch cycle, measured each run. Uptime target 100% directed, claimed only as measured.
+
