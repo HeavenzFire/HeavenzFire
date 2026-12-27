@@ -971,3 +971,51 @@ def assess_multichannel_clock_uncertainty(samples, covariance_ms2, *, confidence
     return {"valid":True,"coherent":within,"max_upper_bound_skew_ms":worst,"max_skew_limit_ms":limit,
         "pairs":pairs,"covariance_units":"ms^2","confidence_multiplier":k,
         "physical_measurement":None,"measured":False}
+
+
+def build_acquisition_provenance_hash_chain(records):
+    """Build a deterministic, source/epoch/calibration-bound synthetic acquisition hash chain."""
+    import hashlib
+    if not isinstance(records,list) or not records:
+        return {"valid":False,"reason":"nonempty_acquisition_batch_required","measured":False}
+    chain=[]; seen_ids=set(); seen_sequences={}; previous=None
+    required=("record_id","source_id","instrument_id","sequence_epoch","sequence","calibration_revision","payload_sha256")
+    for index,record in enumerate(records):
+        if not isinstance(record,dict) or any(k not in record for k in required):
+            return {"valid":False,"reason":"missing_acquisition_provenance_field","record_index":index,"measured":False}
+        rid=record["record_id"]; source=record["source_id"]; instrument=record["instrument_id"]
+        epoch=record["sequence_epoch"]; seq=record["sequence"]; revision=record["calibration_revision"]; payload=record["payload_sha256"]
+        if not all(isinstance(v,str) and v for v in (rid,source,instrument,epoch,revision)) or not isinstance(seq,int) or seq<0:
+            return {"valid":False,"reason":"invalid_acquisition_identity_or_sequence","record_index":index,"measured":False}
+        if not isinstance(payload,str) or len(payload)!=64 or any(c not in "0123456789abcdef" for c in payload):
+            return {"valid":False,"reason":"invalid_acquisition_payload_digest","record_index":index,"measured":False}
+        key=(source,epoch)
+        if rid in seen_ids or (key in seen_sequences and seq<=seen_sequences[key]):
+            return {"valid":False,"reason":"acquisition_replay_or_sequence_regression","record_index":index,"measured":False}
+        seen_ids.add(rid); seen_sequences[key]=seq
+        body={k:record[k] for k in required}
+        body["previous_digest"]=previous
+        digest=hashlib.sha256(_canon(body)).hexdigest()
+        chain.append({**body,"digest":digest})
+        previous=digest
+    return {"valid":True,"chain":chain,"chain_head":previous,"record_count":len(chain),"measured":False}
+
+def verify_acquisition_provenance_hash_chain(chain):
+    """Verify every link, source sequence and record identity; detect tampering and replay."""
+    import hashlib
+    if not isinstance(chain,list) or not chain:
+        return {"valid":False,"reason":"nonempty_acquisition_chain_required","measured":False}
+    seen_ids=set(); seen_sequences={}; previous=None
+    required=("record_id","source_id","instrument_id","sequence_epoch","sequence","calibration_revision","payload_sha256")
+    for index,record in enumerate(chain):
+        if not isinstance(record,dict) or any(k not in record for k in required+("previous_digest","digest")):
+            return {"valid":False,"reason":"incomplete_acquisition_chain_record","record_index":index,"measured":False}
+        body={k:record[k] for k in required}; body["previous_digest"]=record["previous_digest"]
+        expected=hashlib.sha256(_canon(body)).hexdigest()
+        if record["previous_digest"]!=previous or record["digest"]!=expected:
+            return {"valid":False,"reason":"acquisition_chain_link_or_digest_mismatch","record_index":index,"measured":False}
+        key=(record["source_id"],record["sequence_epoch"]); seq=record["sequence"]; rid=record["record_id"]
+        if rid in seen_ids or not isinstance(seq,int) or (key in seen_sequences and seq<=seen_sequences[key]):
+            return {"valid":False,"reason":"acquisition_replay_or_sequence_regression","record_index":index,"measured":False}
+        seen_ids.add(rid); seen_sequences[key]=seq; previous=expected
+    return {"valid":True,"chain_head":previous,"record_count":len(chain),"measured":False}

@@ -2899,6 +2899,20 @@
       "hardware_validation": null,
       "clock_uncertainty_measurements": null,
       "note": "Pre-CI review caught an unimported math reference in one test assertion; replaced with exponentiation before CI."
+    },
+    {
+      "id": "meter-acquisition-provenance-hash-chain",
+      "branch": "hardbake/local-orchestrator-dots",
+      "status": "pending_actions",
+      "report": "wardenclyffe_sim/METER-ACQUISITION-PROVENANCE-HASH-CHAIN.json",
+      "tests": {
+        "new_tests": 4,
+        "cumulative_passed": 145,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "hardware_validation": null,
+      "acquisition_source_verification": null
     }
   ],
   "continuity_design": {
@@ -2978,10 +2992,6 @@
   },
   "next_slice_proposal": [
     {
-      "id": "meter-acquisition-provenance-hash-chain",
-      "scope": "Bind acquisition batches to source identity, sequence epoch, calibration revision, and predecessor digest; detect replay and provenance substitution."
-    },
-    {
       "id": "meter-ledger-retention-inclusion-proof-lifecycle",
       "scope": "Test inclusion-proof generation, retention-gap semantics, checkpoint rotation, and stale-proof rejection under schema-version changes."
     },
@@ -3013,7 +3023,7 @@
   "queue_status": "ready_for_next_round",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T16:40:00Z",
+  "updated_utc": "2026-12-27T16:42:00Z",
   "latest_round": {
     "id": "meter-covariance-reset-derived-unit-domain-certificate-round",
     "completed_slices": [

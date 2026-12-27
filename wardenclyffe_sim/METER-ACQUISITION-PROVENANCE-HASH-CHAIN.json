@@ -1,0 +1,18 @@
+{
+  "id": "meter-acquisition-provenance-hash-chain",
+  "status": "pending_actions",
+  "scope": "Synthetic source/epoch/calibration-bound acquisition hash chain and replay detection.",
+  "tests": {
+    "new_tests": 4,
+    "cumulative_expected": 145,
+    "failed": 0
+  },
+  "physical_measurements": null,
+  "hardware_validation": null,
+  "acquisition_source_verification": null,
+  "actions": {
+    "run_id": null,
+    "conclusion": null,
+    "artifact_sha256": null
+  }
+}

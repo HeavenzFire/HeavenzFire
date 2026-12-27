@@ -502,3 +502,25 @@ class MultichannelClockUncertaintyCovariance(unittest.TestCase):
  def test_upper_skew_limit_enforced(self):
   r=assess_multichannel_clock_uncertainty(self.samples,[[0,0],[0,0]],max_skew_ms=5)
   self.assertTrue(r["valid"]); self.assertFalse(r["coherent"])
+
+
+class AcquisitionProvenanceHashChain(unittest.TestCase):
+ def setUp(self):
+  self.records=[{"record_id":"r1","source_id":"src","instrument_id":"meter-1","sequence_epoch":"e1","sequence":1,"calibration_revision":"c7","payload_sha256":"a"*64},
+   {"record_id":"r2","source_id":"src","instrument_id":"meter-1","sequence_epoch":"e1","sequence":2,"calibration_revision":"c7","payload_sha256":"b"*64}]
+ def test_build_and_verify_chain(self):
+  built=build_acquisition_provenance_hash_chain(self.records)
+  self.assertTrue(built["valid"]); self.assertTrue(verify_acquisition_provenance_hash_chain(built["chain"])["valid"])
+ def test_payload_or_link_tampering_rejected(self):
+  chain=build_acquisition_provenance_hash_chain(self.records)["chain"]
+  chain[1]["payload_sha256"]="c"*64
+  self.assertEqual(verify_acquisition_provenance_hash_chain(chain)["reason"],"acquisition_chain_link_or_digest_mismatch")
+ def test_replay_and_sequence_regression_rejected(self):
+  duplicate=[self.records[0],dict(self.records[1],record_id="r1")]
+  self.assertEqual(build_acquisition_provenance_hash_chain(duplicate)["reason"],"acquisition_replay_or_sequence_regression")
+  regression=[self.records[0],dict(self.records[1],sequence=1)]
+  self.assertEqual(build_acquisition_provenance_hash_chain(regression)["reason"],"acquisition_replay_or_sequence_regression")
+ def test_calibration_or_epoch_provenance_is_hash_bound(self):
+  chain=build_acquisition_provenance_hash_chain(self.records)["chain"]
+  altered=[dict(x) for x in chain]; altered[0]["calibration_revision"]="c8"
+  self.assertEqual(verify_acquisition_provenance_hash_chain(altered)["reason"],"acquisition_chain_link_or_digest_mismatch")
