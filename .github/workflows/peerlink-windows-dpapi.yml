@@ -1,0 +1,40 @@
+name: PeerLink Windows DPAPI Key Custody
+on:
+  push:
+    paths:
+      - 'UnifiedField/PeerLink/windows-dpapi-provider.cjs'
+      - 'UnifiedField/PeerLink/windows-dpapi-provider.test.cjs'
+      - 'UnifiedField/PeerLink/peerlink-key-admin.cjs'
+      - 'UnifiedField/PeerLink/peerlink-key-registry.cjs'
+      - 'UnifiedField/QuantumLab/signed-packet-auth.cjs'
+      - '.github/workflows/peerlink-windows-dpapi.yml'
+  pull_request:
+    paths:
+      - 'UnifiedField/PeerLink/windows-dpapi-provider.cjs'
+      - 'UnifiedField/PeerLink/windows-dpapi-provider.test.cjs'
+      - 'UnifiedField/PeerLink/peerlink-key-admin.cjs'
+      - 'UnifiedField/PeerLink/peerlink-task-signer.cjs'
+      - 'UnifiedField/PeerLink/peerlink-key-registry.cjs'
+      - 'UnifiedField/QuantumLab/signed-packet-auth.cjs'
+      - '.github/workflows/peerlink-windows-dpapi.yml'
+permissions:
+  contents: read
+jobs:
+  dpapi-key-custody:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax checks
+        shell: pwsh
+        run: |
+          node --check UnifiedField/PeerLink/windows-dpapi-provider.cjs
+          node --check UnifiedField/PeerLink/windows-dpapi-provider.test.cjs
+          node --check UnifiedField/PeerLink/peerlink-key-admin.cjs
+          node --check UnifiedField/PeerLink/peerlink-key-registry.cjs
+          node --check UnifiedField/PeerLink/peerlink-task-signer.cjs
+      - name: DPAPI CurrentUser custody, rotation and revocation
+        shell: pwsh
+        run: node --test UnifiedField/PeerLink/windows-dpapi-provider.test.cjs

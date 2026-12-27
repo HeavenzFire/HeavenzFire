@@ -1,0 +1,27 @@
+name: Independence Layer Tests
+
+on:
+  pull_request:
+    paths:
+      - "independence/**"
+      - ".github/workflows/independence-tests.yml"
+  push:
+    branches:
+      - "independence/packet-clock-ledger-20261216"
+    paths:
+      - "independence/**"
+      - ".github/workflows/independence-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Independence acceptance tests
+        run: python -m unittest discover -s independence/tests -v

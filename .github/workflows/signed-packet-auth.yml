@@ -1,0 +1,26 @@
+name: Signed Packet Authentication
+on:
+  push:
+    branches:
+      - security/signed-packet-auth-w1-20261213
+    paths:
+      - 'UnifiedField/QuantumLab/signed-packet-auth.cjs'
+      - 'UnifiedField/QuantumLab/signed-packet-auth.test.cjs'
+      - '.github/workflows/signed-packet-auth.yml'
+  pull_request:
+    paths:
+      - 'UnifiedField/QuantumLab/signed-packet-auth.cjs'
+      - 'UnifiedField/QuantumLab/signed-packet-auth.test.cjs'
+      - '.github/workflows/signed-packet-auth.yml'
+permissions:
+  contents: read
+jobs:
+  packet-auth:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run adversarial packet authentication tests
+        run: node --test UnifiedField/QuantumLab/signed-packet-auth.test.cjs

@@ -1,0 +1,27 @@
+[Unit]
+Description=HeavenzFire Sovereign MQTT Edge Runtime
+After=network.target
+
+[Service]
+Type=simple
+User=heavenzfire
+Group=heavenzfire
+Environment=HF_MQTT_BIND=127.0.0.1
+Environment=HF_MQTT_PORT=18883
+Environment=HF_MQTT_DEVICES=/etc/heavenzfire/iot-devices.json
+Environment=HF_MQTT_AUDIT=/var/lib/heavenzfire/mqtt-events.jsonl
+ExecStart=/usr/bin/python3 /opt/heavenzfire/runtime/iot/mqtt_sovereign/mqtt_runtime.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/heavenzfire
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+LockPersonality=true
+MemoryDenyWriteExecute=true
+
+[Install]
+WantedBy=multi-user.target

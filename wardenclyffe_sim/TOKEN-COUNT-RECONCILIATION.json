@@ -1,0 +1,20 @@
+{
+  "slice": "token-count-reconciliation",
+  "status": "synthetic-token-reconciliation-harness",
+  "tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "actual_inference": {
+    "provider_tokens": null,
+    "tokenizer_tokens": null,
+    "stream_tokens": null,
+    "provider_timestamp_utc": null,
+    "stream_timestamp_utc": null,
+    "token_delta": null,
+    "skew_ms": null,
+    "reconciled": null,
+    "measured": false
+  },
+  "note": "No live inference or token stream was captured; test cases use synthetic counters and timestamps."
+}

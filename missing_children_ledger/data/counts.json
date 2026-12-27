@@ -1,0 +1,272 @@
+[
+  {
+    "measure_id": "C001",
+    "measure_type": "transfer_to_hhs",
+    "value": 448820,
+    "qualifier": "exact",
+    "period": "FY2019-FY2023",
+    "population": "UAC transferred by ICE to HHS",
+    "status": "verified_primary",
+    "source_ids": [
+      "DHS_OIG_OIG_25_21"
+    ],
+    "interpretation": "DHS OIG states exactly 448,820 ICE transfers to HHS ORR in FY2019-FY2023. Transfers are custody handoffs, not missing-child cases."
+  },
+  {
+    "measure_id": "C002",
+    "measure_type": "not_served_nta",
+    "value": 233000,
+    "qualifier": "more than",
+    "period": "as of January 2025",
+    "population": "UAC cohort in OIG-25-21; excludes children who crossed before Jan 1 2021 and about 0.3% who applied for immigration relief",
+    "status": "verified_primary",
+    "source_ids": [
+      "DHS_OIG_OIG_25_21"
+    ],
+    "interpretation": "DHS OIG reports >233,000 unserved NTAs in a narrower cohort/cutoff than the May 2024 >291,000 figure. Do not add or directly compare without cohort reconciliation."
+  },
+  {
+    "measure_id": "C003",
+    "measure_type": "not_served_nta",
+    "value": 291000,
+    "qualifier": "more than",
+    "period": "as of May 2024",
+    "population": "claimed subset of transferred UAC",
+    "status": "verified_primary",
+    "source_ids": [
+      "DHS_OIG_OIG_24_46",
+      "DHS_OIG_OIG_25_21"
+    ],
+    "interpretation": "DHS OIG-25-21 explicitly cites OIG-24-46 for >291,000 UACs not served NTAs as of May 2024. Distinct cutoff/cohort from the later >233,000 figure."
+  },
+  {
+    "measure_id": "C004",
+    "measure_type": "address_defect",
+    "value": 31322,
+    "qualifier": "exact",
+    "period": "FY2019-FY2023 cohort, report review",
+    "population": "release address records",
+    "status": "verified_primary",
+    "source_ids": [
+      "DHS_OIG_OIG_25_21"
+    ],
+    "interpretation": "DHS OIG states ICE addresses for 31,322 of 448,820 UACs were blank, undeliverable or missing apartment numbers; address defect is not proof of child whereabouts."
+  },
+  {
+    "measure_id": "C005",
+    "measure_type": "address_defect",
+    "value": 34,
+    "qualifier": "children at two nonexistent addresses",
+    "period": "FY2023",
+    "population": "case examples",
+    "status": "verified_primary",
+    "source_ids": [
+      "DHS_OIG_OIG_25_21"
+    ],
+    "interpretation": "DHS OIG states ORR released 34 UACs to two addresses auditors and ERO officers attempted to locate and found did not exist. Only two of the 34 were in immigration proceedings; one later failed to appear. This is a documented address-placement anomaly, not proof all 34 remained missing."
+  },
+  {
+    "measure_id": "C006",
+    "measure_type": "failed_to_appear",
+    "value": 43000,
+    "qualifier": "more than",
+    "period": "as of October 2024",
+    "population": "UAC who had been served NTAs and missed scheduled hearings",
+    "status": "verified_primary",
+    "source_ids": [
+      "DHS_OIG_OIG_25_21"
+    ],
+    "interpretation": "As of Oct 2024, ICE reported >43,000 UACs who had been served NTAs failed to appear for scheduled court dates. Failure to appear is a court status, not a missing-child determination."
+  },
+  {
+    "measure_id": "C007",
+    "measure_type": "sponsor_release",
+    "value": 16394,
+    "qualifier": "exact",
+    "period": "FY2023",
+    "population": "ORR sponsor releases to Texas",
+    "status": "secondary_tabulation_needs_primary_recheck",
+    "source_ids": [
+      "TEXAS_RELEASE_FY2023",
+      "ORR_SPONSOR_DATA",
+      "MPI_STATE_COUNTY"
+    ],
+    "interpretation": "Appears in ABA/Vera CILA slide material attributed to ACF data. Reconcile against original ACF state/county dataset."
+  },
+  {
+    "measure_id": "C008",
+    "measure_type": "claimed_located",
+    "value": 157000,
+    "qualifier": "approximately",
+    "period": "not disclosed",
+    "population": "administration's claimed located children",
+    "status": "user_claim_unverified_methodology",
+    "source_ids": [],
+    "interpretation": "No reproducible public methodology, cohort, unique-child deduplication rule or source-level reconciliation identified in this pass. Do not subtract from other totals."
+  },
+  {
+    "measure_id": "C009",
+    "measure_type": "pending_eoir_cases",
+    "value": 51415,
+    "qualifier": "exact",
+    "period": "FY2023",
+    "population": "pending UAC immigration court cases",
+    "status": "verified_primary",
+    "source_ids": [
+      "EOIR_UAC_CASES"
+    ],
+    "interpretation": "Docket cases are not a count of missing children; one child may have case events across time and pending status says nothing alone about whereabouts."
+  },
+  {
+    "measure_id": "C010",
+    "measure_type": "pending_eoir_cases",
+    "value": 27647,
+    "qualifier": "exact",
+    "period": "FY2026 Q2, data generated 2026-04-22",
+    "population": "pending UAC immigration court cases",
+    "status": "verified_primary",
+    "source_ids": [
+      "EOIR_UAC_CASES"
+    ],
+    "interpretation": "Docket measure only; not location or safety status."
+  },
+  {
+    "measure_id": "C011",
+    "measure_type": "sponsor_release",
+    "value": 113495,
+    "qualifier": "exact",
+    "period": "FY2023",
+    "population": "ORR children placed with sponsors (CRS tabulation)",
+    "status": "secondary_compilation",
+    "source_ids": [
+      "CRS_R43599"
+    ],
+    "interpretation": "FY stage timing differences mean apprehensions, referrals and sponsor placements in a fiscal year are not necessarily same-cohort flow counts."
+  },
+  {
+    "measure_id": "C012",
+    "measure_type": "apprehended_by_cbp",
+    "value": 131519,
+    "qualifier": "exact",
+    "period": "FY2023",
+    "population": "UAC apprehended by CBP (CRS tabulation)",
+    "status": "secondary_compilation",
+    "source_ids": [
+      "CRS_R43599"
+    ],
+    "interpretation": "Apprehension is an intake event, not a custody or missing status."
+  },
+  {
+    "measure_id": "C013",
+    "measure_type": "claimed_missing",
+    "value": null,
+    "qualifier": "no quantified primary-source count established in this ledger",
+    "period": "not established",
+    "population": "children with independently confirmed unresolved whereabouts",
+    "status": "not_established",
+    "source_ids": [],
+    "interpretation": "This ledger does not infer a missing-child total from transfer, NTA, address, sponsor-contact or court-attendance counts. A defensible number requires a defined child-level cohort reconciliation by authorized agencies."
+  },
+  {
+    "measure_id": "C014",
+    "measure_type": "reported_runaway_location_unknown_to_ice",
+    "value": 600,
+    "qualifier": "approximately",
+    "period": "FY2019-FY2023",
+    "population": "UACs HHS reported to ICE as having fled HHS custody",
+    "status": "verified_primary_approximate",
+    "source_ids": [
+      "DHS_OIG_OIG_25_21"
+    ],
+    "interpretation": "DHS OIG says ICE was not always aware of the location of approximately 600 UACs reported by HHS as fleeing HHS custody. This is not a count of all missing children or necessarily current unresolved cases."
+  },
+  {
+    "measure_id": "C015",
+    "measure_type": "no_subsequent_us_government_contact",
+    "value": 248000,
+    "qualifier": "approximately",
+    "period": "initiative launched February 2025",
+    "population": "UAC released from ORR care with no subsequent U.S. government contact identified by ICE",
+    "status": "verified_primary_congressional_response",
+    "source_ids": [
+      "DHS_QFR_2025_HSGAC"
+    ],
+    "interpretation": "DHS congressional response describes the initiative cohort. No government contact does not establish current location unknown or missing."
+  },
+  {
+    "measure_id": "C016",
+    "measure_type": "no_contact_cohort_disposition",
+    "value": 165000,
+    "qualifier": "approximately",
+    "period": "2025 response",
+    "population": "subset of 248,000 initiative cohort",
+    "status": "verified_primary_congressional_response",
+    "source_ids": [
+      "DHS_QFR_2025_HSGAC"
+    ],
+    "interpretation": "DHS said this subset had reached majority, was no longer present in the United States, or otherwise no longer qualified as UAC. It does not mean 165,000 were located or safety-checked."
+  },
+  {
+    "measure_id": "C017",
+    "measure_type": "remaining_locating_welfare_check_cohort",
+    "value": 82000,
+    "qualifier": "approximately",
+    "period": "2025 response",
+    "population": "subset remaining after DHS disposition of 248,000 initiative cohort",
+    "status": "verified_primary_congressional_response",
+    "source_ids": [
+      "DHS_QFR_2025_HSGAC"
+    ],
+    "interpretation": "DHS said this was the remaining group for locating and welfare checks at time of response; not a verified missing-child count."
+  },
+  {
+    "measure_id": "C018",
+    "measure_type": "locating_attempts",
+    "value": 55000,
+    "qualifier": "more than",
+    "period": "as of June 17 2025",
+    "population": "ICE locating initiative attempts",
+    "status": "verified_primary_congressional_response",
+    "source_ids": [
+      "DHS_QFR_2025_HSGAC"
+    ],
+    "interpretation": "Attempt count is not a count of unique children located or welfare checks completed."
+  },
+  {
+    "measure_id": "C019",
+    "measure_type": "reported_missing_from_ORR_georgia",
+    "value": 78,
+    "qualifier": "claimed exact",
+    "period": "2023",
+    "population": "Georgia ORR-associated UACs reportedly reported missing to NCMEC",
+    "status": "user_supplied_lead_only_unverified_primary_source_locator_pending",
+    "source_ids": [],
+    "interpretation": "Lead only, not a verified count. Exact primary NCMEC/ORR table, cohort definition, unique-child versus episode unit, cutoff and denominator have not been independently reproduced. Do not combine with Georgia state foster-care NCMEC counts."
+  },
+  {
+    "measure_id": "C020",
+    "measure_type": "state_foster_care_missing_unique_children",
+    "value": 1790,
+    "qualifier": "exact",
+    "period": "intake 2018-01-01 through 2022-12-31",
+    "population": "Georgia children reported to NCMEC as missing from state care",
+    "status": "verified_primary_congressional_exhibit",
+    "source_ids": [
+      "GA_NCMEC_FOSTER_2018_2022"
+    ],
+    "interpretation": "NCMEC chart reports 1,790 unique children and 2,436 episodes. State foster-care population; not ORR UACs."
+  },
+  {
+    "measure_id": "C021",
+    "measure_type": "state_foster_care_likely_cst_unique_children",
+    "value": 410,
+    "qualifier": "exact",
+    "period": "intake 2018-01-01 through 2022-12-31",
+    "population": "Georgia state-care children reported to NCMEC as missing and likely child sex trafficking victims",
+    "status": "verified_primary_congressional_exhibit",
+    "source_ids": [
+      "GA_NCMEC_CST_2018_2022"
+    ],
+    "interpretation": "NCMEC chart reports 410 unique children and 624 episodes. Not ORR UAC cohort; likely victim classification is not a criminal adjudication for each child."
+  }
+]

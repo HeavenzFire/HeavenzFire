@@ -1,0 +1,29 @@
+{
+  "schema": "heavenzfire.azazel.room-scene.v1",
+  "ownership": "Zach-owned local environment; illustrative configurable room, not a claim about measured physical surroundings",
+  "units": {"length": "m", "temperature": "degC", "illuminance": "lux"},
+  "coordinate_system": {"origin": "room southwest floor corner", "axes": {"x": "east", "y": "north", "z": "up"}},
+  "room": {"id": "zach-owned-room", "dimensions_m": [5.0, 4.0, 2.7], "wall_thickness_m": 0.12},
+  "rendering": {"format": "glTF 2.0 host scene adapter", "units": "meters", "right_handed": true, "camera_start_m": [2.5, -3.2, 1.6]},
+  "nodes": [
+    {"id": "room-shell", "kind": "room", "position_m": [2.5, 2.0, 1.35], "dimensions_m": [5.0, 4.0, 2.7], "material": "matte-neutral"},
+    {"id": "desk-01", "kind": "workstation-desk", "position_m": [2.5, 2.8, 0.38], "dimensions_m": [1.8, 0.8, 0.76], "material": "wood"},
+    {"id": "display-main", "kind": "monitor", "position_m": [2.5, 2.8, 1.25], "dimensions_m": [0.72, 0.06, 0.42], "material": "dark-glass"},
+    {"id": "display-left", "kind": "monitor", "position_m": [1.72, 2.8, 1.22], "dimensions_m": [0.55, 0.06, 0.34], "material": "dark-glass"},
+    {"id": "chair-01", "kind": "chair", "position_m": [2.5, 1.95, 0.55], "dimensions_m": [0.65, 0.65, 1.1], "material": "fabric"},
+    {"id": "camera-indicator", "kind": "privacy-indicator", "position_m": [2.5, 2.8, 1.49], "dimensions_m": [0.035, 0.02, 0.02], "material": "indicator-off-by-default"},
+    {"id": "ambient-light", "kind": "light-fixture", "position_m": [2.5, 2.0, 2.55], "dimensions_m": [1.2, 0.08, 0.03], "material": "diffuse-led"},
+    {"id": "door", "kind": "door", "position_m": [0.08, 1.0, 1.05], "dimensions_m": [0.08, 0.9, 2.1], "material": "wood"}
+  ],
+  "sensors": {
+    "camera": {"enabled_by_default": false, "requires_fresh_explicit_consent": true, "visible_indicator": true, "persist_raw_frames": false},
+    "screen": {"enabled_by_default": false, "requires_fresh_explicit_consent": true, "capture_method": "browser-or-os-native-permission-prompt", "persist_raw_frames": false},
+    "temperature": {"unit": "degC", "source": "optional-local-sensor-or-manual-entry"},
+    "lighting": {"unit": "lux", "source": "optional-local-sensor-or-estimate"}
+  },
+  "integrations": {
+    "oasis": {"direction": "local-only", "payload": "heavenzfire.azazel.environment.v1", "raw_media": false},
+    "sophia": {"direction": "metadata-only", "input": "scene labels, object relations, confidence, environment state", "raw_media": false}
+  },
+  "privacy": {"network_access": false, "telemetry": false, "analytics": false, "third_party_uploads": false, "recording_without_consent": false}
+}

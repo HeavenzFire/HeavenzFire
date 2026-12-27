@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "heavenzfire-browser": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["--yes", "--prefix", "${PLUGIN_DATA}", "chrome-devtools-mcp@1.11.0", "--autoConnect", "--no-usage-statistics"],
+      "env": {
+        "CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS": "1",
+        "CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS": "1"
+      }
+    }
+  }
+}

@@ -1,0 +1,47 @@
+# Agent 37 — Local Identity & Keyring
+
+**Status:** reference implementation for review; not hardware-backed or production-certified.
+
+## Security model
+- Node.js built-in Ed25519 and SHA-256; no custom cryptographic primitives or runtime dependencies.
+- Private keys are encrypted at rest with AES-256-GCM. A user-supplied passphrase is stretched with scrypt (N=32768, r=8, p=1); it is never persisted.
+- HMAC-SHA-256 protects keyring state integrity; AEAD additional authenticated data binds each private-key envelope to its keyring and key ID.
+- Attestations bind canonical payload digests, identity, key ID, purpose, a unique 192-bit nonce, issue time and expiry. A separate public-only verifier accepts an exported public manifest; it does not need private-key access. The caller must pin or otherwise authenticate that manifest through an independent trust channel.
+- Rotation records old-key and new-key signatures over one transition statement. Retired keys are rejected for attestations: self-reported timestamps can be backdated, so historical acceptance requires an independently trusted timestamp/inclusion proof (not implemented here).
+- Revocation is terminal through this API and invalidates attestations immediately. A dual-signature transition verifier validates the old/new key continuity proof.
+- Recovery requires a configurable guardian quorum (up to 16 configured public keys); successful recovery revokes all previous keys and installs a new identity generation.
+
+## Use
+    const { IdentityKeyring } = require('./src/identity');
+    const ring = IdentityKeyring.create('./private/agent-37.keyring.json',
+      process.env.HF_IDENTITY_PASSPHRASE, { identityId: 'agent-37' });
+    const signed = ring.sign({ taskId: 'task-123', outputSha256: '...' },
+      { purpose: 'worker-result', ttlMs: 300000 });
+    const verdict = ring.verify(signed, { expectedPurpose: 'worker-result' });
+    ring.close();
+
+Do not put passphrases in source control, shell history, logs, CI, or environment dumps. The environment variable above is illustrative; prefer an OS secret prompt or credential store.
+
+## Recovery ceremony
+1. Generate guardian Ed25519 key pairs in separate offline custody domains. Never store guardian private keys in this keyring.
+2. Configure guardian public keys and a threshold at keyring creation.
+3. On compromise, create a challenge with createRecoveryChallenge(newIdentityId, reason).
+4. Each guardian independently reviews and signs the exact challenge bytes using createRecoveryApproval(statement, guardianPrivateKeyPem).
+5. Submit distinct approvals to recover(statement, approvals). Insufficient quorum fails closed.
+6. Re-enroll relying parties with the new public key and distribute revocation through an independently administered trust channel.
+
+Guardian keys and an offline copy of the public trust configuration must survive host loss. This does not implement Shamir sharing, cloud escrow, or an automatic recovery backdoor.
+
+## Limitations
+- Single-writer only. Do not share one keyring file across concurrent processes, network filesystems, or hosts; no cross-process lock or distributed consensus is implemented. Nonces provide unique identifiers, not replay prevention: consumers must use a durable atomic replay store for one-time semantics.
+- OS permissions differ. On Windows, ACLs—not POSIX mode bits—are the effective access control. Use an OS-protected directory.
+- HMAC detects modification by an attacker without the passphrase; it cannot prevent whole-file rollback to an older valid copy. Anchor generation and revocation checkpoints outside the host.
+- JavaScript cannot guarantee zeroization of immutable strings/runtime copies. close() clears the derived key buffer on a best-effort basis.
+- Signatures prove key possession and byte integrity, not truth, process isolation, or reviewer independence.
+- No TPM/HSM, secure boot, anti-rollback hardware counter, distributed revocation, durable multi-host replay store, or OS credential-store integration.
+- Before production use: independent security review, platform permission tests, fault injection, backup/restore drills, and multi-process coordination.
+
+## Tests
+Run node --test src/identity/index.test.cjs from repository root. Coverage includes canonicalization abuse, encrypted-at-rest checks, passphrase/tamper failure, purpose binding, expiry, rotation, revocation, guardian quorum, recovery replay, audit tampering, close/reopen, and public-only verification.
+
+Rotation certificates can be checked independently with verifyTransitionCertificate(certificate, oldPublicKey, newPublicKey); it verifies both Ed25519 signatures and the key-ID bindings. Retired-key attestations are intentionally not accepted without an independent timestamp proof.

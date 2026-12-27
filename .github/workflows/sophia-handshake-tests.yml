@@ -1,0 +1,30 @@
+name: Sophia handshake reference tests
+
+on:
+  pull_request:
+    paths:
+      - "sophia_handshake.py"
+      - "tests/test_sophia_handshake.py"
+      - "docs/sophia/HANDSHAKE-CONTRACT.md"
+      - ".github/workflows/sophia-handshake-tests.yml"
+  push:
+    branches:
+      - "sophia/body-handshake-20261216"
+    paths:
+      - "sophia_handshake.py"
+      - "tests/test_sophia_handshake.py"
+      - ".github/workflows/sophia-handshake-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  handshake-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run consent-bound handshake tests
+        run: python -m unittest discover -s tests -p 'test_sophia_handshake.py' -v

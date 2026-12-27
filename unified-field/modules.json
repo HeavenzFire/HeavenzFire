@@ -1,0 +1,518 @@
+{
+  "schema": "heavenzfire.unified-field.modules.v1",
+  "name": "HeavenzFire Unified Field",
+  "policy": {
+    "sourcePreservation": true,
+    "importOnlyAfterReview": true,
+    "requireLicenseReview": true,
+    "requireTestsBeforeActivation": true,
+    "secretsAllowed": false,
+    "externalModulesDefault": "adapter-only"
+  },
+  "modules": [
+    {
+      "id": "fieldcore",
+      "name": "UnifiedField Continuous R&D",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "unified-field",
+      "kind": "core",
+      "integration": "in-repository",
+      "status": "implemented-runner; core runtime source must be present on operator machine",
+      "dependencies": [],
+      "capabilities": [
+        "bounded-rd-cycle",
+        "test-gating",
+        "health-snapshots",
+        "timestamped-reports"
+      ],
+      "activation": "operator-local"
+    },
+    {
+      "id": "local-mesh",
+      "name": "Local Mesh Worker and Council",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "UnifiedField/QuantumLab/heavenzfire-mesh-bridge.cjs",
+      "kind": "core-adapter",
+      "integration": "in-repository",
+      "status": "prototype; source exists; loopback bridge only, with no remote sync or live-mesh claim",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "authenticated-task-envelope",
+        "model-allowlist",
+        "multi-model-review"
+      ],
+      "activation": "manual"
+    },
+    {
+      "id": "guardian-audit",
+      "name": "Guardian Repository Audit",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "tools/Invoke-GuardianAudit.ps1",
+      "kind": "governance-adapter",
+      "integration": "in-repository",
+      "status": "prototype; compares repository metadata against a baseline; differences require human review and are not proof of compromise",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "repository-integrity-baseline",
+        "metadata-change-detection",
+        "human-review-gating"
+      ],
+      "activation": "manual"
+    },
+    {
+      "id": "elysium-gateway",
+      "name": "Elysium Gateway",
+      "repository": "HeavenzFire/Elysium-Gateway",
+      "kind": "research-ui",
+      "integration": "repository-adapter",
+      "status": "candidate; source and AI Studio origin must be verified before import",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "historical-thinker-dialogue",
+        "research-session-ui"
+      ],
+      "activation": "disabled-until-reviewed"
+    },
+    {
+      "id": "elysium-legacy",
+      "name": "The Elysium Gateway Legacy",
+      "repository": "HeavenzFire/The-Elysium-Gateway-",
+      "kind": "research-ui",
+      "integration": "repository-adapter",
+      "status": "candidate; compare against Elysium Gateway before consolidation",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "research-session-ui"
+      ],
+      "activation": "disabled-until-reviewed"
+    },
+    {
+      "id": "neural-mesh",
+      "name": "Neural Mesh Orchestrator",
+      "repository": "HeavenzFire/Neural-Mesh-Orchestrator",
+      "kind": "orchestrator-adapter",
+      "integration": "repository-adapter",
+      "status": "candidate; review open changes and test before adoption",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "agent-routing",
+        "task-orchestration"
+      ],
+      "activation": "disabled-until-reviewed"
+    },
+    {
+      "id": "sovereign-node",
+      "name": "Sovereign Node",
+      "repository": "HeavenzFire/Sovereign-Node-",
+      "kind": "gateway-adapter",
+      "integration": "repository-adapter",
+      "status": "candidate; API and security review required",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "http-api",
+        "websocket-mesh"
+      ],
+      "activation": "disabled-until-reviewed"
+    },
+    {
+      "id": "pantheon",
+      "name": "Pantheon of Neural Intelligence",
+      "repository": "HeavenzFire/The-Pantheon-of-Neural-Intelligence-",
+      "kind": "agent-adapter",
+      "integration": "repository-adapter",
+      "status": "candidate; verify provider configuration and runtime boundaries",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "local-model-adapter"
+      ],
+      "activation": "disabled-until-reviewed"
+    },
+    {
+      "id": "autonomous-rd",
+      "name": "Autonomous R&D",
+      "repository": "HeavenzFire/Autonomous-R-D",
+      "kind": "research-adapter",
+      "integration": "repository-adapter",
+      "status": "candidate; compare queue and experiment capabilities with Continuous R&D",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "experiment-planning",
+        "research-workflows"
+      ],
+      "activation": "disabled-until-reviewed"
+    },
+    {
+      "id": "syntropic-kernel",
+      "name": "Syntropic Kernel Code Explore",
+      "repository": "HeavenzFire/Syntropic-Kernel-Code-Explore",
+      "kind": "research-adapter",
+      "integration": "repository-adapter",
+      "status": "candidate; inspect implementation and tests before adoption",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "memory-experiments",
+        "research-analysis"
+      ],
+      "activation": "disabled-until-reviewed"
+    },
+    {
+      "id": "quantum-interplay",
+      "name": "Quantum Interplay",
+      "repository": "HeavenzFire/Quantum-Interplay",
+      "kind": "simulation-adapter",
+      "integration": "repository-adapter",
+      "status": "candidate; label classical simulation separately from hardware execution",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "quantum-circuit-simulation"
+      ],
+      "activation": "disabled-until-reviewed"
+    },
+    {
+      "id": "quantum-alchemy",
+      "name": "Quantum Alchemy Forge",
+      "repository": "HeavenzFire/quantum-alchemy-forge",
+      "kind": "simulation-adapter",
+      "integration": "repository-adapter",
+      "status": "candidate; dependency and license review required",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "equation-tools",
+        "simulation-ui"
+      ],
+      "activation": "disabled-until-reviewed"
+    },
+    {
+      "id": "integrity-audit",
+      "name": "Ecosystem Integrity Audit",
+      "repository": "HeavenzFire/HEAVENZFIRE-ECOSYSTEM-AUDIT",
+      "kind": "governance-adapter",
+      "integration": "repository-adapter",
+      "status": "candidate; evidence schema and duplicate checks required",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "provenance",
+        "integrity-checks"
+      ],
+      "activation": "disabled-until-reviewed"
+    },
+    {
+      "id": "dashboard",
+      "name": "HeavenzFire Dashboard",
+      "repository": "HeavenzFire/HeavenzFire-Dashboard",
+      "kind": "ui-adapter",
+      "integration": "repository-adapter",
+      "status": "candidate; merge UI only after contract compatibility tests",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "operator-dashboard"
+      ],
+      "activation": "disabled-until-reviewed"
+    },
+    {
+      "id": "health-probe",
+      "name": "Unified Field Health Probe",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "tools/health_probe.py",
+      "kind": "diagnostics",
+      "integration": "in-repository",
+      "status": "implemented; loopback default and exact allowlist for external hosts; CI verified",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "bounded-health-probes",
+        "egress-allowlist",
+        "redirect-denial"
+      ],
+      "activation": "operator-local"
+    },
+    {
+      "id": "consent-policy-gate",
+      "name": "Unified Field Consent Policy Gate",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "tools/policy_gate.py",
+      "kind": "governance-control",
+      "integration": "in-repository",
+      "status": "implemented; fail-closed decision helper; caller enforcement still required",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "explicit-consent-check",
+        "exact-scope-grants",
+        "wildcard-rejection"
+      ],
+      "activation": "manual-until-enforced-by-caller"
+    },
+    {
+      "id": "shared-task-inbox",
+      "name": "Unified Field Shared Task Inbox",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "UnifiedField/FieldCore/task-inbox-server.cjs",
+      "kind": "local-control-plane",
+      "integration": "in-repository",
+      "status": "implemented; Windows lifecycle, submission, and read-only review tests pass in CI; local deployment status is machine-specific; proposals remain pending",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "pending-task-persistence",
+        "idempotent-delivery",
+        "task-lookup",
+        "launcher-managed-start-stop",
+        "bounded-pending-task-listing",
+        "read-only-pending-review",
+        "single-command-lifecycle-control",
+        "read-only-review-mode",
+        "proposal-submission-cli",
+        "task-id-path-validation"
+      ],
+      "activation": "operator-local",
+      "launcherPath": "UnifiedField/FieldCore/Invoke-TaskInbox.ps1",
+      "entrypoint": "Enter-UnifiedField.ps1 -TaskInbox",
+      "reviewPath": "UnifiedField/FieldCore/Review-TaskInbox.ps1",
+      "controlPath": "UnifiedField/Invoke-UnifiedFieldTaskInbox.ps1",
+      "submitPath": "UnifiedField/FieldCore/Submit-TaskInbox.ps1"
+    },
+    {
+      "id": "evidence-ledger",
+      "name": "Unified Field Evidence Ledger",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "UnifiedField/FieldCore/evidence-ledger.cjs",
+      "kind": "provenance-control",
+      "integration": "in-repository",
+      "status": "implemented; hash-chained JSONL; single-writer assumption",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "sha256-chain",
+        "artifact-digests",
+        "tamper-detection"
+      ],
+      "activation": "operator-local"
+    },
+    {
+      "id": "browser-bridge",
+      "name": "Unified Field Browser Bridge",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "UnifiedField/BrowserBridge",
+      "kind": "browser-adapter",
+      "integration": "in-repository",
+      "status": "implemented; automated tests pass; real-browser installation smoke test pending",
+      "dependencies": [
+        "shared-task-inbox"
+      ],
+      "capabilities": [
+        "user-reviewed-text-capture",
+        "pending-only-task-submit",
+        "loopback-only-transport"
+      ],
+      "activation": "manual-unverified"
+    },
+    {
+      "id": "attention-guard",
+      "name": "HeavenzFire Attention Guard",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "UnifiedField/AttentionGuard",
+      "kind": "attention-control",
+      "integration": "in-repository",
+      "status": "implemented; automated policy checks pass; manual browser smoke test pending",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "user-controlled-focus-session",
+        "exact-domain-blocklist",
+        "local-only-preferences"
+      ],
+      "activation": "manual-unverified"
+    },
+    {
+      "id": "public-interest-resilience",
+      "name": "Public-Interest Resilience",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "UnifiedField/QuantumLab/public-interest-resilience",
+      "kind": "public-interest-safety",
+      "integration": "in-repository",
+      "status": "implemented prototype; deterministic 144-role phase-lock simulation added; CI pending; simulation only, not live agents or physical oscillators; loopback-only API",
+      "dependencies": [
+        "fieldcore",
+        "evidence-ledger"
+      ],
+      "capabilities": [
+        "sourced-event-validation",
+        "human-reviewed-deescalation",
+        "local-hash-chain-ledger",
+        "continuity-handoff",
+        "144-role-classical-phase-lock-simulation",
+        "seeded-convergence-and-recovery-metrics"
+      ],
+      "activation": "operator-local-prototype"
+    },
+    {
+      "id": "peerlink",
+      "name": "HeavenzFire PeerLink",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "UnifiedField/PeerLink",
+      "kind": "peer-coordination",
+      "integration": "in-repository",
+      "status": "implemented on main; authenticated hub and outbound worker are present; two-device remote smoke test remains unverified; lease durability improvements are tracked separately in draft PR #194",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "authenticated-peer-registration",
+        "leased-task-queue",
+        "append-only-event-journal",
+        "local-inference-worker"
+      ],
+      "activation": "operator-local"
+    },
+    {
+      "id": "goetia-archive",
+      "name": "Ars Goetia Literary Archive",
+      "repository": "HeavenzFire/HeavenzFire",
+      "kind": "literary-research",
+      "integration": "in-repository-draft",
+      "status": "draft PRs #185, #187, and #191; catalogue, profiles, and provenance index are on unmerged branches and are not part of main",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "72-entry-literary-catalogue",
+        "source-indexed-profiles",
+        "symbolism-provenance-ledger"
+      ],
+      "activation": "disabled-until-reviewed",
+      "sourceRef": "refs/pull/191/head"
+    },
+    {
+      "id": "abundance-engine",
+      "name": "HeavenzFire Abundance Engine",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "abundance_engine",
+      "kind": "decision-support-research",
+      "integration": "in-repository",
+      "status": "prototype; synthetic single-resource weighted max-min allocation and supply-frontier sweep; human review required",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "weighted-max-min-allocation",
+        "supply-frontier-analysis",
+        "demand-and-surplus-accounting",
+        "deterministic-json-reports"
+      ],
+      "activation": "manual-synthetic-only"
+    },
+    {
+      "id": "hearth-shield-physics",
+      "name": "Hearth-Shield Coupled Computational Physics",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "hearth_shield/engine.py",
+      "kind": "computational-physics",
+      "integration": "in-repository",
+      "status": "implemented dimensionless research prototype; coupled resource-network and 1-D thermal finite-difference model; deterministic disruptions and seeded Monte Carlo; empirical calibration and physical validation pending",
+      "dependencies": [
+        "fieldcore"
+      ],
+      "capabilities": [
+        "coupled-resource-network-model",
+        "explicit-finite-difference-thermal-model",
+        "bounded-disruption-scenarios",
+        "recovery-metrics",
+        "seeded-monte-carlo-uncertainty"
+      ],
+      "activation": "manual-synthetic-only",
+      "docsPath": "docs/HEARTH_SHIELD_COMPUTATIONAL_PHYSICS.md",
+      "runnerPath": "hearth_shield/run.py",
+      "scenarioPath": "examples/hearth-shield-baseline.json"
+    },
+    {
+      "id": "continuity-archive",
+      "name": "HeavenzFire Continuity Archive Core",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "tools/continuity_archive.py",
+      "kind": "local-data-engine",
+      "integration": "in-repository",
+      "status": "prototype; local AES-256-GCM storage, explicit archive consent, digest verification and restore; synthetic fixtures only; key custody and security review pending",
+      "dependencies": [
+        "consent-policy-gate"
+      ],
+      "capabilities": [
+        "consent-gated-local-archive",
+        "authenticated-encryption",
+        "sha256-integrity-verification",
+        "isolated-record-restore"
+      ],
+      "activation": "manual-synthetic-only",
+      "docsPath": "docs/CONTINUITY_ARCHIVE_CORE.md"
+    },
+    {
+      "id": "human-impact-ledger",
+      "name": "HeavenzFire Human Reach and Impact Ledger",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "tools/impact_ledger.py",
+      "kind": "privacy-preserving-metrics",
+      "integration": "in-repository",
+      "status": "prototype; individual consent required; HMAC pseudonyms and monthly unique counts; no verified beneficiary totals claimed",
+      "dependencies": [
+        "consent-policy-gate"
+      ],
+      "capabilities": [
+        "consent-gated-impact-events",
+        "pseudonymous-unique-counts",
+        "reached-engaged-helped-stages"
+      ],
+      "activation": "manual-synthetic-only",
+      "docsPath": "docs/HUMAN_REACH_IMPACT_LEDGER.md"
+    },
+    {
+      "id": "evidence-anchor-manifest",
+      "name": "Unified Field SHA3-256 Evidence Anchor Manifest",
+      "repository": "HeavenzFire/HeavenzFire",
+      "sourcePath": "UnifiedField/FieldCore/anchor-manifest.cjs",
+      "kind": "provenance-control",
+      "integration": "in-repository",
+      "status": "implemented on feature branch; deterministic SHA3-256 Merkle manifest; independent external anchoring and operational adoption pending",
+      "dependencies": [
+        "evidence-ledger"
+      ],
+      "capabilities": [
+        "sha3-256-merkle-root",
+        "artifact-manifest",
+        "tamper-detection",
+        "offline-verification"
+      ],
+      "activation": "operator-local"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+name: IOT-1 Legion verification
+
+on:
+  push:
+    branches:
+      - iot/legion-permanent-core-20261214
+    paths:
+      - "workers/iot-1-legion/**"
+      - ".github/workflows/iot-1-legion.yml"
+  pull_request:
+    paths:
+      - "workers/iot-1-legion/**"
+      - ".github/workflows/iot-1-legion.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  legion-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The repository currently has a malformed legacy .gitmodules entry.
+      # Use a shallow, non-recursive clone instead of actions/checkout, whose
+      # cleanup invokes git submodule foreach and fails on that unrelated entry.
+      - name: Fetch branch without initializing submodules
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init repo
+          cd repo
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+      - name: Run policy and protocol simulator tests
+        working-directory: repo/workers/iot-1-legion
+        run: python3 -m unittest discover -s tests -v

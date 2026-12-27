@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.org/contracts/event-v1.schema.json",
+  "title": "HeavenzFire Event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "eventId", "aggregateId", "eventType", "producerId", "occurredAt", "sequence", "expectedRevision", "idempotencyKey", "payload"],
+  "properties": {
+    "schema": { "const": "heavenzfire.event.v1" },
+    "eventId": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "aggregateId": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "eventType": { "enum": ["NODE_STATUS_REPORTED", "NODE_STATE_DIGEST_REPORTED", "CAPABILITY_DECLARED", "EVIDENCE_ATTACHED", "TASK_PROPOSED", "TASK_RESULT_REPORTED", "POLICY_VERDICT_RECORDED", "SNAPSHOT_CHECKPOINTED"] },
+    "producerId": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "sequence": { "type": "integer", "minimum": 1 },
+    "expectedRevision": { "type": "integer", "minimum": 0 },
+    "idempotencyKey": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "payload": { "type": "object", "maxProperties": 64 },
+    "evidenceRefs": { "type": "array", "maxItems": 64, "items": { "type": "string", "maxLength": 512 } }
+  }
+}

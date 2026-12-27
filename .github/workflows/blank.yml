@@ -1,0 +1,49 @@
+name: Unified Field dashboard and local worker checks
+
+on:
+  push:
+    branches: ["main", "feat/unified-field-local-model-workers", "fix/worker-result-aggregation", "feat/worker-forge-child-blueprints", "fix/worker-forge-draft-repair", "fix/worker-forge-template-fallback", "feat/worker-adversarial-smoke-suite", "feat/worker-registry", "feat/worker-smoke-artifact-import", "fix/worker-registry-windows-replace", "feat/worker-forge-remediation"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  dashboard-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check dashboard and publisher syntax
+        run: |
+          node --check UnifiedField/QuantumLab/UnifiedField-Dashboard-Server.cjs
+          node --check UnifiedField/QuantumLab/uf-model-worker-journal-publisher.cjs
+          node --check UnifiedField/QuantumLab/worker-forge.cjs
+          node --check UnifiedField/QuantumLab/worker-result-store.cjs
+          node --check UnifiedField/QuantumLab/worker-forge-drafter.cjs
+          node --check UnifiedField/QuantumLab/worker-forge-adversarial.cjs
+          node --check UnifiedField/QuantumLab/worker-registry.cjs
+          node --check UnifiedField/QuantumLab/worker-forge-remediation.cjs
+      - name: Parse worker and validator PowerShell without executing generated code
+        shell: pwsh
+        run: |
+          $paths = @(
+            "${{ github.workspace }}/UnifiedField/QuantumLab/Invoke-LocalModelWorkerBatch.ps1",
+            "${{ github.workspace }}/UnifiedField/QuantumLab/Test-LocalModelWorkerResponse.ps1",
+            "${{ github.workspace }}/UnifiedField/QuantumLab/Test-LocalModelWorkerResponse.Tests.ps1"
+          )
+          foreach ($path in $paths) {
+            $tokens = $null
+            $parseErrors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$parseErrors) | Out-Null
+            if ($parseErrors.Count -gt 0) {
+              $parseErrors | ForEach-Object { Write-Error $_.Message }
+              exit 1
+            }
+          }
+          & "${{ github.workspace }}/UnifiedField/QuantumLab/Test-LocalModelWorkerResponse.Tests.ps1"
+      - name: Test dashboard-worker safety contract and deterministic worker forge
+        run: node --test UnifiedField/QuantumLab/unified-field-dashboard.test.cjs UnifiedField/QuantumLab/uf-model-worker-journal-publisher.test.cjs UnifiedField/QuantumLab/worker-forge.test.cjs UnifiedField/QuantumLab/worker-result-store.test.cjs UnifiedField/QuantumLab/worker-forge-drafter.test.cjs UnifiedField/QuantumLab/worker-forge-adversarial.test.cjs UnifiedField/QuantumLab/worker-registry.test.cjs UnifiedField/QuantumLab/worker-forge-remediation.test.cjs

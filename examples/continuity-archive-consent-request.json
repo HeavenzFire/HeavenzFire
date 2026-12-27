@@ -1,0 +1,7 @@
+{
+  "subject": "synthetic-subject",
+  "action": "archive",
+  "data_classes": ["synthetic-note"],
+  "destination": "local-continuity-archive",
+  "purpose": "continuity-test"
+}

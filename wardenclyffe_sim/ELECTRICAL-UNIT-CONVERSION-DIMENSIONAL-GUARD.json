@@ -1,0 +1,19 @@
+{
+  "slice": "electrical-unit-conversion-dimensional-guard",
+  "status": "synthetic_unit_guard_verified",
+  "tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "supported_units": [
+    "V",
+    "mV",
+    "A",
+    "mA",
+    "W",
+    "mW"
+  ],
+  "physical_samples": null,
+  "measured": false,
+  "note": "Dimensionally safe scalar conversion only; no sensor data or dBm conversion."
+}

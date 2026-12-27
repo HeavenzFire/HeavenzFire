@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Local own-session observation ledger entry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "observed_at",
+    "surface",
+    "capture_method",
+    "scope",
+    "evidence_status",
+    "endpoint_observations",
+    "field_observations",
+    "consent_context",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "hf.local-observation.v1"
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "session_label": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9 _.-]*$"
+    },
+    "surface": {
+      "enum": [
+        "instagram",
+        "facebook",
+        "meta-ai-studio",
+        "muse",
+        "other-own-session"
+      ]
+    },
+    "capture_method": {
+      "enum": [
+        "guardian-capture-snapshot",
+        "manual-devtools-metadata",
+        "manual-schema-inventory",
+        "manual-user-note"
+      ]
+    },
+    "scope": {
+      "const": "own_session"
+    },
+    "evidence_status": {
+      "enum": [
+        "USER_RECORDED",
+        "BROWSER_OBSERVED",
+        "REVIEWED",
+        "UNKNOWN"
+      ]
+    },
+    "endpoint_observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "host",
+          "path",
+          "resource_type",
+          "count"
+        ],
+        "properties": {
+          "host": {
+            "type": "string",
+            "maxLength": 253,
+            "pattern": "^[A-Za-z0-9.-]+$"
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 512,
+            "pattern": "^/[A-Za-z0-9_./:-]*$"
+          },
+          "resource_type": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "size_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "size_method": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "timing_ms": {
+            "type": "number",
+            "minimum": 0
+          },
+          "timing_method": {
+            "type": "string",
+            "maxLength": 160
+          }
+        }
+      }
+    },
+    "field_observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field_name",
+          "broad_type",
+          "provenance"
+        ],
+        "properties": {
+          "field_name": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "broad_type": {
+            "enum": [
+              "string",
+              "number",
+              "boolean",
+              "null",
+              "object",
+              "array",
+              "unknown"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "provenance": {
+            "type": "string",
+            "maxLength": 160
+          }
+        }
+      }
+    },
+    "consent_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gpc_state",
+        "notice_state"
+      ],
+      "properties": {
+        "gpc_state": {
+          "enum": [
+            "on",
+            "off",
+            "not_supported",
+            "not_checked",
+            "unknown"
+          ]
+        },
+        "notice_state": {
+          "enum": [
+            "recorded",
+            "not_recorded",
+            "not_comparable",
+            "unknown"
+          ]
+        },
+        "consent_state": {
+          "enum": [
+            "accepted",
+            "declined",
+            "customized",
+            "not_applicable",
+            "not_checked",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 240
+      }
+    }
+  }
+}

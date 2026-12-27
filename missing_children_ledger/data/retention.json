@@ -1,0 +1,92 @@
+{
+  "records_authorities": [
+    {
+      "authority_id": "NARA_DAA_0292_2019_0009_0001",
+      "record_series": "ORR UAC Case Management Database",
+      "custodian_scope": "ORR federal program database",
+      "retention": "50 years after cutoff at end of fiscal year UAC released; longer retention authorized",
+      "status": "approved_nara_schedule",
+      "source_ids": [
+        "NARA_ORR_DAA_2019_0009"
+      ]
+    },
+    {
+      "authority_id": "NARA_DAA_0292_2019_0009_0002",
+      "record_series": "UAC Case Files maintained by ORR care-provider grantees",
+      "custodian_scope": "ORR care-provider grantee case files",
+      "retention": "50 years after cutoff at end of fiscal year UAC released; longer retention authorized",
+      "status": "approved_nara_schedule",
+      "source_ids": [
+        "NARA_ORR_DAA_2019_0009"
+      ]
+    },
+    {
+      "authority_id": "ORR_POLICY_GUIDE_SECTION_5_4",
+      "record_series": "Care-provider case files and program information; includes 5-year period for records kept in ORR case management database",
+      "custodian_scope": "ORR-funded care providers",
+      "retention": "State licensing/accreditor period or 3 years (5 years for records kept in ORR case management database) from release, whichever longer; litigation until resolved; prior ORR authorization required before destruction/transfer",
+      "status": "current_policy_text_potential_conflict",
+      "source_ids": [
+        "ORR_POLICY_GUIDE_2026_S5"
+      ]
+    },
+    {
+      "authority_id": "ORR_UAC_SORN_2024",
+      "record_series": "ORR UAC System of Records / Portal-related records",
+      "custodian_scope": "HHS/ACF/ORR system of records",
+      "retention": "50 years after release, citing NARA schedule items 1.1 and 1.2",
+      "status": "published_federal_register_notice",
+      "source_ids": [
+        "ORR_UAC_SORN_2024"
+      ]
+    },
+    {
+      "authority_id": "NARA_DAA_0292_2016_0012_SUPERSEDED",
+      "record_series": "Former ORR UAC case management database and care-provider case files",
+      "custodian_scope": "Historical 2016 disposition schedule",
+      "retention": "Former 5-year database / 3-year provider-file periods; NARA marks DO NOT USE, superseded 2023-05-24 by DAA-0292-2019-0009-0001 and -0002",
+      "status": "superseded_not_current_authority",
+      "source_ids": [
+        "NARA_ORR_DAA_2016_SUPERSEDED"
+      ]
+    },
+    {
+      "authority_id": "ORR_UAC_SORN_2026",
+      "record_series": "2026 UAC System of Records notice",
+      "custodian_scope": "HHS/ACF/ORR system of records",
+      "retention": "50 years after release from ORR custody, citing NARA DAA-0292-2019-0009-0001 and -0002",
+      "status": "published_federal_register_notice",
+      "source_ids": [
+        "ORR_UAC_SORN_2026"
+      ]
+    }
+  ],
+  "system_identity": {
+    "portal_name": "Unaccompanied Children Portal",
+    "status": "identified_as_ORR_system_of_record_in_2023_senate_testimony",
+    "source_ids": [
+      "HHS_SENATE_2023_PORTAL"
+    ],
+    "note": "System identity is established; disposition authority for each Portal record object/copy still needs mapping."
+  },
+  "conflict_assessment": {
+    "status": "nara_authority_reconciled_for_federal_uac_records_provider_policy_scope_still_requires_crosswalk",
+    "summary": "NARA schedule DAA-0292-2019-0009 is explicitly Approved and active; items 1.1 (federal case-management database) and 1.2 (UAC case files maintained by ORR care-provider grantees) both specify destroy no sooner than 50 years after cutoff, with longer retention authorized. NARA's 2016 schedule's former 5-year database and 3-year provider-file periods are explicitly marked DO NOT USE and superseded on 2023-05-24 by the 2019 items. The 2026 Federal Register SORN independently states 50 years after release and cites those same 2019 items. This reconciles the previously cited 2016 3/5-year authority as superseded; ORR Policy Guide Section 5.4's shorter wording still requires a precise crosswalk to determine whether it addresses copies, local operational files, contractual duties, or another record series. No destruction is inferred.",
+    "questions": [
+      "For each provider-held case file and database export, does ORR treat it as NARA schedule item 1.2/1.1, a separately controlled copy, or a contractually managed working record?",
+      "What current written ORR records-management instruction explains Section 5.4 against active NARA items 1.1 and 1.2 and the 2026 SORN?",
+      "What disposition logs or destruction certificates exist for any records actually destroyed under a currently approved authority?"
+    ]
+  },
+  "erasure_reconstruction_protocol": {
+    "steps": [
+      "inventory system, record series, custodian, schedule authority, cutoff and destruction logs",
+      "record missing logs or absent date ranges as evidence gaps, not proof of deletion",
+      "triangulate independent schedules, SORNs, provider policies, contract terms, audit reports and version history",
+      "retain exact provenance and distinguish metadata hashes from content hashes",
+      "never infer individual child records or reconstruct identities",
+      "never infer destruction from a retention period alone; require authorization and destruction evidence"
+    ]
+  },
+  "privacy_boundary": "No child-level records, identities, case identifiers, addresses, sponsor details or re-identification keys."
+}

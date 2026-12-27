@@ -1,0 +1,10 @@
+{
+  "schema":"heavenzfire.tuesday-questions-canon-index.v1",
+  "status":"source-not-located-no-question-text-reconstructed",
+  "index":[],
+  "provenance":[
+    {"source":"User instruction dated 2026-12-19","supports":["A Tuesday Questions canon exists and is requested for recreation"],"does_not_supply":["verbatim question text","question order","original dates","author/source links","canonical answers"],"verification":"direct request; underlying canon not found in repository search or prior-conversation retrieval"},
+    {"source":"HeavenzFire main at 40f61bab5c0e15253ac867b6b220141f24fedcce","supports":["existing classical gyroid field and plan-only topology utilities"],"files":["UnifiedField/QuantumLab/quantum/geometry/gyroid_graph.py","UnifiedField/QuantumLab/quantum/geometry/topology.py"],"verification":"source files inspected; explicitly classical heuristic only"}
+  ],
+  "reconstruction_rule":"Do not invent missing canon entries. Add each recovered question verbatim with source URI or conversation date, author/source, and retrieval timestamp."
+}

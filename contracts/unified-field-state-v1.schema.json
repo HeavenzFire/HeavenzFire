@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.org/contracts/unified-field-state-v1.schema.json",
+  "title": "HeavenzFire Unified Field State v1",
+  "description": "Versioned, evidence-carrying coordination snapshot. It is a software state contract, not a physical field model.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "fieldId", "epoch", "revision", "generatedAt", "authority", "nodes", "edges", "policy", "integrity"],
+  "properties": {
+    "schema": { "const": "heavenzfire.unified-field.state.v1" },
+    "fieldId": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "epoch": { "type": "integer", "minimum": 0 },
+    "revision": { "type": "integer", "minimum": 0 },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "authority": {
+      "type": "object", "additionalProperties": false,
+      "required": ["coordinatorId", "policyVersion"],
+      "properties": {
+        "coordinatorId": { "type": "string", "minLength": 1 },
+        "policyVersion": { "type": "string", "minLength": 1 },
+        "approvalRef": { "type": ["string", "null"] }
+      }
+    },
+    "nodes": {
+      "type": "array", "items": { "$ref": "#/$defs/node" },
+      "uniqueItems": true
+    },
+    "edges": {
+      "type": "array", "items": { "$ref": "#/$defs/edge" }
+    },
+    "policy": {
+      "type": "object", "additionalProperties": false,
+      "required": ["decisionOrder", "defaultDecision", "clinicalUseAllowed", "physicalActuationAllowed"],
+      "properties": {
+        "decisionOrder": { "const": ["DENY", "ABSTAIN", "ALLOW"] },
+        "defaultDecision": { "const": "ABSTAIN" },
+        "clinicalUseAllowed": { "const": false },
+        "physicalActuationAllowed": { "const": false },
+        "networkEgress": { "enum": ["DENY", "ALLOWLIST_ONLY"] }
+      }
+    },
+    "metrics": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "availability": { "$ref": "#/$defs/unitInterval" },
+        "coherence": { "$ref": "#/$defs/unitInterval" },
+        "resonance": { "oneOf": [{ "$ref": "#/$defs/unitInterval" }, { "type": "null" }] }
+      }
+    },
+    "integrity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["eventSchema", "ledgerHead", "stateDigest"],
+      "properties": {
+        "eventSchema": { "const": "heavenzfire.event.v1" },
+        "ledgerHead": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "stateDigest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "signatureRef": { "type": ["string", "null"] }
+      }
+    }
+  },
+  "$defs": {
+    "unitInterval": { "type": "number", "minimum": 0, "maximum": 1 },
+    "node": {
+      "type": "object", "additionalProperties": false,
+      "required": ["nodeId", "subsystem", "scope", "status", "capabilities", "stateDigest", "observedAt"],
+      "properties": {
+        "nodeId": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "parentNodeId": { "type": ["string", "null"] },
+        "subsystem": { "enum": ["sophia", "gatekeeper", "ledger", "pbpk", "oasis", "swarm", "integration"] },
+        "scope": { "enum": ["quantum", "nano", "micro", "cell", "macro"] },
+        "status": { "enum": ["ACTIVE", "DEGRADED", "BLOCKED", "OFFLINE", "REVIEW_REQUIRED"] },
+        "capabilities": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "stateDigest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "observedAt": { "type": "string", "format": "date-time" },
+        "phaseRadians": { "type": ["number", "null"], "minimum": 0, "exclusiveMaximum": 6.283185307179586 },
+        "phaseWeight": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "evidenceRefs": { "type": "array", "items": { "type": "string" } },
+        "memoryRefs": { "type": "array", "items": { "type": "string" } },
+        "permissions": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+      }
+    },
+    "edge": {
+      "type": "object", "additionalProperties": false,
+      "required": ["edgeId", "from", "to", "kind", "enabled"],
+      "properties": {
+        "edgeId": { "type": "string", "minLength": 1 },
+        "from": { "type": "string", "minLength": 1 },
+        "to": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["EVENT", "STATE_DEPENDENCY", "EVIDENCE", "DELEGATION", "OBSERVATION"] },
+        "enabled": { "type": "boolean" },
+        "contractVersion": { "type": "string" }
+      }
+    }
+  }
+}

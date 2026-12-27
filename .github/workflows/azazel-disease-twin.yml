@@ -1,0 +1,32 @@
+name: Azazel disease digital-twin contract
+
+on:
+  push:
+    branches: ['agent/w4-8-azazel-research-engine-20261214']
+    paths:
+      - 'research/azazel-disease-twin/**'
+      - '.github/workflows/azazel-disease-twin.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'research/azazel-disease-twin/**'
+      - '.github/workflows/azazel-disease-twin.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contract-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Validate safety and model metadata
+        run: python research/azazel-disease-twin/validate_contract.py
+      - name: Run contract and provenance tests
+        working-directory: research/azazel-disease-twin
+        run: python -m unittest -v

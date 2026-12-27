@@ -1,0 +1,23 @@
+name: W3-2 sigil registry validation
+on:
+  push:
+    branches: ["feat/w3-2-jeu-sigils-canonical-registry-20261214"]
+    paths: ["docs/sigils/**", "src/oasis/**", "tests/test_sigil_catalog.py", ".github/workflows/w3-2-sigil-validation.yml"]
+  pull_request:
+    paths: ["docs/sigils/**", "src/oasis/**", "tests/test_sigil_catalog.py", ".github/workflows/w3-2-sigil-validation.yml"]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Validate source-preserved sigils
+        run: python docs/sigils/validate.py
+      - name: Test OASIS sigil catalog
+        run: python -m unittest discover -s tests -p 'test_sigil_catalog.py' -v

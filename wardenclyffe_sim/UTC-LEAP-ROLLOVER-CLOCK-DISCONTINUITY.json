@@ -1,0 +1,12 @@
+{
+  "slice": "utc-leap-rollover-and-clock-discontinuity",
+  "status": "synthetic-boundary-validation",
+  "tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "actual_clock_samples": null,
+  "system_clock_modified": false,
+  "measured": false,
+  "note": "Known leap-second boundary and timezone fixtures only; no host clock changed or queried."
+}

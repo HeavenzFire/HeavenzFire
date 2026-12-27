@@ -1,0 +1,17 @@
+{
+  "slice": "idle-baseline-window-selection",
+  "status": "synthetic_window_estimator_comparison",
+  "tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "window_sizes": [
+    8,
+    16,
+    32
+  ],
+  "actual_wall_meter_series": null,
+  "baseline_w": null,
+  "measured": false,
+  "note": "Synthetic arrays only; no idle power measurement or wall meter acquisition."
+}

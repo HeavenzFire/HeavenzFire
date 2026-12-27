@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131b">
+  <meta name="description" content="Quote-first, privacy-preserving service catalog for HeavenzFire Sovereign AI Pilot and Great Work engagements.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <!-- frame-ancestors is an HTTP-header-only directive; see SECURITY-HEADERS.md. -->
+  <title>HeavenzFire | Sovereign AI Pilot & Great Work</title>
+  <link rel="stylesheet" href="./store.css">
+  <script type="module" src="./store.mjs"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="masthead">
+      <p class="eyebrow">HeavenzFire · Independent engineering</p>
+      <h1>Build with evidence.<br><span>Keep control.</span></h1>
+      <p class="intro">A transparent catalog for scoped AI, reliability, offline-first, and resilience work. Every engagement begins with a human-approved scope—not an automatic charge.</p>
+      <div class="principles" aria-label="Operating principles"><span>No ads</span><span>No tracking</span><span>No external checkout</span><span>Human approval required</span></div>
+    </header>
+    <section class="catalog" aria-labelledby="catalog-title">
+      <div class="section-head"><div><p class="eyebrow">Service catalog</p><h2 id="catalog-title">Choose the work</h2></div><p class="muted">Draft offers · Quote required</p></div>
+      <div id="offers" class="offer-grid" aria-live="polite"></div>
+    </section>
+    <section class="quote" aria-labelledby="quote-title">
+      <div class="section-head"><div><p class="eyebrow">Private quote builder</p><h2 id="quote-title">Your scope draft</h2></div><span class="status">Local only</span></div>
+      <div id="quote-lines"><p class="muted">Add an offer to prepare a local scope draft.</p></div>
+      <div class="quote-total"><span>Estimated total</span><strong id="quote-total">Quote required</strong></div>
+      <p class="fine-print">Prices have not been approved. No payment method is collected. This page makes no background API requests and contains no analytics, tracking pixels, form submission, or payment processor integration. The source link navigates to GitHub only if you choose to click it. Your selections remain in this browser tab and are not sent anywhere.</p>
+      <button id="export-draft" class="secondary" type="button" disabled>Download local quote draft</button>
+    </section>
+    <footer><p>HeavenzFire · Sovereign AI Pilot / Great Work · <a href="https://github.com/HeavenzFire/HeavenzFire">Source and evidence</a></p><p>Not an offer to purchase. Scope, price, delivery, and any payment method require separate written approval.</p></footer>
+  </main>
+</body>
+</html>

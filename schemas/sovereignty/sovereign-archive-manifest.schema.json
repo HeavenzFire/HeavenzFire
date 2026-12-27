@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sovereign local archive manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format_version",
+    "created_on",
+    "surface",
+    "provenance",
+    "selected_categories",
+    "known_omissions",
+    "files"
+  ],
+  "properties": {
+    "format_version": {
+      "const": "hf.sovereign-archive.v1"
+    },
+    "created_on": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "surface": {
+      "enum": [
+        "instagram",
+        "facebook",
+        "ai-studio",
+        "muse",
+        "github",
+        "mixed"
+      ]
+    },
+    "provenance": {
+      "enum": [
+        "official_export",
+        "user_created_local_copy",
+        "git_mirror",
+        "manual_export",
+        "unknown"
+      ]
+    },
+    "date_range_start": {
+      "type": "string",
+      "format": "date"
+    },
+    "date_range_end": {
+      "type": "string",
+      "format": "date"
+    },
+    "selected_categories": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 100
+      }
+    },
+    "known_omissions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 240
+      }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "relative_path",
+          "media_type",
+          "bytes",
+          "sha256",
+          "import_status"
+        ],
+        "properties": {
+          "relative_path": {
+            "type": "string",
+            "maxLength": 512,
+            "pattern": "^(?!/)(?!.*\\.\\.)(?!.*\\\\).+$"
+          },
+          "media_type": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "import_status": {
+            "enum": [
+              "original_preserved",
+              "normalized",
+              "partial",
+              "unreadable",
+              "not_imported"
+            ]
+          },
+          "source_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "conversion_note": {
+            "type": "string",
+            "maxLength": 240
+          }
+        }
+      }
+    }
+  }
+}

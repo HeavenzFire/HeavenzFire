@@ -1,0 +1,31 @@
+name: Prehashed Ingress Baseline
+on:
+  pull_request:
+    paths:
+      - 'UnifiedField/QuantumLab/benchmarks/prehashed-ingress-100k.cjs'
+      - 'UnifiedField/QuantumLab/benchmarks/prehashed-ingress-100k.test.cjs'
+      - '.github/workflows/prehashed-ingress-benchmark.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prehashed-ingress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax check
+        run: node --check UnifiedField/QuantumLab/benchmarks/prehashed-ingress-100k.cjs
+      - name: Run correctness and forgery test
+        run: node --test UnifiedField/QuantumLab/benchmarks/prehashed-ingress-100k.test.cjs
+      - name: Publish raw benchmark
+        run: node UnifiedField/QuantumLab/benchmarks/prehashed-ingress-100k.cjs > prehashed-ingress-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prehashed-ingress-results
+          path: prehashed-ingress-results.json
+          if-no-files-found: error
+          retention-days: 90

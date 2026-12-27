@@ -1,0 +1,94 @@
+[
+  {
+    "case_id": "GA-ATL-2020-OPNF-2023-PLEAS",
+    "jurisdiction": "Fulton County, Georgia",
+    "event_date": "2020-08",
+    "record_date": "2023-06-22",
+    "record_type": "adjudicated_guilty_pleas_reported",
+    "status": "adjudicated_guilty_pleas_reported_by_state_ag",
+    "summary": "Georgia AG reports eight defendants pleaded guilty in a Fulton County trafficking case involving a 17-year-old recovered in Operation Not Forgotten; operation covered Atlanta and Macon.",
+    "source_ids": [
+      "GA_AG_2023_FULTON_PLEAS"
+    ],
+    "safety_note": "No victim or defendant identities reproduced; no linkage to unrelated cases asserted."
+  },
+  {
+    "case_id": "GA-ATL-2020-OPNF-OUTCOMES",
+    "jurisdiction": "Atlanta and Macon, Georgia",
+    "event_date": "2020-08",
+    "record_date": "2023-06-22",
+    "record_type": "multiagency_missing_child_operation",
+    "status": "official_operation_outcome",
+    "summary": "Georgia AG reports 26 children rescued/recovered, 13 safely located and nine criminal associates arrested in Operation Not Forgotten.",
+    "source_ids": [
+      "USMS_NOT_FORGOTTEN_2020"
+    ],
+    "safety_note": "Outcome categories preserved; not ORR cohort totals."
+  },
+  {
+    "case_id": "GA-GREENE-2013-I20-CONVICTION",
+    "jurisdiction": "Greene County / Atlanta, Georgia; Birmingham, Alabama",
+    "event_date": "2012-11_to_2013-01",
+    "record_date": "2014-09-12",
+    "record_type": "adjudicated_guilty_plea_and_sentence",
+    "status": "adjudicated",
+    "summary": "DOJ reports guilty plea and sentence in interstate transportation of a minor; travel from Birmingham to Atlanta and rescue during an I-20 traffic stop in Greene County, Georgia.",
+    "source_ids": [
+      "DOJ_NDGA_I20_2014"
+    ],
+    "safety_note": "One adjudicated case; Greene County stop is not Greenville, South Carolina."
+  },
+  {
+    "case_id": "GA-GREENE-2023-SC-ATLANTA-CHARGE",
+    "jurisdiction": "Greene County, Georgia; South Carolina to metro Atlanta",
+    "event_date": "2023-08",
+    "record_date": "2023-08-09",
+    "record_type": "investigative_release_charge",
+    "status": "charged_not_adjudicated_in_source",
+    "summary": "GBI reported a suspect charged with transporting a minor from South Carolina to multiple metro Atlanta locations; the release said investigation was active and ongoing.",
+    "source_ids": [
+      "GBI_SC_TO_ATLANTA_2023"
+    ],
+    "safety_note": "Origin city and road route unspecified; no I-20 or Greenville link stated; charge is not conviction."
+  },
+  {
+    "case_id": "TX-HUNT-GREENVILLE-BARRETT-2018-2022",
+    "jurisdiction": "Hunt County, Texas",
+    "event_date": "2012-02_to_2017-09",
+    "record_date": "2022-02-22",
+    "record_type": "adjudicated_continuous_child_trafficking_for_forced_labor",
+    "status": "adjudicated_jury_verdict_and_sentence_reported_by_texas_ag",
+    "summary": "Texas AG reports a Hunt County jury verdict finding a defendant guilty of continuous trafficking involving forced labor of adopted children; appellate opinion quotes indictment allegations. The case establishes a Hunt County forced-labor prosecution associated with Greenville, not a child-transport corridor or ORR UAC case.",
+    "source_ids": [
+      "TX_AG_HUNT_BARRETT_2022",
+      "TX5CA_EXPARTE_BARRETT_2020"
+    ],
+    "safety_note": "No child identities or personal identifiers reproduced; forced-labor case is not conflated with sexual trafficking or ORR custody."
+  },
+  {
+    "case_id": "NTX-SAN-ANTONIO-DALLAS-FORT-WORTH-2026",
+    "jurisdiction": "Northern District of Texas; San Antonio, Dallas and Fort Worth",
+    "event_date": "2026-05_to_2026-10_alleged",
+    "record_date": "2026-12-14",
+    "record_type": "federal_indictment_charges",
+    "status": "charged_not_adjudicated_in_source",
+    "summary": "DOJ announced a federal indictment alleging an enterprise spanning San Antonio, Dallas and Fort Worth; the release and linked indictment allege bus transport from San Antonio to Dallas and onward ground transport to Fort Worth. No Greenville connection is stated.",
+    "source_ids": [
+      "DOJ_NDTX_FAJARDO_2026"
+    ],
+    "safety_note": "Allegations only; defendants presumed innocent. No victim identifiers, precise locations, schedules, or operational details reproduced."
+  },
+  {
+    "case_id": "TX-GREENVILLE-2014-HSI-CONVICTION",
+    "jurisdiction": "Greenville association; Midland County prosecution; Del Rio to Ciudad Acuna, Mexico",
+    "event_date": "2014-01_to_2014-10",
+    "record_date": "2015-02-12",
+    "record_type": "adjudicated_federal_jury_conviction_and_sentence",
+    "status": "adjudicated_jury_conviction_and_life_sentence",
+    "summary": "DOJ reports a 2014 jury conviction and life sentence in a federal minor-transportation case investigated by HSI. DOJ says a federal criminal complaint was filed, the defendant was arrested in Greenville, and the child was transported to Ciudad Acuna, Mexico; Greenville is not established as the child's origin or destination.",
+    "source_ids": [
+      "DOJ_WDTX_GREENVILLE_2015"
+    ],
+    "safety_note": "DOJ release identifies a criminal complaint, not an indictment; no indictment text located. No victim identity or person-level detail reproduced; no Greenville-origin corridor inferred."
+  }
+]

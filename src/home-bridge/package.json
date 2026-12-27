@@ -1,0 +1,13 @@
+{
+  "name": "heavenzfire-home-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "main": "index.cjs",
+  "scripts": {
+    "test": "node --test home-bridge.test.cjs lighting.test.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

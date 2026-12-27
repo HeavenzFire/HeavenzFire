@@ -1,0 +1,35 @@
+name: Gyroid B3 topology control-plane tests
+
+on:
+  pull_request:
+    paths:
+      - "UnifiedField/FieldCore/gyroid-braid-engine.cjs"
+      - "UnifiedField/FieldCore/gyroid-braid-engine.test.cjs"
+      - "UnifiedField/FieldCore/ternary-policy-engine.cjs"
+      - ".github/workflows/gyroid-braid.yml"
+  push:
+    branches: [main]
+    paths:
+      - "UnifiedField/FieldCore/gyroid-braid-engine.cjs"
+      - "UnifiedField/FieldCore/gyroid-braid-engine.test.cjs"
+      - "UnifiedField/FieldCore/ternary-policy-engine.cjs"
+      - ".github/workflows/gyroid-braid.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  gyroid-braid-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "20"
+      - name: Syntax check
+        run: |
+          node --check UnifiedField/FieldCore/gyroid-braid-engine.cjs
+          node --check UnifiedField/FieldCore/gyroid-braid-engine.test.cjs
+      - name: Run topology and ternary safety tests
+        run: node --test UnifiedField/FieldCore/ternary-policy-engine.test.cjs UnifiedField/FieldCore/gyroid-braid-engine.test.cjs

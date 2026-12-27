@@ -1,0 +1,29 @@
+name: Q7 Black Swan Edge
+on:
+  push:
+    branches: ["worker/q7-black-swan-edge-runtime"]
+    paths:
+      - "black_swan_edge/**"
+      - "tests/test_black_swan_edge.py"
+      - ".github/workflows/black-swan-edge.yml"
+  pull_request:
+    paths:
+      - "black_swan_edge/**"
+      - "tests/test_black_swan_edge.py"
+      - ".github/workflows/black-swan-edge.yml"
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python
+        run: python --version
+      - name: Unit tests
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s tests -p 'test_black_swan_edge.py' -v
+      - name: Compile
+        run: python -m compileall -q black_swan_edge tests

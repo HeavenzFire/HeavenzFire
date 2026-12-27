@@ -1,0 +1,11 @@
+{
+  "slice": "ollama-wall-power-token-benchmark",
+  "status": "instrumentation_harness_verified_no_physical_measurement",
+  "tests": {
+    "passed": 2,
+    "failed": 0
+  },
+  "physical_measurement": false,
+  "evidence": "CLOUD_UNIT_TEST_HARNESS",
+  "detail": "Harness for wall watts, idle baseline, duration and actual output-token count. No calibrated meter or synchronized sample available; local inference not started below RAM gate."
+}

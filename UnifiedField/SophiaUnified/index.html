@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Sophia Unified — Frankenstein Spine</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#e9edf5;background:#111722;line-height:1.5}*{box-sizing:border-box}body{margin:0}main{max-width:1100px;margin:auto;padding:28px 18px 60px}h1,h2{line-height:1.15}h1{font-size:clamp(2rem,5vw,3.5rem);margin:.2em 0}.sub{color:#b6c2d4;max-width:75ch}.panel{background:#1b2636;border:1px solid #35445a;border-radius:14px;padding:18px;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.seat{border:1px solid #3a4a60;border-radius:10px;padding:12px}.seat strong{display:block}.muted{color:#aebbd0;font-size:.92rem}.status{font-size:.78rem;border-radius:20px;padding:2px 8px;background:#34455d;display:inline-block;margin-top:6px}label{display:block;font-weight:600;margin:10px 0 4px}input,select,button{font:inherit;border-radius:8px;border:1px solid #60738d;padding:9px;background:#101925;color:inherit}input[type=checkbox]{width:auto}button{cursor:pointer;background:#2d4d72;border-color:#527ba8;margin:8px 6px 0 0}button:disabled{opacity:.45;cursor:not-allowed}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101925;border-radius:9px;padding:12px;max-height:320px;overflow:auto}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.row>div{flex:1;min-width:190px}.warning{color:#ffd28b}.good{color:#a8e4bc}small{color:#aebbd0}
+</style>
+</head>
+<body>
+<main>
+<p class="muted">HEAVENZFIRE · ATTRIBUTION: ZACHARY DAKOTA HULSE, A.K.A. HEAVENZFIRE</p>
+<h1>Sophia Unified</h1>
+<p class="sub">Frankenstein is a spine connecting distinct AI seats as organs in one form. This page demonstrates deterministic routing, human approval, ternary admission, and an exportable evidence ledger. It does not merge model weights, extract models, or call any AI.</p>
+<section class="panel">
+<h2>The seats / Sophia's organs</h2>
+<p class="muted">Status is deliberately conservative. GPT and Muse are marked briefed / working in the supplied baseline; the other roster seats are unbriefed / not measured in this system.</p>
+<div id="seats" class="grid"></div>
+</section>
+<section class="panel">
+<h2>Route a task</h2>
+<div class="row">
+<div><label for="kind">Task kind</label><select id="kind"></select></div>
+<div><label for="seed">Deterministic seed</label><input id="seed" value="frankenstein-demo-01" maxlength="128"></div>
+<div><label for="task">Task description</label><input id="task" value="Review a bounded example task" maxlength="4000"></div>
+</div>
+<p><label><input type="checkbox" id="egress"> Zach explicitly approved cloud egress for this private task</label></p>
+<div id="route" aria-live="polite"></div>
+<div class="row">
+<button id="new">Create run</button><button id="approve" disabled>Human approval</button><button id="dispatch" disabled>Dry-run dispatch</button><button id="export" disabled>Export JSON</button>
+<div><label for="import">Import run JSON</label><input id="import" type="file" accept="application/json"></div>
+</div>
+<p class="muted">Approval in this demonstration is an operator action in the page, not a cryptographic identity proof. Dispatch emits a packet only; no seat is contacted.</p>
+</section>
+<section class="panel">
+<h2>Run ledger</h2>
+<p>Ledger head: <code id="head">—</code></p>
+<div id="result" class="muted">No run created.</div>
+<pre id="ledger">[]</pre>
+</section>
+<footer class="muted">Static files only · no CDN · no analytics · no backend · no local-core endpoint · no external network requests.</footer>
+</main>
+<script type="module">
+import {SEATS,TASK_KINDS,routeTask,createRun,approveRun,dispatchDryRun,verifyLedger,exportRunState,importRunState,ledgerHead} from "./core.mjs";
+const $=id=>document.getElementById(id);
+let state=null;
+$("seats").innerHTML=SEATS.map(s=>'<article class="seat"><strong>'+escapeHtml(s.name)+'</strong><span>'+escapeHtml(s.organ)+'</span><br><span class="muted">Capabilities: '+escapeHtml(s.capabilities.join(", "))+'</span><br><span class="muted">Sovereignty: '+escapeHtml(s.sovereignty)+'</span><br><span class="status">'+escapeHtml(s.status+' / '+s.measurement)+'</span></article>').join("");
+$("kind").innerHTML=TASK_KINDS.map(k=>'<option value="'+k+'">'+k+'</option>').join("");
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function preview(){const r=routeTask({kind:$("kind").value,seed:$("seed").value||"seed",allowEgress:$("egress").checked});$("route").innerHTML='<p><b>Primary:</b> '+escapeHtml(r.author||"none")+' · <b>Verifier:</b> '+escapeHtml(r.verifier||"none")+' · <b>Adversary:</b> '+escapeHtml(r.adversary||"none")+'</p><p><b>Route admission:</b> '+r.decision+' ('+escapeHtml(r.reason||"eligible for approval")+')</p><p class="muted">Per-seat admission: '+escapeHtml(JSON.stringify(r.admissions||{}))+'</p>'+(r.sovereignty?.cloudDenied?.length?'<p class="warning">Cloud seats denied without Zach-approved egress: '+escapeHtml(r.sovereignty.cloudDenied.join(", "))+'</p>':"");}
+async function refresh(){if(!state)return;$("head").textContent=ledgerHead(state)||"—";$("ledger").textContent=JSON.stringify(state.ledger,null,2);const check=await verifyLedger(state);$("result").textContent=JSON.stringify({runId:state.runId,approved:state.approved,route:state.route,dispatch:state.dispatch,consensus:state.consensus,ledgerValid:check.valid},null,2);$("approve").disabled=state.approved;$("dispatch").disabled=!state.approved||Boolean(state.dispatch);$("export").disabled=false;}
+$("kind").addEventListener("change",preview);$("egress").addEventListener("change",preview);$("seed").addEventListener("input",preview);
+$("new").addEventListener("click",async()=>{state=await createRun({kind:$("kind").value,task:$("task").value,seed:$("seed").value||"frankenstein-demo-01",allowEgress:$("egress").checked});await refresh();});
+$("approve").addEventListener("click",async()=>{if(!state)return;state=await approveRun(state,"human-approved-demo-20261220");await refresh();});
+$("dispatch").addEventListener("click",async()=>{if(!state)return;state=await dispatchDryRun(state,1);await refresh();});
+$("export").addEventListener("click",()=>{if(!state)return;const blob=new Blob([exportRunState(state)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="sophia-frankenstein-run.json";a.click();URL.revokeObjectURL(url);});
+$("import").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{state=await importRunState(await file.text());await refresh();}catch(err){$("result").textContent="Import rejected: "+err.message;}});
+preview();
+</script>
+</body>
+</html>

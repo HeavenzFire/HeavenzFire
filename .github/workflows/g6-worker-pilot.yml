@@ -1,0 +1,30 @@
+name: G6 process-level worker pilot
+
+on:
+  pull_request:
+    paths:
+      - 'UnifiedField/AgentFleet/**'
+      - 'UnifiedField/LocalOrchestrator/worker-lease-registry.cjs'
+      - '.github/workflows/g6-worker-pilot.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ten-worker-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run registry and process pilot tests
+        run: |
+          node --test UnifiedField/LocalOrchestrator/worker-lease-registry.test.cjs UnifiedField/AgentFleet/fleet-pilot.test.cjs
+      - name: Run 10-process measurement
+        run: node UnifiedField/AgentFleet/fleet-pilot.cjs 10 40 2048
+      - name: Run 100-process measurement
+        run: node UnifiedField/AgentFleet/fleet-pilot.cjs 100 200 2048
+

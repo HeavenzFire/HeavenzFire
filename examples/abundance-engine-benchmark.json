@@ -1,0 +1,10 @@
+{
+  "resource": "synthetic resource units",
+  "supply": 60.0,
+  "recipients": [
+    {"name": "community-a", "demand": 60.0, "weight": 1.0},
+    {"name": "community-b", "demand": 40.0, "weight": 1.0},
+    {"name": "clinic", "demand": 30.0, "weight": 1.5},
+    {"name": "school", "demand": 20.0, "weight": 1.0}
+  ]
+}

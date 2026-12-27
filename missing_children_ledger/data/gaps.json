@@ -1,0 +1,155 @@
+[
+  {
+    "gap_id": "G001",
+    "title": "OIG-25-21 source page verification",
+    "question": "Preserve exact report pages and table/footnote references for all DHS OIG counts, including 448,820 transfers, 31,322 address defects, 34 releases to two nonexistent addresses and approx 600 runaway-location cases.",
+    "evidence_needed": "OIG-25-21 PDF source bytes and pages 4-7; page-level citations and extraction notes.",
+    "resolution_test": "Every reported value independently reproduced from cited page and cohort notes.",
+    "status": "partially_resolved",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G002",
+    "title": "NTA cohort reconciliation",
+    "question": "OIG-25-21 cites >291,000 unserved NTAs as of May 2024 from OIG-24-46 and separately reports >233,000 as of Jan 2025 in a narrower cohort. Confirm source population, cohort start, exclusions, and extraction logic.",
+    "evidence_needed": "OIG-24-46 underlying cohort definition and ICE workload dashboard extracts; OIG-25-21 footnote 23 cohort exclusions; versioned aggregate query logic.",
+    "resolution_test": "Independent reviewer reproduces both cutoffs and cohort definitions; no cross-period subtraction or addition without a matched cohort.",
+    "status": "partially_resolved",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G003",
+    "title": "157k located methodology",
+    "question": "Obtain public definition, cohort, unique-child deduplication, evidence standard, and disposition categories for located claim.",
+    "evidence_needed": "Published methodology, aggregate reconciliation table, source system descriptions",
+    "resolution_test": "Independent analyst reproduces total and exclusions.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G004",
+    "title": "Texas FY2023 primary data",
+    "question": "Verify 16,394 against original ACF/ORR Texas state CSV and preserve the downloaded source bytes.",
+    "evidence_needed": "Original ACF state release file and data dictionary",
+    "resolution_test": "Exact row/value reproduced; hash of downloaded file recorded.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G005",
+    "title": "Child-level reconciliation unavailable",
+    "question": "Determine whether authorized agencies can reconcile records across CBP, ORR, ICE, EOIR, USCIS and state child-welfare systems without public disclosure of identifiers.",
+    "evidence_needed": "Aggregate linkage protocol, match rates, unmatched counts, false-match controls",
+    "resolution_test": "Agency publishes privacy-preserving matched/unmatched totals and error rates.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G006",
+    "title": "Sponsor contact outcome semantics",
+    "question": "Separate attempted calls, unanswered calls, successful contact, verified child contact, home visit, and confirmed safety assessment.",
+    "evidence_needed": "ORR PRS/NCC definitions and case management field dictionary",
+    "resolution_test": "Every status has denominator, time window, attempts and documented outcome.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G007",
+    "title": "Post-release follow-up completeness",
+    "question": "Quantify missing, late, undocumented and completed follow-up actions across years and cohorts.",
+    "evidence_needed": "ORR case-level audit extracts in de-identified/aggregate form",
+    "resolution_test": "Cohort totals reconcile to ORR release totals and sampled files.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G008",
+    "title": "Family separation linkage",
+    "question": "Reconcile CBP separation flags, ORR referrals, parent-child reunification and subsequent case status.",
+    "evidence_needed": "CBP/ORR separation data dictionary and GAO audit follow-up",
+    "resolution_test": "Published flow table with unique family/child units and unresolved linkage counts.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G009",
+    "title": "EOIR docket-to-child mapping",
+    "question": "Clarify docket counts vs unique children, duplicate proceedings, NTA filed vs served, hearing scheduled and failure-to-appear definitions.",
+    "evidence_needed": "EOIR statistical methodology and anonymized cohort crosswalk",
+    "resolution_test": "Reproducible conversion from docket events to unique-child aggregates.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G010",
+    "title": "Texas state-level role",
+    "question": "Identify Texas agencies' legally held aggregate records and reporting definitions without collecting private child data.",
+    "evidence_needed": "Public reports and statutory agency role documentation",
+    "resolution_test": "Inventory states exactly which agencies hold which aggregate fields and periods.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G011",
+    "title": "Source freshness and versioning",
+    "question": "Capture dated snapshots of live ORR datasets and EOIR statistics; record revision history.",
+    "evidence_needed": "Downloaded original CSV/PDF/HTML bytes and HTTP metadata where available",
+    "resolution_test": "Each snapshot has content SHA-256, retrieval timestamp, URL and schema.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G012",
+    "title": "Public safety outcome data",
+    "question": "Determine what aggregate data exists on trafficking referrals, abuse/neglect reports, runaway episodes, and verified safety outcomes without implying causal links.",
+    "evidence_needed": "HHS OIG/NCC public reports and de-identified outcome summaries",
+    "resolution_test": "Rates use explicit denominator and distinguish allegation, referral and substantiated finding.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G013",
+    "title": "2025 locating initiative and 2026 located claim reconciliation",
+    "question": "Reconcile DHS's 2025 248,000 no-subsequent-contact initiative cohort, its 165,000 dispositions, 82,000 remaining and 55,000 attempts with the later approximately 157,000 located claim.",
+    "evidence_needed": "DHS/ICE source tables, initiative cohort query, unique-child deduplication logic, definitions of located and attempt, dated outcomes and linkage to QFR response.",
+    "resolution_test": "Independent analyst reproduces the 157,000 from unique records or DHS publishes a complete aggregate reconciliation with overlaps, outcomes and error rates.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G014",
+    "title": "Georgia ORR/NCMEC 78 figure source locator",
+    "question": "Locate the exact NCMEC or ORR source table supporting Muse's 2023 Georgia count of 78; determine whether it is ORR UAC, state foster care, unique children or missing episodes, reporting date, and disposition.",
+    "evidence_needed": "Original NCMEC/ORR aggregate extract or published exhibit, metadata, definitions, and source page/table.",
+    "resolution_test": "Independent reproduction of 78 from the identified primary source and explicit proof of cohort and unit; otherwise retain as unverified lead.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G015",
+    "title": "Greenville-to-Atlanta I-20 corridor not established",
+    "question": "Determine whether any official adjudicated record explicitly documents a Greenville, South Carolina to Atlanta, Georgia trafficking route using I-20, without inferring a network from geography or unrelated cases.",
+    "evidence_needed": "Primary charging documents, plea/conviction records, judgments or official investigative releases explicitly identifying origin, destination and route.",
+    "resolution_test": "At least one primary record explicitly supports Greenville origin and I-20 route; otherwise mark link not established.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G016",
+    "title": "Atlanta adjudicated network cross-case linkage",
+    "question": "Map only court-adjudicated relationships among defendants, businesses and cases in Atlanta-area public records; identify whether distinct prosecutions share proven defendants, transactions or entities.",
+    "evidence_needed": "Docket numbers, indictments, plea agreements, judgments and appellate opinions for each included prosecution; entity-link evidence and adjudication status.",
+    "resolution_test": "Every network edge cites a court record and explicit relationship; no inferred links from location, modus operandi or shared operation.",
+    "status": "open",
+    "owner": "research-ledger"
+  },
+  {
+    "gap_id": "G017",
+    "title": "ORR retention policy and NARA schedule reconciliation",
+    "question": "Resolve the apparent 50-year NARA schedule / 3-/5-year ORR Policy Guide language by record series, custodian, copy type and authority; determine whether any destruction was authorized or performed.",
+    "evidence_needed": "NARA DAA-0292-2019-0009 items 1.1/1.2, 2024 UAC SORN, current ORR Policy Guide Section 5.4, grant contract clauses, records disposition instructions and aggregate destruction logs/certificates.",
+    "resolution_test": "HHS/ORR publishes authoritative record-series crosswalk and confirms governing authority and whether any records were destroyed; no destruction inferred from a retention period alone.",
+    "status": "open",
+    "owner": "research-ledger"
+  }
+]

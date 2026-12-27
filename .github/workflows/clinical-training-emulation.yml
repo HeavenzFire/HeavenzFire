@@ -1,0 +1,25 @@
+name: Clinical Training Emulation
+on:
+  push:
+    paths:
+      - 'clinical-training-emulation/**'
+      - '.github/workflows/clinical-training-emulation.yml'
+  pull_request:
+    paths:
+      - 'clinical-training-emulation/**'
+      - '.github/workflows/clinical-training-emulation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run synthetic emulation unit tests
+        env:
+          PYTHONPATH: clinical-training-emulation
+        run: python -m unittest discover -s clinical-training-emulation/tests -v

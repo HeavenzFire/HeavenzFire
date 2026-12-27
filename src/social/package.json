@@ -1,0 +1,7 @@
+{
+  "name": "@heavenzfire/federated-social",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.cjs",
+  "scripts": { "test": "node --test index.test.cjs" }
+}

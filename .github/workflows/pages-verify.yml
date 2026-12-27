@@ -1,0 +1,70 @@
+name: Verify Pages artifact repair
+
+on:
+  push:
+    branches:
+      - fix/pages-artifact-path-20261223
+    paths:
+      - ".github/workflows/pages.yml"
+      - ".github/workflows/pages.test.cjs"
+      - ".github/workflows/pages-verify.yml"
+      - "UnifiedField/AgentHive/online/index.html"
+      - "UnifiedField/AgentHive/online/proof.html"
+      - "UnifiedField/AgentHive/online/swarm16.mjs"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-artifact-verify
+  cancel-in-progress: true
+
+jobs:
+  node-tests:
+    name: Pages artifact regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch source without submodules or credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin https://github.com/HeavenzFire/HeavenzFire.git
+          git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+      - name: Report Node version
+        run: node --version
+
+      - name: Run Pages regression suite
+        run: node --test .github/workflows/pages.test.cjs
+
+      - name: Stage and verify exact Pages payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          site_dir="${RUNNER_TEMP}/heavenzfire-pages-site"
+          mkdir -p "$site_dir"
+          cp UnifiedField/AgentHive/online/index.html "$site_dir/index.html"
+          cp UnifiedField/AgentHive/online/proof.html "$site_dir/proof.html"
+          cp UnifiedField/AgentHive/online/swarm16.mjs "$site_dir/swarm16.mjs"
+
+          expected="$(printf '%s\n' index.html proof.html swarm16.mjs | sort)"
+          actual="$(find "$site_dir" -maxdepth 1 -type f -printf '%f\n' | sort)"
+          test "$actual" = "$expected"
+
+          cmp UnifiedField/AgentHive/online/index.html "$site_dir/index.html"
+          cmp UnifiedField/AgentHive/online/proof.html "$site_dir/proof.html"
+          cmp UnifiedField/AgentHive/online/swarm16.mjs "$site_dir/swarm16.mjs"
+
+          grep -Fq 'href="./proof.html"' "$site_dir/index.html"
+          grep -Fq 'from "./swarm16.mjs"' "$site_dir/index.html"
+          grep -Fq 'href="#main"' "$site_dir/proof.html"
+          echo "Verified exactly three files; bytes match source; relative references resolve within the staged site."
+
+      - name: Upload Pages artifact for inspection only
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        with:
+          path: ${{ runner.temp }}/heavenzfire-pages-site

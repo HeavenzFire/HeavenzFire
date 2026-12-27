@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "grants": [
+    {
+      "id": "synthetic-impact-consent-0001",
+      "subject": "synthetic-subject-token-0001",
+      "action": "impact-measurement",
+      "data_classes": ["pseudonymous-impact-event"],
+      "destination": "local-impact-ledger",
+      "purpose": "aggregate-impact-reporting",
+      "status": "active"
+    }
+  ]
+}

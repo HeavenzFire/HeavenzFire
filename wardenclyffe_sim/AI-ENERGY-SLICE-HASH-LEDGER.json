@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "branch": "hardbake/local-orchestrator-dots",
+  "hashes": "SHA256SUMS.txt uploaded by each corresponding GitHub Actions run",
+  "entries": [
+    {
+      "slice": "ollama-wall-power-token-benchmark",
+      "report": "wardenclyffe_sim/OLLAMA-WALL-POWER-TOKEN-BENCHMARK.json",
+      "tests_passed": 2,
+      "tests_failed": 0,
+      "hashes_in_actions_artifact": true,
+      "physical_measurement": false
+    },
+    {
+      "slice": "quantization-quality-energy-frontier",
+      "report": "wardenclyffe_sim/QUANTIZATION-QUALITY-ENERGY-FRONTIER.json",
+      "tests_passed": 1,
+      "tests_failed": 0,
+      "hashes_in_actions_artifact": true,
+      "physical_measurement": false
+    },
+    {
+      "slice": "hierarchical-router-ablation",
+      "report": "wardenclyffe_sim/HIERARCHICAL-ROUTER-ABLATION.json",
+      "tests_passed": 2,
+      "tests_failed": 0,
+      "hashes_in_actions_artifact": true,
+      "physical_measurement": false
+    },
+    {
+      "slice": "sleep-wake-energy-crossover",
+      "report": "wardenclyffe_sim/SLEEP-WAKE-ENERGY-CROSSOVER.json",
+      "tests_passed": 2,
+      "tests_failed": 0,
+      "hashes_in_actions_artifact": true,
+      "physical_measurement": false
+    },
+    {
+      "slice": "harvested-power-calibration",
+      "report": "wardenclyffe_sim/HARVESTED-POWER-CALIBRATION.json",
+      "tests_passed": 4,
+      "tests_failed": 0,
+      "hashes_in_actions_artifact": true,
+      "physical_measurement": false
+    }
+  ]
+}
