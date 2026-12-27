@@ -785,3 +785,40 @@ def validate_channel_reset_epoch_provenance(records, authorized_reset_authoritie
             return {"valid":False,"reason":"reset_marker_without_epoch_transition","record_index":index,"measured":False}
         previous_epoch=epoch
     return {"valid":True,"reset_events":events,"source_order_preserved":True,"measured":False}
+
+
+def build_derived_unit_dependency_lock(registry, version):
+    """Create a deterministic transitive dependency lock for a synthetic unit registry."""
+    import hashlib,json
+    if not isinstance(version,str) or not version.strip() or not isinstance(registry,dict) or not registry:
+        return {"valid":False,"reason":"versioned_unit_registry_required","measured":False}
+    lock={}; visiting=set()
+    def visit(name):
+        if name in lock: return lock[name]["dependencies"]
+        if name in visiting: raise ValueError("derived_unit_cycle")
+        if name not in registry: raise KeyError("unknown_component_unit")
+        visiting.add(name); item=registry[name]; deps=set()
+        for component in item.get("components",[]):
+            child=component.get("unit")
+            deps.add(child); deps.update(visit(child))
+        visiting.remove(name)
+        dependency_list=sorted(deps)
+        raw=json.dumps({"unit":name,"definition":item,"dependencies":dependency_list},sort_keys=True,separators=(",",":"),allow_nan=False).encode()
+        lock[name]={"dependencies":dependency_list,"dependency_sha256":hashlib.sha256(raw).hexdigest()}
+        return dependency_list
+    try:
+        for unit in sorted(registry): visit(unit)
+        registry_raw=json.dumps(registry,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
+    except KeyError as e: return {"valid":False,"reason":str(e.args[0]),"measured":False}
+    except (ValueError,TypeError,AttributeError) as e: return {"valid":False,"reason":str(e) or "invalid_registry_definition","measured":False}
+    return {"valid":True,"registry_version":version,"registry_sha256":hashlib.sha256(registry_raw).hexdigest(),"unit_lock":lock,"measured":False}
+
+def verify_derived_unit_dependency_lock(registry, version, expected_lock):
+    """Reject registry version, transitive dependency, or definition drift."""
+    current=build_derived_unit_dependency_lock(registry,version)
+    if not current["valid"]: return current
+    if not isinstance(expected_lock,dict) or expected_lock.get("registry_version")!=version:
+        return {"valid":False,"reason":"unit_registry_lock_version_mismatch","measured":False}
+    if current["registry_sha256"]!=expected_lock.get("registry_sha256") or current["unit_lock"]!=expected_lock.get("unit_lock"):
+        return {"valid":False,"reason":"unit_registry_dependency_drift","measured":False}
+    return {"valid":True,"registry_version":version,"registry_sha256":current["registry_sha256"],"measured":False}

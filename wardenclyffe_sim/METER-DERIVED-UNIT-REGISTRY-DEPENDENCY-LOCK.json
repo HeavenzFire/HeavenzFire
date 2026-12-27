@@ -1,0 +1,18 @@
+{
+  "id": "meter-derived-unit-registry-dependency-lock",
+  "status": "pending_actions",
+  "scope": "Record transitive derived-unit dependencies and registry digests; reject dependency drift and cycles across versions; synthetic only.",
+  "validation": "four deterministic synthetic tests",
+  "physical_measurements": null,
+  "hardware_validation": null,
+  "avatar_live_proof": null,
+  "tests": {
+    "cumulative_passed": 124,
+    "failed": 0
+  },
+  "actions": {
+    "run_id": null,
+    "conclusion": null,
+    "artifact_sha256": null
+  }
+}

@@ -2789,11 +2789,32 @@
     {
       "id": "meter-channel-reset-epoch-provenance",
       "branch": "hardbake/local-orchestrator-dots",
-      "status": "pending_actions",
+      "status": "verified",
       "report": "wardenclyffe_sim/METER-CHANNEL-RESET-EPOCH-PROVENANCE.json",
       "tests": {
         "new_tests": 4,
         "cumulative_passed": 120,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "hardware_validation": null,
+      "avatar_live_proof": null,
+      "commit": "f4a671ab9f975bd99ea2cb6cb3b360938100989a",
+      "actions": {
+        "run_id": 52137744200,
+        "conclusion": "success",
+        "artifact_sha256": "ba207a6177ab55dc146bb84e25d93fc3db31307051c9434440eb49c857234002",
+        "artifact_expired": false
+      }
+    },
+    {
+      "id": "meter-derived-unit-registry-dependency-lock",
+      "branch": "hardbake/local-orchestrator-dots",
+      "status": "pending_actions",
+      "report": "wardenclyffe_sim/METER-DERIVED-UNIT-REGISTRY-DEPENDENCY-LOCK.json",
+      "tests": {
+        "new_tests": 4,
+        "cumulative_passed": 124,
         "failed": 0
       },
       "physical_measurements": null,
@@ -2878,10 +2899,6 @@
   },
   "next_slice_proposal": [
     {
-      "id": "meter-derived-unit-registry-dependency-lock",
-      "scope": "Record transitive derived-unit dependencies and registry digests; reject dependency drift and cycles across version updates."
-    },
-    {
       "id": "meter-ledger-domain-separation-schema-migration",
       "scope": "Define explicit schema migration identity and compatibility policy for domain-separated checkpoint digests; reject implicit cross-version verification."
     },
@@ -2913,7 +2930,7 @@
   "queue_status": "completed",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T16:29:00Z",
+  "updated_utc": "2026-12-27T16:30:00Z",
   "latest_round": {
     "id": "meter-covariance-reset-derived-unit-domain-certificate-round",
     "completed_slices": [

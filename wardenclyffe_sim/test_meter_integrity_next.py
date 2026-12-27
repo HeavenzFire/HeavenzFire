@@ -399,3 +399,24 @@ class ChannelResetEpochProvenance(unittest.TestCase):
  def test_duplicate_reset_event_id_rejected(self):
   rows=[{"sequence_epoch":"e1"},{"sequence_epoch":"e2","sequence_reset":True,"reset_authority_id":"ops","reset_event_id":"evt","reset_epoch_provenance":"e2"},{"sequence_epoch":"e3","sequence_reset":True,"reset_authority_id":"ops","reset_event_id":"evt","reset_epoch_provenance":"e3"}]
   self.assertEqual(validate_channel_reset_epoch_provenance(rows,["ops"])["reason"],"duplicate_reset_event_id")
+
+
+class DerivedUnitRegistryDependencyLock(unittest.TestCase):
+ def setUp(self):
+  self.registry={"m":{"dimension":{"L":1},"factor_num":1,"factor_den":1},"s":{"dimension":{"T":1},"factor_num":1,"factor_den":1},
+   "m_per_s":{"dimension_vector":{"L":1,"T":-1},"factor_num":1,"factor_den":1,"components":[{"unit":"m","exponent":1},{"unit":"s","exponent":-1}]},
+   "km_per_s":{"dimension_vector":{"L":1,"T":-1},"factor_num":1000,"factor_den":1,"components":[{"unit":"m_per_s","exponent":1}]}}
+ def test_transitive_dependencies_locked(self):
+  r=build_derived_unit_dependency_lock(self.registry,"r1")
+  self.assertTrue(r["valid"]); self.assertEqual(r["unit_lock"]["km_per_s"]["dependencies"],["m","m_per_s","s"])
+ def test_unchanged_lock_verifies_and_drift_rejected(self):
+  lock=build_derived_unit_dependency_lock(self.registry,"r1")
+  self.assertTrue(verify_derived_unit_dependency_lock(self.registry,"r1",lock)["valid"])
+  changed={**self.registry,"m":{**self.registry["m"],"factor_num":2}}
+  self.assertEqual(verify_derived_unit_dependency_lock(changed,"r1",lock)["reason"],"unit_registry_dependency_drift")
+ def test_registry_version_drift_rejected(self):
+  lock=build_derived_unit_dependency_lock(self.registry,"r1")
+  self.assertEqual(verify_derived_unit_dependency_lock(self.registry,"r2",lock)["reason"],"unit_registry_lock_version_mismatch")
+ def test_transitive_cycle_rejected(self):
+  cycle={"a":{"components":[{"unit":"b","exponent":1}]},"b":{"components":[{"unit":"a","exponent":1}]}}
+  self.assertEqual(build_derived_unit_dependency_lock(cycle,"r1")["reason"],"derived_unit_cycle")
