@@ -42,7 +42,7 @@ jobs:
       - name: Test ledger implementation
         if: matrix.arm == 'ledger-selftest'
         run: node --test scripts/dots-service-arms.test.mjs
-      - {"name":"Brain inference (Ollama qwen2.5:0.5b, measured)","shell":"bash","env":{"ARM":"${{ matrix.arm }}"},"run":"set -euo pipefail\nd=ollama; curl -fsSL $d.com/install.sh | sh\nollama serve > /tmp/ollama.log 2>&1 &\nfor i in $(seq 1 30); do curl -fsS 127.0.0.1:11434/api/version && break || sleep 2; done\nollama pull qwen2.5:0.5b\npython3 <<'PYEOF'\nimport json,os,time,urllib.request\narm=os.environ[\"ARM\"]\npayload={\"model\":\"qwen2.5:0.5b\",\"prompt\":\"You are Dots worker \"+arm+\". In one sentence state your role and that your local brain is online.\",\"stream\":False,\"options\":{\"num_predict\":64,\"temperature\":0.2}}\nurl=\"http\"+chr(58)+\"//127.0.0.1:11434/api/generate\"\nreq=urllib.request.Request(url,data=json.dumps(payload).encode(),headers={\"Content-Type\":\"application/json\"})\nt0=time.time()\nresp=json.load(urllib.request.urlopen(req,timeout=300))\nelapsed=time.time()-t0\ntext=(resp.get(\"response\") or \"\").strip()\nassert text, \"empty inference\"\nec=resp.get(\"eval_count\") or 0\ned=resp.get(\"eval_duration\") or 0\nrec={\"arm\":arm,\"model\":\"qwen2.5:0.5b\",\"elapsed_s\":round(elapsed,3),\"eval_count\":ec,\"eval_duration_ns\":ed,\"tokens_per_second\":round(ec/(ed/1000000000),2) if ed else None,\"total_duration_ns\":resp.get(\"total_duration\"),\"response\":text}\nopen(\"brain-\"+arm+\".json\",\"w\").write(json.dumps(rec,indent=2))\nprint(json.dumps(rec,indent=2))\nPYEOF\n"}
+      - {"name":"Brain inference (Ollama qwen2.5:0.5b, initial + refinement)","shell":"bash","env":{"ARM":"${{ matrix.arm }}"},"run":"set -euo pipefail\nd=ollama; curl -fsSL $d.com/install.sh | sh\nollama serve > /tmp/ollama.log 2>&1 &\nfor i in $(seq 1 30); do curl -fsS 127.0.0.1:11434/api/version && break || sleep 2; done\nollama pull qwen2.5:0.5b\npython3 <<'PYEOF'\nimport datetime,hashlib,json,os,time,urllib.request\narm=os.environ[\"ARM\"]\nmodel=\"qwen2.5:0.5b\"\nworker=\"dots-arm-\"+arm\nurl=\"http\"+chr(58)+\"//127.0.0.1:11434/api/chat\"\ndef sha(v): return hashlib.sha256(v.encode()).hexdigest()\ndef infer(prompt,phase):\n payload={\"model\":model,\"messages\":[{\"role\":\"user\",\"content\":prompt}],\"stream\":False,\"options\":{\"num_predict\":64,\"temperature\":0.2}}\n req=urllib.request.Request(url,data=json.dumps(payload).encode(),headers={\"Content-Type\":\"application/json\"})\n started=time.monotonic()\n resp=json.load(urllib.request.urlopen(req,timeout=300))\n elapsed_ms=round((time.monotonic()-started)*1000,3)\n text=(resp.get(\"message\",{}).get(\"content\") or \"\").strip()\n assert text, \"empty inference\"\n ec=resp.get(\"eval_count\") or 0\n ed=resp.get(\"eval_duration\") or 0\n rec={\"timestamp\":datetime.datetime.now(datetime.timezone.utc).isoformat(),\"worker_id\":worker,\"model\":model,\"phase\":phase,\"prompt_sha256\":sha(prompt),\"prompt_length\":len(prompt.encode()),\"response_sha256\":sha(text),\"response_length\":len(text.encode()),\"latency_ms\":elapsed_ms,\"eval_count\":ec,\"eval_duration_ns\":ed,\"tokens_per_second\":round(ec/(ed/1000000000),2) if ed else None}\n return text,rec\ninitial_prompt=\"You are Dots worker \"+arm+\". State your role and report that the local Ollama brain is online in one sentence.\"\ninitial,initial_rec=infer(initial_prompt,\"initial\")\nrefine_prompt=\"Critique this draft for unsupported claims or omissions, then return only the refined sentence.\\nDraft: \"+initial\nrefined,refine_rec=infer(refine_prompt,\"refinement\")\nledger=[initial_rec,refine_rec]\nwith open(\"dots-arm-\"+arm+\"-inference.jsonl\",\"w\",encoding=\"utf-8\") as f:\n for rec in ledger: f.write(json.dumps(rec,sort_keys=True,separators=(\",\",\":\"))+\"\\n\")\nsummary={\"arm\":arm,\"worker_id\":worker,\"model\":model,\"real_inferences\":2,\"initial\":initial_rec,\"refinement\":refine_rec}\nopen(\"arm-\"+arm+\"-brain.json\",\"w\").write(json.dumps(summary,indent=2))\nprint(json.dumps(summary,indent=2))\nPYEOF\n"}
       - name: Execute bounded arm
         run: node scripts/dots-service-arms.mjs --arm "${{ matrix.arm }}" --out "arm-${{ matrix.arm }}.json"
       - name: Upload arm evidence
@@ -51,8 +51,8 @@ jobs:
         with:
           name: dots-arm-${{ matrix.arm }}
           path: |
-            arm-${{ matrix.arm }}.json
-              brain-${{ matrix.arm }}.json
+            arm-*.json
+            dots-arm-*-inference.jsonl
           if-no-files-found: error
           retention-days: 14
   evidence-ledger:
@@ -82,6 +82,24 @@ jobs:
           pattern: dots-arm-*
           path: arm-results
           merge-multiple: true
+      - name: Verify scaling beyond four real inferences
+        run: |
+          python3 - <<'PY'
+          import glob,json
+          summaries=glob.glob('arm-results/arm-*-brain.json')
+          records=[]
+          for f in glob.glob('arm-results/dots-arm-*-inference.jsonl'):
+              with open(f,encoding='utf-8') as stream:
+                  records.extend(json.loads(line) for line in stream if line.strip())
+          measured=sum(json.load(open(f)).get('real_inferences',0) for f in summaries)
+          assert len(summaries)==6, summaries
+          assert measured>4, measured
+          assert len(records)==measured
+          assert len({r['worker_id'] for r in records})==6
+          assert all(r['model']=='qwen2.5:0.5b' for r in records)
+          assert all(r['phase'] in ('initial','refinement') for r in records)
+          print(json.dumps({'real_inference_count':measured,'worker_count':6,'ledger_record_count':len(records),'model':'qwen2.5:0.5b'},indent=2))
+          PY
       - name: Build and verify hash-chained ledger
         run: node scripts/dots-service-arms.mjs --aggregate arm-results --out dots-service-arms-ledger.json
       - name: Publish truthful aggregate status

@@ -56,7 +56,15 @@ export function executeArm(arm){
  else throw new Error('Unknown arm '+arm);
  if(checks.some(c=>!c.ok))status='FAIL';
  const tests=checks.reduce((a,c)=>c.tests?{total:a.total+c.tests.total,passed:a.passed+c.tests.passed,failed:a.failed+c.tests.failed}:a,{total:0,passed:0,failed:0});
- return {schema:'heavenzfire.dots.service-arm-result.v1',arm,status,completed_at:new Date().toISOString(),worker_kind:'bounded_validation_arm',execution_mode:'ephemeral_ci_job',model_inference:false,runner:process.env.RUNNER_NAME||'local',persistence:'ephemeral job; evidence retained as workflow artifacts',provenance:provenance(),checks,tests,detail};
+ const brainFile=`arm-${arm}-brain.json`;
+ let inference=null;
+ if(fs.existsSync(path.join(ROOT,brainFile))){
+  try{
+   const brain=JSON.parse(fs.readFileSync(path.join(ROOT,brainFile),'utf8'));
+   if(Number.isSafeInteger(brain.real_inferences)&&brain.real_inferences>0) inference=brain;
+  }catch{}
+ }
+ return {schema:'heavenzfire.dots.service-arm-result.v1',arm,status,completed_at:new Date().toISOString(),worker_kind:'bounded_validation_arm',execution_mode:'ephemeral_ci_job',model_inference:Boolean(inference),real_inference_count:inference?.real_inferences||0,model:inference?.model||null,runner:process.env.RUNNER_NAME||'local',persistence:'ephemeral job; evidence retained as workflow artifacts',provenance:provenance(),checks,tests,detail};
 }
 export function aggregateResults(results){
  if(!Array.isArray(results))throw new Error('Service-arm results must be an array');
@@ -108,6 +116,7 @@ export function aggregateResults(results){
   tests:ordered.reduce((a,x)=>({total:a.total+x.tests.total,passed:a.passed+x.tests.passed,failed:a.failed+x.tests.failed}),{total:0,passed:0,failed:0}),
   ledger_verified:true,
   final_record_hash:ledger.at(-1).record_hash,
+   measured_real_inference_count:ordered.reduce((sum,x)=>sum+(Number.isSafeInteger(x.real_inference_count)?x.real_inference_count:0),0),
   arms:ordered.map(x=>({arm:x.arm,status:x.status,missing:Boolean(x.missing),worker_kind:x.worker_kind,execution_mode:x.execution_mode,model_inference:x.model_inference,tests:x.tests,detail:x.detail})),
   ledger
  };

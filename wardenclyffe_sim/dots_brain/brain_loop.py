@@ -91,12 +91,25 @@ def api(base,path,payload=None):
 class Ledger:
  def __init__(self,path):
   self.path=Path(path);self.path.parent.mkdir(parents=True,exist_ok=True)
+  self.jsonl_path=self.path.with_suffix(".jsonl") if self.path.suffix.lower()==".json" else self.path
+  self.sequence=0
+  self.previous_hash="0"*64
+  if self.jsonl_path.exists():
+   for line in self.jsonl_path.read_text(encoding="utf-8").splitlines():
+    if not line: continue
+    record=json.loads(line)
+    unsigned={k:v for k,v in record.items() if k!="record_hash"}
+    if record.get("sequence")!=self.sequence+1 or record.get("previous_hash")!=self.previous_hash:
+     raise RuntimeError("inference_ledger_integrity_failure")
+    if h(canonical(unsigned))!=record.get("record_hash"):
+     raise RuntimeError("inference_ledger_integrity_failure")
+    self.sequence=record["sequence"];self.previous_hash=record["record_hash"]
   self.data=json.loads(self.path.read_text()) if self.path.exists() else {
    "schema":"heavenzfire.dots.inference-ledger.v1",
    "run_id":os.getenv("GITHUB_RUN_ID","local"),
    "ollama_local_inferences":0,"ollama_ci_surrogate_inferences":0,
    "gpt_thread_inferences":0,"total_inferences":0,"entries":[]}
- def add(self,brain,model,prompt,response,iteration,task,before,after,metrics=None):
+ def add(self,brain,model,prompt,response,iteration,task,before,after,metrics=None,phase=None,worker_id=None):
   key={"ollama_local":"ollama_local_inferences",
        "ollama_ci_surrogate":"ollama_ci_surrogate_inferences",
        "gpt_thread":"gpt_thread_inferences"}[brain]
@@ -107,6 +120,20 @@ class Ledger:
    "brain":brain,"model":model,"prompt_sha256":h(prompt),"response_sha256":h(response),
    "metrics":metrics or {},"iteration":iteration,"task":task,
    "test_result_before":before,"test_result_after":after})
+  if brain!="gpt_thread":
+   timestamp=datetime.now(timezone.utc).isoformat()
+   unsigned={
+    "sequence":self.sequence+1,"timestamp":timestamp,
+    "worker_id":worker_id or os.getenv("DOTS_WORKER_ID","dots-brain-loop"),
+    "model":model,"phase":phase or ("refinement" if iteration>1 else "initial"),
+    "task_id":task,"prompt_sha256":h(prompt),"prompt_length":len(str(prompt).encode("utf-8")),
+    "response_sha256":h(response),"response_length":len(str(response).encode("utf-8")),
+    "latency_ms":(metrics or {}).get("wall_duration_ms"),"previous_hash":self.previous_hash}
+   record=dict(unsigned)
+   record["record_hash"]=h(canonical(unsigned))
+   with self.jsonl_path.open("a",encoding="utf-8") as stream:
+    stream.write(json.dumps(record,sort_keys=True,separators=(",",":"))+"\n");stream.flush();os.fsync(stream.fileno())
+   self.sequence=record["sequence"];self.previous_hash=record["record_hash"]
   self.flush()
  def flush(self):
   self.path.write_text(json.dumps(self.data,indent=2)+"\n")
@@ -188,7 +215,9 @@ def main():
     raise RuntimeError("ollama_empty_response")
    metrics={k:response.get(k) for k in ("total_duration","prompt_eval_count","eval_count")}
    metrics["wall_duration_ms"]=round((time.monotonic()-started)*1000,3)
-   ledger.add(brain,model,prompt,content,iteration,packet["task_id"],before,None,metrics)
+   ledger.add(brain,model,prompt,content,iteration,packet["task_id"],before,None,metrics,
+              phase="refinement" if iteration>1 else "initial",
+              worker_id=os.getenv("DOTS_WORKER_ID","dots-brain-loop"))
    try:
     plan=validate_plan(extract_plan(content),stage)
     source=compile_plan(plan)

@@ -3,6 +3,9 @@
 function createDotsPeerLinkWorker(options = {}) {
   const core = options.core;
   const workerId = options.workerId || 'dots-peerlink-local';
+  const inferenceLedger = options.inferenceLedger || (options.inferenceLedgerPath
+    ? require('./dots-inference-ledger.cjs').createDotsInferenceLedger({ filePath: options.inferenceLedgerPath })
+    : null);
   const peerLinkUrl = options.peerLinkUrl || process.env.HF_PEERLINK_URL || 'http://127.0.0.1:18990';
   const peerLinkToken = options.peerLinkToken || process.env.HF_PEERLINK_TOKEN;
   const pollIntervalMs = Math.max(100, Math.min(Number(options.pollIntervalMs || 1000), 10000));
@@ -54,6 +57,7 @@ function createDotsPeerLinkWorker(options = {}) {
         throw new Error('inference task requires agent.id, agent.objective, and a non-empty goal');
       }
       startHeartbeat();
+      const firstStarted = process.hrtime.bigint();
       const result = await invoke({
         agent: input.agent,
         goal: input.goal,
@@ -73,12 +77,65 @@ function createDotsPeerLinkWorker(options = {}) {
       if (!result || result.state !== 'completed' || typeof result.output !== 'string' || !result.output.trim()) {
         throw new Error('peerlink_invalid_result');
       }
+      const firstPrompt = typeof input.prompt === 'string' ? input.prompt : String(input.goal);
+      const firstLatencyMs = Number(process.hrtime.bigint() - firstStarted) / 1e6;
+      if (inferenceLedger) {
+        inferenceLedger.append({
+          workerId,
+          model: result.model || input.model || 'unknown',
+          phase: 'initial',
+          taskId: task.id,
+          prompt: firstPrompt,
+          response: result.output,
+          latencyMs: firstLatencyMs
+        });
+      }
+
+      const refineStarted = process.hrtime.bigint();
+      const refinePrompt = [
+        'Critique the following draft for omissions, unsupported claims, and unsafe assumptions.',
+        'Return a concise refined result with only the improved answer.',
+        'Draft:',
+        result.output
+      ].join('\n');
+      const refined = await invoke({
+        agent: input.agent,
+        goal: input.goal,
+        model: typeof input.model === 'string' ? input.model : undefined,
+        peerLinkUrl,
+        peerLinkToken,
+        prompt: refinePrompt,
+        systemPrompt: 'Perform one bounded self-critique and refinement. Do not execute tools or claim external evidence.',
+        maxTokens: input.maxTokens,
+        temperature: input.temperature,
+        timeoutMs,
+        taskId: 'dots-' + task.id + ':refine',
+        idempotencyKey: 'dots-inference:' + task.id + ':refine'
+      });
+      if (!refined || refined.state !== 'completed' || typeof refined.output !== 'string' || !refined.output.trim()) {
+        throw new Error('peerlink_refinement_invalid');
+      }
+      const refineLatencyMs = Number(process.hrtime.bigint() - refineStarted) / 1e6;
+      if (inferenceLedger) {
+        inferenceLedger.append({
+          workerId,
+          model: refined.model || result.model || input.model || 'unknown',
+          phase: 'refinement',
+          taskId: task.id,
+          prompt: refinePrompt,
+          response: refined.output,
+          latencyMs: refineLatencyMs
+        });
+      }
       const completed = core.completeTask(task.id, workerId, task.leaseGeneration, {
         provider: 'peerlink',
         state: result.state,
-        output: result.output,
-        model: result.model,
+        output: refined.output,
+        model: refined.model || result.model,
         peerId: result.peerId || null,
+        initialOutput: result.output,
+        refinementPeerId: refined.peerId || null,
+        inferencePhases: ['initial', 'refinement'],
         leaseHeartbeats: heartbeatCount
       });
       return { status: 'completed', taskId: task.id, result: completed.result, leaseHeartbeats: heartbeatCount };

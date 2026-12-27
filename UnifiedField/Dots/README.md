@@ -88,6 +88,12 @@ The allowlisted `.github/workflows/heavenzfire-dots.yml` now accepts the exact t
 
 No live workflow dispatch or external GitHub mutation is performed by unit tests or by the current development session. LocalOrchestrator's independent trusted approval remains a separate gate for model execution; a Dots approval is not an Orchestrator approval.
 
+## Worker inference and refinement ledger
+
+Each opt-in Dots inference worker performs an initial inference and one bounded self-critique/refinement inference. The completion result is the refined output; the initial output and peer IDs remain bounded diagnostic metadata. The worker appends hashes and lengths—not prompts or responses—to `HF_DOTS_INFERENCE_LEDGER` (default `UnifiedField/Dots/state/dots-inference.jsonl`). Each record includes worker ID, model, phase, task ID, timestamp, latency, prompt/response SHA-256 hashes, and lengths. The file is fsync-backed and hash-chained.
+
+The CI Dots arm matrix uses Ollama `qwen2.5:0.5b`; each of six arms performs an initial and refinement call. The evidence step verifies that more than four real arm inferences are measured and that the ledger contains the matching worker/model/phase records. Local Windows workers use Ollama loopback and select the smallest installed `heavenzfire*` or `qwen*` model through the existing PeerLink remote-worker launcher. A missing/blocked local Ollama remains explicit; unit-test transports are stubs and are never reported as real inference.
+
 ## Signed ledger checkpoints
 
 The Dots owner CLI can create a signed Ed25519 checkpoint of the verified JSONL journal head and verify it against the current journal. Keep the checkpoint outside the repository and protect it with the owner's local state backup policy:

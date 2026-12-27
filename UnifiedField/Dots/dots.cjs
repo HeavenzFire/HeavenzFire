@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const { createDotsCore } = require('./dots-core.cjs');
 const { createDotsServer } = require('./dots-server.cjs');
 const { createDotsPeerLinkWorker } = require('./dots-peerlink-worker.cjs');
+const { createDotsInferenceLedger } = require('./dots-inference-ledger.cjs');
 
 async function main() {
   const token = process.env.HF_DOTS_TOKEN;
@@ -18,12 +19,19 @@ async function main() {
   const workerEnabled = process.env.HF_DOTS_PEERLINK_WORKER === 'true';
   const core = createDotsCore({ journalPath, ownerPublicKeyPem, leaseMs: workerEnabled ? 300000 : 60000 });
   const server = createDotsServer({ core, token, host, port });
-  const worker = workerEnabled ? createDotsPeerLinkWorker({
-    core,
-    workerId: process.env.HF_DOTS_WORKER_ID || 'dots-peerlink-local',
-    peerLinkUrl: process.env.HF_PEERLINK_URL,
-    peerLinkToken: process.env.HF_PEERLINK_TOKEN
-  }) : null;
+  let worker = null;
+  if (workerEnabled) {
+    const inferenceLedgerPath = path.resolve(process.env.HF_DOTS_INFERENCE_LEDGER ||
+      path.join(__dirname, 'state', 'dots-inference.jsonl'));
+    const inferenceLedger = createDotsInferenceLedger({ filePath: inferenceLedgerPath });
+    worker = createDotsPeerLinkWorker({
+      core,
+      workerId: process.env.HF_DOTS_WORKER_ID || 'dots-peerlink-local',
+      peerLinkUrl: process.env.HF_PEERLINK_URL,
+      peerLinkToken: process.env.HF_PEERLINK_TOKEN,
+      inferenceLedger
+    });
+  }
   const address = await server.listen();
   process.stdout.write(JSON.stringify({ event: 'heavenzfire_dots_ready', host: address.address, port: address.port, schema_version: 1, peerlink_worker_enabled: workerEnabled }) + '\n');
   const workerAbort = new AbortController();

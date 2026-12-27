@@ -73,3 +73,15 @@ test('aggregate records all missing workers as ABSTAIN instead of inventing PASS
  assert.equal(report.ledger_verified,true);
  assert.ok(report.arms.every(arm=>arm.missing&&arm.execution_mode==='not_executed'));
 });
+
+test('aggregate measures more than four real inference calls across six arms',()=>{
+ const rows=allArms();
+ for(let index=0;index<rows.length;index+=1){
+  rows[index].model_inference=true;
+  rows[index].real_inference_count=2;
+  rows[index].model='qwen2.5:0.5b';
+ }
+ const report=aggregateResults(rows);
+ assert.equal(report.measured_real_inference_count,12);
+ assert.equal(report.measured_real_inference_count>4,true);
+});
