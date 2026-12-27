@@ -53,38 +53,34 @@ def extract_plan(content):
   raise ValueError("model_plan_not_object")
  return plan
 def validate_plan(plan,stage):
- fields=plan.get("fields")
  required=["id","status"]+(["priority"] if stage>=2 else [])
- if not isinstance(fields,dict) or set(fields.keys())!=set(required):
+ fields=plan.get("fields")
+ if not isinstance(fields,list) or set(fields)!=set(required) or len(fields)!=len(required):
   raise ValueError("plan_fields_mismatch:"+",".join(required))
- expected={"id":"string","status":"lowercase","priority":"lowercase"}
- for key in required:
-  if fields[key]!=expected[key]:
-   raise ValueError("plan_rule_mismatch:"+key+":"+json.dumps(fields[key],sort_keys=True))
  return plan
 def compile_plan(plan):
  fields=plan["fields"]
  defaults={"id":"","status":"queued","priority":"normal"}
+ transforms={"id":"string","status":"lowercase","priority":"lowercase"}
  lines=["def normalize_queue_item(item):","    if not isinstance(item, dict):","        raise TypeError('item must be a mapping')","    return {"]
  for key in FIELD_ORDER:
   if key not in fields: continue
   expression="str(item.get("+repr(key)+", "+json.dumps(defaults[key])+"))"
-  if fields[key]=="lowercase": expression+=".lower()"
+  if transforms[key]=="lowercase": expression+=".lower()"
   lines.append("        "+repr(key)+": "+expression+",")
  lines.extend(["    }",""])
  return "\n".join(lines)
 def make_prompt(packet,iteration,previous_plan,failure,stage):
- fields='{"id":"string","status":"lowercase"}'
- if stage>=2:
-  fields=fields[:-1]+',"priority":"lowercase"}'
+ desired='["id","status"]'
+ if stage>=2: desired='["id","status","priority"]'
  return (
-  "Return exactly one JSON object and no markdown. Output schema: {\"fields\":"+fields+"}. "
-  "Do not include any other properties or prose. Use only these exact transform strings. "
-  "The Dot compiler supplies safe defaults and a non-mapping guard, then generates Python from your field plan. You never write code or commands. "
+  "Return exactly one JSON object and no markdown. The complete output must be {\"fields\":"+desired+"}. "
+  "The fields value must be a JSON array of strings, not an object. Do not add properties, values, or explanations. "
+  "The Dot compiler applies the approved field transformations and safe defaults and generates the Python module. "
   "Task: "+packet["goal"]+". Iteration: "+str(iteration)+". "
   "Previous plan: "+json.dumps(previous_plan or {})+". "
   "Actual preceding test/rejection output: "+(failure or "<none>")+". "
-  "Return the complete JSON plan now."
+  "Return only the exact JSON object now."
  )
 def api(base,path,payload=None):
  request=urllib.request.Request(base.rstrip("/")+"/"+path,

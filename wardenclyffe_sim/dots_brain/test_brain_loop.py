@@ -23,9 +23,9 @@ class BrainLoopTests(unittest.TestCase):
  def test_allowlist_rejects_arbitrary_command(self):
   self.assertTrue(allow_command(ALLOWED));self.assertFalse(allow_command(["bash","-c","echo unsafe"]))
  def test_plan_validation_and_generated_code(self):
-  p={"fields":{"id":"string","status":"lowercase"}}
+  p={"fields":["id","status"]}
   source1=compile_plan(validate_plan(p,1));compile(source1,"generated.py","exec")
-  p2={"fields":{"id":"string","status":"lowercase","priority":"lowercase"}}
+  p2={"fields":["id","status","priority"]}
   source2=compile_plan(validate_plan(p2,2));compile(source2,"generated.py","exec")
   self.assertNotEqual(source1,source2);self.assertIn("priority",source2);self.assertIn("raise TypeError",source2)
   with self.assertRaises(ValueError):validate_plan(p,2)
