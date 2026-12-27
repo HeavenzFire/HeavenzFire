@@ -498,3 +498,30 @@ def convert_with_versioned_registry(value, source_unit, target_unit, registry_en
     result=convert_dimensionally(value,source_unit,target_unit,registry)
     result["registry_version"]=version; result["registry_sha256"]=actual["registry_sha256"]
     return result
+
+def canonicalize_ledger_checkpoint(payload, *, canonicalization_version="json-c14n-v1", digest_algorithm="sha256"):
+    """Version canonical JSON and digest metadata; reject ambiguous encodings and unsupported algorithms."""
+    import hashlib,json
+    if canonicalization_version!="json-c14n-v1" or digest_algorithm!="sha256":
+        return {"valid":False,"reason":"unsupported_canonicalization_or_digest","measured":False}
+    if not isinstance(payload,dict):
+        return {"valid":False,"reason":"checkpoint_payload_must_be_object","measured":False}
+    try:
+        encoded=json.dumps(payload,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode("utf-8")
+    except (TypeError,ValueError):
+        return {"valid":False,"reason":"ambiguous_or_noncanonical_payload","measured":False}
+    return {"valid":True,"canonicalization_version":canonicalization_version,"digest_algorithm":digest_algorithm,
+            "canonical_utf8":encoded.decode("utf-8"),"checkpoint_sha256":hashlib.sha256(encoded).hexdigest(),"measured":False}
+
+def verify_canonical_ledger_checkpoint(record):
+    """Recompute a checkpoint digest only under the declared supported canonicalization contract."""
+    try:
+        result=canonicalize_ledger_checkpoint(record["payload"],canonicalization_version=record["canonicalization_version"],
+                                              digest_algorithm=record["digest_algorithm"])
+    except (KeyError,TypeError):
+        return {"valid":False,"reason":"checkpoint_canonicalization_metadata_missing","measured":False}
+    if not result["valid"]: return result
+    if result["checkpoint_sha256"]!=record.get("checkpoint_sha256"):
+        return {"valid":False,"reason":"checkpoint_digest_mismatch","measured":False}
+    return {"valid":True,"checkpoint_sha256":result["checkpoint_sha256"],"canonicalization_version":result["canonicalization_version"],
+            "digest_algorithm":result["digest_algorithm"],"measured":False}

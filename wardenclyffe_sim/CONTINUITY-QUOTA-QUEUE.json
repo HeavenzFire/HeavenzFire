@@ -1,5 +1,5 @@
 {
-  "active_slice": "meter-unit-registry-version-and-provenance",
+  "active_slice": "meter-ledger-checkpoint-canonicalization-version",
   "branch": "hardbake/local-orchestrator-dots",
   "completed": [
     {
@@ -2608,6 +2608,19 @@
       },
       "physical_measurements": null,
       "hardware_validation": null
+    },
+    {
+      "id": "meter-ledger-checkpoint-canonicalization-version",
+      "branch": "hardbake/local-orchestrator-dots",
+      "report": "wardenclyffe_sim/METER-LEDGER-CHECKPOINT-CANONICALIZATION-VERSION.json",
+      "status": "implemented_pending_actions_validation",
+      "tests": {
+        "new_tests": 4,
+        "failed": null,
+        "passed": null
+      },
+      "physical_measurements": null,
+      "hardware_validation": null
     }
   ],
   "continuity_design": {
@@ -2687,10 +2700,6 @@
   },
   "next_slice_proposal": [
     {
-      "id": "meter-ledger-checkpoint-canonicalization-version",
-      "scope": "Version canonical serialization and digest algorithm metadata; reject ambiguous or unsupported checkpoint encodings."
-    },
-    {
       "id": "meter-certificate-chain-issuer-binding",
       "scope": "Validate synthetic issuer/subject linkage and trust-anchor identifiers while explicitly not asserting PKI trust without external verification."
     }
@@ -2718,15 +2727,15 @@
   "queue_status": "in_progress",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T16:10:00Z",
+  "updated_utc": "2026-12-27T16:12:00Z",
   "latest_round": {
     "id": "meter-uncertainty-epoch-registry-ledger-certificate-round",
     "completed_slices": [
-      "meter-unit-dimensional-conversion-guard",
       "meter-ledger-fork-reconciliation-policy",
       "meter-calibration-uncertainty-interpolation-propagation",
       "meter-channel-sequence-epoch-alignment",
-      "meter-unit-registry-version-and-provenance"
+      "meter-unit-registry-version-and-provenance",
+      "meter-ledger-checkpoint-canonicalization-version"
     ],
     "tests_passed": null,
     "tests_failed": null,

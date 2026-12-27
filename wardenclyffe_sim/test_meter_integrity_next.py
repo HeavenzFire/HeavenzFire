@@ -251,3 +251,16 @@ class UnitRegistryVersionAndProvenance(unittest.TestCase):
   self.assertEqual(convert_with_versioned_registry(1,"m","cm",e)["reason"],"registry_version_and_definitions_required")
  def test_unknown_unit_still_rejected(self):
   self.assertEqual(convert_with_versioned_registry(1,"parsec","m",self.envelope)["reason"],"unknown_unit")
+
+class LedgerCheckpointCanonicalizationVersion(unittest.TestCase):
+ def test_canonical_key_order_is_stable(self):
+  a=canonicalize_ledger_checkpoint({"b":2,"a":1}); b=canonicalize_ledger_checkpoint({"a":1,"b":2})
+  self.assertEqual(a["checkpoint_sha256"],b["checkpoint_sha256"])
+ def test_verify_supported_metadata(self):
+  r=canonicalize_ledger_checkpoint({"entry":"x"})
+  record={"payload":{"entry":"x"},"canonicalization_version":r["canonicalization_version"],"digest_algorithm":r["digest_algorithm"],"checkpoint_sha256":r["checkpoint_sha256"]}
+  self.assertTrue(verify_canonical_ledger_checkpoint(record)["valid"])
+ def test_unsupported_version_rejected(self):
+  self.assertEqual(canonicalize_ledger_checkpoint({},canonicalization_version="unknown")["reason"],"unsupported_canonicalization_or_digest")
+ def test_nan_payload_rejected(self):
+  self.assertEqual(canonicalize_ledger_checkpoint({"x":float("nan")})["reason"],"ambiguous_or_noncanonical_payload")
