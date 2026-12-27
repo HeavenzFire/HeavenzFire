@@ -35,6 +35,11 @@ function fixture(t, options = {}) {
   return { root, ledgerPath, ledger, now, envelope, adapter, workflowAllowlist };
 }
 
+function markAccepted(f) {
+  f.ledger.reserve(f.envelope);
+  f.ledger.update(f.envelope.idempotencyKey, 'accepted', 'test_verified_dispatch');
+}
+
 test('dispatch is disabled by default and performs no transport', async () => {
   let calls = 0;
   const adapter = createGithubEvidenceAdapter({ transport: async () => { calls++; return { status: 204 }; } });
@@ -87,6 +92,7 @@ test('uncertain transport outcome is persisted and never retried automatically',
 });
 
 test('reconciliation requires exact verified run, artifact, commit, and current fenced lease', async t => {
+  markAccepted(f);
   const f = fixture(t);
   const lease = { status: 'leased', workerId: 'peer-a', leaseGeneration: 3, leaseUntil: f.now() + 30000 };
   const evidence = {
@@ -104,6 +110,7 @@ test('reconciliation requires exact verified run, artifact, commit, and current 
 });
 
 test('branch drift and task substitution are rejected', async t => {
+  markAccepted(f);
   const f = fixture(t);
   const evidence = {
     taskId: f.envelope.taskId, idempotencyKey: f.envelope.idempotencyKey,
@@ -117,6 +124,7 @@ test('branch drift and task substitution are rejected', async t => {
 });
 
 test('partial acknowledgement, expired artifacts, stale leases, and clock skew abstain', async t => {
+  markAccepted(f);
   const f = fixture(t);
   const base = {
     taskId: f.envelope.taskId, idempotencyKey: f.envelope.idempotencyKey,
