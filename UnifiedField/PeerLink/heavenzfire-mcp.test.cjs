@@ -67,7 +67,8 @@ async function createOAuthGrant(base) {
     client_id: 'heavenzfire-gpt',
     redirect_uri: redirectUri,
     response_type: 'code',
-    state: 'mcp-oauth-restart-test'
+    state: 'mcp-oauth-restart-test',
+    key: TOKEN
   });
   const page = await fetch(base + '/oauth/authorize?' + authorize.toString());
   assert.equal(page.status, 200);
