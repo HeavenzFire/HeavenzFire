@@ -3,11 +3,13 @@ name: Dots Cascade 10000
 # Each wave trains from prior wave artifacts (validate + hash chain).
 # 20 shards/wave, max-parallel 10, sequential needs, Actions limits respected.
 # Branch-only, read-only token, no merge/send/spend/delete.
+# Node24 actions: checkout v7, upload-artifact v7, download-artifact v8.
+# persist-credentials:false avoids checkout git-config unset exit128 annotation.
 'on':
   workflow_dispatch:
   push:
     branches: [hardbake/local-orchestrator-dots]
-    paths: ['.github/workflows/dots-500-cloud.yml']
+    paths: ['.github/workflows/dots-500-cloud.yml', 'UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs', 'UnifiedField/LocalOrchestrator/dots-hardbake.cjs']
 permissions:
   contents: read
 concurrency:
@@ -15,97 +17,95 @@ concurrency:
   cancel-in-progress: false
 jobs:
   wave1:
-    name: wave1-shard-${{ matrix.shard }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy: {fail-fast: false, max-parallel: 10, matrix: {shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
-    env: {WAVE: '1', OFFSET: '0', PER: '25', SHARD: '${{ matrix.shard }}'}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix: {shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}
     steps:
-      - uses: actions/checkout@v4
-      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs
-      - uses: actions/upload-artifact@v4
-        with: {name: 'dots-wave1-shard-${{ matrix.shard }}', path: 'wave1-shard-${{ matrix.shard }}.json', retention-days: 7}
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=1 --shard=${{ matrix.shard }} --shards=20 --per=25 --offset=0
+      - uses: actions/upload-artifact@v7
+        with: {name: dots-wave1-shard-${{ matrix.shard }}, path: dots-state/, retention-days: 7, if-no-files-found: error}
   wave2:
-    name: wave2-shard-${{ matrix.shard }}
     needs: wave1
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy: {fail-fast: false, max-parallel: 10, matrix: {shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
-    env: {WAVE: '2', OFFSET: '500', PER: '25', SHARD: '${{ matrix.shard }}', PREV_DIR: prev}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix: {shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: {pattern: 'dots-wave1-shard-*', path: prev, merge-multiple: true}
-      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs
-      - uses: actions/upload-artifact@v4
-        with: {name: 'dots-wave2-shard-${{ matrix.shard }}', path: 'wave2-shard-${{ matrix.shard }}.json', retention-days: 7}
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v8
+        with: {pattern: dots-wave1-shard-*, path: prev, merge-multiple: true}
+      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=2 --shard=${{ matrix.shard }} --shards=20 --per=25 --offset=500
+      - uses: actions/upload-artifact@v7
+        with: {name: dots-wave2-shard-${{ matrix.shard }}, path: dots-state/, retention-days: 7, if-no-files-found: error}
   wave3:
-    name: wave3-shard-${{ matrix.shard }}
     needs: wave2
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy: {fail-fast: false, max-parallel: 10, matrix: {shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
-    env: {WAVE: '3', OFFSET: '1000', PER: '50', SHARD: '${{ matrix.shard }}', PREV_DIR: prev}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix: {shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: {pattern: 'dots-wave2-shard-*', path: prev, merge-multiple: true}
-      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs
-      - uses: actions/upload-artifact@v4
-        with: {name: 'dots-wave3-shard-${{ matrix.shard }}', path: 'wave3-shard-${{ matrix.shard }}.json', retention-days: 7}
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v8
+        with: {pattern: dots-wave2-shard-*, path: prev, merge-multiple: true}
+      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=3 --shard=${{ matrix.shard }} --shards=20 --per=50 --offset=1000
+      - uses: actions/upload-artifact@v7
+        with: {name: dots-wave3-shard-${{ matrix.shard }}, path: dots-state/, retention-days: 7, if-no-files-found: error}
   wave4:
-    name: wave4-shard-${{ matrix.shard }}
     needs: wave3
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy: {fail-fast: false, max-parallel: 10, matrix: {shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
-    env: {WAVE: '4', OFFSET: '2000', PER: '100', SHARD: '${{ matrix.shard }}', PREV_DIR: prev}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix: {shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: {pattern: 'dots-wave3-shard-*', path: prev, merge-multiple: true}
-      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs
-      - uses: actions/upload-artifact@v4
-        with: {name: 'dots-wave4-shard-${{ matrix.shard }}', path: 'wave4-shard-${{ matrix.shard }}.json', retention-days: 7}
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v8
+        with: {pattern: dots-wave3-shard-*, path: prev, merge-multiple: true}
+      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=4 --shard=${{ matrix.shard }} --shards=20 --per=100 --offset=2000
+      - uses: actions/upload-artifact@v7
+        with: {name: dots-wave4-shard-${{ matrix.shard }}, path: dots-state/, retention-days: 7, if-no-files-found: error}
   wave5:
-    name: wave5-shard-${{ matrix.shard }}
     needs: wave4
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy: {fail-fast: false, max-parallel: 10, matrix: {shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
-    env: {WAVE: '5', OFFSET: '4000', PER: '200', SHARD: '${{ matrix.shard }}', PREV_DIR: prev}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix: {shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: {pattern: 'dots-wave4-shard-*', path: prev, merge-multiple: true}
-      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs
-      - uses: actions/upload-artifact@v4
-        with: {name: 'dots-wave5-shard-${{ matrix.shard }}', path: 'wave5-shard-${{ matrix.shard }}.json', retention-days: 7}
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v8
+        with: {pattern: dots-wave4-shard-*, path: prev, merge-multiple: true}
+      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=5 --shard=${{ matrix.shard }} --shards=20 --per=200 --offset=4000
+      - uses: actions/upload-artifact@v7
+        with: {name: dots-wave5-shard-${{ matrix.shard }}, path: dots-state/, retention-days: 7, if-no-files-found: error}
   wave6:
-    name: wave6-shard-${{ matrix.shard }}
     needs: wave5
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy: {fail-fast: false, max-parallel: 10, matrix: {shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
-    env: {WAVE: '6', OFFSET: '8000', PER: '100', SHARD: '${{ matrix.shard }}', PREV_DIR: prev}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix: {shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: {pattern: 'dots-wave5-shard-*', path: prev, merge-multiple: true}
-      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs
-      - uses: actions/upload-artifact@v4
-        with: {name: 'dots-wave6-shard-${{ matrix.shard }}', path: 'wave6-shard-${{ matrix.shard }}.json', retention-days: 7}
-  aggregate:
-    name: aggregate-cap10000
-    needs: [wave1, wave2, wave3, wave4, wave5, wave6]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env: {MODE: aggregate}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: {pattern: 'dots-wave*-shard-*', path: artifacts, merge-multiple: true}
-      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs
-
-# Continuous cycle: specialty roles in agent script; schedule added in workflow_dispatch cycle, measured each run. Uptime target 100% directed, claimed only as measured.
-
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v8
+        with: {pattern: dots-wave5-shard-*, path: prev, merge-multiple: true}
+      - run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=6 --shard=${{ matrix.shard }} --shards=20 --per=100 --offset=8000
+      - uses: actions/upload-artifact@v7
+        with: {name: dots-wave6-shard-${{ matrix.shard }}, path: dots-state/, retention-days: 7, if-no-files-found: error}
