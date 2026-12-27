@@ -123,6 +123,64 @@ END;
 $$;
 
 -- Scheduler invokes periodically. Expired attempts are safely re-queued or dead-lettered.
+-- Heartbeat and task start are fenced by the complete lease tuple.
+CREATE OR REPLACE FUNCTION fleet_heartbeat_task(
+  p_task_id uuid, p_worker_id text, p_lease_id uuid, p_fence bigint,
+  p_heartbeat_seq bigint, p_boot_id uuid, p_lease_seconds integer DEFAULT 90
+)
+RETURNS timestamptz
+LANGUAGE plpgsql
+AS $$
+DECLARE v_expiry timestamptz;
+BEGIN
+  IF p_lease_seconds < 15 OR p_lease_seconds > 300 THEN
+    RAISE EXCEPTION 'lease_duration_out_of_range';
+  END IF;
+  UPDATE fleet_workers
+     SET last_heartbeat_at = clock_timestamp(),
+         heartbeat_seq = GREATEST(heartbeat_seq + 1, p_heartbeat_seq),
+         boot_id = p_boot_id
+   WHERE worker_id = p_worker_id AND enabled = true
+     AND p_heartbeat_seq > heartbeat_seq;
+  IF NOT FOUND THEN RAISE EXCEPTION 'worker_heartbeat_rejected'; END IF;
+
+  UPDATE fleet_tasks
+     SET lease_expires_at = clock_timestamp() + make_interval(secs => p_lease_seconds),
+         updated_at = clock_timestamp()
+   WHERE task_id = p_task_id AND lease_owner = p_worker_id
+     AND lease_id = p_lease_id AND fence = p_fence
+     AND state IN ('leased','running')
+     AND lease_expires_at > clock_timestamp()
+   RETURNING lease_expires_at INTO v_expiry;
+  IF NOT FOUND THEN RAISE EXCEPTION 'stale_or_expired_lease'; END IF;
+
+  INSERT INTO fleet_events(task_id, worker_id, event_type, fence, event_body)
+  VALUES (p_task_id, p_worker_id, 'heartbeat', p_fence,
+          jsonb_build_object('lease_seconds',p_lease_seconds));
+  RETURN v_expiry;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION fleet_start_task(
+  p_task_id uuid, p_worker_id text, p_lease_id uuid, p_fence bigint
+)
+RETURNS boolean
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  UPDATE fleet_tasks
+     SET state = 'running', updated_at = clock_timestamp()
+   WHERE task_id = p_task_id AND lease_owner = p_worker_id
+     AND lease_id = p_lease_id AND fence = p_fence
+     AND state = 'leased' AND lease_expires_at > clock_timestamp();
+  IF NOT FOUND THEN RAISE EXCEPTION 'stale_or_expired_lease'; END IF;
+  INSERT INTO fleet_events(task_id, worker_id, event_type, fence, event_body)
+  VALUES (p_task_id, p_worker_id, 'task_started', p_fence, '{}'::jsonb);
+  RETURN true;
+END;
+$$;
+
+-- Scheduler invokes periodically. Preserve the previous owner in the event.
 CREATE OR REPLACE FUNCTION fleet_reap_expired()
 RETURNS integer
 LANGUAGE plpgsql
@@ -130,18 +188,31 @@ AS $$
 DECLARE v_count integer;
 BEGIN
   WITH expired AS (
-    UPDATE fleet_tasks
-       SET state = CASE WHEN attempt >= max_attempts THEN 'dead_letter' ELSE 'queued' END,
-           lease_id = NULL, lease_owner = NULL, lease_expires_at = NULL,
-           updated_at = clock_timestamp()
+    SELECT task_id, lease_owner, fence
+      FROM fleet_tasks
      WHERE state IN ('leased','running','submitted')
        AND lease_expires_at <= clock_timestamp()
-     RETURNING task_id, lease_owner, fence, state
+     FOR UPDATE SKIP LOCKED
+  ), changed AS (
+    UPDATE fleet_tasks t
+       SET state = CASE WHEN t.attempt >= t.max_attempts THEN 'dead_letter' ELSE 'queued' END,
+           lease_id = NULL, lease_owner = NULL, lease_expires_at = NULL,
+           updated_at = clock_timestamp()
+      FROM expired e
+     WHERE t.task_id = e.task_id
+     RETURNING t.task_id, e.lease_owner AS prior_owner, t.fence, t.state
   )
   INSERT INTO fleet_events(task_id, worker_id, event_type, fence, event_body)
-  SELECT task_id, lease_owner, 'lease_expired', fence, jsonb_build_object('next_state',state)
-    FROM expired;
+  SELECT task_id, prior_owner, 'lease_expired', fence,
+         jsonb_build_object('next_state',state)
+    FROM changed;
   GET DIAGNOSTICS v_count = ROW_COUNT;
   RETURN v_count;
 END;
 $$;
+
+-- Restrict execution to explicitly granted API/scheduler roles.
+REVOKE ALL ON FUNCTION fleet_claim_task(text,integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION fleet_heartbeat_task(uuid,text,uuid,bigint,bigint,uuid,integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION fleet_start_task(uuid,text,uuid,bigint) FROM PUBLIC;
+REVOKE ALL ON FUNCTION fleet_reap_expired() FROM PUBLIC;
