@@ -130,7 +130,8 @@ class CertificateExpiryRevocationWindow(unittest.TestCase):
  def test_start_boundary_inclusive(self):
   self.assertTrue(validate_certificate_status(self.cert,"2026-01-01T00:00:00Z")["valid"])
  def test_expiry_boundary_inclusive(self):
-  self.assertTrue(validate_certificate_status(self.cert,"2027-01-01T00:00:00Z")["valid"])
+  cert=dict(self.cert,revoked_at_utc=None)
+  self.assertTrue(validate_certificate_status(cert,"2027-01-01T00:00:00Z")["valid"])
  def test_revocation_boundary_effective(self):
   self.assertEqual(validate_certificate_status(self.cert,"2026-12-01T00:00:00Z")["reason"],"certificate_revoked")
  def test_pre_revocation_valid(self):
