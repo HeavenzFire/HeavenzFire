@@ -361,12 +361,14 @@ async function runSixteenRoleField(options = {}) {
   const executionMode = options.executionMode === undefined ? 'concurrent' : String(options.executionMode);
   if (!['deterministic', 'concurrent'].includes(executionMode)) throw new TypeError('executionMode must be deterministic or concurrent');
   const maxParallel = Number(options.maxParallel === undefined ? (executionMode === 'deterministic' ? 1 : 2) : options.maxParallel);
+  const capacityApproved = options.capacityApproved === true;
   const maxTokens = Number(options.maxTokens === undefined ? 256 : options.maxTokens);
   const timeoutMs = Number(options.timeoutMs === undefined ? 90000 : options.timeoutMs);
   const observerDrainTimeoutMs = Number(options.observerDrainTimeoutMs === undefined ? 1000 : options.observerDrainTimeoutMs);
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 120000) throw new RangeError('timeoutMs must be 1000..120000');
   if (!Number.isInteger(observerDrainTimeoutMs) || observerDrainTimeoutMs < 1 || observerDrainTimeoutMs > 30000) throw new RangeError('observerDrainTimeoutMs must be 1..30000');
-  if (!Number.isInteger(maxParallel) || maxParallel < 1 || maxParallel > 4) throw new RangeError('maxParallel must be 1..4');
+  if (!Number.isInteger(maxParallel) || maxParallel < 1 || maxParallel > 16) throw new RangeError('maxParallel must be 1..16');
+  if (maxParallel > 4 && !capacityApproved) throw new Error('capacity_approval_required_above_four_workers');
   if (executionMode === 'deterministic' && maxParallel !== 1) throw new RangeError('deterministic execution requires maxParallel=1');
   if (!Number.isInteger(maxTokens) || maxTokens < 16 || maxTokens > 512) throw new RangeError('maxTokens must be 16..512');
   const invoke = options.invoke || (request => callLocalModel(request));
@@ -387,7 +389,7 @@ async function runSixteenRoleField(options = {}) {
   if (executionMode === 'deterministic' && !checkpointEnabled) {
     throw new TypeError('deterministic execution requires persistCheckpoints=true for duplicate-run protection');
   }
-  const canonicalInputSha256 = digestCanonical({ goal, endpoint, model, roleModels, executionMode, maxParallel, maxTokens, timeoutMs });
+  const canonicalInputSha256 = digestCanonical({ goal, endpoint, model, roleModels, executionMode, maxParallel, capacityApproved, maxTokens, timeoutMs });
   const checkpointPath = checkpointEnabled
     ? resolveCheckpointPath(runId, options.checkpointDir || path.join(__dirname, 'reports', 'runs'))
     : null;
