@@ -112,7 +112,7 @@ test('OAuth access and refresh grants survive MCP restart without storing bearer
   const second = await startServer(t, false, 'hf-mcp-test', undefined, {}, stateDir);
   const authenticated = await rpc(second.base, 'ping', {}, issued.access_token);
   assert.equal(authenticated.status, 200);
-  assert.deepEqual((await authenticated.json()).result.result, {});
+  assert.deepEqual((await authenticated.json()).result, {});
 
   const rotatedResponse = await fetch(second.base + '/oauth/token', {
     method: 'POST',
