@@ -42,6 +42,23 @@ test('Ollama adapter refuses non-loopback endpoints', async () => {
   }), /ollama_endpoint_must_be_loopback/);
 });
 
+test('adapter enforces a bounded timeout and aborts the provider request', async () => {
+  let signal;
+  const adapter = createOllamaAdapter({
+    timeoutMs: 1000,
+    fetchImpl: (_url, options) => {
+      signal = options.signal;
+      return new Promise(() => {});
+    }
+  });
+  await assert.rejects(adapter({
+    endpoint: 'http://127.0.0.1:11434',
+    model: 'qwen2.5:0.5b',
+    payload: { input: 'hello' }
+  }), error => error.message === 'provider_timeout');
+  assert.equal(signal.aborted, true);
+});
+
 test('OpenAI-compatible adapter uses HTTPS, exact endpoint path, and environment credential', async () => {
   let captured;
   const adapter = createOpenAICompatibleAdapter({

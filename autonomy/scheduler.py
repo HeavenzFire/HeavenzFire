@@ -26,6 +26,8 @@ class BoundedEventQueue:
     """
 
     def __init__(self, max_pending: int) -> None:
+        if isinstance(max_pending, bool) or not isinstance(max_pending, int):
+            raise ValueError("max_pending must be an integer")
         if max_pending < 1:
             raise ValueError("max_pending must be at least 1")
         self.max_pending = max_pending

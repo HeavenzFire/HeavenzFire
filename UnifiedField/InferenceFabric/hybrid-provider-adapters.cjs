@@ -53,6 +53,27 @@ async function readResponse(response, maxBytes) {
   return data;
 }
 
+async function requestJson(fetchImpl, url, options, maxResponseBytes, timeoutMs) {
+  const controller = new AbortController();
+  let timer;
+  const timeout = new Promise((resolve, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error('provider_timeout'));
+    }, timeoutMs);
+  });
+  const request = (async () => {
+    const response = await fetchImpl(url, { ...options, signal: controller.signal });
+    assertResponse(response);
+    return readResponse(response, maxResponseBytes);
+  })();
+  try {
+    return await Promise.race([request, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function assertResponse(response) {
   if (!response || typeof response.text !== 'function' || typeof response.status !== 'number') {
     throw new Error('provider_invalid_response');
@@ -95,15 +116,12 @@ function createOllamaAdapter({
         temperature: Number.isFinite(payload.temperature) ? Math.max(0, Math.min(2, payload.temperature)) : 0.2
       }
     };
-    const response = await fetchImpl(url, {
+    return requestJson(fetchImpl, url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
-      redirect: 'manual',
-      signal: AbortSignal.timeout(timeout)
-    });
-    assertResponse(response);
-    return readResponse(response, responseLimit);
+      redirect: 'manual'
+    }, responseLimit, timeout);
   };
 }
 
@@ -136,18 +154,15 @@ function createOpenAICompatibleAdapter({
       max_tokens: boundedInteger(payload.max_tokens, 512, 1, 4096),
       temperature: Number.isFinite(payload.temperature) ? Math.max(0, Math.min(2, payload.temperature)) : 0.2
     };
-    const response = await fetchImpl(url, {
+    return requestJson(fetchImpl, url, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
         authorization: 'Bearer ' + credential
       },
       body: JSON.stringify(body),
-      redirect: 'manual',
-      signal: AbortSignal.timeout(timeout)
-    });
-    assertResponse(response);
-    return readResponse(response, responseLimit);
+      redirect: 'manual'
+    }, responseLimit, timeout);
   };
 }
 
@@ -174,15 +189,12 @@ function createLocalOpenAICompatibleAdapter({
       max_tokens: boundedInteger(payload.max_tokens, 512, 1, 4096),
       temperature: Number.isFinite(payload.temperature) ? Math.max(0, Math.min(2, payload.temperature)) : 0.2
     };
-    const response = await fetchImpl(url, {
+    return requestJson(fetchImpl, url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
-      redirect: 'manual',
-      signal: AbortSignal.timeout(timeout)
-    });
-    assertResponse(response);
-    return readResponse(response, responseLimit);
+      redirect: 'manual'
+    }, responseLimit, timeout);
   };
 }
 

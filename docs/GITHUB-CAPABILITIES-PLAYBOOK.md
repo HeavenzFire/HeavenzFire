@@ -46,8 +46,16 @@ This branch-only playbook summarizes legitimate GitHub capabilities that can be 
 - **What:** Stores job output and evidence for later download.
 - **HeavenzFire use:** Dots ledger, test output, brain-loop result, and aggregate evidence.
 - **Enable/use:** `actions/upload-artifact` and `actions/download-artifact`; no secrets or raw model prompts in artifacts.
+- **Dots evidence contract:** Service-arm result JSON and brain-inference summaries use separate artifact sets and download directories. Do not aggregate the brain summaries as service-arm results.
 - **Plan/limits:** Retention and storage consume account allowances. Exact balance is UNVERIFIED.
 - **Evidence:** https://docs.github.com/en/actions/using-workflows/storing-workflow-data-as-artifacts
+
+### Observed Dots inference proof (2026-12-27)
+
+- Initial run [52155880304](https://github.com/HeavenzFire/HeavenzFire/actions/runs/52155880304), commit `64fedc9fdbf9ed2cd1435fcec3f2e70634ca4d43`, retained six service-arm artifacts with two actual `qwen2.5:0.5b` calls each (`initial` and `refinement`): **12 successful arm inferences**. Its separate brain-loop job passed with three actual Ollama calls across three iterations; the GPT task-packet ledger entry is provenance, not an inference. The run failed in aggregation because brain-summary JSON was read as an arm result.
+- Follow-up run [52157973390](https://github.com/HeavenzFire/HeavenzFire/actions/runs/52157973390), commit `75e12edaca425304a7ddd8585e09d248a3f7b162`, completed successfully. Retained artifacts independently verify six workers, 12 successful arm inferences, three additional brain-loop Ollama calls, and a six-record hash-chained aggregate ledger. The arm outcomes were 4 `PASS`, 2 `ABSTAIN`, 0 `FAIL`; 64/64 measured tests passed. Aggregate status is correctly `ABSTAIN`, not `PASS`, because two diagnostic arms abstained.
+- The latest branch includes a filter that excludes `*-brain.json` from arm-result aggregation. This branch change further separates arm results and inference JSONL from brain summaries into dedicated artifact sets/directories; its end-to-end run remains pending.
+- Cloud Hive run [52152953010](https://github.com/HeavenzFire/HeavenzFire/actions/runs/52152953010) failed during connection-setting validation because `HF_PEERLINK_URL`, `HF_PEERLINK_TOKEN`, `TS_OAUTH_CLIENT_ID`, and `TS_OAUTH_SECRET` were unavailable to that run. **No PeerLink workers started.** Configure these only in the approved GitHub environment; do not place their values in repository files or logs.
 
 ### Concurrency
 
@@ -322,5 +330,5 @@ General plan and limit documentation: https://docs.github.com/en/billing
 - Secret presence or secret values; only name use and scope guidance are documented.
 - Availability of organization-owned seats, billing, or enterprise settings.
 - Live Ollama availability on the user's Windows/local host or remote worker machines.
-- A live GitHub Actions run of the brain loop from this local session.
+- PeerLink/Tailscale connection settings and online-worker capacity; the Hive run above could not proceed past required-setting validation.
 - Whether provider/runner limits have changed after this snapshot.

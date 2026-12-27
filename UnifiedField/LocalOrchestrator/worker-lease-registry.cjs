@@ -268,8 +268,12 @@ function createWorkerLeaseRegistry({
       if (!available.length) return { ok: true, task: null, reason: 'no_matching_task' };
       const task = available[0], token = randomToken();
       if (typeof token !== 'string' || token.length < 32 || token.length > 256) throw new Error('lease_token_generator_invalid');
+      const tokenHash = digest(token);
+      if (events.some(event => event.type === 'lease_claimed' && event.payload && event.payload.tokenHash === tokenHash)) {
+        throw new Error('lease_token_reused');
+      }
       const attempt = task.attempts + 1, expiresAt = new Date(readNow() + duration).toISOString();
-      append(events, 'lease_claimed', { payload: { taskId: task.taskId, workerId, attempt, tokenHash: digest(token), expiresAt } });
+      append(events, 'lease_claimed', { payload: { taskId: task.taskId, workerId, attempt, tokenHash, expiresAt } });
       return { ok: true, task: publicTask(project(events).tasks.get(task.taskId)), leaseToken: token };
     });
   }

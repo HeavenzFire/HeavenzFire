@@ -51,10 +51,11 @@ jobs:
         with:
           name: dots-arm-${{ matrix.arm }}
           path: |
-            arm-*.json
-            dots-arm-*-inference.jsonl
+            arm-${{ matrix.arm }}.json
+            dots-arm-${{ matrix.arm }}-inference.jsonl
           if-no-files-found: error
           retention-days: 14
+      - {"name":"Upload brain inference","uses":"actions/upload-artifact@v6","if":"always()","with":{"name":"dots-brain-${{ matrix.arm }}","path":"arm-${{ matrix.arm }}-brain.json","if-no-files-found":"error","retention-days":14}}
   evidence-ledger:
     if: always()
     needs: [arms]
@@ -82,11 +83,17 @@ jobs:
           pattern: dots-arm-*
           path: arm-results
           merge-multiple: true
+      - name: Download brain inference summaries
+        uses: actions/download-artifact@v6
+        with:
+          pattern: dots-brain-*
+          path: brain-results
+          merge-multiple: true
       - name: Verify scaling beyond four real inferences
         run: |
           python3 - <<'PY'
           import glob,json
-          summaries=glob.glob('arm-results/arm-*-brain.json')
+          summaries=glob.glob('brain-results/arm-*-brain.json')
           records=[]
           for f in glob.glob('arm-results/dots-arm-*-inference.jsonl'):
               with open(f,encoding='utf-8') as stream:

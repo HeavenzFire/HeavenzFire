@@ -67,6 +67,14 @@ class QueueTests(unittest.TestCase):
         with self.assertRaises(OverflowError):
             queue.enqueue(Task("b", "event-b", 1, "digest-b"))
 
+    def test_capacity_must_be_a_positive_integer(self):
+        for capacity in (1.5, True, "2"):
+            with self.subTest(capacity=capacity):
+                with self.assertRaisesRegex(ValueError, "max_pending must be an integer"):
+                    BoundedEventQueue(capacity)
+        with self.assertRaisesRegex(ValueError, "at least 1"):
+            BoundedEventQueue(0)
+
     def test_empty_queue_returns_none(self):
         self.assertIsNone(BoundedEventQueue(1).claim())
 

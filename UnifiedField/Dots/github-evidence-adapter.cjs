@@ -9,12 +9,16 @@ const DEFAULT_REF = 'hardbake/local-orchestrator-dots';
 const HEX64 = /^[a-f0-9]{64}$/i;
 const HEX40 = /^[a-f0-9]{40}$/i;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const BEARER_TOKEN = /^[A-Za-z0-9\-._~+/]+=*$/;
 const MAX_LEDGER_BYTES = 32 * 1024 * 1024;
 
 function fail(code) {
   const error = new Error(code);
   error.code = code;
   throw error;
+}
+function isValidBearerToken(token) {
+  return typeof token === 'string' && token.length >= 20 && token.length <= 4096 && BEARER_TOKEN.test(token);
 }
 function canonical(value) {
   if (Array.isArray(value)) return value.map(canonical);
@@ -170,7 +174,7 @@ function createGithubApiEvidenceVerifier(options = {}) {
     let token;
     try {
       token = await credentialProvider();
-      if (typeof token !== 'string' || token.length < 20) return false;
+      if (!isValidBearerToken(token)) return false;
       const headers = { authorization: 'Bearer ' + token, accept: 'application/vnd.github+json' };
       const runResponse = await transport({
         method: 'GET',
@@ -229,7 +233,7 @@ function createGithubEvidenceAdapter(options = {}) {
     let token;
     try {
       token = await credentialProvider();
-      if (typeof token !== 'string' || token.length < 20) fail('github_credential_unavailable');
+      if (!isValidBearerToken(token)) fail('github_credential_unavailable');
       const response = await transport({
         method: 'POST',
         path: '/actions/workflows/' + encodeURIComponent(envelope.workflowId) + '/dispatches',

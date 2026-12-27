@@ -99,6 +99,7 @@ function createTaskLedger({ filePath, lockTimeoutMs = 5000, staleLockMs = 30000 
     const line = JSON.stringify({ v: 1, task }) + '\n';
     if (Buffer.byteLength(line) > MAX_RECORD_BYTES) throw new Error('ledger_record_too_large');
     return withLock(() => {
+      repairAndRead();
       const fd = fs.openSync(target, 'a', 0o600);
       try {
         const buffer = Buffer.from(line, 'utf8');

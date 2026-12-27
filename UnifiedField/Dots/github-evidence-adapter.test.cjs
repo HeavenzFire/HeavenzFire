@@ -91,6 +91,28 @@ test('uncertain transport outcome is persisted and never retried automatically',
   assert.equal(f.ledger.getDispatch(f.envelope.idempotencyKey).state, 'unknown');
 });
 
+test('credential values with header injection characters never reach the transport', async t => {
+  const f = fixture(t);
+  const injectedToken = 'github-test-token-' + 'x'.repeat(24) + '\r\nX-Evil: yes';
+  let dispatchCalls = 0;
+  const adapter = createGithubEvidenceAdapter({
+    enabled: true, workflowAllowlist: f.workflowAllowlist, ledger: f.ledger, now: f.now,
+    credentialProvider: async () => injectedToken,
+    transport: async () => { dispatchCalls++; return { status: 204 }; }
+  });
+  assert.equal((await adapter.dispatch(f.envelope)).status, 'unknown');
+  assert.equal(dispatchCalls, 0);
+  assert.equal(fs.readFileSync(f.ledgerPath, 'utf8').includes('X-Evil'), false);
+
+  let verifierCalls = 0;
+  const verifier = createGithubApiEvidenceVerifier({
+    credentialProvider: async () => injectedToken,
+    transport: async () => { verifierCalls++; return { status: 200, body: {} }; }
+  });
+  assert.equal(await verifier({ runId: 1 }, f.envelope), false);
+  assert.equal(verifierCalls, 0);
+});
+
 test('reconciliation requires exact verified run, artifact, commit, and current fenced lease', async t => {
   const f = fixture(t);
   markAccepted(f);

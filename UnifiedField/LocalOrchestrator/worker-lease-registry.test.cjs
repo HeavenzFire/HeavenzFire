@@ -118,6 +118,34 @@ test('heartbeat extends lease; stale token and wrong worker cannot complete', ()
   } finally { cleanup(s); }
 });
 
+test('a previously issued lease token cannot regain ownership on a retry', () => {
+  let token = 'lease-capability-original-' + 'x'.repeat(32);
+  const s = setup({ randomToken: () => token });
+  try {
+    s.registry.registerWorker({ workerId: 'worker-01', role: 'tester' });
+    s.registry.enqueueTask({ taskId: 'task-01', goal: 'retry with a fresh lease capability', maxAttempts: 2 });
+    const first = s.registry.claimTask({ workerId: 'worker-01' });
+
+    s.advance(6000);
+    assert.throws(() => s.registry.claimTask({ workerId: 'worker-01' }), /lease_token_reused/);
+    assert.equal(s.registry.snapshot().counts.queuedTasks, 1);
+    assert.throws(() => s.registry.completeTask({
+      workerId: 'worker-01', taskId: 'task-01', leaseToken: first.leaseToken, outputSha256: sha('stale')
+    }), /lease_invalid_or_expired/);
+
+    token = 'lease-capability-retry-' + 'y'.repeat(32);
+    const second = s.registry.claimTask({ workerId: 'worker-01' });
+    assert.equal(second.task.attempts, 2);
+    assert.notEqual(second.leaseToken, first.leaseToken);
+    assert.throws(() => s.registry.completeTask({
+      workerId: 'worker-01', taskId: 'task-01', leaseToken: first.leaseToken, outputSha256: sha('stale')
+    }), /lease_invalid_or_expired/);
+    assert.equal(s.registry.completeTask({
+      workerId: 'worker-01', taskId: 'task-01', leaseToken: second.leaseToken, outputSha256: sha('current')
+    }).task.status, 'completed');
+  } finally { cleanup(s); }
+});
+
 test('expired lease requeues only within attempt budget and stale workers become offline', () => {
   const s = setup();
   try {

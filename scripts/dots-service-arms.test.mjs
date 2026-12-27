@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {makeLedger,verifyLedger,aggregateResults,ARMS} from './dots-service-arms.mjs';
+
+const workflow=readFileSync(new URL('../.github/workflows/dots-service-arms.yml',import.meta.url),'utf8');
 
 function fixture(overrides={}) {
  const provenance={repository:process.env.GITHUB_REPOSITORY||'local',ref:process.env.GITHUB_REF||'local',branch:process.env.GITHUB_REF_NAME||'local',commit:process.env.GITHUB_SHA||'unknown',runId:process.env.GITHUB_RUN_ID||'local',runAttempt:Number(process.env.GITHUB_RUN_ATTEMPT||1),workflow:process.env.GITHUB_WORKFLOW||'local',job:'arm'};
@@ -84,4 +87,13 @@ test('aggregate measures more than four real inference calls across six arms',()
  const report=aggregateResults(rows);
  assert.equal(report.measured_real_inference_count,12);
  assert.equal(report.measured_real_inference_count>4,true);
+});
+
+test('workflow keeps brain summaries separate from service-arm results',()=>{
+ assert.ok(workflow.includes('arm-${{ matrix.arm }}.json'));
+ assert.ok(workflow.includes('arm-${{ matrix.arm }}-brain.json'));
+ assert.ok(workflow.includes('path: arm-results'));
+ assert.ok(workflow.includes('path: brain-results'));
+ assert.ok(workflow.includes('--aggregate arm-results'));
+ assert.equal(workflow.includes('arm-*.json'),false);
 });
