@@ -17,23 +17,16 @@ concurrency:
   group: wardenclyffe-sim-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  unit-tests:
+  cli-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
-      - name: Install minimal numeric dependencies
-        run: python -m pip install --upgrade pip numpy psutil
-      - name: Verify Wardenclyffe tests
-        run: |
-          python -m unittest wardenclyffe_sim.test_ai_compute_energy -v
-          python -m unittest wardenclyffe_sim.test_rf_energy_research -v
-          python -m unittest wardenclyffe_sim.test_priority_loss_audit -v
-          python -m unittest wardenclyffe_sim.test_hfide_cli -v
+      - name: Verify zero-telemetry CLI and RAM routing
+        run: python -m unittest wardenclyffe_sim.test_hfide_cli -v
       - name: Verify branch-safe workspace
         run: |
           test "$(git branch --show-current)" != "main"

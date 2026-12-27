@@ -1,0 +1,2131 @@
+{
+  "active_slice": null,
+  "branch": "hardbake/local-orchestrator-dots",
+  "completed": [
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "pairwise-interaction-topology",
+      "manifest_hashes": {
+        "mismatches": 0,
+        "verified": 52
+      },
+      "psd_matrices": {
+        "all_positive_semidefinite": true,
+        "checked": 54
+      },
+      "report": "wardenclyffe_sim/PAIRWISE-INTERACTION-TOPOLOGY-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 121
+      }
+    },
+    {
+      "id": "lawful-continuity-and-local-seat-threading",
+      "note": "Disk-backed queue, append-only ledger, cross-process claims, checkpoints and lease recovery implemented. External seats remain inactive until authorized endpoints are configured; no quota bypass.",
+      "report": "wardenclyffe_sim/CONTINUITY-SEAT-NETWORK-REPORT.json",
+      "status": "implemented_and_unit_verified_external_seats_pending_authorized_configuration",
+      "tests": {
+        "new_tests_failed": 0,
+        "new_tests_passed": 12
+      }
+    },
+    {
+      "draws": 128,
+      "id": "three-pair-correlation-matrix",
+      "psd_matrices": {
+        "all_positive_semidefinite": true,
+        "checked": 7,
+        "minimum_eigenvalue": 0.3
+      },
+      "report": "wardenclyffe_sim/THREE-PAIR-CORRELATION-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 3
+      },
+      "weight_scenarios": 7
+    },
+    {
+      "correlation_scenarios": 3,
+      "degrees_freedom": [
+        3,
+        5,
+        10,
+        30
+      ],
+      "draws": 128,
+      "id": "student-t-vs-gaussian",
+      "report": "wardenclyffe_sim/STUDENT-T-VS-GAUSSIAN-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 4
+      },
+      "weight_scenarios": 7
+    },
+    {
+      "comparisons": 60,
+      "configuration_count": 160,
+      "id": "rank-reversal",
+      "maximum_discordance_rate": 0.015408805031446541,
+      "minimum_top_k_overlap": 0.9,
+      "report": "wardenclyffe_sim/RANK-REVERSAL-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 5
+      },
+      "weight_scenarios": 7
+    },
+    {
+      "bootstrap_samples": 500,
+      "confidence_level": 0.95,
+      "draws": 128,
+      "frontier_size_ci": {
+        "adverse": [
+          29.3787,
+          30.6484
+        ],
+        "common_mode": [
+          19.8824,
+          21.2109
+        ],
+        "independent": [
+          27.3553,
+          28.8129
+        ]
+      },
+      "id": "bootstrap-pareto-confidence-intervals",
+      "report": "wardenclyffe_sim/BOOTSTRAP-PARETO-CI-REPORT.json",
+      "scenario_count": 3,
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 4
+      }
+    },
+    {
+      "configuration_count": 160,
+      "convergence_diagnostic": "nested half-sample vs full-sample",
+      "factors": [
+        "q_uncertainty",
+        "coupling_uncertainty",
+        "efficiency_uncertainty"
+      ],
+      "id": "sobol-sensitivity",
+      "report": "wardenclyffe_sim/SOBOL-SENSITIVITY-REPORT.json",
+      "sample_count": 1024,
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 4
+      },
+      "weight_scenarios": 7
+    },
+    {
+      "id": "final-synthesis",
+      "report": "wardenclyffe_sim/FINAL-SYNTHESIS-REPORT.json",
+      "source_reports": 12,
+      "status": "implemented_pending_final_hash_and_postflight",
+      "tests": {
+        "failed": 0,
+        "passed": 2
+      }
+    },
+    {
+      "id": "helix-sphere-braid",
+      "report": "wardenclyffe_sim/HELIX-SPHERE-BRAID-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "grand-leaders-accounting",
+      "report": "wardenclyffe_sim/GRAND-LEADERS-ACCOUNTING-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "cross-band-braid",
+      "report": "wardenclyffe_sim/CROSS-BAND-BRAID-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "satellite-timing",
+      "report": "wardenclyffe_sim/SATELLITE-TIMING-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "applicability",
+      "report": "wardenclyffe_sim/APPLICABILITY-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "hieratic-optimum",
+      "report": "wardenclyffe_sim/HIERATIC-OPTIMUM-REPORT.json",
+      "status": "verified_refined_reliability_constrained",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "followon-integrity-audit",
+      "report": "wardenclyffe_sim/FOLLOWON-INTEGRITY-AUDIT-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 3
+      }
+    },
+    {
+      "id": "braid-parameter-sweep",
+      "report": "wardenclyffe_sim/BRAID-PARAMETER-SWEEP-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "torus-sphere-braid",
+      "report": "wardenclyffe_sim/TORUS-SPHERE-BRAID-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "waveform-braid",
+      "report": "wardenclyffe_sim/WAVEFORM-BRAID-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "fractal-braid",
+      "report": "wardenclyffe_sim/FRACTAL-BRAID-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "grand-leader-robustness",
+      "report": "wardenclyffe_sim/GRAND-LEADER-ROBUSTNESS-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "hieratic-error-correction-overhead",
+      "report": "wardenclyffe_sim/HIERATIC-ECC-OVERHEAD-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "phase-grid-convergence",
+      "report": "wardenclyffe_sim/PHASE-GRID-CONVERGENCE-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "weight-simplex-leader-stability",
+      "report": "wardenclyffe_sim/WEIGHT-SIMPLEX-ROBUSTNESS-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "ecc-family-comparison",
+      "report": "wardenclyffe_sim/ECC-FAMILY-COMPARISON-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "correlated-leader-robustness",
+      "report": "wardenclyffe_sim/CORRELATED-LEADER-ROBUSTNESS-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "pareto-dependence-stability",
+      "report": "wardenclyffe_sim/PARETO-DEPENDENCE-STABILITY-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "burst-channel-ecc-sensitivity",
+      "report": "wardenclyffe_sim/BURST-ECC-SENSITIVITY-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "objective-normalization-sensitivity",
+      "report": "wardenclyffe_sim/OBJECTIVE-NORMALIZATION-SENSITIVITY-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "hieratic-qary-repetition-overhead",
+      "report": "wardenclyffe_sim/HIERATIC-QARY-ECC-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "phase-noise-robustness",
+      "note": "abstract two-phasor proxy only; not measured field phase",
+      "report": "wardenclyffe_sim/PHASE-NOISE-ROBUSTNESS-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "cross-band-frequency-drift",
+      "note": "ideal two-tone beat period; carrier held fixed; no oscillator noise model",
+      "report": "wardenclyffe_sim/FREQUENCY-DRIFT-SENSITIVITY-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "satellite-altitude-uncertainty",
+      "note": "two-body circular orbit only; no visibility or perturbation model",
+      "report": "wardenclyffe_sim/SATELLITE-ALTITUDE-UNCERTAINTY-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "pareto-leader-confidence-thresholds",
+      "note": "re-thresholding existing marginal-CI top-12 frequencies; not new posterior draws",
+      "report": "wardenclyffe_sim/PARETO-LEADER-CONFIDENCE-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "hieratic-qary-burst-ecc",
+      "note": "binary error-state Markov surrogate; interleaving represented by persistence transform, not a decoder implementation",
+      "report": "wardenclyffe_sim/HIERATIC-QARY-BURST-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "unified-evidence-boundaries",
+      "note": "Deterministic synthetic sensitivity check.",
+      "report": "wardenclyffe_sim/UNIFIED-EVIDENCE-BOUNDARIES-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "correlated-phase-noise",
+      "note": "stationary AR(1) phase-error surrogate; Gaussian innovations; synthetic only",
+      "report": "wardenclyffe_sim/CORRELATED-PHASE-NOISE-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "exact-interleaver-depth-sweep",
+      "note": "binary Gilbert-Elliott surrogate; depth modifies state persistence, not a physical interleaver implementation",
+      "report": "wardenclyffe_sim/INTERLEAVER-DEPTH-EXACT-SWEEP-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "relative-orbit-phase-uncertainty",
+      "note": "two-body circular orbit; first-order independent altitude-error propagation; illustrative only",
+      "report": "wardenclyffe_sim/RELATIVE-ORBIT-PHASE-UNCERTAINTY-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "pareto-confidence-calibration-audit",
+      "note": "audit of existing dependence-scenario report schema; no new posterior calibration",
+      "report": "wardenclyffe_sim/PARETO-CONFIDENCE-CALIBRATION-AUDIT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "asymmetric-symbol-confusion-ecc",
+      "note": "exact iid symbol confusion model with uniform source prior and majority decoder; no physical channel data",
+      "report": "wardenclyffe_sim/ASYMMETRIC-SYMBOL-CONFUSION-ECC-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "measurement-requirements-protocol",
+      "note": "proposed measurement protocol; no measurements performed",
+      "report": "wardenclyffe_sim/MEASUREMENT-REQUIREMENTS-PROTOCOL.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "phase-noise-tail-grid",
+      "note": "seeded AR(1) Gaussian tail-rate experiment",
+      "report": "wardenclyffe_sim/PHASE-NOISE-TAIL-GRID-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "confusion-matrix-conditioning",
+      "note": "derived matrix diagnostics from synthetic channel matrices",
+      "report": "wardenclyffe_sim/CONFUSION-MATRIX-CONDITIONING-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "orbital-linearization-validation",
+      "note": "central finite-difference check of circular-orbit period derivative",
+      "report": "wardenclyffe_sim/ORBITAL-LINEARIZATION-VALIDATION.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "allan-deviation-noise-sweep",
+      "note": "seeded white frequency-noise simulation; not instrument Allan deviation",
+      "report": "wardenclyffe_sim/ALLAN-DEVIATION-NOISE-SWEEP.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "asymmetric-channel-ml-decoder",
+      "note": "exact enumeration of q=4 repetition codewords under known synthetic asymmetric memoryless channel",
+      "report": "wardenclyffe_sim/ASYMMETRIC-CHANNEL-ML-DECODER.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "synthetic-calibration-metric-validation",
+      "note": "controlled Bernoulli generator with known probabilities; validates calibration metric code, not prior simulation calibration",
+      "report": "wardenclyffe_sim/SYNTHETIC-CALIBRATION-METRIC-VALIDATION.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "oscillator-noise-types-allan",
+      "note": "seeded synthetic frequency series; not measured oscillator stability",
+      "report": "wardenclyffe_sim/ALLAN-NOISE-TYPES-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "ecc-priors-erasures-burst-channel",
+      "note": "synthetic q=3 repetition code; known priors, erasures and Markov burst erasure process",
+      "report": "wardenclyffe_sim/ECC-PRIORS-ERASURES-BURST-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "orbit-inclination-j2-uncertainty",
+      "note": "synthetic near-circular orbit; first-order secular J2 nodal-rate approximation; not propagated ephemerides",
+      "report": "wardenclyffe_sim/ORBIT-INCLINATION-J2-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "pareto-independent-holdout-calibration",
+      "note": "independent synthetic Bernoulli holdout; validates metric pipeline only, not calibration of physical-model outputs",
+      "report": "wardenclyffe_sim/PARETO-INDEPENDENT-HOLDOUT-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "correlated-measurement-uncertainty-budget",
+      "note": "illustrative four-source standard-uncertainty budget with explicit correlation terms; no instrument data",
+      "report": "wardenclyffe_sim/CORRELATED-MEASUREMENT-UNCERTAINTY-BUDGET.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "j2-altitude-inclination-sweep",
+      "note": "first-order secular J2 nodal-rate sensitivity; circular-orbit approximation, not ephemeris propagation",
+      "report": "wardenclyffe_sim/J2-ALTITUDE-INCLINATION-SWEEP.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "brier-reliability-resolution-decomposition",
+      "note": "independent synthetic Bernoulli holdout; finite-bin Brier decomposition, metric validation only",
+      "report": "wardenclyffe_sim/BRIER-DECOMPOSITION-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "correlated-budget-monte-carlo-validation",
+      "note": "Monte Carlo check of an illustrative correlated Gaussian budget; not instrument measurements",
+      "report": "wardenclyffe_sim/CORRELATED-BUDGET-MC-VALIDATION.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "allan-white-noise-scaling-validation",
+      "note": "white frequency noise scaling check; seeded synthetic sequence",
+      "report": "wardenclyffe_sim/ALLAN-WHITE-NOISE-SCALING.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "ecc-soft-decision-burst-erasure",
+      "note": "synthetic asymmetric memoryless symbol likelihood plus burst erasures; no physical channel data",
+      "report": "wardenclyffe_sim/ECC-SOFT-BURST-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "orbit-two-body-rk4-energy-crosscheck",
+      "note": "two-body circular-orbit RK4 numerical integration; no J2 or real ephemeris",
+      "report": "wardenclyffe_sim/ORBIT-RK4-ENERGY-CROSSCHECK.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "calibration-sample-size-sweep",
+      "note": "synthetic Bernoulli reliability metric sample-size sweep; not physical-model calibration",
+      "report": "wardenclyffe_sim/CALIBRATION-SAMPLE-SIZE-SWEEP.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "measurement-correlation-sensitivity",
+      "note": "illustrative common-correlation sensitivity; covariance assumptions, not measured uncertainties",
+      "report": "wardenclyffe_sim/MEASUREMENT-CORRELATION-SENSITIVITY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "correlation-matrix-psd-analytic-check",
+      "note": "analytic 3x3 correlation-matrix determinant checks",
+      "report": "wardenclyffe_sim/CORRELATION-PSD-ANALYTIC-CHECK.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "repetition-code-erasure-bound",
+      "note": "combinatorial erasure bound for length-5 repetition code; no channel simulation",
+      "report": "wardenclyffe_sim/REPETITION-CODE-ERASURE-BOUND.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "calibration-bin-count-sensitivity",
+      "note": "synthetic calibration bin-count sensitivity; ECE is binning-dependent",
+      "report": "wardenclyffe_sim/CALIBRATION-BIN-COUNT-SENSITIVITY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "j2-cartesian-acceleration-sanity",
+      "note": "pointwise first-order Cartesian J2 acceleration sanity at equatorial position; not an orbit propagation",
+      "report": "wardenclyffe_sim/J2-CARTESIAN-ACCELERATION-SANITY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "ecc-confusion-stochastic-invariants",
+      "note": "synthetic asymmetric discrete memoryless channel matrix checks",
+      "report": "wardenclyffe_sim/ECC-CONFUSION-STOCHASTIC-INVARIANTS.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "nonlinear-measurement-uncertainty-propagation",
+      "note": "illustrative nonlinear propagation of independent Gaussian input uncertainties; synthetic only",
+      "report": "wardenclyffe_sim/NONLINEAR-UNCERTAINTY-MC.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "orbit-rk4-step-convergence",
+      "note": "two-body circular orbit RK4 step-convergence check; synthetic initial state, no J2",
+      "report": "wardenclyffe_sim/ORBIT-RK4-STEP-CONVERGENCE.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "ecc-burst-duration-erasure-grid",
+      "note": "synthetic length-5 ternary repetition channel with burst-conditioned erasures; no physical link data",
+      "report": "wardenclyffe_sim/ECC-BURST-ERASURE-GRID.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "allan-deviation-seed-intervals",
+      "note": "seed-to-seed empirical interval for synthetic white-frequency noise Allan deviation",
+      "report": "wardenclyffe_sim/ALLAN-SEED-INTERVALS.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "calibration-wilson-bin-intervals",
+      "note": "synthetic Bernoulli holdout; Wilson intervals quantify binomial sampling uncertainty only",
+      "report": "wardenclyffe_sim/CALIBRATION-WILSON-INTERVALS.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "non-gaussian-uncertainty-shape-sweep",
+      "note": "synthetic standardized-shape comparison; finite-sample tails, not instrument distributions",
+      "report": "wardenclyffe_sim/NON-GAUSSIAN-UNCERTAINTY-SWEEP.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "orbit-symplectic-energy-crosscheck",
+      "note": "velocity-Verlet two-body energy boundedness check; no perturbations",
+      "report": "wardenclyffe_sim/ORBIT-SYMPLECTIC-ENERGY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "ecc-interleaver-permutation-invariant",
+      "note": "deterministic block interleaver permutation bijection check; not physical channel performance",
+      "report": "wardenclyffe_sim/ECC-INTERLEAVER-PERMUTATION.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "calibration-ece-bootstrap-interval",
+      "note": "nonparametric bootstrap interval for ECE on synthetic Bernoulli calibration sample; binning fixed at 10",
+      "report": "wardenclyffe_sim/CALIBRATION-ECE-BOOTSTRAP.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "orbit-five-period-drift-check",
+      "note": "five-orbit velocity-Verlet two-body drift diagnostic; synthetic circular initial state",
+      "report": "wardenclyffe_sim/ORBIT-FIVE-PERIOD-DRIFT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "ecc-burst-length-code-grid",
+      "note": "binary repetition-code burst-erasure toy model; majority decoding, no link measurements",
+      "report": "wardenclyffe_sim/ECC-BURST-LENGTH-CODE-GRID.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "allan-colored-noise-seed-ensemble",
+      "note": "seed ensemble of synthetic white and random-walk frequency sequences; not oscillator measurements",
+      "report": "wardenclyffe_sim/ALLAN-COLORED-NOISE-ENSEMBLE.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "rk4-verlet-multiperiod-phase",
+      "note": "ideal two-body circular orbit numerical comparison; synthetic, no ephemerides",
+      "report": "wardenclyffe_sim/ORBIT-RK4-VERLET-PHASE.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "ecc-correlated-substitution-erasure",
+      "note": "toy binary repetition majority decoder with correlated substitution bursts and independent erasures; no measured channel",
+      "report": "wardenclyffe_sim/ECC-CORRELATED-SUBSTITUTION-ERASURE.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "overlap-nonoverlap-allan-estimators",
+      "note": "single seeded white-frequency-noise sequence; estimator implementation comparison, not oscillator measurement",
+      "report": "wardenclyffe_sim/ALLAN-OVERLAP-ESTIMATOR-COMPARISON.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "adaptive-calibration-bootstrap",
+      "note": "synthetic Bernoulli calibration sample; adaptive equal-count bins and bootstrap; metric validation only",
+      "report": "wardenclyffe_sim/CALIBRATION-ADAPTIVE-BIN-BOOTSTRAP.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "correlated-heavy-tail-propagation",
+      "note": "seeded correlated heavy-tail Student-t scale-mixture sensitivity; synthetic, not measured uncertainty",
+      "report": "wardenclyffe_sim/CORRELATED-HEAVY-TAIL-PROPAGATION.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "ecc-interleaver-persistence-proxy",
+      "note": "binary repetition majority decoder with abstract burst-persistence reduction proxy; not a coded interleaver implementation or channel measurement",
+      "report": "wardenclyffe_sim/ECC-INTERLEAVER-PERSISTENCE-PROXY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "eccentric-orbit-integrator-convergence",
+      "note": "ideal two-body eccentric Kepler orbit; numerical integration diagnostic, no ephemerides",
+      "report": "wardenclyffe_sim/ECCENTRIC-ORBIT-CONVERGENCE.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "calibration-sample-size-stability",
+      "note": "synthetic Bernoulli calibration sample-size sensitivity; metric behavior only, not model calibration",
+      "report": "wardenclyffe_sim/CALIBRATION-SAMPLE-SIZE-STABILITY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "ecc-interleaver-permutation-roundtrip",
+      "note": "deterministic block permutation bijection and round-trip; no channel-performance claim",
+      "report": "wardenclyffe_sim/ECC-INTERLEAVER-ROUNDTRIP.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "orbital-angular-momentum-conservation",
+      "note": "ideal two-body Kepler orbit using velocity-Verlet; numerical invariant diagnostic only",
+      "report": "wardenclyffe_sim/ORBIT-ANGULAR-MOMENTUM-CONSERVATION.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "calibration-independent-holdout-metrics",
+      "note": "independent synthetic Bernoulli holdout; reliability metrics pipeline check, not real model calibration",
+      "report": "wardenclyffe_sim/CALIBRATION-INDEPENDENT-HOLDOUT-METRICS.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "shared-scale-student-t-vs-copula",
+      "note": "synthetic dependence comparison: shared chi-square scale multivariate Student-t versus Gaussian-copula normals with independent marginal scales",
+      "report": "wardenclyffe_sim/SHARED-SCALE-STUDENT-T-COPULA.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "ecc-mixed-burst-substitution-erasure",
+      "note": "toy binary repetition majority decoder with mixed burst substitutions, erasures and asymmetric scenario grid; no measured channel",
+      "report": "wardenclyffe_sim/ECC-MIXED-BURST-SUBSTITUTION-ERASURE.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "orbital-invariant-eccentricity-stress",
+      "note": "ideal two-body velocity-Verlet stress sweep; no ephemeris or hardware claim",
+      "report": "wardenclyffe_sim/ORBIT-INVARIANT-ECCENTRICITY-STRESS.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "ecc-interleaver-burst-effectiveness",
+      "note": "toy repetition-code burst channel; compares contiguous transmission with block permutation and inverse permutation",
+      "report": "wardenclyffe_sim/ECC-INTERLEAVER-BURST-EFFECTIVENESS.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "calibration-bootstrap-brier-decomposition",
+      "note": "synthetic Bernoulli holdout with percentile bootstrap for mean absolute probability error; binned Brier decomposition diagnostic",
+      "report": "wardenclyffe_sim/CALIBRATION-BOOTSTRAP-BRIER-DECOMPOSITION.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "heavy-tail-shared-scale-parameter-grid",
+      "note": "synthetic shared-scale multivariate Student-t versus independent marginal scale dependence grid",
+      "report": "wardenclyffe_sim/HEAVY-TAIL-SHARED-SCALE-GRID.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "qary-asymmetric-burst-ml-decoder",
+      "note": "synthetic q-ary memoryless asymmetric confusion likelihood with burst substitutions and erasures; toy repetition likelihood, not real channel data",
+      "report": "wardenclyffe_sim/QARY-ASYMMETRIC-BURST-ML-DECODER.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "orbital-energy-angular-momentum-convergence",
+      "report": "wardenclyffe_sim/ORBIT-ENERGY-ANGULAR-MOMENTUM-CONVERGENCE.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "ecc-interleaver-optimization-grid",
+      "report": "wardenclyffe_sim/ECC-INTERLEAVER-OPTIMIZATION-GRID.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "calibration-reliability-interval-comparison",
+      "report": "wardenclyffe_sim/CALIBRATION-RELIABILITY-INTERVAL-COMPARISON.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "tail-risk-conditional-exceedance",
+      "report": "wardenclyffe_sim/TAIL-RISK-CONDITIONAL-EXCEEDANCE.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "qary-decoder-robustness",
+      "report": "wardenclyffe_sim/QARY-DECODER-ROBUSTNESS.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "orbital-long-horizon-symplectic-rk4-drift",
+      "report": "wardenclyffe_sim/ORBITAL-LONG-HORIZON-SYMPLECTIC-RK4-DRIFT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "ecc-interleaver-mixed-multiburst-recovery",
+      "report": "wardenclyffe_sim/ECC-INTERLEAVER-MIXED-MULTIBURST-RECOVERY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "calibration-interval-coverage-monte-carlo",
+      "report": "wardenclyffe_sim/CALIBRATION-INTERVAL-COVERAGE-MONTE-CARLO.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "tail-risk-threshold-and-copula-sweep",
+      "report": "wardenclyffe_sim/TAIL-RISK-THRESHOLD-AND-COPULA-SWEEP.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "qary-asymmetric-channel-exact-decoder",
+      "report": "wardenclyffe_sim/QARY-ASYMMETRIC-CHANNEL-EXACT-DECODER.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "orbital-weak-perturbation-precession-grid",
+      "report": "wardenclyffe_sim/ORBITAL-WEAK-PERTURBATION-PRECESSION-GRID.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "ecc-rs-gf16-erasure-burst-decoder",
+      "report": "wardenclyffe_sim/ECC-RS-GF16-ERASURE-BURST-DECODER.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "calibration-simultaneous-bin-coverage",
+      "report": "wardenclyffe_sim/CALIBRATION-SIMULTANEOUS-BIN-COVERAGE.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "tail-dependence-finite-sample-stability",
+      "report": "wardenclyffe_sim/TAIL-DEPENDENCE-FINITE-SAMPLE-STABILITY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "qary-markov-burst-map-decoder",
+      "report": "wardenclyffe_sim/QARY-MARKOV-BURST-MAP-DECODER.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "orbital-yukawa-precession-and-energy-budget",
+      "ram_mb": {
+        "after": 926,
+        "before": 737
+      },
+      "report": "wardenclyffe_sim/ORBITAL-YUKAWA-PRECESSION-ENERGY-BUDGET.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "gf16-erasure-decoder-rank-profile",
+      "ram_mb": {
+        "after": 907,
+        "before": 928
+      },
+      "report": "wardenclyffe_sim/GF16-ERASURE-RANK-PROFILE.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "calibration-adaptive-bin-merge-stability",
+      "ram_mb": {
+        "after": 897,
+        "before": 910
+      },
+      "report": "wardenclyffe_sim/CALIBRATION-ADAPTIVE-BIN-MERGE-STABILITY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "tail-copula-extreme-quantile-error",
+      "ram_mb": {
+        "after": 932,
+        "before": 905
+      },
+      "report": "wardenclyffe_sim/TAIL-COPULA-EXTREME-QUANTILE-ERROR.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "qary-hidden-state-forward-backward-validation",
+      "ram_mb": {
+        "after": 924,
+        "before": 956
+      },
+      "report": "wardenclyffe_sim/QARY-HMM-FORWARD-BACKWARD-VALIDATION.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "yukawa-adaptive-integrator-angular-momentum-audit",
+      "ram_mb": {
+        "after": 980,
+        "before": 980
+      },
+      "report": "wardenclyffe_sim/YUKAWA-ADAPTIVE-INTEGRATOR-ANGULAR-MOMENTUM.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "gf16-syndrome-error-erasure-decoder",
+      "ram_mb": {
+        "after": 1014,
+        "before": 1026
+      },
+      "report": "wardenclyffe_sim/GF16-SYNDROME-ERROR-ERASURE-AUDIT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "calibration-isotonic-pooling-bootstrap",
+      "ram_mb": {
+        "after": 1003,
+        "before": 1016
+      },
+      "report": "wardenclyffe_sim/ISOTONIC-POOLING-BOOTSTRAP-AUDIT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "copula-extreme-threshold-sensitivity",
+      "ram_mb": {
+        "after": 1055,
+        "before": 1021
+      },
+      "report": "wardenclyffe_sim/COPULA-EXTREME-THRESHOLD-SENSITIVITY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "hmm-viterbi-em-parameter-recovery",
+      "ram_mb": {
+        "after": 1066,
+        "before": 1084
+      },
+      "report": "wardenclyffe_sim/HMM-VITERBI-EM-RECOVERY-AUDIT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "yukawa-symplectic-step-size-convergence",
+      "ram_mb": {
+        "after": 868,
+        "before": 899
+      },
+      "report": "wardenclyffe_sim/YUKAWA-SYMPLECTIC-STEP-SIZE-CONVERGENCE.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "gf16-list-decoding-radius-enumeration",
+      "ram_mb": {
+        "after": 861,
+        "before": 857
+      },
+      "report": "wardenclyffe_sim/GF16-LIST-DECODING-RADIUS-ENUMERATION.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "calibration-shift-detection-sequential-test",
+      "ram_mb": {
+        "after": 894,
+        "before": 897
+      },
+      "report": "wardenclyffe_sim/CALIBRATION-SHIFT-SEQUENTIAL-DETECTION.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "copula-tail-dependence-estimator-bias",
+      "ram_mb": {
+        "after": 856,
+        "before": 889
+      },
+      "report": "wardenclyffe_sim/COPULA-TAIL-ESTIMATOR-BIAS.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "hmm-forward-backward-scaling-stability",
+      "ram_mb": {
+        "after": 806,
+        "before": 797
+      },
+      "report": "wardenclyffe_sim/HMM-FORWARD-BACKWARD-SCALING-STABILITY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "yukawa-adaptive-step-size-error-budget",
+      "ram_mb": {
+        "after": 667,
+        "before": 608
+      },
+      "report": "wardenclyffe_sim/YUKAWA-ADAPTIVE-STEP-SIZE-ERROR-BUDGET.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "gf16-radius-two-list-decoding-boundary",
+      "ram_mb": {
+        "after": 1011,
+        "before": 543
+      },
+      "report": "wardenclyffe_sim/GF16-RADIUS-TWO-LIST-DECODING-BOUNDARY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "calibration-cusum-threshold-roc",
+      "ram_mb": {
+        "after": 890,
+        "before": 912
+      },
+      "report": "wardenclyffe_sim/CALIBRATION-CUSUM-THRESHOLD-ROC.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "copula-tie-robust-tail-estimation",
+      "ram_mb": {
+        "after": 871,
+        "before": 402
+      },
+      "report": "wardenclyffe_sim/COPULA-TIE-ROBUST-TAIL-ESTIMATION.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "hmm-posterior-smoothing-em-sufficient-statistics",
+      "ram_mb": {
+        "after": 799,
+        "before": 791
+      },
+      "report": "wardenclyffe_sim/HMM-POSTERIOR-SMOOTHING-EM.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "yukawa-screening-length-adaptive-controller-stability",
+      "ram_mb": {
+        "after": 783,
+        "before": 727
+      },
+      "report": "wardenclyffe_sim/YUKAWA-SCREENING-ADAPTIVE-CONTROLLER-STABILITY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "gf16-soft-decision-list-decoding",
+      "ram_mb": {
+        "after": 851,
+        "before": 798
+      },
+      "report": "wardenclyffe_sim/GF16-SOFT-DECISION-LIST-DECODING.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "calibration-cusum-autocorrelation-robustness",
+      "ram_mb": {
+        "after": 845,
+        "before": 845
+      },
+      "report": "wardenclyffe_sim/CALIBRATION-CUSUM-AUTOCORRELATION-ROBUSTNESS.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "copula-discrete-margin-rank-method-comparison",
+      "ram_mb": {
+        "after": 647,
+        "before": 859
+      },
+      "report": "wardenclyffe_sim/COPULA-DISCRETE-MARGIN-RANK-METHOD-COMPARISON.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "hmm-em-transition-update-monotonicity",
+      "ram_mb": {
+        "after": 659,
+        "before": 659
+      },
+      "report": "wardenclyffe_sim/HMM-EM-TRANSITION-UPDATE-MONOTONICITY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "yukawa-controller-hysteresis-rejection-recovery",
+      "ram_mb": {
+        "after": 724,
+        "before": 654
+      },
+      "report": "wardenclyffe_sim/YUKAWA-CONTROLLER-HYSTERESIS-REJECTION-RECOVERY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "gf16-soft-reliability-snr-list-growth",
+      "ram_mb": {
+        "after": 708,
+        "before": 722
+      },
+      "report": "wardenclyffe_sim/GF16-SOFT-RELIABILITY-SNR-LIST-GROWTH.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "calibration-cusum-ar1-innovation-whitening",
+      "ram_mb": {
+        "after": 721,
+        "before": 716
+      },
+      "report": "wardenclyffe_sim/CALIBRATION-CUSUM-AR1-INNOVATION-WHITENING.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "copula-ordinal-margin-threshold-interpolation",
+      "ram_mb": {
+        "after": 711,
+        "before": 721
+      },
+      "report": "wardenclyffe_sim/COPULA-ORDINAL-MARGIN-THRESHOLD-INTERPOLATION.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "hmm-pooled-multisequence-transition-em",
+      "ram_mb": {
+        "after": 708,
+        "before": 715
+      },
+      "report": "wardenclyffe_sim/HMM-POOLED-MULTISEQUENCE-TRANSITION-EM.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "yukawa-controller-step-size-phase-portrait",
+      "ram_mb": {
+        "after": 656,
+        "before": 579
+      },
+      "report": "wardenclyffe_sim/YUKAWA-CONTROLLER-STEP-SIZE-PHASE-PORTRAIT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "gf16-list-decoding-calibrated-symbol-channel",
+      "ram_mb": {
+        "after": 637,
+        "before": 693
+      },
+      "report": "wardenclyffe_sim/GF16-LIST-DECODING-CALIBRATED-SYMBOL-CHANNEL.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "cusum-ar1-whitening-estimation-error",
+      "ram_mb": {
+        "after": 604,
+        "before": 625
+      },
+      "report": "wardenclyffe_sim/CUSUM-AR1-WHITENING-ESTIMATION-ERROR.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "copula-ordinal-tail-dependence-bootstrap",
+      "ram_mb": {
+        "after": 576,
+        "before": 588
+      },
+      "report": "wardenclyffe_sim/COPULA-ORDINAL-TAIL-DEPENDENCE-BOOTSTRAP.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "hmm-pooled-em-regularization-and-boundaries",
+      "ram_mb": {
+        "after": 798,
+        "before": 581
+      },
+      "report": "wardenclyffe_sim/HMM-POOLED-EM-REGULARIZATION-BOUNDARIES.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "priority-0460736-loss-breakdown-torus-sine-hilbert-julia-leader",
+      "report": "wardenclyffe_sim/PRIORITY-0460736-LOSS-LEADER-COMPARISON.json",
+      "scope": "identical energy accounting, ranked loss stages, leader comparison, stage-1 ideal-bound sensitivity",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 3
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "yukawa-controller-dense-output-stability",
+      "ram_mb": {
+        "after": 754,
+        "before": 770
+      },
+      "report": "wardenclyffe_sim/YUKAWA-DENSE-OUTPUT-STABILITY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "gf16-generalized-likelihood-ratio-mismatch",
+      "ram_mb": {
+        "after": 884,
+        "before": 758
+      },
+      "report": "wardenclyffe_sim/GF16-GLRT-RELIABILITY-MISMATCH.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "cusum-online-ar1-coefficient-tracking",
+      "ram_mb": {
+        "after": 875,
+        "before": 875
+      },
+      "report": "wardenclyffe_sim/CUSUM-ONLINE-AR1-COEFFICIENT-TRACKING.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "copula-ordinal-block-bootstrap-dependence",
+      "ram_mb": {
+        "after": 830,
+        "before": 876
+      },
+      "report": "wardenclyffe_sim/COPULA-ORDINAL-BLOCK-BOOTSTRAP.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "hmm-pooled-em-state-occupancy-identifiability",
+      "ram_mb": {
+        "after": 825,
+        "before": 825
+      },
+      "report": "wardenclyffe_sim/HMM-STATE-OCCUPANCY-IDENTIFIABILITY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "priority-0460736-postqueue-recheck",
+      "report": "wardenclyffe_sim/PRIORITY-0460736-LOSS-LEADER-COMPARISON.json",
+      "scope": "post-queue re-verification of baseline partition, inert leader comparison, and stage-1 upper-bound sensitivity",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 3
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "yukawa-controller-embedded-error-adaptation",
+      "ram_mb": {
+        "after": 813,
+        "before": 713
+      },
+      "report": "wardenclyffe_sim/YUKAWA-EMBEDDED-ERROR-ADAPTATION.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "gf16-list-size-complexity-reliability-frontier",
+      "ram_mb": {
+        "after": 818,
+        "before": 808
+      },
+      "report": "wardenclyffe_sim/GF16-LIST-SIZE-COMPLEXITY-FRONTIER.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "cusum-ar1-change-point-localization",
+      "ram_mb": {
+        "after": 817,
+        "before": 817
+      },
+      "report": "wardenclyffe_sim/CUSUM-AR1-CHANGE-POINT-LOCALIZATION.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "copula-ordinal-extreme-threshold-sensitivity",
+      "ram_mb": {
+        "after": 818,
+        "before": 818
+      },
+      "report": "wardenclyffe_sim/COPULA-ORDINAL-EXTREME-THRESHOLD-SENSITIVITY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "hmm-occupancy-prior-transition-confounding",
+      "ram_mb": {
+        "after": 807,
+        "before": 807
+      },
+      "report": "wardenclyffe_sim/HMM-OCCUPANCY-PRIOR-TRANSITION-CONFOUNDING.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "priority-0460736-loss-breakdown-and-stage-1-sensitivity",
+      "report": "wardenclyffe_sim/PRIORITY-0460736-LOSS-LEADER-COMPARISON.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 3
+      }
+    },
+    {
+      "id": "all-signals-rf-braid-and-rectenna-budget",
+      "report": "wardenclyffe_sim/ALL-SIGNALS-RF-BRAID-RECTENNA-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 2
+      }
+    },
+    {
+      "id": "phone-fractal-antenna-multiband-screen",
+      "report": "wardenclyffe_sim/PHONE-FRACTAL-ANTENNA-MULTIBAND-REPORT.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 2
+      }
+    },
+    {
+      "id": "emulation-bench-rectenna-beaming-roadmap",
+      "report": "wardenclyffe_sim/RF-RECTENNA-DEVELOPMENT-ROADMAP.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "yukawa-controller-embedded-pair-stability",
+      "report": "wardenclyffe_sim/YUKAWA-EMBEDDED-PAIR-STABILITY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "gf16-asymmetric-symbol-prior-list-decoding",
+      "report": "wardenclyffe_sim/GF16-ASYMMETRIC-SYMBOL-PRIOR.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "cusum-ar1-sequential-boundary-design",
+      "report": "wardenclyffe_sim/CUSUM-AR1-SEQUENTIAL-BOUNDARY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "copula-ordinal-tie-correction-tail-bias",
+      "report": "wardenclyffe_sim/COPULA-ORDINAL-TIE-CORRECTION.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "hmm-two-state-rare-occupancy-recovery",
+      "report": "wardenclyffe_sim/HMM-RARE-OCCUPANCY-RECOVERY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "rf-harvest-field-survey-and-uncertainty",
+      "report": "wardenclyffe_sim/RF-HARVEST-FIELD-SURVEY-AND-UNCERTAINTY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "rf-harvest-field-survey-and-uncertainty",
+      "report": "wardenclyffe_sim/RF-HARVEST-FIELD-SURVEY-AND-UNCERTAINTY.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "multiport-rectifier-cross-coupling",
+      "report": "wardenclyffe_sim/MULTIPORT-RECTIFIER-CROSS-COUPLING.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "phone-chassis-hand-detuning",
+      "report": "wardenclyffe_sim/PHONE-CHASSIS-HAND-DETUNING.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "rectenna-cold-start-and-load-sweep",
+      "report": "wardenclyffe_sim/RECTENNA-COLD-START-AND-LOAD-SWEEP.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    },
+    {
+      "id": "regulatory-emc-sar-gate-review",
+      "report": "wardenclyffe_sim/REGULATORY-EMC-SAR-GATE-REVIEW.json",
+      "status": "verified",
+      "tests": {
+        "failed": 0,
+        "passed": 1
+      }
+    }
+  ],
+  "continuity_design": {
+    "local_seat": "Ollama local model; no external quota dependency",
+    "never_claim_uninterrupted_external_provider_access": true,
+    "other_seats": [
+      "Tesla",
+      "Sophia",
+      "Zazo",
+      "GPT"
+    ],
+    "resume_source_of_truth": "disk-backed queue and append-only ledger",
+    "seat_names_are_logical_labels_until_each_endpoint_is_authorized_and_verified": true,
+    "single_provider_quota_exhaustion_effect": "pause only that provider seat; retain queued work and allow local/other authorized seats to continue"
+  },
+  "final_postflight": {
+    "branch": "hardbake/local-orchestrator-dots",
+    "commit_performed": false,
+    "completed_queue_items": 140,
+    "free_ram_mb": 776,
+    "lightweight_pause_threshold_mb": 160,
+    "main_checkout_performed": false,
+    "manifest_hash_entries": 291,
+    "manifest_hash_mismatches": 0,
+    "manifest_missing_files": 0,
+    "merge_performed": false,
+    "production_ram_gate_mb": 3584,
+    "production_ram_gate_status": "HOLD",
+    "protected_processes": {
+      "13480": {
+        "alive": true
+      },
+      "23972": {
+        "alive": true
+      },
+      "25108": {
+        "alive": true
+      },
+      "25284": {
+        "alive": true
+      },
+      "25832": {
+        "alive": true
+      }
+    },
+    "queued_items_remaining": 5,
+    "staged_paths": 0,
+    "talk_status": "not independently verified; untouched"
+  },
+  "latest_environment_evidence": {
+    "branch": "hardbake/local-orchestrator-dots",
+    "free_ram_mb": 739,
+    "protected_pids_alive": [
+      25108,
+      25832,
+      13480,
+      25284,
+      23972
+    ],
+    "staged_paths": 0
+  },
+  "next_round_proposal": {
+    "round": "twenty_third_round",
+    "scope": "lightweight synthetic numerical/statistical research; individual tests, per-slice RAM monitoring and SHA-256 registration",
+    "slices": [
+      "yukawa-controller-step-size-phase-portrait",
+      "gf16-list-decoding-calibrated-symbol-channel",
+      "cusum-ar1-whitening-estimation-error",
+      "copula-ordinal-tail-dependence-bootstrap",
+      "hmm-pooled-em-regularization-and-boundaries"
+    ]
+  },
+  "next_slice_proposal": [
+    {
+      "id": "ollama-wall-power-token-benchmark",
+      "scope": "instrument wall watts, token counts, latency and idle baseline"
+    },
+    {
+      "id": "quantization-quality-energy-frontier",
+      "scope": "same prompt suite compare Q4_K_M and Q8_0 quality/energy when measured"
+    },
+    {
+      "id": "hierarchical-router-ablation",
+      "scope": "measure small-model routing, escalation rate and quality"
+    },
+    {
+      "id": "sleep-wake-energy-crossover",
+      "scope": "measure idle savings against reload/wake energy"
+    },
+    {
+      "id": "harvested-power-calibration",
+      "scope": "site-measure RF/light/thermal DC under calibrated loads"
+    }
+  ],
+  "policy": {
+    "do_not_lower_ram_gate": true,
+    "lawful_continuity_only": true,
+    "no_account_sharing_or_rate_limit_evasion": true,
+    "no_commit": true,
+    "no_main_branch_changes": true,
+    "no_merge": true,
+    "no_quota_bypass_or_evasion": true,
+    "preserve_blender_talk_and_protected_pids": [
+      25108,
+      25832,
+      13480,
+      25284,
+      23972
+    ],
+    "production_workload_blocked_until_gate_passes": true,
+    "ram_gate_mb": 3584,
+    "use_local_models_and_durable_work_queue": true
+  },
+  "queue_id": "CONTINUITY-QUOTA",
+  "queue_status": "queued",
+  "queued_slices": [
+    {
+      "id": "ollama-wall-power-token-benchmark",
+      "scope": "instrument wall watts, token counts, latency and idle baseline",
+      "status": "queued"
+    },
+    {
+      "id": "quantization-quality-energy-frontier",
+      "scope": "same prompt suite compare Q4_K_M and Q8_0 quality and energy when measured",
+      "status": "queued"
+    },
+    {
+      "id": "hierarchical-router-ablation",
+      "scope": "measure small-model routing, escalation rate and quality",
+      "status": "queued"
+    },
+    {
+      "id": "sleep-wake-energy-crossover",
+      "scope": "measure idle savings against reload and wake energy",
+      "status": "queued"
+    },
+    {
+      "id": "harvested-power-calibration",
+      "scope": "site-measure RF, light and thermal DC under calibrated loads",
+      "status": "queued"
+    }
+  ],
+  "schema_version": 1,
+  "updated_utc": "2026-12-27T14:16:18.111904+00:00"
+}
