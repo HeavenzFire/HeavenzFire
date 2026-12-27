@@ -26,7 +26,7 @@ or host configuration was changed.
 | H1 | Dots core/API and narrow adapters | Dots Core, loopback API, owner CLI, and opt-in PeerLink adapter imported. LocalOrchestrator remains a separate service. **PARTIAL** |
 | H2 | Worker identity and leases | Dots worker IDs, capability filters, expiring leases, fenced heartbeat/release, generation fencing, and replay-validated lease events now exist. Cross-service lease reconciliation is not wired. **PARTIAL** |
 | H3 | Durable offline queue | Dots uses append/fsync JSONL journal, idempotency keys, due-time scheduling, owner-bound maxRetries (0–5), capped backoff, delayed cooperative release, and fenced heartbeats. No SQLite WAL bridge; GitHub reconnect replay is handled by the separate H7 evidence protocol. **IMPLEMENTED CORE; PARTIAL cross-service durability** |
-| H4 | Hash-chained ledger | Canonical JSON SHA-256 event chain, sequence/link checks, and fail-closed replay are verified. A separately signed owner checkpoint/independent external anchor is still missing. **IMPLEMENTED; bounded trust** |
+| H4 | Hash-chained ledger | Canonical JSON SHA-256 event chain, sequence/link checks, and fail-closed replay are verified. Added owner-signed Ed25519 checkpoints bound to exact sequence/head/task count and a CLI verifier. Independent off-host timestamp/anchor remains an operational step. **IMPLEMENTED; bounded trust** |
 | H5 | GitHub dispatch/evidence | Added an off-by-default injected workflow-dispatch adapter, exact task digest/source commit binding, allowlisted workflow, hardbake-only ref, fsynced idempotency ledger, and no-automatic-retry handling for uncertain outcomes. No live workflow dispatch was made. **IMPLEMENTED CONTRACT; external transport disabled** |
 | H6 | Approval gates | Dots dispatch endpoint requires a queued, owner-approved task. LocalOrchestrator retains its independent trusted approval verifier for model execution; the two approvals are not conflated. **DUAL GATES PRESERVED; shared signed envelope not implemented** |
 | H7 | Reconnect reconciliation | Added trusted-verifier-gated evidence reconciliation for exact workflow/run/ref/commit/task/artifact binding, artifact expiry, clock skew, duplicate delivery, and current worker/lease generation. Successful reconciliation completes the Dots task with evidence. Production GitHub API verifier is not connected. **IMPLEMENTED CONTRACT; verifier injection pending** |
@@ -53,7 +53,7 @@ or host configuration was changed.
 ## Next gates
 
 1. Implement the production GitHub API evidence verifier behind read-only API access; keep the workflow-dispatch adapter disabled until explicitly enabled.
-2. Add a separately signed owner checkpoint and exportable independent anchor for the Dots hash-chain head.
+2. Export the signed Dots checkpoint to an independent protected backup location; do not treat a same-host copy as an independent timestamp authority.
 3. Design a cross-service lease envelope so Dots and LocalOrchestrator can correlate ownership without collapsing their separate approval gates.
 4. Verify the current branch head, artifact digest, artifact availability, and exact run metadata through the trusted verifier before accepting any reconnect result.
 5. Keep SQLite WAL as an optional future queue backend; the current append/fsync JSONL journal remains the authoritative offline queue.
@@ -68,7 +68,11 @@ or host configuration was changed.
 
 ## Verification boundary
 
-No local Windows host, browser profile, loopback service, GitHub credential,
-or model backend was accessed. No workflow_dispatch, model inference,
-PeerLink call, or external side effect was initiated. CI must complete before
-any imported Dots capability is marked VERIFIED on this branch.
+Authenticated HeavenzFire MCP was used for read-only workstation health, process, RAM,
+port, and Git diagnostics. The Blender scene was not launched because available RAM
+was 0.78 GB and the Blender bridge had no listener. No browser profile, GitHub
+credential, workflow_dispatch, model inference, or PeerLink task was used. Branch
+commits and GitHub Actions CI were performed only on the authorized hardbake branch.
+The dispatch adapter remains disabled unless explicitly configured with an injected
+credential provider, transport, and trusted evidence verifier. CI proves contract
+tests, not a live host deployment or live GitHub dispatch.
