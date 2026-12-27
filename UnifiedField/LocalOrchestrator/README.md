@@ -4,8 +4,10 @@ A loopback-only, local-model analysis coordinator for sixteen named specialist r
 
 ## What it is (and is not)
 
-- Sixteen distinct role prompts dispatched through the selected provider; this is **not** evidence of sixteen independent model processes or separate GPT instances.
-- At most four role calls run concurrently.
+- Sixteen distinct role prompts dispatched through the selected provider; this is **not** evidence of sixteen independent model architectures or separate GPT instances.
+- PeerLink-backed execution may request up to 16 concurrent role calls. The effective value is clamped by online unleased peers and the local RAM governor (128 MiB estimated per in-flight role plus a 512 MiB reserve); no peer capacity or RAM headroom means no dispatch.
+- Local Ollama remains separately constrained by `model-pool.json` (`resourcePolicy.maxParallel`, currently 1); llama.cpp remains single-slot. Requests above four role calls require an explicit capacity-approval flag supplied by the orchestrator after its reservation.
+- Sixteen is a ceiling, not a claim that 16 workers are online or running.
 - A separate CI worker-pool pilot at commit `cc7de638ab1de3864b6e4bd85b9f9321be837b67` exercised 100 host processes and 200 SHA-256 tasks: 51 peak concurrent handlers, 10.891 tasks/second, 200 completed, 0 failed, and evidence/measurement integrity true. This measures the lease/handler pool only; it does **not** demonstrate 100 concurrent model-inference agents or the workstation's RAM capacity.
 - No shell, filesystem, browser, network-navigation, or arbitrary tool execution is exposed to workers.
 - Goals are proposals until a separate explicit approval request is received.
