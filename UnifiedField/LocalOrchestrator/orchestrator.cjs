@@ -717,7 +717,7 @@ function createOrchestrator(options = {}) {
                 dispatchMetrics.roleStates[record.roleId] = roleState;
                 const checkpoint = {
                   agentId: record.roleId, state: record.status, output: record.response || '', error: record.error || null,
-                  model: record.model, provider: executionProvider, dependencyIds: record.dependencyIds,
+                  model: record.model, provider: executionProvider, providerRequestId: record.providerRequestId || null, peerId: record.peerId || null, dependencyIds: record.dependencyIds,
                   blockedBy: record.blockedBy || [], usable: record.usable, refusal: record.refusal || false,
                   roleSignalPassed: record.roleSignalPassed || false, roleSpecificityPassed: record.roleSpecificityPassed || false,
                   roleSignals: record.roleSignals || [], requiredRoleSignals: record.requiredRoleSignals || 2,
@@ -753,7 +753,9 @@ function createOrchestrator(options = {}) {
                 return {
                   response: result.state === 'completed' ? result.output : '',
                   finishReason: result.state === 'completed' ? 'stop' : 'error',
-                  model: result.model || request.model
+                  model: result.model || request.model,
+                  providerRequestId: result.providerRequestId || null,
+                  peerId: result.peerId || null
                 };
               } : provider === 'heavenzfire-api' ? async request => {
                 const agent = manifest.agents.find(item => item.id === request.roleId);
@@ -777,6 +779,8 @@ function createOrchestrator(options = {}) {
               error: record.error || null,
               model: record.model,
               provider: executionProvider,
+               providerRequestId: record.providerRequestId || null,
+               peerId: record.peerId || null,
               dependencyIds: record.dependencyIds,
               blockedBy: record.blockedBy || [],
               usable: record.usable,
@@ -798,6 +802,8 @@ function createOrchestrator(options = {}) {
               provider: executionProvider,
               model: Object.keys(roleModels).length ? 'per-role-routing' : model,
               modelsUsed: roleRun.modelsUsed,
+               providerRequestIds: roleRun.providerRequestIds || [],
+               peersUsed: roleRun.peersUsed || [],
               maxParallel: runMaxParallel,
               timeoutMs: provider === 'peerlink' ? peerLinkTimeoutMs : options.timeoutMs ?? 90000,
               roleCount: roleRun.roleCount,
