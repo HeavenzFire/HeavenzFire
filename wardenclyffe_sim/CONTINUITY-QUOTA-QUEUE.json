@@ -3074,13 +3074,13 @@
   },
   "next_round_proposal": {
     "round": "next-five-meter-integrity-provenance-slices",
-    "scope": "Cloud-only synthetic validation, branch-only commits, cumulative Actions artifacts; no local probes; production GATE_HOLD.",
+    "scope": "Cloud-only branch-only implementation and synthetic validation; independent Actions evidence; no local probes; no main/merge; production GATE_HOLD.",
     "slices": [
-      "meter-calibration-drift-time-validity-envelope",
-      "meter-multichannel-clock-uncertainty-covariance",
-      "meter-acquisition-provenance-hash-chain",
-      "meter-ledger-retention-inclusion-proof-lifecycle",
-      "meter-certificate-status-evidence-freshness-window"
+      "meter-calibration-drift-uncertainty-propagation-correlation-envelope",
+      "meter-multichannel-clock-skew-outlier-resampling-policy",
+      "meter-acquisition-chain-cross-batch-continuity",
+      "meter-ledger-checkpoint-retention-pruning-audit",
+      "meter-certificate-status-contradiction-reconciliation"
     ]
   },
   "next_slice_proposal": [
@@ -3125,10 +3125,56 @@
     "use_local_models_and_durable_work_queue": true
   },
   "queue_id": "CONTINUITY-QUOTA",
-  "queue_status": "ready_for_next_round",
-  "queued_slices": [],
+  "queue_status": "queued_for_next_cloud_round",
+  "queued_slices": [
+    {
+      "id": "meter-calibration-drift-uncertainty-propagation-correlation-envelope",
+      "scope": "Propagate calibration drift bounds through uncertainty budgets with explicit temporal and correlation assumptions.",
+      "branch": "hardbake/local-orchestrator-dots",
+      "ordinal": 1,
+      "status": "queued",
+      "execution_scope": "GitHub Actions cloud-only",
+      "requires_owner_signed_approval": true
+    },
+    {
+      "id": "meter-multichannel-clock-skew-outlier-resampling-policy",
+      "scope": "Detect outlier channels and define bounded resampling eligibility without silently correcting source timestamps.",
+      "branch": "hardbake/local-orchestrator-dots",
+      "ordinal": 2,
+      "status": "queued",
+      "execution_scope": "GitHub Actions cloud-only",
+      "requires_owner_signed_approval": true
+    },
+    {
+      "id": "meter-acquisition-chain-cross-batch-continuity",
+      "scope": "Verify predecessor digest continuity across acquisition batches, epoch changes, and instrument handoffs.",
+      "branch": "hardbake/local-orchestrator-dots",
+      "ordinal": 3,
+      "status": "queued",
+      "execution_scope": "GitHub Actions cloud-only",
+      "requires_owner_signed_approval": true
+    },
+    {
+      "id": "meter-ledger-checkpoint-retention-pruning-audit",
+      "scope": "Model retention pruning authorization, tombstone provenance, and proof invalidation across checkpoint rotation.",
+      "branch": "hardbake/local-orchestrator-dots",
+      "ordinal": 4,
+      "status": "queued",
+      "execution_scope": "GitHub Actions cloud-only",
+      "requires_owner_signed_approval": true
+    },
+    {
+      "id": "meter-certificate-status-contradiction-reconciliation",
+      "scope": "Reconcile conflicting status evidence by explicit authority and chronology; preserve unresolved states.",
+      "branch": "hardbake/local-orchestrator-dots",
+      "ordinal": 5,
+      "status": "queued",
+      "execution_scope": "GitHub Actions cloud-only",
+      "requires_owner_signed_approval": true
+    }
+  ],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T16:47:00Z",
+  "updated_utc": "2026-12-27T17:02:23.600Z",
   "latest_round": {
     "id": "calibration-clock-acquisition-retention-certificate-plus-report-verification",
     "completed_slices": [
