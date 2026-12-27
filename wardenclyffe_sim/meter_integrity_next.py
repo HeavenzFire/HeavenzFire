@@ -525,3 +525,28 @@ def verify_canonical_ledger_checkpoint(record):
         return {"valid":False,"reason":"checkpoint_digest_mismatch","measured":False}
     return {"valid":True,"checkpoint_sha256":result["checkpoint_sha256"],"canonicalization_version":result["canonicalization_version"],
             "digest_algorithm":result["digest_algorithm"],"measured":False}
+
+def validate_synthetic_certificate_chain(certificates, trusted_anchor_ids):
+    """Check synthetic issuer/subject linkage and named anchor membership; not cryptographic PKI validation."""
+    if not isinstance(certificates,list) or not certificates or not isinstance(trusted_anchor_ids,(list,tuple,set)):
+        return {"valid":False,"reason":"certificate_chain_and_anchor_ids_required","pki_trust":False,"measured":False}
+    seen=set()
+    for cert in certificates:
+        try:
+            cid=str(cert["certificate_id"]); subject=str(cert["subject"]); issuer=str(cert["issuer"])
+            if not cid or not subject or not issuer or cid in seen: raise ValueError()
+            seen.add(cid)
+        except (KeyError,TypeError,ValueError):
+            return {"valid":False,"reason":"invalid_certificate_identity_or_duplicate","pki_trust":False,"measured":False}
+    for i in range(len(certificates)-1):
+        if certificates[i]["issuer"]!=certificates[i+1]["subject"]:
+            return {"valid":False,"reason":"issuer_subject_link_mismatch","pki_trust":False,"measured":False}
+    anchor=certificates[-1]
+    anchor_id=anchor.get("trust_anchor_id")
+    if not isinstance(anchor_id,str) or anchor_id not in trusted_anchor_ids:
+        return {"valid":False,"reason":"untrusted_anchor_identifier","pki_trust":False,"measured":False}
+    if anchor["issuer"]!=anchor["subject"]:
+        return {"valid":False,"reason":"terminal_anchor_not_self_issued","pki_trust":False,"measured":False}
+    return {"valid":True,"certificate_ids":[c["certificate_id"] for c in certificates],
+            "trust_anchor_id":anchor_id,"issuer_subject_links_checked":len(certificates)-1,
+            "synthetic_structure_only":True,"pki_trust":False,"external_signature_verification":None,"measured":False}

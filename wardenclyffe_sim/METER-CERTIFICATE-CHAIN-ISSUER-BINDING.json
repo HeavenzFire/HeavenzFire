@@ -1,0 +1,10 @@
+{
+  "id": "meter-certificate-chain-issuer-binding",
+  "status": "implemented_pending_actions_validation",
+  "scope": "Validate synthetic issuer/subject linkage and trust-anchor identifiers; explicitly not PKI trust absent external signature verification.",
+  "validation": "deterministic synthetic unit tests",
+  "physical_measurements": null,
+  "hardware_validation": null,
+  "avatar_live_proof": null,
+  "external_signature_verification": null
+}

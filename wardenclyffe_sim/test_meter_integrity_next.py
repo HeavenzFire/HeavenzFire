@@ -264,3 +264,19 @@ class LedgerCheckpointCanonicalizationVersion(unittest.TestCase):
   self.assertEqual(canonicalize_ledger_checkpoint({},canonicalization_version="unknown")["reason"],"unsupported_canonicalization_or_digest")
  def test_nan_payload_rejected(self):
   self.assertEqual(canonicalize_ledger_checkpoint({"x":float("nan")})["reason"],"ambiguous_or_noncanonical_payload")
+
+class CertificateChainIssuerBinding(unittest.TestCase):
+ def setUp(self):
+  self.chain=[{"certificate_id":"leaf-1","subject":"meter-7","issuer":"lab-ca"},
+   {"certificate_id":"root-1","subject":"lab-ca","issuer":"lab-ca","trust_anchor_id":"anchor-lab"}]
+ def test_valid_synthetic_chain(self):
+  r=validate_synthetic_certificate_chain(self.chain,["anchor-lab"])
+  self.assertTrue(r["valid"]); self.assertFalse(r["pki_trust"]); self.assertIsNone(r["external_signature_verification"])
+ def test_issuer_subject_mismatch(self):
+  c=[dict(self.chain[0],issuer="other-ca"),self.chain[1]]
+  self.assertEqual(validate_synthetic_certificate_chain(c,["anchor-lab"])["reason"],"issuer_subject_link_mismatch")
+ def test_untrusted_anchor_identifier(self):
+  self.assertEqual(validate_synthetic_certificate_chain(self.chain,[])["reason"],"untrusted_anchor_identifier")
+ def test_duplicate_certificate_id_rejected(self):
+  c=[self.chain[0],dict(self.chain[1],certificate_id="leaf-1")]
+  self.assertEqual(validate_synthetic_certificate_chain(c,["anchor-lab"])["reason"],"invalid_certificate_identity_or_duplicate")
