@@ -85,3 +85,14 @@ The append/fsync SHA-256 dispatch ledger reserves an idempotency key before tran
 Evidence reconciliation requires an injected trusted GitHub API verifier; caller-supplied run fields alone are not trusted. It checks exact task/digest/workflow/ref/commit binding, completed-success outcome, artifact ID and digest, artifact expiry, clock skew, current Dots worker ID and lease generation, and duplicate run delivery. The Dots API exposes `/v1/github/dispatch` only after Dots approval and `/v1/github/reconcile` only while the current fenced lease is valid. A successful reconciliation completes the Dots task with the verified evidence record.
 
 No live workflow dispatch or external GitHub mutation is performed by unit tests or by the current development session. LocalOrchestrator's independent trusted approval remains a separate gate for model execution; a Dots approval is not an Orchestrator approval.
+
+## Signed ledger checkpoints
+
+The Dots owner CLI can create a signed Ed25519 checkpoint of the verified JSONL journal head and verify it against the current journal. Keep the checkpoint outside the repository and protect it with the owner's local state backup policy:
+
+```powershell
+node UnifiedField/Dots/dots-owner.cjs checkpoint $journalPath (Join-Path $env:LOCALAPPDATA 'HeavenzFire\\Dots\\checkpoints\\hardbake-head.json')
+node UnifiedField/Dots/dots-owner.cjs verify-checkpoint $journalPath (Join-Path $env:LOCALAPPDATA 'HeavenzFire\\Dots\\checkpoints\\hardbake-head.json')
+```
+
+The checkpoint is a portable signed anchor, not an external timestamp authority. A separate trusted copy is still required for independent tamper evidence.
