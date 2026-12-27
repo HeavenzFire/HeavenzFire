@@ -4,7 +4,7 @@ name: Dots Cascade 10000
 # 20 shards/wave, max-parallel 10, sequential needs, Actions limits respected.
 # Branch-only, read-only token, no merge/send/spend/delete.
 # Node24 actions: checkout v7, upload-artifact v7, download-artifact v8.
-# persist-credentials:false avoids checkout git-config unset exit128 annotation.
+# persist-credentials:false avoids checkout git-config unset exit128 annotation. Relaunch.
 'on':
   workflow_dispatch:
   push:
