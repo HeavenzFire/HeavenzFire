@@ -2169,6 +2169,81 @@
         "actions_run_id": 52127107655,
         "artifact_sha256": "f89c9044de225535010b229ac348fe77cd1e5a3f0dc6bea935206fe79e54343f"
       }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "meter-acquisition-adapter-contract-and-replay-fixtures",
+      "report": "wardenclyffe_sim/METER-ACQUISITION-ADAPTER-CONTRACT-AND-REPLAY.json",
+      "status": "verified_synthetic_adapter_validation",
+      "tests": {
+        "passed": 6,
+        "failed": 0
+      },
+      "github": {
+        "commit": "8ebd61594fa31238927f4e8815d19f49e8d5a156",
+        "actions_run_id": 52128259967,
+        "artifact_sha256": "51c1c99888c9f851e09183945b6d62cb5ed1613c30fc124810c93439e83f9565"
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "meter-raw-payload-replay-integrity",
+      "report": "wardenclyffe_sim/METER-RAW-PAYLOAD-REPLAY-INTEGRITY.json",
+      "status": "verified_synthetic_adapter_validation",
+      "tests": {
+        "passed": 4,
+        "failed": 0
+      },
+      "github": {
+        "commit": "9fffa6f833aa54b529201f9d4c7ba09e78d94896",
+        "actions_run_id": 52128301651,
+        "artifact_sha256": "fe8f91f809a3073d3a27dc2263a8f04bd6264d14519a89548634ff5df1527e01"
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "meter-calibration-certificate-traceability",
+      "report": "wardenclyffe_sim/METER-CALIBRATION-CERTIFICATE-TRACEABILITY.json",
+      "status": "verified_synthetic_adapter_validation",
+      "tests": {
+        "passed": 4,
+        "failed": 0
+      },
+      "github": {
+        "commit": "6c9ef9e06c6560e9fb7dd630479b8efe00b088f8",
+        "actions_run_id": 52128335001,
+        "artifact_sha256": "b9a1728fd0103d67f057e820c9c12411ee864f0c23f58e95acecf54e9bfdbc8e"
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "meter-clock-offset-and-uncertainty-bound",
+      "report": "wardenclyffe_sim/METER-CLOCK-OFFSET-UNCERTAINTY-BOUND.json",
+      "status": "verified_synthetic_adapter_validation",
+      "tests": {
+        "passed": 4,
+        "failed": 0
+      },
+      "github": {
+        "commit": "eab3a8e2dfea577b5e1d71a880238a6328527d59",
+        "actions_run_id": 52128366238,
+        "artifact_sha256": "32372d27ce9e85ff2e32992bc8f24778cbc87cbd45e7d460111da705e2be27af"
+      }
+    },
+    {
+      "branch": "hardbake/local-orchestrator-dots",
+      "id": "meter-adapter-schema-compatibility",
+      "report": "wardenclyffe_sim/METER-ADAPTER-SCHEMA-COMPATIBILITY.json",
+      "status": "verified_synthetic_adapter_validation",
+      "tests": {
+        "passed": 4,
+        "failed": 0
+      },
+      "github": {
+        "commit": "2abe247204d5d65780db015349612c70a0336b1d",
+        "actions_run_id": 52128396922,
+        "artifact_sha256": "c92a99fb04f8fe86140fd26515ecea8f0a1f79555925b26c6e6e39e82a0f54f6"
+      }
     }
   ],
   "continuity_design": {
@@ -2188,7 +2263,7 @@
     "branch": "hardbake/local-orchestrator-dots",
     "commit_performed": false,
     "completed_queue_items": 140,
-    "free_ram_mb": 622,
+    "free_ram_mb": 73,
     "lightweight_pause_threshold_mb": 160,
     "main_checkout_performed": false,
     "manifest_hash_entries": 291,
@@ -2216,12 +2291,13 @@
     },
     "queued_items_remaining": 0,
     "staged_paths": 0,
-    "talk_status": "no listener on 9876; avatar Python processes not found",
-    "cli_pid_alive": 14568
+    "talk_status": "no listener on 9876",
+    "cli_pid_alive": true,
+    "avatar_python_processes": {}
   },
   "latest_environment_evidence": {
     "branch": "hardbake/local-orchestrator-dots",
-    "free_ram_mb": 622,
+    "free_ram_mb": 73,
     "protected_pids_alive": [
       25108,
       25832,
@@ -2229,9 +2305,9 @@
       25284,
       23972
     ],
-    "cli_pid_alive": 14568,
+    "cli_pid_alive": true,
     "talk_listener_9876": false,
-    "avatar_python_processes": [],
+    "avatar_python_processes": {},
     "staged_paths": 0
   },
   "next_round_proposal": {
@@ -2247,8 +2323,20 @@
   },
   "next_slice_proposal": [
     {
-      "id": "meter-acquisition-adapter-contract-and-replay-fixtures",
-      "scope": "Define a strict typed adapter contract for calibrated meter samples, immutable raw payload digests, acquisition UTC/monotonic stamps and replay fixtures; reject missing provenance and keep all actual readings null until a real certified source is connected."
+      "id": "meter-sample-sequence-gap-and-duplicate-detection",
+      "scope": "Add replay-window gap detection, out-of-order handling, and duplicate policy with synthetic sequence fixtures."
+    },
+    {
+      "id": "meter-uncertainty-field-contract-and-covariance",
+      "scope": "Validate uncertainty fields, units, covariance bounds and propagated power uncertainty without real meter inputs."
+    },
+    {
+      "id": "meter-multi-instrument-clock-alignment",
+      "scope": "Test cross-instrument UTC/monotonic alignment envelopes and uncertainty-aware joins using synthetic records."
+    },
+    {
+      "id": "meter-immutable-acquisition-ledger-chain",
+      "scope": "Add append-only hash chaining for adapter records with tamper, truncation and reorder detection using fixture payloads."
     }
   ],
   "policy": {
@@ -2274,17 +2362,17 @@
   "queue_status": "completed",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T15:04:23.164Z",
+  "updated_utc": "2026-12-27T15:14:20.928Z",
   "latest_round": {
-    "id": "measurement-integrity-followup-round",
+    "id": "meter-adapter-and-replay-integrity-round",
     "completed_slices": [
-      "measurement-provenance-bundle-signature-chain",
-      "utc-leap-rollover-and-clock-discontinuity",
-      "calibration-uncertainty-monte-carlo",
-      "idle-baseline-window-selection",
-      "electrical-unit-conversion-dimensional-guard"
+      "meter-acquisition-adapter-contract-and-replay-fixtures",
+      "meter-raw-payload-replay-integrity",
+      "meter-calibration-certificate-traceability",
+      "meter-clock-offset-and-uncertainty-bound",
+      "meter-adapter-schema-compatibility"
     ],
-    "tests_passed": 21,
+    "tests_passed": 22,
     "tests_failed": 0,
     "physical_measurements": null,
     "all_actions_success": true
