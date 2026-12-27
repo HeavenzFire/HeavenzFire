@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "report_id": "other-instance-report-verification-2026-12-27",
+  "attribution": {
+    "source": "other instance",
+    "original_report_supplied_as_user_summary": true,
+    "original_report_artifact_found": false,
+    "independent_verification_scope": "GitHub-hosted repository snapshots and indexed searches only"
+  },
+  "inspected_source": {
+    "repository": "HeavenzFire/-JUDGEMENT-DAY-",
+    "commit": "6b0e48e22b69476726d39a7c5dea8e7498f05169",
+    "tree_entries": 191,
+    "file_blobs": 172,
+    "directories": 16
+  },
+  "claims": [
+    {
+      "id": "spirit_py",
+      "status": "verified_in_snapshot",
+      "evidence_refs": [
+        "HeavenzFire/-JUDGEMENT-DAY-@6b0e48e22b69476726d39a7c5dea8e7498f05169:spirit.py"
+      ],
+      "finding": "File exists; three imported modules are absent from this snapshot, so runnable integration is not established."
+    },
+    {
+      "id": "protocols",
+      "status": "partially_verified_in_snapshot",
+      "evidence_refs": [
+        "HeavenzFire/-JUDGEMENT-DAY-@6b0e48e22b69476726d39a7c5dea8e7498f05169:onboarding_protocol.py",
+        "...:shared/protocol_breath.py"
+      ],
+      "finding": "Five protocol-named files exist; no protocols/ directory exists in the inspected tree."
+    },
+    {
+      "id": "tampermonkey",
+      "status": "verified_in_snapshot",
+      "evidence_refs": [
+        "HeavenzFire/-JUDGEMENT-DAY-@6b0e48e22b69476726d39a7c5dea8e7498f05169:guardian.user.js"
+      ],
+      "finding": "Userscript exists; @match is *://*/*, run-at document-start, 5-second DOM loop, and body replacement are present. Broad page impact; not approved as a trusted deployment."
+    },
+    {
+      "id": "no_greek_quinn",
+      "status": "no_matches_in_inspected_userscript_and_indexed_search",
+      "evidence_refs": [
+        "guardian.user.js exact content check",
+        "GitHub indexed searches for Greek and Quinn returned no results"
+      ],
+      "finding": "No Greek or Quinn literal appears in guardian.user.js; this is not a universal absence claim."
+    },
+    {
+      "id": "administrator_auto_login",
+      "status": "not_corroborated_in_indexed_repository_search",
+      "evidence_refs": [
+        "GitHub indexed searches for AutoAdminLogon, DefaultUserName, DefaultPassword, Winlogon, Administrator, auto-login returned no results"
+      ],
+      "finding": "No source evidence found in indexed repository search; no machine-level login state was inspected."
+    },
+    {
+      "id": "spiritangelus_1254_files",
+      "status": "not_supported_by_inspected_snapshot",
+      "evidence_refs": [
+        "Git tree for HeavenzFire/-JUDGEMENT-DAY-@6b0e48e22b69476726d39a7c5dea8e7498f05169"
+      ],
+      "finding": "Inspected snapshot contains 172 file blobs, 16 directories, 191 total entries; this does not rule out a separate local folder or different snapshot."
+    },
+    {
+      "id": "seat_pipeline_9_records_0_acks",
+      "status": "not_corroborated",
+      "evidence_refs": [
+        "GitHub organization repository search for Seat Pipeline and seat-pipeline returned no repository",
+        "GitHub code search for Seat Pipeline and acknowledgements returned no result"
+      ],
+      "finding": "The 9-record/0-acknowledgement claim remains unverified."
+    },
+    {
+      "id": "email_not_sent",
+      "status": "not_verifiable_without_mailbox",
+      "evidence_refs": [],
+      "finding": "GitHub evidence cannot establish mailbox send state; no connected mailbox evidence was available."
+    },
+    {
+      "id": "zach_move_rotate",
+      "status": "note_only_not_executed",
+      "evidence_refs": [],
+      "finding": "Retain as a note only; no move or credential rotation performed."
+    },
+    {
+      "id": "downloads_secrets",
+      "status": "not_inspected_by_instruction",
+      "evidence_refs": [],
+      "finding": "Downloads was not inspected; no secrets were read."
+    }
+  ],
+  "safeguards": {
+    "downloads_secrets_inspected": false,
+    "credentials_read": false,
+    "credentials_moved": false,
+    "credentials_rotated": false,
+    "email_sent_or_recalled": false,
+    "local_machine_inspected": false
+  },
+  "disposition": "Use only independently supported repository observations. Keep uncorroborated local, mailbox, and Seat Pipeline assertions null pending source evidence."
+}

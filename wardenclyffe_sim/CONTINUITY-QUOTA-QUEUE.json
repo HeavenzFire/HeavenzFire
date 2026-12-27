@@ -2874,7 +2874,7 @@
     {
       "id": "meter-calibration-drift-time-validity-envelope",
       "branch": "hardbake/local-orchestrator-dots",
-      "status": "pending_actions",
+      "status": "verified",
       "report": "wardenclyffe_sim/METER-CALIBRATION-DRIFT-TIME-VALIDITY-ENVELOPE.json",
       "tests": {
         "new_tests": 5,
@@ -2883,12 +2883,19 @@
       },
       "physical_measurements": null,
       "hardware_validation": null,
-      "measured_drift_ppm": null
+      "measured_drift_ppm": null,
+      "commit": "fb87ea279718192c5054171bd3a2c4f95b7b1253",
+      "actions": {
+        "run_id": 52139008609,
+        "conclusion": "success",
+        "artifact_sha256": "f75336dada6ff7d1dee21be9701ac782f2d51a71e5c9703297c4dbc409f55dc7",
+        "artifact_expired": false
+      }
     },
     {
       "id": "meter-multichannel-clock-uncertainty-covariance",
       "branch": "hardbake/local-orchestrator-dots",
-      "status": "pending_actions",
+      "status": "verified",
       "report": "wardenclyffe_sim/METER-MULTICHANNEL-CLOCK-UNCERTAINTY-COVARIANCE.json",
       "tests": {
         "new_tests": 4,
@@ -2898,12 +2905,27 @@
       "physical_measurements": null,
       "hardware_validation": null,
       "clock_uncertainty_measurements": null,
-      "note": "Pre-CI review caught an unimported math reference in one test assertion; replaced with exponentiation before CI."
+      "note": "Pre-CI review caught an unimported math reference in one test assertion; replaced with exponentiation before CI.",
+      "commit": "d0dd7f7a72ba098cb3dca0a32208a2cf6ee45251",
+      "actions": {
+        "run_id": 52139125905,
+        "conclusion": "success",
+        "artifact_sha256": "c6d85dfbabaaf1e549e84ed8141698c298dff630aacd07292cc90f8af8e7042e",
+        "artifact_expired": false
+      },
+      "initial_ci_failure": {
+        "commit": "80d66225a6694614975a18ba22f460280f9189a9",
+        "run_id": 52139094371,
+        "conclusion": "failure",
+        "test_errors": 1,
+        "error": "NameError: math is not defined",
+        "correction": "Changed test assertion to exponentiation; corrected run passed."
+      }
     },
     {
       "id": "meter-acquisition-provenance-hash-chain",
       "branch": "hardbake/local-orchestrator-dots",
-      "status": "pending_actions",
+      "status": "verified",
       "report": "wardenclyffe_sim/METER-ACQUISITION-PROVENANCE-HASH-CHAIN.json",
       "tests": {
         "new_tests": 4,
@@ -2912,12 +2934,19 @@
       },
       "physical_measurements": null,
       "hardware_validation": null,
-      "acquisition_source_verification": null
+      "acquisition_source_verification": null,
+      "commit": "6808bfdc227c609bb1524f59fcaec09091e65717",
+      "actions": {
+        "run_id": 52139240477,
+        "conclusion": "success",
+        "artifact_sha256": "1e58b2b13bcc6c95ff4fd91edf7c13f76793e040efaa57a93ec3b2db20b4f9ba",
+        "artifact_expired": false
+      }
     },
     {
       "id": "meter-ledger-retention-inclusion-proof-lifecycle",
       "branch": "hardbake/local-orchestrator-dots",
-      "status": "pending_actions",
+      "status": "verified",
       "report": "wardenclyffe_sim/METER-LEDGER-RETENTION-INCLUSION-PROOF-LIFECYCLE.json",
       "tests": {
         "new_tests": 4,
@@ -2926,12 +2955,19 @@
       },
       "physical_measurements": null,
       "hardware_validation": null,
-      "retention_external_anchor": null
+      "retention_external_anchor": null,
+      "commit": "fe844036acf901b7058fcd704d5838dc659793f5",
+      "actions": {
+        "run_id": 52139287414,
+        "conclusion": "success",
+        "artifact_sha256": "8b71bab736886bc0a8988770384519edcb0a657250ceeee549bb197f7cf62484",
+        "artifact_expired": false
+      }
     },
     {
       "id": "meter-certificate-status-evidence-freshness-window",
       "branch": "hardbake/local-orchestrator-dots",
-      "status": "pending_actions",
+      "status": "verified",
       "report": "wardenclyffe_sim/METER-CERTIFICATE-STATUS-EVIDENCE-FRESHNESS-WINDOW.json",
       "tests": {
         "new_tests": 4,
@@ -2940,7 +2976,29 @@
       },
       "physical_measurements": null,
       "hardware_validation": null,
-      "external_pki_trust": null
+      "external_pki_trust": null,
+      "commit": "86f7dca39f0e7171649a643994835e7c73b49a8e",
+      "actions": {
+        "run_id": 52139340138,
+        "conclusion": "success",
+        "artifact_sha256": "6e49564cc544efc692bf7712b26d86d1948b0942b381663b7cbb260610bbb596",
+        "artifact_expired": false
+      }
+    },
+    {
+      "id": "other-instance-report-evidence-verification",
+      "branch": "hardbake/local-orchestrator-dots",
+      "status": "pending_actions",
+      "report": "wardenclyffe_sim/OTHER-INSTANCE-REPORT-VERIFICATION.json",
+      "tests": {
+        "new_tests": 3,
+        "cumulative_expected": 156,
+        "failed": 0
+      },
+      "attribution": "other instance",
+      "downloads_secrets_inspected": false,
+      "credential_actions": "none",
+      "email_sent_status": "not_verifiable_without_mailbox"
     }
   ],
   "continuity_design": {
@@ -3018,7 +3076,28 @@
       "meter-certificate-status-evidence-freshness-window"
     ]
   },
-  "next_slice_proposal": [],
+  "next_slice_proposal": [
+    {
+      "id": "meter-calibration-drift-uncertainty-propagation-correlation-envelope",
+      "scope": "Propagate calibration drift bounds through uncertainty budgets with explicit temporal and correlation assumptions."
+    },
+    {
+      "id": "meter-multichannel-clock-skew-outlier-resampling-policy",
+      "scope": "Detect outlier channels and define bounded resampling eligibility without silently correcting source timestamps."
+    },
+    {
+      "id": "meter-acquisition-chain-cross-batch-continuity",
+      "scope": "Verify predecessor digest continuity across acquisition batches, epoch changes, and instrument handoffs."
+    },
+    {
+      "id": "meter-ledger-checkpoint-retention-pruning-audit",
+      "scope": "Model retention pruning authorization, tombstone provenance, and proof invalidation across checkpoint rotation."
+    },
+    {
+      "id": "meter-certificate-status-contradiction-reconciliation",
+      "scope": "Reconcile conflicting status evidence by explicit authority and chronology; preserve unresolved states."
+    }
+  ],
   "policy": {
     "do_not_lower_ram_gate": true,
     "lawful_continuity_only": true,
@@ -3042,69 +3121,25 @@
   "queue_status": "ready_for_next_round",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T16:44:00Z",
+  "updated_utc": "2026-12-27T16:45:00Z",
   "latest_round": {
-    "id": "meter-covariance-reset-derived-unit-domain-certificate-round",
+    "id": "calibration-clock-acquisition-retention-certificate-plus-report-verification",
     "completed_slices": [
-      "meter-calibration-covariance-model-versioning",
-      "meter-channel-sequence-reset-rollover-policy",
-      "meter-derived-unit-dimension-algebra",
-      "meter-ledger-checkpoint-domain-separation",
-      "meter-certificate-chain-validity-revocation-consistency"
+      "meter-calibration-drift-time-validity-envelope",
+      "meter-multichannel-clock-uncertainty-covariance",
+      "meter-acquisition-provenance-hash-chain",
+      "meter-ledger-retention-inclusion-proof-lifecycle",
+      "meter-certificate-status-evidence-freshness-window",
+      "other-instance-report-evidence-verification"
     ],
-    "tests_passed": 112,
-    "tests_failed": 0,
+    "tests_passed": 156,
+    "final_tests_failed": 0,
+    "initial_ci_test_errors": 1,
+    "corrections": 1,
+    "correction_detail": "Clock covariance initial run failed one test with NameError: math is not defined; assertion corrected and cumulative rerun passed.",
     "physical_measurements": null,
     "hardware_validation": null,
     "avatar_live_proof": null,
-    "per_slice_actions": [
-      {
-        "id": "meter-calibration-covariance-model-versioning",
-        "run_id": 52136841812,
-        "conclusion": "success",
-        "cumulative_tests": 96,
-        "artifact_sha256": "d463ca973590e93b976673fbfbbfbe63adb6cb95aa158455b200b4438bdce91b",
-        "artifact_expired": false
-      },
-      {
-        "id": "meter-channel-sequence-reset-rollover-policy",
-        "run_id": 52136853966,
-        "conclusion": "success",
-        "cumulative_tests": 100,
-        "artifact_sha256": "8f5383e3a6e6791de5cd246e36f765d1ded41387280d3c2d83d168d019f4837d",
-        "artifact_expired": false
-      },
-      {
-        "id": "meter-derived-unit-dimension-algebra",
-        "run_id": 52136866834,
-        "conclusion": "success",
-        "cumulative_tests": 104,
-        "artifact_sha256": "e7049ad13f85e21218652c16d121e687bfaa22dbf555d18c8a7d86cb9dec0ac9",
-        "artifact_expired": false
-      },
-      {
-        "id": "meter-ledger-checkpoint-domain-separation",
-        "run_id": 52136925582,
-        "conclusion": "success",
-        "cumulative_tests": 108,
-        "artifact_sha256": "a5a7023be17aefee7bd6185465e038e5af99e5fca79980665eac92d4fa9300c0",
-        "artifact_expired": false
-      },
-      {
-        "id": "meter-certificate-chain-validity-revocation-consistency",
-        "run_id": 52136971405,
-        "conclusion": "success",
-        "cumulative_tests": 112,
-        "artifact_sha256": "4bcf16b890fd8054625d9f3f55167d97fd548fcd3dcc4ff82c0c5af4d2be0f3c",
-        "artifact_expired": false
-      }
-    ],
-    "execution_scope": "GitHub connector branch-only; five sequential commits; five successful cumulative synthetic meter Actions runs and uploaded artifacts; no local probes/process changes",
-    "constraints": {
-      "production_gate": "GATE_HOLD",
-      "ram_status": "critical_user_reported",
-      "blender_talk": "untouched",
-      "avatar_live": false
-    }
+    "execution_scope": "GitHub branch-only; cloud CI; no local probes; Blender/Talk untouched; production GATE_HOLD"
   }
 }
