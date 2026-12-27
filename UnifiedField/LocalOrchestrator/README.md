@@ -6,6 +6,7 @@ A loopback-only, local-model analysis coordinator for sixteen named specialist r
 
 - Sixteen distinct role prompts dispatched through the selected provider; this is **not** evidence of sixteen independent model processes or separate GPT instances.
 - At most four role calls run concurrently.
+- A separate CI worker-pool pilot at commit `cc7de638ab1de3864b6e4bd85b9f9321be837b67` exercised 100 host processes and 200 SHA-256 tasks: 51 peak concurrent handlers, 10.891 tasks/second, 200 completed, 0 failed, and evidence/measurement integrity true. This measures the lease/handler pool only; it does **not** demonstrate 100 concurrent model-inference agents or the workstation's RAM capacity.
 - No shell, filesystem, browser, network-navigation, or arbitrary tool execution is exposed to workers.
 - Goals are proposals until a separate explicit approval request is received.
 - Task snapshots are appended to a local JSONL ledger (`UnifiedField/LocalOrchestrator/data/tasks.jsonl` by default); set `HF_TASK_LEDGER_PATH` to choose another path.
