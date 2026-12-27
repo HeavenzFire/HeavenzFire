@@ -2831,11 +2831,32 @@
     {
       "id": "meter-ledger-domain-separation-schema-migration",
       "branch": "hardbake/local-orchestrator-dots",
-      "status": "pending_actions",
+      "status": "verified",
       "report": "wardenclyffe_sim/METER-LEDGER-DOMAIN-SEPARATION-SCHEMA-MIGRATION.json",
       "tests": {
         "new_tests": 4,
         "cumulative_passed": 128,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "hardware_validation": null,
+      "avatar_live_proof": null,
+      "commit": "a70bf6b99e5045e131b93d469f60d36723ae4f40",
+      "actions": {
+        "run_id": 52137906220,
+        "conclusion": "success",
+        "artifact_sha256": "a39f5e7ca14da9d3d7d36aabed09a19f7a684df81f057d56f3a079a3ee65d0a9",
+        "artifact_expired": false
+      }
+    },
+    {
+      "id": "meter-certificate-chain-revocation-evidence-binding",
+      "branch": "hardbake/local-orchestrator-dots",
+      "status": "pending_actions",
+      "report": "wardenclyffe_sim/METER-CERTIFICATE-CHAIN-REVOCATION-EVIDENCE-BINDING.json",
+      "tests": {
+        "new_tests": 4,
+        "cumulative_passed": 132,
         "failed": 0
       },
       "physical_measurements": null,
@@ -2918,12 +2939,7 @@
       "meter-certificate-chain-revocation-evidence-binding"
     ]
   },
-  "next_slice_proposal": [
-    {
-      "id": "meter-certificate-chain-revocation-evidence-binding",
-      "scope": "Bind synthetic revocation decisions to evidence identifiers and timestamps; reject missing, conflicting, or temporally inconsistent evidence without claiming PKI trust."
-    }
-  ],
+  "next_slice_proposal": [],
   "policy": {
     "do_not_lower_ram_gate": true,
     "lawful_continuity_only": true,
@@ -2947,7 +2963,7 @@
   "queue_status": "completed",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T16:31:00Z",
+  "updated_utc": "2026-12-27T16:32:00Z",
   "latest_round": {
     "id": "meter-covariance-reset-derived-unit-domain-certificate-round",
     "completed_slices": [

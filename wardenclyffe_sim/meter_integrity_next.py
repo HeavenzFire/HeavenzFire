@@ -853,3 +853,40 @@ def verify_schema_migration_checkpoint(record, *, expected_source_schema_id, exp
     if not rebuilt["valid"] or rebuilt["checkpoint_sha256"]!=record.get("checkpoint_sha256"):
         return {"valid":False,"reason":"schema_migration_digest_mismatch","measured":False}
     return {"valid":True,"migration_id":record["migration_id"],"checkpoint_sha256":rebuilt["checkpoint_sha256"],"measured":False}
+
+
+def validate_certificate_revocation_evidence_binding(certificates, evidence_records, sample_utc):
+    """Bind synthetic revocation decisions to unique evidence IDs and chronology; no PKI trust claim."""
+    from datetime import datetime
+    def parse(value):
+        result=datetime.fromisoformat(str(value).replace("Z","+00:00"))
+        if result.tzinfo is None: raise ValueError()
+        return result
+    try:
+        sample=parse(sample_utc)
+        certs={c["certificate_id"]:c for c in certificates}
+        if len(certs)!=len(certificates) or not certs:
+            return {"valid":False,"reason":"invalid_certificate_identity_set","pki_trust":False,"measured":False}
+        seen_ids=set(); statuses={}; bound=[]
+        for index,evidence in enumerate(evidence_records):
+            evidence_id=evidence["evidence_id"]; cert_id=evidence["certificate_id"]; status=evidence["status"]
+            observed=parse(evidence["observed_at_utc"])
+            event=parse(evidence["event_at_utc"])
+            if not evidence_id or evidence_id in seen_ids or cert_id not in certs or status not in ("revoked","not_revoked"):
+                return {"valid":False,"reason":"invalid_or_duplicate_revocation_evidence_identity","evidence_index":index,"pki_trust":False,"measured":False}
+            seen_ids.add(evidence_id)
+            cert=certs[cert_id]; start=parse(cert["not_before_utc"]); end=parse(cert["not_after_utc"])
+            if not start<=event<=observed<=sample or not start<=observed<=end or not start<=event<=end:
+                return {"valid":False,"reason":"revocation_evidence_temporal_inconsistency","evidence_index":index,"pki_trust":False,"measured":False}
+            if cert_id in statuses and statuses[cert_id]["status"]!=status:
+                return {"valid":False,"reason":"conflicting_revocation_evidence","certificate_id":cert_id,"pki_trust":False,"measured":False}
+            statuses[cert_id]={"status":status,"evidence_id":evidence_id}
+            bound.append({"certificate_id":cert_id,"evidence_id":evidence_id,"status":status})
+        missing=sorted(set(certs)-set(statuses))
+        if missing:
+            return {"valid":False,"reason":"missing_revocation_evidence","missing_certificate_ids":missing,"pki_trust":False,"measured":False}
+        revoked=sorted(cert_id for cert_id,item in statuses.items() if item["status"]=="revoked")
+        return {"valid":True,"evidence_bindings":bound,"revoked_certificate_ids":revoked,"synthetic_evidence_only":True,
+            "pki_trust":False,"external_signature_verification":None,"measured":False}
+    except (KeyError,TypeError,ValueError):
+        return {"valid":False,"reason":"invalid_revocation_evidence_metadata","pki_trust":False,"measured":False}

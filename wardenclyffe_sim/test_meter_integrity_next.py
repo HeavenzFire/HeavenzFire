@@ -438,3 +438,26 @@ class LedgerDomainSeparatedSchemaMigration(unittest.TestCase):
   self.assertEqual(verify_schema_migration_checkpoint(self.record,expected_source_schema_id="meter-v1",expected_target_schema_id="meter-v2",expected_migration_id="mig-2026-01",allowed_compatibility_policies=["permissive"])["reason"],"schema_migration_policy_not_allowed")
   tampered=dict(self.record,checkpoint_sha256="0"*64)
   self.assertEqual(verify_schema_migration_checkpoint(tampered,expected_source_schema_id="meter-v1",expected_target_schema_id="meter-v2",expected_migration_id="mig-2026-01",allowed_compatibility_policies=["strict-additive"])["reason"],"schema_migration_digest_mismatch")
+
+
+class CertificateChainRevocationEvidenceBinding(unittest.TestCase):
+ def setUp(self):
+  self.certs=[{"certificate_id":"leaf","not_before_utc":"2026-01-01T00:00:00Z","not_after_utc":"2027-01-01T00:00:00Z"},
+   {"certificate_id":"root","not_before_utc":"2025-01-01T00:00:00Z","not_after_utc":"2028-01-01T00:00:00Z"}]
+  self.evidence=[{"evidence_id":"ev-leaf","certificate_id":"leaf","status":"not_revoked","event_at_utc":"2026-11-01T00:00:00Z","observed_at_utc":"2026-11-02T00:00:00Z"},
+   {"evidence_id":"ev-root","certificate_id":"root","status":"not_revoked","event_at_utc":"2026-11-01T00:00:00Z","observed_at_utc":"2026-11-02T00:00:00Z"}]
+ def test_valid_evidence_bound_to_each_certificate(self):
+  r=validate_certificate_revocation_evidence_binding(self.certs,self.evidence,"2026-12-01T00:00:00Z")
+  self.assertTrue(r["valid"]); self.assertFalse(r["pki_trust"]); self.assertIsNone(r["external_signature_verification"])
+ def test_missing_or_duplicate_evidence_identity_rejected(self):
+  bad=[dict(self.evidence[0],evidence_id=""),self.evidence[1]]
+  self.assertEqual(validate_certificate_revocation_evidence_binding(self.certs,bad,"2026-12-01T00:00:00Z")["reason"],"invalid_or_duplicate_revocation_evidence_identity")
+  bad=[self.evidence[0],dict(self.evidence[1],evidence_id="ev-leaf")]
+  self.assertEqual(validate_certificate_revocation_evidence_binding(self.certs,bad,"2026-12-01T00:00:00Z")["reason"],"invalid_or_duplicate_revocation_evidence_identity")
+ def test_conflicting_status_evidence_rejected(self):
+  bad=self.evidence+[dict(self.evidence[0],evidence_id="ev-conflict",status="revoked")]
+  self.assertEqual(validate_certificate_revocation_evidence_binding(self.certs,bad,"2026-12-01T00:00:00Z")["reason"],"conflicting_revocation_evidence")
+ def test_temporal_inconsistency_and_missing_certificate_evidence_rejected(self):
+  bad=[dict(self.evidence[0],observed_at_utc="2025-12-31T00:00:00Z"),self.evidence[1]]
+  self.assertEqual(validate_certificate_revocation_evidence_binding(self.certs,bad,"2026-12-01T00:00:00Z")["reason"],"revocation_evidence_temporal_inconsistency")
+  self.assertEqual(validate_certificate_revocation_evidence_binding(self.certs,self.evidence[:1],"2026-12-01T00:00:00Z")["reason"],"missing_revocation_evidence")
