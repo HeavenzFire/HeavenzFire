@@ -1,0 +1,13 @@
+{
+  "id": "meter-calibration-uncertainty-interpolation-propagation",
+  "status": "implemented_pending_actions_validation",
+  "scope": "Propagate endpoint standard uncertainties through linear interpolation using an explicit PSD correlation matrix; reject absent or unsupported covariance.",
+  "validation": "deterministic synthetic unit tests; cumulative workflow",
+  "physical_measurements": null,
+  "hardware_validation": null,
+  "avatar_live_proof": null,
+  "limitations": [
+    "synthetic fixtures only",
+    "no calibrated instrument observations"
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "active_slice": null,
+  "active_slice": "meter-calibration-uncertainty-interpolation-propagation",
   "branch": "hardbake/local-orchestrator-dots",
   "completed": [
     {
@@ -2569,6 +2569,19 @@
         "certificate expiry fixture isolated from earlier revocation timestamp",
         "independent ledger roots made valid for no-common-ancestor case"
       ]
+    },
+    {
+      "id": "meter-calibration-uncertainty-interpolation-propagation",
+      "branch": "hardbake/local-orchestrator-dots",
+      "report": "wardenclyffe_sim/METER-CALIBRATION-UNCERTAINTY-INTERPOLATION-PROPAGATION.json",
+      "status": "implemented_pending_actions_validation",
+      "tests": {
+        "new_tests": 4,
+        "failed": null,
+        "passed": null
+      },
+      "physical_measurements": null,
+      "hardware_validation": null
     }
   ],
   "continuity_design": {
@@ -2648,10 +2661,6 @@
   },
   "next_slice_proposal": [
     {
-      "id": "meter-calibration-uncertainty-interpolation-propagation",
-      "scope": "Propagate calibration point uncertainties through interpolation with explicit correlation assumptions and reject unsupported covariance."
-    },
-    {
       "id": "meter-channel-sequence-epoch-alignment",
       "scope": "Cross-check per-channel sequence numbers and common acquisition epochs; flag gaps and skew without reordering source records."
     },
@@ -2688,51 +2697,30 @@
     "use_local_models_and_durable_work_queue": true
   },
   "queue_id": "CONTINUITY-QUOTA",
-  "queue_status": "completed",
+  "queue_status": "in_progress",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T16:00:00Z",
+  "updated_utc": "2026-12-27T16:10:00Z",
   "latest_round": {
-    "id": "meter-certificate-calibration-sync-units-fork-round",
+    "id": "meter-uncertainty-epoch-registry-ledger-certificate-round",
     "completed_slices": [
-      "meter-certificate-expiry-and-revocation-window",
       "meter-calibration-interpolation-boundary-policy",
       "meter-multichannel-synchronization-coherence",
       "meter-unit-dimensional-conversion-guard",
-      "meter-ledger-fork-reconciliation-policy"
+      "meter-ledger-fork-reconciliation-policy",
+      "meter-calibration-uncertainty-interpolation-propagation"
     ],
-    "tests_passed": 72,
-    "tests_failed": 0,
+    "tests_passed": null,
+    "tests_failed": null,
     "physical_measurements": null,
     "hardware_validation": null,
     "avatar_live_proof": null,
-    "final_validation": {
-      "run_id": 52134015510,
-      "commit": "5a48d460136c1715202c524cc1b2dd9d2ab830c3",
-      "conclusion": "success",
-      "artifact_name": "meter-integrity-next-5a48d460136c1715202c524cc1b2dd9d2ab830c3",
-      "artifact_sha256": "fa5b865623d1ae19c6aaab4f13baa6b9683235cebc8b39bf4bccf37f599c06a0"
-    },
-    "superseded_attempts": {
-      "failed_runs": [
-        52133798109,
-        52133830253,
-        52133858665,
-        52133889000,
-        52133918040,
-        52133961903
-      ],
-      "reason": "two test-fixture conflicts; both corrected and complete 72-test suite passed on final head"
-    },
-    "all_final_validation_actions_success": true,
-    "execution_scope": "GitHub connector branch-only; no local probes or process changes",
+    "execution_scope": "GitHub connector branch-only; cumulative GitHub Actions pending; no local probes or process changes",
     "constraints": {
       "production_gate": "GATE_HOLD",
       "ram_status": "critical_user_reported",
       "blender_talk": "untouched",
-      "avatar_live": false,
-      "codespace": "blocked_by_gh_auth",
-      "cli_ide": "running_user_reported"
+      "avatar_live": false
     }
   }
 }

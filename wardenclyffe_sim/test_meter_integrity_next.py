@@ -200,3 +200,19 @@ class LedgerForkReconciliationPolicy(unittest.TestCase):
   self.assertEqual(reconcile_ledger_forks([self.root,bad],[self.root,self.b])["reason"],"invalid_or_broken_checkpoint_chain")
  def test_duplicate_checkpoint_rejected(self):
   self.assertFalse(reconcile_ledger_forks([self.root,self.root],[self.root])["valid"])
+
+class CalibrationUncertaintyInterpolationPropagation(unittest.TestCase):
+ def setUp(self):
+  self.points=[{"input":0,"output":0,"standard_uncertainty":2},{"input":10,"output":20,"standard_uncertainty":4}]
+ def test_independent_endpoint_propagation(self):
+  r=propagate_calibration_interpolation_uncertainty(self.points,5,[[1,0],[0,1]])
+  self.assertTrue(r["valid"]); self.assertAlmostEqual(r["standard_uncertainty"],(5)**0.5)
+ def test_correlated_endpoint_propagation(self):
+  r=propagate_calibration_interpolation_uncertainty(self.points,5,[[1,.5],[.5,1]])
+  self.assertAlmostEqual(r["standard_uncertainty"],(7)**0.5)
+ def test_missing_covariance_rejected(self):
+  self.assertEqual(propagate_calibration_interpolation_uncertainty(self.points,5)["reason"],"covariance_assumption_required")
+ def test_non_psd_covariance_rejected(self):
+  pts=self.points+[{"input":20,"output":30,"standard_uncertainty":1}]
+  r=propagate_calibration_interpolation_uncertainty(pts,5,[[1,.9,.9],[.9,1,-.9],[.9,-.9,1]])
+  self.assertEqual(r["reason"],"correlation_matrix_not_positive_semidefinite")

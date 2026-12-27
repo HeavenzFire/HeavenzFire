@@ -388,3 +388,52 @@ def reconcile_ledger_forks(branch_a, branch_b):
     return {"valid":True,"common_ancestor_sha256":ancestor,"branch_a_tail":a_tail,"branch_b_tail":b_tail,
             "diverged":not same_tail,"reason":"divergent_tails_require_manual_reconciliation" if not same_tail else None,
             "auto_merged":False,"external_trust_anchor":False,"measured":False}
+
+def propagate_calibration_interpolation_uncertainty(points, query, correlation_matrix=None):
+    """Propagate endpoint standard uncertainties through linear interpolation; no covariance is invented."""
+    import math
+    try:
+        x=float(query)
+        rows=[(float(p["input"]),float(p["output"]),float(p["standard_uncertainty"])) for p in points]
+    except (KeyError,TypeError,ValueError):
+        return {"valid":False,"reason":"invalid_calibration_uncertainty_input","measured":False}
+    n=len(rows)
+    if n<2 or not math.isfinite(x) or any(not all(math.isfinite(v) for v in r) or r[2]<0 for r in rows):
+        return {"valid":False,"reason":"invalid_or_insufficient_uncertainty_points","measured":False}
+    if any(rows[i][0]>=rows[i+1][0] for i in range(n-1)):
+        return {"valid":False,"reason":"calibration_inputs_not_strictly_increasing","measured":False}
+    if x<rows[0][0] or x>rows[-1][0]:
+        return {"valid":False,"reason":"extrapolation_forbidden","measured":False}
+    if correlation_matrix is None:
+        return {"valid":False,"reason":"covariance_assumption_required","measured":False}
+    try:
+        if len(correlation_matrix)!=n or any(len(r)!=n for r in correlation_matrix):
+            return {"valid":False,"reason":"covariance_dimension_mismatch","measured":False}
+        c=[[float(v) for v in row] for row in correlation_matrix]
+        if any(not math.isfinite(v) or abs(v)>1 for row in c for v in row):
+            return {"valid":False,"reason":"invalid_correlation_matrix","measured":False}
+        if any(abs(c[i][j]-c[j][i])>1e-10 for i in range(n) for j in range(n)) or any(abs(c[i][i]-1)>1e-10 for i in range(n)):
+            return {"valid":False,"reason":"correlation_matrix_not_symmetric_unit_diagonal","measured":False}
+    except (TypeError,ValueError,IndexError):
+        return {"valid":False,"reason":"invalid_correlation_matrix","measured":False}
+    # Semidefinite Cholesky check with zero-pivot consistency.
+    l=[[0.0]*n for _ in range(n)]
+    for i in range(n):
+        for j in range(i+1):
+            residual=c[i][j]-sum(l[i][k]*l[j][k] for k in range(j))
+            if i==j:
+                if residual < -1e-9: return {"valid":False,"reason":"correlation_matrix_not_positive_semidefinite","measured":False}
+                l[i][j]=math.sqrt(max(0.0,residual))
+            elif l[j][j]>1e-12: l[i][j]=residual/l[j][j]
+            elif abs(residual)>1e-9: return {"valid":False,"reason":"correlation_matrix_not_positive_semidefinite","measured":False}
+    segment=None
+    for i in range(n-1):
+        x0,y0,u0=rows[i]; x1,y1,u1=rows[i+1]
+        if x0<=x<=x1:
+            t=(x-x0)/(x1-x0); weights=[0.0]*n; weights[i]=1-t; weights[i+1]=t
+            segment=(i,i+1); output=y0*(1-t)+y1*t; break
+    variance=sum(weights[i]*weights[j]*c[i][j]*rows[i][2]*rows[j][2] for i in range(n) for j in range(n))
+    if variance < -1e-10: return {"valid":False,"reason":"negative_propagated_variance","measured":False}
+    return {"valid":True,"output":output,"standard_uncertainty":math.sqrt(max(0.0,variance)),
+            "segment":list(segment),"weights":weights,"covariance_assumption":"explicit_correlation_matrix",
+            "measured":False,"physical_measurement":None}
