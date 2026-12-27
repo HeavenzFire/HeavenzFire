@@ -162,7 +162,8 @@ jobs:
           assert d['total_inferences']==sum(d[k] for k in ('ollama_local_inferences','ollama_ci_surrogate_inferences','gpt_thread_inferences'))
           r=json.load(open('dots-brain-evidence/loop-result.json'))
           assert r['status']=='PASS' and len(r['iterations'])>=2
-          assert len({x['artifact_sha256'] for x in r['iterations']})>=2, r
+          artifact_hashes=[x['artifact_sha256'] for x in r['iterations'] if x.get('artifact_sha256')]
+          assert len(set(artifact_hashes))>=2, r
           print(json.dumps({'counts':{k:d[k] for k in ('ollama_local_inferences','ollama_ci_surrogate_inferences','gpt_thread_inferences','total_inferences')},'model':r['model'],'iterations':r['iterations']},indent=2))
           PY
       - name: Upload real brain-loop evidence
