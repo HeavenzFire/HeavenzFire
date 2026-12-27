@@ -94,3 +94,54 @@ def validate_utc_rollover(samples, *, max_wall_mono_error_ms=1000.0):
             "max_wall_monotonic_error_ms":max(err),"measured":False}
 
 
+
+
+import base64
+from datetime import datetime, timezone
+
+def validate_meter_acquisition(record, *, now_utc=None):
+    """Validate one meter sample envelope; does not connect to or query hardware."""
+    required=("schema_version","instrument_id","calibration_id","calibration_valid_until_utc",
+             "raw_payload_b64","raw_payload_sha256","acquired_utc","monotonic_ns",
+             "voltage","voltage_unit","current","current_unit")
+    missing=[k for k in required if k not in record]
+    if missing:return {"valid":False,"reason":"missing_fields","missing":missing,"measured":False}
+    if record["schema_version"]!=1:return {"valid":False,"reason":"unsupported_schema_version","measured":False}
+    if not all(isinstance(record[k],str) and record[k].strip() for k in ("instrument_id","calibration_id")):
+        return {"valid":False,"reason":"instrument_and_calibration_ids_required","measured":False}
+    try:
+        acquired=datetime.fromisoformat(record["acquired_utc"].replace("Z","+00:00"))
+        expiry=datetime.fromisoformat(record["calibration_valid_until_utc"].replace("Z","+00:00"))
+        now=now_utc or datetime.now(timezone.utc)
+        if acquired.tzinfo is None or expiry.tzinfo is None or now.tzinfo is None:raise ValueError("timezone required")
+        payload=base64.b64decode(record["raw_payload_b64"],validate=True)
+        if int(record["monotonic_ns"])<0:raise ValueError("negative monotonic timestamp")
+        v=convert_electrical_units(record["voltage"],source_unit=record["voltage_unit"],target_unit="V")
+        a=convert_electrical_units(record["current"],source_unit=record["current_unit"],target_unit="A")
+    except (ValueError,TypeError,KeyError) as exc:
+        return {"valid":False,"reason":"invalid_field","detail":str(exc),"measured":False}
+    digest=hashlib.sha256(payload).hexdigest()
+    if not hmac.compare_digest(digest,str(record["raw_payload_sha256"])):
+        return {"valid":False,"reason":"raw_payload_digest_mismatch","measured":False}
+    if expiry < acquired or expiry < now:
+        return {"valid":False,"reason":"calibration_expired","measured":False}
+    return {"valid":True,"instrument_id":record["instrument_id"],"calibration_id":record["calibration_id"],
+            "raw_payload_sha256":digest,"acquired_utc":acquired.astimezone(timezone.utc).isoformat(),
+            "monotonic_ns":int(record["monotonic_ns"]),"voltage_v":v,"current_a":a,
+            "power_w":v*a,"measured":False}
+
+def replay_meter_records(records, *, now_utc=None):
+    """Deterministic fixture replay with duplicate acquisition-key rejection."""
+    out=[];seen=set();previous={}
+    for record in records:
+        result=validate_meter_acquisition(record,now_utc=now_utc)
+        if not result["valid"]:out.append(result);continue
+        key=(result["instrument_id"],result["monotonic_ns"])
+        if key in seen:
+            out.append({"valid":False,"reason":"duplicate_acquisition_key","measured":False});continue
+        last=previous.get(result["instrument_id"])
+        if last is not None and result["monotonic_ns"]<=last:
+            out.append({"valid":False,"reason":"non_monotonic_instrument_sequence","measured":False});continue
+        seen.add(key);previous[result["instrument_id"]]=result["monotonic_ns"];out.append(result)
+    return {"records":out,"accepted":sum(x.get("valid",False) for x in out),
+            "rejected":sum(not x.get("valid",False) for x in out),"measured":False}

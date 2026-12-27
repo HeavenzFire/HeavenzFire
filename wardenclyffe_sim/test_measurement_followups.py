@@ -62,3 +62,25 @@ class ElectricalUnitDimensionalGuardTests(unittest.TestCase):
   with self.assertRaises(ValueError):convert_electrical_units(1,source_unit="V",target_unit="A")
  def test_unknown_unit_rejected(self):
   with self.assertRaises(ValueError):convert_electrical_units(1,source_unit="dBm",target_unit="W")
+
+
+import base64,hashlib
+from datetime import datetime,timezone
+from wardenclyffe_sim.measurement_followups import validate_meter_acquisition,replay_meter_records
+class MeterAcquisitionAdapterTests(unittest.TestCase):
+ def setUp(self):
+  raw=b"fixture-only-meter-payload"
+  self.record={"schema_version":1,"instrument_id":"fixture-meter-01","calibration_id":"fixture-cal-01","calibration_valid_until_utc":"2027-01-01T00:00:00Z","raw_payload_b64":base64.b64encode(raw).decode(),"raw_payload_sha256":hashlib.sha256(raw).hexdigest(),"acquired_utc":"2026-12-27T09:00:00Z","monotonic_ns":1000000000,"voltage":12000,"voltage_unit":"mV","current":500,"current_unit":"mA"}
+  self.now=datetime(2026,12,27,tzinfo=timezone.utc)
+ def test_valid_envelope_normalizes_units(self):
+  x=validate_meter_acquisition(self.record,now_utc=self.now);self.assertTrue(x["valid"]);self.assertAlmostEqual(x["power_w"],6.0);self.assertFalse(x["measured"])
+ def test_raw_digest_mismatch_rejected(self):
+  x=dict(self.record,raw_payload_sha256="0"*64);self.assertEqual(validate_meter_acquisition(x,now_utc=self.now)["reason"],"raw_payload_digest_mismatch")
+ def test_expired_calibration_rejected(self):
+  x=dict(self.record,calibration_valid_until_utc="2026-12-26T00:00:00Z");self.assertEqual(validate_meter_acquisition(x,now_utc=self.now)["reason"],"calibration_expired")
+ def test_missing_provenance_rejected(self):
+  x=dict(self.record);del x["instrument_id"];self.assertFalse(validate_meter_acquisition(x,now_utc=self.now)["valid"])
+ def test_replay_rejects_duplicate_sequence(self):
+  x=replay_meter_records([self.record,self.record],now_utc=self.now);self.assertEqual((x["accepted"],x["rejected"]),(1,1))
+ def test_timezone_required(self):
+  x=dict(self.record,acquired_utc="2026-12-27T09:00:00");self.assertFalse(validate_meter_acquisition(x,now_utc=self.now)["valid"])
