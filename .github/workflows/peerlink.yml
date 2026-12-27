@@ -124,6 +124,7 @@ jobs:
           node --test UnifiedField/QuantumLab/brain-state-store.test.cjs
           node --test UnifiedField/QuantumLab/brain-memory-store.test.cjs
           node --test UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.security.test.cjs
+          node --test tests/solar-system-safe-script.test.cjs
           node --test UnifiedField/QuantumLab/vision-abstain-ui.test.cjs
           node --test UnifiedField/AvatarBody/agent-neural-runtime.test.cjs UnifiedField/AvatarBody/agent-body-runtime.test.cjs UnifiedField/AvatarBody/agent-body-server.test.cjs
           node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs
