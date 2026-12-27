@@ -337,3 +337,26 @@ def assess_multichannel_coherence(samples, *, max_skew_ms):
     return {"valid":skew<=limit,"coherent":skew<=limit,"max_skew_ms":skew,"channel_offsets_ms":offsets,
             "common_epoch_utc_ms":median,"reason":None if skew<=limit else "channel_skew_exceeded",
             "timestamps_corrected":False,"measured":False}
+
+def convert_dimensionally(value, source_unit, target_unit, unit_definitions):
+    """Convert using exact rational SI factors; unit registry is explicit caller input."""
+    from fractions import Fraction
+    import math
+    try:
+        source=unit_definitions[source_unit]; target=unit_definitions[target_unit]
+        if source["dimension"]!=target["dimension"]:
+            return {"valid":False,"reason":"incompatible_dimensions","measured":False}
+        sf=Fraction(int(source["factor_num"]),int(source["factor_den"]))
+        tf=Fraction(int(target["factor_num"]),int(target["factor_den"]))
+        if sf<=0 or tf<=0: return {"valid":False,"reason":"invalid_unit_factor","measured":False}
+        amount=Fraction(str(value))
+    except KeyError:
+        return {"valid":False,"reason":"unknown_unit","measured":False}
+    except (TypeError,ValueError,ZeroDivisionError):
+        return {"valid":False,"reason":"invalid_value_or_unit_factor","measured":False}
+    if not math.isfinite(float(amount)):
+        return {"valid":False,"reason":"nonfinite_value","measured":False}
+    result=amount*sf/tf
+    return {"valid":True,"value_numerator":result.numerator,"value_denominator":result.denominator,
+            "value_float":float(result),"dimension":source["dimension"],"source_unit":source_unit,
+            "target_unit":target_unit,"exact_rational":True,"measured":False}

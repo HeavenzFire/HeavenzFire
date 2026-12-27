@@ -163,3 +163,20 @@ class MultichannelSynchronizationCoherence(unittest.TestCase):
   r=assess_multichannel_coherence([{"channel":"a","utc":"2026-12-27T12:00:00"}],max_skew_ms=5)
   self.assertEqual(r["reason"],"timezone_or_channel_required")
  def test_empty_epoch_rejected(self): self.assertFalse(assess_multichannel_coherence([],max_skew_ms=1)["valid"])
+
+class DimensionalUnitConversionGuard(unittest.TestCase):
+ def setUp(self):
+  self.units={"m":{"dimension":"length","factor_num":1,"factor_den":1},"cm":{"dimension":"length","factor_num":1,"factor_den":100},
+   "mm":{"dimension":"length","factor_num":1,"factor_den":1000},"kg":{"dimension":"mass","factor_num":1,"factor_den":1},
+   "g":{"dimension":"mass","factor_num":1,"factor_den":1000},"s":{"dimension":"time","factor_num":1,"factor_den":1}}
+ def test_meter_to_centimeter_exact(self):
+  r=convert_dimensionally(1,"m","cm",self.units); self.assertEqual((r["value_numerator"],r["value_denominator"]),(100,1))
+ def test_fractional_exact_conversion(self):
+  r=convert_dimensionally("0.125","m","mm",self.units); self.assertEqual((r["value_numerator"],r["value_denominator"]),(125,1))
+ def test_incompatible_dimension_rejected(self):
+  self.assertEqual(convert_dimensionally(1,"m","kg",self.units)["reason"],"incompatible_dimensions")
+ def test_unknown_unit_rejected(self):
+  self.assertEqual(convert_dimensionally(1,"parsec","m",self.units)["reason"],"unknown_unit")
+ def test_invalid_factor_rejected(self):
+  units=dict(self.units); units["bad"]={"dimension":"length","factor_num":1,"factor_den":0}
+  self.assertEqual(convert_dimensionally(1,"bad","m",units)["reason"],"invalid_value_or_unit_factor")
