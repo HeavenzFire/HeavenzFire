@@ -1,0 +1,40 @@
+name: Wardenclyffe simulation tests
+on:
+  push:
+    branches:
+      - hardbake/local-orchestrator-dots
+    paths:
+      - "wardenclyffe_sim/**"
+      - ".github/workflows/wardenclyffe-sim.yml"
+  pull_request:
+    paths:
+      - "wardenclyffe_sim/**"
+      - ".github/workflows/wardenclyffe-sim.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wardenclyffe-sim-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install minimal numeric dependencies
+        run: python -m pip install --upgrade pip numpy psutil
+      - name: Verify Wardenclyffe tests
+        run: |
+          python -m unittest wardenclyffe_sim.test_ai_compute_energy -v
+          python -m unittest wardenclyffe_sim.test_rf_energy_research -v
+          python -m unittest wardenclyffe_sim.test_priority_loss_audit -v
+          python -m unittest wardenclyffe_sim.test_hfide_cli -v
+      - name: Verify branch-safe workspace
+        run: |
+          test "$(git branch --show-current)" != "main"
+          git diff --check
