@@ -66,7 +66,8 @@ test('dispatch sends only opaque task binding to an injected transport and persi
   assert.equal(captured.method, 'POST');
   assert.equal(captured.body.ref, f.envelope.ref);
   assert.equal(captured.body.inputs.task_digest, f.envelope.inputDigest);
-  assert.equal(JSON.stringify(captured).includes('github-test-token'), false);
+  assert.equal(JSON.stringify(captured.body).includes('github-test-token'), false);
+  assert.equal(fs.readFileSync(f.ledgerPath, 'utf8').includes('github-test-token'), false);
   const recovered = createDispatchLedger({ filePath: f.ledgerPath });
   assert.equal(recovered.getDispatch(f.envelope.idempotencyKey).state, 'accepted');
 });
