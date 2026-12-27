@@ -124,10 +124,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: hardbake/local-orchestrator-dots
-          persist-credentials: false
+      - name: Fetch exact source without submodules or credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin https://github.com/HeavenzFire/HeavenzFire.git
+          git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "CHECKED_OUT_SHA=$GITHUB_SHA"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
