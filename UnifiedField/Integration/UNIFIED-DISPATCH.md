@@ -4,7 +4,7 @@ This branch adds a fail-closed adapter path from owner-approved Dots tasks throu
 
 ## H3 — Dots lease and task identity
 
-A Dots task must already be owner-approved and queued. Its input must contain:
+A Dots task must already be owner-approved and queued. The dispatcher renews its fenced lease every 15 seconds during local execution (60-second lease extension by default); the dedicated PeerLink inference worker renews every 15 seconds with a 300-second lease extension. Both verify the same worker ID and lease generation on every heartbeat and refuse to mark success if heartbeat renewal fails. Its input must contain:
 - `orchestratorTaskId`: an existing LocalOrchestrator task UUID;
 - `candidateCommit`: a 40-character commit SHA.
 
