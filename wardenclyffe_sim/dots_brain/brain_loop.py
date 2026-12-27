@@ -39,13 +39,7 @@ def extract_source(content):
  if lines and lines[0].strip().startswith(chr(96)*3):
   lines=lines[1:]
   if lines and lines[-1].strip().startswith(chr(96)*3):lines=lines[:-1]
- return '\\n'.join(lines).strip()+'\\n'
-def extract_source(content):
- lines=content.strip().splitlines()
- if lines and lines[0].strip().startswith(chr(96)*3):
-  lines=lines[1:]
-  if lines and lines[-1].strip().startswith(chr(96)*3):lines=lines[:-1]
- return '\\n'.join(lines).strip()+'\\n'
+ return '\n'.join(lines).strip()+'\n'
 def main():
  a=argparse.ArgumentParser();a.add_argument("--mode",choices=["local","ci-surrogate"],default="local");a.add_argument("--ollama-url",default=os.getenv("OLLAMA_HOST","http://127.0.0.1:11434"));a.add_argument("--packet",default=str(ROOT/"wardenclyffe_sim/dots_brain/gpt-task-packet.json"));a.add_argument("--ledger",default=str(ROOT/".dots-brain/inference-ledger.json"));a.add_argument("--out",default=str(ROOT/"dots-brain-evidence"));z=a.parse_args()
  p=packet_ok(json.loads(Path(z.packet).read_text()));out=Path(z.out);out.mkdir(parents=True,exist_ok=True);L=Ledger(z.ledger)
@@ -68,7 +62,7 @@ def main():
    if not content.strip():raise RuntimeError("ollama_empty_response")
    metrics={k:res.get(k) for k in ("total_duration","prompt_eval_count","eval_count")};metrics["wall_duration_ms"]=round((time.monotonic()-start)*1000,3)
    L.add(brain,model,prompt,content,i,p["task_id"],before,None,metrics)
-   src=content.strip()+"\n"
+   src=extract_source(content)
    reject=None
    if not src.startswith("def normalize_queue_item"):reject="model_output_missing_required_function"
    elif any(x in src for x in ("subprocess.","os.system(","eval(","exec(","__import__(")):reject="model_output_contains_forbidden_execution_primitive"

@@ -1,6 +1,6 @@
 import unittest,tempfile
 from pathlib import Path
-from brain_loop import smallest_model,Ledger,packet_ok,jail,h,canon,make_prompt,allow_command,ALLOWED
+from brain_loop import smallest_model,Ledger,packet_ok,jail,h,canon,make_prompt,allow_command,ALLOWED,extract_source
 class T(unittest.TestCase):
  def test_smallest_tag(self):
   self.assertEqual(smallest_model([{"name":"qwen2.5:7b","size":90},{"name":"qwen2.5:0.5b","size":2},{"name":"llama","size":1}]),"qwen2.5:0.5b")
@@ -16,6 +16,8 @@ class T(unittest.TestCase):
    jail(Path(d),"generated_queue_policy.py")
    for x in ("../x.py","/tmp/x.py","wrong.py"):
     with self.assertRaises(ValueError):jail(Path(d),x)
+ def test_markdown_source_is_unwrapped(self):
+  self.assertEqual(extract_source(chr(96)*3+'python\\ndef normalize_queue_item(x): return {}\\n'+chr(96)*3), 'def normalize_queue_item(x): return {}\\n')
  def test_allowlist_rejection(self):
   self.assertTrue(allow_command(ALLOWED));self.assertFalse(allow_command(["bash","-c","echo unsafe"]))
  def test_refinement_receives_failure(self):
