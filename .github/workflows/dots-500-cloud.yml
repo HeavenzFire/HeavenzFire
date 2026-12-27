@@ -25,6 +25,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          submodules: false
+          sparse-checkout: UnifiedField/LocalOrchestrator
       - env:
           SHARD: ${{ matrix.shard }}
         run: node UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs --wave=1 --shard=$SHARD --shards=20 --per=25 --offset=0
@@ -47,6 +49,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          submodules: false
+          sparse-checkout: UnifiedField/LocalOrchestrator
       - uses: actions/download-artifact@v8
         with:
           pattern: dots-wave1-shard-*
@@ -74,6 +78,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          submodules: false
+          sparse-checkout: UnifiedField/LocalOrchestrator
       - uses: actions/download-artifact@v8
         with:
           pattern: dots-wave2-shard-*
@@ -101,6 +107,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          submodules: false
+          sparse-checkout: UnifiedField/LocalOrchestrator
       - uses: actions/download-artifact@v8
         with:
           pattern: dots-wave3-shard-*
@@ -128,6 +136,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          submodules: false
+          sparse-checkout: UnifiedField/LocalOrchestrator
       - uses: actions/download-artifact@v8
         with:
           pattern: dots-wave4-shard-*
@@ -155,6 +165,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          submodules: false
+          sparse-checkout: UnifiedField/LocalOrchestrator
       - uses: actions/download-artifact@v8
         with:
           pattern: dots-wave5-shard-*
