@@ -87,8 +87,7 @@ test('PeerLink worker refuses success after losing its lease heartbeat', async t
     input: { agent: { id: 'reviewer', objective: 'Review supplied evidence' }, goal: 'Fail closed on lost lease.' }
   });
   approve(core, task, privateKey);
-  const failingCore = Object.create(core);
-  failingCore.heartbeatTask = () => { throw new Error('lease_not_owned'); };
+  const failingCore = { ...core, heartbeatTask: () => { throw new Error('lease_not_owned'); } };
   const worker = createDotsPeerLinkWorker({
     core: failingCore, peerLinkToken: TOKEN, heartbeatIntervalMs: 5, leaseDurationMs: 300000,
     invokePeerLinkRuntime: async () => {
