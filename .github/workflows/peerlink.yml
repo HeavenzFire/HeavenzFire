@@ -15,6 +15,7 @@ on:
       - 'UnifiedField/QuantumLab/heavenzfire-ai-gateway.cjs'
       - 'UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.cjs'
       - 'UnifiedField/QuantumLab/vision-abstain.*'
+      - 'UnifiedField/QuantumLab/brain-state-store.*'
       - 'UnifiedField/QuantumLab/archive-attestation*'
       - 'UnifiedField/InferenceFabric/**'
       - 'UnifiedField/TermuxAgent/fabric.cjs'
@@ -32,6 +33,7 @@ on:
       - 'UnifiedField/PeerLink/**'
       - 'UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.cjs'
       - 'UnifiedField/QuantumLab/vision-abstain.*'
+      - 'UnifiedField/QuantumLab/brain-state-store.*'
       - 'UnifiedField/Integration/**'
       - 'UnifiedField/BrowserPlatform/**'
       - 'UnifiedField/EgressGateway/**'
@@ -85,6 +87,7 @@ jobs:
           node --check UnifiedField/Integration/unified-http-adapters.cjs
           node --check UnifiedField/QuantumLab/vision-abstain.cjs
           node --check UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.cjs
+          node --check UnifiedField/QuantumLab/brain-state-store.cjs
       - name: Run PeerLink and orchestrator integration tests
         env:
           PYTHONPATH: ${{ github.workspace }}
@@ -100,6 +103,7 @@ jobs:
           node --test UnifiedField/Integration/unified-dispatch.test.cjs
           node --test UnifiedField/Integration/unified-http-adapters.test.cjs
           node --test UnifiedField/QuantumLab/vision-abstain.test.cjs
+          node --test UnifiedField/QuantumLab/brain-state-store.test.cjs
           node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs
           node --test UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs
 
