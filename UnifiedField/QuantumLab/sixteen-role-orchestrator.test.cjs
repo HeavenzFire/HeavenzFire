@@ -681,13 +681,16 @@ test('onRoleUpdate emits full running and terminal role snapshots for orchestrat
   const result = await runSixteenRoleField({
     goal: 'Verify role snapshots are emitted for durable orchestrator checkpoints.',
     maxParallel: 1,
-    invoke: async request => ({ response: validRoleResponse(request.roleId), finishReason: 'stop' }),
+    invoke: async request => ({ response: validRoleResponse(request.roleId), finishReason: 'stop', providerRequestId: 'peer-task-' + request.roleId, peerId: 'peer-test-01' }),
     onRoleUpdate: record => updates.push(record)
   });
   assert.equal(result.roleCount, 16);
   assert.equal(updates.filter(record => record.status === 'running').length, 16);
   assert.equal(updates.filter(record => record.status === 'completed').length, 16);
   assert.equal(new Set(updates.filter(record => record.status === 'completed').map(record => record.roleId)).size, 16);
+  assert.equal(result.providerRequestIds.length, 16);
+  assert.deepEqual(result.peersUsed, ['peer-test-01']);
+  assert.ok(updates.filter(record => record.status === 'completed').every(record => record.providerRequestId && record.peerId === 'peer-test-01'));
   assert.ok(updates.filter(record => record.status === 'completed').every(record => record.response && record.usable === true));
 });
 
