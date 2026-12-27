@@ -18,7 +18,7 @@ on:
       - 'UnifiedField/MicroSandbox/**'
       - '.github/workflows/unified-field-sixteen-role.yml'
   push:
-    branches: [main]
+    branches: [main, hardbake/local-orchestrator-dots]
     paths:
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'
