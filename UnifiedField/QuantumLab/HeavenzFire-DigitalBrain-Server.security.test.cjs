@@ -32,6 +32,72 @@ async function freePort() {
   return port;
 }
 
+test('Digital Brain sensory proxy updates only the selected Avatar Body cognitive state', { timeout: 20000 }, async t => {
+  const root = require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'hf-brain-body-bridge-'));
+  const bodyPort = await freePort();
+  const brainPort = await freePort();
+  const bodyBase = 'http://127.0.0.1:' + bodyPort;
+  const brainBase = 'http://127.0.0.1:' + brainPort;
+  let bodyError = '';
+  let brainError = '';
+  const body = spawn(process.execPath, [path.join(__dirname, '..', 'AvatarBody', 'avatar-body-server.cjs')], {
+    env: { ...process.env, HEAVENZFIRE_AVATAR_BODY_PORT: String(bodyPort), HEAVENZFIRE_STATE_ROOT: root, HEAVENZFIRE_AGENT_EMBODIMENTS: path.join(root, 'identities.json') },
+    stdio: ['ignore', 'ignore', 'pipe']
+  });
+  body.stderr.on('data', chunk => { bodyError += chunk.toString(); });
+  const brain = spawn(process.execPath, [path.join(__dirname, 'HeavenzFire-DigitalBrain-Server.cjs')], {
+    env: {
+      ...process.env,
+      HEAVENZFIRE_DIGITAL_BRAIN_PORT: String(brainPort),
+      HEAVENZFIRE_AVATAR_BODY_URL: bodyBase,
+      HEAVENZFIRE_BRAIN_MEMORY_FILE: path.join(root, 'brain-memory.jsonl'),
+      HEAVENZFIRE_BRAIN_STATE_FILE: path.join(root, 'brain-state.json')
+    },
+    stdio: ['ignore', 'ignore', 'pipe']
+  });
+  brain.stderr.on('data', chunk => { brainError += chunk.toString(); });
+  async function wait(url, child, errors) {
+    for (let i = 0; i < 80; i += 1) {
+      if (child.exitCode !== null) throw new Error('service_exited: ' + errors());
+      try { const response = await fetch(url); if (response.ok) return; } catch {}
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    throw new Error('service_start_timeout: ' + errors());
+  }
+  try {
+    await wait(bodyBase + '/health', body, () => bodyError);
+    await wait(brainBase + '/api/health', brain, () => brainError);
+    const response = await fetch(brainBase + '/api/body/perception', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        agentId: 'architect',
+        sensorId: 'digital-brain.sensory',
+        type: 'visual',
+        data: { scene: 'local camera observation', cameraActive: true, semanticDecision: 'ABSTAIN' }
+      })
+    });
+    assert.equal(response.status, 201, await response.clone().text());
+    assert.equal((await response.json()).via, 'digital-brain-body-proxy');
+    const cognition = await (await fetch(bodyBase + '/api/agents/architect/cognition')).json();
+    assert.equal(cognition.cognition.tick, 1);
+    assert.equal(cognition.cognition.lastSignalType, 'observe');
+    const observations = await (await fetch(bodyBase + '/api/observations?agentId=architect')).json();
+    assert.equal(observations.observations.length, 1);
+    assert.equal(observations.observations[0].data.semanticDecision, 'ABSTAIN');
+    assert.equal(JSON.stringify(observations).includes('image/jpeg'), false);
+  } finally {
+    for (const child of [brain, body]) {
+      if (child.exitCode === null) {
+        const exited = new Promise(resolve => child.once('exit', resolve));
+        child.kill('SIGTERM');
+        await exited;
+      }
+    }
+    require('node:fs').rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('Digital Brain server rejects DNS-rebinding Host and non-local Origin', { timeout: 15000 }, async () => {
   const port = await freePort();
   const child = spawn(process.execPath, [path.join(__dirname, 'HeavenzFire-DigitalBrain-Server.cjs')], {
