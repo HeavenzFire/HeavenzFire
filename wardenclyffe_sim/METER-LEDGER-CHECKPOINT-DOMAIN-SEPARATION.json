@@ -1,0 +1,9 @@
+{
+  "id": "meter-ledger-checkpoint-domain-separation",
+  "status": "implemented_pending_actions_validation",
+  "scope": "Add schema/type domain separation to canonical checkpoint digests; test cross-object substitution resistance without claiming signatures.",
+  "validation": "four deterministic synthetic tests",
+  "physical_measurements": null,
+  "hardware_validation": null,
+  "avatar_live_proof": null
+}

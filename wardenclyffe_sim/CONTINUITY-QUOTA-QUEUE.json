@@ -1,5 +1,5 @@
 {
-  "active_slice": "meter-derived-unit-dimension-algebra",
+  "active_slice": "meter-ledger-checkpoint-domain-separation",
   "branch": "hardbake/local-orchestrator-dots",
   "completed": [
     {
@@ -2703,6 +2703,19 @@
       },
       "physical_measurements": null,
       "hardware_validation": null
+    },
+    {
+      "id": "meter-ledger-checkpoint-domain-separation",
+      "branch": "hardbake/local-orchestrator-dots",
+      "report": "wardenclyffe_sim/METER-LEDGER-CHECKPOINT-DOMAIN-SEPARATION.json",
+      "status": "implemented_pending_actions_validation",
+      "tests": {
+        "new_tests": 4,
+        "passed": null,
+        "failed": null
+      },
+      "physical_measurements": null,
+      "hardware_validation": null
     }
   ],
   "continuity_design": {
@@ -2782,10 +2795,6 @@
   },
   "next_slice_proposal": [
     {
-      "id": "meter-ledger-checkpoint-domain-separation",
-      "scope": "Add schema/type domain separation to canonical checkpoint digests and test cross-object substitution resistance without claiming cryptographic signatures."
-    },
-    {
       "id": "meter-certificate-chain-validity-revocation-consistency",
       "scope": "Check synthetic validity intervals and revocation ordering across every chain member and anchor; do not assert external PKI trust."
     }
@@ -2813,15 +2822,15 @@
   "queue_status": "in_progress",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T16:30:00Z",
+  "updated_utc": "2026-12-27T16:34:00Z",
   "latest_round": {
     "id": "meter-covariance-reset-derived-unit-domain-certificate-round",
     "completed_slices": [
-      "meter-ledger-checkpoint-canonicalization-version",
       "meter-certificate-chain-issuer-binding",
       "meter-calibration-covariance-model-versioning",
       "meter-channel-sequence-reset-rollover-policy",
-      "meter-derived-unit-dimension-algebra"
+      "meter-derived-unit-dimension-algebra",
+      "meter-ledger-checkpoint-domain-separation"
     ],
     "tests_passed": null,
     "tests_failed": null,

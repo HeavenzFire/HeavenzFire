@@ -668,3 +668,26 @@ def validate_derived_unit_dimension_algebra(registry, version):
     return {"valid":True,"registry_version":version,"registry_sha256":hashlib.sha256(raw).hexdigest(),
         "resolved_units":{k:{"dimension_vector":v[0],"factor_num":v[1].numerator,"factor_den":v[1].denominator} for k,v in resolved.items()},
         "measured":False}
+
+def build_domain_separated_checkpoint(payload, *, schema_id, object_type, canonicalization_version="json-c14n-v1"):
+    """Hash checkpoint bytes with explicit schema and object-type domain separation."""
+    import hashlib
+    if not isinstance(schema_id,str) or not schema_id.strip() or not isinstance(object_type,str) or not object_type.strip():
+        return {"valid":False,"reason":"checkpoint_domain_metadata_required","measured":False}
+    canonical=canonicalize_ledger_checkpoint(payload,canonicalization_version=canonicalization_version,digest_algorithm="sha256")
+    if not canonical["valid"]: return canonical
+    domain=("HEAVENZFIRE-LEDGER\\0"+schema_id+"\\0"+object_type+"\\0"+canonicalization_version+"\\0").encode("utf-8")
+    digest=hashlib.sha256(domain+canonical["canonical_utf8"].encode("utf-8")).hexdigest()
+    return {"valid":True,"schema_id":schema_id,"object_type":object_type,"canonicalization_version":canonicalization_version,
+        "digest_algorithm":"sha256","checkpoint_sha256":digest,"measured":False}
+
+def verify_domain_separated_checkpoint(record):
+    try:
+        result=build_domain_separated_checkpoint(record["payload"],schema_id=record["schema_id"],
+            object_type=record["object_type"],canonicalization_version=record["canonicalization_version"])
+    except (KeyError,TypeError):
+        return {"valid":False,"reason":"checkpoint_domain_metadata_missing","measured":False}
+    if not result["valid"]: return result
+    if result["checkpoint_sha256"]!=record.get("checkpoint_sha256"):
+        return {"valid":False,"reason":"checkpoint_domain_digest_mismatch","measured":False}
+    return result

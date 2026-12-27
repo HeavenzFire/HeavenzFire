@@ -334,3 +334,19 @@ class DerivedUnitDimensionAlgebra(unittest.TestCase):
   reg={"a":{"dimension_vector":{},"factor_num":1,"factor_den":1,"components":[{"unit":"b","exponent":1}]},
    "b":{"dimension_vector":{},"factor_num":1,"factor_den":1,"components":[{"unit":"a","exponent":1}]}}
   self.assertEqual(validate_derived_unit_dimension_algebra(reg,"u3")["reason"],"derived_unit_cycle")
+
+class LedgerCheckpointDomainSeparation(unittest.TestCase):
+ def test_same_payload_different_object_domains_differ(self):
+  a=build_domain_separated_checkpoint({"x":1},schema_id="meter-v1",object_type="sample")
+  b=build_domain_separated_checkpoint({"x":1},schema_id="meter-v1",object_type="checkpoint")
+  self.assertNotEqual(a["checkpoint_sha256"],b["checkpoint_sha256"])
+ def test_verification_requires_matching_domain(self):
+  a=build_domain_separated_checkpoint({"x":1},schema_id="meter-v1",object_type="sample")
+  record={"payload":{"x":1},"schema_id":"meter-v1","object_type":"sample","canonicalization_version":"json-c14n-v1","checkpoint_sha256":a["checkpoint_sha256"]}
+  self.assertTrue(verify_domain_separated_checkpoint(record)["valid"])
+  record["object_type"]="other"
+  self.assertEqual(verify_domain_separated_checkpoint(record)["reason"],"checkpoint_domain_digest_mismatch")
+ def test_missing_domain_rejected(self):
+  self.assertEqual(build_domain_separated_checkpoint({},schema_id="",object_type="sample")["reason"],"checkpoint_domain_metadata_required")
+ def test_unsupported_canonicalization_rejected(self):
+  self.assertEqual(build_domain_separated_checkpoint({},schema_id="m",object_type="s",canonicalization_version="v9")["reason"],"unsupported_canonicalization_or_digest")
