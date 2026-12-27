@@ -280,3 +280,22 @@ class CertificateChainIssuerBinding(unittest.TestCase):
  def test_duplicate_certificate_id_rejected(self):
   c=[self.chain[0],dict(self.chain[1],certificate_id="leaf-1")]
   self.assertEqual(validate_synthetic_certificate_chain(c,["anchor-lab"])["reason"],"invalid_certificate_identity_or_duplicate")
+
+class CalibrationCovarianceModelVersioning(unittest.TestCase):
+ def setUp(self):
+  self.points=[{"id":"p1","input":0,"output":0,"standard_uncertainty":2,"calibration_revision":"r7","input_unit":"V","output_unit":"mV"},
+   {"id":"p2","input":10,"output":20,"standard_uncertainty":4,"calibration_revision":"r7","input_unit":"V","output_unit":"mV"}]
+  self.model={"model_version":"cov-2","calibration_revision":"r7","input_unit":"V","output_unit":"mV",
+   "point_ids":["p1","p2"],"correlation_matrix":[[1,0],[0,1]]}
+ def test_versioned_unit_bound_model(self):
+  r=propagate_with_versioned_covariance_model(self.points,5,self.model)
+  self.assertTrue(r["valid"]); self.assertEqual(r["covariance_model_version"],"cov-2"); self.assertEqual(r["input_unit"],"V")
+ def test_stale_revision_rejected(self):
+  p=[dict(x,calibration_revision="r6") for x in self.points]
+  self.assertEqual(propagate_with_versioned_covariance_model(p,5,self.model)["reason"],"stale_or_dimensionally_inconsistent_covariance_model")
+ def test_unit_mismatch_rejected(self):
+  p=[dict(x,input_unit="A") for x in self.points]
+  self.assertEqual(propagate_with_versioned_covariance_model(p,5,self.model)["reason"],"stale_or_dimensionally_inconsistent_covariance_model")
+ def test_point_order_binding_rejected(self):
+  m=dict(self.model,point_ids=["p2","p1"])
+  self.assertEqual(propagate_with_versioned_covariance_model(self.points,5,m)["reason"],"covariance_model_point_binding_mismatch")

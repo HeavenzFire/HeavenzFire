@@ -1,5 +1,5 @@
 {
-  "active_slice": null,
+  "active_slice": "meter-calibration-covariance-model-versioning",
   "branch": "hardbake/local-orchestrator-dots",
   "completed": [
     {
@@ -2664,6 +2664,19 @@
         "conclusion": "success",
         "artifact_sha256": "c99fbfef2771437124ecb19f5ceae800bdd995f218ca76b0670f208724603bc8"
       }
+    },
+    {
+      "id": "meter-calibration-covariance-model-versioning",
+      "branch": "hardbake/local-orchestrator-dots",
+      "report": "wardenclyffe_sim/METER-CALIBRATION-COVARIANCE-MODEL-VERSIONING.json",
+      "status": "implemented_pending_actions_validation",
+      "tests": {
+        "new_tests": 4,
+        "passed": null,
+        "failed": null
+      },
+      "physical_measurements": null,
+      "hardware_validation": null
     }
   ],
   "continuity_design": {
@@ -2743,10 +2756,6 @@
   },
   "next_slice_proposal": [
     {
-      "id": "meter-calibration-covariance-model-versioning",
-      "scope": "Bind calibration uncertainty propagation to a versioned covariance model and unit basis; reject stale or dimensionally inconsistent covariance assumptions."
-    },
-    {
       "id": "meter-channel-sequence-reset-rollover-policy",
       "scope": "Define explicit per-channel reset and counter-rollover markers; reject ambiguous discontinuities and preserve original record order."
     },
@@ -2783,62 +2792,25 @@
     "use_local_models_and_durable_work_queue": true
   },
   "queue_id": "CONTINUITY-QUOTA",
-  "queue_status": "completed",
+  "queue_status": "in_progress",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T16:20:00Z",
+  "updated_utc": "2026-12-27T16:30:00Z",
   "latest_round": {
-    "id": "meter-uncertainty-epoch-registry-ledger-certificate-round",
+    "id": "meter-covariance-reset-derived-unit-domain-certificate-round",
     "completed_slices": [
-      "meter-calibration-uncertainty-interpolation-propagation",
       "meter-channel-sequence-epoch-alignment",
       "meter-unit-registry-version-and-provenance",
       "meter-ledger-checkpoint-canonicalization-version",
-      "meter-certificate-chain-issuer-binding"
+      "meter-certificate-chain-issuer-binding",
+      "meter-calibration-covariance-model-versioning"
     ],
-    "tests_passed": 92,
-    "tests_failed": 0,
+    "tests_passed": null,
+    "tests_failed": null,
     "physical_measurements": null,
     "hardware_validation": null,
     "avatar_live_proof": null,
-    "per_slice_actions": [
-      {
-        "id": "meter-calibration-uncertainty-interpolation-propagation",
-        "run_id": 52135344565,
-        "conclusion": "success",
-        "cumulative_tests": 76,
-        "artifact_sha256": "59007dacd4d4c39ae985aed1d4a2f0d9d47fa1c12c36965f6ba7d2276830d8d1"
-      },
-      {
-        "id": "meter-channel-sequence-epoch-alignment",
-        "run_id": 52135379262,
-        "conclusion": "success",
-        "cumulative_tests": 80,
-        "artifact_sha256": "0f6df3d83bcbc9f08a8504538507df1df07a5fa609811f0564465347453cfa4a"
-      },
-      {
-        "id": "meter-unit-registry-version-and-provenance",
-        "run_id": 52135391318,
-        "conclusion": "success",
-        "cumulative_tests": 84,
-        "artifact_sha256": "3b5d69ec829bf477148d19784e846f365a0dea3052e7f139febc74310ebd2a10"
-      },
-      {
-        "id": "meter-ledger-checkpoint-canonicalization-version",
-        "run_id": 52135462454,
-        "conclusion": "success",
-        "cumulative_tests": 88,
-        "artifact_sha256": "b5d214fb22d096f255f40d67d0b050dfdc84cb90e0c94c357a191d3cce8d64d7"
-      },
-      {
-        "id": "meter-certificate-chain-issuer-binding",
-        "run_id": 52135502508,
-        "conclusion": "success",
-        "cumulative_tests": 92,
-        "artifact_sha256": "c99fbfef2771437124ecb19f5ceae800bdd995f218ca76b0670f208724603bc8"
-      }
-    ],
-    "execution_scope": "GitHub connector branch-only; five sequential commits; five successful cumulative synthetic meter Actions runs with uploaded artifacts; no local probes or process changes",
+    "execution_scope": "GitHub branch-only; cumulative Actions pending; no local probes/process changes",
     "constraints": {
       "production_gate": "GATE_HOLD",
       "ram_status": "critical_user_reported",

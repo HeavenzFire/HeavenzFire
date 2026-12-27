@@ -550,3 +550,37 @@ def validate_synthetic_certificate_chain(certificates, trusted_anchor_ids):
     return {"valid":True,"certificate_ids":[c["certificate_id"] for c in certificates],
             "trust_anchor_id":anchor_id,"issuer_subject_links_checked":len(certificates)-1,
             "synthetic_structure_only":True,"pki_trust":False,"external_signature_verification":None,"measured":False}
+
+def propagate_with_versioned_covariance_model(points, query, model):
+    """Require a revision-bound, unit-bound, versioned covariance model before uncertainty propagation."""
+    import hashlib,json
+    try:
+        version=model["model_version"]; revision=model["calibration_revision"]
+        input_unit=model["input_unit"]; output_unit=model["output_unit"]
+        point_ids=model["point_ids"]; corr=model["correlation_matrix"]
+    except (KeyError,TypeError):
+        return {"valid":False,"reason":"covariance_model_metadata_missing","measured":False}
+    if not isinstance(version,str) or not version.strip() or not isinstance(revision,str) or not revision.strip():
+        return {"valid":False,"reason":"covariance_model_version_or_revision_missing","measured":False}
+    if not isinstance(points,list) or len(points)<2 or not isinstance(point_ids,list) or len(point_ids)!=len(points):
+        return {"valid":False,"reason":"covariance_model_point_binding_mismatch","measured":False}
+    ids=[]
+    for p in points:
+        if p.get("calibration_revision")!=revision or p.get("input_unit")!=input_unit or p.get("output_unit")!=output_unit:
+            return {"valid":False,"reason":"stale_or_dimensionally_inconsistent_covariance_model","measured":False}
+        ids.append(p.get("id"))
+    if ids!=point_ids or any(not isinstance(x,str) or not x for x in ids):
+        return {"valid":False,"reason":"covariance_model_point_binding_mismatch","measured":False}
+    try:
+        canonical=json.dumps({"model_version":version,"calibration_revision":revision,"input_unit":input_unit,
+            "output_unit":output_unit,"point_ids":point_ids,"correlation_matrix":corr},
+            sort_keys=True,separators=(",",":"),allow_nan=False).encode("utf-8")
+    except (TypeError,ValueError):
+        return {"valid":False,"reason":"covariance_model_not_canonicalizable","measured":False}
+    digest=hashlib.sha256(canonical).hexdigest()
+    result=propagate_calibration_interpolation_uncertainty(points,query,corr)
+    if not result.get("valid"): return result
+    result.update({"covariance_model_version":version,"calibration_revision":revision,
+        "input_unit":input_unit,"output_unit":output_unit,"covariance_model_sha256":digest,
+        "measured":False,"physical_measurement":None})
+    return result
