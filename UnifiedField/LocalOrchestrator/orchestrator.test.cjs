@@ -1579,6 +1579,64 @@ test('PeerLink DAG scales concurrency to currently available worker peers', asyn
   assert.equal(peak, 2);
 });
 
+test('PeerLink DAG executes more than four roles concurrently only with 16 peers and RAM headroom', async () => {
+  let active = 0;
+  let peak = 0;
+  const capacityGovernor = createCapacityGovernor({
+    maxWorkers: 16,
+    resourceProvider: () => ({
+      capturedAt: new Date().toISOString(),
+      platform: 'test',
+      cpuCount: 16,
+      totalMemoryBytes: 8 * 1024 ** 3,
+      availableMemoryBytes: 4 * 1024 ** 3,
+      processRssBytes: 128 * 1024 ** 2
+    })
+  });
+  await withServer({
+    provider: 'peerlink',
+    peerLinkUrl: 'http://127.0.0.1:18990',
+    peerLinkToken: 'p'.repeat(32),
+    capacityGovernor,
+    fetchImpl: async input => {
+      assert.equal(new URL(input).pathname, '/health');
+      return { ok: true, json: async () => ({ peers_online: 16, active_leases: 0 }) };
+    },
+    invoke: async ({ agent }) => {
+      active++;
+      peak = Math.max(peak, active);
+      await new Promise(resolve => setTimeout(resolve, 12));
+      active--;
+      return { state: 'completed', output: roleOutputFor(agent.id), model: 'remote-worker-model' };
+    }
+  }, async base => {
+    const health = await (await fetch(base + '/health')).json();
+    assert.equal(health.peerLinkAvailableWorkers, 16);
+    assert.equal(health.maxParallel, 16);
+    assert.equal(health.capacity.grantedWorkers, 16);
+    const goal = 'Verify capacity-approved sixteen-role execution over the authenticated PeerLink worker pool.';
+    const created = await fetch(base + '/api/tasks', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal })
+    });
+    const task = (await created.json()).task;
+    const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(taskApprovalPayload(task.id, goal))
+    });
+    assert.equal(approved.status, 200);
+    const ran = await fetch(base + '/api/tasks/' + task.id + '/run', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
+    });
+    assert.equal(ran.status, 200, await ran.clone().text());
+    const result = await ran.json();
+    assert.equal(result.completedRoles, 16);
+    assert.equal(result.failedRoles, 0);
+    assert.equal(result.task.execution.maxParallel, 16);
+  });
+  assert.ok(peak > 4, 'measured role concurrency should exceed four');
+  assert.ok(peak <= 16);
+});
+
 test('PeerLink run remains approved and undispatched when no worker is available', async () => {
   let invoked = 0;
   await withServer({
