@@ -34,6 +34,14 @@
       "tests_failed": 0,
       "hashes_in_actions_artifact": true,
       "physical_measurement": false
+    },
+    {
+      "slice": "harvested-power-calibration",
+      "report": "wardenclyffe_sim/HARVESTED-POWER-CALIBRATION.json",
+      "tests_passed": 4,
+      "tests_failed": 0,
+      "hashes_in_actions_artifact": true,
+      "physical_measurement": false
     }
   ]
 }

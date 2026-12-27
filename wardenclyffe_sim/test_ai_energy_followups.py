@@ -15,7 +15,10 @@ class EnergyFollowupTests(unittest.TestCase):
   with self.assertRaises(ValueError):sleep_wake_crossover(wake_joules=1,idle_watts=1,sleep_watts=2)
  def test_calibrated_harvest_power(self):
   x=harvest_calibration([{"source":"RF","volts":2,"amps":.01,"calibrated":True}]); self.assertEqual(x["total_net_dc_w"],.02); self.assertTrue(x["all_calibrated"])
- def test_uncalibrated_harvest_not_measurement(self): self.assertFalse(harvest_calibration([{"source":"PV","volts":2,"amps":.01}])["all_calibrated"])
+ def test_uncalibrated_harvest_not_measurement(self):
+  x=harvest_calibration([{"source":"PV","volts":2,"amps":.01}]); self.assertFalse(x["all_calibrated"]); self.assertIsNone(x["total_net_dc_w"]); self.assertIsNone(x["samples"][0]["net_dc_w"])
+ def test_mixed_calibration_keeps_total_null(self):
+  x=harvest_calibration([{"source":"RF","volts":2,"amps":.01,"calibrated":True},{"source":"PV","volts":3,"amps":.02,"calibrated":False}]); self.assertFalse(x["all_calibrated"]); self.assertIsNone(x["total_net_dc_w"]); self.assertIsNone(x["samples"][1]["net_dc_w"]); self.assertEqual(x["samples"][1]["calculated_dc_w"],.06)
  def test_negative_harvest_rejected(self):
   with self.assertRaises(ValueError):harvest_calibration([{"source":"TEG","volts":-1,"amps":1,"calibrated":True}])
 if __name__=="__main__":unittest.main()

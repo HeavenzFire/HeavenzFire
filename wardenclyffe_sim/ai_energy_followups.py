@@ -25,5 +25,8 @@ def harvest_calibration(samples):
  for s in samples:
   v,i=float(s["volts"]),float(s["amps"])
   if v<0 or i<0:raise ValueError("voltage/current must be nonnegative")
-  out.append({"source":s["source"],"net_dc_w":v*i,"measured":bool(s.get("calibrated",False))})
- return {"samples":out,"all_calibrated":bool(out) and all(x["measured"] for x in out),"total_net_dc_w":sum(x["net_dc_w"] for x in out),"note":"measured only with calibrated meter and retained provenance"}
+  calibrated=bool(s.get("calibrated",False))
+  calculated=v*i
+  out.append({"source":s["source"],"net_dc_w":calculated if calibrated else None,"calculated_dc_w":calculated,"measured":calibrated})
+ all_calibrated=bool(out) and all(x["measured"] for x in out)
+ return {"samples":out,"all_calibrated":all_calibrated,"total_net_dc_w":sum(x["net_dc_w"] for x in out) if all_calibrated else None,"note":"measured only when every included sample has calibrated-meter provenance; calculated values from uncalibrated inputs are not measurements"}

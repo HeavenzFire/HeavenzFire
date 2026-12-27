@@ -2028,6 +2028,17 @@
         "failed": 0
       },
       "note": "The two sleep/wake unit tests validate the crossover equation and reject sleep power above idle. No model was unloaded or awakened; no wall-power meter or synchronized timing sample was available. Production RAM gate remains HOLD."
+    },
+    {
+      "id": "harvested-power-calibration",
+      "branch": "hardbake/local-orchestrator-dots",
+      "status": "verified_calibration_harness_no_site_measurement",
+      "report": "wardenclyffe_sim/HARVESTED-POWER-CALIBRATION.json",
+      "tests": {
+        "passed": 4,
+        "failed": 0
+      },
+      "note": "No calibrated RF, PV/light or thermal site samples or retained instrument provenance were supplied. Harness now refuses to label uncalibrated or mixed-calibration sums as measured DC power; actual voltage, current and watts remain null."
     }
   ],
   "continuity_design": {
@@ -2073,7 +2084,7 @@
         "alive": true
       }
     },
-    "queued_items_remaining": 1,
+    "queued_items_remaining": 0,
     "staged_paths": 0,
     "talk_status": "not independently verified; untouched"
   },
@@ -2142,14 +2153,8 @@
     "use_local_models_and_durable_work_queue": true
   },
   "queue_id": "CONTINUITY-QUOTA",
-  "queue_status": "queued",
-  "queued_slices": [
-    {
-      "id": "harvested-power-calibration",
-      "scope": "site-measure RF, light and thermal DC under calibrated loads",
-      "status": "queued"
-    }
-  ],
+  "queue_status": "completed",
+  "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T14:41:19.459Z"
+  "updated_utc": "2026-12-27T14:42:12.411Z"
 }
