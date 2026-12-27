@@ -1,0 +1,14 @@
+{
+  "schema": "heavenzfire.synthetic-meter-integrity.v1",
+  "slice": "meter-sensor-range-and-saturation-detection",
+  "status": "synthetic_validation_only",
+  "scope": "Detect missing, out-of-range and saturation readings without clamping or imputing values.",
+  "tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "physical_measurements": null,
+  "measured": false,
+  "hardware_connected": false,
+  "cryptographic_signatures_verified": false
+}
