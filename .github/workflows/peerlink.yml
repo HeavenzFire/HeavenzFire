@@ -24,7 +24,7 @@ on:
       - 'tools/archive-attestation-cli.test.cjs'
       - '.github/workflows/peerlink.yml'
   push:
-    branches: [main]
+    branches: [main, hardbake/local-orchestrator-dots]
     paths:
       - 'UnifiedField/PeerLink/**'
       - 'UnifiedField/BrowserPlatform/**'
