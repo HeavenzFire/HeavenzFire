@@ -26,6 +26,7 @@ function send(res,status,obj){res.writeHead(status,{'Content-Type':'application/
 function parse(req){return new Promise((resolve,reject)=>{let b='';req.on('data',c=>{b+=c;if(b.length>16000){reject(Error('Request too large'));req.destroy()}});req.on('end',()=>{try{resolve(JSON.parse(b||'{}'))}catch(e){reject(e)}})})}
 function readMemory(){try{return fs.readFileSync(MEMORY,'utf8').split(/\r?\n/).filter(Boolean).map(x=>JSON.parse(x))}catch(e){return []}}
 function record(role,content,meta={}){const row={at:new Date().toISOString(),role,content:String(content).slice(0,5000),...meta};fs.appendFileSync(MEMORY,JSON.stringify(row)+'\n',{encoding:'utf8',flag:'a'});return row}
+// Atomic snapshot replacement keeps prior state intact; malformed recovery is surfaced, never silently reset.
 function persist(){try{writeJsonAtomic(STATEFILE,{goals,workingMemory:workingMemory.slice(-30),lastPlan,tick,requests})}catch(e){lastEvent='state persistence warning: '+String(e.message||e).slice(0,160)}}
 function loadState(){try{const x=readJsonState(STATEFILE);goals=Array.isArray(x.goals)?x.goals:[];workingMemory=Array.isArray(x.workingMemory)?x.workingMemory:[];lastPlan=Array.isArray(x.lastPlan)?x.lastPlan:[];tick=Number(x.tick)||0;requests=Number(x.requests)||0}catch(e){if(e.code!=='ENOENT')lastEvent='state recovery unavailable: '+String(e.message||e).slice(0,160)}}
 function pulse(text,role='input'){
