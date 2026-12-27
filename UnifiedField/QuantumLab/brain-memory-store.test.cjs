@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { appendJsonlDurable, readJsonlStrict } = require('./brain-memory-store.cjs');
+const { MAX_MEMORY_BYTES, appendJsonlDurable, readJsonlStrict } = require('./brain-memory-store.cjs');
 
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-brain-memory-'));
@@ -46,6 +46,13 @@ test('array and scalar JSONL records are rejected', t => {
   assert.throws(() => readJsonlStrict(file), { code: 'memory_log_record_invalid_1' });
   fs.writeFileSync(file, '42\n', 'utf8');
   assert.throws(() => readJsonlStrict(file), { code: 'memory_log_record_invalid_1' });
+});
+
+test('append refuses to cross the bounded memory journal size limit', t => {
+  const { file } = fixture(t);
+  fs.writeFileSync(file, ' '.repeat(MAX_MEMORY_BYTES), 'utf8');
+  assert.throws(() => appendJsonlDurable(file, { role: 'user', content: 'overflow' }), { code: 'memory_size_limit_exceeded' });
+  assert.equal(fs.statSync(file).size, MAX_MEMORY_BYTES);
 });
 
 test('symbolic-link memory paths are refused', t => {
