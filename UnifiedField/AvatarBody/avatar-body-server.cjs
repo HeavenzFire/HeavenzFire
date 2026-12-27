@@ -131,7 +131,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && route === '/api/agents') {
     return send(res, 200, { ok: true, agents: runtime.listAgents() });
   }
-  const cognitionMatch = route.match(/^\\/api\\/agents\\/([a-z][a-z0-9-]{1,47})\\/cognition$/);
+  const cognitionMatch = route.match(/^\/api\/agents\/([a-z][a-z0-9-]{1,47})\/cognition$/);
   if (req.method === 'GET' && cognitionMatch) {
     const cognition = runtime.getCognitionState(cognitionMatch[1]);
     return cognition
@@ -204,4 +204,5 @@ server.listen(PORT, HOST, () => {
 });
 server.on('error', error => { console.error(error.message); process.exitCode = 1; });
 process.on('SIGINT', () => server.close(() => process.exit(0)));
+
 
