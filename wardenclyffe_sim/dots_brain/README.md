@@ -1,0 +1,2 @@
+# Dots Brain Loop
+CI uses real Ollama with public qwen2.5:0.5b as a clearly labeled CI surrogate, never as a HeavenzFire model. Local command: python wardenclyffe_sim/dots_brain/brain_loop.py --mode local. Local mode discovers /api/tags and selects the smallest installed heavenzfire* or qwen* tag by size. The GPT task packet is content-hash attested (integrity fingerprint, not cryptographic identity signature). Ledger separates GPT, CI-surrogate and local counters; only non-empty real Ollama HTTP responses increment Ollama counts.

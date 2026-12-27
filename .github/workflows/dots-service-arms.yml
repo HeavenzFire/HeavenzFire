@@ -118,3 +118,56 @@ jobs:
             dots-service-arms-ledger.jsonl
           if-no-files-found: error
           retention-days: 30
+
+
+  brain-loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: hardbake/local-orchestrator-dots
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install and start Ollama
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          (ollama serve >/tmp/ollama-dots.log 2>&1 &)
+          for n in $(seq 1 40); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break || sleep 2; done
+          curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
+      - name: Pull public Qwen CI surrogate
+        run: ollama pull qwen2.5:0.5b && ollama show qwen2.5:0.5b >/dev/null
+      - name: Test brain-loop safety and provenance
+        working-directory: wardenclyffe_sim/dots_brain
+        run: python -m unittest -v test_brain_loop.py
+      - name: Execute actual Ollama inference loop
+        run: python wardenclyffe_sim/dots_brain/brain_loop.py --mode ci-surrogate --ledger dots-brain-evidence/inference-ledger.json --out dots-brain-evidence
+        env:
+          DOTS_OLLAMA_MODEL: qwen2.5:0.5b
+      - name: Verify real inference counts and changed artifact
+        run: |
+          python - <<'PY'
+          import json
+          d=json.load(open('dots-brain-evidence/inference-ledger.json'))
+          assert d['ollama_ci_surrogate_inferences']>=2 and d['ollama_local_inferences']==0 and d['gpt_thread_inferences']>=1
+          assert d['total_inferences']==sum(d[k] for k in ('ollama_local_inferences','ollama_ci_surrogate_inferences','gpt_thread_inferences'))
+          r=json.load(open('dots-brain-evidence/loop-result.json'))
+          assert r['status']=='PASS' and len(r['iterations'])>=2
+          assert len({x['artifact_sha256'] for x in r['iterations']})>=2, r
+          print(json.dumps({'counts':{k:d[k] for k in ('ollama_local_inferences','ollama_ci_surrogate_inferences','gpt_thread_inferences','total_inferences')},'model':r['model'],'iterations':r['iterations']},indent=2))
+          PY
+      - name: Upload real brain-loop evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dots-real-brain-loop-evidence
+          path: |
+            dots-brain-evidence/inference-ledger.json
+            dots-brain-evidence/generated_queue_policy.py
+            dots-brain-evidence/loop-result.json
+            dots-brain-evidence/test-output-iteration-*.txt
+          if-no-files-found: error
+          retention-days: 30
