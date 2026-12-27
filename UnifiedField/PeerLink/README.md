@@ -29,6 +29,8 @@ The workstation MCP defaults to the repository root. Writes require a checked-ou
 
 A separately authorized application root can be added with the launcher's -HumanForgeRoot parameter. It is restricted to the exact Human Forge application directory and is addressed using the @human-forge/ path prefix (for example, @human-forge/src). The scope does not include the user's profile or sibling projects. Extra-root writes are accepted only when that root resolves inside a Git worktree on hardbake/local-orchestrator-dots; traversal and symlink escapes remain blocked. -Restart restarts only the verified Node process running this exact MCP entrypoint so the new scope takes effect. Do not use -FullProfile for this workflow.
 
+When the local shell is available, run `powershell -NoProfile -File .\\UnifiedField\\PeerLink\\Reconcile-HardbakeBranch.ps1` from the repository root to reconcile local and GitHub history. The script operates only on `hardbake/local-orchestrator-dots`, fetches that exact remote branch, and refuses staged or unrelated tracked changes. It only restores a changed tracked file when its content hash exactly matches the fetched branch, never touches untracked files, merges without force, pushes only the hardbake branch, and verifies that local and remote HEADs match. Conflicts abort the attempted merge.
+
 Do not expose either local workstation port directly to the public internet.
 ## Separate Browser Platform
 
