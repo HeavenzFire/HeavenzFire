@@ -234,3 +234,20 @@ class ChannelSequenceEpochAlignment(unittest.TestCase):
   c=[{"channel":"a","records":[{"sequence":1,"epoch_id":"E1","utc":"2026-12-27T12:00:00Z"}]},
      {"channel":"b","records":[{"sequence":1,"epoch_id":"E1","utc":"2026-12-27T12:00:00.1Z"}]}]
   self.assertEqual(align_channel_sequence_epochs(c,max_skew_ms=10)["reason"],"channel_skew_exceeded")
+
+class UnitRegistryVersionAndProvenance(unittest.TestCase):
+ def setUp(self):
+  self.units={"m":{"dimension":"length","factor_num":1,"factor_den":1},"cm":{"dimension":"length","factor_num":1,"factor_den":100}}
+  self.digest=digest_unit_registry(self.units,"si-mini-1")["registry_sha256"]
+  self.envelope={"version":"si-mini-1","definitions":self.units,"sha256":self.digest}
+ def test_versioned_conversion(self):
+  r=convert_with_versioned_registry(1,"m","cm",self.envelope)
+  self.assertTrue(r["valid"]); self.assertEqual(r["value_numerator"],100); self.assertEqual(r["registry_version"],"si-mini-1")
+ def test_mutated_registry_rejected(self):
+  e=dict(self.envelope); e["definitions"]={**self.units,"mm":{"dimension":"length","factor_num":1,"factor_den":1000}}
+  self.assertEqual(convert_with_versioned_registry(1,"m","cm",e)["reason"],"registry_digest_mismatch")
+ def test_unversioned_registry_rejected(self):
+  e=dict(self.envelope); e["version"]=""
+  self.assertEqual(convert_with_versioned_registry(1,"m","cm",e)["reason"],"registry_version_and_definitions_required")
+ def test_unknown_unit_still_rejected(self):
+  self.assertEqual(convert_with_versioned_registry(1,"parsec","m",self.envelope)["reason"],"unknown_unit")

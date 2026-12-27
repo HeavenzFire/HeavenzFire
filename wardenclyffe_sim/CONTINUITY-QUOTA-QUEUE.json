@@ -1,5 +1,5 @@
 {
-  "active_slice": "meter-channel-sequence-epoch-alignment",
+  "active_slice": "meter-unit-registry-version-and-provenance",
   "branch": "hardbake/local-orchestrator-dots",
   "completed": [
     {
@@ -2595,6 +2595,19 @@
       },
       "physical_measurements": null,
       "hardware_validation": null
+    },
+    {
+      "id": "meter-unit-registry-version-and-provenance",
+      "branch": "hardbake/local-orchestrator-dots",
+      "report": "wardenclyffe_sim/METER-UNIT-REGISTRY-VERSION-PROVENANCE.json",
+      "status": "implemented_pending_actions_validation",
+      "tests": {
+        "new_tests": 4,
+        "failed": null,
+        "passed": null
+      },
+      "physical_measurements": null,
+      "hardware_validation": null
     }
   ],
   "continuity_design": {
@@ -2674,10 +2687,6 @@
   },
   "next_slice_proposal": [
     {
-      "id": "meter-unit-registry-version-and-provenance",
-      "scope": "Bind conversions to a versioned unit registry and registry digest; reject unversioned or mutated definitions."
-    },
-    {
       "id": "meter-ledger-checkpoint-canonicalization-version",
       "scope": "Version canonical serialization and digest algorithm metadata; reject ambiguous or unsupported checkpoint encodings."
     },
@@ -2713,11 +2722,11 @@
   "latest_round": {
     "id": "meter-uncertainty-epoch-registry-ledger-certificate-round",
     "completed_slices": [
-      "meter-multichannel-synchronization-coherence",
       "meter-unit-dimensional-conversion-guard",
       "meter-ledger-fork-reconciliation-policy",
       "meter-calibration-uncertainty-interpolation-propagation",
-      "meter-channel-sequence-epoch-alignment"
+      "meter-channel-sequence-epoch-alignment",
+      "meter-unit-registry-version-and-provenance"
     ],
     "tests_passed": null,
     "tests_failed": null,

@@ -474,3 +474,27 @@ def align_channel_sequence_epochs(channels, *, max_skew_ms):
             "sequence_gaps":gaps,"sequence_ends":sequence_ends,"max_skew_ms":skew,
             "reason":None if skew<=limit else "channel_skew_exceeded",
             "source_order_preserved":True,"records_reordered":False,"measured":False}
+
+def digest_unit_registry(registry, version):
+    """Create a stable digest for a versioned unit registry."""
+    import hashlib,json
+    if not isinstance(version,str) or not version.strip() or not isinstance(registry,dict) or not registry:
+        return {"valid":False,"reason":"registry_version_and_definitions_required","measured":False}
+    try: payload=json.dumps(registry,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode("utf-8")
+    except (TypeError,ValueError): return {"valid":False,"reason":"registry_not_canonicalizable","measured":False}
+    return {"valid":True,"registry_version":version,"registry_sha256":hashlib.sha256(payload).hexdigest(),
+            "canonicalization":"json-sort-keys-compact-utf8-v1","measured":False}
+
+def convert_with_versioned_registry(value, source_unit, target_unit, registry_envelope):
+    """Require a versioned, digest-matching registry before dimensional conversion."""
+    import hashlib,json
+    try:
+        registry=registry_envelope["definitions"]; version=registry_envelope["version"]; expected=registry_envelope["sha256"]
+    except (KeyError,TypeError): return {"valid":False,"reason":"registry_envelope_incomplete","measured":False}
+    actual=digest_unit_registry(registry,version)
+    if not actual["valid"]: return actual
+    if not isinstance(expected,str) or actual["registry_sha256"]!=expected:
+        return {"valid":False,"reason":"registry_digest_mismatch","measured":False}
+    result=convert_dimensionally(value,source_unit,target_unit,registry)
+    result["registry_version"]=version; result["registry_sha256"]=actual["registry_sha256"]
+    return result
