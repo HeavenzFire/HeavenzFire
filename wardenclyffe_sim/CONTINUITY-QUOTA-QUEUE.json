@@ -2768,7 +2768,7 @@
     {
       "id": "meter-calibration-covariance-positive-semidefinite-scaling",
       "branch": "hardbake/local-orchestrator-dots",
-      "status": "pending_actions_fix",
+      "status": "verified",
       "report": "wardenclyffe_sim/METER-CALIBRATION-COVARIANCE-POSITIVE-SEMIDEFINITE-SCALING.json",
       "tests": {
         "new_tests": 4,
@@ -2778,7 +2778,27 @@
       "physical_measurements": null,
       "hardware_validation": null,
       "avatar_live_proof": null,
-      "note": "Initial CI exposed an ill-conditioning diagnostic gap; fixed by checking scaled positive diagonal dynamic range before semidefinite factorization."
+      "commit": "331acd9bdd2f651b03622d74ad56d53a8a93f94b",
+      "actions": {
+        "run_id": 52137672439,
+        "conclusion": "success",
+        "artifact_sha256": "32ed6032029870b924d3ce04bb7b0cef3b40499b1bf3a73b202d05a319c0b738",
+        "artifact_expired": false
+      }
+    },
+    {
+      "id": "meter-channel-reset-epoch-provenance",
+      "branch": "hardbake/local-orchestrator-dots",
+      "status": "pending_actions",
+      "report": "wardenclyffe_sim/METER-CHANNEL-RESET-EPOCH-PROVENANCE.json",
+      "tests": {
+        "new_tests": 4,
+        "cumulative_passed": 120,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "hardware_validation": null,
+      "avatar_live_proof": null
     }
   ],
   "continuity_design": {
@@ -2858,10 +2878,6 @@
   },
   "next_slice_proposal": [
     {
-      "id": "meter-channel-reset-epoch-provenance",
-      "scope": "Bind channel reset events to explicit reset authority and epoch provenance; reject unproven reset markers while preserving source order."
-    },
-    {
       "id": "meter-derived-unit-registry-dependency-lock",
       "scope": "Record transitive derived-unit dependencies and registry digests; reject dependency drift and cycles across version updates."
     },
@@ -2897,7 +2913,7 @@
   "queue_status": "completed",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T00:00:00Z",
+  "updated_utc": "2026-12-27T16:29:00Z",
   "latest_round": {
     "id": "meter-covariance-reset-derived-unit-domain-certificate-round",
     "completed_slices": [

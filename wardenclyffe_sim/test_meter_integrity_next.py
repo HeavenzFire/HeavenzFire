@@ -382,3 +382,20 @@ class CalibrationCovariancePsdScaling(unittest.TestCase):
   self.assertEqual(validate_covariance_psd_scale_aware([[1,0.2],[0.1,1]])["reason"],"covariance_not_symmetric_positive_diagonal")
  def test_ill_conditioned_rejected(self):
   self.assertEqual(validate_covariance_psd_scale_aware([[1,0],[0,1e-14]],condition_limit=1e10)["reason"],"covariance_ill_conditioned")
+
+
+class ChannelResetEpochProvenance(unittest.TestCase):
+ def test_authorized_reset_with_epoch_provenance(self):
+  r=validate_channel_reset_epoch_provenance([{"sequence_epoch":"e1"},{"sequence_epoch":"e2","sequence_reset":True,"reset_authority_id":"ops","reset_event_id":"evt-2","reset_epoch_provenance":"e2"}],["ops"])
+  self.assertTrue(r["valid"]); self.assertEqual(r["reset_events"][0]["event_id"],"evt-2")
+ def test_missing_authority_rejected(self):
+  r=validate_channel_reset_epoch_provenance([{"sequence_epoch":"e1"},{"sequence_epoch":"e2","sequence_reset":True,"reset_event_id":"evt","reset_epoch_provenance":"e2"}],["ops"])
+  self.assertEqual(r["reason"],"unproven_reset_event")
+ def test_unauthorized_or_wrong_epoch_provenance_rejected(self):
+  rows=[{"sequence_epoch":"e1"},{"sequence_epoch":"e2","sequence_reset":True,"reset_authority_id":"intruder","reset_event_id":"evt","reset_epoch_provenance":"e2"}]
+  self.assertEqual(validate_channel_reset_epoch_provenance(rows,["ops"])["reason"],"unproven_reset_event")
+  rows[1]["reset_authority_id"]="ops"; rows[1]["reset_epoch_provenance"]="e1"
+  self.assertEqual(validate_channel_reset_epoch_provenance(rows,["ops"])["reason"],"unproven_reset_event")
+ def test_duplicate_reset_event_id_rejected(self):
+  rows=[{"sequence_epoch":"e1"},{"sequence_epoch":"e2","sequence_reset":True,"reset_authority_id":"ops","reset_event_id":"evt","reset_epoch_provenance":"e2"},{"sequence_epoch":"e3","sequence_reset":True,"reset_authority_id":"ops","reset_event_id":"evt","reset_epoch_provenance":"e3"}]
+  self.assertEqual(validate_channel_reset_epoch_provenance(rows,["ops"])["reason"],"duplicate_reset_event_id")

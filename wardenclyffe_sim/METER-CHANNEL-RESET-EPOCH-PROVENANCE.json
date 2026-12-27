@@ -1,0 +1,18 @@
+{
+  "id": "meter-channel-reset-epoch-provenance",
+  "status": "pending_actions",
+  "scope": "Bind synthetic reset events to authorized reset identity, unique event IDs, and explicit epoch provenance; no physical acquisition.",
+  "validation": "four deterministic synthetic tests",
+  "physical_measurements": null,
+  "hardware_validation": null,
+  "avatar_live_proof": null,
+  "tests": {
+    "cumulative_passed": 120,
+    "failed": 0
+  },
+  "actions": {
+    "run_id": null,
+    "conclusion": null,
+    "artifact_sha256": null
+  }
+}

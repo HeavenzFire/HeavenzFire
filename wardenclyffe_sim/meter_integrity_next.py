@@ -760,3 +760,28 @@ def validate_covariance_psd_scale_aware(matrix, *, relative_tolerance=1e-10, con
     if condition_proxy>condition_limit:
         return {"valid":False,"reason":"covariance_ill_conditioned","condition_proxy":condition_proxy,"measured":False}
     return {"valid":True,"scale":scale,"minimum_pivot_scaled":min(pivots),"condition_proxy":condition_proxy,"relative_tolerance":relative_tolerance,"measured":False}
+
+
+def validate_channel_reset_epoch_provenance(records, authorized_reset_authorities):
+    """Require explicit authority and unique provenance for each synthetic reset event."""
+    if not isinstance(records,list) or not isinstance(authorized_reset_authorities,(list,set,tuple)):
+        return {"valid":False,"reason":"invalid_reset_provenance_input","measured":False}
+    seen=set(); previous_epoch=None; events=[]
+    for index,record in enumerate(records):
+        if not isinstance(record,dict) or not isinstance(record.get("sequence_epoch"),str) or not record["sequence_epoch"]:
+            return {"valid":False,"reason":"missing_sequence_epoch","record_index":index,"measured":False}
+        epoch=record["sequence_epoch"]
+        if index and epoch!=previous_epoch:
+            authority=record.get("reset_authority_id"); event_id=record.get("reset_event_id")
+            provenance=record.get("reset_epoch_provenance")
+            if not record.get("sequence_reset"):
+                return {"valid":False,"reason":"unmarked_epoch_transition","record_index":index,"measured":False}
+            if not authority or authority not in authorized_reset_authorities or not event_id or provenance!=epoch:
+                return {"valid":False,"reason":"unproven_reset_event","record_index":index,"measured":False}
+            if event_id in seen:
+                return {"valid":False,"reason":"duplicate_reset_event_id","record_index":index,"measured":False}
+            seen.add(event_id); events.append({"record_index":index,"event_id":event_id,"authority_id":authority,"epoch":epoch})
+        elif record.get("sequence_reset"):
+            return {"valid":False,"reason":"reset_marker_without_epoch_transition","record_index":index,"measured":False}
+        previous_epoch=epoch
+    return {"valid":True,"reset_events":events,"source_order_preserved":True,"measured":False}
