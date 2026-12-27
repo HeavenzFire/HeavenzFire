@@ -2484,6 +2484,91 @@
         "actions_run_id": 52132751746,
         "artifact_sha256": "e0f5b12fcc4b88b2cf5e48c609499a8480467c66811417e6df00fd917d20ea04"
       }
+    },
+    {
+      "id": "meter-certificate-expiry-and-revocation-window",
+      "commit": "c08ccfb1e1da2ee447b0d68aa2a8d092760ed1df",
+      "report": "wardenclyffe_sim/METER-CERTIFICATE-REVOCATION-WINDOW.json",
+      "status": "validated_in_final_cumulative_actions_run",
+      "tests_included_in_final_run": 72,
+      "physical_measurements": null,
+      "actions": {
+        "final_run_id": 52134015510,
+        "final_run_conclusion": "success",
+        "artifact_sha256": "fa5b865623d1ae19c6aaab4f13baa6b9683235cebc8b39bf4bccf37f599c06a0"
+      },
+      "fixture_corrections": [
+        "certificate expiry fixture isolated from earlier revocation timestamp",
+        "independent ledger roots made valid for no-common-ancestor case"
+      ]
+    },
+    {
+      "id": "meter-calibration-interpolation-boundary-policy",
+      "commit": "bd209b690f54058e49d1bbee9ae98d53b19c1f9b",
+      "report": "wardenclyffe_sim/METER-CALIBRATION-INTERPOLATION-BOUNDARY.json",
+      "status": "validated_in_final_cumulative_actions_run",
+      "tests_included_in_final_run": 72,
+      "physical_measurements": null,
+      "actions": {
+        "final_run_id": 52134015510,
+        "final_run_conclusion": "success",
+        "artifact_sha256": "fa5b865623d1ae19c6aaab4f13baa6b9683235cebc8b39bf4bccf37f599c06a0"
+      },
+      "fixture_corrections": [
+        "certificate expiry fixture isolated from earlier revocation timestamp",
+        "independent ledger roots made valid for no-common-ancestor case"
+      ]
+    },
+    {
+      "id": "meter-multichannel-synchronization-coherence",
+      "commit": "28627329569d364ce7a4e0a137c5141a9dd59ea1",
+      "report": "wardenclyffe_sim/METER-MULTICHANNEL-SYNCHRONIZATION-COHERENCE.json",
+      "status": "validated_in_final_cumulative_actions_run",
+      "tests_included_in_final_run": 72,
+      "physical_measurements": null,
+      "actions": {
+        "final_run_id": 52134015510,
+        "final_run_conclusion": "success",
+        "artifact_sha256": "fa5b865623d1ae19c6aaab4f13baa6b9683235cebc8b39bf4bccf37f599c06a0"
+      },
+      "fixture_corrections": [
+        "certificate expiry fixture isolated from earlier revocation timestamp",
+        "independent ledger roots made valid for no-common-ancestor case"
+      ]
+    },
+    {
+      "id": "meter-unit-dimensional-conversion-guard",
+      "commit": "3a785dc6329221d16b6d81897b326bc227300d09",
+      "report": "wardenclyffe_sim/METER-UNIT-DIMENSIONAL-CONVERSION-GUARD.json",
+      "status": "validated_in_final_cumulative_actions_run",
+      "tests_included_in_final_run": 72,
+      "physical_measurements": null,
+      "actions": {
+        "final_run_id": 52134015510,
+        "final_run_conclusion": "success",
+        "artifact_sha256": "fa5b865623d1ae19c6aaab4f13baa6b9683235cebc8b39bf4bccf37f599c06a0"
+      },
+      "fixture_corrections": [
+        "certificate expiry fixture isolated from earlier revocation timestamp",
+        "independent ledger roots made valid for no-common-ancestor case"
+      ]
+    },
+    {
+      "id": "meter-ledger-fork-reconciliation-policy",
+      "commit": "8db3a40f6a8e7c859f7e7cf2249e5e8cafc7de5d",
+      "report": "wardenclyffe_sim/METER-LEDGER-FORK-RECONCILIATION.json",
+      "status": "validated_in_final_cumulative_actions_run",
+      "tests_included_in_final_run": 72,
+      "physical_measurements": null,
+      "actions": {
+        "final_run_id": 52134015510,
+        "final_run_conclusion": "success",
+        "artifact_sha256": "fa5b865623d1ae19c6aaab4f13baa6b9683235cebc8b39bf4bccf37f599c06a0"
+      },
+      "fixture_corrections": [
+        "certificate expiry fixture isolated from earlier revocation timestamp",
+        "independent ledger roots made valid for no-common-ancestor case"
+      ]
     }
   ],
   "continuity_design": {
@@ -2551,36 +2636,36 @@
     "staged_paths": 0
   },
   "next_round_proposal": {
-    "round": "twenty_third_round",
-    "scope": "lightweight synthetic numerical/statistical research; individual tests, per-slice RAM monitoring and SHA-256 registration",
+    "round": "twenty_fourth_round",
+    "scope": "cloud-only deterministic synthetic validation; branch-only, cumulative Actions, artifact digests, honest measurement nulls",
     "slices": [
-      "yukawa-controller-step-size-phase-portrait",
-      "gf16-list-decoding-calibrated-symbol-channel",
-      "cusum-ar1-whitening-estimation-error",
-      "copula-ordinal-tail-dependence-bootstrap",
-      "hmm-pooled-em-regularization-and-boundaries"
+      "meter-calibration-uncertainty-interpolation-propagation",
+      "meter-channel-sequence-epoch-alignment",
+      "meter-unit-registry-version-and-provenance",
+      "meter-ledger-checkpoint-canonicalization-version",
+      "meter-certificate-chain-issuer-binding"
     ]
   },
   "next_slice_proposal": [
     {
-      "id": "meter-certificate-expiry-and-revocation-window",
-      "scope": "Test certificate boundary timestamps, revocation effective times and explicit stale-certificate rejection with synthetic UTC fixtures."
+      "id": "meter-calibration-uncertainty-interpolation-propagation",
+      "scope": "Propagate calibration point uncertainties through interpolation with explicit correlation assumptions and reject unsupported covariance."
     },
     {
-      "id": "meter-calibration-interpolation-boundary-policy",
-      "scope": "Specify calibration interpolation versus forbidden extrapolation at certificate and range boundaries."
+      "id": "meter-channel-sequence-epoch-alignment",
+      "scope": "Cross-check per-channel sequence numbers and common acquisition epochs; flag gaps and skew without reordering source records."
     },
     {
-      "id": "meter-multichannel-synchronization-coherence",
-      "scope": "Validate channel timestamp skew, common acquisition epochs and explicit incoherence flags without correcting source data."
+      "id": "meter-unit-registry-version-and-provenance",
+      "scope": "Bind conversions to a versioned unit registry and registry digest; reject unversioned or mutated definitions."
     },
     {
-      "id": "meter-unit-dimensional-conversion-guard",
-      "scope": "Add dimension-aware unit conversion checks with exact rational factors and reject incompatible dimensions."
+      "id": "meter-ledger-checkpoint-canonicalization-version",
+      "scope": "Version canonical serialization and digest algorithm metadata; reject ambiguous or unsupported checkpoint encodings."
     },
     {
-      "id": "meter-ledger-fork-reconciliation-policy",
-      "scope": "Detect divergent checkpoint branches and require explicit common-ancestor provenance without auto-merging records."
+      "id": "meter-certificate-chain-issuer-binding",
+      "scope": "Validate synthetic issuer/subject linkage and trust-anchor identifiers while explicitly not asserting PKI trust without external verification."
     }
   ],
   "policy": {
@@ -2606,23 +2691,41 @@
   "queue_status": "completed",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T15:50:00Z",
+  "updated_utc": "2026-12-27T16:00:00Z",
   "latest_round": {
-    "id": "meter-uncertainty-watermark-robust-clock-retention-provenance-round",
+    "id": "meter-certificate-calibration-sync-units-fork-round",
     "completed_slices": [
-      "meter-acquisition-uncertainty-budget-composition",
-      "meter-sequence-watermark-resume-integrity",
-      "meter-clock-fit-robust-outlier-policy",
-      "meter-ledger-checkpoint-retention-proof",
-      "meter-acquisition-evidence-envelope-provenance"
+      "meter-certificate-expiry-and-revocation-window",
+      "meter-calibration-interpolation-boundary-policy",
+      "meter-multichannel-synchronization-coherence",
+      "meter-unit-dimensional-conversion-guard",
+      "meter-ledger-fork-reconciliation-policy"
     ],
-    "tests_passed": 47,
+    "tests_passed": 72,
     "tests_failed": 0,
     "physical_measurements": null,
     "hardware_validation": null,
     "avatar_live_proof": null,
-    "all_actions_success": true,
-    "execution_scope": "GitHub branch-only commits; five successful GitHub Actions runs and artifacts; no local probes or process changes",
+    "final_validation": {
+      "run_id": 52134015510,
+      "commit": "5a48d460136c1715202c524cc1b2dd9d2ab830c3",
+      "conclusion": "success",
+      "artifact_name": "meter-integrity-next-5a48d460136c1715202c524cc1b2dd9d2ab830c3",
+      "artifact_sha256": "fa5b865623d1ae19c6aaab4f13baa6b9683235cebc8b39bf4bccf37f599c06a0"
+    },
+    "superseded_attempts": {
+      "failed_runs": [
+        52133798109,
+        52133830253,
+        52133858665,
+        52133889000,
+        52133918040,
+        52133961903
+      ],
+      "reason": "two test-fixture conflicts; both corrected and complete 72-test suite passed on final head"
+    },
+    "all_final_validation_actions_success": true,
+    "execution_scope": "GitHub connector branch-only; no local probes or process changes",
     "constraints": {
       "production_gate": "GATE_HOLD",
       "ram_status": "critical_user_reported",
