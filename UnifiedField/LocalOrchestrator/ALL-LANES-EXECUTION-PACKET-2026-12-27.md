@@ -59,3 +59,7 @@ Reply with the ID(s) approved; each covers only that step.
 - **A10 Merge:** "Approve A10: merge `hardbake/local-orchestrator-dots` into `main`."
 
 Until A1 is approved and run on Zach's machine, measured running workers remain **0** — a browser session cannot start local processes, and no count here will claim otherwise.
+
+## Correction — verified codebase (supersedes module names above)
+
+Actual code in this directory: `orchestrator.cjs`, `worker-agent.cjs`, `worker-lease-registry.cjs`, `model-pool.json`, `model-pool.test.cjs`, `Start-HeavenzFire.ps1`, `Start-HeavenzFire.cmd`. Per its README: 16-role local role fleet, `maxParallel=1` today, model `heavenzfire-runtime:latest`, Ollama `http://127.0.0.1:11434`, health `http://127.0.0.1:18797/health`, logs in `runtime/`. CI pilot evidence (not a live local run): 100 mock worker processes, 51 peak running, 100/100 completed, 0 failures, 0 duplicates. Ramp therefore starts at maxParallel=1 and raises only with RAM-audit evidence; 144 Dots / 500 swarm remain logical targets, measured running today = 0.
