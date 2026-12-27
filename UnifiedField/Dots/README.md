@@ -84,6 +84,8 @@ The append/fsync SHA-256 dispatch ledger reserves an idempotency key before tran
 
 Evidence reconciliation requires an injected trusted GitHub API verifier; caller-supplied run fields alone are not trusted. It checks exact task/digest/workflow/ref/commit binding, completed-success outcome, artifact ID and digest, artifact expiry, clock skew, current Dots worker ID and lease generation, and duplicate run delivery. The Dots API exposes `/v1/github/dispatch` only after Dots approval and `/v1/github/reconcile` only while the current fenced lease is valid. A successful reconciliation completes the Dots task with the verified evidence record.
 
+The allowlisted `.github/workflows/heavenzfire-dots.yml` now accepts the exact task UUID, canonical task digest, source commit, idempotency key, and `review,test` capability list. It refuses a non-hardbake ref or a source commit that differs from `GITHUB_SHA`, runs the bounded test workflow, and uploads a seven-day `dots-evidence-<taskId>-<idempotencyKey>` artifact. The read-only API verifier checks the exact workflow run and artifact metadata. Its transport and credential provider remain injected; the local Dots server does not configure them automatically.
+
 No live workflow dispatch or external GitHub mutation is performed by unit tests or by the current development session. LocalOrchestrator's independent trusted approval remains a separate gate for model execution; a Dots approval is not an Orchestrator approval.
 
 ## Signed ledger checkpoints
