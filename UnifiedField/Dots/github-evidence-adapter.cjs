@@ -9,6 +9,7 @@ const DEFAULT_REF = 'hardbake/local-orchestrator-dots';
 const HEX64 = /^[a-f0-9]{64}$/i;
 const HEX40 = /^[a-f0-9]{40}$/i;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const MAX_LEDGER_BYTES = 32 * 1024 * 1024;
 
 function fail(code) {
   const error = new Error(code);
@@ -60,6 +61,14 @@ function createDispatchLedger(options = {}) {
   let previousHash = '0'.repeat(64);
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
 
+  function inspectLedger() {
+    let stat;
+    try { stat = fs.lstatSync(filePath); }
+    catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+    if (stat.isSymbolicLink() || !stat.isFile()) fail('dispatch_ledger_path_invalid');
+    if (stat.size > MAX_LEDGER_BYTES) fail('dispatch_ledger_size_limit_exceeded');
+    return stat;
+  }
   function apply(event) {
     const p = event.payload;
     if (event.type === 'dispatch.reserved') {
@@ -75,9 +84,7 @@ function createDispatchLedger(options = {}) {
     } else fail('dispatch_ledger_event_invalid');
   }
   function replay() {
-    if (!fs.existsSync(filePath)) return;
-    const stat = fs.lstatSync(filePath);
-    if (stat.isSymbolicLink() || !stat.isFile()) fail('dispatch_ledger_path_invalid');
+    if (!inspectLedger()) return;
     const raw = fs.readFileSync(filePath, 'utf8');
     if (raw && !raw.endsWith('\n')) fail('dispatch_ledger_torn_tail');
     for (const [index, line] of raw.split('\n').filter(Boolean).entries()) {
@@ -91,6 +98,7 @@ function createDispatchLedger(options = {}) {
     }
   }
   function append(type, payload) {
+    inspectLedger();
     const event = {
       sequence: sequence + 1,
       previousHash,
@@ -189,7 +197,8 @@ function createGithubEvidenceAdapter(options = {}) {
       const record = ledger.update(envelope.idempotencyKey, state, response && response.status ? 'http_' + response.status : 'invalid_response');
       return { status: state, dispatch: record };
     } catch (error) {
-      const record = ledger.update(envelope.idempotencyKey, 'unknown', String(error.code || error.message || 'transport_error'));
+      const safeCode = typeof error.code === 'string' && /^[a-z0-9._-]{1,80}$/i.test(error.code) ? error.code : 'transport_error';
+      const record = ledger.update(envelope.idempotencyKey, 'unknown', safeCode);
       return { status: 'unknown', reason: 'dispatch_outcome_unknown_no_automatic_retry', dispatch: record };
     } finally { token = null; }
   }
@@ -215,7 +224,11 @@ function createGithubEvidenceAdapter(options = {}) {
         lease.leaseGeneration !== evidence.leaseGeneration || !Number.isSafeInteger(lease.leaseUntil) || lease.leaseUntil <= now()) {
       return { status: 'abstain', reason: 'lease_expired_or_fencing_mismatch' };
     }
-    if (!ledger || typeof ledger.recordEvidence !== 'function') fail('dispatch_ledger_required');
+    if (!ledger || typeof ledger.recordEvidence !== 'function' || typeof ledger.getDispatch !== 'function') fail('dispatch_ledger_required');
+    const dispatch = ledger.getDispatch(envelope.idempotencyKey);
+    if (!dispatch || dispatch.state !== 'accepted' || dispatch.taskId !== envelope.taskId || dispatch.inputDigest !== envelope.inputDigest) {
+      return { status: 'abstain', reason: 'accepted_dispatch_record_missing' };
+    }
     const record = {
       runId: evidence.runId,
       taskId: envelope.taskId,
