@@ -17,7 +17,7 @@ class T(unittest.TestCase):
    for x in ("../x.py","/tmp/x.py","wrong.py"):
     with self.assertRaises(ValueError):jail(Path(d),x)
  def test_markdown_source_is_unwrapped(self):
-  self.assertEqual(extract_source(chr(96)*3+'python\\ndef normalize_queue_item(x): return {}\\n'+chr(96)*3), 'def normalize_queue_item(x): return {}\\n')
+  self.assertEqual(extract_source(chr(96)*3+'python\ndef normalize_queue_item(x): return {}\n'+chr(96)*3), 'def normalize_queue_item(x): return {}\n')
  def test_allowlist_rejection(self):
   self.assertTrue(allow_command(ALLOWED));self.assertFalse(allow_command(["bash","-c","echo unsafe"]))
  def test_refinement_receives_failure(self):
