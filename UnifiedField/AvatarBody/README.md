@@ -60,3 +60,6 @@ node --test .\UnifiedField\SensoryEngine\sensory-engine.test.cjs
 ```
 
 A passing test fixture establishes the tested software contract only. It does not prove a camera, microphone, model process, physical actuator, remote proxy, or always-available host is connected.
+## Per-agent cognitive state
+
+The Avatar Body runtime now attaches an isolated 16-node deterministic recurrent state substrate to each canonical agent. Successful movement, perception, and hardware-status events update only that agent's activation state. State snapshots are atomically persisted below the configured HeavenzFire state root at `agent-neural/<agentId>.json`; the read-only loopback route `/api/agents/<agentId>/cognition` exposes the state and its capability descriptor. The descriptor explicitly reports `learnedWeights: false` and `inferenceModel: null`: this is a persistent computational state graph, not a trained neural network or evidence of consciousness. Language-model inference remains a separate Digital Brain gateway operation.
