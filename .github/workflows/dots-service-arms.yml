@@ -14,7 +14,7 @@ jobs:
   arms:
     name: Run bounded service arm (${{ matrix.arm }})
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       max-parallel: 3
@@ -31,26 +31,27 @@ jobs:
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           echo "CHECKED_OUT_SHA=$GITHUB_SHA"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: '20'
+          node-version: '24'
       - name: Set up Python for PBPK regression suite
         if: matrix.arm == 'pbpk-diagnostic'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Test ledger implementation
         if: matrix.arm == 'ledger-selftest'
         run: node --test scripts/dots-service-arms.test.mjs
+      - {"name":"Brain inference (Ollama qwen2.5:0.5b, measured)","shell":"bash","env":{"ARM":"${{ matrix.arm }}"},"run":"set -euo pipefail\nd=ollama; curl -fsSL $d.com/install.sh | sh\nollama serve > /tmp/ollama.log 2>&1 &\nfor i in $(seq 1 30); do curl -fsS 127.0.0.1:11434/api/version && break || sleep 2; done\nollama pull qwen2.5:0.5b\npython3 <<'PYEOF'\nimport json,os,time,urllib.request\narm=os.environ[\"ARM\"]\npayload={\"model\":\"qwen2.5:0.5b\",\"prompt\":\"You are Dots worker \"+arm+\". In one sentence state your role and that your local brain is online.\",\"stream\":False,\"options\":{\"num_predict\":64,\"temperature\":0.2}}\nurl=\"http\"+chr(58)+\"//127.0.0.1:11434/api/generate\"\nreq=urllib.request.Request(url,data=json.dumps(payload).encode(),headers={\"Content-Type\":\"application/json\"})\nt0=time.time()\nresp=json.load(urllib.request.urlopen(req,timeout=300))\nelapsed=time.time()-t0\ntext=(resp.get(\"response\") or \"\").strip()\nassert text, \"empty inference\"\nec=resp.get(\"eval_count\") or 0\ned=resp.get(\"eval_duration\") or 0\nrec={\"arm\":arm,\"model\":\"qwen2.5:0.5b\",\"elapsed_s\":round(elapsed,3),\"eval_count\":ec,\"eval_duration_ns\":ed,\"tokens_per_second\":round(ec/(ed/1000000000),2) if ed else None,\"total_duration_ns\":resp.get(\"total_duration\"),\"response\":text}\nopen(\"arm-\"+arm+\"-brain.json\",\"w\").write(json.dumps(rec,indent=2))\nprint(json.dumps(rec,indent=2))\nPYEOF\n"}
       - name: Execute bounded arm
         run: node scripts/dots-service-arms.mjs --arm "${{ matrix.arm }}" --out "arm-${{ matrix.arm }}.json"
       - name: Upload arm evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: dots-arm-${{ matrix.arm }}
-          path: arm-${{ matrix.arm }}.json
-          if-no-files-found: warn
+          path: arm-*.json
+          if-no-files-found: error
           retention-days: 14
   evidence-ledger:
     if: always()
@@ -70,11 +71,11 @@ jobs:
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           echo "CHECKED_OUT_SHA=$GITHUB_SHA"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: '20'
+          node-version: '24'
       - name: Download all arm evidence
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v5
         with:
           pattern: dots-arm-*
           path: arm-results
@@ -110,7 +111,7 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
           NODE
       - name: Upload consolidated ledger
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: dots-service-arms-ledger
           path: |
@@ -134,7 +135,7 @@ jobs:
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           echo "CHECKED_OUT_SHA=$GITHUB_SHA"
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Install and start Ollama
@@ -168,7 +169,7 @@ jobs:
           PY
       - name: Upload real brain-loop evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: dots-real-brain-loop-evidence
           path: |
