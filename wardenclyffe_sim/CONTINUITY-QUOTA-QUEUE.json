@@ -2810,11 +2810,32 @@
     {
       "id": "meter-derived-unit-registry-dependency-lock",
       "branch": "hardbake/local-orchestrator-dots",
-      "status": "pending_actions",
+      "status": "verified",
       "report": "wardenclyffe_sim/METER-DERIVED-UNIT-REGISTRY-DEPENDENCY-LOCK.json",
       "tests": {
         "new_tests": 4,
         "cumulative_passed": 124,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "hardware_validation": null,
+      "avatar_live_proof": null,
+      "commit": "6327635c3ebe265622debe6ce5301d4aba34cbc5",
+      "actions": {
+        "run_id": 52137822300,
+        "conclusion": "success",
+        "artifact_sha256": "9029bc07b04d72f26b2c4e404aa5decaf5a7a2e307ef980a26573cb3275fbb99",
+        "artifact_expired": false
+      }
+    },
+    {
+      "id": "meter-ledger-domain-separation-schema-migration",
+      "branch": "hardbake/local-orchestrator-dots",
+      "status": "pending_actions",
+      "report": "wardenclyffe_sim/METER-LEDGER-DOMAIN-SEPARATION-SCHEMA-MIGRATION.json",
+      "tests": {
+        "new_tests": 4,
+        "cumulative_passed": 128,
         "failed": 0
       },
       "physical_measurements": null,
@@ -2899,10 +2920,6 @@
   },
   "next_slice_proposal": [
     {
-      "id": "meter-ledger-domain-separation-schema-migration",
-      "scope": "Define explicit schema migration identity and compatibility policy for domain-separated checkpoint digests; reject implicit cross-version verification."
-    },
-    {
       "id": "meter-certificate-chain-revocation-evidence-binding",
       "scope": "Bind synthetic revocation decisions to evidence identifiers and timestamps; reject missing, conflicting, or temporally inconsistent evidence without claiming PKI trust."
     }
@@ -2930,7 +2947,7 @@
   "queue_status": "completed",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T16:30:00Z",
+  "updated_utc": "2026-12-27T16:31:00Z",
   "latest_round": {
     "id": "meter-covariance-reset-derived-unit-domain-certificate-round",
     "completed_slices": [

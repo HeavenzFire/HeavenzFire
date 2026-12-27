@@ -822,3 +822,34 @@ def verify_derived_unit_dependency_lock(registry, version, expected_lock):
     if current["registry_sha256"]!=expected_lock.get("registry_sha256") or current["unit_lock"]!=expected_lock.get("unit_lock"):
         return {"valid":False,"reason":"unit_registry_dependency_drift","measured":False}
     return {"valid":True,"registry_version":version,"registry_sha256":current["registry_sha256"],"measured":False}
+
+
+def build_schema_migration_checkpoint(payload, *, source_schema_id, target_schema_id, migration_id, compatibility_policy, canonicalization_version="json-c14n-v1"):
+    """Bind a checkpoint to an explicit schema migration contract."""
+    import hashlib,json
+    required=[source_schema_id,target_schema_id,migration_id,compatibility_policy]
+    if any(not isinstance(v,str) or not v.strip() for v in required) or source_schema_id==target_schema_id:
+        return {"valid":False,"reason":"explicit_schema_migration_identity_required","measured":False}
+    canonical=canonicalize_ledger_checkpoint(payload,canonicalization_version=canonicalization_version,digest_algorithm="sha256")
+    if not canonical["valid"]: return canonical
+    migration={"source_schema_id":source_schema_id,"target_schema_id":target_schema_id,"migration_id":migration_id,
+        "compatibility_policy":compatibility_policy,"canonicalization_version":canonicalization_version}
+    domain=("HEAVENZFIRE-SCHEMA-MIGRATION\0"+json.dumps(migration,sort_keys=True,separators=(",",":"))+"\0").encode()
+    digest=hashlib.sha256(domain+canonical["canonical_utf8"].encode()).hexdigest()
+    return {"valid":True,**migration,"payload":payload,"checkpoint_sha256":digest,"measured":False}
+
+def verify_schema_migration_checkpoint(record, *, expected_source_schema_id, expected_target_schema_id, expected_migration_id, allowed_compatibility_policies):
+    """Require exact migration identity and an explicitly allowed compatibility policy."""
+    try:
+        if record["source_schema_id"]!=expected_source_schema_id or record["target_schema_id"]!=expected_target_schema_id or record["migration_id"]!=expected_migration_id:
+            return {"valid":False,"reason":"schema_migration_identity_mismatch","measured":False}
+        if record["compatibility_policy"] not in allowed_compatibility_policies:
+            return {"valid":False,"reason":"schema_migration_policy_not_allowed","measured":False}
+        rebuilt=build_schema_migration_checkpoint(record["payload"],source_schema_id=record["source_schema_id"],
+            target_schema_id=record["target_schema_id"],migration_id=record["migration_id"],
+            compatibility_policy=record["compatibility_policy"],canonicalization_version=record["canonicalization_version"])
+    except (KeyError,TypeError):
+        return {"valid":False,"reason":"schema_migration_metadata_missing","measured":False}
+    if not rebuilt["valid"] or rebuilt["checkpoint_sha256"]!=record.get("checkpoint_sha256"):
+        return {"valid":False,"reason":"schema_migration_digest_mismatch","measured":False}
+    return {"valid":True,"migration_id":record["migration_id"],"checkpoint_sha256":rebuilt["checkpoint_sha256"],"measured":False}

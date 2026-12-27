@@ -420,3 +420,21 @@ class DerivedUnitRegistryDependencyLock(unittest.TestCase):
  def test_transitive_cycle_rejected(self):
   cycle={"a":{"components":[{"unit":"b","exponent":1}]},"b":{"components":[{"unit":"a","exponent":1}]}}
   self.assertEqual(build_derived_unit_dependency_lock(cycle,"r1")["reason"],"derived_unit_cycle")
+
+
+class LedgerDomainSeparatedSchemaMigration(unittest.TestCase):
+ def setUp(self):
+  self.kw={"source_schema_id":"meter-v1","target_schema_id":"meter-v2","migration_id":"mig-2026-01","compatibility_policy":"strict-additive"}
+  self.record=build_schema_migration_checkpoint({"reading":12},**self.kw)
+ def test_explicit_migration_verifies(self):
+  r=verify_schema_migration_checkpoint(self.record,expected_source_schema_id="meter-v1",expected_target_schema_id="meter-v2",expected_migration_id="mig-2026-01",allowed_compatibility_policies=["strict-additive"])
+  self.assertTrue(r["valid"])
+ def test_implicit_or_same_schema_migration_rejected(self):
+  self.assertEqual(build_schema_migration_checkpoint({},source_schema_id="meter-v1",target_schema_id="meter-v1",migration_id="m",compatibility_policy="strict")["reason"],"explicit_schema_migration_identity_required")
+  self.assertEqual(build_schema_migration_checkpoint({},source_schema_id="",target_schema_id="meter-v2",migration_id="m",compatibility_policy="strict")["reason"],"explicit_schema_migration_identity_required")
+ def test_cross_version_identity_substitution_rejected(self):
+  self.assertEqual(verify_schema_migration_checkpoint(self.record,expected_source_schema_id="meter-v0",expected_target_schema_id="meter-v2",expected_migration_id="mig-2026-01",allowed_compatibility_policies=["strict-additive"])["reason"],"schema_migration_identity_mismatch")
+ def test_policy_and_digest_tampering_rejected(self):
+  self.assertEqual(verify_schema_migration_checkpoint(self.record,expected_source_schema_id="meter-v1",expected_target_schema_id="meter-v2",expected_migration_id="mig-2026-01",allowed_compatibility_policies=["permissive"])["reason"],"schema_migration_policy_not_allowed")
+  tampered=dict(self.record,checkpoint_sha256="0"*64)
+  self.assertEqual(verify_schema_migration_checkpoint(tampered,expected_source_schema_id="meter-v1",expected_target_schema_id="meter-v2",expected_migration_id="mig-2026-01",allowed_compatibility_policies=["strict-additive"])["reason"],"schema_migration_digest_mismatch")

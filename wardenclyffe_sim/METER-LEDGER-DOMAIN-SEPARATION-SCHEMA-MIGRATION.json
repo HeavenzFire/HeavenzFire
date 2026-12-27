@@ -1,0 +1,18 @@
+{
+  "id": "meter-ledger-domain-separation-schema-migration",
+  "status": "pending_actions",
+  "scope": "Explicit source/target schema migration identity, migration ID, compatibility policy, and digest verification; synthetic only.",
+  "validation": "four deterministic synthetic tests",
+  "physical_measurements": null,
+  "hardware_validation": null,
+  "avatar_live_proof": null,
+  "tests": {
+    "cumulative_passed": 128,
+    "failed": 0
+  },
+  "actions": {
+    "run_id": null,
+    "conclusion": null,
+    "artifact_sha256": null
+  }
+}
