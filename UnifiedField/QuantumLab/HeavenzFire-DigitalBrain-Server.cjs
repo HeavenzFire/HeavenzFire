@@ -5,7 +5,7 @@ const { writeJsonAtomic, readJsonState } = require('./brain-state-store.cjs');
 const { appendJsonlDurable, readJsonlStrict } = require('./brain-memory-store.cjs');
 const ROOT=__dirname,HOST='127.0.0.1',PORT=Number(process.env.HEAVENZFIRE_DIGITAL_BRAIN_PORT||8797),MODEL='heavenzfire-qwen-0.5b';
 const ALLOWED_ORIGINS=new Set(['http://127.0.0.1:'+PORT,'http://localhost:'+PORT]);
-const INFERENCE='http://127.0.0.1:11800/v1/chat/completions',MEMORY=path.join(ROOT,'brain-memory.jsonl'),STATEFILE=path.join(ROOT,'brain-state.json');
+const INFERENCE='http://127.0.0.1:11800/v1/chat/completions',MEMORY=path.resolve(process.env.HEAVENZFIRE_BRAIN_MEMORY_FILE||path.join(ROOT,'brain-memory.jsonl')),STATEFILE=path.resolve(process.env.HEAVENZFIRE_BRAIN_STATE_FILE||path.join(ROOT,'brain-state.json'));
 const avatarBodyUrl=new URL(process.env.HEAVENZFIRE_AVATAR_BODY_URL||'http://127.0.0.1:8799');
 if(avatarBodyUrl.protocol!=='http:'||!['127.0.0.1','localhost','[::1]'].includes(avatarBodyUrl.hostname)||avatarBodyUrl.username||avatarBodyUrl.password)throw new Error('avatar_body_proxy_loopback_required');
 const AVATAR_BODY_BASE=avatarBodyUrl.origin;
