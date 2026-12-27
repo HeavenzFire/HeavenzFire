@@ -85,12 +85,7 @@ test('MCP endpoint requires bearer authentication and lists bounded tools', asyn
   assert.equal(allowed.status, 200);
   const payload = await allowed.json();
   assert.deepEqual(payload.result.tools.map(tool => tool.name), [
-    'heavenzfire_status', 'list_files', 'list_directory', 'get_file_info',
-    'find_largest_files', 'search_files', 'create_directory', 'read_file',
-    'write_file', 'run_command', 'browser_create_session', 'browser_list_sessions',
-    'browser_close_session', 'browser_navigate', 'browser_click', 'browser_fill',
-    'browser_press', 'browser_scroll', 'browser_back', 'browser_forward',
-    'browser_reload', 'browser_snapshot', 'browser_screenshot'
+    'heavenzfire_status', 'list_files', 'read_file', 'write_file', 'run_command'
   ]);
 });
 
@@ -139,50 +134,16 @@ test('MCP PowerShell execution is disabled unless explicitly enabled by the loca
   assert.match(payload.result.content[0].text, /shell_disabled_enable_with_local_launcher_switch/);
 });
 
-test('desktop file tools list, inspect, search, and find largest files within bounds', async t => {
-  const { base, root } = await startServer(t);
-  await fs.mkdir(path.join(root, 'reports', 'nested'), { recursive: true });
-  await fs.writeFile(path.join(root, 'reports', 'small.txt'), 'small');
-  await fs.writeFile(path.join(root, 'reports', 'nested', 'largest.txt'), 'L'.repeat(4096));
-
-  const listing = await rpc(base, 'tools/call', {
-    name: 'list_directory',
-    arguments: { path: 'reports' }
-  });
-  const entries = (await listing.json()).result.structuredContent;
-  assert.ok(entries.some(entry => entry.name === 'nested' && entry.type === 'directory'));
-  assert.ok(entries.some(entry => entry.name === 'small.txt' && entry.size === 5));
-
-  const info = await rpc(base, 'tools/call', {
-    name: 'get_file_info',
-    arguments: { path: 'reports/nested/largest.txt' }
-  });
-  const metadata = (await info.json()).result.structuredContent;
-  assert.equal(metadata.isFile, true);
-  assert.equal(metadata.size, 4096);
-
-  const search = await rpc(base, 'tools/call', {
-    name: 'search_files',
-    arguments: { path: 'reports', query: 'largest', limit: 10 }
-  });
-  assert.equal((await search.json()).result.structuredContent[0].path, 'reports/nested/largest.txt');
-
-  const largest = await rpc(base, 'tools/call', {
-    name: 'find_largest_files',
-    arguments: { path: 'reports', limit: 5 }
-  });
-  assert.equal((await largest.json()).result.structuredContent[0].size, 4096);
-
-  const created = await rpc(base, 'tools/call', {
-    name: 'create_directory',
-    arguments: { path: 'reports/new-folder' }
-  });
-  const createdResult = (await created.json()).result.structuredContent;
-  assert.equal(createdResult.created, true);
-  assert.equal(createdResult.branch, 'hf-mcp-test');
-  assert.equal((await fs.stat(path.join(root, 'reports', 'new-folder'))).isDirectory(), true);
+test('unimplemented legacy filesystem helpers are not advertised or callable', async t => {
+  const { base } = await startServer(t);
+  const listed = await (await rpc(base, 'tools/list')).json();
+  const names = listed.result.tools.map(tool => tool.name);
+  for (const name of ['list_directory', 'get_file_info', 'find_largest_files', 'search_files', 'create_directory']) {
+    assert.equal(names.includes(name), false, name);
+    const response = await rpc(base, 'tools/call', { name, arguments: { path: '.' } });
+    assert.equal((await response.json()).result.isError, true, name);
+  }
 });
-
 test('desktop file tools refuse credential, Git metadata, and hard-linked file paths', async t => {
   const { base, root } = await startServer(t);
   await fs.writeFile(path.join(root, '.env'), 'fixture-secret');
@@ -221,7 +182,7 @@ test('desktop file tools refuse credential, Git metadata, and hard-linked file p
   assert.match((await linkedRead.json()).result.content[0].text, /hardlinked/);
 });
 
-test('file mutation tools are refused on main and master branches', async t => {
+test('directory creation is not exposed; file writes remain blocked on main and master', async t => {
   for (const branch of ['main', 'master']) {
     const { base, root } = await startServer(t, false, branch);
     const write = await rpc(base, 'tools/call', {
@@ -229,17 +190,15 @@ test('file mutation tools are refused on main and master branches', async t => {
       arguments: { path: 'blocked.txt', content: 'must not write' }
     });
     assert.match((await write.json()).result.content[0].text, /write_blocked_on_main_branch/);
-
     const mkdir = await rpc(base, 'tools/call', {
       name: 'create_directory',
       arguments: { path: 'blocked-directory' }
     });
-    assert.match((await mkdir.json()).result.content[0].text, /write_blocked_on_main_branch/);
+    assert.equal((await mkdir.json()).result.isError, true);
     await assert.rejects(fs.access(path.join(root, 'blocked.txt')));
     await assert.rejects(fs.access(path.join(root, 'blocked-directory')));
   }
 });
-
 test('MCP writes are refused on main and master branches', async t => {
   for (const branch of ['main', 'master']) {
     const { base } = await startServer(t, false, branch);
@@ -270,79 +229,14 @@ test('MCP refuses credential, private-key, and Git metadata file paths', async t
   }
 });
 
-test('MCP exposes bounded browser tools and routes them only to the verified local Browser Platform', async t => {
-  const sessions = [{ id: 'fixture-session', mode: 'local', url: 'about:blank', title: 'Fixture' }];
-  const browser = http.createServer(async (req, res) => {
-    const send = (status, value) => {
-      const bytes = Buffer.from(JSON.stringify(value));
-      res.writeHead(status, { 'content-type': 'application/json', 'content-length': bytes.length });
-      res.end(bytes);
-    };
-    if (req.method === 'GET' && req.url === '/health') {
-      return send(200, { ok: true, service: 'heavenzfire-browser-platform', mode: 'local' });
-    }
-    if (req.method === 'POST' && req.url === '/v1/sessions') {
-      return send(201, { session: sessions[0] });
-    }
-    if (req.method === 'GET' && req.url === '/v1/sessions') {
-      return send(200, { sessions });
-    }
-    if (req.method === 'DELETE' && req.url === '/v1/sessions/fixture-session') {
-      return send(200, { closed: true, id: 'fixture-session' });
-    }
-    if (req.method === 'POST' && req.url === '/v1/sessions/fixture-session/actions') {
-      let raw = '';
-      for await (const chunk of req) raw += chunk.toString('utf8');
-      const action = JSON.parse(raw);
-      if (action.type === 'screenshot') {
-        return send(200, { result: { mimeType: 'image/jpeg', base64: 'ZmFrZQ==', url: 'http://127.0.0.1:18889/', title: 'Fixture' } });
-      }
-      return send(200, { result: { accepted: true, action } });
-    }
-    return send(404, { error: 'not_found' });
-  });
-  const port = await freePort();
-  await new Promise((resolve, reject) => {
-    browser.once('error', reject);
-    browser.listen(port, '127.0.0.1', resolve);
-  });
-  t.after(() => new Promise(resolve => browser.close(resolve)));
-  const { base } = await startServer(t, false, 'hf-mcp-browser-test', port);
-
+test('browser controls are not exposed until the Browser Platform adapter is wired', async t => {
+  const { base } = await startServer(t);
   const listed = await (await rpc(base, 'tools/list')).json();
   const names = listed.result.tools.map(tool => tool.name);
-  for (const name of [
-    'browser_create_session', 'browser_list_sessions', 'browser_close_session',
-    'browser_navigate', 'browser_click', 'browser_fill', 'browser_press',
-    'browser_scroll', 'browser_back', 'browser_forward', 'browser_reload',
-    'browser_snapshot', 'browser_screenshot'
-  ]) assert.ok(names.includes(name), name);
-  assert.equal(listed.result.tools.find(tool => tool.name === 'browser_create_session').inputSchema.required[0], 'allowedOrigins');
-
-  const created = await rpc(base, 'tools/call', {
+  assert.equal(names.some(name => name.startsWith('browser_')), false);
+  const attempted = await rpc(base, 'tools/call', {
     name: 'browser_create_session',
     arguments: { allowedOrigins: ['https://example.com'], startUrl: 'https://example.com' }
   });
-  assert.equal((await created.json()).result.structuredContent.id, 'fixture-session');
-
-  const navigated = await rpc(base, 'tools/call', {
-    name: 'browser_navigate',
-    arguments: { sessionId: 'fixture-session', url: 'https://example.com/' }
-  });
-  assert.equal((await navigated.json()).result.structuredContent.accepted, true);
-
-  const screenshot = await rpc(base, 'tools/call', {
-    name: 'browser_screenshot',
-    arguments: { sessionId: 'fixture-session' }
-  });
-  const imagePayload = await screenshot.json();
-  assert.equal(imagePayload.result.content[0].type, 'image');
-  assert.equal(imagePayload.result.content[0].mimeType, 'image/jpeg');
-  assert.equal(imagePayload.result.structuredContent.title, 'Fixture');
-
-  const closed = await rpc(base, 'tools/call', {
-    name: 'browser_close_session',
-    arguments: { sessionId: 'fixture-session' }
-  });
-  assert.equal((await closed.json()).result.structuredContent.closed, true);
+  assert.equal((await attempted.json()).result.isError, true);
 });

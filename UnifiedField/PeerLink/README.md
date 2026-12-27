@@ -12,27 +12,20 @@ PeerLink connects a Unified Field control node to one or more compute nodes with
 
 Node.js 18+; no npm dependencies.
 
-## HeavenzFire workstation MCP and browser tools
+## HeavenzFire workstation MCP
 
-The separate `heavenzfire-mcp.cjs` service exposes authenticated workstation tools to the ChatGPT desktop plugin. It now also exposes the HeavenzFire Browser Platform tools:
+The separate heavenzfire-mcp.cjs service exposes a deliberately narrow authenticated workstation API:
+- heavenzfire_status
+- list_files
+- read_file
+- write_file
+- run_command (disabled unless the local launcher is explicitly started with -EnableShell)
 
-- `browser_create_session`, `browser_list_sessions`, `browser_close_session`
-- `browser_navigate`, `browser_click`, `browser_fill`, `browser_press`, `browser_scroll`
-- `browser_back`, `browser_forward`, `browser_reload`, `browser_snapshot`, `browser_screenshot`
+The current MCP bridge does not expose the broader directory-inspection/search helpers or Browser Platform controls. The Browser Platform is a separate service and must not be described as wired into this MCP until its bounded adapters and tests are present.
 
-Install the browser runtime once from Windows PowerShell:
+The workstation MCP defaults to the repository root. Writes require a checked-out Git branch other than main/master; .git and credential/key/token/DPAPI files are blocked. PowerShell is disabled unless the local launcher is explicitly started with -EnableShell. The default MCP launcher starts loopback only; -ExposeTunnel is an explicit, optional third-party Cloudflare relay for remote MCP clients.
 
-```powershell
-cd .\UnifiedField\BrowserPlatform
-.\Install-HeavenzFire-Browser.ps1
-```
-
-The MCP bridge starts the browser service automatically on the first browser-tool call. It binds only to `127.0.0.1:18889`; the workstation MCP service remains on `127.0.0.1:18888`. Each browser session requires an explicit exact-origin allowlist and receives a separate isolated context. Browser tools are part of the MCP workstation bridge; they are not tasks supported by the PeerLink inference protocol described below.
-
-The workstation MCP defaults to the repository root. Writes require a checked-out Git branch other than `main`/`master`; `.git` and credential/key/token/DPAPI files are blocked. PowerShell is disabled unless the local launcher is explicitly started with `-EnableShell`. The default MCP launcher starts loopback only; `-ExposeTunnel` is an explicit, optional third-party Cloudflare relay for remote MCP clients.
-
-For the self-hosted online browser worker, see [UnifiedField/BrowserPlatform](../BrowserPlatform/README.md). Do not expose either local workstation port directly to the public internet.
-
+Do not expose either local workstation port directly to the public internet.
 ## Network modes
 
 ### Loopback development

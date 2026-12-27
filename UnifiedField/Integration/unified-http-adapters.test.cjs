@@ -39,3 +39,32 @@ test('HTTP adapters bind Dots, Orchestrator and read-only GitHub evidence', asyn
   assert.ok(calls.some(call => call.authorization === 'Bearer ' + 'd'.repeat(40)));
   assert.ok(calls.some(call => call.authorization === 'Bearer ' + 'o'.repeat(40)));
 });
+
+test('HTTP adapters honor loopback URL overrides from protected process environment', async () => {
+  const previousDots = process.env.HF_DOTS_URL;
+  const previousOrchestrator = process.env.HF_ORCHESTRATOR_URL;
+  const calls = [];
+  process.env.HF_DOTS_URL = 'http://127.0.0.1:18804';
+  process.env.HF_ORCHESTRATOR_URL = 'http://127.0.0.1:18805';
+  try {
+    const adapters = createHttpAdapters({
+      dotsToken: 'd'.repeat(40),
+      orchestratorToken: 'o'.repeat(40),
+      fetchImpl: async url => {
+        calls.push(String(url));
+        return { ok: true, status: 200, json: async () => ({ tasks: [{ id: 'missing', state: 'approved' }] }) };
+      }
+    });
+    await adapters.dots.listTasks();
+    await adapters.orchestrator.getTask('missing');
+    assert.deepEqual(calls, [
+      'http://127.0.0.1:18804/v1/tasks',
+      'http://127.0.0.1:18805/api/tasks'
+    ]);
+  } finally {
+    if (previousDots === undefined) delete process.env.HF_DOTS_URL;
+    else process.env.HF_DOTS_URL = previousDots;
+    if (previousOrchestrator === undefined) delete process.env.HF_ORCHESTRATOR_URL;
+    else process.env.HF_ORCHESTRATOR_URL = previousOrchestrator;
+  }
+});

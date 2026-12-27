@@ -12,8 +12,8 @@ function loopbackOrigin(value, label) {
 function createHttpAdapters({
   dotsToken = process.env.HF_DOTS_TOKEN,
   orchestratorToken = process.env.HF_ORCHESTRATOR_BEARER_TOKEN,
-  dotsUrl = 'http://127.0.0.1:18799',
-  orchestratorUrl = 'http://127.0.0.1:18797',
+  dotsUrl = process.env.HF_DOTS_URL || 'http://127.0.0.1:18799',
+  orchestratorUrl = process.env.HF_ORCHESTRATOR_URL || 'http://127.0.0.1:18797',
   fetchImpl = fetch,
   githubGetCommit
 } = {}) {
