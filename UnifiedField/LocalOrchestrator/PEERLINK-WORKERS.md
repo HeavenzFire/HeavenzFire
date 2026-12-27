@@ -31,13 +31,14 @@ The controller requires `HF_PEERLINK_TOKEN` to be set in this second process as 
 On each authorized compute node, configure its own local inference endpoint and model. The worker initiates outbound HTTPS to the hub; inference remains loopback-only on that node.
 
 ```powershell
-$env:HF_PEERLINK_HUB_URL = 'https://YOUR-HTTPS-HUB/'
-$env:HF_PEERLINK_TOKEN = 'LOAD-FROM-LOCAL-SECRET-STORE'
-$env:HF_PEERLINK_PEER_ID = 'zdh-worker-01'
-$env:HF_PEERLINK_INFERENCE_URL = 'http://127.0.0.1:11800'
-$env:HF_PEERLINK_MODEL = 'heavenzfire-runtime:latest'
-node .\UnifiedField\PeerLink\peerlink.cjs agent
+.\UnifiedField\PeerLink\Start-HeavenzFire-RemoteWorker.ps1 `
+  -HubUrl 'https://YOUR-HTTPS-HUB/' `
+  -PeerId 'zdh-worker-01' `
+  -InferenceUrl 'http://127.0.0.1:11434' `
+  -Model 'qwen2.5:0.5b'
 ```
+
+The launcher installs no packages automatically: Ollama and Node.js must already be present. With the default loopback Ollama endpoint, it starts `ollama serve` when needed, pulls the selected model, verifies that the model is installed, then starts the inference-only PeerLink agent. Use `-SkipBrainProvision` only when Ollama and the model have already been provisioned. A custom OpenAI-compatible loopback endpoint can still be supplied with `-InferenceUrl`.
 
 Use a unique peer ID per worker process. A second process cannot register under an already-active peer ID.
 

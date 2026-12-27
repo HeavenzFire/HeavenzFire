@@ -4,7 +4,8 @@ param(
     [string]$HubUrl,
     [string]$PeerId,
     [string]$InferenceUrl = 'http://127.0.0.1:11434',
-    [string]$Model = 'heavenzfire-runtime:latest',
+    [string]$Model = 'qwen2.5:0.5b',
+    [switch]$SkipBrainProvision,
     [switch]$ResetToken
 )
 
@@ -34,8 +35,37 @@ if (-not $PeerId) { $PeerId = 'worker-' + ($env:COMPUTERNAME -replace '[^A-Za-z0
 if ($PeerId -notmatch '^[A-Za-z0-9._-]{1,64}$') { throw 'PeerId must contain only letters, numbers, dot, underscore, or dash (1-64 chars).' }
 
 if ($Inference.Port -eq 11434) {
-    try { $Tags = Invoke-RestMethod -Uri ($InferenceUrl.TrimEnd('/') + '/api/tags') -TimeoutSec 4 }
-    catch { throw "Local Ollama is not responding at $InferenceUrl." }
+    if (-not $SkipBrainProvision) {
+        $Ollama = Get-Command ollama -ErrorAction SilentlyContinue
+        if (-not $Ollama) {
+            throw 'Ollama is required for local worker inference. Install Ollama, then rerun this launcher.'
+        }
+
+        $Ready = $false
+        try {
+            Invoke-RestMethod -Uri ($InferenceUrl.TrimEnd('/') + '/api/tags') -TimeoutSec 4 | Out-Null
+            $Ready = $true
+        } catch {
+            $Serve = Start-Process -FilePath $Ollama.Source -ArgumentList @('serve') -WindowStyle Hidden -PassThru
+            $Deadline = [DateTime]::UtcNow.AddSeconds(30)
+            do {
+                Start-Sleep -Milliseconds 500
+                try {
+                    Invoke-RestMethod -Uri ($InferenceUrl.TrimEnd('/') + '/api/tags') -TimeoutSec 4 | Out-Null
+                    $Ready = $true
+                    break
+                } catch {
+                    if ($Serve.HasExited) { throw "Ollama serve exited with code $($Serve.ExitCode)." }
+                }
+            } while ([DateTime]::UtcNow -lt $Deadline)
+        }
+        if (-not $Ready) { throw "Ollama did not become ready at $InferenceUrl within 30 seconds." }
+
+        & $Ollama.Source pull $Model
+        if ($LASTEXITCODE -ne 0) { throw "Ollama failed to pull model '$Model' (exit $LASTEXITCODE)." }
+    }
+
+    $Tags = Invoke-RestMethod -Uri ($InferenceUrl.TrimEnd('/') + '/api/tags') -TimeoutSec 4
     $Installed = @($Tags.models | ForEach-Object { if ($_.name) { $_.name } elseif ($_.model) { $_.model } } | Where-Object { $_ })
     if ($Installed -notcontains $Model) {
         throw "Model '$Model' is not installed on this worker. Installed models: $($Installed -join ', ')"
