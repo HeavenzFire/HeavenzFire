@@ -1,0 +1,13 @@
+{
+  "slice": "calibration-uncertainty-monte-carlo",
+  "status": "synthetic_monte_carlo_validation",
+  "tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "draws_per_primary_test": 30000,
+  "seed": 31,
+  "actual_calibration_inputs": null,
+  "measured": false,
+  "note": "Seeded synthetic Gaussian perturbations only; no meter data or calibration certificates."
+}

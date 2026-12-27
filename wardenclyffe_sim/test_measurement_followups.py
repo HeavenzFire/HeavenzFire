@@ -25,3 +25,17 @@ class UtcRolloverTests(unittest.TestCase):
  def test_unknown_leap_second_rejected(self):
   s=[{"utc":"2026-12-31T23:59:60Z","monotonic_ns":0},{"utc":"2027-01-01T00:00:00Z","monotonic_ns":1000000000}]
   self.assertFalse(validate_utc_rollover(s)["valid"])
+
+from wardenclyffe_sim.measurement_followups import monte_carlo_power_uncertainty
+class CalibrationMonteCarloTests(unittest.TestCase):
+ def test_mc_tracks_first_order_uncertainty(self):
+  x=monte_carlo_power_uncertainty(volts=12,amps=2,voltage_std=.1,current_std=.02,draws=30000,seed=31)
+  self.assertLess(x["relative_std_difference"],.12);self.assertFalse(x["measured"])
+ def test_seed_reproducible(self):
+  a=monte_carlo_power_uncertainty(volts=5,amps=1,voltage_std=.1,current_std=.03,draws=2000,seed=4)
+  b=monte_carlo_power_uncertainty(volts=5,amps=1,voltage_std=.1,current_std=.03,draws=2000,seed=4)
+  self.assertEqual(a,b)
+ def test_invalid_covariance_rejected(self):
+  with self.assertRaises(ValueError):monte_carlo_power_uncertainty(volts=1,amps=1,voltage_std=1,current_std=1,correlation=1.1)
+ def test_draw_floor(self):
+  with self.assertRaises(ValueError):monte_carlo_power_uncertainty(volts=1,amps=1,voltage_std=.1,current_std=.1,draws=10)

@@ -92,3 +92,4 @@ def validate_utc_rollover(samples, *, max_wall_mono_error_ms=1000.0):
     return {"valid":all(x>0 for x in wd+md) and max(err)<=max_wall_mono_error_ms,
             "leap_seconds":sum(":60" in s["utc"] for s in samples),
             "max_wall_monotonic_error_ms":max(err),"measured":False}
+
