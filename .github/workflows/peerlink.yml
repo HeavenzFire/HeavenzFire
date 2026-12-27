@@ -51,6 +51,9 @@ on:
       - '.github/workflows/peerlink.yml'
 
 permissions:
+      - 'UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.security.test.cjs'
+      - 'UnifiedField/QuantumLab/HeavenzFire-DigitalBrain.html'
+      - 'UnifiedField/QuantumLab/vision-abstain-ui.test.cjs'
   contents: read
 
 jobs:
