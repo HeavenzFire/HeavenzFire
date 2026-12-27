@@ -544,3 +544,24 @@ class LedgerRetentionInclusionProofLifecycle(unittest.TestCase):
  def test_tampered_window_metadata_rejected(self):
   p=build_retention_lifecycle_proof(self.entries,3,**self.kw); p["retained_to_index"]=4
   self.assertEqual(verify_retention_lifecycle_proof(p,expected_checkpoint_id="cp-9",expected_schema_version="meter-ledger-v3",expected_retention_generation=4)["reason"],"retention_proof_window_mismatch")
+
+
+class CertificateStatusEvidenceFreshnessWindow(unittest.TestCase):
+ def setUp(self):
+  self.cert={"certificate_id":"CERT-44","valid_from_utc":"2026-01-01T00:00:00Z","valid_to_utc":"2027-01-01T00:00:00Z"}
+  self.evidence={"evidence_id":"status-1","certificate_id":"CERT-44","status":"good","event_at_utc":"2026-12-01T00:00:00Z","observed_at_utc":"2026-12-01T00:00:10Z"}
+ def test_fresh_good_status_accepted(self):
+  r=validate_certificate_status_freshness(self.cert,self.evidence,"2026-12-01T00:00:20Z",max_age_seconds=60)
+  self.assertTrue(r["valid"]); self.assertTrue(r["certificate_usable"]); self.assertFalse(r["pki_trust"])
+ def test_stale_and_future_evidence_rejected(self):
+  self.assertEqual(validate_certificate_status_freshness(self.cert,self.evidence,"2026-12-02T00:00:20Z",max_age_seconds=60)["reason"],"certificate_status_evidence_stale")
+  future=dict(self.evidence,observed_at_utc="2026-12-02T00:00:00Z")
+  self.assertEqual(validate_certificate_status_freshness(self.cert,future,"2026-12-01T00:00:20Z",max_age_seconds=60)["reason"],"certificate_status_evidence_future_or_reversed")
+ def test_identity_and_chronology_conflicts_rejected(self):
+  self.assertEqual(validate_certificate_status_freshness(self.cert,dict(self.evidence,certificate_id="CERT-X"),"2026-12-01T00:00:20Z",max_age_seconds=60)["reason"],"certificate_status_identity_or_value_mismatch")
+  reversed_event=dict(self.evidence,event_at_utc="2026-12-01T00:01:00Z")
+  self.assertEqual(validate_certificate_status_freshness(self.cert,reversed_event,"2026-12-01T00:00:20Z",max_age_seconds=60)["reason"],"certificate_status_evidence_future_or_reversed")
+ def test_revoked_status_and_expired_good_status(self):
+  revoked=validate_certificate_status_freshness(self.cert,dict(self.evidence,status="revoked"),"2026-12-01T00:00:20Z",max_age_seconds=60)
+  self.assertTrue(revoked["valid"]); self.assertFalse(revoked["certificate_usable"])
+  self.assertEqual(validate_certificate_status_freshness(self.cert,self.evidence,"2027-01-02T00:00:20Z",max_age_seconds=60)["reason"],"certificate_status_evidence_stale")

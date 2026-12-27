@@ -1057,3 +1057,37 @@ def verify_retention_lifecycle_proof(record, *, expected_checkpoint_id, expected
     if not checked["valid"]: return {"valid":False,"reason":"retention_inclusion_path_invalid","measured":False}
     return {"valid":True,"checkpoint_id":expected_checkpoint_id,"schema_version":expected_schema_version,
         "retention_generation":expected_retention_generation,"absolute_leaf_index":absolute,"measured":False}
+
+
+def validate_certificate_status_freshness(certificate, evidence, sample_utc, *, max_age_seconds):
+    """Validate synthetic certificate-status evidence identity, chronology, and freshness."""
+    from datetime import datetime
+    import math
+    def parse(value):
+        stamp=datetime.fromisoformat(str(value).replace("Z","+00:00"))
+        if stamp.tzinfo is None: raise ValueError("timezone_required")
+        return stamp
+    try:
+        sample=parse(sample_utc); observed=parse(evidence["observed_at_utc"]); event=parse(evidence["event_at_utc"])
+        cert_id=certificate["certificate_id"]; evidence_cert_id=evidence["certificate_id"]
+        evidence_id=evidence["evidence_id"]; status=evidence["status"]; max_age=float(max_age_seconds)
+    except (KeyError,TypeError,ValueError) as exc:
+        reason=str(exc) if str(exc)=="timezone_required" else "invalid_certificate_status_evidence"
+        return {"valid":False,"reason":reason,"pki_trust":False,"measured":False}
+    if not cert_id or evidence_cert_id!=cert_id or not evidence_id or status not in ("good","revoked"):
+        return {"valid":False,"reason":"certificate_status_identity_or_value_mismatch","pki_trust":False,"measured":False}
+    if not math.isfinite(max_age) or max_age<0:
+        return {"valid":False,"reason":"invalid_status_freshness_window","pki_trust":False,"measured":False}
+    if event>observed or observed>sample:
+        return {"valid":False,"reason":"certificate_status_evidence_future_or_reversed","pki_trust":False,"measured":False}
+    age=(sample-observed).total_seconds()
+    if age>max_age:
+        return {"valid":False,"reason":"certificate_status_evidence_stale","evidence_age_seconds":age,"max_age_seconds":max_age,"pki_trust":False,"measured":False}
+    validity=validate_certificate_status(certificate,sample_utc)
+    if status=="revoked":
+        return {"valid":True,"status":"revoked","evidence_id":evidence_id,"evidence_age_seconds":age,
+            "certificate_usable":False,"pki_trust":False,"external_signature_verification":None,"measured":False}
+    if not validity["valid"]:
+        return {"valid":False,"reason":"status_evidence_conflicts_with_certificate_validity","certificate_reason":validity.get("reason"),"pki_trust":False,"measured":False}
+    return {"valid":True,"status":"good","evidence_id":evidence_id,"evidence_age_seconds":age,
+        "certificate_usable":True,"pki_trust":False,"external_signature_verification":None,"measured":False}

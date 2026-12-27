@@ -2927,6 +2927,20 @@
       "physical_measurements": null,
       "hardware_validation": null,
       "retention_external_anchor": null
+    },
+    {
+      "id": "meter-certificate-status-evidence-freshness-window",
+      "branch": "hardbake/local-orchestrator-dots",
+      "status": "pending_actions",
+      "report": "wardenclyffe_sim/METER-CERTIFICATE-STATUS-EVIDENCE-FRESHNESS-WINDOW.json",
+      "tests": {
+        "new_tests": 4,
+        "cumulative_passed": 153,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "hardware_validation": null,
+      "external_pki_trust": null
     }
   ],
   "continuity_design": {
@@ -3004,12 +3018,7 @@
       "meter-certificate-status-evidence-freshness-window"
     ]
   },
-  "next_slice_proposal": [
-    {
-      "id": "meter-certificate-status-evidence-freshness-window",
-      "scope": "Apply explicit freshness windows and chronology rules to synthetic certificate-status evidence; never infer external PKI trust."
-    }
-  ],
+  "next_slice_proposal": [],
   "policy": {
     "do_not_lower_ram_gate": true,
     "lawful_continuity_only": true,
@@ -3033,7 +3042,7 @@
   "queue_status": "ready_for_next_round",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T16:43:00Z",
+  "updated_utc": "2026-12-27T16:44:00Z",
   "latest_round": {
     "id": "meter-covariance-reset-derived-unit-domain-certificate-round",
     "completed_slices": [
