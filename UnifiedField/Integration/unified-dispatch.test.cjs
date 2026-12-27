@@ -19,7 +19,13 @@ function fixture(overrides = {}) {
   const calls = [];
   const dots = {
     listTasks: async () => [stored],
-    claimNext: async () => { stored = { ...stored, status: 'leased' }; calls.push('claim'); return stored; },
+    claimNext: async worker => { stored = { ...stored, status: 'leased', workerId: worker, leaseUntil: Date.now() + 60000 }; calls.push('claim'); return stored; },
+    heartbeatTask: async (id, worker, generation, leaseMs) => {
+      if (stored.id !== id || stored.status !== 'leased' || stored.workerId !== worker || stored.leaseGeneration !== generation) throw new Error('lease_not_owned');
+      stored = { ...stored, leaseUntil: Date.now() + leaseMs };
+      calls.push('heartbeat');
+      return stored;
+    },
     completeTask: async (_id, _worker, _generation, result) => { stored = { ...stored, status: 'completed', result }; calls.push('complete'); return stored; },
     failTask: async () => { stored = { ...stored, status: 'failed' }; calls.push('fail'); return stored; },
     releaseTask: async () => { calls.push('release'); }
@@ -86,6 +92,44 @@ test('local execution failure is terminal and recorded', async () => {
     assert.equal(result.state, 'failed');
     assert.deepEqual(f.calls, ['claim', 'fail']);
     assert.equal(f.ledger.read().at(-1).state, 'failed');
+  } finally { f.cleanup(); }
+});
+
+test('long-running local execution renews its fenced Dots lease and records heartbeat count', async () => {
+  const f = fixture();
+  try {
+    const dispatch = f.make({
+      heartbeatIntervalMs: 5,
+      leaseDurationMs: 1000,
+      executeLocal: async () => {
+        await new Promise(resolve => setTimeout(resolve, 35));
+        return { task: { state: 'completed', verificationStatus: 'verified', consensus: { decision: 1 } } };
+      }
+    });
+    const result = await dispatch.dispatchOne();
+    assert.equal(result.state, 'succeeded');
+    assert.ok(f.calls.filter(call => call === 'heartbeat').length >= 1);
+    assert.ok(f.ledger.read().at(-1).leaseHeartbeats >= 1);
+  } finally { f.cleanup(); }
+});
+
+test('lease heartbeat loss prevents Dots task success', async () => {
+  const f = fixture();
+  try {
+    const dispatch = f.make({
+      dots: { ...f.dots, heartbeatTask: async () => { throw new Error('lease_not_owned'); } },
+      heartbeatIntervalMs: 5,
+      leaseDurationMs: 1000,
+      executeLocal: async () => {
+        await new Promise(resolve => setTimeout(resolve, 35));
+        return { task: { state: 'completed', verificationStatus: 'verified', consensus: { decision: 1 } } };
+      }
+    });
+    const result = await dispatch.dispatchOne();
+    assert.equal(result.state, 'failed');
+    assert.match(result.reason, /dots_lease_heartbeat_failed:lease_not_owned/);
+    assert.equal(f.calls.includes('complete'), false);
+    assert.equal(f.ledger.read().at(-1).leaseHeartbeats, 0);
   } finally { f.cleanup(); }
 });
 
