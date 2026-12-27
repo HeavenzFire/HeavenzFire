@@ -31,6 +31,8 @@ jobs:
       - name: Syntax checks
         run: |
           node --check UnifiedField/Dots/dots-core.cjs
+          node --check UnifiedField/Dots/dots-checkpoint.cjs
+          node --check UnifiedField/Dots/dots-owner.cjs
           node --check UnifiedField/Dots/github-evidence-adapter.cjs
           node --check UnifiedField/Dots/dots-server.cjs
           node --check UnifiedField/Dots/dots.cjs
@@ -40,7 +42,7 @@ jobs:
           node --check UnifiedField/Dots/dots-server.test.cjs
           node --check UnifiedField/Dots/dots-peerlink-worker.test.cjs
       - name: Unit and API tests
-        run: node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs UnifiedField/Dots/github-evidence-adapter.test.cjs
+        run: node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs UnifiedField/Dots/github-evidence-adapter.test.cjs UnifiedField/Dots/dots-checkpoint.test.cjs
       - name: Dots service-arm evidence contract tests
         run: |
           node --check scripts/dots-service-arms.mjs
