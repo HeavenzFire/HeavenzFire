@@ -53,20 +53,14 @@ def extract_plan(content):
   raise ValueError("model_plan_not_object")
  return plan
 def validate_plan(plan,stage):
- if plan.get("reject_non_mapping") is not True:
-  raise ValueError("plan_must_reject_non_mapping")
  fields=plan.get("fields")
  required=["id","status"]+(["priority"] if stage>=2 else [])
- if not isinstance(fields,dict) or list(fields.keys())!=required:
+ if not isinstance(fields,dict) or set(fields.keys())!=set(required):
   raise ValueError("plan_fields_mismatch:"+",".join(required))
- expected={
-  "id":{"transform":"string","default":""},
-  "status":{"transform":"lowercase","default":"queued"},
-  "priority":{"transform":"lowercase","default":"normal"}
- }
+ expected={"id":{"transform":"string","default":""},"status":{"transform":"lowercase","default":"queued"},"priority":{"transform":"lowercase","default":"normal"}}
  for key in required:
   if fields[key]!=expected[key]:
-   raise ValueError("plan_rule_mismatch:"+key)
+   raise ValueError("plan_rule_mismatch:"+key+":"+json.dumps(fields[key],sort_keys=True))
  return plan
 def compile_plan(plan):
  fields=plan["fields"]
@@ -88,10 +82,9 @@ def make_prompt(packet,iteration,previous_plan,failure,stage):
  if stage>=2:
   fields=fields[:-1]+',"priority":{"transform":"lowercase","default":"normal"}}'
  return (
-  "You are the Dots code-change planner. Return exactly one JSON object and no markdown. "
-  "Schema: {\"reject_non_mapping\":true,\"fields\":"+fields+"}. "
-  "Use the exact field names, transforms, defaults and order shown. Do not add fields or prose. "
-  "The Dot compiles this plan into Python and runs real unittest acceptance tests; you do not write code or commands. "
+  "Return exactly one JSON object and no markdown. Output schema: {\"fields\":"+fields+"}. "
+  "Do not include any other properties or prose. Preserve the exact transform names and default values. "
+  "The Dot compiler adds the non-mapping guard and generates Python from your field plan; you never write code or commands. "
   "Task: "+packet["goal"]+". Iteration: "+str(iteration)+". "
   "Previous plan: "+json.dumps(previous_plan or {})+". "
   "Actual preceding test/rejection output: "+(failure or "<none>")+". "
@@ -149,7 +142,7 @@ class GeneratedPolicyTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             normalize_queue_item(None)
 """+priority
-def run_tests(workspace,stage,out):
+def run_tests(workspace,stage,out,iteration):
  (workspace/"test_generated.py").write_text(generated_tests(stage),encoding="utf-8")
  if not allow_command(ALLOWED):
   raise ValueError("test_command_not_allowlisted")
@@ -161,7 +154,7 @@ def run_tests(workspace,stage,out):
   outcome={"passed":result.returncode==0,"exit_code":result.returncode,"output":result.stdout}
  except subprocess.TimeoutExpired as exc:
   outcome={"passed":False,"exit_code":None,"output":str(exc)+" TEST_TIMEOUT"}
- (out/("test-output-iteration-"+str(stage)+".txt")).write_text(outcome["output"],encoding="utf-8")
+ (out/("test-output-iteration-"+str(iteration)+".txt")).write_text(outcome["output"],encoding="utf-8")
  return outcome
 def main():
  parser=argparse.ArgumentParser()
@@ -215,7 +208,7 @@ def main():
      "response_sha256":h(content),"test_passed":False,"rejection":str(exc)})
     continue
    target.write_text(source,encoding="utf-8")
-   result=run_tests(workspace,stage,out)
+   result=run_tests(workspace,stage,out,iteration)
    before={"passed":result["passed"],"exit_code":result["exit_code"]}
    ledger.data["entries"][-1]["test_result_after"]=before;ledger.flush()
    history.append({"iteration":iteration,"model":model,"brain":brain,
