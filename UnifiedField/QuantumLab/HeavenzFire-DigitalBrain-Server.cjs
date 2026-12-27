@@ -1,5 +1,6 @@
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
+const { applyVisionAbstention } = require('./vision-abstain.cjs');
 const ROOT=__dirname,HOST='127.0.0.1',PORT=Number(process.env.HEAVENZFIRE_DIGITAL_BRAIN_PORT||8797),MODEL='heavenzfire-qwen-0.5b';
 const ALLOWED_ORIGINS=new Set(['http://127.0.0.1:'+PORT,'http://localhost:'+PORT]);
 const INFERENCE='http://127.0.0.1:11800/v1/chat/completions',MEMORY=path.join(ROOT,'brain-memory.jsonl'),STATEFILE=path.join(ROOT,'brain-state.json');
@@ -79,7 +80,7 @@ if(req.method==='POST'&&req.url==='/api/vision/analyze'){
     if(bytes<1)return send(res,400,{ok:false,error:'empty camera frame'});
     const vr=await fetch('http://127.0.0.1:11802/analyze',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:Buffer.concat(chunks),signal:AbortSignal.timeout(3500)});
     let vd;try{vd=await vr.json()}catch{vd={ok:false,error:'invalid vision response'}}
-    return send(res,vr.status,vd)
+    return send(res,vr.status,applyVisionAbstention(vd))
   }catch(e){return send(res,503,{ok:false,error:'local vision request failed: '+String(e.message||e).slice(0,160)})}
 }if(req.method==='POST'&&req.url==='/api/sense'){
   let b;try{b=await parse(req)}catch(e){return send(res,400,{ok:false,error:'Invalid observation'})}
