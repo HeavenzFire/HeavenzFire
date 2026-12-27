@@ -2,7 +2,9 @@
 param(
     [switch]$ExposeTunnel,
     [switch]$EnableShell,
-    [switch]$FullProfile
+    [switch]$FullProfile,
+    [switch]$Restart,
+    [string]$HumanForgeRoot
 )
 
 $ErrorActionPreference = 'Stop'
@@ -14,18 +16,24 @@ New-Item -ItemType Directory -Path $State,$Logs -Force | Out-Null
 $TokenFile = Join-Path $State 'mcp-token.dpapi'
 $TokenFileExisted = Test-Path -LiteralPath $TokenFile
 
-$Existing = Get-NetTCPConnection -LocalPort 18888 -State Listen -ErrorAction SilentlyContinue
-if ($Existing) {
+$Existing = @(Get-NetTCPConnection -LocalPort 18888 -State Listen -ErrorAction SilentlyContinue)
+if ($Existing.Count -gt 1) { throw 'Multiple listeners occupy the HeavenzFire MCP port; no process was stopped.' }
+if ($Existing.Count -eq 1) {
     try {
         $ExistingHealth = Invoke-RestMethod 'http://127.0.0.1:18888/health' -TimeoutSec 2
         if ($ExistingHealth.service -ne 'heavenzfire-mcp') { throw 'Port 18888 is occupied by an unrelated service.' }
-    } catch {
-        throw 'Port 18888 is occupied, but the HeavenzFire MCP health endpoint did not verify.'
-    }
-    if (-not $TokenFileExisted) {
-        throw 'An older MCP process is running without a DPAPI token file. Stop that exact HeavenzFire MCP process, then rerun this launcher to establish persistent authentication safely.'
-    }
-    Write-Warning 'MCP is already running. Launcher flags do not change the existing process root or shell permissions; restart it to apply different settings.'
+    } catch { throw 'Port 18888 is occupied, but the HeavenzFire MCP health endpoint did not verify.' }
+    if (-not $TokenFileExisted) { throw 'An older MCP process is running without a DPAPI token file. No process was stopped.' }
+    if ($Restart) {
+        $PidToRestart = [int]$Existing[0].OwningProcess
+        $Process = Get-CimInstance Win32_Process -Filter "ProcessId=$PidToRestart"
+        $ExpectedEntry = [IO.Path]::GetFullPath($Entry)
+        if ($Process.Name -ne 'node.exe' -or $Process.CommandLine.IndexOf($ExpectedEntry, [StringComparison]::OrdinalIgnoreCase) -lt 0) { throw 'Port 18888 is not owned by the exact HeavenzFire MCP entrypoint; no process was stopped.' }
+        Stop-Process -Id $PidToRestart -Force
+        for ($i = 0; $i -lt 40 -and (Get-NetTCPConnection -LocalPort 18888 -State Listen -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 250 }
+        if (Get-NetTCPConnection -LocalPort 18888 -State Listen -ErrorAction SilentlyContinue) { throw 'Verified HeavenzFire MCP process did not release port 18888.' }
+        $Existing = @()
+    } else { Write-Warning 'MCP is already running. Use -Restart to apply new settings.' }
 }
 
 Add-Type -AssemblyName System.Security
@@ -56,6 +64,12 @@ if (-not $Token -or $Token.Length -lt 32) { throw 'MCP bearer token is invalid.'
 
 $env:HF_MCP_TOKEN = $Token
 $env:HF_MCP_ROOT = if ($FullProfile) { $env:USERPROFILE } else { $Root }
+if ($HumanForgeRoot) {
+    $ResolvedHumanForgeRoot = (Resolve-Path -LiteralPath $HumanForgeRoot -ErrorAction Stop).Path
+    $ExpectedHumanForgeRoot = 'C:\Users\rucke\HeavenzFire\UnifiedField\HeavenzFire\UnifiedField\QuantumLab\HeavenzFire-Studio\apps\human-forge'
+    if ($ResolvedHumanForgeRoot.TrimEnd('\') -ine $ExpectedHumanForgeRoot.TrimEnd('\')) { throw 'Human Forge scope must match the explicitly authorized application root.' }
+    $env:HF_MCP_EXTRA_ROOTS = ConvertTo-Json -InputObject @{ 'human-forge' = $ResolvedHumanForgeRoot } -Compress
+} else { $env:HF_MCP_EXTRA_ROOTS = '{}' }
 $env:HF_MCP_ENABLE_SHELL = if ($EnableShell) { '1' } else { '0' }
 $env:HF_MCP_HOST = '127.0.0.1'
 $env:HF_MCP_PORT = '18888'
@@ -73,6 +87,7 @@ try {
     }
 } finally {
     $env:HF_MCP_TOKEN = $null
+    $env:HF_MCP_EXTRA_ROOTS = $null
     $Token = $null
 }
 

@@ -20,13 +20,13 @@ async function freePort() {
   return port;
 }
 
-async function startServer(t, enableShell = false, branch = 'hf-mcp-test', browserPort) {
+async function startServer(t, enableShell = false, branch = 'hf-mcp-test', browserPort, extraRoots = {}) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-root-'));
   const init = spawnSync('git', ['init', '-b', branch, root], { encoding: 'utf8', windowsHide: true });
   if (init.error || init.status !== 0) throw new Error('Git fixture init failed: ' + String(init.stderr || init.error));
   const port = await freePort();
   const child = spawn(process.execPath, [ENTRY], {
-    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_ROOT: root, HF_MCP_ENABLE_SHELL: enableShell ? '1' : '0', ...(browserPort ? { HF_BROWSER_PORT: String(browserPort) } : {}) },
+    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_ROOT: root, HF_MCP_EXTRA_ROOTS: JSON.stringify(extraRoots), HF_MCP_ENABLE_SHELL: enableShell ? '1' : '0', ...(browserPort ? { HF_BROWSER_PORT: String(browserPort) } : {}) },
     stdio: 'ignore'
   });
   const base = 'http://127.0.0.1:' + port;
@@ -46,6 +46,7 @@ async function startServer(t, enableShell = false, branch = 'hf-mcp-test', brows
   t.after(async () => {
     child.kill();
     await fs.rm(root, { recursive: true, force: true });
+    for (const extraRoot of Object.values(extraRoots)) await fs.rm(extraRoot, { recursive: true, force: true });
   });
   return { root, base, branch };
 }
@@ -89,6 +90,42 @@ test('MCP endpoint requires bearer authentication and lists bounded tools', asyn
   ]);
 });
 
+test('named extra root is isolated, traversal-safe, and writable only on the hardbake branch', async t => {
+  const extraRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-extra-'));
+  const init = spawnSync('git', ['init', '-b', 'hardbake/local-orchestrator-dots', extraRoot], { encoding: 'utf8', windowsHide: true });
+  if (init.error || init.status !== 0) throw new Error('Extra root Git fixture init failed: ' + String(init.stderr || init.error));
+  await fs.writeFile(path.join(extraRoot, 'existing.txt'), 'scoped-read-ok');
+  const { base } = await startServer(t, false, 'hf-mcp-test', undefined, { 'human-forge': extraRoot });
+
+  const status = await rpc(base, 'tools/call', { name: 'heavenzfire_status', arguments: {} });
+  assert.deepEqual((await status.json()).result.structuredContent.authorizedExtraScopes, ['human-forge']);
+
+  const listed = await rpc(base, 'tools/call', { name: 'list_files', arguments: { path: '@human-forge' } });
+  assert.equal((await listed.json()).result.structuredContent.entries.some(entry => entry.name === 'existing.txt'), true);
+
+  const read = await rpc(base, 'tools/call', { name: 'read_file', arguments: { path: '@human-forge/existing.txt' } });
+  assert.equal((await read.json()).result.structuredContent.content, 'scoped-read-ok');
+
+  const write = await rpc(base, 'tools/call', { name: 'write_file', arguments: { path: '@human-forge/src/scoped.txt', content: 'scoped-write-ok' } });
+  assert.equal((await write.json()).result.structuredContent.branch, 'hardbake/local-orchestrator-dots');
+  assert.equal(await fs.readFile(path.join(extraRoot, 'src', 'scoped.txt'), 'utf8'), 'scoped-write-ok');
+
+  const traversal = await rpc(base, 'tools/call', { name: 'write_file', arguments: { path: '@human-forge/../escape.txt', content: 'nope' } });
+  assert.equal((await traversal.json()).result.isError, true);
+  const unknown = await rpc(base, 'tools/call', { name: 'read_file', arguments: { path: '@other-scope/existing.txt' } });
+  assert.match((await unknown.json()).result.content[0].text, /path_scope_not_authorized/);
+  await assert.rejects(fs.access(path.join(path.dirname(extraRoot), 'escape.txt')));
+});
+
+test('named extra root refuses writes on any branch other than hardbake/local-orchestrator-dots', async t => {
+  const extraRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-extra-branch-'));
+  const init = spawnSync('git', ['init', '-b', 'backup/not-release', extraRoot], { encoding: 'utf8', windowsHide: true });
+  if (init.error || init.status !== 0) throw new Error('Extra root Git fixture init failed: ' + String(init.stderr || init.error));
+  const { base } = await startServer(t, false, 'hf-mcp-test', undefined, { 'human-forge': extraRoot });
+  const response = await rpc(base, 'tools/call', { name: 'write_file', arguments: { path: '@human-forge/blocked.txt', content: 'must-not-write' } });
+  assert.match((await response.json()).result.content[0].text, /extra_root_write_requires_hardbake_branch/);
+  await assert.rejects(fs.access(path.join(extraRoot, 'blocked.txt')));
+});
 test('MCP file operations stay inside the authorized root and preserve UTF-8', async t => {
   const { base, root } = await startServer(t);
   const content = 'HeavenzFire — safe file write 🧪';

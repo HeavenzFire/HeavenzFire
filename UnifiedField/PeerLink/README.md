@@ -25,6 +25,8 @@ The current MCP bridge does not expose the broader directory-inspection/search h
 
 The workstation MCP defaults to the repository root. Writes require a checked-out Git branch other than main/master; .git and credential/key/token/DPAPI files are blocked. PowerShell is disabled unless the local launcher is explicitly started with -EnableShell. The default MCP launcher starts loopback only; -ExposeTunnel is an explicit, optional third-party Cloudflare relay for remote MCP clients.
 
+A separately authorized application root can be added with the launcher's -HumanForgeRoot parameter. It is restricted to the exact Human Forge application directory and is addressed using the @human-forge/ path prefix (for example, @human-forge/src). The scope does not include the user's profile or sibling projects. Extra-root writes are accepted only when that root resolves inside a Git worktree on hardbake/local-orchestrator-dots; traversal and symlink escapes remain blocked. -Restart restarts only the verified Node process running this exact MCP entrypoint so the new scope takes effect. Do not use -FullProfile for this workflow.
+
 Do not expose either local workstation port directly to the public internet.
 ## Separate Browser Platform
 
