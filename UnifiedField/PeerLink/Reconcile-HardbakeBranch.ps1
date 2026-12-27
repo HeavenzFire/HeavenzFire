@@ -31,6 +31,10 @@ $allowedTracked = @(
     'UnifiedField/Integration/unified-http-adapters.cjs',
     'UnifiedField/Integration/unified-http-adapters.test.cjs',
     'UnifiedField/Integration/UNIFIED-DISPATCH.md',
+    'UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.cjs',
+    'UnifiedField/QuantumLab/vision-abstain.cjs',
+    'UnifiedField/QuantumLab/vision-abstain.test.cjs',
+    '.github/workflows/peerlink.yml'
     'UnifiedField/Dots/dots-peerlink-worker.cjs',
     'UnifiedField/Dots/dots-peerlink-worker.test.cjs',
     'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs',
