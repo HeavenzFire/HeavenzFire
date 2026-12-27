@@ -67,3 +67,28 @@ def convert_electrical_units(value, *, source_unit, target_unit):
     if source_unit not in factors or target_unit not in factors or dimension[source_unit]!=dimension[target_unit]:
         raise ValueError("unit dimension mismatch")
     return float(value)*factors[source_unit]/factors[target_unit]
+
+_LEAP_DATES={"1972-06-30","1972-12-31","1973-12-31","1974-12-31","1975-12-31","1976-12-31","1977-12-31","1978-12-31","1979-12-31","1981-06-30","1982-06-30","1983-06-30","1985-06-30","1987-12-31","1989-12-31","1990-12-31","1992-06-30","1993-06-30","1994-06-30","1995-12-31","1997-06-30","1998-12-31","2005-12-31","2008-12-31","2012-06-30","2015-06-30","2016-12-31"}
+def _utc_seconds(value):
+    from datetime import datetime, timedelta, timezone
+    if not isinstance(value,str): raise ValueError("UTC timestamp required")
+    if value[17:19]=="60":
+        if value[:10] not in _LEAP_DATES or not value.endswith("Z"): raise ValueError("unrecognized leap-second notation")
+        prior=datetime.fromisoformat(value[:17]+"59+00:00")
+        return prior.timestamp()+1.5
+    parsed=datetime.fromisoformat(value.replace("Z","+00:00"))
+    if parsed.tzinfo is None: raise ValueError("timezone offset required")
+    return parsed.timestamp()
+def validate_utc_rollover(samples, *, max_wall_mono_error_ms=1000.0):
+    if len(samples)<2:return {"valid":False,"reason":"two observations required","leap_seconds":0}
+    wall=[];mono=[]
+    try:
+        for s in samples:
+            wall.append(_utc_seconds(s["utc"]));mono.append(int(s["monotonic_ns"])/1e9)
+    except (ValueError,KeyError,TypeError) as exc:
+        return {"valid":False,"reason":str(exc),"leap_seconds":0}
+    wd=[b-a for a,b in zip(wall,wall[1:])];md=[b-a for a,b in zip(mono,mono[1:])]
+    err=[abs(a-b)*1000 for a,b in zip(wd,md)]
+    return {"valid":all(x>0 for x in wd+md) and max(err)<=max_wall_mono_error_ms,
+            "leap_seconds":sum(":60" in s["utc"] for s in samples),
+            "max_wall_monotonic_error_ms":max(err),"measured":False}
