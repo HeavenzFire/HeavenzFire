@@ -5,10 +5,12 @@ on:
       - hardbake/local-orchestrator-dots
     paths:
       - "wardenclyffe_sim/**"
+      - ".devcontainer/wardenclyffe/**"
       - ".github/workflows/wardenclyffe-sim.yml"
   pull_request:
     paths:
       - "wardenclyffe_sim/**"
+      - ".devcontainer/wardenclyffe/**"
       - ".github/workflows/wardenclyffe-sim.yml"
   workflow_dispatch:
 permissions:
@@ -26,7 +28,18 @@ jobs:
         with:
           python-version: "3.12"
       - name: Verify zero-telemetry CLI and RAM routing
-        run: python -m unittest wardenclyffe_sim.test_hfide_cli -v
+        run: python -m unittest wardenclyffe_sim.test_hfide_cli -v 2>&1 | tee cli-tests.txt
+      - name: Generate source hash ledger
+        run: sha256sum wardenclyffe_sim/hfide_cli.py wardenclyffe_sim/test_hfide_cli.py wardenclyffe_sim/CONTINUITY-QUOTA-QUEUE.json .devcontainer/wardenclyffe/devcontainer.json .github/workflows/wardenclyffe-sim.yml > SHA256SUMS.txt
+      - name: Upload branch-only evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: hfide-cli-evidence-${{ github.sha }}
+          path: |
+            cli-tests.txt
+            SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
       - name: Verify branch-safe workspace
         run: |
           test "$(git branch --show-current)" != "main"
