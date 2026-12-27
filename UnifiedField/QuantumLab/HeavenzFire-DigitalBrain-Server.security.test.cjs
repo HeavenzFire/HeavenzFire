@@ -104,7 +104,7 @@ test('Digital Brain reports corrupt episodic memory as unavailable and refuses c
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-brain-memory-failclosed-'));
   const port = await freePort();
   const memoryFile = path.join(root, 'brain-memory.jsonl');
-  fs.writeFileSync(memoryFile, '{broken}\\n', 'utf8');
+  fs.writeFileSync(memoryFile, '{broken}\n', 'utf8');
   const child = spawn(process.execPath, [path.join(__dirname, 'HeavenzFire-DigitalBrain-Server.cjs')], {
     env: {
       ...process.env,
@@ -139,7 +139,7 @@ test('Digital Brain reports corrupt episodic memory as unavailable and refuses c
     });
     assert.equal(chat.status, 503);
     assert.equal((await chat.json()).error, 'memory_unavailable');
-    assert.equal(fs.readFileSync(memoryFile, 'utf8'), '{broken}\\n');
+    assert.equal(fs.readFileSync(memoryFile, 'utf8'), '{broken}\n');
   } finally {
     if (child.exitCode === null) {
       const exited = new Promise(resolve => child.once('exit', resolve));
