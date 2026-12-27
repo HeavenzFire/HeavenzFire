@@ -25,6 +25,7 @@ function createDotsServer(options = {}) {
   const token = options.token;
   const host = options.host || '127.0.0.1';
   const port = Number(options.port ?? 18799);
+  const githubEvidenceAdapter = options.githubEvidenceAdapter || null;
   if (!core) throw new Error('Dots Core instance is required');
   if (typeof token !== 'string' || token.length < 32) throw new Error('Dots API token must contain at least 32 characters');
   if (!LOOPBACK.has(host)) throw new Error('Dots API binds to loopback only');
@@ -66,6 +67,37 @@ function createDotsServer(options = {}) {
     try {
       if (request.method === 'GET' && url.pathname === '/v1/status') return send(response, 200, { ok: true, status: core.status() });
       if (request.method === 'GET' && url.pathname === '/v1/tasks') return send(response, 200, { ok: true, tasks: core.listTasks() });
+      if (request.method === 'POST' && url.pathname === '/v1/github/dispatch') {
+        if (!githubEvidenceAdapter) return send(response, 404, { ok: false, error: 'github_dispatch_adapter_not_configured' });
+        const body = await readBody(request);
+        const envelope = body.envelope;
+        const task = core.listTasks().find(item => item.id === body.taskId);
+        if (!task) return send(response, 404, { ok: false, error: 'task_not_found' });
+        if (task.status !== 'queued' || task.approved !== true) return send(response, 409, { ok: false, error: 'dots_approval_required_before_dispatch' });
+        if (!envelope || envelope.taskId !== task.id || envelope.inputDigest !== core.taskDigest(task.id) ||
+            !task.input || envelope.sourceCommit !== task.input.sourceCommit) {
+          return send(response, 409, { ok: false, error: 'dispatch_envelope_not_bound_to_approved_task' });
+        }
+        const result = await githubEvidenceAdapter.dispatch(envelope);
+        const status = result.status === 'accepted' ? 202 : result.status === 'duplicate' ? 200 : 409;
+        return send(response, status, { ok: status < 300, dispatch: result });
+      }
+      if (request.method === 'POST' && url.pathname === '/v1/github/reconcile') {
+        if (!githubEvidenceAdapter) return send(response, 404, { ok: false, error: 'github_reconciliation_adapter_not_configured' });
+        const body = await readBody(request);
+        const envelope = body.envelope;
+        const task = core.listTasks().find(item => item.id === body.taskId);
+        if (!task) return send(response, 404, { ok: false, error: 'task_not_found' });
+        if (task.status !== 'leased') return send(response, 409, { ok: false, error: 'current_dots_lease_required' });
+        if (!envelope || envelope.taskId !== task.id || envelope.inputDigest !== core.taskDigest(task.id) ||
+            !task.input || envelope.sourceCommit !== task.input.sourceCommit) {
+          return send(response, 409, { ok: false, error: 'evidence_envelope_not_bound_to_leased_task' });
+        }
+        const result = await githubEvidenceAdapter.reconcile(envelope, body.evidence, task);
+        if (result.status !== 'reconciled') return send(response, 409, { ok: false, reconciliation: result });
+        const completed = core.completeTask(task.id, task.workerId, task.leaseGeneration, { githubEvidence: result.evidence });
+        return send(response, 200, { ok: true, task: completed, reconciliation: result });
+      }
       if (request.method === 'POST' && url.pathname === '/v1/control/run-state') {
         const control = core.setRunState(await readBody(request));
         return send(response, 200, { ok: true, control });
