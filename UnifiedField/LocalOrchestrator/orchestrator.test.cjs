@@ -1432,7 +1432,7 @@ test('PeerLink-backed orchestrator completes a real 16-role hub-agent round trip
     if (url.pathname === '/v1/chat/completions') {
       const body = JSON.parse(init.body);
       assert.equal(body.max_tokens, 384);
-      assert.equal(body.temperature, 0);
+      assert.equal(body.temperature, 0.1);
       const userText = body.messages.find(message => message.role === 'user')?.content || '';
       assert.match(userText, /ROLE-SPECIFIC OUTPUT CONTRACT:/);
       const roleId = /Role: [^(]+\(([a-z0-9-]+)\)/.exec(userText)?.[1] || /Role: ([a-z0-9-]+)/.exec(userText)?.[1];
@@ -1681,7 +1681,7 @@ test('PeerLink provider requires authenticated hub configuration and reports rem
     const health = await response.json();
     assert.equal(health.provider, 'peerlink');
     assert.equal(health.model, 'heavenzfire-qwen');
-    assert.equal(health.execution, 'authenticated-peerlink-remote-inference');
+    assert.equal(health.execution, 'authenticated-peerlink-worker-queue-dependency-dag');
     assert.equal(JSON.stringify(health).includes('peerlink-test-token'), false);
   });
 });
@@ -1700,6 +1700,9 @@ test('task scheduler dispatches all 16 roles through the authenticated PeerLink 
     fetchImpl: async (url, options) => {
       const parsed = new URL(url);
       assert.equal(options.headers.authorization, 'Bearer peerlink-test-token-12345678901234567890');
+      if (parsed.pathname === '/health' && options.method === 'GET') {
+        return Response.json({ ok: true, peers_online: 1, active_leases: 0 });
+      }
       if (parsed.pathname === '/v1/tasks' && options.method === 'POST') {
         submissions += 1;
         const body = JSON.parse(options.body);
