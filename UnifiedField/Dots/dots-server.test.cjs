@@ -78,7 +78,7 @@ test('GitHub dispatch requires Dots approval and reconciles only a verified curr
   let transportCalls = 0;
   const adapter = createGithubEvidenceAdapter({
     enabled: true,
-    workflowAllowlist: ['dots-hardbake.yml'],
+    workflowAllowlist: ['heavenzfire-dots.yml'],
     ledger,
     now,
     credentialProvider: async () => 'test-github-token-' + 'x'.repeat(24),
@@ -100,7 +100,7 @@ test('GitHub dispatch requires Dots approval and reconciles only a verified curr
     idempotencyKey: crypto.randomUUID(),
     inputDigest: core.taskDigest(task.id),
     sourceCommit,
-    workflowId: 'dots-hardbake.yml',
+    workflowId: 'heavenzfire-dots.yml',
     ref: 'hardbake/local-orchestrator-dots',
     capabilities: ['review', 'test'],
     expiresAt: now() + 60000
@@ -134,7 +134,7 @@ test('GitHub dispatch requires Dots approval and reconciles only a verified curr
     runId: 99001,
     runStatus: 'completed',
     conclusion: 'success',
-    artifactId: 88001,
+    artifactId: 88001, artifactName: 'dots-evidence-' + task.id + '-' + envelope.idempotencyKey,
     artifactDigest: 'c'.repeat(64),
     artifactExpiresAt: now() + 60000,
     workerId: lease.workerId,
@@ -171,7 +171,7 @@ test('GitHub reconciliation cannot complete a task with stale or mismatched leas
   const envelope = { schema: ENVELOPE_SCHEMA, taskId: task.id, idempotencyKey: crypto.randomUUID(), inputDigest: core.taskDigest(task.id), sourceCommit, workflowId: 'dots-hardbake.yml', ref: 'hardbake/local-orchestrator-dots', capabilities: ['review'], expiresAt: now() + 60000 };
   ledger.reserve(envelope);
   ledger.update(envelope.idempotencyKey, 'accepted', 'test_dispatch_accepted');
-  const evidence = { apiVerified: true, taskId: task.id, idempotencyKey: envelope.idempotencyKey, inputDigest: envelope.inputDigest, workflowId: envelope.workflowId, ref: envelope.ref, headSha: sourceCommit, runId: 99002, runStatus: 'completed', conclusion: 'success', artifactId: 88002, artifactDigest: 'e'.repeat(64), artifactExpiresAt: now() + 60000, workerId: 'stale-worker', leaseGeneration: lease.leaseGeneration, issuedAt: now() };
+  const evidence = { apiVerified: true, taskId: task.id, idempotencyKey: envelope.idempotencyKey, inputDigest: envelope.inputDigest, workflowId: envelope.workflowId, ref: envelope.ref, headSha: sourceCommit, runId: 99002, runStatus: 'completed', conclusion: 'success', artifactId: 88002, artifactName: 'dots-evidence-' + task.id + '-' + envelope.idempotencyKey, artifactDigest: 'e'.repeat(64), artifactExpiresAt: now() + 60000, workerId: 'stale-worker', leaseGeneration: lease.leaseGeneration, issuedAt: now() };
   const response = await request(base, '/v1/github/reconcile', 'POST', { taskId: task.id, envelope, evidence });
   assert.equal(response.status, 409);
   assert.equal((await response.json()).reconciliation.reason, 'lease_expired_or_fencing_mismatch');
