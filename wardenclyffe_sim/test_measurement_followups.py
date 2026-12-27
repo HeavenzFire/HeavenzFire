@@ -39,3 +39,16 @@ class CalibrationMonteCarloTests(unittest.TestCase):
   with self.assertRaises(ValueError):monte_carlo_power_uncertainty(volts=1,amps=1,voltage_std=1,current_std=1,correlation=1.1)
  def test_draw_floor(self):
   with self.assertRaises(ValueError):monte_carlo_power_uncertainty(volts=1,amps=1,voltage_std=.1,current_std=.1,draws=10)
+
+from wardenclyffe_sim.measurement_followups import select_idle_windows
+class IdleWindowSelectionTests(unittest.TestCase):
+ def test_stable_constant_series_selects_window(self):
+  x=select_idle_windows([4.0]*64,window_sizes=(8,16,32))
+  self.assertEqual(x["selected_window_size"],8);self.assertTrue(x["windows"][0]["stable"])
+ def test_step_change_rejected_as_unstable(self):
+  x=select_idle_windows([4.0]*32+[5.0]*32,window_sizes=(8,16,32))
+  self.assertIsNone(x["selected_window_size"])
+ def test_too_short_series_has_no_candidate(self):
+  self.assertIsNone(select_idle_windows([4,4,4,4],window_sizes=(8,16))["selected_window_size"])
+ def test_negative_samples_rejected(self):
+  with self.assertRaises(ValueError):select_idle_windows([1,-1,1,1])
