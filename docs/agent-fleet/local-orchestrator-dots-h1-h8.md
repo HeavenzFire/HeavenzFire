@@ -25,12 +25,12 @@ or host configuration was changed.
 |---|---|---|
 | H1 | Dots core/API and narrow adapters | Dots Core, loopback API, owner CLI, and opt-in PeerLink adapter imported. LocalOrchestrator remains a separate service. **PARTIAL** |
 | H2 | Worker identity and leases | Dots worker IDs, capability filters, expiring leases, fenced heartbeat/release, generation fencing, and replay-validated lease events now exist. Cross-service lease reconciliation is not wired. **PARTIAL** |
-| H3 | Durable offline queue | Dots uses append/fsync JSONL journal, idempotency keys, due-time scheduling, owner-bound maxRetries (0–5), retry backoff capped at five minutes, and delayed cooperative release. No SQLite WAL bridge or GitHub reconnect replay exists. **PARTIAL** |
-| H4 | Hash-chained ledger | Canonical JSON SHA-256 event chain, sequence/link checks, and fail-closed replay exist. No signed checkpoint or independent anchor. **IMPLEMENTED IN Dots Core; bounded trust** |
-| H5 | GitHub dispatch/evidence | Existing GitHub workflow runs tests. No local Dots-to-`workflow_dispatch` adapter or task-bound artifact reconciliation. **NOT IMPLEMENTED** |
-| H6 | Approval gates | Dots has task-digest-bound Ed25519 approvals and signed pause/resume. LocalOrchestrator separately requires its trusted approval verifier. **PARTIAL; retain both gates** |
-| H7 | Reconnect reconciliation | No Dots↔GitHub run reconciliation protocol is implemented. **NOT IMPLEMENTED** |
-| H8 | Executed integration evidence | Historical Dots CI was 15/21, with six fixture failures. This branch repairs four missing owner-key bindings and two PeerLink test setup errors, then adds lease/retry and API coverage. CI on predecessor SHA `78c52a5cb3b18d4575e96064fc65c81046f75226`: 26/26 Dots core/API tests and 8/8 service-arm evidence tests passed. Current branch head adds the focused CI workflow only; exact-head rerun pending. **CI GREEN ON PREDECESSOR; exact-head rerun pending** |
+| H3 | Durable offline queue | Dots uses append/fsync JSONL journal, idempotency keys, due-time scheduling, owner-bound maxRetries (0–5), capped backoff, delayed cooperative release, and fenced heartbeats. No SQLite WAL bridge; GitHub reconnect replay is handled by the separate H7 evidence protocol. **IMPLEMENTED CORE; PARTIAL cross-service durability** |
+| H4 | Hash-chained ledger | Canonical JSON SHA-256 event chain, sequence/link checks, and fail-closed replay are verified. A separately signed owner checkpoint/independent external anchor is still missing. **IMPLEMENTED; bounded trust** |
+| H5 | GitHub dispatch/evidence | Added an off-by-default injected workflow-dispatch adapter, exact task digest/source commit binding, allowlisted workflow, hardbake-only ref, fsynced idempotency ledger, and no-automatic-retry handling for uncertain outcomes. No live workflow dispatch was made. **IMPLEMENTED CONTRACT; external transport disabled** |
+| H6 | Approval gates | Dots dispatch endpoint requires a queued, owner-approved task. LocalOrchestrator retains its independent trusted approval verifier for model execution; the two approvals are not conflated. **DUAL GATES PRESERVED; shared signed envelope not implemented** |
+| H7 | Reconnect reconciliation | Added trusted-verifier-gated evidence reconciliation for exact workflow/run/ref/commit/task/artifact binding, artifact expiry, clock skew, duplicate delivery, and current worker/lease generation. Successful reconciliation completes the Dots task with evidence. Production GitHub API verifier is not connected. **IMPLEMENTED CONTRACT; verifier injection pending** |
+| H8 | Executed integration evidence | Dots API suite covers owner approval, disabled-by-default dispatch, idempotency, and current-lease evidence reconciliation. Latest completed Dots workflow at SHA `e388713f7c5aa949e7e774d6dcfb34c4612f79a8`: 39/39 Dots tests and 9/9 service-arm contract tests passed. No real workflow dispatch or model inference was executed. **CI GREEN; live integration ABSTAIN** |
 
 ## Authority and dispatch contract
 
@@ -52,18 +52,12 @@ or host configuration was changed.
 
 ## Next gates
 
-1. Freeze a canonical task envelope with task ID, input digest, source commit,
-   capabilities, expiry, and idempotency key.
-2. Implement a LocalOrchestrator adapter that retains both approval checks.
-3. Implement a GitHub Actions client behind an injected credential provider;
-   never store tokens in the repo or journal.
-4. Bind dispatch IDs to exact workflow run IDs, full head SHAs, job outcomes,
-   artifact IDs/digests, and a validated result envelope.
-5. Add reconnect tests for duplicate delivery, partial acknowledgments,
-   expired leases, stale completion, branch-tip drift, artifact expiration,
-   and clock skew.
-6. Run the focused Dots suite, Orchestrator regression suite, and fake-transport
-   end-to-end suite on this exact branch head before any live dispatch.
+1. Implement the production GitHub API evidence verifier behind read-only API access; keep the workflow-dispatch adapter disabled until explicitly enabled.
+2. Add a separately signed owner checkpoint and exportable independent anchor for the Dots hash-chain head.
+3. Design a cross-service lease envelope so Dots and LocalOrchestrator can correlate ownership without collapsing their separate approval gates.
+4. Verify the current branch head, artifact digest, artifact availability, and exact run metadata through the trusted verifier before accepting any reconnect result.
+5. Keep SQLite WAL as an optional future queue backend; the current append/fsync JSONL journal remains the authoritative offline queue.
+6. Repeat exact-head Dots, Avatar Body, PeerLink, and Orchestrator CI after the next integration commit.
 
 ## Executed GitHub evidence (2026-12-26)
 
