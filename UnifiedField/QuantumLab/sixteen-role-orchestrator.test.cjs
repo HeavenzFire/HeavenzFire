@@ -100,6 +100,40 @@ test('runs all roles through the DAG with bounded concurrency and retains semant
   assert.equal(result.ok, false);
 });
 
+test('parallelism above four requires explicit capacity approval', async () => {
+  await assert.rejects(runSixteenRoleField({
+    goal: 'Reject unguarded concurrency above four.',
+    endpoint: 'http://127.0.0.1:11800',
+    maxParallel: 5,
+    invoke: async task => ({ response: validRoleResponse(task.roleId), finishReason: 'stop' })
+  }), /capacity_approval_required_above_four_workers/);
+});
+
+test('capacity-approved role DAG can use more than four concurrent workers', async () => {
+  let active = 0;
+  let peak = 0;
+  const result = await runSixteenRoleField({
+    goal: 'Exercise capacity-approved distributed role concurrency.',
+    endpoint: 'http://127.0.0.1:11800',
+    maxParallel: 16,
+    capacityApproved: true,
+    invoke: async task => {
+      active += 1;
+      peak = Math.max(peak, active);
+      await new Promise(resolve => setTimeout(resolve, 8));
+      active -= 1;
+      return { response: validRoleResponse(task.roleId), finishReason: 'stop', durationMs: 8 };
+    }
+  });
+  assert.equal(result.roleCount, 16);
+  assert.equal(result.maxParallel, 16);
+  assert.ok(peak > 4, 'DAG should demonstrate more than four concurrent role invocations');
+  assert.ok(peak <= 16);
+  assert.equal(result.counts.completed, 16);
+  assert.equal(result.counts.failed, 0);
+  assert.equal(result.status, 'review_required');
+});
+
 test('routes roles across configured local models and emits live progress events', async () => {
   const events = [];
   const calls = [];
