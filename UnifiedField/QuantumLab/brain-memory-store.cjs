@@ -24,9 +24,10 @@ function appendJsonlDurable(filePath, value) {
   if (typeof filePath !== 'string' || !filePath.trim()) fail('memory_path_required');
   const target = path.resolve(filePath);
   fs.mkdirSync(path.dirname(target), { recursive: true });
-  inspectFile(target);
+  const existing = inspectFile(target);
   const line = Buffer.from(JSON.stringify(value) + '\n', 'utf8');
   if (line.length > 65536) fail('memory_record_too_large');
+  if ((existing ? existing.size : 0) + line.length > MAX_MEMORY_BYTES) fail('memory_size_limit_exceeded');
   const descriptor = fs.openSync(target, 'a', 0o600);
   try {
     let offset = 0;
