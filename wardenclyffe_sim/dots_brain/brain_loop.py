@@ -34,11 +34,20 @@ def make_prompt(p,i,src,failure,stage):
  feature='Also lowercase priority, default normal.' if stage>=2 else ''
  return 'Return ONLY Python source defining normalize_queue_item(item). Reject non-mappings. id string default empty, status lowercase default queued. '+feature+' Task '+p['goal']+' acceptance '+json.dumps(p['acceptance'])+' current source '+src+' actual test failure '+failure
 def allow_command(command): return tuple(command)==ALLOWED
+def extract_source(content):
+ lines=content.strip().splitlines()
+ if lines and lines[0].strip().startswith(chr(96)*3):
+  lines=lines[1:]
+  if lines and lines[-1].strip().startswith(chr(96)*3):lines=lines[:-1]
+ return '\\n'.join(lines).strip()+'\\n'
 def main():
  a=argparse.ArgumentParser();a.add_argument("--mode",choices=["local","ci-surrogate"],default="local");a.add_argument("--ollama-url",default=os.getenv("OLLAMA_HOST","http://127.0.0.1:11434"));a.add_argument("--packet",default=str(ROOT/"wardenclyffe_sim/dots_brain/gpt-task-packet.json"));a.add_argument("--ledger",default=str(ROOT/".dots-brain/inference-ledger.json"));a.add_argument("--out",default=str(ROOT/"dots-brain-evidence"));z=a.parse_args()
  p=packet_ok(json.loads(Path(z.packet).read_text()));out=Path(z.out);out.mkdir(parents=True,exist_ok=True);L=Ledger(z.ledger)
  if not any(e["brain"]=="gpt_thread" and e["task"]==p["task_id"] for e in L.d["entries"]):L.add("gpt_thread",p["provenance"]["model"],canon(p),p["provenance_sha256"],0,p["task_id"],None,None)
- if z.mode=="ci-surrogate":model=os.getenv("DOTS_OLLAMA_MODEL","qwen2.5:0.5b");brain="ollama_ci_surrogate"
+ if z.mode=="ci-surrogate":
+  tags=api(z.ollama_url,"api/tags").get("models",[]);model=smallest_model([x for x in tags if (x.get("name") or x.get("model","")).startswith("qwen")])
+  if not model:raise RuntimeError("ci_qwen_surrogate_not_installed")
+  brain="ollama_ci_surrogate"
  else:
   model=smallest_model(api(z.ollama_url,"api/tags").get("models",[]))
   if not model:raise RuntimeError("no_installed_heavenzfire_or_qwen_model_tag")
