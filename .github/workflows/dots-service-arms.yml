@@ -47,7 +47,7 @@ jobs:
         run: node scripts/dots-service-arms.mjs --arm "${{ matrix.arm }}" --out "arm-${{ matrix.arm }}.json"
       - name: Upload arm evidence
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: dots-arm-${{ matrix.arm }}
           path: arm-*.json
@@ -111,7 +111,7 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
           NODE
       - name: Upload consolidated ledger
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: dots-service-arms-ledger
           path: |
@@ -169,7 +169,7 @@ jobs:
           PY
       - name: Upload real brain-loop evidence
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: dots-real-brain-loop-evidence
           path: |
