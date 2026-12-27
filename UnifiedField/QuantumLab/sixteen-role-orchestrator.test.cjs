@@ -689,7 +689,8 @@ test('builder and planner prompts contain non-conflicting exact output contracts
   assert.match(builderPrompt, /Do not repeat or paraphrase upstream role responses/);
   assert.match(builderPrompt, /no preamble, bullets, or code fence/);
   const plannerPrompt = makePrompt(ROLES.find(role => role.id === 'planner'), 'Plan the review.', []);
-  assert.match(plannerPrompt, /exactly three steps/);\n  assert.match(plannerPrompt, /three 3-line blocks/);
+  assert.match(plannerPrompt, /exactly three steps/);
+  assert.match(plannerPrompt, /three 3-line blocks/);
   assert.match(plannerPrompt, /STEP 1:/);
   assert.match(plannerPrompt, /no preamble, bullets, or code fence/);
   const researcherPrompt = makePrompt(ROLES.find(role => role.id === 'researcher'), 'Research the review.', []);
