@@ -1,0 +1,14 @@
+{
+  "schema": "heavenzfire.synthetic-meter-integrity.v1",
+  "slice": "meter-uncertainty-certificate-binding",
+  "status": "synthetic_validation_only",
+  "scope": "Bind uncertainty records to calibration identity, validity interval, units and coverage probability.",
+  "tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "physical_measurements": null,
+  "measured": false,
+  "hardware_connected": false,
+  "cryptographic_signatures_verified": false
+}
