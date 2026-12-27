@@ -143,10 +143,10 @@ const ROLE_DELIVERABLES = Object.freeze({
 
 const ROLE_FORMAT_INSTRUCTIONS = Object.freeze({
   planner: [
-    'Return exactly three lines, one per step, with no heading or bullets.',
-    'Use this exact template on every line:',
-    'STEP 1: <specific action> | DEPENDS ON: <role or none> | CHECKPOINT: <observable verification>',
-    'Repeat with STEP 2 and STEP 3. Each action and checkpoint must be concrete.'
+    'Return exactly three steps, one per step, with no heading or bullets.',
+    'Preferred format: one line per step using STEP n: <specific action> | DEPENDS ON: <role or none> | CHECKPOINT: <observable verification>.',
+    'If formatting fields separately, use exactly three 3-line blocks: STEP n: <specific action>, then DEPENDS ON: <role or none>, then CHECKPOINT: <observable verification>.',
+    'Use STEP 1, STEP 2, and STEP 3 in order. Every action and checkpoint must be concrete.'
   ].join('\n'),
   researcher: [
     'Return exactly four lines and no other text:',
@@ -217,16 +217,22 @@ function assessRoleSpecificity(roleId, response) {
     };
   }
   if (roleId === 'planner') {
-    const valid = rows.length === 3 && rows.every((row, index) => {
-      const parts = row.split('|').map(part => part.trim());
-      if (parts.length !== 3) return false;
-      const step = parts[0].match(/^STEP ([1-3]):\s*(.+)$/i);
-      const dependency = parts[1].match(/^DEPENDS ON:\s*(.+)$/i);
-      const checkpoint = parts[2].match(/^CHECKPOINT:\s*(.+)$/i);
+    const validTriplet = (stepRow, dependencyRow, checkpointRow, index) => {
+      const step = stepRow.match(/^STEP ([1-3]):\s*(.+)$/i);
+      const dependency = dependencyRow.match(/^DEPENDS ON:\s*(.+)$/i);
+      const checkpoint = checkpointRow.match(/^CHECKPOINT:\s*(.+)$/i);
       return !!step && Number(step[1]) === index + 1 && step[2].trim().length >= 12 &&
         !!dependency && dependency[1].trim().length >= 3 &&
         !!checkpoint && checkpoint[1].trim().length >= 12;
+    };
+    const compactRowsValid = rows.length === 3 && rows.every((row, index) => {
+      const parts = row.split('|').map(part => part.trim());
+      return parts.length === 3 && validTriplet(parts[0], parts[1], parts[2], index);
     });
+    const blockRowsValid = rows.length === 9 && [0, 1, 2].every(index =>
+      validTriplet(rows[index * 3], rows[index * 3 + 1], rows[index * 3 + 2], index)
+    );
+    const valid = compactRowsValid || blockRowsValid;
     return {
       roleSpecificityPassed: valid && text.length >= 120,
       reason: valid && text.length >= 120 ? null : 'planner_requires_three_action_dependency_checkpoint_rows',
