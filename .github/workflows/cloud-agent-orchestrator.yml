@@ -41,6 +41,7 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+          submodules: false
 
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -54,10 +55,16 @@ jobs:
           TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
         run: |
-          test -n "$HF_PEERLINK_URL"
-          test -n "$HF_PEERLINK_TOKEN"
-          test -n "$TS_OAUTH_CLIENT_ID"
-          test -n "$TS_OAUTH_SECRET"
+          missing=()
+          test -n "$HF_PEERLINK_URL" || missing+=("HF_PEERLINK_URL")
+          test -n "$HF_PEERLINK_TOKEN" || missing+=("HF_PEERLINK_TOKEN")
+          test -n "$TS_OAUTH_CLIENT_ID" || missing+=("TS_OAUTH_CLIENT_ID")
+          test -n "$TS_OAUTH_SECRET" || missing+=("TS_OAUTH_SECRET")
+          if (( ${#missing[@]} > 0)); then
+            echo "::error::Missing required repository secrets: ${missing[*]}"
+            echo "Configure them in Settings -> Secrets and variables -> Actions, or the production environment, then rerun."
+            exit 1
+          fi
           node -e "const u=new URL(process.env.HF_PEERLINK_URL); if(u.protocol!=='https:' || u.pathname!=='/' || u.search || u.hash) process.exit(1)"
 
       - name: Join private tailnet
