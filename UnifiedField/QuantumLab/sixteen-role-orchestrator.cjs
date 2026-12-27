@@ -539,6 +539,8 @@ async function runSixteenRoleField(options = {}) {
           status: usable ? 'completed' : 'review_required',
           model: roleModel,
           providerModel: output && typeof output.model === 'string' && output.model.trim() ? output.model.trim() : null,
+          providerRequestId: output && typeof output.providerRequestId === 'string' ? output.providerRequestId : null,
+          peerId: output && typeof output.peerId === 'string' ? output.peerId : null,
           response, usable, refusal, finishReason,
           modelOutputTrust: output && output.modelOutputUnverified === true ? 'explicitly_unverified' : 'unverified_by_default',
           roleSpecificity: specificity,
@@ -610,6 +612,8 @@ async function runSixteenRoleField(options = {}) {
     modelOutputPolicy: 'all-model-generated-role-content-is-unverified-until-independent-review',
     roleCount: ROLES.length, roleRecords, counts,
     modelsUsed: [...new Set(roleRecords.filter(record => ['completed', 'failed', 'review_required'].includes(record.status)).map(record => record.model).filter(Boolean))].sort(),
+    providerRequestIds: roleRecords.map(record => record.providerRequestId).filter(Boolean),
+    peersUsed: [...new Set(roleRecords.map(record => record.peerId).filter(Boolean))].sort(),
     qualityGate: {
       passed: structuralPassed && roleSpecificityPassed,
       structuralChecksOnly: true,
