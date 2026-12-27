@@ -402,6 +402,7 @@ async function runSixteenRoleField(options = {}) {
   const active = new Map();
   const byId = new Map(ROLES.map(role => [role.id, role]));
   const onProgress = typeof options.onProgress === 'function' ? options.onProgress : null;
+  const onRoleUpdate = typeof options.onRoleUpdate === 'function' ? options.onRoleUpdate : null;
   const progressObserverErrors = [];
   const pendingProgressObservers = new Set();
   let observerReportFinalized = false;
@@ -434,6 +435,10 @@ async function runSixteenRoleField(options = {}) {
   };
   const emitProgress = event => {
     appendCheckpoint(event);
+    if (onRoleUpdate && event && typeof event.roleId === 'string' && records[event.roleId]) {
+      try { onRoleUpdate(Object.freeze({ runId, at: nowIso(), eventType: event.type, ...records[event.roleId] })); }
+      catch (error) { recordObserverError(error); }
+    }
     if (!onProgress) return;
     try {
       const observerResult = onProgress(Object.freeze({ runId, at: nowIso(), ...event }));
