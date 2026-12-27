@@ -7,6 +7,7 @@ on:
       - 'UnifiedField/PeerLink/**'
       - 'UnifiedField/BrowserPlatform/**'
       - 'UnifiedField/LocalOrchestrator/**'
+      - 'UnifiedField/Integration/**'
       - 'MIGRATION/**'
       - 'tests/migration-packet-inventory.test.cjs'
       - 'UnifiedField/EgressGateway/**'
@@ -27,6 +28,7 @@ on:
     branches: [main, hardbake/local-orchestrator-dots]
     paths:
       - 'UnifiedField/PeerLink/**'
+      - 'UnifiedField/Integration/**'
       - 'UnifiedField/BrowserPlatform/**'
       - 'UnifiedField/EgressGateway/**'
       - 'UnifiedField/InferenceFabric/**'
@@ -75,6 +77,8 @@ jobs:
           node --check UnifiedField/PeerLink/peerlink.test.cjs
           node --check UnifiedField/PeerLink/heavenzfire-mcp.cjs
           node --check UnifiedField/PeerLink/heavenzfire-mcp.test.cjs
+          node --check UnifiedField/Integration/unified-dispatch.cjs
+          node --check UnifiedField/Integration/unified-http-adapters.cjs
       - name: Run PeerLink and orchestrator integration tests
         env:
           PYTHONPATH: ${{ github.workspace }}
@@ -87,6 +91,8 @@ jobs:
           python tests/test_archive_longevity.py
           node --test UnifiedField/PeerLink/peerlink.test.cjs
           node --test UnifiedField/PeerLink/heavenzfire-mcp.test.cjs
+          node --test UnifiedField/Integration/unified-dispatch.test.cjs
+          node --test UnifiedField/Integration/unified-http-adapters.test.cjs
           node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs
           node --test UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs
 
