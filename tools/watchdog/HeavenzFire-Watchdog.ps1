@@ -18,6 +18,17 @@ $ImageApp=Join-Path $Root 'heavenzfire-image-app.py';$Python='C:\Users\rucke\min
 $HumanForge='C:\Users\rucke\HeavenzFire\UnifiedField\HeavenzFire\UnifiedField\QuantumLab\HeavenzFire-Studio\apps\human-forge'
 $Npm=(Get-Command npm.cmd -ErrorAction SilentlyContinue).Source
 $PowerShellExe=(Get-Command powershell.exe -ErrorAction Stop).Source
+function Get-AvatarProcess([string]$ScriptName){
+ Get-CimInstance Win32_Process | Where-Object {$_.Name -eq 'python.exe' -and $_.CommandLine -like "*$ScriptName*"} | Select-Object -First 1
+}
+function Start-AvatarMind([string]$ScriptName){
+ if(Get-AvatarProcess $ScriptName){throw "$ScriptName already running"}
+ if((Get-FreeRam) -lt 1.5){throw 'Avatar mind launch deferred: free RAM below 1.5 GB'}
+ if(-not (Get-Process blender -ErrorAction SilentlyContinue)){throw 'Blender is not running; preserving avatar continuity'}
+ if(-not (Get-Listener 9876)){throw 'Blender bridge is not listening'}
+ if(-not (Test-LocalHealth 11434 '/api/tags')){throw 'Ollama is not healthy'}
+ Start-ProcessSafe $Python @($ScriptName) $Root "Avatar:$ScriptName"
+}
 function Get-FreeRam{[double](Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB}
 function Write-Health([string]$Event,[string]$Target,[string]$State,[hashtable]$Extra=@{}){
  if(Test-Path $LogFile){if((Get-Item $LogFile).Length -gt 1048576){Move-Item -LiteralPath $LogFile -Destination ($LogFile+'.1') -Force}}
@@ -62,7 +73,8 @@ function Invoke-RamGuard{
  Stop-OptionalByPort 8795 'Image App' 'python.exe' 'heavenzfire-image-app.py'
  if((Get-FreeRam) -lt 0.5){Stop-OptionalByPort 4173 'Human Forge' 'node.exe' 'vite'}
  if((Get-FreeRam) -lt 0.5){Stop-OptionalByPort 8188 'ComfyUI' 'python.exe' 'main.py'}
- if((Get-FreeRam) -lt 0.5){Stop-OptionalByPort 11434 'Ollama' 'ollama.exe' 'ollama.exe'}
+ $avatarMindAlive = ((Get-AvatarProcess 'avatar_talk.py') -ne $null) -or ((Get-AvatarProcess 'avatar_duo.py') -ne $null)
+ if((Get-FreeRam) -lt 0.5 -and -not $avatarMindAlive){Stop-OptionalByPort 11434 'Ollama' 'ollama.exe' 'ollama.exe'}
 }
 function Invoke-Monitor{
  Invoke-RamGuard;$free=Get-FreeRam;$allowOptional=($free -ge 1.5)
@@ -83,7 +95,10 @@ function Invoke-Monitor{
  if(-not $image -and $allowOptional -and -not(Get-Listener 8795) -and $comfy){Start-Tracked 'Image App' {Start-ImageApp}}
  $forge=Test-LocalHealth 4173 '/';Set-State 'Human-Forge:4173' $forge
  if(-not $forge -and $allowOptional -and -not(Get-Listener 4173)){Start-Tracked 'Human Forge' {Start-HumanForge}}
- if($script:LowMemoryMode -and $free -ge 1.5){$script:LowMemoryMode=$false;Write-Health 'ram-guard-exit' 'system' 'NORMAL' @{}}
+ $talkMind=Get-AvatarProcess 'avatar_talk.py';$talkUp=($talkMind -ne $null);Set-State 'AvatarTalk:mind' $talkUp
+ if(-not $talkUp -and $allowOptional -and $blender -and $bridge -and $ollama){Start-Tracked 'AvatarTalk' {Start-AvatarMind 'avatar_talk.py'}}
+ $duoMind=Get-AvatarProcess 'avatar_duo.py';$duoUp=($duoMind -ne $null);Set-State 'AvatarDuo:mind' $duoUp
+ if(-not $duoUp -and $allowOptional -and $blender -and $bridge -and $ollama){Start-Tracked 'AvatarDuo' {Start-AvatarMind 'avatar_duo.py'}} if($script:LowMemoryMode -and $free -ge 1.5){$script:LowMemoryMode=$false;Write-Health 'ram-guard-exit' 'system' 'NORMAL' @{}}
   Write-Health 'health-snapshot' 'system' 'RUNNING' @{}
 }
 try{
