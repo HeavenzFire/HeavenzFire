@@ -32,8 +32,14 @@ def testfile(stage):
  return 'import importlib.util,os,unittest\ns=importlib.util.spec_from_file_location("g",os.environ["DOTS_FILE"]);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);normalize_queue_item=m.normalize_queue_item\nclass T(unittest.TestCase):\n def test_fields(self):\n  r=normalize_queue_item({"id":42,"status":"READY"});self.assertEqual(r["id"],"42");self.assertEqual(r["status"],"ready")\n def test_defaults(self):\n  r=normalize_queue_item({});self.assertEqual(r["id"],"");self.assertEqual(r["status"],"queued")\n def test_reject(self):\n  with self.assertRaises((TypeError,ValueError)):normalize_queue_item(None)\n'+extra
 def make_prompt(p,i,src,failure,stage):
  feature='Also lowercase priority, default normal.' if stage>=2 else ''
- return 'Return ONLY Python source defining normalize_queue_item(item). Reject non-mappings. id string default empty, status lowercase default queued. '+feature+' Task '+p['goal']+' acceptance '+json.dumps(p['acceptance'])+' current source '+src+' actual test failure '+failure
+ return 'Return ONLY Python source defining normalize_queue_item(item). Reject non-mappings. id string default empty, status lowercase default queued. '+feature+' No imports, filesystem, network, subprocess, eval, exec, shell, or dynamic imports. Task '+p['goal']+' acceptance '+json.dumps(p['acceptance'])+' current source '+src+' actual test failure '+failure
 def allow_command(command): return tuple(command)==ALLOWED
+def extract_source(content):
+ lines=content.strip().splitlines()
+ if lines and lines[0].strip().startswith(chr(96)*3):
+  lines=lines[1:]
+  if lines and lines[-1].strip().startswith(chr(96)*3):lines=lines[:-1]
+ return '\\n'.join(lines).strip()+'\\n'
 def extract_source(content):
  lines=content.strip().splitlines()
  if lines and lines[0].strip().startswith(chr(96)*3):
@@ -63,7 +69,13 @@ def main():
    metrics={k:res.get(k) for k in ("total_duration","prompt_eval_count","eval_count")};metrics["wall_duration_ms"]=round((time.monotonic()-start)*1000,3)
    L.add(brain,model,prompt,content,i,p["task_id"],before,None,metrics)
    src=content.strip()+"\n"
-   if not src.startswith("def normalize_queue_item") or any(x in src for x in ("subprocess.","os.system(","eval(","exec(","__import__(")):raise ValueError("model_source_rejected")
+   reject=None
+   if not src.startswith("def normalize_queue_item"):reject="model_output_missing_required_function"
+   elif any(x in src for x in ("subprocess.","os.system(","eval(","exec(","__import__(")):reject="model_output_contains_forbidden_execution_primitive"
+   if reject:
+    L.d["entries"][-1]["test_result_after"]={"passed":False,"rejected_before_execution":reject};L.flush()
+    hist.append({"iteration":i,"brain":brain,"model":model,"artifact_sha256":h(src),"test_passed":False,"rejection":reject})
+    before={"passed":False,"rejection":reject};failure=reject+"; previous model output was rejected before execution. Return valid safe source only.";continue
    target.write_text(src);(w/"test_generated.py").write_text(testfile(stage))
    if not allow_command(ALLOWED):raise ValueError("command_allowlist_invalid")
    try:r=subprocess.run(ALLOWED,cwd=w,env=dict(os.environ,DOTS_FILE=str(target)),text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=90,shell=False);t={"passed":r.returncode==0,"exit_code":r.returncode,"output":r.stdout}
@@ -74,6 +86,8 @@ def main():
    failure="" if t["passed"] else t["output"]
   if len(hist)<2 or not before["passed"]:raise RuntimeError("brain_loop_acceptance_not_met")
   (out/"generated_queue_policy.py").write_text(src);(out/"loop-result.json").write_text(json.dumps({"status":"PASS","mode":z.mode,"brain":brain,"model":model,"iterations":hist,"artifact_sha256":h(src),"tests":before},indent=2))
- finally:shutil.rmtree(w,ignore_errors=True);L.flush()
+ finally:
+  shutil.rmtree(w,ignore_errors=True);L.flush()
+  print("INFERENCE_LEDGER_COUNTS="+json.dumps({k:L.d[k] for k in ("ollama_local_inferences","ollama_ci_surrogate_inferences","gpt_thread_inferences","total_inferences")}))
  print(json.dumps({"status":"PASS","model":model,"brain":brain,"iterations":hist,"counts":{k:L.d[k] for k in ("ollama_local_inferences","ollama_ci_surrogate_inferences","gpt_thread_inferences","total_inferences")}},indent=2))
 if __name__=="__main__":main()
