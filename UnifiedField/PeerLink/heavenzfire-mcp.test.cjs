@@ -67,15 +67,17 @@ async function createOAuthGrant(base) {
     client_id: 'heavenzfire-gpt',
     redirect_uri: redirectUri,
     response_type: 'code',
-    state: 'mcp-oauth-restart-test',
-    key: TOKEN
+    state: 'mcp-oauth-restart-test'
   });
   const page = await fetch(base + '/oauth/authorize?' + authorize.toString());
   assert.equal(page.status, 200);
+  const approval = new URLSearchParams(authorize);
+  approval.set('key', TOKEN);
   const approved = await fetch(base + '/oauth/authorize', {
     method: 'POST',
+    redirect: 'manual',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: authorize.toString()
+    body: approval.toString()
   });
   assert.equal(approved.status, 302);
   const code = new URL(approved.headers.get('location')).searchParams.get('code');
