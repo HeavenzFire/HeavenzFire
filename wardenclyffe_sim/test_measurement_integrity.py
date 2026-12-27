@@ -11,7 +11,7 @@ class ProvenanceClockTests(unittest.TestCase):
   s=[{"utc":"2026-12-27T00:00:00Z","monotonic_ns":2,"offset_ms":0,"uncertainty_ms":1},{"utc":"2026-12-27T00:00:01Z","monotonic_ns":1,"offset_ms":0,"uncertainty_ms":1}];self.assertFalse(validate_clock_sync(s)["clock_valid"])
  def test_excess_uncertainty_rejected(self):
   s=[{"utc":"2026-12-27T00:00:00Z","monotonic_ns":1,"offset_ms":0,"uncertainty_ms":1},{"utc":"2026-12-27T00:00:01Z","monotonic_ns":1_000_000_001,"offset_ms":0,"uncertainty_ms":20}];self.assertFalse(validate_clock_sync(s)["clock_valid"])
-if __name__=="__main__":unittest.main()
+
 
     def test_holdover_bound(self):
         from wardenclyffe_sim.measurement_integrity import clock_holdover_seconds
@@ -22,3 +22,4 @@ if __name__=="__main__":unittest.main()
     def test_holdover_zero_drift_not_finite_claim(self):
         from wardenclyffe_sim.measurement_integrity import clock_holdover_seconds
         self.assertIsNone(clock_holdover_seconds(current_offset_ms=0,drift_ppm=0,uncertainty_ms=1)["holdover_seconds"])
+if __name__=="__main__":unittest.main()
