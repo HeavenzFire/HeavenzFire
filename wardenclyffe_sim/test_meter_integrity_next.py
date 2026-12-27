@@ -180,3 +180,20 @@ class DimensionalUnitConversionGuard(unittest.TestCase):
  def test_invalid_factor_rejected(self):
   units=dict(self.units); units["bad"]={"dimension":"length","factor_num":1,"factor_den":0}
   self.assertEqual(convert_dimensionally(1,"bad","m",units)["reason"],"invalid_value_or_unit_factor")
+
+class LedgerForkReconciliationPolicy(unittest.TestCase):
+ def setUp(self):
+  self.root={"checkpoint_sha256":"a"*64,"previous_checkpoint_sha256":None}
+  self.a={"checkpoint_sha256":"b"*64,"previous_checkpoint_sha256":"a"*64}
+  self.b={"checkpoint_sha256":"c"*64,"previous_checkpoint_sha256":"a"*64}
+ def test_divergent_tails_detected(self):
+  r=reconcile_ledger_forks([self.root,self.a],[self.root,self.b]); self.assertTrue(r["diverged"]); self.assertFalse(r["auto_merged"])
+ def test_shared_identical_tail_not_divergent(self):
+  r=reconcile_ledger_forks([self.root,self.a],[self.root,self.a]); self.assertFalse(r["diverged"])
+ def test_no_common_ancestor_rejected(self):
+  r=reconcile_ledger_forks([self.a],[self.b]); self.assertEqual(r["reason"],"no_common_ancestor")
+ def test_broken_parent_link_rejected(self):
+  bad=dict(self.a,previous_checkpoint_sha256="d"*64)
+  self.assertEqual(reconcile_ledger_forks([self.root,bad],[self.root,self.b])["reason"],"invalid_or_broken_checkpoint_chain")
+ def test_duplicate_checkpoint_rejected(self):
+  self.assertFalse(reconcile_ledger_forks([self.root,self.root],[self.root])["valid"])

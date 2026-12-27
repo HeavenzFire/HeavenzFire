@@ -360,3 +360,31 @@ def convert_dimensionally(value, source_unit, target_unit, unit_definitions):
     return {"valid":True,"value_numerator":result.numerator,"value_denominator":result.denominator,
             "value_float":float(result),"dimension":source["dimension"],"source_unit":source_unit,
             "target_unit":target_unit,"exact_rational":True,"measured":False}
+
+def reconcile_ledger_forks(branch_a, branch_b):
+    """Detect divergent checkpoint tails after a shared checkpoint; never merge automatically."""
+    def index_chain(chain):
+        indexed={}
+        previous=None
+        for item in chain:
+            digest=item.get("checkpoint_sha256")
+            if not isinstance(digest,str) or len(digest)!=64 or digest in indexed:
+                return None
+            if item.get("previous_checkpoint_sha256")!=previous:
+                return None
+            indexed[digest]=item
+            previous=digest
+        return indexed
+    a=index_chain(branch_a); b=index_chain(branch_b)
+    if a is None or b is None:
+        return {"valid":False,"reason":"invalid_or_broken_checkpoint_chain","auto_merged":False,"measured":False}
+    common=[item["checkpoint_sha256"] for item in branch_a if item["checkpoint_sha256"] in b]
+    if not common:
+        return {"valid":False,"reason":"no_common_ancestor","auto_merged":False,"measured":False}
+    ancestor=common[-1]
+    a_tail=[x["checkpoint_sha256"] for x in branch_a if x["checkpoint_sha256"]!=ancestor and branch_a.index(x)>next(i for i,v in enumerate(branch_a) if v["checkpoint_sha256"]==ancestor)]
+    b_tail=[x["checkpoint_sha256"] for x in branch_b if x["checkpoint_sha256"]!=ancestor and branch_b.index(x)>next(i for i,v in enumerate(branch_b) if v["checkpoint_sha256"]==ancestor)]
+    same_tail=a_tail==b_tail
+    return {"valid":True,"common_ancestor_sha256":ancestor,"branch_a_tail":a_tail,"branch_b_tail":b_tail,
+            "diverged":not same_tail,"reason":"divergent_tails_require_manual_reconciliation" if not same_tail else None,
+            "auto_merged":False,"external_trust_anchor":False,"measured":False}
