@@ -24,7 +24,13 @@ $allowedTracked = @(
     'UnifiedField/PeerLink/README.md',
     'UnifiedField/PeerLink/Start-HeavenzFire-MCP.ps1',
     'UnifiedField/PeerLink/heavenzfire-mcp.cjs',
-    'UnifiedField/PeerLink/heavenzfire-mcp.test.cjs'
+    'UnifiedField/PeerLink/heavenzfire-mcp.test.cjs',
+    'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs',
+    'UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs',
+    'UnifiedField/LocalOrchestrator/orchestrator.cjs',
+    'UnifiedField/LocalOrchestrator/orchestrator.test.cjs',
+    'UnifiedField/LocalOrchestrator/README.md',
+    'UnifiedField/Dots/README.md'
 )
 $changed = @(Invoke-Git @('diff','--name-only') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 foreach ($path in $changed) {
