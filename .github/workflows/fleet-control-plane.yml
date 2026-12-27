@@ -1,0 +1,44 @@
+name: Fleet control-plane schema tests
+on:
+  push:
+    branches: ['hardbake/local-orchestrator-dots']
+    paths: ['fleet/**', '.github/workflows/fleet-control-plane.yml']
+  pull_request:
+    branches: ['hardbake/local-orchestrator-dots']
+    paths: ['fleet/**', '.github/workflows/fleet-control-plane.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fleet-control-plane-\${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  postgres-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: heavenzfire_fleet_test
+          POSTGRES_USER: fleet_ci
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fleet_ci -d heavenzfire_fleet_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: heavenzfire_fleet_test
+      PGUSER: fleet_ci
+      PGPASSWORD: ci-only-not-a-secret
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply schema
+        run: psql -v ON_ERROR_STOP=1 -f fleet/schema.sql
+      - name: Exercise claim, start, heartbeat, fencing, and expiry
+        run: psql -v ON_ERROR_STOP=1 -f fleet/schema.test.sql
