@@ -676,6 +676,21 @@ test('a length-truncated role receives one bounded larger retry without relaxing
   assert.equal(result.status, 'review_required');
 });
 
+test('onRoleUpdate emits full running and terminal role snapshots for orchestrator checkpointing', async () => {
+  const updates = [];
+  const result = await runSixteenRoleField({
+    goal: 'Verify role snapshots are emitted for durable orchestrator checkpoints.',
+    maxParallel: 1,
+    invoke: async request => ({ response: validRoleResponse(request.roleId), finishReason: 'stop' }),
+    onRoleUpdate: record => updates.push(record)
+  });
+  assert.equal(result.roleCount, 16);
+  assert.equal(updates.filter(record => record.status === 'running').length, 16);
+  assert.equal(updates.filter(record => record.status === 'completed').length, 16);
+  assert.equal(new Set(updates.filter(record => record.status === 'completed').map(record => record.roleId)).size, 16);
+  assert.ok(updates.filter(record => record.status === 'completed').every(record => record.response && record.usable === true));
+});
+
 test('bounded repository context is included as untrusted data and recorded by digest', async () => {
   const context = 'SOURCE: UnifiedField/QuantumLab/example.cjs\\n' + 'x'.repeat(9000);
   let observedPrompt = '';
