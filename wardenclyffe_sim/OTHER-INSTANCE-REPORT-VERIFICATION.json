@@ -105,11 +105,11 @@
   "disposition": "Use only independently supported repository observations. Keep uncorroborated local, mailbox, and Seat Pipeline assertions null pending source evidence.",
   "status": "verified_evidence_limited",
   "validation": {
-    "workflow_run_id": 52139586769,
+    "workflow_run_id": 52139764049,
     "workflow_conclusion": "success",
     "cumulative_tests_passed": 156,
     "failed": 0,
-    "artifact_sha256": "273e987caa8a062fdff4b130d03e118a6198620f076694832d5d1fbc98cf5659",
+    "artifact_sha256": "6ebb598323e17626b516c05f1cd96f2d4790e3825eaf3ceb6d9992ef9c5c927c",
     "artifact_expired": false
   },
   "error_accounting": {

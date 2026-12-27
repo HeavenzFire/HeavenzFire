@@ -21,7 +21,7 @@
 - Final combined suite including report-verification tests: 156 passed, 0 failed. Historical initial test errors this round: 1; corrected: 1. Do not summarize the round as zero errors.
 - Other Actions warnings/cancellations are not counted as meter test failures; see individual run records.
 
-- Verification suite: Actions run 52139586769 passed 156 combined tests; artifact SHA-256 `273e987caa8a062fdff4b130d03e118a6198620f076694832d5d1fbc98cf5659` (unexpired). The CI source commit was `0348f2e0d11d238674d5f27ea0eb62dd6f4d2be6`.
+- Verification suite: final Actions run 52139764049 passed 156 combined tests; artifact SHA-256 `6ebb598323e17626b516c05f1cd96f2d4790e3825eaf3ceb6d9992ef9c5c927c` (unexpired). The validated source commit was `fc78005a60770f5d4c873eecac6847cb6e75ccf1`.
 
 ## Other-instance report verification
 - Attribution retained as “other instance”; original report artifact was not found in inspected GitHub sources.
