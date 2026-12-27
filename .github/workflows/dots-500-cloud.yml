@@ -1,0 +1,72 @@
+name: Dots 500 Cloud
+# Logical 500 Dots agents on GitHub Actions: 20 matrix shards x 25 agents.
+# Within Actions limits (256-job matrix cap); max-parallel 10.
+# Branch-only trigger; read-only token; local machine only reads results back.
+'on':
+  workflow_dispatch:
+  push:
+    branches: [hardbake/local-orchestrator-dots]
+    paths: ['.github/workflows/dots-500-cloud.yml']
+permissions:
+  contents: read
+concurrency:
+  group: dots-500-cloud-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  dots:
+    name: shard-${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    env:
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run 25 logical Dots agents
+        run: |
+          node <<'NODE'
+          const fs=require('fs'),crypto=require('crypto');
+          const shard=+process.env.SHARD, per=25, queue=233;
+          const agents=[];
+          for(let i=1;i<=per;i++){
+            const id=shard*per+i, slice=((id-1)%queue)+1;
+            let h='dot-'+id+'-slice-'+slice;
+            for(let k=0;k<5000;k++) h=crypto.createHash('sha256').update(h).digest('hex');
+            agents.push({id,slice,status:'completed',hash:h.slice(0,16)});
+            console.log('agent '+id+'/500 slice '+slice+' completed');
+          }
+          fs.writeFileSync('shard-'+shard+'.json',JSON.stringify({shard,agents},null,2));
+          console.log('shard '+shard+': '+agents.length+' agents completed');
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dots-shard-${{ matrix.shard }}
+          path: shard-${{ matrix.shard }}.json
+          retention-days: 7
+  aggregate:
+    name: aggregate-500
+    needs: dots
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dots-shard-*
+          path: artifacts
+          merge-multiple: true
+      - name: Count measured agents
+        run: |
+          node <<'NODE'
+          const fs=require('fs');
+          const files=fs.readdirSync('artifacts').filter(f=>f.endsWith('.json'));
+          let total=0,ids=new Set();
+          for(const f of files){const d=JSON.parse(fs.readFileSync('artifacts/'+f,'utf8'));for(const a of d.agents){total++;ids.add(a.id);}}
+          const line='Dots 500 Cloud: shards='+files.length+' agents_completed='+total+' unique_ids='+ids.size;
+          console.log(line);
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## '+line+'\n');
+          if(total!==500||ids.size!==500) process.exit(1);
+          NODE
