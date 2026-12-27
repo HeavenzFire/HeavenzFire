@@ -125,10 +125,10 @@ test('Digital Brain reports corrupt episodic memory as unavailable and refuses c
       await new Promise(resolve => setTimeout(resolve, 50));
     }
     assert.equal(ready, true, errors);
-    const health = await (await fetch(base + '/api/health')).json();
-    assert.equal(health.state.memoryAvailable, false);
-    assert.equal(health.state.memoryCount, null);
-    assert.equal(health.state.memoryError, 'memory_log_invalid_line_1');
+    const brainState = await (await fetch(base + '/api/state')).json();
+    assert.equal(brainState.memoryAvailable, false);
+    assert.equal(brainState.memoryCount, null);
+    assert.equal(brainState.memoryError, 'memory_log_invalid_line_1');
     const memory = await fetch(base + '/api/memory');
     assert.equal(memory.status, 503);
     assert.equal((await memory.json()).error, 'memory_integrity_failure');
