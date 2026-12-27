@@ -34,7 +34,7 @@ foreach ($path in $changed) {
 }
 
 $remoteRef = "refs/remotes/origin/$ExpectedBranch"
-Invoke-Git @('fetch','--no-tags','origin',"refs/heads/$ExpectedBranch:$remoteRef") | Out-Null
+Invoke-Git @('fetch','--no-tags','origin',"refs/heads/${ExpectedBranch}:$remoteRef") | Out-Null
 $remoteHead = (Invoke-Git @('rev-parse',$remoteRef) | Out-String).Trim()
 
 foreach ($path in $changed) {
