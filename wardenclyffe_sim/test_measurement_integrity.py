@@ -40,4 +40,13 @@ class ProvenanceClockTests(unittest.TestCase):
     def test_token_timestamp_skew_detected(self):
         from wardenclyffe_sim.measurement_integrity import reconcile_token_counts
         x=reconcile_token_counts(provider_tokens=10,tokenizer_tokens=10,stream_tokens=10,provider_timestamp_utc="2026-12-27T00:00:00Z",stream_timestamp_utc="2026-12-27T00:00:03Z");self.assertFalse(x["timestamps_aligned"])
+    def test_idle_baseline_stable_fixture(self):
+        from wardenclyffe_sim.measurement_integrity import assess_idle_baseline
+        x=assess_idle_baseline([4.0,4.01,3.99,4.0,4.01,4.0]);self.assertTrue(x["stable"]);self.assertAlmostEqual(x["baseline_w"],4.0)
+    def test_idle_baseline_drift_rejected(self):
+        from wardenclyffe_sim.measurement_integrity import assess_idle_baseline
+        x=assess_idle_baseline([4,4,4,4,5,5,5,5],max_relative_drift=.05);self.assertFalse(x["stable"]);self.assertIsNone(x["baseline_w"])
+    def test_idle_baseline_requires_minimum_samples(self):
+        from wardenclyffe_sim.measurement_integrity import assess_idle_baseline
+        with self.assertRaises(ValueError):assess_idle_baseline([4,4,4])
 if __name__=="__main__":unittest.main()

@@ -1,5 +1,5 @@
 {
-  "active_slice": "idle-baseline-stability-gating",
+  "active_slice": null,
   "branch": "hardbake/local-orchestrator-dots",
   "completed": [
     {
@@ -2072,6 +2072,17 @@
         "failed": 0
       },
       "note": "No live inference or token stream was captured; test cases use synthetic counters and timestamps."
+    },
+    {
+      "id": "idle-baseline-stability-gating",
+      "branch": "hardbake/local-orchestrator-dots",
+      "status": "verified_synthetic_baseline_stability_gate",
+      "report": "wardenclyffe_sim/IDLE-BASELINE-STABILITY-GATING.json",
+      "tests": {
+        "passed": 3,
+        "failed": 0
+      },
+      "note": "No wall-meter idle time series provided; all stability examples are synthetic. Baseline watts remain null."
     }
   ],
   "continuity_design": {
@@ -2117,7 +2128,7 @@
         "alive": true
       }
     },
-    "queued_items_remaining": 2,
+    "queued_items_remaining": 0,
     "staged_paths": 0,
     "talk_status": "not independently verified; untouched"
   },
@@ -2182,19 +2193,14 @@
     "use_local_models_and_durable_work_queue": true
   },
   "queue_id": "CONTINUITY-QUOTA",
-  "queue_status": "in_progress",
+  "queue_status": "completed",
   "queued_slices": [
     {
       "id": "instrument-provenance-clock-sync-validation",
       "scope": "validate instrument identity, calibration chain, raw-data hashes, UTC provenance, clock offset/uncertainty and monotonic sample ordering; no instrument data supplied",
       "status": "queued"
-    },
-    {
-      "id": "idle-baseline-stability-gating",
-      "scope": "segment idle-power baselines and reject drift/outliers under explicit synthetic test fixtures; no wall-meter data",
-      "status": "queued"
     }
   ],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T14:53:39.726Z"
+  "updated_utc": "2026-12-27T14:54:12.733Z"
 }

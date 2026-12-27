@@ -2,6 +2,7 @@
 from __future__ import annotations
 from datetime import datetime, timezone
 import re
+from statistics import median
 
 def _utc(value):
  try:
@@ -60,3 +61,16 @@ def reconcile_token_counts(*, provider_tokens, tokenizer_tokens, stream_tokens, 
     if a is None or b is None:raise ValueError("timestamps must be timezone-aware UTC")
     skew=abs((a-b).total_seconds()*1000)
     return {"counts_match":len(set(counts))==1,"provider_token_delta":provider_tokens-stream_tokens,"tokenizer_token_delta":tokenizer_tokens-stream_tokens,"timestamp_skew_ms":skew,"timestamps_aligned":skew<=max_skew_ms,"reconciled":len(set(counts))==1 and skew<=max_skew_ms,"measured":False,"note":"count reconciliation only; tokenizer identity and raw stream provenance must be retained"}
+
+
+def assess_idle_baseline(samples_watts, *, max_relative_drift=0.05, mad_multiplier=4.0):
+    """Robust stability screen for idle samples; not a wall-meter measurement."""
+    values=[float(x) for x in samples_watts]
+    if len(values)<4 or any(x<0 for x in values):raise ValueError("need at least four nonnegative samples")
+    center=median(values);mad=median([abs(x-center) for x in values])
+    scale=1.4826*mad
+    accepted=[x for x in values if (abs(x-center)<=mad_multiplier*scale if scale>0 else x==center)]
+    if len(accepted)<4: return {"stable":False,"baseline_w":None,"rejected":len(values)-len(accepted),"relative_drift":None,"measured":False}
+    mid=len(accepted)//2;first=median(accepted[:mid]);second=median(accepted[mid:]);base=median(accepted)
+    drift=abs(second-first)/max(abs(base),1e-12)
+    return {"stable":drift<=max_relative_drift,"baseline_w":base if drift<=max_relative_drift else None,"rejected":len(values)-len(accepted),"relative_drift":drift,"measured":False,"note":"synthetic or caller-supplied series; calibrated meter provenance required"}
