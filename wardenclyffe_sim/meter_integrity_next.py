@@ -147,3 +147,34 @@ def resume_after_watermark(committed_watermark, replay_cursor, incoming_sequence
     next_watermark=max([committed_watermark]+fresh)
     return {"valid":True,"accepted":fresh,"suppressed_duplicates":duplicates,"missing_sequences":gaps,
             "next_watermark":next_watermark,"next_replay_cursor":next_watermark+1,"measured":False}
+
+def compare_clock_fit_with_robust_policy(sync_epochs, *, outlier_mad_scale=3.5):
+    """Compare OLS with deterministic Theil-Sen/median residual outlier diagnostics."""
+    import math
+    from itertools import combinations
+    if len(sync_epochs)<3 or outlier_mad_scale<=0:
+        return {"valid":False,"reason":"insufficient_epochs_or_invalid_threshold","measured":False}
+    try:
+        xs=[float(row["elapsed_s"]) for row in sync_epochs]
+        ys=[float(row["offset_ms"]) for row in sync_epochs]
+    except (KeyError,TypeError,ValueError):
+        return {"valid":False,"reason":"invalid_sync_epoch","measured":False}
+    if any(not math.isfinite(v) for v in xs+ys) or len(set(xs))!=len(xs):
+        return {"valid":False,"reason":"nonfinite_or_duplicate_epochs","measured":False}
+    pairs=[(ys[j]-ys[i])/(xs[j]-xs[i]) for i,j in combinations(range(len(xs)),2)]
+    slopes=sorted(pairs); n=len(slopes)
+    robust_slope=(slopes[n//2] if n%2 else (slopes[n//2-1]+slopes[n//2])/2)
+    intercepts=sorted(y-robust_slope*x for x,y in zip(xs,ys)); n=len(intercepts)
+    robust_intercept=intercepts[n//2] if n%2 else (intercepts[n//2-1]+intercepts[n//2])/2
+    residuals=[y-(robust_intercept+robust_slope*x) for x,y in zip(xs,ys)]
+    center=sorted(residuals)[len(residuals)//2]
+    deviations=sorted(abs(v-center) for v in residuals)
+    mad=deviations[len(deviations)//2]
+    threshold=outlier_mad_scale*1.4826*mad
+    if threshold<1e-12: threshold=1e-9
+    outliers=[i for i,value in enumerate(residuals) if abs(value-center)>threshold]
+    xm=sum(xs)/len(xs); ym=sum(ys)/len(ys)
+    ols_slope=sum((x-xm)*(y-ym) for x,y in zip(xs,ys))/sum((x-xm)**2 for x in xs)
+    return {"valid":True,"ols_slope_ms_per_s":ols_slope,"robust_slope_ms_per_s":robust_slope,
+            "robust_intercept_ms":robust_intercept,"residuals_ms":residuals,"median_absolute_deviation_ms":mad,
+            "outlier_indices":outliers,"outlier_threshold_ms":threshold,"measured":False}

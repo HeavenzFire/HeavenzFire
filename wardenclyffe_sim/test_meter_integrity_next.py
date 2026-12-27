@@ -75,3 +75,18 @@ class WatermarkResumeIntegrity(unittest.TestCase):
   r=resume_after_watermark(4,5,[5,6]); self.assertEqual(r["next_watermark"],6); self.assertEqual(r["next_replay_cursor"],7)
  def test_gap_reported_not_filled(self):
   r=resume_after_watermark(4,5,[5,8]); self.assertEqual(r["missing_sequences"],[6,7])
+
+class RobustClockOutlierPolicy(unittest.TestCase):
+ def test_clean_linear_series(self):
+  r=compare_clock_fit_with_robust_policy([{"elapsed_s":0,"offset_ms":1},{"elapsed_s":1,"offset_ms":3},{"elapsed_s":2,"offset_ms":5},{"elapsed_s":3,"offset_ms":7}])
+  self.assertTrue(r["valid"]); self.assertAlmostEqual(r["robust_slope_ms_per_s"],2); self.assertEqual(r["outlier_indices"],[])
+ def test_single_outlier_detected(self):
+  r=compare_clock_fit_with_robust_policy([{"elapsed_s":0,"offset_ms":0},{"elapsed_s":1,"offset_ms":1},{"elapsed_s":2,"offset_ms":2},{"elapsed_s":3,"offset_ms":30},{"elapsed_s":4,"offset_ms":4}])
+  self.assertIn(3,r["outlier_indices"]); self.assertAlmostEqual(r["robust_slope_ms_per_s"],1)
+ def test_ols_and_robust_reported(self):
+  r=compare_clock_fit_with_robust_policy([{"elapsed_s":0,"offset_ms":0},{"elapsed_s":1,"offset_ms":1},{"elapsed_s":2,"offset_ms":2},{"elapsed_s":3,"offset_ms":20}])
+  self.assertNotEqual(r["ols_slope_ms_per_s"],r["robust_slope_ms_per_s"])
+ def test_duplicate_epoch_rejected(self):
+  self.assertEqual(compare_clock_fit_with_robust_policy([{"elapsed_s":1,"offset_ms":0},{"elapsed_s":1,"offset_ms":1},{"elapsed_s":2,"offset_ms":2}])["reason"],"nonfinite_or_duplicate_epochs")
+ def test_insufficient_epochs_rejected(self):
+  self.assertFalse(compare_clock_fit_with_robust_policy([{"elapsed_s":0,"offset_ms":0},{"elapsed_s":1,"offset_ms":1}])["valid"])
