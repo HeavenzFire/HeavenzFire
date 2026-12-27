@@ -461,3 +461,26 @@ class CertificateChainRevocationEvidenceBinding(unittest.TestCase):
   bad=[dict(self.evidence[0],observed_at_utc="2025-12-31T00:00:00Z"),self.evidence[1]]
   self.assertEqual(validate_certificate_revocation_evidence_binding(self.certs,bad,"2026-12-01T00:00:00Z")["reason"],"revocation_evidence_temporal_inconsistency")
   self.assertEqual(validate_certificate_revocation_evidence_binding(self.certs,self.evidence[:1],"2026-12-01T00:00:00Z")["reason"],"missing_revocation_evidence")
+
+
+class CalibrationDriftTimeValidityEnvelope(unittest.TestCase):
+ def setUp(self):
+  self.cal={"calibration_id":"CAL-21","calibration_revision":"rev-4","effective_from_utc":"2026-01-01T00:00:00Z",
+   "effective_to_utc":"2026-12-31T23:59:59Z","reference_utc":"2026-01-01T00:00:00Z",
+   "drift_rate_ppm_per_day":0.01,"drift_bound_ppm":5.0,"interpolation_allowed":True}
+ def test_inside_effective_interval_is_eligible(self):
+  r=assess_calibration_drift_envelope(self.cal,"2026-01-11T00:00:00Z")
+  self.assertTrue(r["valid"]); self.assertTrue(r["interpolation_eligible"]); self.assertIsNone(r["measured_drift_ppm"])
+ def test_outside_interval_rejected(self):
+  self.assertEqual(assess_calibration_drift_envelope(self.cal,"2027-01-01T00:00:00Z")["reason"],"calibration_outside_effective_interval")
+ def test_projected_drift_bound_enforced(self):
+  c=dict(self.cal,drift_rate_ppm_per_day=1.0)
+  self.assertEqual(assess_calibration_drift_envelope(c,"2026-01-11T00:00:00Z")["reason"],"projected_drift_exceeds_bound")
+ def test_invalid_timezone_and_interval_rejected(self):
+  self.assertEqual(assess_calibration_drift_envelope(self.cal,"2026-01-11T00:00:00")["reason"],"timezone_required")
+  c=dict(self.cal,effective_from_utc="2026-12-31T00:00:00Z")
+  self.assertEqual(assess_calibration_drift_envelope(c,"2026-12-30T00:00:00Z")["reason"],"invalid_calibration_effective_interval")
+ def test_observed_drift_and_interpolation_policy(self):
+  self.assertEqual(assess_calibration_drift_envelope(self.cal,"2026-01-11T00:00:00Z",observed_drift_ppm=6)["reason"],"observed_drift_exceeds_bound")
+  r=assess_calibration_drift_envelope(dict(self.cal,interpolation_allowed=False),"2026-01-11T00:00:00Z")
+  self.assertTrue(r["valid"]); self.assertFalse(r["interpolation_eligible"])

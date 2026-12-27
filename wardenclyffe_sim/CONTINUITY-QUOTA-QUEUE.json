@@ -2870,6 +2870,20 @@
         "artifact_sha256": "09a44482f7b19edfb67de085c88e661f3c4ef4825d5c484c507d04759d3fc362",
         "artifact_expired": false
       }
+    },
+    {
+      "id": "meter-calibration-drift-time-validity-envelope",
+      "branch": "hardbake/local-orchestrator-dots",
+      "status": "pending_actions",
+      "report": "wardenclyffe_sim/METER-CALIBRATION-DRIFT-TIME-VALIDITY-ENVELOPE.json",
+      "tests": {
+        "new_tests": 5,
+        "cumulative_passed": 137,
+        "failed": 0
+      },
+      "physical_measurements": null,
+      "hardware_validation": null,
+      "measured_drift_ppm": null
     }
   ],
   "continuity_design": {
@@ -2949,10 +2963,6 @@
   },
   "next_slice_proposal": [
     {
-      "id": "meter-calibration-drift-time-validity-envelope",
-      "scope": "Validate calibration effective intervals, drift bounds, and interpolation eligibility against timestamped synthetic evidence; keep measured drift null."
-    },
-    {
       "id": "meter-multichannel-clock-uncertainty-covariance",
       "scope": "Propagate channel timestamp uncertainty and cross-channel covariance into synchronization bounds; reject missing or non-PSD covariance."
     },
@@ -2992,7 +3002,7 @@
   "queue_status": "ready_for_next_round",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T16:32:30Z",
+  "updated_utc": "2026-12-27T16:34:00Z",
   "latest_round": {
     "id": "meter-covariance-reset-derived-unit-domain-certificate-round",
     "completed_slices": [

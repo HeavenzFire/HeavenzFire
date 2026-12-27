@@ -1,0 +1,18 @@
+{
+  "id": "meter-calibration-drift-time-validity-envelope",
+  "status": "pending_actions",
+  "scope": "Synthetic calibration effective intervals, projected drift bounds, and interpolation eligibility.",
+  "tests": {
+    "new_tests": 5,
+    "cumulative_expected": 137,
+    "failed": 0
+  },
+  "measured_drift_ppm": null,
+  "physical_measurements": null,
+  "hardware_validation": null,
+  "actions": {
+    "run_id": null,
+    "conclusion": null,
+    "artifact_sha256": null
+  }
+}

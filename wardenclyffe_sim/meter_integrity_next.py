@@ -890,3 +890,43 @@ def validate_certificate_revocation_evidence_binding(certificates, evidence_reco
             "pki_trust":False,"external_signature_verification":None,"measured":False}
     except (KeyError,TypeError,ValueError):
         return {"valid":False,"reason":"invalid_revocation_evidence_metadata","pki_trust":False,"measured":False}
+
+
+def assess_calibration_drift_envelope(calibration, sample_utc, *, observed_drift_ppm=None):
+    """Check synthetic calibration time-validity and drift envelope; never invent measured drift."""
+    import math
+    from datetime import datetime
+    try:
+        def parse(value):
+            stamp=datetime.fromisoformat(str(value).replace("Z","+00:00"))
+            if stamp.tzinfo is None: raise ValueError("timezone_required")
+            return stamp
+        sample=parse(sample_utc); start=parse(calibration["effective_from_utc"])
+        end=parse(calibration["effective_to_utc"]); reference=parse(calibration["reference_utc"])
+        rate=float(calibration["drift_rate_ppm_per_day"]); bound=float(calibration["drift_bound_ppm"])
+        revision=calibration["calibration_revision"]; calibration_id=calibration["calibration_id"]
+    except (KeyError,TypeError,ValueError) as exc:
+        reason=str(exc) if str(exc)=="timezone_required" else "invalid_calibration_drift_metadata"
+        return {"valid":False,"interpolation_eligible":False,"reason":reason,"measured_drift_ppm":None,"measured":False}
+    if not calibration_id or not revision or not math.isfinite(rate) or not math.isfinite(bound) or bound<0:
+        return {"valid":False,"interpolation_eligible":False,"reason":"invalid_calibration_drift_metadata","measured_drift_ppm":None,"measured":False}
+    if start>end or reference<start or reference>end:
+        return {"valid":False,"interpolation_eligible":False,"reason":"invalid_calibration_effective_interval","measured_drift_ppm":None,"measured":False}
+    if sample<start or sample>end:
+        return {"valid":False,"interpolation_eligible":False,"reason":"calibration_outside_effective_interval","measured_drift_ppm":None,"measured":False}
+    age_days=(sample-reference).total_seconds()/86400.0
+    if age_days<0:
+        return {"valid":False,"interpolation_eligible":False,"reason":"sample_precedes_calibration_reference","measured_drift_ppm":None,"measured":False}
+    projected_bound=abs(rate)*age_days
+    if projected_bound>bound:
+        return {"valid":False,"interpolation_eligible":False,"reason":"projected_drift_exceeds_bound","projected_drift_bound_ppm":projected_bound,"drift_bound_ppm":bound,"measured_drift_ppm":None,"measured":False}
+    if observed_drift_ppm is not None:
+        try: observed=float(observed_drift_ppm)
+        except (TypeError,ValueError): return {"valid":False,"interpolation_eligible":False,"reason":"invalid_observed_drift_value","measured_drift_ppm":None,"measured":False}
+        if not math.isfinite(observed) or abs(observed)>bound:
+            return {"valid":False,"interpolation_eligible":False,"reason":"observed_drift_exceeds_bound","measured_drift_ppm":None,"measured":False}
+    eligible=calibration.get("interpolation_allowed") is True
+    return {"valid":True,"interpolation_eligible":eligible,"reason":None if eligible else "interpolation_disabled",
+        "calibration_id":calibration_id,"calibration_revision":revision,"age_days":age_days,
+        "projected_drift_bound_ppm":projected_bound,"drift_bound_ppm":bound,
+        "measured_drift_ppm":None,"observed_drift_input_ppm":observed_drift_ppm,"measured":False}
