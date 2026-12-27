@@ -142,11 +142,20 @@ function validConsensus(candidateCommit) {
   };
 }
 
-test('manifest contains 16 unique named roles and caps parallelism at four', () => {
+test('manifest contains 16 unique named roles and permits up to 16 peer-backed slots', () => {
   const manifest = readManifest();
   assert.equal(manifest.agents.length, 16);
   assert.equal(new Set(manifest.agents.map(agent => agent.id)).size, 16);
-  assert.ok(manifest.maxParallel >= 1 && manifest.maxParallel <= 4);
+  assert.ok(manifest.maxParallel >= 1 && manifest.maxParallel <= 16);
+});
+
+test('manifest rejects more than sixteen parallel slots', t => {
+  const source = readManifest();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-manifest-cap-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const file = path.join(root, 'agent-manifest.json');
+  fs.writeFileSync(file, JSON.stringify({ ...source, maxParallel: 17 }), 'utf8');
+  assert.throws(() => readManifest(file), /maxParallel_must_be_1_to_16/);
 });
 
 test('refuses non-loopback bind addresses and remote Ollama endpoints', () => {
