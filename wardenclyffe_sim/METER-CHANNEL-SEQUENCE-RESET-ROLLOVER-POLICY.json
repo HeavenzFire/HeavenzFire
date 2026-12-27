@@ -1,6 +1,6 @@
 {
   "id": "meter-channel-sequence-reset-rollover-policy",
-  "status": "implemented_pending_actions_validation",
+  "status": "verified",
   "scope": "meter-channel-sequence-reset-rollover-policy",
   "validation": "four deterministic synthetic contract tests; cumulative GitHub Actions",
   "physical_measurements": null,
@@ -9,5 +9,16 @@
   "limitations": [
     "synthetic fixtures only",
     "no calibrated instrument observations"
-  ]
+  ],
+  "tests": {
+    "cumulative_passed": 100,
+    "failed": 0
+  },
+  "actions": {
+    "run_id": 52136853966,
+    "conclusion": "success",
+    "commit": "e597535f911925dbc9d2955859ed151af2aa0916",
+    "artifact_sha256": "8f5383e3a6e6791de5cd246e36f765d1ded41387280d3c2d83d168d019f4837d",
+    "artifact_expired": false
+  }
 }

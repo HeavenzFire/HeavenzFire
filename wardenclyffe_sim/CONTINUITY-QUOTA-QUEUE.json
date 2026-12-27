@@ -2669,66 +2669,101 @@
       "id": "meter-calibration-covariance-model-versioning",
       "branch": "hardbake/local-orchestrator-dots",
       "report": "wardenclyffe_sim/METER-CALIBRATION-COVARIANCE-MODEL-VERSIONING.json",
-      "status": "implemented_pending_actions_validation",
+      "status": "verified",
       "tests": {
         "new_tests": 4,
-        "passed": null,
-        "failed": null
+        "cumulative_passed": 96,
+        "failed": 0
       },
       "physical_measurements": null,
-      "hardware_validation": null
+      "hardware_validation": null,
+      "commit": "ff12fe4a41f25a525cf85ff4e0ace8ddcdf903e2",
+      "actions": {
+        "run_id": 52136841812,
+        "conclusion": "success",
+        "artifact_sha256": "d463ca973590e93b976673fbfbbfbe63adb6cb95aa158455b200b4438bdce91b",
+        "artifact_expired": false
+      }
     },
     {
       "id": "meter-channel-sequence-reset-rollover-policy",
       "branch": "hardbake/local-orchestrator-dots",
       "report": "wardenclyffe_sim/METER-CHANNEL-SEQUENCE-RESET-ROLLOVER-POLICY.json",
-      "status": "implemented_pending_actions_validation",
+      "status": "verified",
       "tests": {
         "new_tests": 4,
-        "passed": null,
-        "failed": null
+        "cumulative_passed": 100,
+        "failed": 0
       },
       "physical_measurements": null,
-      "hardware_validation": null
+      "hardware_validation": null,
+      "commit": "e597535f911925dbc9d2955859ed151af2aa0916",
+      "actions": {
+        "run_id": 52136853966,
+        "conclusion": "success",
+        "artifact_sha256": "8f5383e3a6e6791de5cd246e36f765d1ded41387280d3c2d83d168d019f4837d",
+        "artifact_expired": false
+      }
     },
     {
       "id": "meter-derived-unit-dimension-algebra",
       "branch": "hardbake/local-orchestrator-dots",
       "report": "wardenclyffe_sim/METER-DERIVED-UNIT-DIMENSION-ALGEBRA.json",
-      "status": "implemented_pending_actions_validation",
+      "status": "verified",
       "tests": {
         "new_tests": 4,
-        "passed": null,
-        "failed": null
+        "cumulative_passed": 104,
+        "failed": 0
       },
       "physical_measurements": null,
-      "hardware_validation": null
+      "hardware_validation": null,
+      "commit": "db7b7ed0bbec3fcc5841a440cd1be627342537ca",
+      "actions": {
+        "run_id": 52136866834,
+        "conclusion": "success",
+        "artifact_sha256": "e7049ad13f85e21218652c16d121e687bfaa22dbf555d18c8a7d86cb9dec0ac9",
+        "artifact_expired": false
+      }
     },
     {
       "id": "meter-ledger-checkpoint-domain-separation",
       "branch": "hardbake/local-orchestrator-dots",
       "report": "wardenclyffe_sim/METER-LEDGER-CHECKPOINT-DOMAIN-SEPARATION.json",
-      "status": "implemented_pending_actions_validation",
+      "status": "verified",
       "tests": {
         "new_tests": 4,
-        "passed": null,
-        "failed": null
+        "cumulative_passed": 108,
+        "failed": 0
       },
       "physical_measurements": null,
-      "hardware_validation": null
+      "hardware_validation": null,
+      "commit": "d6005254677f7af5af43cedc0ba99263a596d479",
+      "actions": {
+        "run_id": 52136925582,
+        "conclusion": "success",
+        "artifact_sha256": "a5a7023be17aefee7bd6185465e038e5af99e5fca79980665eac92d4fa9300c0",
+        "artifact_expired": false
+      }
     },
     {
       "id": "meter-certificate-chain-validity-revocation-consistency",
       "branch": "hardbake/local-orchestrator-dots",
       "report": "wardenclyffe_sim/METER-CERTIFICATE-CHAIN-VALIDITY-REVOCATION-CONSISTENCY.json",
-      "status": "implemented_pending_actions_validation",
+      "status": "verified",
       "tests": {
         "new_tests": 4,
-        "passed": null,
-        "failed": null
+        "cumulative_passed": 112,
+        "failed": 0
       },
       "physical_measurements": null,
-      "hardware_validation": null
+      "hardware_validation": null,
+      "commit": "e748ad90e123b31ebe7637bbc7daed1dc3ca5e81",
+      "actions": {
+        "run_id": 52136971405,
+        "conclusion": "success",
+        "artifact_sha256": "4bcf16b890fd8054625d9f3f55167d97fd548fcd3dcc4ff82c0c5af4d2be0f3c",
+        "artifact_expired": false
+      }
     }
   ],
   "continuity_design": {
@@ -2796,17 +2831,38 @@
     "staged_paths": 0
   },
   "next_round_proposal": {
-    "round": "twenty_fifth_round",
-    "scope": "Cloud-only synthetic meter integrity; branch-only sequential slices, cumulative Actions artifacts, no local probes, measured values remain null absent instruments.",
+    "round": "next-five-meter-integrity-slices",
+    "scope": "Cloud-only synthetic meter integrity; branch-only, cumulative Actions artifacts, no local probes, production GATE_HOLD.",
     "slices": [
-      "meter-calibration-covariance-model-versioning",
-      "meter-channel-sequence-reset-rollover-policy",
-      "meter-derived-unit-dimension-algebra",
-      "meter-ledger-checkpoint-domain-separation",
-      "meter-certificate-chain-validity-revocation-consistency"
+      "meter-calibration-covariance-positive-semidefinite-scaling",
+      "meter-channel-reset-epoch-provenance",
+      "meter-derived-unit-registry-dependency-lock",
+      "meter-ledger-domain-separation-schema-migration",
+      "meter-certificate-chain-revocation-evidence-binding"
     ]
   },
-  "next_slice_proposal": [],
+  "next_slice_proposal": [
+    {
+      "id": "meter-calibration-covariance-positive-semidefinite-scaling",
+      "scope": "Test scale-aware PSD validation and numerical tolerance boundaries for versioned calibration covariance models; reject ill-conditioned or non-finite matrices."
+    },
+    {
+      "id": "meter-channel-reset-epoch-provenance",
+      "scope": "Bind channel reset events to explicit reset authority and epoch provenance; reject unproven reset markers while preserving source order."
+    },
+    {
+      "id": "meter-derived-unit-registry-dependency-lock",
+      "scope": "Record transitive derived-unit dependencies and registry digests; reject dependency drift and cycles across version updates."
+    },
+    {
+      "id": "meter-ledger-domain-separation-schema-migration",
+      "scope": "Define explicit schema migration identity and compatibility policy for domain-separated checkpoint digests; reject implicit cross-version verification."
+    },
+    {
+      "id": "meter-certificate-chain-revocation-evidence-binding",
+      "scope": "Bind synthetic revocation decisions to evidence identifiers and timestamps; reject missing, conflicting, or temporally inconsistent evidence without claiming PKI trust."
+    }
+  ],
   "policy": {
     "do_not_lower_ram_gate": true,
     "lawful_continuity_only": true,
@@ -2827,10 +2883,10 @@
     "use_local_models_and_durable_work_queue": true
   },
   "queue_id": "CONTINUITY-QUOTA",
-  "queue_status": "validation_pending",
+  "queue_status": "completed",
   "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T16:36:00Z",
+  "updated_utc": "2026-12-27T16:42:00Z",
   "latest_round": {
     "id": "meter-covariance-reset-derived-unit-domain-certificate-round",
     "completed_slices": [
@@ -2840,12 +2896,54 @@
       "meter-ledger-checkpoint-domain-separation",
       "meter-certificate-chain-validity-revocation-consistency"
     ],
-    "tests_passed": null,
-    "tests_failed": null,
+    "tests_passed": 112,
+    "tests_failed": 0,
     "physical_measurements": null,
     "hardware_validation": null,
     "avatar_live_proof": null,
-    "execution_scope": "GitHub connector branch-only; five sequential commits; cumulative Actions pending; no local probes or process changes",
+    "per_slice_actions": [
+      {
+        "id": "meter-calibration-covariance-model-versioning",
+        "run_id": 52136841812,
+        "conclusion": "success",
+        "cumulative_tests": 96,
+        "artifact_sha256": "d463ca973590e93b976673fbfbbfbe63adb6cb95aa158455b200b4438bdce91b",
+        "artifact_expired": false
+      },
+      {
+        "id": "meter-channel-sequence-reset-rollover-policy",
+        "run_id": 52136853966,
+        "conclusion": "success",
+        "cumulative_tests": 100,
+        "artifact_sha256": "8f5383e3a6e6791de5cd246e36f765d1ded41387280d3c2d83d168d019f4837d",
+        "artifact_expired": false
+      },
+      {
+        "id": "meter-derived-unit-dimension-algebra",
+        "run_id": 52136866834,
+        "conclusion": "success",
+        "cumulative_tests": 104,
+        "artifact_sha256": "e7049ad13f85e21218652c16d121e687bfaa22dbf555d18c8a7d86cb9dec0ac9",
+        "artifact_expired": false
+      },
+      {
+        "id": "meter-ledger-checkpoint-domain-separation",
+        "run_id": 52136925582,
+        "conclusion": "success",
+        "cumulative_tests": 108,
+        "artifact_sha256": "a5a7023be17aefee7bd6185465e038e5af99e5fca79980665eac92d4fa9300c0",
+        "artifact_expired": false
+      },
+      {
+        "id": "meter-certificate-chain-validity-revocation-consistency",
+        "run_id": 52136971405,
+        "conclusion": "success",
+        "cumulative_tests": 112,
+        "artifact_sha256": "4bcf16b890fd8054625d9f3f55167d97fd548fcd3dcc4ff82c0c5af4d2be0f3c",
+        "artifact_expired": false
+      }
+    ],
+    "execution_scope": "GitHub connector branch-only; five sequential commits; five successful cumulative synthetic meter Actions runs and uploaded artifacts; no local probes/process changes",
     "constraints": {
       "production_gate": "GATE_HOLD",
       "ram_status": "critical_user_reported",

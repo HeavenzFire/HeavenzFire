@@ -1,6 +1,6 @@
 {
   "id": "meter-derived-unit-dimension-algebra",
-  "status": "implemented_pending_actions_validation",
+  "status": "verified",
   "scope": "meter-derived-unit-dimension-algebra",
   "validation": "four deterministic synthetic contract tests; cumulative GitHub Actions",
   "physical_measurements": null,
@@ -9,5 +9,16 @@
   "limitations": [
     "synthetic fixtures only",
     "no calibrated instrument observations"
-  ]
+  ],
+  "tests": {
+    "cumulative_passed": 104,
+    "failed": 0
+  },
+  "actions": {
+    "run_id": 52136866834,
+    "conclusion": "success",
+    "commit": "db7b7ed0bbec3fcc5841a440cd1be627342537ca",
+    "artifact_sha256": "e7049ad13f85e21218652c16d121e687bfaa22dbf555d18c8a7d86cb9dec0ac9",
+    "artifact_expired": false
+  }
 }

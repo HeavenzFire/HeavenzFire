@@ -1,6 +1,6 @@
 {
   "id": "meter-calibration-covariance-model-versioning",
-  "status": "implemented_pending_actions_validation",
+  "status": "verified",
   "scope": "meter-calibration-covariance-model-versioning",
   "validation": "four deterministic synthetic contract tests; cumulative GitHub Actions",
   "physical_measurements": null,
@@ -9,5 +9,16 @@
   "limitations": [
     "synthetic fixtures only",
     "no calibrated instrument observations"
-  ]
+  ],
+  "tests": {
+    "cumulative_passed": 96,
+    "failed": 0
+  },
+  "actions": {
+    "run_id": 52136841812,
+    "conclusion": "success",
+    "commit": "ff12fe4a41f25a525cf85ff4e0ace8ddcdf903e2",
+    "artifact_sha256": "d463ca973590e93b976673fbfbbfbe63adb6cb95aa158455b200b4438bdce91b",
+    "artifact_expired": false
+  }
 }

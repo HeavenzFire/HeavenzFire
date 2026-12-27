@@ -1,9 +1,20 @@
 {
   "id": "meter-ledger-checkpoint-domain-separation",
-  "status": "implemented_pending_actions_validation",
+  "status": "verified",
   "scope": "Add schema/type domain separation to canonical checkpoint digests; test cross-object substitution resistance without claiming signatures.",
   "validation": "four deterministic synthetic tests",
   "physical_measurements": null,
   "hardware_validation": null,
-  "avatar_live_proof": null
+  "avatar_live_proof": null,
+  "tests": {
+    "cumulative_passed": 108,
+    "failed": 0
+  },
+  "actions": {
+    "run_id": 52136925582,
+    "conclusion": "success",
+    "commit": "d6005254677f7af5af43cedc0ba99263a596d479",
+    "artifact_sha256": "a5a7023be17aefee7bd6185465e038e5af99e5fca79980665eac92d4fa9300c0",
+    "artifact_expired": false
+  }
 }
