@@ -5,7 +5,7 @@
 - Branch: `hardbake/local-orchestrator-dots`
 - Start head: `c86a430727bc828dc77e90b1e0721aeaaf3ef0fb`
 - Five queued meter slices completed; final validation plus other-instance evidence-verification slice included.
-- Queue count before this round: 227 completed. New completed entries: 6. Expected queue total after final metadata commit: 233.
+- Queue count before this round: 227 completed. New completed entries: 6. Final queue count verified: 233.
 - No merge, main update, force-push, local checkout, or local probe.
 
 ## Meter milestones
@@ -18,8 +18,10 @@
 ## Error accounting
 - Clock covariance initial commit `80d66225a6694614975a18ba22f460280f9189a9`: Actions run 52139094371 failed with 1 test error, `NameError: math is not defined`.
 - Correction commit `d0dd7f7a72ba098cb3dca0a32208a2cf6ee45251`: removed the undeclared math reference from the assertion; full cumulative suite passed in run 52139125905.
-- Final meter suite: 153 passed, 0 failed. Historical initial test errors this round: 1; corrected: 1. Do not summarize the round as zero errors.
+- Final combined suite including report-verification tests: 156 passed, 0 failed. Historical initial test errors this round: 1; corrected: 1. Do not summarize the round as zero errors.
 - Other Actions warnings/cancellations are not counted as meter test failures; see individual run records.
+
+- Verification suite: Actions run 52139586769 passed 156 combined tests; artifact SHA-256 `273e987caa8a062fdff4b130d03e118a6198620f076694832d5d1fbc98cf5659` (unexpired). The CI source commit was `0348f2e0d11d238674d5f27ea0eb62dd6f4d2be6`.
 
 ## Other-instance report verification
 - Attribution retained as “other instance”; original report artifact was not found in inspected GitHub sources.
