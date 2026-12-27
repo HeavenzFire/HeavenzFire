@@ -75,3 +75,13 @@ independent verification.
   outreach, publication, credential access, or destructive operation is
   enabled by this module.
 - GitHub Actions workers are ephemeral CI jobs, not persistent Dots agents.
+
+## GitHub dispatch and reconnect evidence
+
+`github-evidence-adapter.cjs` provides a bounded, injected GitHub Actions workflow-dispatch contract and a separate evidence reconciler. It is **disabled by default** and performs no network access unless an owner explicitly enables it with an injected credential provider and transport. The workflow ID must be allowlisted, the ref is fixed to `hardbake/local-orchestrator-dots`, and the envelope binds task UUID, canonical Dots task digest, full source commit, capabilities, expiry, and idempotency key.
+
+The append/fsync SHA-256 dispatch ledger reserves an idempotency key before transport. A lost response is recorded as `unknown` and is never automatically retried, avoiding duplicate workflow dispatch. Credentials are passed only to the injected transport and are not stored in the ledger or payload.
+
+Evidence reconciliation requires an injected trusted GitHub API verifier; caller-supplied run fields alone are not trusted. It checks exact task/digest/workflow/ref/commit binding, completed-success outcome, artifact ID and digest, artifact expiry, clock skew, current Dots worker ID and lease generation, and duplicate run delivery. The Dots API exposes `/v1/github/dispatch` only after Dots approval and `/v1/github/reconcile` only while the current fenced lease is valid. A successful reconciliation completes the Dots task with the verified evidence record.
+
+No live workflow dispatch or external GitHub mutation is performed by unit tests or by the current development session. LocalOrchestrator's independent trusted approval remains a separate gate for model execution; a Dots approval is not an Orchestrator approval.
