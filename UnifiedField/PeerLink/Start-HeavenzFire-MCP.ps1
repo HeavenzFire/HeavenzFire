@@ -66,7 +66,7 @@ $env:HF_MCP_TOKEN = $Token
 $env:HF_MCP_ROOT = if ($FullProfile) { $env:USERPROFILE } else { $Root }
 if ($HumanForgeRoot) {
     $ResolvedHumanForgeRoot = (Resolve-Path -LiteralPath $HumanForgeRoot -ErrorAction Stop).Path
-    $ExpectedHumanForgeRoot = 'C:\Users\rucke\HeavenzFire\UnifiedField\HeavenzFire\UnifiedField\QuantumLab\HeavenzFire-Studio\apps\human-forge'
+    $ExpectedHumanForgeRoot = 'C:\Users\rucke\HeavenzFire\e2e-light\UnifiedField\QuantumLab\HeavenzFire-Studio\apps\human-forge'
     if ($ResolvedHumanForgeRoot.TrimEnd('\') -ine $ExpectedHumanForgeRoot.TrimEnd('\')) { throw 'Human Forge scope must match the explicitly authorized application root.' }
     $env:HF_MCP_EXTRA_ROOTS = ConvertTo-Json -InputObject @{ 'human-forge' = $ResolvedHumanForgeRoot } -Compress
 } else { $env:HF_MCP_EXTRA_ROOTS = '{}' }
