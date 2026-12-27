@@ -1,5 +1,5 @@
 {
-  "active_slice": "meter-calibration-covariance-model-versioning",
+  "active_slice": "meter-channel-sequence-reset-rollover-policy",
   "branch": "hardbake/local-orchestrator-dots",
   "completed": [
     {
@@ -2677,6 +2677,19 @@
       },
       "physical_measurements": null,
       "hardware_validation": null
+    },
+    {
+      "id": "meter-channel-sequence-reset-rollover-policy",
+      "branch": "hardbake/local-orchestrator-dots",
+      "report": "wardenclyffe_sim/METER-CHANNEL-SEQUENCE-RESET-ROLLOVER-POLICY.json",
+      "status": "implemented_pending_actions_validation",
+      "tests": {
+        "new_tests": 4,
+        "passed": null,
+        "failed": null
+      },
+      "physical_measurements": null,
+      "hardware_validation": null
     }
   ],
   "continuity_design": {
@@ -2756,10 +2769,6 @@
   },
   "next_slice_proposal": [
     {
-      "id": "meter-channel-sequence-reset-rollover-policy",
-      "scope": "Define explicit per-channel reset and counter-rollover markers; reject ambiguous discontinuities and preserve original record order."
-    },
-    {
       "id": "meter-derived-unit-dimension-algebra",
       "scope": "Validate derived-unit dimension vectors and exact rational factors against a versioned registry; reject inconsistent derived definitions."
     },
@@ -2799,11 +2808,11 @@
   "latest_round": {
     "id": "meter-covariance-reset-derived-unit-domain-certificate-round",
     "completed_slices": [
-      "meter-channel-sequence-epoch-alignment",
       "meter-unit-registry-version-and-provenance",
       "meter-ledger-checkpoint-canonicalization-version",
       "meter-certificate-chain-issuer-binding",
-      "meter-calibration-covariance-model-versioning"
+      "meter-calibration-covariance-model-versioning",
+      "meter-channel-sequence-reset-rollover-policy"
     ],
     "tests_passed": null,
     "tests_failed": null,

@@ -584,3 +584,41 @@ def propagate_with_versioned_covariance_model(points, query, model):
         "input_unit":input_unit,"output_unit":output_unit,"covariance_model_sha256":digest,
         "measured":False,"physical_measurement":None})
     return result
+
+def validate_channel_sequence_resets_and_rollovers(records, *, counter_modulus=None):
+    """Validate explicit reset/rollover markers while preserving source order and recording gaps."""
+    if not isinstance(records,list) or not records:
+        return {"valid":False,"reason":"sequence_records_required","measured":False}
+    if counter_modulus is not None and (isinstance(counter_modulus,bool) or not isinstance(counter_modulus,int) or counter_modulus<2):
+        return {"valid":False,"reason":"invalid_counter_modulus","measured":False}
+    gaps=[]; events=[]; previous=None; previous_epoch=None
+    for index,row in enumerate(records):
+        try:
+            seq=row["sequence"]; epoch=row["sequence_epoch"]
+            reset=row.get("sequence_reset",False); rollover=row.get("counter_rollover",False)
+            if isinstance(seq,bool) or not isinstance(seq,int) or seq<0 or not isinstance(epoch,str) or not epoch:
+                raise ValueError()
+            if not isinstance(reset,bool) or not isinstance(rollover,bool) or (reset and rollover):
+                return {"valid":False,"reason":"ambiguous_sequence_discontinuity_marker","record_index":index,"measured":False}
+            if previous is not None:
+                if reset:
+                    if epoch==previous_epoch or seq>=previous:
+                        return {"valid":False,"reason":"invalid_sequence_reset_transition","record_index":index,"measured":False}
+                    events.append({"index":index,"kind":"reset","from_epoch":previous_epoch,"to_epoch":epoch})
+                elif rollover:
+                    if counter_modulus is None or epoch!=previous_epoch or previous>=counter_modulus or seq>=previous or previous<counter_modulus-1 or seq>1:
+                        return {"valid":False,"reason":"invalid_counter_rollover_transition","record_index":index,"measured":False}
+                    events.append({"index":index,"kind":"rollover","modulus":counter_modulus})
+                else:
+                    if epoch!=previous_epoch:
+                        return {"valid":False,"reason":"unmarked_sequence_epoch_change","record_index":index,"measured":False}
+                    if seq<=previous:
+                        return {"valid":False,"reason":"unmarked_sequence_decrease","record_index":index,"measured":False}
+                    if seq>previous+1: gaps.extend(range(previous+1,seq))
+            elif reset or rollover:
+                return {"valid":False,"reason":"marker_without_preceding_sequence","record_index":index,"measured":False}
+            previous=seq; previous_epoch=epoch
+        except (KeyError,TypeError,ValueError):
+            return {"valid":False,"reason":"invalid_sequence_record","record_index":index,"measured":False}
+    return {"valid":True,"sequence_gaps":gaps,"events":events,"source_order_preserved":True,
+        "records_reordered":False,"measured":False}

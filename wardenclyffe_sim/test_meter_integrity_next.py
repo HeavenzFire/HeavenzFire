@@ -299,3 +299,18 @@ class CalibrationCovarianceModelVersioning(unittest.TestCase):
  def test_point_order_binding_rejected(self):
   m=dict(self.model,point_ids=["p2","p1"])
   self.assertEqual(propagate_with_versioned_covariance_model(self.points,5,m)["reason"],"covariance_model_point_binding_mismatch")
+
+class ChannelSequenceResetRolloverPolicy(unittest.TestCase):
+ def test_explicit_reset_requires_new_epoch(self):
+  r=validate_channel_sequence_resets_and_rollovers([{"sequence":8,"sequence_epoch":"e1"},{"sequence":0,"sequence_epoch":"e2","sequence_reset":True}])
+  self.assertTrue(r["valid"]); self.assertEqual(r["events"][0]["kind"],"reset")
+ def test_unmarked_decrease_rejected(self):
+  r=validate_channel_sequence_resets_and_rollovers([{"sequence":8,"sequence_epoch":"e1"},{"sequence":0,"sequence_epoch":"e1"}])
+  self.assertEqual(r["reason"],"unmarked_sequence_decrease")
+ def test_rollover_requires_modulus_and_boundary(self):
+  records=[{"sequence":99,"sequence_epoch":"e1"},{"sequence":0,"sequence_epoch":"e1","counter_rollover":True}]
+  self.assertEqual(validate_channel_sequence_resets_and_rollovers(records,counter_modulus=100)["events"][0]["kind"],"rollover")
+  self.assertEqual(validate_channel_sequence_resets_and_rollovers(records)["reason"],"invalid_counter_rollover_transition")
+ def test_gaps_reported_and_order_preserved(self):
+  r=validate_channel_sequence_resets_and_rollovers([{"sequence":1,"sequence_epoch":"e1"},{"sequence":4,"sequence_epoch":"e1"}])
+  self.assertEqual(r["sequence_gaps"],[2,3]); self.assertTrue(r["source_order_preserved"])
