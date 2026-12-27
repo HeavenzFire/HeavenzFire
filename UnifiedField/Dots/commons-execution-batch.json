@@ -101,6 +101,6 @@
     }
   ],
   "status": "queued_for_owner_approval_and_cloud_dispatch",
-  "created_utc": "2026-12-27T00:00:00Z",
+  "created_utc": "2026-12-27T16:59:54.684Z",
   "note": "This manifest is a batched assignment specification committed to the target branch. It is not evidence that Dots has accepted, approved, leased, or executed the tasks."
 }
