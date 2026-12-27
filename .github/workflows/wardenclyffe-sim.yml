@@ -1,46 +1,35 @@
 name: Wardenclyffe simulation tests
 on:
   push:
-    branches:
-      - hardbake/local-orchestrator-dots
-    paths:
-      - "wardenclyffe_sim/**"
-      - ".devcontainer/wardenclyffe/**"
-      - ".github/workflows/wardenclyffe-sim.yml"
+    branches: [hardbake/local-orchestrator-dots]
+    paths: ["wardenclyffe_sim/**", ".devcontainer/wardenclyffe/**", ".github/workflows/wardenclyffe-sim.yml"]
   pull_request:
-    paths:
-      - "wardenclyffe_sim/**"
-      - ".devcontainer/wardenclyffe/**"
-      - ".github/workflows/wardenclyffe-sim.yml"
+    paths: ["wardenclyffe_sim/**", ".devcontainer/wardenclyffe/**", ".github/workflows/wardenclyffe-sim.yml"]
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: wardenclyffe-sim-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
-  cli-tests:
+  cli-and-energy-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Verify zero-telemetry CLI and RAM routing
-        run: python -m unittest wardenclyffe_sim.test_hfide_cli -v 2>&1 | tee cli-tests.txt
-      - name: Generate source hash ledger
-        run: sha256sum wardenclyffe_sim/hfide_cli.py wardenclyffe_sim/test_hfide_cli.py wardenclyffe_sim/CONTINUITY-QUOTA-QUEUE.json .devcontainer/wardenclyffe/devcontainer.json .github/workflows/wardenclyffe-sim.yml > SHA256SUMS.txt
-      - name: Upload branch-only evidence
-        uses: actions/upload-artifact@v4
+      - name: Verify CLI and energy slice harnesses
+        run: python -m unittest wardenclyffe_sim.test_hfide_cli wardenclyffe_sim.test_ai_energy_followups -v 2>&1 | tee tests.txt
+      - name: Generate SHA-256 evidence
+        run: find wardenclyffe_sim -maxdepth 1 -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
         with:
-          name: hfide-cli-evidence-${{ github.sha }}
+          name: ai-energy-evidence-${{ github.sha }}
           path: |
-            cli-tests.txt
+            tests.txt
             SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
-      - name: Verify branch-safe workspace
+      - name: Branch guard
         run: |
           test "$(git branch --show-current)" != "main"
           git diff --check

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "branch": "hardbake/local-orchestrator-dots",
+  "hashes": "SHA256SUMS.txt uploaded by each corresponding GitHub Actions run",
+  "entries": [
+    {
+      "slice": "ollama-wall-power-token-benchmark",
+      "report": "wardenclyffe_sim/OLLAMA-WALL-POWER-TOKEN-BENCHMARK.json",
+      "tests_passed": 2,
+      "tests_failed": 0,
+      "hashes_in_actions_artifact": true,
+      "physical_measurement": false
+    }
+  ]
+}

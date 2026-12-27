@@ -1984,6 +1984,17 @@
         "failed": 0,
         "passed": 1
       }
+    },
+    {
+      "id": "ollama-wall-power-token-benchmark",
+      "branch": "hardbake/local-orchestrator-dots",
+      "status": "verified_harness_measurement_gate_open",
+      "report": "wardenclyffe_sim/OLLAMA-WALL-POWER-TOKEN-BENCHMARK.json",
+      "tests": {
+        "passed": 2,
+        "failed": 0
+      },
+      "note": "Harness for wall watts, idle baseline, duration and actual output-token count. No calibrated meter or synchronized sample available; local inference not started below RAM gate."
     }
   ],
   "continuity_design": {
@@ -2101,11 +2112,6 @@
   "queue_status": "queued",
   "queued_slices": [
     {
-      "id": "ollama-wall-power-token-benchmark",
-      "scope": "instrument wall watts, token counts, latency and idle baseline",
-      "status": "queued"
-    },
-    {
       "id": "quantization-quality-energy-frontier",
       "scope": "same prompt suite compare Q4_K_M and Q8_0 quality and energy when measured",
       "status": "queued"
@@ -2127,5 +2133,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T14:16:18.111904+00:00"
+  "updated_utc": "2026-12-27T14:32:16.070Z"
 }
