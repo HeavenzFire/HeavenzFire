@@ -1,0 +1,13 @@
+{
+  "schema": "heavenzfire.synthetic-meter-integrity.v1",
+  "slice": "meter-immutable-acquisition-ledger-chain",
+  "status": "synthetic_validation_only",
+  "scope": "Append-only deterministic SHA-256 chain with tamper, truncation and reorder detection.",
+  "tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "physical_measurements": null,
+  "measured": false,
+  "hardware_connected": false
+}
