@@ -691,3 +691,31 @@ def verify_domain_separated_checkpoint(record):
     if result["checkpoint_sha256"]!=record.get("checkpoint_sha256"):
         return {"valid":False,"reason":"checkpoint_domain_digest_mismatch","measured":False}
     return result
+
+def validate_certificate_chain_validity_and_revocation(certificates, trusted_anchor_ids, sample_utc):
+    """Check synthetic chain structure, validity intervals, and revocation chronology; no external PKI claim."""
+    from datetime import datetime
+    structural=validate_synthetic_certificate_chain(certificates,trusted_anchor_ids)
+    if not structural["valid"]: return structural
+    try:
+        sample=datetime.fromisoformat(str(sample_utc).replace("Z","+00:00"))
+        if sample.tzinfo is None: raise ValueError()
+        for index,cert in enumerate(certificates):
+            start=datetime.fromisoformat(str(cert["not_before_utc"]).replace("Z","+00:00"))
+            end=datetime.fromisoformat(str(cert["not_after_utc"]).replace("Z","+00:00"))
+            if start.tzinfo is None or end.tzinfo is None or start>=end:
+                return {"valid":False,"reason":"invalid_certificate_validity_interval","certificate_index":index,"pki_trust":False,"measured":False}
+            if sample<start or sample>end:
+                return {"valid":False,"reason":"certificate_outside_validity_interval","certificate_index":index,"pki_trust":False,"measured":False}
+            revoked=cert.get("revoked_at_utc")
+            if revoked is not None:
+                revocation=datetime.fromisoformat(str(revoked).replace("Z","+00:00"))
+                if revocation.tzinfo is None or revocation<start or revocation>end:
+                    return {"valid":False,"reason":"revocation_outside_certificate_validity","certificate_index":index,"pki_trust":False,"measured":False}
+                if revocation<=sample:
+                    return {"valid":False,"reason":"certificate_revoked_at_sample_time","certificate_index":index,"pki_trust":False,"measured":False}
+    except (KeyError,TypeError,ValueError):
+        return {"valid":False,"reason":"invalid_certificate_time_metadata","pki_trust":False,"measured":False}
+    return {"valid":True,"certificate_ids":structural["certificate_ids"],"trust_anchor_id":structural["trust_anchor_id"],
+        "validity_checked_for_all_chain_members":True,"revocation_checked_for_all_chain_members":True,
+        "synthetic_structure_only":True,"pki_trust":False,"external_signature_verification":None,"measured":False}

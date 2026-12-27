@@ -350,3 +350,20 @@ class LedgerCheckpointDomainSeparation(unittest.TestCase):
   self.assertEqual(build_domain_separated_checkpoint({},schema_id="",object_type="sample")["reason"],"checkpoint_domain_metadata_required")
  def test_unsupported_canonicalization_rejected(self):
   self.assertEqual(build_domain_separated_checkpoint({},schema_id="m",object_type="s",canonicalization_version="v9")["reason"],"unsupported_canonicalization_or_digest")
+
+class CertificateChainValidityRevocationConsistency(unittest.TestCase):
+ def setUp(self):
+  self.chain=[{"certificate_id":"leaf","subject":"meter","issuer":"lab-ca","not_before_utc":"2026-01-01T00:00:00Z","not_after_utc":"2027-01-01T00:00:00Z"},
+   {"certificate_id":"root","subject":"lab-ca","issuer":"lab-ca","trust_anchor_id":"lab-anchor","not_before_utc":"2025-01-01T00:00:00Z","not_after_utc":"2028-01-01T00:00:00Z"}]
+ def test_valid_chain_at_sample_time(self):
+  r=validate_certificate_chain_validity_and_revocation(self.chain,["lab-anchor"],"2026-12-01T00:00:00Z")
+  self.assertTrue(r["valid"]); self.assertFalse(r["pki_trust"])
+ def test_revoked_leaf_rejected(self):
+  c=[dict(self.chain[0],revoked_at_utc="2026-11-01T00:00:00Z"),self.chain[1]]
+  self.assertEqual(validate_certificate_chain_validity_and_revocation(c,["lab-anchor"],"2026-12-01T00:00:00Z")["reason"],"certificate_revoked_at_sample_time")
+ def test_invalid_revocation_order_rejected(self):
+  c=[dict(self.chain[0],revoked_at_utc="2025-12-31T23:00:00Z"),self.chain[1]]
+  self.assertEqual(validate_certificate_chain_validity_and_revocation(c,["lab-anchor"],"2026-12-01T00:00:00Z")["reason"],"revocation_outside_certificate_validity")
+ def test_expired_anchor_rejected(self):
+  c=[self.chain[0],dict(self.chain[1],not_after_utc="2026-01-01T00:00:00Z")]
+  self.assertEqual(validate_certificate_chain_validity_and_revocation(c,["lab-anchor"],"2026-12-01T00:00:00Z")["reason"],"certificate_outside_validity_interval")

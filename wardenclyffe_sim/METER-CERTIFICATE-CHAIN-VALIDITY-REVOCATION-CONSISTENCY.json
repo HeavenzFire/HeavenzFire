@@ -1,0 +1,10 @@
+{
+  "id": "meter-certificate-chain-validity-revocation-consistency",
+  "status": "implemented_pending_actions_validation",
+  "scope": "Check synthetic chain-wide validity intervals and revocation ordering; no external PKI trust claim.",
+  "validation": "four deterministic synthetic tests",
+  "physical_measurements": null,
+  "hardware_validation": null,
+  "avatar_live_proof": null,
+  "external_signature_verification": null
+}
