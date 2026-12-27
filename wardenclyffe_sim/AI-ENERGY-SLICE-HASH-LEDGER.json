@@ -18,6 +18,14 @@
       "tests_failed": 0,
       "hashes_in_actions_artifact": true,
       "physical_measurement": false
+    },
+    {
+      "slice": "hierarchical-router-ablation",
+      "report": "wardenclyffe_sim/HIERARCHICAL-ROUTER-ABLATION.json",
+      "tests_passed": 2,
+      "tests_failed": 0,
+      "hashes_in_actions_artifact": true,
+      "physical_measurement": false
     }
   ]
 }

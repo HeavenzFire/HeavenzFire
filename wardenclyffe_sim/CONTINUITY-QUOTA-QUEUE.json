@@ -2006,6 +2006,17 @@
         "failed": 0
       },
       "note": "Same-suite Q4/Q8 comparison schema implemented. No model outputs or energy measurements collected; quality and joules remain null until matched observations exist."
+    },
+    {
+      "id": "hierarchical-router-ablation",
+      "branch": "hardbake/local-orchestrator-dots",
+      "status": "verified_harness_measurement_gate_open",
+      "report": "wardenclyffe_sim/HIERARCHICAL-ROUTER-ABLATION.json",
+      "tests": {
+        "passed": 2,
+        "failed": 0
+      },
+      "note": "Rule-first small-model routing and escalation gate implemented and unit-tested. No Ollama inference or measured quality benchmark run."
     }
   ],
   "continuity_design": {
@@ -2123,11 +2134,6 @@
   "queue_status": "queued",
   "queued_slices": [
     {
-      "id": "hierarchical-router-ablation",
-      "scope": "measure small-model routing, escalation rate and quality",
-      "status": "queued"
-    },
-    {
       "id": "sleep-wake-energy-crossover",
       "scope": "measure idle savings against reload and wake energy",
       "status": "queued"
@@ -2139,5 +2145,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T14:32:21.550Z"
+  "updated_utc": "2026-12-27T14:32:26.733Z"
 }
