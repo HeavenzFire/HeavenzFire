@@ -63,6 +63,7 @@ if ($TokenFileExisted) {
 if (-not $Token -or $Token.Length -lt 32) { throw 'MCP bearer token is invalid.' }
 
 $env:HF_MCP_TOKEN = $Token
+$env:HF_MCP_STATE_DIR = $State
 $env:HF_MCP_ROOT = if ($FullProfile) { $env:USERPROFILE } else { $Root }
 if ($HumanForgeRoot) {
     $ResolvedHumanForgeRoot = (Resolve-Path -LiteralPath $HumanForgeRoot -ErrorAction Stop).Path
@@ -87,6 +88,7 @@ try {
     }
 } finally {
     $env:HF_MCP_TOKEN = $null
+    $env:HF_MCP_STATE_DIR = $null
     $env:HF_MCP_EXTRA_ROOTS = $null
     $Token = $null
 }
