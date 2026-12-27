@@ -131,6 +131,13 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && route === '/api/agents') {
     return send(res, 200, { ok: true, agents: runtime.listAgents() });
   }
+  const cognitionMatch = route.match(/^\\/api\\/agents\\/([a-z][a-z0-9-]{1,47})\\/cognition$/);
+  if (req.method === 'GET' && cognitionMatch) {
+    const cognition = runtime.getCognitionState(cognitionMatch[1]);
+    return cognition
+      ? send(res, 200, { ok: true, cognition, descriptor: runtime.cognitionDescriptor() })
+      : send(res, 404, { ok: false, error: 'agent_not_found' });
+  }
   const embodimentMatch = route.match(/^\/api\/agents\/([a-z][a-z0-9-]{1,47})\/embodiment$/);
   if (req.method === 'GET' && embodimentMatch) {
     const identity = runtime.getEmbodiment(embodimentMatch[1]);
