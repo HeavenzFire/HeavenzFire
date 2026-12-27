@@ -113,3 +113,13 @@ class MeterClockQualityTests(unittest.TestCase):
  def test_excess_offset_rejected(self):self.assertFalse(validate_meter_clock_quality(dict(self.sample,clock_offset_ms=101))["valid"])
  def test_excess_uncertainty_rejected(self):self.assertFalse(validate_meter_clock_quality(dict(self.sample,clock_uncertainty_ms=26))["valid"])
  def test_naive_timestamp_rejected(self):self.assertFalse(validate_meter_clock_quality(dict(self.sample,acquired_utc="2026-12-27T09:00:00"))["valid"])
+
+from wardenclyffe_sim.measurement_followups import normalize_meter_schema
+class MeterSchemaCompatibilityTests(unittest.TestCase):
+ def test_v1_passthrough(self):
+  x={"schema_version":1,"voltage":None};r=normalize_meter_schema(x);self.assertTrue(r["supported"]);self.assertEqual(r["record"],x)
+ def test_v2_timestamp_migration(self):
+  r=normalize_meter_schema({"schema_version":2,"sample_time_utc":"2026-12-27T00:00:00Z","monotonic_clock_ns":5});self.assertEqual(r["record"]["acquired_utc"],"2026-12-27T00:00:00Z");self.assertEqual(r["record"]["monotonic_ns"],5)
+ def test_unknown_version_rejected(self):self.assertFalse(normalize_meter_schema({"schema_version":3})["supported"])
+ def test_missing_readings_remain_missing(self):
+  r=normalize_meter_schema({"schema_version":2,"sample_time_utc":"2026-12-27T00:00:00Z"});self.assertNotIn("voltage",r["record"]);self.assertNotIn("current",r["record"])

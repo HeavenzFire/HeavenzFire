@@ -186,3 +186,17 @@ def validate_meter_clock_quality(record, *, max_offset_ms=100.0, max_uncertainty
     valid=abs(offset)<=max_offset_ms and uncertainty<=max_uncertainty_ms
     return {"valid":valid,"reason":None if valid else "clock_quality_out_of_bounds",
             "absolute_offset_ms":abs(offset),"uncertainty_ms":uncertainty,"measured":False}
+
+def normalize_meter_schema(record):
+    """Normalize supported v1/v2 envelope fields without inventing absent readings."""
+    version=record.get("schema_version")
+    if version==1:return {"supported":True,"schema_version":1,"record":dict(record),"measured":False}
+    if version==2:
+        migrated=dict(record)
+        if "sample_time_utc" in migrated and "acquired_utc" not in migrated:
+            migrated["acquired_utc"]=migrated.pop("sample_time_utc")
+        if "monotonic_clock_ns" in migrated and "monotonic_ns" not in migrated:
+            migrated["monotonic_ns"]=migrated.pop("monotonic_clock_ns")
+        migrated["schema_version"]=1
+        return {"supported":True,"schema_version":2,"record":migrated,"measured":False}
+    return {"supported":False,"reason":"unsupported_schema_version","schema_version":version,"measured":False}
