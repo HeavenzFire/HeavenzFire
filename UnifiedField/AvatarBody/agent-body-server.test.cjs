@@ -82,6 +82,14 @@ test('HTTP API exposes canonical identities and isolates each agent body', async
   assert.equal(architect.state.pose.position.x, 0.2);
   assert.equal(planner.state.pose.position.x, 0);
 
+  const cognitionResponse = await fetch(base + '/api/agents/architect/cognition');
+  const cognition = await cognitionResponse.json();
+  assert.equal(cognitionResponse.status, 200);
+  assert.equal(cognition.cognition.tick, 1);
+  assert.equal(cognition.descriptor.learnedWeights, false);
+  const unknownCognition = await fetch(base + '/api/agents/not-registered/cognition');
+  assert.equal(unknownCognition.status, 404);
+
   const observed = await fetch(base + '/api/perception', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ agentId: 'planner', sensorId: 'camera.front', type: 'visual', data: { scene: 'test' } })
