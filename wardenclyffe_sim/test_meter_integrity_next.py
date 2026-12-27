@@ -484,3 +484,21 @@ class CalibrationDriftTimeValidityEnvelope(unittest.TestCase):
   self.assertEqual(assess_calibration_drift_envelope(self.cal,"2026-01-11T00:00:00Z",observed_drift_ppm=6)["reason"],"observed_drift_exceeds_bound")
   r=assess_calibration_drift_envelope(dict(self.cal,interpolation_allowed=False),"2026-01-11T00:00:00Z")
   self.assertTrue(r["valid"]); self.assertFalse(r["interpolation_eligible"])
+
+
+class MultichannelClockUncertaintyCovariance(unittest.TestCase):
+ def setUp(self):
+  self.samples=[{"channel":"A","utc":"2026-12-01T00:00:00.000Z"},{"channel":"B","utc":"2026-12-01T00:00:00.010Z"}]
+ def test_pairwise_uncertainty_bound(self):
+  r=assess_multichannel_clock_uncertainty(self.samples,[[4,1],[1,9]],confidence_multiplier=2,max_skew_ms=20)
+  self.assertTrue(r["valid"]); self.assertAlmostEqual(r["pairs"][0]["difference_standard_uncertainty_ms"],math.sqrt(11))
+  self.assertGreater(r["max_upper_bound_skew_ms"],10); self.assertIsNone(r["physical_measurement"])
+ def test_non_psd_covariance_rejected(self):
+  self.assertEqual(assess_multichannel_clock_uncertainty(self.samples,[[1,2],[2,1]])["reason"],"timestamp_covariance_not_positive_semidefinite")
+ def test_dimension_and_duplicate_channel_rejected(self):
+  self.assertEqual(assess_multichannel_clock_uncertainty(self.samples,[[1]])["reason"],"timestamp_covariance_dimension_mismatch")
+  dup=[self.samples[0],dict(self.samples[1],channel="A")]
+  self.assertEqual(assess_multichannel_clock_uncertainty(dup,[[1,0],[0,1]])["reason"],"invalid_channel_identity_or_bound")
+ def test_upper_skew_limit_enforced(self):
+  r=assess_multichannel_clock_uncertainty(self.samples,[[0,0],[0,0]],max_skew_ms=5)
+  self.assertTrue(r["valid"]); self.assertFalse(r["coherent"])

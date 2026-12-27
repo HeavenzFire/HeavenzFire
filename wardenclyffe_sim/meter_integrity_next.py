@@ -930,3 +930,44 @@ def assess_calibration_drift_envelope(calibration, sample_utc, *, observed_drift
         "calibration_id":calibration_id,"calibration_revision":revision,"age_days":age_days,
         "projected_drift_bound_ppm":projected_bound,"drift_bound_ppm":bound,
         "measured_drift_ppm":None,"observed_drift_input_ppm":observed_drift_ppm,"measured":False}
+
+
+def assess_multichannel_clock_uncertainty(samples, covariance_ms2, *, confidence_multiplier=2.0, max_skew_ms=None):
+    """Bound pairwise channel skew using an explicit PSD timestamp covariance matrix (ms^2)."""
+    import math
+    from datetime import datetime
+    if not isinstance(samples,list) or len(samples)<2:
+        return {"valid":False,"reason":"at_least_two_channels_required","measured":False}
+    names=[]; times=[]
+    try:
+        for item in samples:
+            name=item["channel"]; stamp=datetime.fromisoformat(str(item["utc"]).replace("Z","+00:00"))
+            if not name or stamp.tzinfo is None: raise ValueError()
+            names.append(name); times.append(stamp.timestamp()*1000.0)
+        k=float(confidence_multiplier)
+        limit=None if max_skew_ms is None else float(max_skew_ms)
+    except (KeyError,TypeError,ValueError):
+        return {"valid":False,"reason":"invalid_channel_timestamp_or_bound","measured":False}
+    if len(set(names))!=len(names) or not math.isfinite(k) or k<0 or (limit is not None and (not math.isfinite(limit) or limit<0)):
+        return {"valid":False,"reason":"invalid_channel_identity_or_bound","measured":False}
+    if not isinstance(covariance_ms2,list) or len(covariance_ms2)!=len(samples) or any(not isinstance(row,list) or len(row)!=len(samples) for row in covariance_ms2):
+        return {"valid":False,"reason":"timestamp_covariance_dimension_mismatch","measured":False}
+    psd=validate_covariance_psd_scale_aware(covariance_ms2)
+    if not psd["valid"]:
+        return {"valid":False,"reason":"timestamp_covariance_not_positive_semidefinite","covariance_reason":psd.get("reason"),"measured":False}
+    cov=[[float(v) for v in row] for row in covariance_ms2]
+    pairs=[]; worst=0.0
+    for i in range(len(samples)):
+        for j in range(i+1,len(samples)):
+            variance=cov[i][i]+cov[j][j]-2.0*cov[i][j]
+            if variance < -1e-10:
+                return {"valid":False,"reason":"negative_pairwise_clock_variance","measured":False}
+            uncertainty=math.sqrt(max(0.0,variance))
+            skew=abs(times[i]-times[j]); upper=skew+k*uncertainty
+            worst=max(worst,upper)
+            pairs.append({"channels":[names[i],names[j]],"observed_skew_ms":skew,
+                "difference_standard_uncertainty_ms":uncertainty,"upper_bound_skew_ms":upper})
+    within=limit is None or worst<=limit
+    return {"valid":True,"coherent":within,"max_upper_bound_skew_ms":worst,"max_skew_limit_ms":limit,
+        "pairs":pairs,"covariance_units":"ms^2","confidence_multiplier":k,
+        "physical_measurement":None,"measured":False}

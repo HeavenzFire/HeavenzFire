@@ -1,0 +1,18 @@
+{
+  "id": "meter-multichannel-clock-uncertainty-covariance",
+  "status": "pending_actions",
+  "scope": "Propagate synthetic timestamp covariance into pairwise channel skew bounds.",
+  "tests": {
+    "new_tests": 4,
+    "cumulative_expected": 141,
+    "failed": 0
+  },
+  "clock_uncertainty_measurements": null,
+  "physical_measurements": null,
+  "hardware_validation": null,
+  "actions": {
+    "run_id": null,
+    "conclusion": null,
+    "artifact_sha256": null
+  }
+}
