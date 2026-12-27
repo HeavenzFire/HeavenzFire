@@ -1,5 +1,5 @@
 {
-  "active_slice": "token-count-reconciliation",
+  "active_slice": "idle-baseline-stability-gating",
   "branch": "hardbake/local-orchestrator-dots",
   "completed": [
     {
@@ -2061,6 +2061,17 @@
         "failed": 0
       },
       "note": "Synthetic unit fixtures only; no meter readings or calibration certificates supplied."
+    },
+    {
+      "id": "token-count-reconciliation",
+      "branch": "hardbake/local-orchestrator-dots",
+      "status": "verified_synthetic_token_reconciliation",
+      "report": "wardenclyffe_sim/TOKEN-COUNT-RECONCILIATION.json",
+      "tests": {
+        "passed": 3,
+        "failed": 0
+      },
+      "note": "No live inference or token stream was captured; test cases use synthetic counters and timestamps."
     }
   ],
   "continuity_design": {
@@ -2106,7 +2117,7 @@
         "alive": true
       }
     },
-    "queued_items_remaining": 3,
+    "queued_items_remaining": 2,
     "staged_paths": 0,
     "talk_status": "not independently verified; untouched"
   },
@@ -2179,16 +2190,11 @@
       "status": "queued"
     },
     {
-      "id": "token-count-reconciliation",
-      "scope": "validate tokenizer-reported versus streamed token counts and timestamp alignment; no live inference",
-      "status": "queued"
-    },
-    {
       "id": "idle-baseline-stability-gating",
       "scope": "segment idle-power baselines and reject drift/outliers under explicit synthetic test fixtures; no wall-meter data",
       "status": "queued"
     }
   ],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T14:53:07.624Z"
+  "updated_utc": "2026-12-27T14:53:39.726Z"
 }

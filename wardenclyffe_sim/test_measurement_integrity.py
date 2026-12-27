@@ -31,4 +31,13 @@ class ProvenanceClockTests(unittest.TestCase):
     def test_invalid_correlation_rejected(self):
         from wardenclyffe_sim.measurement_integrity import propagate_power_uncertainty
         with self.assertRaises(ValueError):propagate_power_uncertainty(volts=1,amps=1,voltage_std=1,current_std=1,correlation=1.1)
+    def test_token_counts_reconcile(self):
+        from wardenclyffe_sim.measurement_integrity import reconcile_token_counts
+        x=reconcile_token_counts(provider_tokens=10,tokenizer_tokens=10,stream_tokens=10,provider_timestamp_utc="2026-12-27T00:00:00Z",stream_timestamp_utc="2026-12-27T00:00:00.100Z");self.assertTrue(x["reconciled"])
+    def test_token_count_mismatch_detected(self):
+        from wardenclyffe_sim.measurement_integrity import reconcile_token_counts
+        x=reconcile_token_counts(provider_tokens=10,tokenizer_tokens=11,stream_tokens=10,provider_timestamp_utc="2026-12-27T00:00:00Z",stream_timestamp_utc="2026-12-27T00:00:00Z");self.assertFalse(x["counts_match"])
+    def test_token_timestamp_skew_detected(self):
+        from wardenclyffe_sim.measurement_integrity import reconcile_token_counts
+        x=reconcile_token_counts(provider_tokens=10,tokenizer_tokens=10,stream_tokens=10,provider_timestamp_utc="2026-12-27T00:00:00Z",stream_timestamp_utc="2026-12-27T00:00:03Z");self.assertFalse(x["timestamps_aligned"])
 if __name__=="__main__":unittest.main()

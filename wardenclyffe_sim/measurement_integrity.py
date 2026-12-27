@@ -50,3 +50,13 @@ def propagate_power_uncertainty(*, volts, amps, voltage_std, current_std, correl
     variance=(amps*voltage_std)**2+(volts*current_std)**2+2*volts*amps*correlation*voltage_std*current_std
     if variance < -1e-15:raise ValueError("uncertainty covariance is not positive semidefinite")
     return {"power_w":volts*amps,"power_std_w":variance**0.5,"measured":False,"note":"propagated from caller-supplied values; instrument provenance required for measurement claim"}
+
+
+def reconcile_token_counts(*, provider_tokens, tokenizer_tokens, stream_tokens, provider_timestamp_utc, stream_timestamp_utc, max_skew_ms=1000.0):
+    """Compare three token counters and their UTC event timestamps."""
+    counts=(provider_tokens,tokenizer_tokens,stream_tokens)
+    if any(not isinstance(x,int) or x<0 for x in counts):raise ValueError("token counts must be nonnegative integers")
+    a=_utc(provider_timestamp_utc);b=_utc(stream_timestamp_utc)
+    if a is None or b is None:raise ValueError("timestamps must be timezone-aware UTC")
+    skew=abs((a-b).total_seconds()*1000)
+    return {"counts_match":len(set(counts))==1,"provider_token_delta":provider_tokens-stream_tokens,"tokenizer_token_delta":tokenizer_tokens-stream_tokens,"timestamp_skew_ms":skew,"timestamps_aligned":skew<=max_skew_ms,"reconciled":len(set(counts))==1 and skew<=max_skew_ms,"measured":False,"note":"count reconciliation only; tokenizer identity and raw stream provenance must be retained"}
