@@ -26,6 +26,14 @@
       "tests_failed": 0,
       "hashes_in_actions_artifact": true,
       "physical_measurement": false
+    },
+    {
+      "slice": "sleep-wake-energy-crossover",
+      "report": "wardenclyffe_sim/SLEEP-WAKE-ENERGY-CROSSOVER.json",
+      "tests_passed": 2,
+      "tests_failed": 0,
+      "hashes_in_actions_artifact": true,
+      "physical_measurement": false
     }
   ]
 }

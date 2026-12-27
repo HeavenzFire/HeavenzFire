@@ -2017,6 +2017,17 @@
         "failed": 0
       },
       "note": "Rule-first small-model routing and escalation gate implemented and unit-tested. No Ollama inference or measured quality benchmark run."
+    },
+    {
+      "id": "sleep-wake-energy-crossover",
+      "branch": "hardbake/local-orchestrator-dots",
+      "status": "verified_model_harness_no_physical_measurement",
+      "report": "wardenclyffe_sim/SLEEP-WAKE-ENERGY-CROSSOVER.json",
+      "tests": {
+        "passed": 2,
+        "failed": 0
+      },
+      "note": "The two sleep/wake unit tests validate the crossover equation and reject sleep power above idle. No model was unloaded or awakened; no wall-power meter or synchronized timing sample was available. Production RAM gate remains HOLD."
     }
   ],
   "continuity_design": {
@@ -2062,7 +2073,7 @@
         "alive": true
       }
     },
-    "queued_items_remaining": 5,
+    "queued_items_remaining": 1,
     "staged_paths": 0,
     "talk_status": "not independently verified; untouched"
   },
@@ -2134,16 +2145,11 @@
   "queue_status": "queued",
   "queued_slices": [
     {
-      "id": "sleep-wake-energy-crossover",
-      "scope": "measure idle savings against reload and wake energy",
-      "status": "queued"
-    },
-    {
       "id": "harvested-power-calibration",
       "scope": "site-measure RF, light and thermal DC under calibrated loads",
       "status": "queued"
     }
   ],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T14:32:26.733Z"
+  "updated_utc": "2026-12-27T14:41:19.459Z"
 }
