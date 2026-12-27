@@ -1,0 +1,6 @@
+{
+  "id": "meter-multichannel-synchronization-coherence",
+  "status": "synthetic_contract_added",
+  "policy": "measure channel skew against median epoch; never rewrite timestamps",
+  "physical_measurements": null
+}

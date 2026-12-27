@@ -148,3 +148,18 @@ class CalibrationInterpolationBoundaryPolicy(unittest.TestCase):
   self.assertEqual(interpolate_calibration(self.points,-0.01)["reason"],"extrapolation_forbidden")
  def test_nonmonotonic_points_rejected(self):
   self.assertFalse(interpolate_calibration([{"input":0,"output":0},{"input":0,"output":2}],0)["valid"])
+
+class MultichannelSynchronizationCoherence(unittest.TestCase):
+ def test_coherent_channels(self):
+  r=assess_multichannel_coherence([{"channel":"a","utc":"2026-12-27T12:00:00.000Z"},{"channel":"b","utc":"2026-12-27T12:00:00.010Z"}],max_skew_ms=20)
+  self.assertTrue(r["coherent"]); self.assertFalse(r["timestamps_corrected"])
+ def test_skew_exceeded(self):
+  r=assess_multichannel_coherence([{"channel":"a","utc":"2026-12-27T12:00:00Z"},{"channel":"b","utc":"2026-12-27T12:00:00.100Z"}],max_skew_ms=20)
+  self.assertEqual(r["reason"],"channel_skew_exceeded")
+ def test_duplicate_channel_rejected(self):
+  r=assess_multichannel_coherence([{"channel":"a","utc":"2026-12-27T12:00:00Z"},{"channel":"a","utc":"2026-12-27T12:00:00.001Z"}],max_skew_ms=5)
+  self.assertEqual(r["reason"],"duplicate_channel")
+ def test_naive_timestamp_rejected(self):
+  r=assess_multichannel_coherence([{"channel":"a","utc":"2026-12-27T12:00:00"}],max_skew_ms=5)
+  self.assertEqual(r["reason"],"timezone_or_channel_required")
+ def test_empty_epoch_rejected(self): self.assertFalse(assess_multichannel_coherence([],max_skew_ms=1)["valid"])

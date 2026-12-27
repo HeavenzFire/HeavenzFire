@@ -308,3 +308,32 @@ def interpolate_calibration(points, query, *, certificate_start_utc=None, certif
             value=y0+(x-x0)*(y1-y0)/(x1-x0)
             return {"valid":True,"output":value,"segment":[i,i+1],"extrapolated":False,"measured":False}
     return {"valid":False,"reason":"calibration_segment_not_found","measured":False}
+
+def assess_multichannel_coherence(samples, *, max_skew_ms):
+    """Assess one acquisition epoch across channels; report skew without timestamp correction."""
+    from datetime import datetime
+    import math
+    try: limit=float(max_skew_ms)
+    except (TypeError,ValueError): return {"valid":False,"reason":"invalid_skew_limit","measured":False}
+    if not math.isfinite(limit) or limit<0 or not samples:
+        return {"valid":False,"reason":"invalid_skew_limit_or_empty_samples","measured":False}
+    rows=[]
+    for item in samples:
+        try:
+            stamp=datetime.fromisoformat(str(item["utc"]).replace("Z","+00:00"))
+            channel=str(item["channel"])
+        except (KeyError,TypeError,ValueError):
+            return {"valid":False,"reason":"invalid_channel_timestamp","measured":False}
+        if stamp.tzinfo is None or not channel:
+            return {"valid":False,"reason":"timezone_or_channel_required","measured":False}
+        rows.append((channel,stamp.timestamp()*1000.0))
+    names=[x[0] for x in rows]
+    if len(set(names))!=len(names):
+        return {"valid":False,"reason":"duplicate_channel","measured":False}
+    times=sorted(x[1] for x in rows)
+    median=times[len(times)//2] if len(times)%2 else (times[len(times)//2-1]+times[len(times)//2])/2
+    skew=max(times)-min(times)
+    offsets={name:stamp-median for name,stamp in rows}
+    return {"valid":skew<=limit,"coherent":skew<=limit,"max_skew_ms":skew,"channel_offsets_ms":offsets,
+            "common_epoch_utc_ms":median,"reason":None if skew<=limit else "channel_skew_exceeded",
+            "timestamps_corrected":False,"measured":False}
