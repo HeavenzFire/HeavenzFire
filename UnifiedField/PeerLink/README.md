@@ -31,6 +31,17 @@ A separately authorized application root can be added with the launcher's -Human
 
 When the local shell is available, run `powershell -NoProfile -File .\\UnifiedField\\PeerLink\\Reconcile-HardbakeBranch.ps1` from the repository root to reconcile local and GitHub history. The script operates only on `hardbake/local-orchestrator-dots`, fetches that exact remote branch, and refuses staged or unrelated tracked changes. It only restores a changed tracked file when its content hash exactly matches the fetched branch, never touches untracked files, merges without force, pushes only the hardbake branch, and verifies that local and remote HEADs match. Conflicts abort the attempted merge.
 
+## Branch validation evidence
+
+Measured on the hardbake development branch:
+- MCP scope and OAuth restart regression suite: 15/15 passed, including restart restoration, hashed-only disk state, and refresh-token rotation.
+- PeerLink hub/agent suite: 39/39 passed.
+- LocalOrchestrator suite: 60/60 passed at commit `cc7de638ab1de3864b6e4bd85b9f9321be837b67`.
+- Sixteen-role scheduler suite: 35/35 passed at the same commit.
+- Windows PowerShell parser accepted `Reconcile-HardbakeBranch.ps1` in the branch CI run. The script has not yet been executed against the workstation's local Git metadata.
+
+These are separate test suites and runs; they do not establish that the workstation has multiple live inference peers or that the Human Forge app is launched.
+
 Do not expose either local workstation port directly to the public internet.
 ## Separate Browser Platform
 
