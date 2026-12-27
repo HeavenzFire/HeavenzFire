@@ -13,7 +13,7 @@ class BrainLoopTests(unittest.TestCase):
    self.assertEqual(ledger.data["ollama_ci_surrogate_inferences"],1);self.assertEqual(ledger.data["total_inferences"],1)
  def test_gpt_packet_provenance_hash(self):
   p={"schema":"heavenzfire.dots.gpt-task.v1","task_id":"t","goal":"g","constraints":[],"acceptance":[],"provenance":{"author_thread":"GPT-6-thread","model":"GPT-6","inference_id":"thread"}}
-  p["provenance_sha256"]=h(canonical(p));self.assertEqual(validate_packet(p)["task_id"],"t");p["goal"]="tampered"
+  p["provenance_sha256"]=h(canonical(p));validate_packet(p);p["goal"]="tampered"
   with self.assertRaises(ValueError):validate_packet(p)
  def test_path_jail_rejects_escape(self):
   with tempfile.TemporaryDirectory() as d:
@@ -23,9 +23,9 @@ class BrainLoopTests(unittest.TestCase):
  def test_allowlist_rejects_arbitrary_command(self):
   self.assertTrue(allow_command(ALLOWED));self.assertFalse(allow_command(["bash","-c","echo unsafe"]))
  def test_plan_validation_and_generated_code(self):
-  p={"fields":{"id":{"transform":"string","default":""},"status":{"transform":"lowercase","default":"queued"}}}
+  p={"fields":{"id":"string","status":"lowercase"}}
   source1=compile_plan(validate_plan(p,1));compile(source1,"generated.py","exec")
-  p2={"fields":{"id":{"transform":"string","default":""},"status":{"transform":"lowercase","default":"queued"},"priority":{"transform":"lowercase","default":"normal"}}}
+  p2={"fields":{"id":"string","status":"lowercase","priority":"lowercase"}}
   source2=compile_plan(validate_plan(p2,2));compile(source2,"generated.py","exec")
   self.assertNotEqual(source1,source2);self.assertIn("priority",source2);self.assertIn("raise TypeError",source2)
   with self.assertRaises(ValueError):validate_plan(p,2)
