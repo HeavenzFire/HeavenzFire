@@ -23,6 +23,11 @@ test('creates isolated virtual bodies for distinct canonical agents', () => {
     assert.deepEqual(runtime.getState('planner').pose.position, { x: 0, y: 0, z: -0.2 });
     assert.equal(runtime.getState('architect').avatarId, 'architect');
     assert.equal(runtime.getState('planner').avatarId, 'planner');
+    const architectCognition = runtime.getCognitionState('architect');
+    const plannerCognition = runtime.getCognitionState('planner');
+    assert.equal(architectCognition.tick, 1);
+    assert.equal(plannerCognition.tick, 1);
+    assert.notDeepEqual(architectCognition.activations, plannerCognition.activations);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
