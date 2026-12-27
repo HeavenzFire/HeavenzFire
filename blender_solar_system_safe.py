@@ -78,6 +78,10 @@ original_frame_start = main_scene.frame_start
 original_frame_end = main_scene.frame_end
 original_engine = main_scene.render.engine
 original_layer_collection = bpy.context.view_layer.active_layer_collection
+if bpy.context.mode != 'OBJECT':
+    raise RuntimeError('Switch to Object Mode before running the additive solar build')
+original_selected = list(bpy.context.selected_objects)
+original_active = bpy.context.view_layer.objects.active
 
 collection = bpy.data.collections.get(COLLECTION_NAME)
 if collection is None:
@@ -199,6 +203,13 @@ except Exception:
         pass
 solar_scene["heavenzfire_additive_scene"] = True
 solar_scene["heavenzfire_source_scene"] = main_scene.name
+
+for selected_object in list(bpy.context.selected_objects):
+    selected_object.select_set(False)
+for selected_object in original_selected:
+    if bpy.data.objects.get(selected_object.name) is selected_object:
+        selected_object.select_set(True)
+bpy.context.view_layer.objects.active = original_active
 
 # Hard assertions: the bedroom scene's active camera/timeline/engine stay intact.
 if main_scene.camera != original_camera:
