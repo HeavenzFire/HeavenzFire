@@ -84,3 +84,14 @@ class MeterAcquisitionAdapterTests(unittest.TestCase):
   x=replay_meter_records([self.record,self.record],now_utc=self.now);self.assertEqual((x["accepted"],x["rejected"]),(1,1))
  def test_timezone_required(self):
   x=dict(self.record,acquired_utc="2026-12-27T09:00:00");self.assertFalse(validate_meter_acquisition(x,now_utc=self.now)["valid"])
+
+from wardenclyffe_sim.measurement_followups import verify_meter_replay_fixture
+class MeterRawReplayIntegrityTests(unittest.TestCase):
+ def test_exact_payload_roundtrip(self):
+  raw=b"sample-fixture";x=verify_meter_replay_fixture(base64.b64encode(raw).decode(),hashlib.sha256(raw).hexdigest(),expected_length=len(raw));self.assertTrue(x["valid"])
+ def test_changed_payload_detected(self):
+  raw=b"sample-fixture";x=verify_meter_replay_fixture(base64.b64encode(raw+b"x").decode(),hashlib.sha256(raw).hexdigest());self.assertFalse(x["valid"])
+ def test_length_mismatch_detected(self):
+  raw=b"abc";x=verify_meter_replay_fixture(base64.b64encode(raw).decode(),hashlib.sha256(raw).hexdigest(),expected_length=4);self.assertFalse(x["valid"])
+ def test_malformed_base64_rejected(self):
+  self.assertFalse(verify_meter_replay_fixture("%%%","0"*64)["valid"])

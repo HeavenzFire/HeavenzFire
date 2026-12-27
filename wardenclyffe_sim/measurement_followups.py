@@ -145,3 +145,12 @@ def replay_meter_records(records, *, now_utc=None):
         seen.add(key);previous[result["instrument_id"]]=result["monotonic_ns"];out.append(result)
     return {"records":out,"accepted":sum(x.get("valid",False) for x in out),
             "rejected":sum(not x.get("valid",False) for x in out),"measured":False}
+
+def verify_meter_replay_fixture(payload_b64, expected_sha256, *, expected_length=None):
+    try: raw=base64.b64decode(payload_b64,validate=True)
+    except (ValueError,TypeError): return {"valid":False,"reason":"invalid_base64","measured":False}
+    digest=hashlib.sha256(raw).hexdigest()
+    valid=hmac.compare_digest(digest,str(expected_sha256))
+    if expected_length is not None: valid=valid and len(raw)==int(expected_length)
+    return {"valid":valid,"payload_sha256":digest,"payload_length":len(raw),
+            "reason":None if valid else "payload_integrity_mismatch","measured":False}
