@@ -156,6 +156,56 @@ function createDispatchLedger(options = {}) {
   });
 }
 
+function createGithubApiEvidenceVerifier(options = {}) {
+  const repository = options.repository || 'HeavenzFire/HeavenzFire';
+  const credentialProvider = options.credentialProvider;
+  const transport = options.transport;
+  const now = typeof options.now === 'function' ? options.now : Date.now;
+  if (typeof credentialProvider !== 'function' || typeof transport !== 'function') {
+    return async () => false;
+  }
+  return async (evidence, envelope) => {
+    let token;
+    try {
+      token = await credentialProvider();
+      if (typeof token !== 'string' || token.length < 20) return false;
+      const headers = { authorization: 'Bearer ' + token, accept: 'application/vnd.github+json' };
+      const runResponse = await transport({
+        method: 'GET',
+        path: '/repos/' + repository + '/actions/runs/' + encodeURIComponent(String(evidence.runId)),
+        headers
+      });
+      if (!runResponse || runResponse.status !== 200 || !runResponse.body) return false;
+      const run = runResponse.body;
+      const expectedPath = '.github/workflows/' + envelope.workflowId + '@refs/heads/' + envelope.ref;
+      if (run.id !== evidence.runId || run.event !== 'workflow_dispatch' ||
+          run.path !== expectedPath || run.head_branch !== envelope.ref ||
+          run.head_sha !== envelope.sourceCommit || run.status !== 'completed' ||
+          run.conclusion !== 'success') return false;
+
+      const artifactsResponse = await transport({
+        method: 'GET',
+        path: '/repos/' + repository + '/actions/runs/' + encodeURIComponent(String(evidence.runId)) + '/artifacts?per_page=100',
+        headers
+      });
+      if (!artifactsResponse || artifactsResponse.status !== 200 || !artifactsResponse.body ||
+          !Array.isArray(artifactsResponse.body.artifacts)) return false;
+      const expectedName = 'dots-evidence-' + envelope.taskId + '-' + envelope.idempotencyKey;
+      const artifact = artifactsResponse.body.artifacts.find(item => item && item.id === evidence.artifactId);
+      if (!artifact || artifact.name !== expectedName || evidence.artifactName !== expectedName ||
+          artifact.expired !== false) return false;
+      const digest = String(artifact.digest || '').replace(/^sha256:/i, '').toLowerCase();
+      const expectedDigest = String(evidence.artifactDigest || '').replace(/^sha256:/i, '').toLowerCase();
+      const expiresAt = Date.parse(artifact.expires_at || '');
+      return HEX64.test(digest) && digest === expectedDigest &&
+        Number.isFinite(expiresAt) && expiresAt > now() &&
+        Math.abs(expiresAt - evidence.artifactExpiresAt) <= 1000;
+    } catch {
+      return false;
+    } finally { token = null; }
+  };
+}
+
 function createGithubEvidenceAdapter(options = {}) {
   const enabled = options.enabled === true;
   const workflowAllowlist = new Set(options.workflowAllowlist || []);
@@ -215,8 +265,10 @@ function createGithubEvidenceAdapter(options = {}) {
     if (evidence.taskId !== envelope.taskId || evidence.idempotencyKey !== envelope.idempotencyKey ||
         evidence.inputDigest !== envelope.inputDigest || evidence.workflowId !== envelope.workflowId ||
         evidence.ref !== envelope.ref || evidence.headSha !== envelope.sourceCommit) return { status: 'reject', reason: 'task_or_branch_binding_mismatch' };
+    const expectedArtifactName = 'dots-evidence-' + envelope.taskId + '-' + envelope.idempotencyKey;
     if (!Number.isSafeInteger(evidence.runId) || evidence.runId < 1 ||
         evidence.conclusion !== 'success' || !Number.isSafeInteger(evidence.artifactId) || evidence.artifactId < 1 ||
+        evidence.artifactName !== expectedArtifactName ||
         !HEX64.test(String(evidence.artifactDigest || '').replace(/^sha256:/i, ''))) return { status: 'abstain', reason: 'workflow_or_artifact_evidence_incomplete' };
     if (!Number.isSafeInteger(evidence.artifactExpiresAt) || evidence.artifactExpiresAt <= now()) return { status: 'abstain', reason: 'artifact_expired_or_expiry_missing' };
     if (!Number.isSafeInteger(evidence.issuedAt) || Math.abs(now() - evidence.issuedAt) > maxClockSkewMs) return { status: 'abstain', reason: 'evidence_clock_skew_exceeded' };
@@ -255,5 +307,6 @@ module.exports = {
   DEFAULT_REF,
   validateEnvelope,
   createDispatchLedger,
+  createGithubApiEvidenceVerifier,
   createGithubEvidenceAdapter
 };
