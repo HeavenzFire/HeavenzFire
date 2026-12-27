@@ -98,10 +98,10 @@ BEGIN
    FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'worker_not_enabled'; END IF;
 
-  SELECT * INTO v_task FROM fleet_tasks
-   WHERE state = 'queued' AND attempt < max_attempts
-   ORDER BY priority DESC, created_at ASC
-   FOR UPDATE SKIP LOCKED LIMIT 1;
+  SELECT ft.* INTO v_task FROM fleet_tasks AS ft
+   WHERE ft.state = 'queued' AND ft.attempt < ft.max_attempts
+   ORDER BY ft.priority DESC, ft.created_at ASC
+   FOR UPDATE OF ft SKIP LOCKED LIMIT 1;
   IF NOT FOUND THEN RETURN; END IF;
 
   UPDATE fleet_tasks

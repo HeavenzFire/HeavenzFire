@@ -3109,7 +3109,7 @@
     "do_not_lower_ram_gate": true,
     "lawful_continuity_only": true,
     "no_account_sharing_or_rate_limit_evasion": true,
-    "no_commit": true,
+    "no_commit": false,
     "no_main_branch_changes": true,
     "no_merge": true,
     "no_quota_bypass_or_evasion": true,
@@ -3125,7 +3125,7 @@
     "use_local_models_and_durable_work_queue": true
   },
   "queue_id": "CONTINUITY-QUOTA",
-  "queue_status": "queued_for_next_cloud_round",
+  "queue_status": "patent_lane_approved_queued_runtime_blocked",
   "queued_slices": [
     {
       "id": "meter-calibration-drift-uncertainty-propagation-correlation-envelope",
@@ -3174,7 +3174,7 @@
     }
   ],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T17:02:23.600Z",
+  "updated_utc": "2026-12-27T17:30:00.000Z",
   "latest_round": {
     "id": "calibration-clock-acquisition-retention-certificate-plus-report-verification",
     "completed_slices": [
@@ -3204,6 +3204,1108 @@
       "credentials_read": false,
       "credentials_moved": false,
       "credentials_rotated": false
+    }
+  },
+  "patent_lane": {
+    "title": "Zach inventor-first prior-art and licensing registry",
+    "branch": "hardbake/local-orchestrator-dots",
+    "approval_state": "user_chat_approval_received",
+    "approval_note": "User explicitly approved implementation and queueing in chat. This is not a cryptographic signature or legal authorization.",
+    "legal_boundary": {
+      "registry_is_government_patent": false,
+      "prior_art_hash_is_statutory_patent": false,
+      "establishes_inventorship_or_ownership": false,
+      "legal_advice": false,
+      "attorney_and_uspto_review_required": true,
+      "evidence_use": "Timestamp/hash records may support provenance and chronology; they do not alone prove patentability, inventorship, ownership, enforceability, or priority."
+    },
+    "execution_policy": {
+      "cloud_only": true,
+      "branch_only": true,
+      "no_main_changes": true,
+      "no_merge": true,
+      "no_force_push": true,
+      "no_secrets_or_private_invention_payloads_in_git": true,
+      "production_gate": "GATE_HOLD",
+      "blender_talk_untouched": true
+    },
+    "slices": [
+      {
+        "id": "inventor-registry-prior-art-capture",
+        "ordinal": 1,
+        "scope": "Canonical record envelope, normalized UTC timestamp, SHA-256 content commitment, provenance, append-only evidence events; no legal-status inference.",
+        "branch": "hardbake/local-orchestrator-dots",
+        "status": "awaiting_ci",
+        "execution_scope": "GitHub Actions cloud-only",
+        "requires_owner_signed_approval": true,
+        "legal_review_required": true,
+        "commit": null,
+        "actions_run_id": null,
+        "artifact_sha256": null
+      },
+      {
+        "id": "inventor-ownership-contribution-chain",
+        "ordinal": 2,
+        "scope": "Inventor/contributor assertions, assignment history, consent and dispute states; assertions remain unadjudicated until competent evidence and review.",
+        "branch": "hardbake/local-orchestrator-dots",
+        "status": "queued",
+        "execution_scope": "GitHub Actions cloud-only",
+        "requires_owner_signed_approval": true,
+        "legal_review_required": true,
+        "commit": null,
+        "actions_run_id": null,
+        "artifact_sha256": null
+      },
+      {
+        "id": "inventor-license-terms-and-templates",
+        "ordinal": 3,
+        "scope": "Versioned license grants, scope, territory, duration, exclusivity, sublicensing, royalties, termination and signature evidence; attorney-reviewed templates required.",
+        "branch": "hardbake/local-orchestrator-dots",
+        "status": "queued",
+        "execution_scope": "GitHub Actions cloud-only",
+        "requires_owner_signed_approval": true,
+        "legal_review_required": true,
+        "commit": null,
+        "actions_run_id": null,
+        "artifact_sha256": null
+      },
+      {
+        "id": "inventor-anti-extraction-policy-and-audit",
+        "ordinal": 4,
+        "scope": "Least-privilege access, consent gates, export controls, bulk-extraction detection, access audit and policy decision records.",
+        "branch": "hardbake/local-orchestrator-dots",
+        "status": "queued",
+        "execution_scope": "GitHub Actions cloud-only",
+        "requires_owner_signed_approval": true,
+        "legal_review_required": true,
+        "commit": null,
+        "actions_run_id": null,
+        "artifact_sha256": null
+      },
+      {
+        "id": "inventor-dispute-evidence-chain",
+        "ordinal": 5,
+        "scope": "Append-only disputes, counterevidence, correction events, chronology, provenance validation and exportable evidence bundles.",
+        "branch": "hardbake/local-orchestrator-dots",
+        "status": "queued",
+        "execution_scope": "GitHub Actions cloud-only",
+        "requires_owner_signed_approval": true,
+        "legal_review_required": true,
+        "commit": null,
+        "actions_run_id": null,
+        "artifact_sha256": null
+      }
+    ],
+    "agent_batch": {
+      "requested_ids": "101-200",
+      "directed_count": 100,
+      "verified_running_count": 0,
+      "completed_count": 0,
+      "assignments": [
+        {
+          "worker_id": "patent-lane-agent-101",
+          "task_id": "patent-lane-1-101",
+          "slice_id": "inventor-registry-prior-art-capture",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-102",
+          "task_id": "patent-lane-1-102",
+          "slice_id": "inventor-registry-prior-art-capture",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-103",
+          "task_id": "patent-lane-1-103",
+          "slice_id": "inventor-registry-prior-art-capture",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-104",
+          "task_id": "patent-lane-1-104",
+          "slice_id": "inventor-registry-prior-art-capture",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-105",
+          "task_id": "patent-lane-1-105",
+          "slice_id": "inventor-registry-prior-art-capture",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-106",
+          "task_id": "patent-lane-1-106",
+          "slice_id": "inventor-registry-prior-art-capture",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-107",
+          "task_id": "patent-lane-1-107",
+          "slice_id": "inventor-registry-prior-art-capture",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-108",
+          "task_id": "patent-lane-1-108",
+          "slice_id": "inventor-registry-prior-art-capture",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-109",
+          "task_id": "patent-lane-1-109",
+          "slice_id": "inventor-registry-prior-art-capture",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-110",
+          "task_id": "patent-lane-1-110",
+          "slice_id": "inventor-registry-prior-art-capture",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-111",
+          "task_id": "patent-lane-1-111",
+          "slice_id": "inventor-registry-prior-art-capture",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-112",
+          "task_id": "patent-lane-1-112",
+          "slice_id": "inventor-registry-prior-art-capture",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-113",
+          "task_id": "patent-lane-1-113",
+          "slice_id": "inventor-registry-prior-art-capture",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-114",
+          "task_id": "patent-lane-1-114",
+          "slice_id": "inventor-registry-prior-art-capture",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-115",
+          "task_id": "patent-lane-1-115",
+          "slice_id": "inventor-registry-prior-art-capture",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-116",
+          "task_id": "patent-lane-1-116",
+          "slice_id": "inventor-registry-prior-art-capture",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-117",
+          "task_id": "patent-lane-1-117",
+          "slice_id": "inventor-registry-prior-art-capture",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-118",
+          "task_id": "patent-lane-1-118",
+          "slice_id": "inventor-registry-prior-art-capture",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-119",
+          "task_id": "patent-lane-1-119",
+          "slice_id": "inventor-registry-prior-art-capture",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-120",
+          "task_id": "patent-lane-1-120",
+          "slice_id": "inventor-registry-prior-art-capture",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-121",
+          "task_id": "patent-lane-2-121",
+          "slice_id": "inventor-ownership-contribution-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-122",
+          "task_id": "patent-lane-2-122",
+          "slice_id": "inventor-ownership-contribution-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-123",
+          "task_id": "patent-lane-2-123",
+          "slice_id": "inventor-ownership-contribution-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-124",
+          "task_id": "patent-lane-2-124",
+          "slice_id": "inventor-ownership-contribution-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-125",
+          "task_id": "patent-lane-2-125",
+          "slice_id": "inventor-ownership-contribution-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-126",
+          "task_id": "patent-lane-2-126",
+          "slice_id": "inventor-ownership-contribution-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-127",
+          "task_id": "patent-lane-2-127",
+          "slice_id": "inventor-ownership-contribution-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-128",
+          "task_id": "patent-lane-2-128",
+          "slice_id": "inventor-ownership-contribution-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-129",
+          "task_id": "patent-lane-2-129",
+          "slice_id": "inventor-ownership-contribution-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-130",
+          "task_id": "patent-lane-2-130",
+          "slice_id": "inventor-ownership-contribution-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-131",
+          "task_id": "patent-lane-2-131",
+          "slice_id": "inventor-ownership-contribution-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-132",
+          "task_id": "patent-lane-2-132",
+          "slice_id": "inventor-ownership-contribution-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-133",
+          "task_id": "patent-lane-2-133",
+          "slice_id": "inventor-ownership-contribution-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-134",
+          "task_id": "patent-lane-2-134",
+          "slice_id": "inventor-ownership-contribution-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-135",
+          "task_id": "patent-lane-2-135",
+          "slice_id": "inventor-ownership-contribution-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-136",
+          "task_id": "patent-lane-2-136",
+          "slice_id": "inventor-ownership-contribution-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-137",
+          "task_id": "patent-lane-2-137",
+          "slice_id": "inventor-ownership-contribution-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-138",
+          "task_id": "patent-lane-2-138",
+          "slice_id": "inventor-ownership-contribution-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-139",
+          "task_id": "patent-lane-2-139",
+          "slice_id": "inventor-ownership-contribution-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-140",
+          "task_id": "patent-lane-2-140",
+          "slice_id": "inventor-ownership-contribution-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-141",
+          "task_id": "patent-lane-3-141",
+          "slice_id": "inventor-license-terms-and-templates",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-142",
+          "task_id": "patent-lane-3-142",
+          "slice_id": "inventor-license-terms-and-templates",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-143",
+          "task_id": "patent-lane-3-143",
+          "slice_id": "inventor-license-terms-and-templates",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-144",
+          "task_id": "patent-lane-3-144",
+          "slice_id": "inventor-license-terms-and-templates",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-145",
+          "task_id": "patent-lane-3-145",
+          "slice_id": "inventor-license-terms-and-templates",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-146",
+          "task_id": "patent-lane-3-146",
+          "slice_id": "inventor-license-terms-and-templates",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-147",
+          "task_id": "patent-lane-3-147",
+          "slice_id": "inventor-license-terms-and-templates",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-148",
+          "task_id": "patent-lane-3-148",
+          "slice_id": "inventor-license-terms-and-templates",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-149",
+          "task_id": "patent-lane-3-149",
+          "slice_id": "inventor-license-terms-and-templates",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-150",
+          "task_id": "patent-lane-3-150",
+          "slice_id": "inventor-license-terms-and-templates",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-151",
+          "task_id": "patent-lane-3-151",
+          "slice_id": "inventor-license-terms-and-templates",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-152",
+          "task_id": "patent-lane-3-152",
+          "slice_id": "inventor-license-terms-and-templates",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-153",
+          "task_id": "patent-lane-3-153",
+          "slice_id": "inventor-license-terms-and-templates",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-154",
+          "task_id": "patent-lane-3-154",
+          "slice_id": "inventor-license-terms-and-templates",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-155",
+          "task_id": "patent-lane-3-155",
+          "slice_id": "inventor-license-terms-and-templates",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-156",
+          "task_id": "patent-lane-3-156",
+          "slice_id": "inventor-license-terms-and-templates",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-157",
+          "task_id": "patent-lane-3-157",
+          "slice_id": "inventor-license-terms-and-templates",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-158",
+          "task_id": "patent-lane-3-158",
+          "slice_id": "inventor-license-terms-and-templates",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-159",
+          "task_id": "patent-lane-3-159",
+          "slice_id": "inventor-license-terms-and-templates",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-160",
+          "task_id": "patent-lane-3-160",
+          "slice_id": "inventor-license-terms-and-templates",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-161",
+          "task_id": "patent-lane-4-161",
+          "slice_id": "inventor-anti-extraction-policy-and-audit",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-162",
+          "task_id": "patent-lane-4-162",
+          "slice_id": "inventor-anti-extraction-policy-and-audit",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-163",
+          "task_id": "patent-lane-4-163",
+          "slice_id": "inventor-anti-extraction-policy-and-audit",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-164",
+          "task_id": "patent-lane-4-164",
+          "slice_id": "inventor-anti-extraction-policy-and-audit",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-165",
+          "task_id": "patent-lane-4-165",
+          "slice_id": "inventor-anti-extraction-policy-and-audit",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-166",
+          "task_id": "patent-lane-4-166",
+          "slice_id": "inventor-anti-extraction-policy-and-audit",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-167",
+          "task_id": "patent-lane-4-167",
+          "slice_id": "inventor-anti-extraction-policy-and-audit",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-168",
+          "task_id": "patent-lane-4-168",
+          "slice_id": "inventor-anti-extraction-policy-and-audit",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-169",
+          "task_id": "patent-lane-4-169",
+          "slice_id": "inventor-anti-extraction-policy-and-audit",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-170",
+          "task_id": "patent-lane-4-170",
+          "slice_id": "inventor-anti-extraction-policy-and-audit",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-171",
+          "task_id": "patent-lane-4-171",
+          "slice_id": "inventor-anti-extraction-policy-and-audit",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-172",
+          "task_id": "patent-lane-4-172",
+          "slice_id": "inventor-anti-extraction-policy-and-audit",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-173",
+          "task_id": "patent-lane-4-173",
+          "slice_id": "inventor-anti-extraction-policy-and-audit",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-174",
+          "task_id": "patent-lane-4-174",
+          "slice_id": "inventor-anti-extraction-policy-and-audit",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-175",
+          "task_id": "patent-lane-4-175",
+          "slice_id": "inventor-anti-extraction-policy-and-audit",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-176",
+          "task_id": "patent-lane-4-176",
+          "slice_id": "inventor-anti-extraction-policy-and-audit",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-177",
+          "task_id": "patent-lane-4-177",
+          "slice_id": "inventor-anti-extraction-policy-and-audit",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-178",
+          "task_id": "patent-lane-4-178",
+          "slice_id": "inventor-anti-extraction-policy-and-audit",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-179",
+          "task_id": "patent-lane-4-179",
+          "slice_id": "inventor-anti-extraction-policy-and-audit",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-180",
+          "task_id": "patent-lane-4-180",
+          "slice_id": "inventor-anti-extraction-policy-and-audit",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-181",
+          "task_id": "patent-lane-5-181",
+          "slice_id": "inventor-dispute-evidence-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-182",
+          "task_id": "patent-lane-5-182",
+          "slice_id": "inventor-dispute-evidence-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-183",
+          "task_id": "patent-lane-5-183",
+          "slice_id": "inventor-dispute-evidence-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-184",
+          "task_id": "patent-lane-5-184",
+          "slice_id": "inventor-dispute-evidence-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-185",
+          "task_id": "patent-lane-5-185",
+          "slice_id": "inventor-dispute-evidence-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-186",
+          "task_id": "patent-lane-5-186",
+          "slice_id": "inventor-dispute-evidence-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-187",
+          "task_id": "patent-lane-5-187",
+          "slice_id": "inventor-dispute-evidence-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-188",
+          "task_id": "patent-lane-5-188",
+          "slice_id": "inventor-dispute-evidence-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-189",
+          "task_id": "patent-lane-5-189",
+          "slice_id": "inventor-dispute-evidence-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-190",
+          "task_id": "patent-lane-5-190",
+          "slice_id": "inventor-dispute-evidence-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-191",
+          "task_id": "patent-lane-5-191",
+          "slice_id": "inventor-dispute-evidence-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-192",
+          "task_id": "patent-lane-5-192",
+          "slice_id": "inventor-dispute-evidence-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-193",
+          "task_id": "patent-lane-5-193",
+          "slice_id": "inventor-dispute-evidence-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-194",
+          "task_id": "patent-lane-5-194",
+          "slice_id": "inventor-dispute-evidence-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-195",
+          "task_id": "patent-lane-5-195",
+          "slice_id": "inventor-dispute-evidence-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-196",
+          "task_id": "patent-lane-5-196",
+          "slice_id": "inventor-dispute-evidence-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-197",
+          "task_id": "patent-lane-5-197",
+          "slice_id": "inventor-dispute-evidence-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-198",
+          "task_id": "patent-lane-5-198",
+          "slice_id": "inventor-dispute-evidence-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-199",
+          "task_id": "patent-lane-5-199",
+          "slice_id": "inventor-dispute-evidence-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        },
+        {
+          "worker_id": "patent-lane-agent-200",
+          "task_id": "patent-lane-5-200",
+          "slice_id": "inventor-dispute-evidence-chain",
+          "status": "directed_unleased",
+          "running": false,
+          "lease_id": null,
+          "fence": 0,
+          "heartbeat_at": null
+        }
+      ],
+      "lease_protocol": "fleet/schema.sql",
+      "dispatch_status": "blocked_until_authenticated_api_and_managed_postgres_are_deployed_and_worker_credentials_are provisioned",
+      "note": "Unique logical task IDs are reserved per slot; no lease UUID or heartbeat is fabricated. A slot counts running only after an authenticated unexpired lease, start event, and fresh heartbeat."
     }
   }
 }
