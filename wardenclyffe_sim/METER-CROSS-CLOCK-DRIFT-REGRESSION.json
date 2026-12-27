@@ -1,0 +1,14 @@
+{
+  "schema": "heavenzfire.synthetic-meter-integrity.v1",
+  "slice": "meter-cross-clock-drift-regression",
+  "status": "synthetic_validation_only",
+  "scope": "Least-squares drift estimate across synthetic sync epochs; reject discontinuities and excessive residuals.",
+  "tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "physical_measurements": null,
+  "measured": false,
+  "hardware_connected": false,
+  "cryptographic_signatures_verified": false
+}
