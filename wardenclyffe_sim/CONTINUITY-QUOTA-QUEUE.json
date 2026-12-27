@@ -2083,6 +2083,17 @@
         "failed": 0
       },
       "note": "No wall-meter idle time series provided; all stability examples are synthetic. Baseline watts remain null."
+    },
+    {
+      "id": "instrument-provenance-clock-sync-validation",
+      "branch": "hardbake/local-orchestrator-dots",
+      "status": "verified_synthetic_provenance_clock_harness",
+      "report": "wardenclyffe_sim/INSTRUMENT-PROVENANCE-CLOCK-SYNC.json",
+      "tests": {
+        "passed": 6,
+        "failed": 0
+      },
+      "note": "No physical instrument or clock queried; synthetic fixtures only."
     }
   ],
   "continuity_design": {
@@ -2102,7 +2113,7 @@
     "branch": "hardbake/local-orchestrator-dots",
     "commit_performed": false,
     "completed_queue_items": 140,
-    "free_ram_mb": 776,
+    "free_ram_mb": 364,
     "lightweight_pause_threshold_mb": 160,
     "main_checkout_performed": false,
     "manifest_hash_entries": 291,
@@ -2134,7 +2145,7 @@
   },
   "latest_environment_evidence": {
     "branch": "hardbake/local-orchestrator-dots",
-    "free_ram_mb": 739,
+    "free_ram_mb": 364,
     "protected_pids_alive": [
       25108,
       25832,
@@ -2194,13 +2205,7 @@
   },
   "queue_id": "CONTINUITY-QUOTA",
   "queue_status": "completed",
-  "queued_slices": [
-    {
-      "id": "instrument-provenance-clock-sync-validation",
-      "scope": "validate instrument identity, calibration chain, raw-data hashes, UTC provenance, clock offset/uncertainty and monotonic sample ordering; no instrument data supplied",
-      "status": "queued"
-    }
-  ],
+  "queued_slices": [],
   "schema_version": 1,
-  "updated_utc": "2026-12-27T14:54:12.733Z"
+  "updated_utc": "2026-12-27T14:55:01.590Z"
 }
