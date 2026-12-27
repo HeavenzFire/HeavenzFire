@@ -52,3 +52,13 @@ class IdleWindowSelectionTests(unittest.TestCase):
   self.assertIsNone(select_idle_windows([4,4,4,4],window_sizes=(8,16))["selected_window_size"])
  def test_negative_samples_rejected(self):
   with self.assertRaises(ValueError):select_idle_windows([1,-1,1,1])
+
+from wardenclyffe_sim.measurement_followups import convert_electrical_units
+class ElectricalUnitDimensionalGuardTests(unittest.TestCase):
+ def test_voltage_millivolt_conversion(self): self.assertAlmostEqual(convert_electrical_units(1200,source_unit="mV",target_unit="V"),1.2)
+ def test_current_milliamp_conversion(self): self.assertAlmostEqual(convert_electrical_units(500,source_unit="mA",target_unit="A"),.5)
+ def test_power_milliwatt_conversion(self): self.assertAlmostEqual(convert_electrical_units(2500,source_unit="mW",target_unit="W"),2.5)
+ def test_cross_dimension_rejected(self):
+  with self.assertRaises(ValueError):convert_electrical_units(1,source_unit="V",target_unit="A")
+ def test_unknown_unit_rejected(self):
+  with self.assertRaises(ValueError):convert_electrical_units(1,source_unit="dBm",target_unit="W")
