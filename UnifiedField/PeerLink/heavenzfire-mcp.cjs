@@ -14,6 +14,18 @@ const HOST = process.env.HF_MCP_HOST || '127.0.0.1';
 const PORT = Number(process.env.HF_MCP_PORT || 18888);
 const TOKEN = process.env.HF_MCP_TOKEN || '';
 const ROOT = path.resolve(process.env.HF_MCP_ROOT || path.join(__dirname, '..', '..'));
+const EXTRA_ROOTS = (() => {
+  const parsed = JSON.parse(process.env.HF_MCP_EXTRA_ROOTS || '{}');
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('extra_roots_must_be_object');
+  const entries = Object.entries(parsed);
+  if (entries.length > 4) throw new Error('too_many_extra_roots');
+  return Object.freeze(Object.fromEntries(entries.map(([name, value]) => {
+    if (!/^[a-z0-9-]{1,32}$/.test(name) || typeof value !== 'string' || !path.isAbsolute(value)) throw new Error('invalid_extra_root');
+    const resolved = path.resolve(value);
+    if (!fssync.existsSync(resolved) || !fssync.statSync(resolved).isDirectory()) throw new Error('extra_root_unavailable');
+    return [name, fssync.realpathSync(resolved)];
+  })));
+})();
 const MAX_BODY = 1024 * 1024;
 const PROTOCOL = '2025-03-26';
 const TOOLS = [
@@ -172,27 +184,29 @@ async function body(req) {
   }
   return JSON.parse(Buffer.concat(chunks, size).toString('utf8') || '{}');
 }
-function safePath(relative) {
+function scopedPath(relative) {
   if (typeof relative !== 'string' || !relative.trim()) throw new Error('path_required');
-  const target = path.resolve(ROOT, relative);
-  const rel = path.relative(ROOT, target);
+  const match = /^@([a-z0-9-]+)(?:[\\/](.*))?$/i.exec(relative);
+  const scope = match ? match[1].toLowerCase() : null;
+  if (match && !Object.hasOwn(EXTRA_ROOTS, scope)) throw new Error('path_scope_not_authorized');
+  const root = scope ? EXTRA_ROOTS[scope] : ROOT;
+  const subpath = match ? (match[2] || '.') : relative;
+  const target = path.resolve(root, subpath);
+  const rel = path.relative(root, target);
   if (rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) throw new Error('path_outside_authorized_root');
-  return target;
+  return { root, target, scope, subpath };
 }
+function safePath(relative) { return scopedPath(relative).target; }
 function assertInsideRoot(rootReal, candidateReal) {
   const relative = path.relative(rootReal, candidateReal);
-  if (relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) {
-    throw new Error('symlink_outside_authorized_root');
-  }
+  if (relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) throw new Error('symlink_outside_authorized_root');
 }
-async function assertSafeExistingParent(target) {
-  const rootReal = await fs.realpath(ROOT);
+async function assertSafeExistingParent(target, root) {
+  const rootReal = await fs.realpath(root);
   let parent = path.dirname(target);
   while (true) {
-    try {
-      assertInsideRoot(rootReal, await fs.realpath(parent));
-      return;
-    } catch (error) {
+    try { assertInsideRoot(rootReal, await fs.realpath(parent)); return; }
+    catch (error) {
       if (error.code !== 'ENOENT') throw error;
       const next = path.dirname(parent);
       if (next === parent) throw error;
@@ -201,10 +215,10 @@ async function assertSafeExistingParent(target) {
   }
 }
 async function realSafePath(relative, allowMissing = false) {
-  const target = safePath(relative);
+  const { root, target } = scopedPath(relative);
   const checked = allowMissing ? path.dirname(target) : target;
   const real = await fs.realpath(checked);
-  assertInsideRoot(await fs.realpath(ROOT), real);
+  assertInsideRoot(await fs.realpath(root), real);
   return target;
 }
 function assertSafeContentPath(relative) {
@@ -217,19 +231,15 @@ function assertSafeContentPath(relative) {
     throw new Error('credential_or_secret_file_access_denied');
   }
 }
-function assertWritableBranch() {
-  const rootResult = execFileSync('git', ['-C', ROOT, 'rev-parse', '--show-toplevel'], {
-    encoding: 'utf8', windowsHide: true, timeout: 3000
-  });
+function assertWritableBranch(root = ROOT, extraScope = false) {
+  const rootResult = execFileSync('git', ['-C', root, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', windowsHide: true, timeout: 3000 });
   const gitRoot = path.resolve(String(rootResult).trim());
-  if (process.platform === 'win32'
-      ? gitRoot.toLowerCase() !== ROOT.toLowerCase()
-      : gitRoot !== ROOT) throw new Error('write_root_must_be_repository_root');
-  const branch = execFileSync('git', ['-C', gitRoot, 'branch', '--show-current'], {
-    encoding: 'utf8', windowsHide: true, timeout: 3000
-  }).trim();
+  const relative = path.relative(gitRoot, root);
+  if (relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) throw new Error('write_root_outside_repository');
+  const branch = execFileSync('git', ['-C', gitRoot, 'branch', '--show-current'], { encoding: 'utf8', windowsHide: true, timeout: 3000 }).trim();
   if (!branch) throw new Error('write_requires_attached_branch');
   if (['main', 'master'].includes(branch.toLowerCase())) throw new Error('write_blocked_on_main_branch');
+  if (extraScope && branch !== 'hardbake/local-orchestrator-dots') throw new Error('extra_root_write_requires_hardbake_branch');
   return branch;
 }
 async function callTool(name, args) {
@@ -239,7 +249,7 @@ async function callTool(name, args) {
       try { const r = await fetch(url, { signal: AbortSignal.timeout(2000) }); checks[key] = r.ok ? await r.json() : { ok: false, status: r.status }; }
       catch { checks[key] = { ok: false, reachable: false }; }
     }
-    return { mcp: 'online', services: checks };
+    return { mcp: 'online', services: checks, authorizedExtraScopes: Object.keys(EXTRA_ROOTS) };
   }
   if (name === 'list_files') {
     if (args.path) assertSafeContentPath(args.path);
@@ -257,17 +267,18 @@ async function callTool(name, args) {
   }
   if (name === 'write_file') {
     assertSafeContentPath(args.path);
-    const writeBranch = assertWritableBranch();
+    const writeScope = scopedPath(args.path);
+    const writeBranch = assertWritableBranch(writeScope.root, Boolean(writeScope.scope));
     if (typeof args.content !== 'string' || Buffer.byteLength(args.content) > MAX_BODY) throw new Error('content_over_1MiB');
-    const target = safePath(args.path);
+    const target = writeScope.target;
     // Validate the nearest existing ancestor before mkdir: recursive mkdir follows
-    // directory symlinks/junctions and could otherwise create directories outside ROOT.
-    await assertSafeExistingParent(target);
+    // directory symlinks/junctions and could otherwise create directories outside the scoped root.
+    await assertSafeExistingParent(target, writeScope.root);
     await fs.mkdir(path.dirname(target), { recursive: true });
-    await realSafePath(path.relative(ROOT, target), true);
+    await realSafePath(args.path, true);
     try {
       const targetReal = await fs.realpath(target);
-      const rootReal = await fs.realpath(ROOT);
+      const rootReal = await fs.realpath(writeScope.root);
       const targetRel = path.relative(rootReal, targetReal);
       if (targetRel === '..' || targetRel.startsWith('..' + path.sep) || path.isAbsolute(targetRel)) throw new Error('symlink_outside_authorized_root');
     } catch (error) { if (error.code !== 'ENOENT') throw error; }
@@ -275,7 +286,7 @@ async function callTool(name, args) {
       const existing = await fs.lstat(target);
       if (existing.isSymbolicLink() || existing.nlink > 1) throw new Error('unsafe_existing_file_link');
     } catch (error) { if (error.code !== 'ENOENT') throw error; }
-    if (assertWritableBranch() !== writeBranch) throw new Error('write_branch_changed_during_operation');
+    if (assertWritableBranch(writeScope.root, Boolean(writeScope.scope)) !== writeBranch) throw new Error('write_branch_changed_during_operation');
     await fs.writeFile(target, args.content, { encoding: 'utf8', flag: 'w' });
     return { written: true, path: args.path, bytes: Buffer.byteLength(args.content), branch: writeBranch };
   }
