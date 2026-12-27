@@ -1,0 +1,13 @@
+{
+  "id": "meter-acquisition-uncertainty-budget-composition",
+  "status": "synthetic_contract_added",
+  "components": [
+    "calibration",
+    "quantization",
+    "timing",
+    "repeatability"
+  ],
+  "covariance": "explicit caller-supplied correlation matrix; PSD checked",
+  "physical_measurements": null,
+  "hardware_validation": null
+}

@@ -97,3 +97,36 @@ def classify_sensor_range(value, *, lower, upper, saturation_low=None, saturatio
         return {"status":"high_saturation","accepted":False,"value":v,"measured":False}
     if v<lo or v>hi: return {"status":"out_of_range","accepted":False,"value":v,"measured":False}
     return {"status":"in_range","accepted":True,"value":v,"measured":False}
+
+def compose_uncertainty_budget(components, correlation):
+    """Combine standard-uncertainty terms using an explicit correlation matrix."""
+    import math
+    n=len(components)
+    if n==0 or len(correlation)!=n or any(len(row)!=n for row in correlation):
+        return {"valid":False,"reason":"dimension_mismatch","measured":False}
+    try:
+        u=[float(item["standard_uncertainty"]) for item in components]
+        names=[str(item["name"]) for item in components]
+        r=[[float(v) for v in row] for row in correlation]
+    except (KeyError,TypeError,ValueError):
+        return {"valid":False,"reason":"invalid_component_or_correlation","measured":False}
+    if any(not math.isfinite(v) or v<0 for v in u) or any(not math.isfinite(v) for row in r for v in row):
+        return {"valid":False,"reason":"nonfinite_or_negative_uncertainty","measured":False}
+    if any(abs(r[i][i]-1.0)>1e-10 for i in range(n)) or any(abs(r[i][j]-r[j][i])>1e-10 for i in range(n) for j in range(n)) or any(abs(r[i][j])>1.0+1e-10 for i in range(n) for j in range(n)):
+        return {"valid":False,"reason":"invalid_correlation_matrix","measured":False}
+    # Semidefinite LDL-style check tolerates zero pivots only when the residual column is zero.
+    a=[row[:] for row in r]
+    for k in range(n):
+        pivot=a[k][k]
+        if pivot < -1e-10: return {"valid":False,"reason":"correlation_not_positive_semidefinite","measured":False}
+        if abs(pivot)<=1e-10:
+            if any(abs(a[i][k])>1e-8 for i in range(k+1,n)):
+                return {"valid":False,"reason":"correlation_not_positive_semidefinite","measured":False}
+            continue
+        for i in range(k+1,n):
+            for j in range(k+1,n):
+                a[i][j]-=a[i][k]*a[k][j]/pivot
+    variance=sum(u[i]*u[j]*r[i][j] for i in range(n) for j in range(n))
+    if variance < -1e-9: return {"valid":False,"reason":"negative_propagated_variance","measured":False}
+    return {"valid":True,"standard_uncertainty":math.sqrt(max(0.0,variance)),"variance":max(0.0,variance),
+            "components":names,"correlation_assumption":"caller_supplied_matrix","measured":False}

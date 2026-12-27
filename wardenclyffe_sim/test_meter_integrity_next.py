@@ -47,3 +47,18 @@ class SensorRangeSaturation(unittest.TestCase):
  def test_high_saturation(self): self.assertEqual(classify_sensor_range(10,lower=0,upper=10,saturation_high=10)["status"],"high_saturation")
  def test_missing_not_imputed(self):
   r=classify_sensor_range(None,lower=0,upper=10); self.assertIsNone(r["value"]); self.assertFalse(r["accepted"])
+
+class AcquisitionUncertaintyBudget(unittest.TestCase):
+ def test_independent_quadrature(self):
+  r=compose_uncertainty_budget([{"name":"cal","standard_uncertainty":3},{"name":"quant","standard_uncertainty":4}],[[1,0],[0,1]])
+  self.assertTrue(r["valid"]); self.assertAlmostEqual(r["standard_uncertainty"],5)
+ def test_positive_correlation_increases_budget(self):
+  r=compose_uncertainty_budget([{"name":"a","standard_uncertainty":1},{"name":"b","standard_uncertainty":1}],[[1,.5],[.5,1]])
+  self.assertAlmostEqual(r["standard_uncertainty"],(3)**.5)
+ def test_non_psd_rejected(self):
+  r=compose_uncertainty_budget([{"name":x,"standard_uncertainty":1} for x in "abc"],[[1,.9,.9],[.9,1,-.9],[.9,-.9,1]])
+  self.assertFalse(r["valid"])
+ def test_negative_uncertainty_rejected(self):
+  self.assertFalse(compose_uncertainty_budget([{"name":"a","standard_uncertainty":-1}],[[1]])["valid"])
+ def test_dimension_mismatch(self):
+  self.assertEqual(compose_uncertainty_budget([{"name":"a","standard_uncertainty":1}],[])["reason"],"dimension_mismatch")
