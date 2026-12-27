@@ -60,25 +60,17 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
         run: |
           node - <<'NODE'
-          const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-          const hex64 = /^[a-f0-9]{64}$/i;
-          const hex40 = /^[a-f0-9]{40}$/i;
-          const capabilities = process.env.CAPABILITIES.split(',').map(value => value.trim()).filter(Boolean);
-          if (!uuid.test(process.env.TASK_ID) || !uuid.test(process.env.IDEMPOTENCY_KEY) ||
-              !hex64.test(process.env.TASK_DIGEST) || !hex40.test(process.env.SOURCE_COMMIT) ||
-              process.env.SOURCE_COMMIT !== process.env.GITHUB_SHA ||
-              process.env.REF_NAME !== 'hardbake/local-orchestrator-dots' ||
-              !capabilities.length || capabilities.some(value => !['review', 'test'].includes(value))) {
-            process.stderr.write('dots_dispatch_envelope_invalid\n');
-            process.exit(1);
-          }
+          const { validateWorkflowInputs } = require('./UnifiedField/Dots/dots-workflow-envelope.cjs');
+          validateWorkflowInputs({ ...process.env, headSha: process.env.GITHUB_SHA });
           NODE
       - name: Syntax checks
         run: |
           node --check UnifiedField/Dots/dots-core.cjs
           node --check UnifiedField/Dots/dots-checkpoint.cjs
+          node --check UnifiedField/Dots/dots-workflow-envelope.cjs
+          node --check UnifiedField/Dots/dots-workflow-envelope.test.cjs
           node --check UnifiedField/Dots/dots-owner.cjs
-          node --check UnifiedField/Dots/dots-owner.test.cjs
+          node --check UnifiedField/Dots/dots-owner.test.cjs UnifiedField/Dots/dots-workflow-envelope.test.cjs
           node --check UnifiedField/Dots/github-evidence-adapter.cjs
           node --check UnifiedField/Dots/dots-server.cjs
           node --check UnifiedField/Dots/dots.cjs
@@ -101,18 +93,14 @@ jobs:
         run: |
           node - <<'NODE'
           const fs = require('node:fs');
-          const evidence = {
-            schema: 'heavenzfire.dots.github-evidence.v1',
-            taskId: process.env.TASK_ID,
-            idempotencyKey: process.env.IDEMPOTENCY_KEY,
-            inputDigest: process.env.TASK_DIGEST,
-            sourceCommit: process.env.SOURCE_COMMIT,
+          const { validateWorkflowInputs, buildWorkflowEvidence } = require('./UnifiedField/Dots/dots-workflow-envelope.cjs');
+          const validated = validateWorkflowInputs({ ...process.env, headSha: process.env.GITHUB_SHA });
+          const evidence = buildWorkflowEvidence(validated, {
             workflowId: 'heavenzfire-dots.yml',
             ref: process.env.REF_NAME,
-            runId: Number(process.env.GITHUB_RUN_ID),
-            capabilities: process.env.CAPABILITIES.split(',').map(value => value.trim()).filter(Boolean),
-            headSha: process.env.GITHUB_SHA
-          };
+            headSha: process.env.GITHUB_SHA,
+            runId: Number(process.env.GITHUB_RUN_ID)
+          });
           fs.writeFileSync('dots-dispatch-evidence.json', JSON.stringify(evidence, null, 2) + '\n', { flag: 'wx' });
           NODE
       - name: Upload Dots dispatch evidence artifact
