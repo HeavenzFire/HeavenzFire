@@ -128,6 +128,35 @@ jobs:
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:github-actions
 
+      - name: Verify PeerLink hub identity and worker availability
+        env:
+          HF_PEERLINK_URL: ${{ secrets.HF_PEERLINK_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const raw = process.env.HF_PEERLINK_URL;
+          const base = new URL(raw);
+          if (base.pathname === '/mcp' || base.pathname === '/mcp/') base.pathname = '/';
+          const response = await fetch(new URL('/health', base), {
+            redirect: 'error',
+            signal: AbortSignal.timeout(10000)
+          });
+          if (!response.ok) throw new Error('peerlink_health_http_' + response.status);
+          const health = await response.json();
+          if (health.ok !== true || health.service !== 'heavenzfire-peerlink-hub') {
+            throw new Error('peerlink_hub_identity_mismatch');
+          }
+          if (!Number.isInteger(health.peers_online) || health.peers_online < 1) {
+            throw new Error('peerlink_no_online_workers');
+          }
+          process.stdout.write(JSON.stringify({
+            service: health.service,
+            peers_online: health.peers_online,
+            active_leases: Number.isInteger(health.active_leases) ? health.active_leases : null
+          }) + '\n');
+          NODE
+
       - name: Run approved cloud orchestration
         env:
           HF_CLOUD_GOAL: ${{ inputs.goal }}
