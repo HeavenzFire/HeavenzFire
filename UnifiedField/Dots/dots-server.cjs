@@ -161,7 +161,7 @@ function createDotsServer(options = {}) {
         resolve(server.address());
       });
     }),
-    close: () => new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())),
+    close: () => new Promise((resolve, reject) => { server.close(error => error ? reject(error) : resolve()); if (typeof server.closeAllConnections === 'function') server.closeAllConnections(); }),
     address: () => server.address()
   });
 }
