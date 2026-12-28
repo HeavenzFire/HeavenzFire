@@ -133,10 +133,10 @@ test('expired lease requeues only within attempt budget and stale workers become
     assert.equal(second.task.attempts, 2);
     s.advance(6000);
     s.advance(16000);
+    assert.throws(() => s.registry.heartbeat({ workerId: 'worker-01', taskId: 'task-01', leaseToken: second.leaseToken }), /lease_invalid_or_expired/);
     const snap = s.registry.snapshot();
     assert.equal(snap.counts.failedTasks, 1);
     assert.equal(snap.workers[0].status, 'offline');
-    assert.throws(() => s.registry.heartbeat({ workerId: 'worker-01', taskId: 'task-01', leaseToken: second.leaseToken }), /lease_invalid_or_expired/);
     assert.ok(first.leaseToken);
   } finally { cleanup(s); }
 });
@@ -245,7 +245,7 @@ test('audit journal excludes task bodies and preserves worker-only payload deliv
     assert.equal(claim.task.goal, goal);
     assert.equal(claim.task.traceId, 'trace-2026-001');
 
-    const events = fs.readFileSync(path.join(s.dir, 'events.jsonl'), 'utf8').trimEnd().split('\\n').map(JSON.parse);
+    const events = fs.readFileSync(path.join(s.dir, 'events.jsonl'), 'utf8').trimEnd().split(/\\r?\\n/).map(JSON.parse);
     const taskEvents = events.filter(event => event.payload && event.payload.taskId === 'private-task');
     assert.ok(taskEvents.length >= 2);
     assert.ok(taskEvents.every(event => event.traceId === 'trace-2026-001'));
