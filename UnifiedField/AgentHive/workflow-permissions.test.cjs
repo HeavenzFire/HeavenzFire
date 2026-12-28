@@ -6,8 +6,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const workflowDir = path.resolve(__dirname, '../../.github/workflows');
-const hive = fs.readFileSync(path.join(workflowDir, 'cloud-agent-hive.yml'), 'utf8');
-const orchestrator = fs.readFileSync(path.join(workflowDir, 'cloud-agent-orchestrator.yml'), 'utf8');
+const normalizeWorkflow = source => source.replace(/\r\n/g, '\n');
+const hive = normalizeWorkflow(fs.readFileSync(path.join(workflowDir, 'cloud-agent-hive.yml'), 'utf8'));
+const orchestrator = normalizeWorkflow(fs.readFileSync(path.join(workflowDir, 'cloud-agent-orchestrator.yml'), 'utf8'));
 
 for (const [name, workflow] of [['cloud-agent-hive', hive], ['cloud-agent-orchestrator', orchestrator]]) {
   test(name + ' grants no GITHUB_TOKEN permissions', () => {
@@ -46,7 +47,7 @@ const explicitReadWorkflows = [
 
 test('remaining checkout workflows declare only the required contents:read token scope', () => {
   for (const filename of explicitReadWorkflows) {
-    const workflow = fs.readFileSync(path.join(workflowDir, filename), 'utf8');
+    const workflow = normalizeWorkflow(fs.readFileSync(path.join(workflowDir, filename), 'utf8'));
     assert.match(workflow, /^permissions:\n  contents: read\n/m, filename + ' must explicitly scope the token');
     assert.doesNotMatch(workflow, /^permissions:\n(?:  [a-z-]+: (?:write|admin)\n)+/m, filename + ' must not grant write/admin scopes');
   }
@@ -69,8 +70,19 @@ test('every workflow has an explicit top-level token permission declaration', ()
       'pages.yml': ['pages: write', 'id-token: write']
     };
     assert.deepEqual(writes, permittedWrites[filename] || [], filename + ' has an unapproved top-level write scope');
-    if (!['codeql.yml', 'pages.yml'].includes(filename)) {
-      assert.doesNotMatch(block.join('\n'), /^\s{2}(?:actions|checks|deployments|id-token|issues|packages|pull-requests|security-events|statuses):/m, filename + ' has an unnecessary top-level capability');
-    }
+    const permittedAdditionalCapabilities = {
+      'codeql.yml': ['actions: read', 'security-events: write'],
+      'heavenzfire-autonomous-worker.yml': ['pull-requests: read'],
+      'pages.yml': ['id-token: write', 'pages: write']
+    };
+    const additionalCapabilities = block.slice(1)
+      .map(line => line.trim())
+      .filter(line => line && line !== 'contents: read')
+      .sort();
+    assert.deepEqual(
+      additionalCapabilities,
+      (permittedAdditionalCapabilities[filename] || []).slice().sort(),
+      filename + ' has an unapproved top-level capability'
+    );
   }
 });
