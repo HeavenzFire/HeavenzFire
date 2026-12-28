@@ -32,8 +32,20 @@ test('48 seats spin: 16 tasks x3 = 48 acked jobs, 16 artifacts, ternary +1', asy
   assert.ok(!JSON.stringify(m).includes('test-key'), 'key never in report');
 });
 
-test('missing key: honest 0, no fake completion, no zombie running', async () => {
+test('existing fabric: loopback base needs no provider key, seats run', async () => {
   const r = new SeatRunner({ seats: 48, env: {}, transport: okTransport });
+  assert.equal(r.base, 'http://127.0.0.1:11820/v1');
+  assert.equal(r.model, 'heavenzfire-unified');
+  r.enqueue({ id: 'fab', prompt: 'is 2+2=4' });
+  const rep = await r.run();
+  assert.equal(rep.ternary['+1'], 1);
+  assert.equal(rep.backend, 'heavenzfire-fabric-local');
+  assert.equal(rep.keyConfigured, false);
+  assert.match(r.renderConsole(), /not-required\(loopback fabric\)/);
+});
+
+test('missing key on non-loopback base: honest 0, no fake completion', async () => {
+  const r = new SeatRunner({ seats: 48, env: { HEAVENZFIRE_AI_BASE_URL: 'https://api.openai.com/v1' }, transport: okTransport });
   r.enqueue({ id: 't1', prompt: 'is 2+2=4' });
   const rep = await r.run();
   assert.equal(rep.ternary['0'], 1);

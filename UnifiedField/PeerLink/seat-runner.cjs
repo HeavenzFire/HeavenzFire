@@ -3,9 +3,15 @@
 // Real work only, no zombies: a seat is "running" only while it holds an
 // acked job; idle seats say idle. Each task is split into 3 blind sub-jobs
 // (ternary triad); consensus any -1 reject / any 0 unknown / else +1.
-// Keys: OPENAI_API_KEY from host secret store env only, never logged, never
-// in ledger/checkpoint/artifacts. Missing key => honest vote 0, task ends
-// unknown (not fake-completed). Checkpoint/resume: atomic JSON state;
+// Backend: Zachary's EXISTING universal network — Inference Fabric
+// http://127.0.0.1:11820/v1 (canonical, OpenAI-compatible, loopback-only,
+// no provider key; gateway facade 11800, Ollama/llama.cpp behind it).
+// Override HEAVENZFIRE_AI_BASE_URL / HEAVENZFIRE_AI_MODEL. A key is only
+// required for a non-loopback base (HEAVENZFIRE_API_KEY or OPENAI_API_KEY,
+// env only, never logged/ledger); missing then => honest vote 0.
+// Honest limit: no custom/owner key unlocks OpenAI GPT — fabric serves
+// local models (heavenzfire-unified etc.), provider cannot revoke it.
+// Checkpoint/resume: atomic JSON state;
 // running jobs return to pending on resume, completed ids never re-run.
 // Scope gate: a task naming a target needs owner scope (tool-adapters).
 const crypto = require('node:crypto');
@@ -24,13 +30,22 @@ function clampSeats(n) {
   return Math.min(v, MAX_SEATS);
 }
 
-async function defaultTransport(seat, model, prompt, key) {
-  const res = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST', signal: AbortSignal.timeout(60000),
-    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key },
+const DEFAULT_BASE = 'http://127.0.0.1:11820/v1';
+function baseUrl(env) { return (env.HEAVENZFIRE_AI_BASE_URL || DEFAULT_BASE).replace(/\/$/, ''); }
+function isLoopbackBase(env) {
+  try { return ['127.0.0.1', 'localhost', '::1'].includes(new URL(baseUrl(env)).hostname); }
+  catch { return false; }
+}
+function apiKey(env) { return env.HEAVENZFIRE_API_KEY || env.OPENAI_API_KEY || null; }
+async function defaultTransport(seat, model, prompt, key, env = process.env) {
+  const headers = { 'content-type': 'application/json' };
+  if (key) headers.authorization = 'Bearer ' + key;
+  const res = await fetch(baseUrl(env) + '/chat/completions', {
+    method: 'POST', signal: AbortSignal.timeout(120000),
+    headers,
     body: JSON.stringify({ model, temperature: 0, messages: [{ role: 'user', content: prompt }] }) });
   const j = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error('gpt_http_' + res.status);
+  if (!res.ok) throw new Error('fabric_http_' + res.status);
   return j.choices?.[0]?.message?.content || '';
 }
 
@@ -39,7 +54,8 @@ class SeatRunner {
     this.seatCount = clampSeats(opts.seats ?? MAX_SEATS);
     this.env = opts.env || process.env;
     this.transport = opts.transport || defaultTransport;
-    this.model = this.env.OPENAI_MODEL || 'gpt-4.1-mini';
+    this.model = this.env.HEAVENZFIRE_AI_MODEL || this.env.OPENAI_MODEL || 'heavenzfire-unified';
+    this.base = baseUrl(this.env);
     this.statePath = opts.statePath || null;
     this.artifactDir = opts.artifactDir || null;
     this.onEvent = opts.onEvent || (() => {});
@@ -89,13 +105,13 @@ class SeatRunner {
     seat.status = 'running'; seat.job = job.taskId + '#' + job.slot;
     this.counts.acked++;
     this.log('ack', { seat: seat.id, task: job.taskId, slot: job.slot });
-    const key = this.env.OPENAI_API_KEY;
+    const key = apiKey(this.env);
     let vote;
-    if (!key) {
-      vote = { vote: 0, claim: '', evidence: '', reason: 'key_not_configured_OPENAI_API_KEY' };
+    if (!key && !isLoopbackBase(this.env)) {
+      vote = { vote: 0, claim: '', evidence: '', reason: 'key_not_configured_for_nonloopback_base' };
     } else {
       try {
-        const text = await this.transport(seat, this.model, canonicalPrompt(job.prompt), key);
+        const text = await this.transport(seat, this.model, canonicalPrompt(job.prompt), key, this.env);
         vote = parseVote(text);
       } catch (e) {
         vote = { vote: 0, claim: '', evidence: '', reason: String(e.message || e).slice(0, 160) };
@@ -191,7 +207,8 @@ class SeatRunner {
         '0': done.filter(t => t.ternary === 0).length,
         '-1': done.filter(t => t.ternary === -1).length },
       ledgerEntries: this.ledger.length, ledgerHead: this.ledgerHead,
-      keyConfigured: Boolean(this.env.OPENAI_API_KEY) };
+      keyConfigured: Boolean(apiKey(this.env)), base: this.base, model: this.model,
+      backend: isLoopbackBase(this.env) ? 'heavenzfire-fabric-local' : 'remote-openai-compatible' };
   }
 
   // One visible console view: all seats, queue, counts. No hidden state.
@@ -199,7 +216,7 @@ class SeatRunner {
     const r = this.report();
     const lines = [`HeavenzFire seat console  seats=${r.seats} running=${r.running} idle=${r.idle} ` +
       `queue=${this.queue.length} acked=${r.acked} jobs=${r.completedJobs} artifacts=${r.artifacts} ` +
-      `ternary +1:${r.ternary['+1']} 0:${r.ternary['0']} -1:${r.ternary['-1']} key=${r.keyConfigured ? 'set' : 'MISSING(honest 0)'}`];
+      `ternary +1:${r.ternary['+1']} 0:${r.ternary['0']} -1:${r.ternary['-1']} backend=${r.backend} model=${r.model} key=${r.keyConfigured ? 'set' : (r.backend === 'heavenzfire-fabric-local' ? 'not-required(loopback fabric)' : 'MISSING(honest 0)')}`];
     for (let i = 0; i < this.seats.length; i += 4) {
       lines.push(this.seats.slice(i, i + 4).map(s =>
         `${s.id}:${s.status === 'running' ? 'RUN ' + s.job : 'idle'}(${s.done})`.padEnd(28)).join(''));
@@ -223,11 +240,11 @@ async function measure(opts = {}) {
   const ms = Number(process.hrtime.bigint() - t0) / 1e6;
   return { ...rep, tasks: taskCount, subjobs: taskCount * 3, wallMs: Math.round(ms),
     jobsPerSec: Math.round((rep.completedJobs / (ms / 1000)) * 10) / 10,
-    live: Boolean(opts.transport) ? false : rep.keyConfigured,
+    live: Boolean(opts.transport) ? false : true, // default transport = live fabric/remote call
     console: r.renderConsole() };
 }
 
-module.exports = { SeatRunner, measure, clampSeats, MAX_SEATS };
+module.exports = { SeatRunner, measure, clampSeats, MAX_SEATS, DEFAULT_BASE, baseUrl, isLoopbackBase };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
@@ -239,7 +256,7 @@ if (require.main === module) {
       const local = args.includes('--local');
       const transport = local ? async (seat, model, prompt) =>
         JSON.stringify({ vote: 1, claim: 'local-pipeline', evidence: sha(prompt).slice(0, 12) }) : undefined;
-      const env = local ? { OPENAI_API_KEY: 'local-measure-only' } : process.env;
+      const env = local ? {} : process.env;
       const m = await measure({ seats: Number(get('--seats', 48)), env, transport, statePath, artifactDir });
       console.log(m.console);
       console.log(JSON.stringify({ ...m, console: undefined }, null, 2));

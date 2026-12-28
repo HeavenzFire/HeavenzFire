@@ -1,7 +1,7 @@
 # Visible console seat runner — runs in THIS one PowerShell window.
 # Zachary sees every seat, ack, artifact. No hidden windows, no popups.
-# Key: set OPENAI_API_KEY in host secret store / user env first; never paste in chat.
-# Missing key => seats honestly vote 0 (unknown), never fake-complete.
+# Backend: existing Inference Fabric http://127.0.0.1:11820/v1 (loopback,
+# model heavenzfire-unified). No provider key needed; nothing to revoke.
 param(
   [int]$Seats = 48,
   [string]$Enqueue = "",
