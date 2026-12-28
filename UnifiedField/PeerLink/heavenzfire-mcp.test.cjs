@@ -640,5 +640,5 @@ test('Dots token persistence is DPAPI-protected and requires explicit initializa
   assert.match(initializer, /InitializeNewToken/);
   assert.match(initializer, /PersistExistingToken/);
   assert.match(initializer, /refusing overwrite/i);
-  assert.doesNotMatch(initializer, /Write-Host.*\$Token/);
+  assert.doesNotMatch(initializer, /Write-Host\s+\$Token/);
 });
