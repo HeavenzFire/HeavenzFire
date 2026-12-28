@@ -1,17 +1,21 @@
-name: Gemini API smoke test
+name: Gemini ternary inference
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  smoke:
+  inference:
     runs-on: ubuntu-latest
     steps:
-      - name: List models (status only)
+      - name: One live Gemini inference
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MODEL: gemini-flash-latest
         run: |
-          code=$(curl -s -o /tmp/models.json -w '%{http_code}' -H "x-goog-api-key: $GEMINI_API_KEY" https://generativelanguage.googleapis.com/v1beta/models)
-          echo "HTTP $code"
-          python3 -c "import json;d=json.load(open('/tmp/models.json'));print('models:',len(d.get('models',[])))"
+          cat > /tmp/req.json <<'JSON'
+          {"contents":[{"parts":[{"text":"Reply with exactly: TERNARY_OK"}]}],"generationConfig":{"temperature":0,"maxOutputTokens":16}}
+          JSON
+          code=$(curl -s -o /tmp/out.json -w '%{http_code}' -H "x-goog-api-key: $GEMINI_API_KEY" -H 'Content-Type: application/json' -d @/tmp/req.json "https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent")
+          echo "model=$MODEL HTTP $code"
+          python3 -c "import json;d=json.load(open('/tmp/out.json'));print('output:',d['candidates'][0]['content']['parts'][0]['text'].strip());print('finish:',d['candidates'][0].get('finishReason'));print('usage:',d.get('usageMetadata'))"
           test "$code" = "200"
