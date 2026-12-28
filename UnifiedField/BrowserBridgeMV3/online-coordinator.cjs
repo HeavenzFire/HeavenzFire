@@ -24,5 +24,5 @@ function createOnlineCoordinator({token,port=18820,host='127.0.0.1',fleet=new Wo
  });
  return{fleet,server,listen:()=>new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,host,()=>resolve(server.address()));}),close:()=>new Promise(resolve=>server.close(resolve))};
 }
-if(require.main===module){const token=process.env.HF_ONLINE_FLEET_TOKEN||'';const c=createOnlineCoordinator({token,host:process.env.HF_ONLINE_FLEET_HOST||'127..0.0.1',port:Number(process.env.HF_ONLINE_FLEET_PORT||18820)});c.listen().then(a=>process.stderr.write('Online fleet coordinator listening '+a.address+':'+a.port+'; use authenticated TLS reverse proxy for remote access.\n')).catch(e=>{process.stderr.write(String(e)+'\n');process.exitCode=1;});}
+if(require.main===module){const token=process.env.HF_ONLINE_FLEET_TOKEN||'';const c=createOnlineCoordinator({token,host:process.env.HF_ONLINE_FLEET_HOST||'127.0.0.1',port:Number(process.env.HF_ONLINE_FLEET_PORT||18820)});c.listen().then(a=>process.stderr.write('Online fleet coordinator listening '+a.address+':'+a.port+'; use authenticated TLS reverse proxy for remote access.\n')).catch(e=>{process.stderr.write(String(e)+'\n');process.exitCode=1;});}
 module.exports={createOnlineCoordinator};
