@@ -6,7 +6,7 @@
     "node": ">=20.18.0"
   },
   "scripts": {
-    "test": "node --test *.test.cjs ../Dots/browser-console.test.cjs",
+    "test": "node --test --test-concurrency=1 --test-reporter=spec *.test.cjs ../Dots/browser-console.test.cjs",
     "soak:online": "node scale-soak.cjs 10000",
     "start:mcp": "node server.cjs",
     "start:online": "node online-coordinator.cjs"
