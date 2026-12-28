@@ -754,7 +754,8 @@ const RUNTIME_INTEGRITY_FILES = [
   'Revoke-HeavenzFire-MCPKey.ps1',
   'Initialize-HeavenzFire-MCPKey.ps1',
   '../../tools/watchdog/HeavenzFire-Watchdog.ps1',
-  '../../tools/watchdog/Install-HeavenzFire-Watchdog.ps1';
+  '../../tools/watchdog/Install-HeavenzFire-Watchdog.ps1'
+];
 
 function runtimeFingerprint() {
   const files = {};
