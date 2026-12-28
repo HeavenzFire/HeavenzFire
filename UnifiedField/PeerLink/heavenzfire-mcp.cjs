@@ -767,7 +767,8 @@ const RUNTIME_INTEGRITY_FILES = [
   '../BrowserBridgeMV3/content.js',
   '../BrowserBridgeMV3/server.cjs',
   '../../tools/watchdog/HeavenzFire-Watchdog.ps1',
-  '../../tools/watchdog/Install-HeavenzFire-Watchdog.ps1';
+  '../../tools/watchdog/Install-HeavenzFire-Watchdog.ps1'
+];
 
 function runtimeFingerprint() {
   const files = {};
