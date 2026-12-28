@@ -40,7 +40,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: main
-          persist-credentials: false
+          persist-credentials: true # incomplete submodule mapping breaks auth-removal (git exit 128)
 
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -49,7 +49,7 @@ jobs:
 
       - name: Validate cloud connection settings
         env:
-          HF_PEERLINK_URL: ${{ secrets.HF_PEERLINK_URL }}
+          HF_PEERLINK_URL: ${{ replace(secrets.HF_PEERLINK_URL, '/mcp', '') }}
           HF_PEERLINK_TOKEN: ${{ secrets.HF_PEERLINK_TOKEN }}
           TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
@@ -71,7 +71,7 @@ jobs:
         env:
           HF_CLOUD_GOAL: ${{ inputs.goal }}
           HF_CLOUD_APPROVED: ${{ inputs.approve_execution }}
-          HF_PEERLINK_URL: ${{ secrets.HF_PEERLINK_URL }}
+          HF_PEERLINK_URL: ${{ replace(secrets.HF_PEERLINK_URL, '/mcp', '') }}
           HF_PEERLINK_TOKEN: ${{ secrets.HF_PEERLINK_TOKEN }}
           HF_PEERLINK_MODEL: ${{ vars.HF_PEERLINK_MODEL }}
         run: node UnifiedField/LocalOrchestrator/cloud-runner.cjs
