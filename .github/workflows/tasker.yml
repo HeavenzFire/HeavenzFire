@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - main
+      - fix/hive-orchestrator-ready
     paths:
       - 'UnifiedField/Tasker/**'
       - 'UnifiedField/LocalOrchestrator/task-ledger.cjs'
@@ -24,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
         node: [18, 20, 22]
     steps:
       - name: Check out source
