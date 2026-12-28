@@ -60,6 +60,17 @@ Emit structured JSON records with timestamp, schema version, severity, component
 - Tests cover malformed journal, missing/unwritable journal, lock timeout, clock skew, stale worker, expired lease, retry exhaustion, and concurrent readers/writers.
 - A benchmark records Node version, OS, architecture, filesystem context, workload sizes, warm-up, trial count, median, p95, and raw samples.
 - Independent CI must test the exact branch HEAD. A cancelled, queued, skipped, or missing check is not a pass.
+
+## Task-body isolation and trace lineage
+
+- New task journal events contain a task identifier, SHA-256 digest, opaque payload reference, bounded scheduling metadata, and trace metadata; they do not contain the task body.
+- Task bodies are written to a separate per-registry payload directory using an opaque SHA-256-derived filename, exclusive creation, file mode `0600`, and directory mode `0700` where the host filesystem supports POSIX modes. This is access-control separation, not encryption at rest. Windows ACL behavior must be independently validated on supported Windows versions before making equivalent confidentiality claims.
+- Snapshot and enqueue responses are metadata-only. The task body is resolved and hash-checked before a lease is appended, then returned only in the authenticated worker claim response.
+- A missing, malformed, unsafe, or digest-mismatched payload fails closed before a lease event is appended. Payload cleanup/retention and orphan reconciliation remain operator-controlled.
+- Legacy journal entries containing a `goal` field remain readable for compatibility; they are not retroactively redacted. A migration plan is required before claiming that historical journals contain no task bodies.
+- Events now carry `traceId`, optional `correlationId`, and `causationId`. Task lifecycle events inherit the task trace/correlation identifiers; causation points to the immediately preceding journal event.
+- Trace and correlation identifiers improve cross-component searchability; they are not identity proof. The SHA-256 event chain detects accidental or unsophisticated edits but does not authenticate the writer. Production provenance still requires a separately designed signing/attestation key lifecycle, verifier trust roots, rotation, revocation, and independent verification.
+
 ## Audit journal recovery invariant
 
 - Verification is strictly observational: it never truncates, repairs, or appends to the journal.
