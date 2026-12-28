@@ -247,7 +247,7 @@ test('audit journal excludes task bodies and preserves worker-only payload deliv
     assert.equal(claim.task.goal, goal);
     assert.equal(claim.task.traceId, 'trace-2026-001');
 
-    const events = fs.readFileSync(path.join(s.dir, 'events.jsonl'), 'utf8').trimEnd().split(/\\r?\\n/).map(JSON.parse);
+    const events = fs.readFileSync(path.join(s.dir, 'events.jsonl'), 'utf8').trimEnd().split(/\r?\n/).map(JSON.parse);
     const taskEvents = events.filter(event => event.payload && event.payload.taskId === 'private-task');
     assert.ok(taskEvents.length >= 2);
     assert.ok(taskEvents.every(event => event.traceId === 'trace-2026-001'));
