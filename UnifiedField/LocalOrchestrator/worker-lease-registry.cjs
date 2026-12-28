@@ -148,7 +148,7 @@ function createWorkerLeaseRegistry({
       const existing = JSON.parse(fs.readFileSync(file, 'utf8'));
       if (!existing || existing.schema !== 'heavenzfire.worker-task-payload.v1' ||
           existing.taskId !== taskId || existing.inputSha256 !== inputSha256 || existing.goal !== goal) {
-        throw new Error('task_payload_idempotency_conflict');
+        throw new Error('task_idempotency_conflict');
       }
     }
     return payloadRef;
@@ -324,7 +324,6 @@ function createWorkerLeaseRegistry({
     const goal = text(input.goal, 'goal', 12000);
     const inputSha256 = input.inputSha256 ? hash(input.inputSha256, 'input_sha256') : digest(goal);
     if (digest(goal) !== inputSha256) throw new Error('task_payload_hash_mismatch');
-    const payloadRef = persistTaskPayload(taskId, goal, inputSha256);
     const correlationId = input.correlationId == null ? null : id(input.correlationId, 'correlation_id');
     const traceId = input.traceId == null ? null : id(input.traceId, 'trace_id');
     const priority = integer(input.priority === undefined ? 0 : input.priority, 'priority', -1000, 1000);
@@ -337,6 +336,7 @@ function createWorkerLeaseRegistry({
         if ((existing.goal !== undefined && existing.goal !== goal) || existing.inputSha256 !== inputSha256 || existing.priority !== priority || existing.maxAttempts !== maxAttempts || canonical(existing.requiredCapabilities) !== canonical(requiredCapabilities)) throw new Error('task_idempotency_conflict');
         return { ok: true, duplicate: true, task: publicTask(existing) };
       }
+      const payloadRef = persistTaskPayload(taskId, goal, inputSha256);
       append(events, 'task_enqueued', { payload: { taskId, payloadRef, inputSha256, requiredCapabilities, priority, maxAttempts } }, { traceId, correlationId });
       return { ok: true, duplicate: false, task: publicTask(project(events).tasks.get(taskId)) };
     });
