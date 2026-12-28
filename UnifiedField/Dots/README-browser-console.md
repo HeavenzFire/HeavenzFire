@@ -28,12 +28,15 @@ Run the focused Dots API on loopback:
 ```powershell
 $env:HF_DOTS_TOKEN = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 $env:HF_DOTS_OWNER_PUBLIC_KEY_FILE = Join-Path $env:LOCALAPPDATA 'HeavenzFire\Dots\owner-keys\dots-owner-ed25519-public.pem'
+$env:HF_DOTS_JOURNAL = Join-Path $env:LOCALAPPDATA 'HeavenzFire\\Dots\\dots-browser-console-events.jsonl'
 node UnifiedField/Dots/dots-console-server.cjs
 ```
 
 Create a bounded authorization for an existing tab and origin:
 
 ```powershell
+$keys = Join-Path $env:LOCALAPPDATA 'HeavenzFire\\Dots\\owner-keys'
+$env:HF_DOTS_OWNER_PRIVATE_KEY_FILE = Join-Path $keys 'dots-owner-ed25519-private.pem'
 node UnifiedField/Dots/dots-console-task.cjs 123 https://example.com 30000 20
 node UnifiedField/Dots/dots-owner.cjs approve <task-id> "Authorize console.read for this tab and origin"
 ```
