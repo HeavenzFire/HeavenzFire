@@ -111,3 +111,28 @@ test('persistent ledger failure is surfaced as a typed error', async () => {
   assert.equal(result.error_code, 'LEDGER_APPEND_FAILED');
   assert.equal(result.ledger_complete, false);
 });
+
+test('IoT policy-only adapter denies scan/enroll and abstains without enrolled owner-authorized devices', async () => {
+  const calls = [];
+  const records = [];
+  const deps = {
+    callTool: async (name, args) => { calls.push({ name, args }); throw new Error('IoT handler must remain unreachable'); },
+    appendLedger: async (type, entry) => records.push({ type, entry })
+  };
+  for (const operation of ['scan', 'enroll']) {
+    const blocked = await integration.runIntegration('iot-policy-core', { operation, input: { device_id: 'synthetic-unenrolled-device' }, owner_override: true }, deps);
+    assert.equal(blocked.error_code, 'INVALID_OPERATION');
+    assert.equal(blocked.execution, null);
+    assert.deepEqual(blocked.internal_calls, []);
+  }
+  const status = await integration.runIntegration('iot-policy-core', { operation: 'status', input: { device_id: 'synthetic-unenrolled-device' }, owner_override: true }, deps);
+  assert.equal(status.error_code, 'NO_ENROLLED_DEVICES');
+  assert.equal(status.gate_action, 'abstain');
+  assert.equal(status.owner_authorized, false);
+  assert.equal(status.execution, null);
+  assert.deepEqual(status.internal_calls, []);
+  assert.equal(status.ledger_complete, true);
+  assert.equal(status.ledger_records_written, 7);
+  assert.equal(calls.length, 0);
+  assert.equal(records.length, 9);
+});
