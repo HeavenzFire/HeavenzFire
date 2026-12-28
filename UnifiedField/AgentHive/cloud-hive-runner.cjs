@@ -14,6 +14,41 @@ function required(name) {
   return value.trim();
 }
 
+/**
+ * The cloud deployment has no cryptographically verified admission provider yet.
+ * This adapter deliberately supplies an ABSTAIN-only context so the Hive can
+ * initialize and explain the blocker without ever dispatching remote work.
+ * Replace it only with a deployment-owned signed-evidence, approval, budget,
+ * and isolation verifier; do not promote workflow metadata to trusted evidence.
+ */
+function createFailClosedAdmissionConfiguration(env = process.env) {
+  return Object.freeze({
+    autonomyPolicy: Object.freeze({
+      allowActions: Object.freeze(['agent_hive_remote_inference']),
+      denyActions: Object.freeze([]),
+      riskByAction: Object.freeze({ agent_hive_remote_inference: 'external_effect' })
+    }),
+    resolveAdmissionContext: async () => ({
+      evidence: { status: 'incomplete', refs: [] },
+      approval: { status: 'pending' },
+      safety: {
+        enabled: env.HF_AUTONOMY_ENABLED === 'true',
+        killSwitch: env.HF_AUTONOMY_KILL_SWITCH === 'false'
+          ? false : env.HF_AUTONOMY_KILL_SWITCH === 'true' ? true : null,
+        isolationVerified: false
+      },
+      budget: {
+        remainingEnergyWh: Number(env.HF_CLOUD_REMAINING_ENERGY_WH),
+        remainingRuntimeMs: Number(env.HF_CLOUD_REMAINING_RUNTIME_MS)
+      },
+      estimated: {
+        energyWh: Number(env.HF_CLOUD_ROLE_ESTIMATED_ENERGY_WH),
+        runtimeMs: Number(env.HF_CLOUD_ROLE_ESTIMATED_RUNTIME_MS)
+      }
+    })
+  });
+}
+
 async function main() {
   const goal = required('HF_CLOUD_GOAL');
   if (goal.length > 4000) throw new Error('goal_exceeds_4000_characters');
@@ -50,7 +85,9 @@ async function main() {
   const energyPerRoleWh = Number(process.env.HF_CLOUD_ROLE_ESTIMATED_ENERGY_WH);
   const runtimePerRoleMs = Number(process.env.HF_CLOUD_ROLE_ESTIMATED_RUNTIME_MS);
 
+  const admissionConfiguration = createFailClosedAdmissionConfiguration(process.env);
   const hive = createAgentHive({
+    ...admissionConfiguration,
     maxParallel: configuredParallel,
     allowRemote: true,
     roleTimeoutMs: 180000,
@@ -176,7 +213,11 @@ async function main() {
 }
 
 const os = require('node:os');
-main().catch(error => {
-  process.stderr.write('CLOUD_AGENT_HIVE_FAILED=' + String(error.message || error).slice(0, 240) + '\n');
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  main().catch(error => {
+    process.stderr.write('CLOUD_AGENT_HIVE_FAILED=' + String(error.message || error).slice(0, 240) + '\n');
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { createFailClosedAdmissionConfiguration };
