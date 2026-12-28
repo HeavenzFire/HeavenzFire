@@ -83,7 +83,7 @@ The screenshot response contains JPEG base64 data. Session contexts are ephemera
 
 The HTTP API is the shared browser-control contract. Local and online agents call the same endpoints.
 
-The Browser Platform exposes its own REST API and Streamable HTTP MCP endpoint. This is a separate service from the HeavenzFire workstation MCP bridge: the current workstation bridge does not proxy browser tools or automatically start this service. On Windows, connect directly to the local endpoint at http://127.0.0.1:18889/mcp after installing the Playwright runtime. Online agents can use the same REST or MCP API through the authenticated self-hosted endpoint. Do not give browser sessions unrestricted shell or filesystem access.
+The Browser Platform exposes its own REST API and Streamable HTTP MCP endpoint. This is a separate service from the HeavenzFire workstation MCP bridge: the workstation bridge does not proxy browser tools. The Windows system watchdog can start this local service when Node.js 20.18+, the Playwright package, and its Chromium executable are already installed and memory allows; it never installs or downloads dependencies. Connect directly to http://127.0.0.1:18889/mcp from a compatible local MCP client. Online agents can use the same REST or MCP API through the authenticated self-hosted endpoint. Do not give browser sessions unrestricted shell or filesystem access.
 
 ## Connect from MCP-compatible clients
 
