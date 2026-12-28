@@ -20,13 +20,14 @@ async function freePort() {
   return port;
 }
 
-async function startServer(t, enableShell = false, branch = 'hf-mcp-test', browserPort, extraRoots = {}) {
+async function startServer(t, enableShell = false, branch = 'hf-mcp-test', browserPort, extraRoots = {}, stateDir, rebaselineIntegrity = true) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-root-'));
+  const oauthStateDir = stateDir || await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-oauth-state-'));
   const init = spawnSync('git', ['init', '-b', branch, root], { encoding: 'utf8', windowsHide: true });
   if (init.error || init.status !== 0) throw new Error('Git fixture init failed: ' + String(init.stderr || init.error));
   const port = await freePort();
   const child = spawn(process.execPath, [ENTRY], {
-    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_ROOT: root, HF_MCP_EXTRA_ROOTS: JSON.stringify(extraRoots), HF_MCP_ENABLE_SHELL: enableShell ? '1' : '0', ...(browserPort ? { HF_BROWSER_PORT: String(browserPort) } : {}) },
+    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_ROOT: root, HF_MCP_EXTRA_ROOTS: JSON.stringify(extraRoots), HF_MCP_STATE_DIR: oauthStateDir, HF_MCP_ENABLE_SHELL: enableShell ? '1' : '0', HF_MCP_INTEGRITY_REBASELINE: rebaselineIntegrity ? '1' : '0', ...(browserPort ? { HF_BROWSER_PORT: String(browserPort) } : {}) },
     stdio: 'ignore'
   });
   const base = 'http://127.0.0.1:' + port;
@@ -47,8 +48,9 @@ async function startServer(t, enableShell = false, branch = 'hf-mcp-test', brows
     child.kill();
     await fs.rm(root, { recursive: true, force: true });
     for (const extraRoot of Object.values(extraRoots)) await fs.rm(extraRoot, { recursive: true, force: true });
+    if (!stateDir) await fs.rm(oauthStateDir, { recursive: true, force: true });
   });
-  return { root, base, branch };
+  return { root, base, branch, child, stateDir: oauthStateDir };
 }
 
 async function rpc(base, method, params = {}, token = TOKEN) {
@@ -59,12 +61,87 @@ async function rpc(base, method, params = {}, token = TOKEN) {
   });
 }
 
+async function createOAuthGrant(base) {
+  const redirectUri = 'https://chatgpt.com/connector/oauth/callback';
+  const authorize = new URLSearchParams({
+    client_id: 'heavenzfire-gpt',
+    redirect_uri: redirectUri,
+    response_type: 'code',
+    state: 'mcp-oauth-restart-test'
+  });
+  const page = await fetch(base + '/oauth/authorize?' + authorize.toString());
+  assert.equal(page.status, 200);
+  const approval = new URLSearchParams(authorize);
+  approval.set('key', TOKEN);
+  const approved = await fetch(base + '/oauth/authorize', {
+    method: 'POST',
+    redirect: 'manual',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: approval.toString()
+  });
+  assert.equal(approved.status, 302);
+  const code = new URL(approved.headers.get('location')).searchParams.get('code');
+  assert.ok(code);
+  const tokenResponse = await fetch(base + '/oauth/token', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirectUri }).toString()
+  });
+  assert.equal(tokenResponse.status, 200);
+  return tokenResponse.json();
+}
+
+test('OAuth access and refresh grants survive MCP restart without storing bearer secrets', async t => {
+  const stateDir = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-oauth-persist-'));
+  t.after(() => fs.rm(stateDir, { recursive: true, force: true }));
+  const first = await startServer(t, false, 'hf-mcp-test', undefined, {}, stateDir);
+  const issued = await createOAuthGrant(first.base);
+  const statePath = path.join(stateDir, 'mcp-oauth-state.json');
+  const persisted = JSON.parse(await fs.readFile(statePath, 'utf8'));
+  assert.equal(persisted.version, 1);
+  assert.equal(persisted.access.length, 1);
+  assert.equal(persisted.refresh.length, 1);
+  assert.equal(persisted.access[0][0].length, 64);
+  assert.equal(persisted.refresh[0][0].length, 64);
+  const diskText = await fs.readFile(statePath, 'utf8');
+  assert.equal(diskText.includes(issued.access_token), false);
+  assert.equal(diskText.includes(issued.refresh_token), false);
+
+  first.child.kill();
+  await new Promise(resolve => first.child.once('close', resolve));
+  const second = await startServer(t, false, 'hf-mcp-test', undefined, {}, stateDir);
+  const authenticated = await rpc(second.base, 'ping', {}, issued.access_token);
+  assert.equal(authenticated.status, 200);
+  assert.deepEqual((await authenticated.json()).result, {});
+
+  const rotatedResponse = await fetch(second.base + '/oauth/token', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: issued.refresh_token }).toString()
+  });
+  assert.equal(rotatedResponse.status, 200);
+  const rotated = await rotatedResponse.json();
+  assert.ok(rotated.access_token);
+  assert.ok(rotated.refresh_token);
+  const reused = await fetch(second.base + '/oauth/token', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: issued.refresh_token }).toString()
+  });
+  assert.equal(reused.status, 400);
+  const afterRotation = JSON.parse(await fs.readFile(statePath, 'utf8'));
+  assert.equal(afterRotation.refresh.some(([hash]) => hash === persisted.refresh[0][0]), false);
+  assert.equal(afterRotation.refresh.some(([hash]) => hash === require('node:crypto').createHash('sha256').update(rotated.refresh_token).digest('hex')), true);
+});
+
+
 test('MCP health endpoint does not disclose the authorized filesystem root', async t => {
   const { base, root } = await startServer(t);
   const response = await fetch(base + '/health');
   const health = await response.json();
   assert.equal(health.ok, true);
   assert.equal(health.service, 'heavenzfire-mcp');
+  assert.equal(health.scope, 'repository');
   assert.equal(Object.hasOwn(health, 'root'), false);
   assert.equal(JSON.stringify(health).includes(root), false);
 });
@@ -86,8 +163,52 @@ test('MCP endpoint requires bearer authentication and lists bounded tools', asyn
   assert.equal(allowed.status, 200);
   const payload = await allowed.json();
   assert.deepEqual(payload.result.tools.map(tool => tool.name), [
-    'heavenzfire_status', 'list_files', 'read_file', 'write_file', 'run_command'
+    'heavenzfire_status', 'list_files', 'read_file', 'write_file', 'run_command', 'web_search', 'web_fetch', 'web_browse',
+    'system_info', 'file_metadata', 'file_hash', 'secret_scan', 'git_workspace_status', 'toolchain_inventory',
+    'lighthouse_status', 'dns_lookup', 'tls_inspect', 'http_inspect', 'robots_check', 'localhost_port_check',
+    'integrity_status', 'integrity_verify'
   ]);
+});
+
+test('MCP refuses startup without an explicitly enrolled runtime source baseline', async t => {
+  await assert.rejects(
+    startServer(t, false, 'hf-mcp-test', undefined, {}, undefined, false),
+    /exited before becoming ready|startup timed out/
+  );
+});
+
+test('MCP integrity tools expose a verified chain and record tool activity without arguments', async t => {
+  const { base, stateDir } = await startServer(t);
+  const listed = await rpc(base, 'tools/list');
+  assert.equal(listed.status, 200);
+  const statusResponse = await rpc(base, 'tools/call', { name: 'integrity_status', arguments: {} });
+  const status = (await statusResponse.json()).result.structuredContent;
+  assert.equal(status.verified, true);
+  assert.ok(status.sequence >= 4);
+  const records = (await fs.readFile(path.join(stateDir, 'mcp-integrity-chain.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+  assert.ok(records.some(record => record.kind === 'runtime.baseline'));
+  assert.ok(records.some(record => record.kind === 'runtime.started'));
+  assert.ok(records.some(record => record.kind === 'mcp.request'));
+  assert.ok(records.some(record => record.kind === 'tool.call.started' && record.details.name === 'integrity_status'));
+  assert.ok(records.some(record => record.kind === 'tool.call.completed' && record.details.outcome === 'success'));
+  assert.equal(JSON.stringify(records).includes(TOKEN), false);
+});
+
+test('MCP closes its authenticated service boundary after runtime-chain tampering', async t => {
+  const { base, stateDir } = await startServer(t);
+  const first = await rpc(base, 'tools/list');
+  assert.equal(first.status, 200);
+  const chainPath = path.join(stateDir, 'mcp-integrity-chain.jsonl');
+  const lines = (await fs.readFile(chainPath, 'utf8')).trim().split('\n');
+  const record = JSON.parse(lines[0]);
+  record.details.pid = 0;
+  lines[0] = JSON.stringify(record);
+  await fs.writeFile(chainPath, lines.join('\n') + '\n');
+  const rejected = await rpc(base, 'tools/list');
+  assert.equal(rejected.status, 503);
+  await new Promise(resolve => setTimeout(resolve, 30));
+  const health = await fetch(base + '/health');
+  assert.equal(health.status, 503);
 });
 
 test('named extra root is isolated, traversal-safe, and writable only on the hardbake branch', async t => {
@@ -276,4 +397,134 @@ test('browser controls are not exposed until the Browser Platform adapter is wir
     arguments: { allowedOrigins: ['https://example.com'], startUrl: 'https://example.com' }
   });
   assert.equal((await attempted.json()).result.isError, true);
+});
+test('MCP Apps browser render tool negotiates UI and exposes a readable resource', async t => {
+  const { base } = await startServer(t);
+  const initialized = await rpc(base, 'initialize');
+  assert.equal(initialized.status, 200);
+  const capabilities = (await initialized.json()).result.capabilities;
+  assert.deepEqual(capabilities.extensions['io.modelcontextprotocol/ui'], {});
+
+  const listed = await rpc(base, 'tools/list');
+  const tools = (await listed.json()).result.tools;
+  const byName = Object.fromEntries(tools.map(tool => [tool.name, tool]));
+  assert.equal(byName.web_search._meta, undefined);
+  assert.equal(byName.web_fetch._meta, undefined);
+  assert.equal(byName.web_browse._meta.ui.resourceUri, 'ui://heavenzfire/browser');
+  assert.equal(byName.web_browse._meta['openai/outputTemplate'], 'ui://heavenzfire/browser');
+
+  const resourceList = await rpc(base, 'resources/list');
+  assert.equal((await resourceList.json()).result.resources[0].uri, 'ui://heavenzfire/browser');
+  const resourceRead = await rpc(base, 'resources/read', { uri: 'ui://heavenzfire/browser' });
+  const contents = (await resourceRead.json()).result.contents[0];
+  assert.equal(contents.mimeType, 'text/html;profile=mcp-app');
+  assert.match(contents.text, /ui\/initialize/);
+  assert.match(contents.text, /window\.openai/);
+});
+
+test('read-only local diagnostics expose twelve additive tools and preserve the existing tool surface', async t => {
+  const { base, root, branch } = await startServer(t);
+  const call = async (name, args = {}) => {
+    const response = await rpc(base, 'tools/call', { name, arguments: args });
+    assert.equal(response.status, 200);
+    return (await response.json()).result;
+  };
+  const info = await call('system_info');
+  assert.equal(info.structuredContent.platform, process.platform);
+  assert.match(info.structuredContent.node, /^v/);
+
+  await fs.mkdir(path.join(root, 'src'), { recursive: true });
+  const sample = 'safe local fixture\n';
+  await fs.writeFile(path.join(root, 'src', 'sample.txt'), sample);
+  const metadata = await call('file_metadata', { path: 'src/sample.txt' });
+  assert.equal(metadata.structuredContent.bytes, Buffer.byteLength(sample));
+  const hash = await call('file_hash', { path: 'src/sample.txt' });
+  assert.equal(hash.structuredContent.digest, require('node:crypto').createHash('sha256').update(sample).digest('hex'));
+
+  const fakeAwsKey = ['AKIA', '1234567890', 'ABCDEF'].join('');
+  await fs.writeFile(path.join(root, 'src', 'fixture.js'), 'const AWS_KEY = "' + fakeAwsKey + '";\n');
+  const scan = await call('secret_scan', { path: 'src' });
+  assert.equal(scan.structuredContent.secret_values_returned, false);
+  assert.equal(scan.structuredContent.finding_count, 1);
+  assert.equal(scan.structuredContent.findings[0].pattern, 'aws_access_key_id');
+  assert.equal(JSON.stringify(scan).includes(fakeAwsKey), false);
+
+  const git = await call('git_workspace_status');
+  assert.equal(git.structuredContent.branch, branch);
+  assert.equal(git.structuredContent.head, null);
+  assert.equal(git.structuredContent.unborn, true);
+  assert.equal(git.structuredContent.read_only, true);
+
+  const inventory = await call('toolchain_inventory');
+  assert.equal(inventory.structuredContent.install_performed, false);
+  assert.equal(inventory.structuredContent.telemetry_added, false);
+  const lighthouse = await call('lighthouse_status');
+  assert.equal(lighthouse.structuredContent.install_performed, false);
+  assert.ok(Object.hasOwn(lighthouse.structuredContent, 'lighthouse_cli'));
+
+  const dns = await call('dns_lookup', { host: 'localhost' });
+  assert.ok(dns.structuredContent.count >= 1);
+  assert.ok(dns.structuredContent.records.every(record => record.public === false));
+});
+
+test('HTTP headers, robots guidance and localhost port diagnostics work against a harmless local fixture', async t => {
+  const { base } = await startServer(t);
+  const server = http.createServer((req, res) => {
+    if (req.url === '/robots.txt') {
+      res.writeHead(200, { 'content-type': 'text/plain' });
+      return res.end('User-agent: *\nDisallow: /private\n');
+    }
+    res.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' });
+    res.end('fixture');
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const port = server.address().port;
+  const call = async (name, args) => {
+    const response = await rpc(base, 'tools/call', { name, arguments: args });
+    return (await response.json()).result;
+  };
+
+  const headers = await call('http_inspect', { url: 'http://127.0.0.1:' + port + '/' });
+  assert.equal(headers.structuredContent.status, 200);
+  assert.equal(headers.structuredContent.method, 'HEAD');
+  assert.equal(headers.structuredContent.body_read, false);
+
+  const robots = await call('robots_check', { url: 'http://127.0.0.1:' + port + '/', path: '/private/data' });
+  assert.equal(robots.structuredContent.allowed_by_disallow_rules, false);
+  assert.match(robots.structuredContent.note, /terms and rate limits/);
+
+  const fetched = await call('web_fetch', { url: 'http://127.0.0.1:' + port + '/', max_chars: 100 });
+  assert.equal(fetched.structuredContent.robots_checked, true);
+  assert.equal(fetched.structuredContent.text, 'fixture');
+  const disallowedFetch = await call('web_fetch', { url: 'http://127.0.0.1:' + port + '/private/data' });
+  assert.equal(disallowedFetch.isError, true);
+
+  const portCheck = await call('localhost_port_check', { port });
+  assert.equal(portCheck.structuredContent.open, true);
+  const blocked = await call('localhost_port_check', { host: 'example.com', port });
+  assert.equal(blocked.isError, true);
+});
+
+test('network diagnostics reject private remote targets and nonstandard remote TLS ports', async t => {
+  const { base } = await startServer(t);
+  const privateTarget = await rpc(base, 'tools/call', { name: 'http_inspect', arguments: { url: 'http://192.168.1.1/' } });
+  assert.equal((await privateTarget.json()).result.isError, true);
+  const tlsPort = await rpc(base, 'tools/call', { name: 'tls_inspect', arguments: { host: 'example.com', port: 8443 } });
+  assert.equal((await tlsPort.json()).result.isError, true);
+  const invalidTls = await rpc(base, 'tools/call', { name: 'tls_inspect', arguments: { host: 'localhost', port: 8443 } });
+  assert.equal((await invalidTls.json()).result.isError, true);
+});
+
+test('secret scan of a single file is bounded to that file', async t => {
+  const { base, root } = await startServer(t);
+  await fs.mkdir(path.join(root, 'src'), { recursive: true });
+  await fs.mkdir(path.join(root, 'other'), { recursive: true });
+  await fs.writeFile(path.join(root, 'src', 'only.js'), 'password = "012345678901234567890123";\n');
+  await fs.writeFile(path.join(root, 'other', 'unrelated.js'), 'token = "abcdefghijklmnopqrstuvwxyz";\n');
+  const response = await rpc(base, 'tools/call', { name: 'secret_scan', arguments: { path: 'src/only.js' } });
+  const result = (await response.json()).result.structuredContent;
+  assert.equal(result.scanned_files, 1);
+  assert.equal(result.finding_count, 1);
+  assert.equal(result.findings[0].path, 'src/only.js');
 });

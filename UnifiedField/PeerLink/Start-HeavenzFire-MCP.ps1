@@ -4,6 +4,7 @@ param(
     [switch]$EnableShell,
     [switch]$FullProfile,
     [switch]$Restart,
+    [switch]$RebaselineIntegrity,
     [string]$HumanForgeRoot
 )
 
@@ -14,7 +15,45 @@ $State = Join-Path $env:LOCALAPPDATA 'HeavenzFire\state'
 $Logs = Join-Path $env:LOCALAPPDATA 'HeavenzFire\logs'
 New-Item -ItemType Directory -Path $State,$Logs -Force | Out-Null
 $TokenFile = Join-Path $State 'mcp-token.dpapi'
+$VerifierFile = Join-Path $State 'mcp-token.verifier'
+. (Join-Path $PSScriptRoot 'MCP-Integrity.ps1')
 $TokenFileExisted = Test-Path -LiteralPath $TokenFile
+$VerifierFileExisted = Test-Path -LiteralPath $VerifierFile
+$PreflightListeners = @(Get-NetTCPConnection -LocalPort 18888 -State Listen -ErrorAction SilentlyContinue)
+if ($PreflightListeners.Count -gt 1) { throw 'Multiple listeners occupy the HeavenzFire MCP port; no process was stopped.' }
+if ($PreflightListeners.Count -eq 1 -and -not $TokenFileExisted) { throw 'Port 18888 is occupied while the DPAPI token file is missing. No replacement credential was generated and no process was stopped.' }
+
+Add-Type -AssemblyName System.Security
+if ($TokenFileExisted) {
+    $Encrypted = [Convert]::FromBase64String((Get-Content -LiteralPath $TokenFile -Raw).Trim())
+    $Bytes = [Security.Cryptography.ProtectedData]::Unprotect($Encrypted,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
+    try { $Token = [Text.Encoding]::UTF8.GetString($Bytes) }
+    finally {
+        [Array]::Clear($Bytes,0,$Bytes.Length)
+        [Array]::Clear($Encrypted,0,$Encrypted.Length)
+    }
+} else {
+    if ($VerifierFileExisted) { throw 'MCP verifier exists without its DPAPI credential; refusing to generate a replacement.' }
+    $Bytes = New-Object byte[] 48
+    $Rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $Rng.GetBytes($Bytes) } finally { $Rng.Dispose() }
+    $Token = [Convert]::ToBase64String($Bytes).TrimEnd('=').Replace('+','-').Replace('/','_')
+    $Plain = [Text.Encoding]::UTF8.GetBytes($Token)
+    try {
+        $Encrypted = [Security.Cryptography.ProtectedData]::Protect($Plain,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
+        [Convert]::ToBase64String($Encrypted) | Set-Content -LiteralPath $TokenFile -NoNewline
+    } finally {
+        [Array]::Clear($Bytes,0,$Bytes.Length)
+        [Array]::Clear($Plain,0,$Plain.Length)
+        if ($Encrypted) { [Array]::Clear($Encrypted,0,$Encrypted.Length) }
+    }
+}
+if (-not $Token -or $Token.Length -lt 32) { throw 'MCP bearer token is invalid.' }
+if ($VerifierFileExisted) {
+    if (-not (Test-HfMcpTokenVerifier -Token $Token -VerifierPath $VerifierFile)) { throw 'MCP DPAPI credential verifier mismatch; refusing startup.' }
+} else {
+    Write-HfMcpTokenVerifier -Token $Token -VerifierPath $VerifierFile
+}
 
 $Existing = @(Get-NetTCPConnection -LocalPort 18888 -State Listen -ErrorAction SilentlyContinue)
 if ($Existing.Count -gt 1) { throw 'Multiple listeners occupy the HeavenzFire MCP port; no process was stopped.' }
@@ -36,33 +75,8 @@ if ($Existing.Count -eq 1) {
     } else { Write-Warning 'MCP is already running. Use -Restart to apply new settings.' }
 }
 
-Add-Type -AssemblyName System.Security
-if ($TokenFileExisted) {
-    $Encrypted = [Convert]::FromBase64String((Get-Content -LiteralPath $TokenFile -Raw).Trim())
-    $Bytes = [Security.Cryptography.ProtectedData]::Unprotect($Encrypted,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
-    try { $Token = [Text.Encoding]::UTF8.GetString($Bytes) }
-    finally {
-        [Array]::Clear($Bytes,0,$Bytes.Length)
-        [Array]::Clear($Encrypted,0,$Encrypted.Length)
-    }
-} else {
-    $Bytes = New-Object byte[] 48
-    $Rng = [Security.Cryptography.RandomNumberGenerator]::Create()
-    try { $Rng.GetBytes($Bytes) } finally { $Rng.Dispose() }
-    $Token = [Convert]::ToBase64String($Bytes).TrimEnd('=').Replace('+','-').Replace('/','_')
-    $Plain = [Text.Encoding]::UTF8.GetBytes($Token)
-    try {
-        $Encrypted = [Security.Cryptography.ProtectedData]::Protect($Plain,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
-        [Convert]::ToBase64String($Encrypted) | Set-Content -LiteralPath $TokenFile -NoNewline
-    } finally {
-        [Array]::Clear($Bytes,0,$Bytes.Length)
-        [Array]::Clear($Plain,0,$Plain.Length)
-        if ($Encrypted) { [Array]::Clear($Encrypted,0,$Encrypted.Length) }
-    }
-}
-if (-not $Token -or $Token.Length -lt 32) { throw 'MCP bearer token is invalid.' }
-
 $env:HF_MCP_TOKEN = $Token
+$env:HF_MCP_STATE_DIR = $State
 $env:HF_MCP_ROOT = if ($FullProfile) { $env:USERPROFILE } else { $Root }
 if ($HumanForgeRoot) {
     $ResolvedHumanForgeRoot = (Resolve-Path -LiteralPath $HumanForgeRoot -ErrorAction Stop).Path
@@ -71,6 +85,8 @@ if ($HumanForgeRoot) {
     $env:HF_MCP_EXTRA_ROOTS = ConvertTo-Json -InputObject @{ 'human-forge' = $ResolvedHumanForgeRoot } -Compress
 } else { $env:HF_MCP_EXTRA_ROOTS = '{}' }
 $env:HF_MCP_ENABLE_SHELL = if ($EnableShell) { '1' } else { '0' }
+$env:HF_MCP_SCOPE = if ($FullProfile) { 'profile' } else { 'repository' }
+$env:HF_MCP_INTEGRITY_REBASELINE = if ($RebaselineIntegrity) { '1' } else { '0' }
 $env:HF_MCP_HOST = '127.0.0.1'
 $env:HF_MCP_PORT = '18888'
 $Node = (Get-Command node -ErrorAction Stop).Source
@@ -87,7 +103,10 @@ try {
     }
 } finally {
     $env:HF_MCP_TOKEN = $null
+    $env:HF_MCP_STATE_DIR = $null
     $env:HF_MCP_EXTRA_ROOTS = $null
+    $env:HF_MCP_SCOPE = $null
+    $env:HF_MCP_INTEGRITY_REBASELINE = $null
     $Token = $null
 }
 

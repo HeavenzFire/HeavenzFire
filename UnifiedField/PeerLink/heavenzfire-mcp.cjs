@@ -8,11 +8,18 @@ const fssync = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
+const dns = require('node:dns').promises;
+const tls = require('node:tls');
+const net = require('node:net');
+const https = require('node:https');
 const { spawn, execFileSync } = require('node:child_process');
+const { createIntegrityLedger } = require('./mcp-integrity-ledger.cjs');
+let integrityLedger = null;
+let integrityFatal = false;
 
 const HOST = process.env.HF_MCP_HOST || '127.0.0.1';
 const PORT = Number(process.env.HF_MCP_PORT || 18888);
-const TOKEN = process.env.HF_MCP_TOKEN || '';
+const LEGACY_TOKEN = process.env.HF_MCP_TOKEN || '';
 const ROOT = path.resolve(process.env.HF_MCP_ROOT || path.join(__dirname, '..', '..'));
 const EXTRA_ROOTS = (() => {
   const parsed = JSON.parse(process.env.HF_MCP_EXTRA_ROOTS || '{}');
@@ -33,9 +40,25 @@ const TOOLS = [
   { name: 'list_files', description: 'List files and folders inside the authorized workstation root. Supply a relative path; empty means the root.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: 'read_file', description: 'Read a UTF-8 text file inside the authorized workstation root (maximum 1 MiB).', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: 'write_file', description: 'Write UTF-8 text to a file inside the authorized workstation root. Creates parent folders. This changes workstation files.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' } }, required: ['path','content'], additionalProperties: false }, annotations: { destructiveHint: true } },
-  { name: 'run_command', description: 'Run PowerShell as the logged-in user only when the local launcher was started with -EnableShell. This is privileged arbitrary command execution.', inputSchema: { type: 'object', properties: { command: { type: 'string' }, cwd: { type: 'string' } }, required: ['command'], additionalProperties: false }, annotations: { destructiveHint: true, openWorldHint: true } }
+  { name: 'run_command', description: 'Run PowerShell as the logged-in user only when the local launcher was started with -EnableShell. This is privileged arbitrary command execution.', inputSchema: { type: 'object', properties: { command: { type: 'string' }, cwd: { type: 'string' } }, required: ['command'], additionalProperties: false }, annotations: { destructiveHint: true, openWorldHint: true } },
+  { name: 'web_search', description: 'Search the public web (free, no API key). Returns titles, URLs, snippets. Use to freely explore/research across domains.', inputSchema: { type: 'object', properties: { query: { type: 'string' }, max_results: { type: 'number' } }, required: ['query'], additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: true } },
+  { name: 'web_fetch', description: 'Fetch a public web page URL and return readable text plus links. Follow links to traverse/research. No paywall bypass.', inputSchema: { type: 'object', properties: { url: { type: 'string' }, max_chars: { type: 'number' } }, required: ['url'], additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: true } },
+  { name: 'web_browse', description: 'Show browsing window INSIDE chat (embedded widget): pass url or query. No new window.', inputSchema: { type: 'object', properties: { url: { type: 'string' }, query: { type: 'string' } }, additionalProperties: false }, annotations: { openWorldHint: true }, _meta: { ui: { resourceUri: 'ui://heavenzfire/browser' }, 'openai/outputTemplate': 'ui://heavenzfire/browser' } },
+  { name: 'system_info', description: 'Read-only local runtime, OS, CPU and memory summary. Does not expose usernames or filesystem paths.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'file_metadata', description: 'Read bounded metadata for a regular file inside the authorized root; never returns file contents.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'file_hash', description: 'Calculate SHA-256 for a regular file inside the authorized root, up to 50 MiB. Secret/key paths remain blocked.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'secret_scan', description: 'Read-only, bounded scan of text files for likely exposed credentials. Returns file/line/pattern only; never returns matched secret values.', inputSchema: { type: 'object', properties: { path: { type: 'string' }, max_files: { type: 'number' } }, required: ['path'], additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'git_workspace_status', description: 'Read-only Git branch, HEAD and dirty-file summary for a repository inside the authorized root.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'toolchain_inventory', description: 'Discover already-installed local audit, browser, document and developer tools without installing or launching them.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'lighthouse_status', description: 'Detect local Lighthouse, axe-core, Pa11y and Chrome availability. Discovery only; never downloads or installs packages.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'dns_lookup', description: 'Resolve a hostname for diagnostics. Does not scan ports or exploit services.', inputSchema: { type: 'object', properties: { host: { type: 'string' } }, required: ['host'], additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: true } },
+  { name: 'tls_inspect', description: 'Inspect a TLS certificate on port 443 or a localhost test port. No authentication or exploitation.', inputSchema: { type: 'object', properties: { host: { type: 'string' }, port: { type: 'number' } }, required: ['host'], additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: true } },
+  { name: 'http_inspect', description: 'Read HTTP response headers using HEAD on a public host or localhost. Redirects are bounded and private-network targets are blocked.', inputSchema: { type: 'object', properties: { url: { type: 'string' } }, required: ['url'], additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: true } },
+  { name: 'robots_check', description: 'Fetch a site robots.txt and report whether a supplied path is disallowed. One bounded request; no crawling.', inputSchema: { type: 'object', properties: { url: { type: 'string' }, path: { type: 'string' } }, required: ['url'], additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: true } },
+  { name: 'localhost_port_check', description: 'Check one TCP port on localhost or loopback only. No remote port scanning.', inputSchema: { type: 'object', properties: { port: { type: 'number' }, host: { type: 'string' } }, required: ['port'], additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'integrity_status', description: 'Read the verified tamper-evident runtime event-chain head and sequence.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'integrity_verify', description: 'Re-verify the authenticated runtime event chain and rollback anchor; service fails closed on tampering.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
 ];
-
 
 // Visible terminal log: every GPT request/tool call prints here and appends to a log file.
 // Never logs tokens, keys, or file contents.
@@ -55,11 +78,67 @@ function reply(res, status, body, headers = {}) {
 function rpcError(id, code, message) { return { jsonrpc: '2.0', id: id ?? null, error: { code, message } }; }
 function rpcResult(id, result) { return { jsonrpc: '2.0', id, result }; }
 const OAUTH_CLIENT_ID = process.env.HF_MCP_OAUTH_CLIENT_ID || 'heavenzfire-gpt';
-const oauthCodes = new Map();   // sha256(code) -> {redirectUri, codeChallenge, expires}
+const oauthCodes = new Map();   // Short-lived authorization codes stay memory-only.
 const oauthTokens = new Map();  // sha256(access token) -> expires
 const oauthRefresh = new Map(); // sha256(refresh token) -> expires
 const sha256 = v => crypto.createHash('sha256').update(String(v)).digest('hex');
+const OWNER_TOKEN_HASH = process.env.HF_MCP_OWNER_TOKEN_HASH || (LEGACY_TOKEN ? sha256(LEGACY_TOKEN) : '');
 const b64url = b => b.toString('base64url');
+// Only SHA-256 grant hashes and expiry metadata survive restart; bearer plaintext stays client-side.
+const OAUTH_STATE_DIR = path.resolve(process.env.HF_MCP_STATE_DIR || path.join(os.homedir(), 'AppData', 'Local', 'HeavenzFire', 'state'));
+const OAUTH_STATE_FILE = path.join(OAUTH_STATE_DIR, 'mcp-oauth-state.json');
+let oauthPersistChain = Promise.resolve();
+
+async function loadOAuthState() {
+  await fs.mkdir(OAUTH_STATE_DIR, { recursive: true });
+  let stat;
+  try { stat = await fs.lstat(OAUTH_STATE_FILE); }
+  catch (error) { if (error.code === 'ENOENT') return; throw error; }
+  if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink > 1 || stat.size > 65536)
+    throw new Error('oauth_state_file_unsafe');
+  const state = JSON.parse(await fs.readFile(OAUTH_STATE_FILE, 'utf8'));
+  if (!state || state.version !== 1 || !Array.isArray(state.access) || !Array.isArray(state.refresh))
+    throw new Error('oauth_state_file_invalid');
+  const now = Date.now();
+  let expiredEntriesPruned = false;
+  for (const [map, entries] of [[oauthTokens, state.access], [oauthRefresh, state.refresh]]) {
+    for (const entry of entries) {
+      if (!Array.isArray(entry) || entry.length !== 2 ||
+          !/^[a-f0-9]{64}$/.test(entry[0]) || !Number.isFinite(entry[1]))
+        throw new Error('oauth_state_entry_invalid');
+
+      if (entry[1] <= now) {
+        expiredEntriesPruned = true;
+        continue;
+      }
+      map.set(entry[0], entry[1]);
+    }
+  }
+  if (expiredEntriesPruned) await persistOAuthState();
+}
+
+function persistOAuthState() {
+  const operation = oauthPersistChain.then(async () => {
+    prune(oauthTokens);
+    prune(oauthRefresh);
+    await fs.mkdir(OAUTH_STATE_DIR, { recursive: true });
+    const snapshot = JSON.stringify({
+      version: 1,
+      access: [...oauthTokens.entries()],
+      refresh: [...oauthRefresh.entries()]
+    });
+    const temporary = OAUTH_STATE_FILE + '.' + process.pid + '.' + crypto.randomBytes(8).toString('hex') + '.tmp';
+    try {
+      await fs.writeFile(temporary, snapshot, { encoding: 'utf8', flag: 'wx', mode: 0o600 });
+      await fs.rename(temporary, OAUTH_STATE_FILE);
+    } catch (error) {
+      try { await fs.unlink(temporary); } catch {}
+      throw error;
+    }
+  });
+  oauthPersistChain = operation.catch(() => {});
+  return operation;
+}
 function secretEqual(supplied, expected) {
   const a = Buffer.from(String(supplied || '')), b = Buffer.from(String(expected || ''));
   return b.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
@@ -73,7 +152,7 @@ function prune(map) { const now = Date.now(); for (const [k, v] of map) if ((v.e
 function auth(req) {
   const supplied = String(req.headers.authorization || '').match(/^Bearer (.+)$/i)?.[1] || '';
   if (!supplied) return false;
-  if (secretEqual(supplied, TOKEN)) return true;
+  if (secretEqual(sha256(supplied), OWNER_TOKEN_HASH)) return true;
   prune(oauthTokens);
   return (oauthTokens.get(sha256(supplied)) || 0) > Date.now();
 }
@@ -124,7 +203,7 @@ async function handleOAuth(req, res, url) {
   if (url.pathname === '/oauth/authorize' && req.method === 'POST') {
     const f = await formBody(req);
     if (f.get('client_id') !== OAUTH_CLIENT_ID || !validRedirect(f.get('redirect_uri') || '')) return html(res, 400, authorizePage(f, 'Invalid client or redirect.'));
-    if (!secretEqual(f.get('key'), TOKEN)) return html(res, 401, authorizePage(f, 'Wrong key. Nothing was approved.'));
+    if (!secretEqual(sha256(f.get('key') || ''), OWNER_TOKEN_HASH)) return html(res, 401, authorizePage(f, 'Wrong key. Nothing was approved.'));
     prune(oauthCodes);
     const code = b64url(crypto.randomBytes(32));
     oauthCodes.set(sha256(code), { redirectUri: f.get('redirect_uri'), codeChallenge: f.get('code_challenge') || '', expires: Date.now() + 5 * 60 * 1000 });
@@ -142,20 +221,28 @@ async function handleOAuth(req, res, url) {
     const clientId = f.get('client_id') || basicId;
     const clientSecret = f.get('client_secret') || basicSecret;
     if (clientId && clientId !== OAUTH_CLIENT_ID) return reply(res, 401, { error: 'invalid_client' });
-    if (clientSecret && !secretEqual(clientSecret, TOKEN)) return reply(res, 401, { error: 'invalid_client' });
-    const issue = () => {
+    if (clientSecret && !secretEqual(sha256(clientSecret), OWNER_TOKEN_HASH)) return reply(res, 401, { error: 'invalid_client' });
+    const issue = async (replacedRefreshHash = null) => {
       const access = b64url(crypto.randomBytes(32));
       const refresh = b64url(crypto.randomBytes(32));
-      oauthTokens.set(sha256(access), Date.now() + 60 * 60 * 1000);
-      oauthRefresh.set(sha256(refresh), Date.now() + 30 * 24 * 60 * 60 * 1000);
+      const accessHash = sha256(access);
+      const refreshHash = sha256(refresh);
+      if (replacedRefreshHash) oauthRefresh.delete(replacedRefreshHash);
+      oauthTokens.set(accessHash, Date.now() + 60 * 60 * 1000);
+      oauthRefresh.set(refreshHash, Date.now() + 30 * 24 * 60 * 60 * 1000);
+      try { await persistOAuthState(); }
+      catch (error) {
+        oauthTokens.delete(accessHash);
+        oauthRefresh.delete(refreshHash);
+        throw error;
+      }
       return reply(res, 200, { access_token: access, token_type: 'Bearer', expires_in: 3600, refresh_token: refresh, scope: 'mcp' });
     };
     if (f.get('grant_type') === 'refresh_token') {
       prune(oauthRefresh);
       const key = sha256(f.get('refresh_token') || '');
       if ((oauthRefresh.get(key) || 0) <= Date.now()) return reply(res, 400, { error: 'invalid_grant' });
-      oauthRefresh.delete(key);
-      return issue();
+      return issue(key);
     }
     if (f.get('grant_type') !== 'authorization_code') return reply(res, 400, { error: 'unsupported_grant_type' });
     prune(oauthCodes);
@@ -242,7 +329,98 @@ function assertWritableBranch(root = ROOT, extraScope = false) {
   if (extraScope && branch !== 'hardbake/local-orchestrator-dots') throw new Error('extra_root_write_requires_hardbake_branch');
   return branch;
 }
+
+const remoteRequestTimes = new Map();
+function isLoopbackHost(host) {
+  const h = String(host || '').toLowerCase().replace(/^\[|\]$/g, '');
+  return h === 'localhost' || h === '::1' || h === '127.0.0.1';
+}
+function isPublicAddress(address) {
+  const family = net.isIP(address);
+  if (family === 4) {
+    const p = address.split('.').map(Number);
+    return !(p[0] === 0 || p[0] === 10 || p[0] === 127 || p[0] >= 224 ||
+      (p[0] === 169 && p[1] === 254) || (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
+      (p[0] === 192 && p[1] === 168) || (p[0] === 100 && p[1] >= 64 && p[1] <= 127));
+  }
+  if (family === 6) {
+    const a = address.toLowerCase();
+    return a !== '::' && a !== '::1' && !a.startsWith('fc') && !a.startsWith('fd') &&
+      !a.startsWith('fe8') && !a.startsWith('fe9') && !a.startsWith('fea') &&
+      !a.startsWith('feb') && !a.startsWith('ff');
+  }
+  return false;
+}
+async function assertSafeNetworkHost(host) {
+  if (typeof host !== 'string' || !host.trim() || host.length > 253 || /[\s/@]/.test(host))
+    throw new Error('invalid_host');
+  const normalized = host.replace(/^\[|\]$/g, '').toLowerCase();
+  if (isLoopbackHost(normalized)) return [{ address: normalized === '::1' ? '::1' : '127.0.0.1', family: normalized === '::1' ? 6 : 4 }];
+  const records = await dns.lookup(normalized, { all: true, verbatim: true });
+  if (!records.length || records.some(record => !isPublicAddress(record.address)))
+    throw new Error('private_or_nonpublic_target_blocked');
+  return records;
+}
+async function requestSafeHttp(url, method, maxBytes) {
+  const records = await assertSafeNetworkHost(url.hostname);
+  const local = isLoopbackHost(url.hostname);
+  const port = Number(url.port || (url.protocol === 'https:' ? 443 : 80));
+  if (!local && !((url.protocol === 'http:' && port === 80) || (url.protocol === 'https:' && port === 443)))
+    throw new Error('public_http_target_port_must_be_80_or_443');
+  await enforceRemoteRate(url.hostname);
+  const transport = url.protocol === 'https:' ? https : http;
+  const first = records[0];
+  return await new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    const request = transport.request({
+      protocol: url.protocol, hostname: url.hostname, port, method,
+      path: url.pathname + url.search,
+      headers: { 'user-agent': 'HeavenzFireLocal/1.0 (+robots-respecting; contact-not-configured)' },
+      servername: net.isIP(url.hostname) ? undefined : url.hostname,
+      lookup: (hostname, options, callback) => {
+        if (options && options.all) return callback(null, records.map(record => ({ address: record.address, family: record.family })));
+        callback(null, first.address, first.family);
+      },
+      timeout: 8000
+    }, response => {
+      response.on('data', chunk => {
+        size += chunk.length;
+        if (size > maxBytes) { request.destroy(new Error('response_body_limit_exceeded')); return; }
+        chunks.push(chunk);
+      });
+      response.on('end', () => resolve({ status: response.statusCode, headers: response.headers,
+        body: Buffer.concat(chunks).toString('utf8'), url: url.toString() }));
+    });
+    request.on('timeout', () => request.destroy(new Error('http_timeout')));
+    request.on('error', error => reject(new Error('http_request_failed:' + (error.code || error.message))));
+    request.end();
+  });
+}
+function responseHeader(response, name) {
+  const value = response.headers[String(name).toLowerCase()];
+  return Array.isArray(value) ? value.join(', ') : (value ?? null);
+}
+
+async function enforceRemoteRate(host) {
+  if (isLoopbackHost(host)) return;
+  const now = Date.now();
+  const previous = remoteRequestTimes.get(host) || 0;
+  const wait = Math.max(0, 1500 - (now - previous));
+  if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+  remoteRequestTimes.set(host, Date.now());
+}
+function toolExists(command) {
+  try { return execFileSync('where.exe', [command], { encoding: 'utf8', windowsHide: true, timeout: 1500 }).trim().split(/\r?\n/)[0] || null; }
+  catch { return null; }
+}
+function packageExists(name) {
+  try { return require.resolve(name, { paths: [__dirname, ROOT] }); }
+  catch { return null; }
+}
+
 async function callTool(name, args) {
+  if (name === 'integrity_status' || name === 'integrity_verify') return integrityLedger.verify();
   if (name === 'heavenzfire_status') {
     const checks = {};
     for (const [key, url] of Object.entries({ peerlink: 'http://127.0.0.1:18990/health', orchestrator: 'http://127.0.0.1:18797/health' })) {
@@ -311,32 +489,333 @@ async function callTool(name, args) {
     });
     return result;
   }
+
+  if (name === 'web_search' || name === 'web_fetch') {
+    const strip = h => String(h).replace(/<script[\s\S]*?<\/script>/gi,' ').replace(/<style[\s\S]*?<\/style>/gi,' ')
+      .replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
+    const guard = u => { const x=new URL(u); if(!['http:','https:'].includes(x.protocol)) throw new Error('only_http_https');
+      if(/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1|0\.)/i.test(x.hostname)) throw new Error('private_host_blocked'); return x; };
+    const get = async u => { const r=await fetch(u,{redirect:'follow',headers:{'user-agent':'Mozilla/5.0 HeavenzFireBrowser/1.0'},signal:AbortSignal.timeout(30000)});
+      return {status:r.status,url:r.url,text:(await r.text()).slice(0,2000000)}; };
+    if (name === 'web_fetch') {
+      let u = new URL(args.url);
+      if (!['http:','https:'].includes(u.protocol) || u.username || u.password) throw new Error('http_https_url_without_credentials_required');
+      await assertSafeNetworkHost(u.hostname);
+      const robotsUrl = new URL('/robots.txt', u);
+      const robots = await requestSafeHttp(robotsUrl, 'GET', 100000);
+      if (robots.status >= 500) throw new Error('robots_unavailable_scrape_abstained');
+      if (robots.status === 200) {
+        const rules = [];
+        let active = false;
+        for (const line of robots.body.split(/\r?\n/)) {
+          const clean = line.split('#')[0].trim();
+          const colon = clean.indexOf(':');
+          if (colon < 0) continue;
+          const key = clean.slice(0, colon).trim().toLowerCase();
+          const value = clean.slice(colon + 1).trim();
+          if (key === 'user-agent') active = value === '*' || value.toLowerCase() === 'heavenzfirelocal';
+          else if (active && key === 'disallow' && value) rules.push(value);
+        }
+        if (rules.some(rule => u.pathname.startsWith(rule))) throw new Error('robots_disallow_scrape_abstained');
+      }
+      let r;
+      for (let hop = 0; hop <= 3; hop++) {
+        r = await requestSafeHttp(u, 'GET', 2000000);
+        if (![301,302,303,307,308].includes(r.status)) break;
+        const location = responseHeader(r, 'location');
+        if (!location || hop === 3) throw new Error('redirect_limit_or_missing_location');
+        const next = new URL(location, u);
+        if (next.hostname.toLowerCase() !== u.hostname.toLowerCase()) throw new Error('cross_host_redirect_blocked');
+        u = next;
+      }
+      const links=[...r.body.matchAll(/href=["']([^"'#]+)["']/gi)].map(m=>{try{return new URL(m[1],u).toString()}catch{return null}}).filter(Boolean);
+      return {url:u.toString(),status:r.status,text:strip(r.body).slice(0,Math.min(args.max_chars||20000,100000)),links:[...new Set(links)].slice(0,100),
+        robots_checked:true,body_limit_bytes:2000000,redirects_bounded:true};
+    }
+    const q=String(args.query||'').trim(); if(!q) throw new Error('query_required');
+    const r=await get('https://www.bing.com/search?q='+encodeURIComponent(q));
+    const out=[]; const re=/<h2[^>]*><a[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a><\/h2>[\s\S]*?<p[^>]*>([\s\S]*?)<\/p>/gi;
+    let m; while((m=re.exec(r.text)) && out.length<Math.min(args.max_results||10,25)){
+      let href=m[1].replace(/&amp;/g,'&'); try{const u=new URL(href); const enc=u.searchParams.get('u'); if(enc&&enc.startsWith('a1')) href=Buffer.from(enc.slice(2),'base64url').toString('utf8');}catch{}
+      out.push({title:strip(m[2]),url:href,snippet:strip(m[3])}); }
+    return {query:q,results:out,count:out.length};
+  }
+
+  if (name === 'web_browse') {
+    const target = args.url ? String(args.url) : 'https://www.bing.com/search?q=' + encodeURIComponent(String(args.query||''));
+    const u = new URL(target); if (!['http:','https:'].includes(u.protocol)) throw new Error('only_http_https');
+return { browsing_visible: true, embedded: true, url: u.toString(), browser: 'embedded in-chat widget' };
+  }
+
+  if (name === 'system_info') {
+    return { platform: process.platform, arch: process.arch, node: process.version,
+      cpu_count: os.cpus().length, total_memory_bytes: os.totalmem(), free_memory_bytes: os.freemem(),
+      uptime_seconds: Math.floor(os.uptime()), process_uptime_seconds: Math.floor(process.uptime()) };
+  }
+  if (name === 'file_metadata' || name === 'file_hash') {
+    assertSafeContentPath(args.path);
+    const target = await realSafePath(args.path);
+    const stat = await fs.lstat(target);
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink > 1) throw new Error('regular_unlinked_file_required');
+    if (name === 'file_metadata') return { path: args.path, bytes: stat.size, extension: path.extname(target).toLowerCase(),
+      modified_at: stat.mtime.toISOString(), created_at: stat.birthtime.toISOString(), is_read_only: !(stat.mode & 0o200) };
+    if (stat.size > 50 * 1024 * 1024) throw new Error('file_over_50MiB');
+    const hash = crypto.createHash('sha256');
+    for await (const chunk of fssync.createReadStream(target)) hash.update(chunk);
+    return { path: args.path, algorithm: 'SHA-256', bytes: stat.size, digest: hash.digest('hex') };
+  }
+  if (name === 'secret_scan') {
+    assertSafeContentPath(args.path);
+    const start = await realSafePath(args.path);
+    const rootStat = await fs.lstat(start);
+    const maxFiles = Math.max(1, Math.min(Number(args.max_files) || 250, 500));
+    const findings = [];
+    const skipped = { binary: 0, oversized: 0, protected: 0 };
+    let scanned = 0, totalBytes = 0;
+    const secretRules = [
+      { name: 'private_key_pem', re: /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i },
+      { name: 'aws_access_key_id', re: /\bAKIA[0-9A-Z]{16}\b/ },
+      { name: 'credential_assignment', re: /\b(?:api[_-]?key|access[_-]?token|client[_-]?secret|password|passwd)\s*[:=]\s*["']?[A-Za-z0-9_./+=-]{16,}/i }
+    ];
+    async function walk(dir) {
+      if (scanned >= maxFiles || totalBytes >= 10 * 1024 * 1024) return;
+      const entries = await fs.readdir(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        if (scanned >= maxFiles || totalBytes >= 10 * 1024 * 1024) break;
+        if (entry.name === '.git' || entry.name === 'node_modules' || entry.name === '.venv' || entry.name === 'venv' || entry.name === '__pycache__') continue;
+        const full = path.join(dir, entry.name);
+        if (entry.isSymbolicLink()) { skipped.protected++; continue; }
+        if (entry.isDirectory()) { await walk(full); continue; }
+        if (!entry.isFile()) continue;
+        const relative = path.relative(ROOT, full).split(path.sep).join('/');
+        try { assertSafeContentPath(relative); } catch { skipped.protected++; continue; }
+        const st = await fs.lstat(full);
+        if (st.size > 1024 * 1024) { skipped.oversized++; continue; }
+        totalBytes += st.size;
+        if (totalBytes > 10 * 1024 * 1024) break;
+        const buffer = await fs.readFile(full);
+        if (buffer.includes(0)) { skipped.binary++; continue; }
+        scanned++;
+        const lines = buffer.toString('utf8').split(/\r?\n/);
+        for (let i = 0; i < lines.length; i++) {
+          for (const rule of secretRules) {
+            if (rule.re.test(lines[i]) && !/(example|placeholder|changeme|your[_ -]|dummy|sample)/i.test(lines[i])) {
+              findings.push({ path: relative, line: i + 1, pattern: rule.name });
+              break;
+            }
+          }
+        }
+      }
+    }
+    if (rootStat.isDirectory()) await walk(start);
+    else if (rootStat.isFile()) {
+      if (rootStat.size > 1024 * 1024) skipped.oversized++;
+      else {
+        const buffer = await fs.readFile(start);
+        if (buffer.includes(0)) skipped.binary++;
+        else {
+          scanned++;
+          totalBytes = buffer.length;
+          const relative = path.relative(ROOT, start).split(path.sep).join('/');
+          const lines = buffer.toString('utf8').split(/\r?\n/);
+          for (let i = 0; i < lines.length; i++) for (const rule of secretRules) {
+            if (rule.re.test(lines[i]) && !/(example|placeholder|changeme|your[_ -]|dummy|sample)/i.test(lines[i])) {
+              findings.push({ path: relative, line: i + 1, pattern: rule.name });
+              break;
+            }
+          }
+        }
+      }
+    } else throw new Error('regular_file_or_directory_required');
+    return { scanned_files: scanned, scanned_bytes: totalBytes, findings: findings.slice(0, 200), finding_count: findings.length,
+      skipped, bounded: true, secret_values_returned: false };
+  }
+  if (name === 'git_workspace_status') {
+    const target = args.path ? await realSafePath(args.path) : ROOT;
+    const top = execFileSync('git', ['-C', target, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', windowsHide: true, timeout: 3000 }).trim();
+    const branch = execFileSync('git', ['-C', top, 'branch', '--show-current'], { encoding: 'utf8', windowsHide: true, timeout: 3000 }).trim();
+    let head = null;
+    try { head = execFileSync('git', ['-C', top, 'rev-parse', '--verify', 'HEAD'], { encoding: 'utf8', windowsHide: true, timeout: 3000 }).trim(); }
+    catch { /* An initialized but unborn branch has no HEAD yet. */ }
+    const status = execFileSync('git', ['-C', top, 'status', '--porcelain=v1', '-uno'], { encoding: 'utf8', windowsHide: true, timeout: 5000 });
+    const lines = status.split(/\r?\n/).filter(Boolean);
+    return { branch, head, unborn: !head, tracked_dirty_count: lines.length, tracked_dirty_preview: lines.slice(0, 50).map(line => line.slice(0, 3) + line.slice(3)),
+      status_truncated: lines.length > 50, read_only: true };
+  }
+  if (name === 'toolchain_inventory' || name === 'lighthouse_status') {
+    const binaries = ['lighthouse','gitleaks','trivy','semgrep','zap','nuclei','tesseract','pdftotext','docker','code','playwright','ffmpeg','ffprobe','ollama'];
+    const found = Object.fromEntries(binaries.map(command => [command, toolExists(command)]));
+    const packages = ['lighthouse','axe-core','pa11y','playwright','puppeteer','pdf-parse','sharp','better-sqlite3'];
+    const installedPackages = Object.fromEntries(packages.map(name => [name, packageExists(name)]));
+    const browserPaths = [
+      process.env.PROGRAMFILES && path.join(process.env.PROGRAMFILES, 'Google/Chrome/Application/chrome.exe'),
+      process.env['PROGRAMFILES(X86)'] && path.join(process.env['PROGRAMFILES(X86)'], 'Microsoft/Edge/Application/msedge.exe')
+    ].filter(Boolean);
+    const browsers = browserPaths.filter(candidate => fssync.existsSync(candidate));
+    if (name === 'lighthouse_status') return { lighthouse_cli: found.lighthouse, lighthouse_package: installedPackages.lighthouse,
+      axe_core: installedPackages['axe-core'], pa11y_package: installedPackages.pa11y, browsers, install_performed: false };
+    return { binaries: found, node_packages: installedPackages, browsers, runtime: { node: process.version, platform: process.platform },
+      install_performed: false, telemetry_added: false };
+  }
+  if (name === 'dns_lookup') {
+    const host = String(args.host || '').trim().replace(/^\[|\]$/g, '');
+    if (!host || host.length > 253 || /[\s/@]/.test(host)) throw new Error('invalid_host');
+    const records = await dns.lookup(host, { all: true, verbatim: true });
+    return { host, records: records.map(record => ({ address: record.address, family: record.family, public: isPublicAddress(record.address) })),
+      count: records.length, lookup_only: true };
+  }
+  if (name === 'tls_inspect') {
+    const host = String(args.host || '').trim().replace(/^\[|\]$/g, '');
+    const port = args.port === undefined ? 443 : Number(args.port);
+    if (!Number.isInteger(port) || port < 1 || port > 65535 || (port !== 443 && !isLoopbackHost(host)))
+      throw new Error('tls_port_must_be_443_or_localhost_test_port');
+    await assertSafeNetworkHost(host);
+    await enforceRemoteRate(host);
+    return await new Promise((resolve, reject) => {
+      const options = { host, port, rejectUnauthorized: false, servername: net.isIP(host) ? undefined : host };
+      const socket = tls.connect(options, () => {
+        const cert = socket.getPeerCertificate();
+        const result = { host, port, authorized: socket.authorized, authorization_error: socket.authorizationError || null,
+          protocol: socket.getProtocol(), cipher: socket.getCipher()?.name || null,
+          certificate: cert && cert.subject ? { subject: cert.subject, issuer: cert.issuer, valid_from: cert.valid_from, valid_to: cert.valid_to,
+            fingerprint256: cert.fingerprint256, subject_alt_name: cert.subjectaltname || null } : null };
+        socket.end(); resolve(result);
+      });
+      socket.setTimeout(5000, () => { socket.destroy(); reject(new Error('tls_timeout')); });
+      socket.on('error', error => reject(new Error('tls_connection_failed:' + error.code)));
+    });
+  }
+  if (name === 'http_inspect' || name === 'robots_check') {
+    const raw = String(args.url || '');
+    const initial = new URL(raw);
+    if (!['http:','https:'].includes(initial.protocol) || initial.username || initial.password) throw new Error('http_https_url_without_credentials_required');
+    let current = new URL(initial.toString());
+    if (name === 'robots_check') current.pathname = '/robots.txt';
+    let response;
+    for (let hop = 0; hop <= 3; hop++) {
+      response = await requestSafeHttp(current, name === 'http_inspect' ? 'HEAD' : 'GET', name === 'http_inspect' ? 0 : 100000);
+      if (![301,302,303,307,308].includes(response.status)) break;
+      const location = responseHeader(response, 'location');
+      if (!location || hop === 3) throw new Error('redirect_limit_or_missing_location');
+      current = new URL(location, current);
+    }
+    if (name === 'http_inspect') return { url: raw, final_url: current.toString(), status: response.status,
+      headers: { 'content-type': responseHeader(response, 'content-type'), 'content-length': responseHeader(response, 'content-length'),
+        'cache-control': responseHeader(response, 'cache-control'), 'server': responseHeader(response, 'server'),
+        'last-modified': responseHeader(response, 'last-modified'), 'location': responseHeader(response, 'location') },
+      method: 'HEAD', body_read: false };
+    const bodyText = response.body.slice(0, 100000);
+    const pathToCheck = typeof args.path === 'string' && args.path.startsWith('/') ? args.path : '/';
+    const lines = bodyText.split(/\r?\n/);
+    let active = false;
+    const disallow = [];
+    for (const line of lines) {
+      const clean = line.split('#')[0].trim();
+      const colon = clean.indexOf(':');
+      if (colon < 0) continue;
+      const key = clean.slice(0, colon).trim().toLowerCase();
+      const value = clean.slice(colon + 1).trim();
+      if (key === 'user-agent') active = value === '*' || value.toLowerCase() === 'heavenzfirelocal';
+      else if (active && key === 'disallow' && value) disallow.push(value);
+    }
+    const blocked = disallow.some(rule => pathToCheck.startsWith(rule));
+    return { robots_url: current.toString(), status: response.status, path_checked: pathToCheck,
+      allowed_by_disallow_rules: response.status === 404 ? true : !blocked, disallow_rules: disallow.slice(0, 100),
+      note: 'robots.txt is guidance, not legal permission; also respect site terms and rate limits' };
+  }
+  if (name === 'localhost_port_check') {
+    const host = String(args.host || '127.0.0.1').toLowerCase();
+    const port = Number(args.port);
+    if (!isLoopbackHost(host) || !Number.isInteger(port) || port < 1 || port > 65535) throw new Error('localhost_and_single_valid_port_required');
+    return await new Promise(resolve => {
+      const socket = net.createConnection({ host, port });
+      const timer = setTimeout(() => { socket.destroy(); resolve({ host, port, open: false, reason: 'timeout' }); }, 1200);
+      socket.once('connect', () => { clearTimeout(timer); socket.destroy(); resolve({ host, port, open: true }); });
+      socket.once('error', error => { clearTimeout(timer); resolve({ host, port, open: false, reason: error.code || 'connection_error' }); });
+    });
+  }
+
   throw new Error('unknown_tool');
 }
+const RUNTIME_INTEGRITY_FILES = [
+  'heavenzfire-mcp.cjs',
+  'mcp-integrity-ledger.cjs',
+  'Start-HeavenzFire-MCP.ps1',
+  'MCP-Integrity.ps1',
+  'HeavenzFire-MCP-Watchdog.ps1',
+  'Install-HeavenzFire-MCP-Persistence.ps1'
+];
+
+function runtimeFingerprint() {
+  const files = {};
+  for (const relative of RUNTIME_INTEGRITY_FILES) {
+    const file = path.join(__dirname, relative);
+    const stat = fssync.lstatSync(file);
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink > 1) throw new Error('runtime_source_file_unsafe');
+    files[relative] = crypto.createHash('sha256').update(fssync.readFileSync(file)).digest('hex');
+  }
+  let branch = null;
+  let head = null;
+  try {
+    branch = execFileSync('git', ['-C', ROOT, 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8', windowsHide: true }).trim();
+    head = execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD'], { encoding: 'utf8', windowsHide: true }).trim();
+  } catch {}
+  return { schema: 'heavenzfire.mcp.runtime-fingerprint.v1', branch, head, files };
+}
+
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return reply(res, 204, {});
   const url = new URL(req.url, 'http://127.0.0.1');
-  if (req.method === 'GET' && url.pathname === '/health') return reply(res, 200, { ok: true, service: 'heavenzfire-mcp', protocol: PROTOCOL, oauth: true, shellEnabled: process.env.HF_MCP_ENABLE_SHELL === '1', pid: process.pid });
+  if (req.method === 'GET' && url.pathname === '/health') {
+    if (!integrityFatal && integrityLedger) {
+      try { integrityLedger.verify(); }
+      catch { integrityFatal = true; server.close(); vlog('RUNTIME INTEGRITY FAILURE; service closed'); }
+    }
+    return reply(res, integrityFatal || !integrityLedger ? 503 : 200, { ok: !integrityFatal && !!integrityLedger, service: 'heavenzfire-mcp', protocol: PROTOCOL, oauth: true, shellEnabled: process.env.HF_MCP_ENABLE_SHELL === '1', scope: process.env.HF_MCP_SCOPE === 'profile' ? 'profile' : 'repository', pid: process.pid, integrity: integrityLedger ? integrityLedger.status() : null });
+  }
   vlog(`${req.method} ${url.pathname}`);
   if (url.pathname.startsWith('/.well-known/oauth') || url.pathname.startsWith('/oauth/')) {
     try { return await handleOAuth(req, res, url); } catch (e) { return reply(res, 400, { error: String(e.message || e) }); }
   }
   if (req.method !== 'POST' || url.pathname !== '/mcp') return reply(res, 404, { error: 'not_found' });
   if (!auth(req)) { vlog('MCP request REJECTED unauthorized'); return reply(res, 401, { error: 'unauthorized' }, { 'www-authenticate': `Bearer resource_metadata="${issuer(req)}/.well-known/oauth-protected-resource"` }); }
+  if (integrityFatal || !integrityLedger) return reply(res, 503, { error: 'runtime_integrity_unavailable' });
+  try { integrityLedger.verify(); integrityLedger.append('mcp.request', { method: req.method, path: url.pathname }); }
+  catch (error) { integrityFatal = true; server.close(); vlog('RUNTIME INTEGRITY FAILURE; service closed'); return reply(res, 503, { error: 'runtime_integrity_verification_failed' }); }
   let msg;
   try { msg = await body(req); } catch (e) { return reply(res, 400, { error: e.message }); }
   if (!msg || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') return reply(res, 400, rpcError(msg?.id, -32600, 'Invalid JSON-RPC request'));
   if (msg.method === 'notifications/initialized' || msg.method === 'notifications/cancelled') return res.writeHead(202).end();
-  if (msg.method === 'initialize') return reply(res, 200, rpcResult(msg.id, { protocolVersion: PROTOCOL, capabilities: { tools: {} }, serverInfo: { name: 'heavenzfire-workstation', version: '0.1.0' }, instructions: "Authenticated access to the configured workstation root. File operations stay within that root. PowerShell execution is disabled unless the local launcher is explicitly started with -EnableShell." }));
+  if (msg.method === 'initialize') return reply(res, 200, rpcResult(msg.id, { protocolVersion: PROTOCOL, capabilities: { tools: {}, resources: {}, extensions: { 'io.modelcontextprotocol/ui': {} } }, serverInfo: { name: 'heavenzfire-workstation', version: '0.1.0' }, instructions: "Authenticated access to the configured workstation root. File operations stay within that root. PowerShell execution is disabled unless the local launcher is explicitly started with -EnableShell." }));
   if (msg.method === 'ping') return reply(res, 200, rpcResult(msg.id, {}));
+
+const BROWSER_WIDGET = `<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:system-ui;margin:0;background:#0b0b12;color:#eee}header{padding:8px 12px;background:#171724;display:flex;gap:8px}input{flex:1;padding:8px;border-radius:8px;border:1px solid #444;background:#0b0b12;color:#eee}button{padding:8px 14px;border:0;border-radius:8px;background:#7c3aed;color:#fff}iframe{width:100%;height:520px;border:0;background:#fff}#r{padding:8px 12px;font-size:14px}#r a{color:#a78bfa}</style></head><body>
+<header><input id="q" placeholder="Search or URL"><button id="go">Browse</button></header><div id="r"></div><iframe id="f" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+<script>
+const f=document.getElementById('f'),q=document.getElementById('q'),r=document.getElementById('r');
+function show(d){if(!d)return;const url=d.url||(d.results&&d.results[0]&&d.results[0].url);if(url){f.src=url;q.value=url;}
+ if(d.results){r.innerHTML=d.results.map(x=>'<div><a href="'+x.url+'" target="_self">'+x.title+'</a><br>'+x.snippet+'</div>').join('<hr>');}
+ if(d.text){r.textContent=d.text.slice(0,2000);}}
+function render(){show(window.openai&&window.openai.toolOutput);}
+document.getElementById('go').onclick=async()=>{const v=q.value.trim();const isUrl=/^https?:\/\//.test(v);
+ if(window.openai&&window.openai.callTool){const res=await window.openai.callTool(isUrl?'web_fetch':'web_search',isUrl?{url:v}:{query:v});show(res&&res.structuredContent||res);}
+ else f.src=isUrl?v:'https://www.bing.com/search?q='+encodeURIComponent(v);};
+window.addEventListener('message',e=>{const d=e.data;if(!d)return;if(d.id===1&&(d.result||d.error)){parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}},'*');parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/size-changed',params:{width:800,height:640}},'*');}if(d.method==='ui/notifications/tool-result')show(d.params&&d.params.structuredContent);if(d.method==='ui/notifications/tool-input')show(d.params&&d.params.arguments);});parent.postMessage({jsonrpc:'2.0',method:'ui/initialize',id:1,params:{protocolVersion:'2026-01-26',appInfo:{name:'HeavenzFire Browser',version:'1.0.0'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}}},'*');
+render();
+</script></body></html>`;
+  if (msg.method === 'resources/list') return reply(res, 200, rpcResult(msg.id, { resources: [{ uri: 'ui://heavenzfire/browser', name: 'HeavenzFire Browser', mimeType: 'text/html;profile=mcp-app' }] }));
+  if (msg.method === 'resources/read') return reply(res, 200, rpcResult(msg.id, { contents: [{ uri: 'ui://heavenzfire/browser', mimeType: 'text/html;profile=mcp-app', text: BROWSER_WIDGET, _meta: { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [], frameDomains: ['https://*.bing.com','https://*.google.com','https://*.github.com','https://*.wikipedia.org','https://*.instagram.com','https://*.meta.ai'] } } } }] }));
   if (msg.method === 'tools/list') return reply(res, 200, rpcResult(msg.id, { tools: TOOLS }));
   if (msg.method === 'tools/call') {
     const a = msg.params?.arguments || {};
     vlog(`GPT TOOL CALL ${msg.params?.name}` + (a.path ? ` path=${a.path}` : '') + (a.command ? ` command=${redactCmd(a.command)}` : '') + (a.content ? ` content_bytes=${Buffer.byteLength(String(a.content))}` : ''));
     try {
+      integrityLedger.append('tool.call.started', { name: String(msg.params?.name || 'unknown') });
       const result = await callTool(msg.params?.name, msg.params?.arguments || {});
+      integrityLedger.append('tool.call.completed', { name: String(msg.params?.name || 'unknown'), outcome: 'success' });
       return reply(res, 200, rpcResult(msg.id, { content: [{ type: 'text', text: typeof result === 'string' ? result : JSON.stringify(result) }], structuredContent: result, isError: false }));
     } catch (e) {
+      try { if (integrityLedger) integrityLedger.append('tool.call.completed', { name: String(msg.params?.name || 'unknown'), outcome: 'error', code: String(e.message || e).slice(0, 96) }); } catch { integrityFatal = true; server.close(); }
       return reply(res, 200, rpcResult(msg.id, { content: [{ type: 'text', text: String(e.message || e) }], isError: true }));
     }
   }
@@ -344,7 +823,21 @@ const server = http.createServer(async (req, res) => {
 });
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error('HF_MCP_PORT_invalid');
 if (!['127.0.0.1','::1','localhost'].includes(HOST)) throw new Error('MCP_server_must_bind_loopback');
-if (TOKEN.length < 40) throw new Error('Set HF_MCP_TOKEN to a random secret of at least 40 characters');
-server.listen(PORT, HOST, () => vlog(`HeavenzFire MCP VISIBLE TERMINAL ready on ${HOST}:${PORT} root=${ROOT} shell=${process.env.HF_MCP_ENABLE_SHELL === '1' ? 'ENABLED' : 'disabled'} log=${LOG_FILE}`));
+if (!/^[a-f0-9]{64}$/.test(OWNER_TOKEN_HASH)) throw new Error('owner_credential_missing_or_invalid; run explicit owner credential initialization');
+loadOAuthState().then(() => {
+  integrityLedger = createIntegrityLedger({ directory: OAUTH_STATE_DIR, key: Buffer.from(OWNER_TOKEN_HASH, 'hex') });
+  const fingerprint = runtimeFingerprint();
+  const baseline = integrityLedger.latest('runtime.baseline');
+  if (process.env.HF_MCP_INTEGRITY_REBASELINE === '1') {
+    integrityLedger.append('runtime.baseline', { fingerprint });
+  } else if (!baseline || JSON.stringify(baseline.details.fingerprint) !== JSON.stringify(fingerprint)) {
+    throw new Error('runtime_source_baseline_missing_or_mismatch; use the local -RebaselineIntegrity switch after reviewing and version-controlling the runtime changes');
+  }
+  integrityLedger.append('runtime.started', { pid: process.pid, protocol: PROTOCOL, toolCount: TOOLS.length, scope: process.env.HF_MCP_SCOPE === 'profile' ? 'profile' : 'repository', fingerprintHash: crypto.createHash('sha256').update(JSON.stringify(fingerprint)).digest('hex') });
+  server.listen(PORT, HOST, () => vlog(`HeavenzFire MCP VISIBLE TERMINAL ready on ${HOST}:${PORT} root=${ROOT} shell=${process.env.HF_MCP_ENABLE_SHELL === '1' ? 'ENABLED' : 'disabled'} log=${LOG_FILE}`));
+}).catch(error => {
+  process.stderr.write('HeavenzFire MCP startup blocked: ' + String(error.message || error) + '\n');
+  process.exitCode = 1;
+});
 process.on('SIGINT', () => server.close(() => process.exit(0)));
 process.on('SIGTERM', () => server.close(() => process.exit(0)));

@@ -14,18 +14,38 @@ Node.js 18+; no npm dependencies.
 
 ## HeavenzFire workstation MCP
 
-The separate heavenzfire-mcp.cjs service exposes a deliberately narrow authenticated workstation API:
-- heavenzfire_status
-- list_files
-- read_file
-- write_file
-- run_command (disabled unless the local launcher is explicitly started with -EnableShell)
+The separate heavenzfire-mcp.cjs service exposes an authenticated workstation MCP with 22 bounded tools: five core workstation operations, three web/browser operations, twelve read-only diagnostics, and two runtime-integrity operations (integrity_status, integrity_verify). The five core operations are heavenzfire_status, list_files, read_file, write_file, and run_command (run_command is disabled unless the local launcher is explicitly started with -EnableShell).
 
 The current MCP bridge does not expose the broader directory-inspection/search helpers or Browser Platform controls. The Browser Platform is a separate service and must not be described as wired into this MCP until its bounded adapters and tests are present.
+
+The launcher stores its primary workstation bearer in a Windows DPAPI-protected file under `%LOCALAPPDATA%\\HeavenzFire\\state`. OAuth access and refresh grants are retained across MCP restarts in `mcp-oauth-state.json` in that same per-user state directory. This OAuth file contains only SHA-256 token hashes and expiry timestamps, never bearer or refresh-token plaintext. Refresh-token rotation is persisted atomically; expired grants are pruned, and malformed or linked state files prevent startup rather than silently discarding approvals. The launcher passes the state directory explicitly to the server.
+
+### Runtime integrity and tamper evidence
+
+The MCP initializes an authenticated append-only runtime event chain in the per-user state directory, outside the repository. Each event carries a monotonic sequence, timestamp, previous-record SHA-256, record SHA-256, and HMAC. A separately authenticated anchor records the latest sequence and head hash. The HMAC key is derived in memory from the SHA-256 owner-credential hash; the bearer plaintext is not written to the ledger.
+
+Every authorized MCP request and tool invocation is recorded without tool arguments, file contents, command output, or bearer values. The public health response exposes only the verified sequence and chain head. The integrity_status and integrity_verify tools return the current verified head. A malformed record, altered payload, wrong key, missing chain/anchor pair, or rollback causes the authenticated service boundary to fail closed.
+
+At startup, the runtime also compares hashes of its MCP entrypoint, integrity module, launcher, credential helper, and watchdog/installer scripts against an HMAC-authenticated baseline in the same protected state directory. The baseline includes the Git branch and HEAD. Normal startup refuses a missing or mismatched baseline. After reviewing and version-controlling an intentional runtime change, explicitly enroll the new baseline using the local launcher switch -RebaselineIntegrity; do not use that switch for routine restarts.
+
+This protects against offline modification of the chain and accidental or unauthorized runtime-file drift when the owner credential remains protected. It does not defend against compromise of the logged-in Windows account, an administrator who can execute as that account, or a malicious change that is deliberately re-enrolled by the owner. Keep an independent backup of the state directory and compare its signed chain head from a separate trusted environment for stronger rollback resistance.
 
 The workstation MCP defaults to the repository root. Writes require a checked-out Git branch other than main/master; .git and credential/key/token/DPAPI files are blocked. PowerShell is disabled unless the local launcher is explicitly started with -EnableShell. The default MCP launcher starts loopback only; -ExposeTunnel is an explicit, optional third-party Cloudflare relay for remote MCP clients.
 
 A separately authorized application root can be added with the launcher's -HumanForgeRoot parameter. It is restricted to the exact Human Forge application directory and is addressed using the @human-forge/ path prefix (for example, @human-forge/src). The scope does not include the user's profile or sibling projects. Extra-root writes are accepted only when that root resolves inside a Git worktree on hardbake/local-orchestrator-dots; traversal and symlink escapes remain blocked. -Restart restarts only the verified Node process running this exact MCP entrypoint so the new scope takes effect. Do not use -FullProfile for this workflow.
+
+When the local shell is available, run `powershell -NoProfile -File .\\UnifiedField\\PeerLink\\Reconcile-HardbakeBranch.ps1` from the repository root to reconcile local and GitHub history. The script operates only on `hardbake/local-orchestrator-dots`, fetches that exact remote branch, and refuses staged or unrelated tracked changes. It only restores a changed tracked file when its content hash exactly matches the fetched branch, never touches untracked files, merges without force, pushes only the hardbake branch, and verifies that local and remote HEADs match. Conflicts abort the attempted merge.
+
+## Branch validation evidence
+
+Measured on the hardbake development branch:
+- MCP scope and OAuth restart regression suite: 15/15 passed, including restart restoration, hashed-only disk state, and refresh-token rotation.
+- PeerLink hub/agent suite: 39/39 passed.
+- LocalOrchestrator suite: 60/60 passed at commit `cc7de638ab1de3864b6e4bd85b9f9321be837b67`.
+- Sixteen-role scheduler suite: 35/35 passed at the same commit.
+- Windows PowerShell parser accepted `Reconcile-HardbakeBranch.ps1` in the branch CI run. The script has not yet been executed against the workstation's local Git metadata.
+
+These are separate test suites and runs; they do not establish that the workstation has multiple live inference peers or that the Human Forge app is launched.
 
 Do not expose either local workstation port directly to the public internet.
 ## Separate Browser Platform
