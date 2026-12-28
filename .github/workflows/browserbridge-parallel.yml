@@ -18,6 +18,8 @@ on:
       - "UnifiedField/unified-field-repository-registry.json"
       - "UnifiedField/PARALLEL-TEST-FABRIC.md"
       - ".github/workflows/browserbridge-parallel.yml"
+      - ".github/workflows/multi-os-browser-platform.yml"
+      - ".github/workflows/tasker.yml"
   pull_request:
     paths:
       - "UnifiedField/BrowserBridge/**"
@@ -32,6 +34,8 @@ on:
       - "UnifiedField/unified-field-repository-registry.json"
       - "UnifiedField/PARALLEL-TEST-FABRIC.md"
       - ".github/workflows/browserbridge-parallel.yml"
+      - ".github/workflows/multi-os-browser-platform.yml"
+      - ".github/workflows/tasker.yml"
   workflow_dispatch:
   schedule:
     - cron: "17 3 * * *"
@@ -59,7 +63,14 @@ jobs:
         shell: bash
         working-directory: UnifiedField/BrowserBridge
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check out exact candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          submodules: false
+      - name: Verify checked-out candidate SHA
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: ${{ matrix.node }}
@@ -83,6 +94,15 @@ jobs:
           fi
           cat test-results.txt
           exit "$result"
+      - name: Record exact candidate test evidence
+        if: success()
+        run: |
+          {
+            echo '### BrowserBridge contract matrix result'
+            echo "- Candidate SHA: \`$GITHUB_SHA\`"
+            echo "- Runner: \`${{ matrix.os }}\`"
+            echo "- Node: \`$(node --version)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload contract evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
