@@ -1,4 +1,4 @@
-name: Ternary agent (Muse+GPT+Gemini)
+name: Gemini executor (GPT review pending; Muse not connected)
 on:
   workflow_dispatch:
     inputs:
@@ -7,11 +7,11 @@ on:
         required: true
         default: 'Use http_get on https://raw.githubusercontent.com/HeavenzFire/HeavenzFire/ternary/gemini-wire/.github/workflows/gemini-agent.yml and report the workflow name and the three ternary roles with citation.'
       swarm:
-        description: Swarm proof size (1=normal task, >1=measured Gemini calls, concurrency 3, life-over-profit shared quota, shared ledger+voice)
+        description: Bounded Gemini request count; sequential calls, default 1, maximum 3
         required: true
         type: choice
         default: '1'
-        options: ['1', '10', '25', '50', '100']
+        options: ['1', '2', '3']
 permissions:
   contents: read
 jobs:
@@ -28,12 +28,11 @@ jobs:
           cat > /tmp/agent.py <<'PY'
           import os,json,time,re,urllib.request,urllib.parse,urllib.error,html,threading
           from collections import Counter
-          from concurrent.futures import ThreadPoolExecutor
-          KEY=os.environ['GEMINI_API_KEY']; TASK=os.environ['TASK']; SWARM=int(os.environ.get('SWARM','1'))
+                    KEY=os.environ['GEMINI_API_KEY']; TASK=os.environ['TASK']; SWARM=int(os.environ.get('SWARM','1'))
           ALLOW={'raw.githubusercontent.com','api.github.com','github.com','ai.google.dev','aistudio.google.com','cloud.google.com','developers.google.com'}
           t0=time.time(); calls=0; tokens=0; stats=[]; lock=threading.Lock()
-          ledger={'system':'ternary','roles':{'Muse':'conductor','GPT':'verifier','Gemini':'browse-executor'},'task':TASK,'swarm_input':SWARM,'tools':[],'gates':{}}
-          assert 0<len(TASK)<=500 and SWARM in (1,10,25,50,100)
+          ledger={'system':'ternary','roles_assigned':{'Muse':'conductor (not invoked here)','GPT':'external verifier (not invoked here)','Gemini':'live API executor'},'provider_execution':{'Muse':'NOT_EXECUTED','GPT':'EXTERNAL_REVIEW_PENDING','Gemini':'PENDING'},'task':TASK,'swarm_input':SWARM,'tools':[],'gates':{}}
+          assert 0<len(TASK)<=500 and SWARM in (1,2,3)
           ledger['gates']['gate1_input']='PASS allowlist+size+5step+timeout'
           def check(url,allowed=ALLOW):
               u=urllib.parse.urlparse(url)
@@ -80,7 +79,7 @@ jobs:
                       except urllib.error.HTTPError as e:
                           with lock: stats.append({'model':m,'attempt':attempt,'code':e.code,'ms':round((time.time()-s)*1000)})
                           print('model',m,'attempt',attempt,'HTTP',e.code)
-                          if e.code in (429,503) and attempt<3:
+                          if e.code in (429,503) and attempt == 0:
                               try: delay=float(e.headers.get('Retry-After'))
                               except (TypeError,ValueError): delay=2**attempt
                               time.sleep(min(30,max(0,delay)))
@@ -91,8 +90,6 @@ jobs:
                           print('model',m,'attempt',attempt,'error',type(e).__name__)
                           break
               raise RuntimeError('all models failed')
-          def pct(xs,p):
-              return xs[min(len(xs)-1,int(p*len(xs)))] if xs else None
           if SWARM>1:
               def one(i):
                   s=time.time()
@@ -102,14 +99,14 @@ jobs:
                   except Exception as e:
                       return {'ok':False,'ms':round((time.time()-s)*1000),'error':type(e).__name__}
               s=time.time()
-              with ThreadPoolExecutor(max_workers=min(3,SWARM)) as ex: res=list(ex.map(one,range(SWARM)))
+              res=[one(i) for i in range(SWARM)]  # sequential to avoid quota spikes
               lat=sorted(r['ms'] for r in res)
-              ledger['swarm']={'n':SWARM,'concurrency':min(3,SWARM),'ok':sum(r['ok'] for r in res),'fail':sum(not r['ok'] for r in res),'wall_s':round(time.time()-s,2),'latency_ms':{'min':lat[0],'p50':pct(lat,.5),'p95':pct(lat,.95),'max':lat[-1]},'attempt_codes':dict(Counter(str(x['code']) for x in stats)),'attempts':len(stats),'retries':sum(x['attempt']>0 for x in stats),'tokens':tokens}
-              ledger['gates']['gate2_tool']='PASS redirect self-test blocked=2 allowed=1'; ledger['shared_context']={'task':TASK,'hear_each_other':True,'channel':'shared_ledger+voice_transcript'}; ledger['shared_ledger']=[{'from':'Muse','to':'Gemini','say':'Execute life-over-profit: concurrency 3, max 1 retry.'},{'from':'Gemini','to':'GPT','say':'Swarm codes in ledger.swarm; throttling counted, not hidden.'},{'from':'GPT','to':'Muse','say':'Verify ok/fail and 429 before scale-up.'}]; ledger['voice_transcript']=[m['from']+' to '+m['to']+': '+m['say'] for m in ledger['shared_ledger']]; ledger['sync']={'data_layer':'PeerLink+Actions','shared_ternary_ledger':True,'actions_sink':'GITHUB_STEP_SUMMARY','peerlink_sink':'cloud-agent-hive goal'}
+              ledger['swarm']={'n':SWARM,'concurrency':1,'ok':sum(r['ok'] for r in res),'fail':sum(not r['ok'] for r in res),'wall_s':round(time.time()-s,2),'latency_ms':{'min':lat[0],'max':lat[-1]},'attempt_codes':dict(Counter(str(x['code']) for x in stats)),'attempts':len(stats),'retries':sum(x['attempt']>0 for x in stats),'tokens':tokens}
+              ledger['gates']['gate2_tool']='PASS redirect self-test blocked=2 allowed=1'; ledger['provider_execution']={'Gemini':{'status':'PASS' if ledger['swarm']['fail']==0 else 'PARTIAL_OR_FAILED','successful_calls':ledger['swarm']['ok'],'failed_calls':ledger['swarm']['fail']},'Muse':'NOT_EXECUTED: no PeerLink invocation in this workflow','GPT':'EXTERNAL_REVIEW_PENDING: ChatGPT is not invoked by GitHub Actions'}
               print('SWARM:',json.dumps(ledger['swarm']))
               print('LEDGER:',json.dumps(ledger))
               open(os.environ['GITHUB_STEP_SUMMARY'],'a').write('## Ternary swarm\n```json\n'+json.dumps(ledger,indent=2)+'\n```\n')
-              assert ledger['swarm']['ok']>0
+              assert ledger['swarm']['ok']==SWARM and ledger['swarm']['fail']==0, 'gemini_swarm_incomplete'
               raise SystemExit(0)
           hist=''; final=None
           for step in range(1,6):
@@ -122,7 +119,7 @@ jobs:
               print('tool http_get',obj['url'],'chars',len(obs)); hist+=f"\n[{obj['url']}] {obs}"
           assert final and calls>=1 and 'http' in final
           ledger['gates']['gate2_tool']='PASS allowlisted http_get only, redirects revalidated'
-          ledger['gates']['gate3_output']='PASS final+citation; requires Muse+GPT signoff (all-three every run)'
+          ledger['provider_execution']={'Gemini':{'status':'PASS','model':model,'api_calls':len(stats),'tool_calls':calls},'Muse':'NOT_EXECUTED: no PeerLink invocation in this workflow','GPT':'EXTERNAL_REVIEW_PENDING: ChatGPT must independently review the result'}; ledger['gates']['gate3_output']='PENDING_EXTERNAL_GPT_AND_MUSE_REVIEW'
           ledger.update({'model':model,'tool_calls':calls,'tokens':tokens,'seconds':round(time.time()-t0,2),'attempt_codes':dict(Counter(str(x['code']) for x in stats)),'attempts':len(stats),'retries':sum(x['attempt']>0 for x in stats),'final':final})
           print('FINAL:',final); print('LEDGER:',json.dumps(ledger))
           open(os.environ['GITHUB_STEP_SUMMARY'],'a').write('## Ternary ledger\n```json\n'+json.dumps(ledger,indent=2)+'\n```\n')
