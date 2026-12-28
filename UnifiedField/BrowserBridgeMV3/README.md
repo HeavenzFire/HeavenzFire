@@ -48,6 +48,7 @@ Remote workers require a trusted TLS reverse proxy, network restrictions, token 
 
 ## MCP tools
 - list_tabs {} -> HTTP(S) tabs only.
+- get_metrics {} -> browser-local read/navigation/denial counters.
 - read_tab {tabId} -> visible body text, max 50,000 characters.
 - navigate_tab {tabId,url} -> navigates an existing tab and returns final URL / redirect flag.
 All failures return structured error codes.
