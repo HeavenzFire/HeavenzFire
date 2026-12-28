@@ -75,6 +75,22 @@ function Test-McpHealthContract {
     )
 }
 
+function Get-HfMcpFailureDiagnostics {
+    param([string]$ErrorLog,[string]$OutputLog,$Process,[string]$LastHealthError)
+    try { $Process.Refresh() } catch {}
+    $ProcessState = if ($Process.HasExited) { "exited (code $($Process.ExitCode))" } else { "still running (PID $($Process.Id))" }
+    $Lines = @("Node child: $ProcessState")
+    if ($LastHealthError) { $Lines += "Last health probe: $LastHealthError" }
+    foreach ($Item in @(@{Label='Node stderr';Path=$ErrorLog},@{Label='Node stdout';Path=$OutputLog})) {
+        $Lines += "--- $($Item.Label) tail (last 40 lines) ---"
+        if (Test-Path -LiteralPath $Item.Path) {
+            $Tail = @(Get-Content -LiteralPath $Item.Path -Tail 40 -ErrorAction SilentlyContinue)
+            if ($Tail.Count) { $Lines += $Tail } else { $Lines += '[log exists but is empty]' }
+        } else { $Lines += '[log file was not created]' }
+    }
+    return ($Lines -join [Environment]::NewLine)
+}
+
 if (-not (Test-Path -LiteralPath $TokenFile)) {
     throw 'Persistent DPAPI owner credential is missing. No credential was generated or rotated.'
 }
@@ -178,16 +194,21 @@ $ErrLog = Join-Path $Logs 'mcp.stderr.log'
 try {
     $Server = Start-Process -FilePath $Node -ArgumentList ('"' + $Entry + '"') -WorkingDirectory $Root -PassThru -WindowStyle Hidden -RedirectStandardOutput $OutLog -RedirectStandardError $ErrLog
     $Health = $null
+    $LastHealthError = $null
     for ($i=0; $i -lt 20; $i++) {
         Start-Sleep -Milliseconds 500
         try {
             $Health = Invoke-RestMethod 'http://127.0.0.1:18888/health' -TimeoutSec 2
             if (Test-McpHealthContract $Health) { break }
-        } catch {}
+            $LastHealthError = 'HTTP health response did not satisfy Test-McpHealthContract.'
+        } catch {
+            $LastHealthError = $_.Exception.Message
+        }
         if ($Server.HasExited) { break }
     }
     if (-not (Test-McpHealthContract $Health)) {
-        throw "HeavenzFire MCP failed health/integrity verification. Inspect $ErrLog. The launcher did not create or rotate the owner credential."
+        $Details = Get-HfMcpFailureDiagnostics -ErrorLog $ErrLog -OutputLog $OutLog -Process $Server -LastHealthError $LastHealthError
+        throw ("HeavenzFire MCP failed health/integrity verification. Owner credential was not created or rotated.`n" + $Details)
     }
 } finally {
     $env:HF_MCP_OWNER_TOKEN_HASH = $null
