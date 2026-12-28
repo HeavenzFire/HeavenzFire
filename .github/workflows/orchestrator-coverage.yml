@@ -1,0 +1,60 @@
+name: Local Orchestrator Test Suite and Coverage
+
+on:
+  push:
+    branches:
+      - fix/hive-orchestrator-ready
+    paths:
+      - '.github/workflows/orchestrator-coverage.yml'
+      - 'UnifiedField/LocalOrchestrator/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orchestrator-coverage-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test-and-coverage:
+    name: Full orchestrator regression suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Fetch exact commit without submodule recursion
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+
+      - name: Syntax-check all orchestrator CommonJS modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+          done < <(find UnifiedField/LocalOrchestrator -maxdepth 1 -type f -name '*.cjs' -print0 | sort -z)
+
+      - name: Run every orchestrator regression suite with coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' tests < <(find UnifiedField/LocalOrchestrator -maxdepth 1 -type f -name '*.test.cjs' -print0 | sort -z)
+          test "${#tests[@]}" -gt 0
+          printf 'Discovered %s test files\n' "${#tests[@]}"
+          node --experimental-test-coverage --test "${tests[@]}"
+
+      - name: Record exact tested revision
+        run: |
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          printf 'tested_commit=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
