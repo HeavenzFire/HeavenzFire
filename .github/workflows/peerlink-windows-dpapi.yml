@@ -7,6 +7,13 @@ on:
       - 'UnifiedField/PeerLink/peerlink-key-admin.cjs'
       - 'UnifiedField/PeerLink/peerlink-key-registry.cjs'
       - 'UnifiedField/QuantumLab/signed-packet-auth.cjs'
+      - 'UnifiedField/PeerLink/Start-HeavenzFire-*.ps1'
+      - 'UnifiedField/PeerLink/Initialize-HeavenzFire-MCPKey.ps1'
+      - 'UnifiedField/PeerLink/Install-HeavenzFire-MCPWatchdogTask.ps1'
+      - 'UnifiedField/PeerLink/Revoke-HeavenzFire-MCPKey.ps1'
+      - 'UnifiedField/Dots/Initialize-HeavenzFire-DotsToken.ps1'
+      - 'tools/watchdog/**'
+      - 'services/canopy-supervisor/start-canopy-stack.ps1'
       - '.github/workflows/peerlink-windows-dpapi.yml'
   pull_request:
     paths:
@@ -16,6 +23,13 @@ on:
       - 'UnifiedField/PeerLink/peerlink-task-signer.cjs'
       - 'UnifiedField/PeerLink/peerlink-key-registry.cjs'
       - 'UnifiedField/QuantumLab/signed-packet-auth.cjs'
+      - 'UnifiedField/PeerLink/Start-HeavenzFire-*.ps1'
+      - 'UnifiedField/PeerLink/Initialize-HeavenzFire-MCPKey.ps1'
+      - 'UnifiedField/PeerLink/Install-HeavenzFire-MCPWatchdogTask.ps1'
+      - 'UnifiedField/PeerLink/Revoke-HeavenzFire-MCPKey.ps1'
+      - 'UnifiedField/Dots/Initialize-HeavenzFire-DotsToken.ps1'
+      - 'tools/watchdog/**'
+      - 'services/canopy-supervisor/start-canopy-stack.ps1'
       - '.github/workflows/peerlink-windows-dpapi.yml'
 permissions:
   contents: read
@@ -38,3 +52,23 @@ jobs:
       - name: DPAPI CurrentUser custody, rotation and revocation
         shell: pwsh
         run: node --test UnifiedField/PeerLink/windows-dpapi-provider.test.cjs
+      - name: Windows PowerShell 5.1 launcher and watchdog syntax
+        shell: powershell
+        run: |
+          $scripts = @(
+            'UnifiedField/PeerLink/Start-HeavenzFire-MCP.ps1',
+            'UnifiedField/PeerLink/Start-HeavenzFire-Bridge.ps1',
+            'UnifiedField/PeerLink/Initialize-HeavenzFire-MCPKey.ps1',
+            'UnifiedField/PeerLink/Start-HeavenzFire-MCPWatchdog.ps1',
+            'UnifiedField/PeerLink/Install-HeavenzFire-MCPWatchdogTask.ps1',
+            'UnifiedField/PeerLink/Revoke-HeavenzFire-MCPKey.ps1',
+            'UnifiedField/Dots/Initialize-HeavenzFire-DotsToken.ps1',
+            'tools/watchdog/HeavenzFire-Watchdog.ps1',
+            'tools/watchdog/Install-HeavenzFire-Watchdog.ps1',
+            'services/canopy-supervisor/start-canopy-stack.ps1'
+          )
+          foreach ($script in $scripts) {
+            $tokens = $null; $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $script), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count) { $errors | ForEach-Object { Write-Error ("$script`: $($_.Message)") } }
+          }
