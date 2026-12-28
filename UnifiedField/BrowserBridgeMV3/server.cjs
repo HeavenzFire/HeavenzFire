@@ -44,7 +44,7 @@ function createBridge({ token, extensionId, port=18796 }) {
     const id=crypto.randomUUID();metrics.requests++;
     return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{pending.delete(id);metrics.timeouts++;reject(Object.assign(new Error('Bridge request timed out.'),{code:'BRIDGE_TIMEOUT'}));},TIMEOUT);pending.set(id,{resolve,reject,timer});peer.send(JSON.stringify({type:'request',requestId:id,method,args}));});
   }
-  return { request, metrics, listen:()=>new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',()=>resolve(server.address()));}), close:()=>new Promise(resolve=>{for(const p of pending.values()){clearTimeout(p.timer);p.reject(new Error('closing'));}pending.clear();for(const client of wss.clients){try{client.terminate();}catch{}}wss.close(()=>{server.close(()=>resolve());if(typeof server.closeAllConnections==='function')server.closeAllConnections();});}) };
+  return { request, metrics, listen:()=>new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',()=>resolve(server.address()));}), close:()=>new Promise(resolve=>{for(const p of pending.values()){clearTimeout(p.timer);p.reject(new Error('closing'));}pending.clear();for(const client of wss.clients){try{client.terminate();}catch{}}try{wss.close();}catch{}if(!server.listening){resolve();return;}server.close(resolve);if(typeof server.closeAllConnections==='function')server.closeAllConnections();}) };
 }
 function result(value){return{content:[{type:'text',text:JSON.stringify(value)}]};}
 function error(code,message){return{content:[{type:'text',text:JSON.stringify({ok:false,error:{code,message}})}],isError:true};}
