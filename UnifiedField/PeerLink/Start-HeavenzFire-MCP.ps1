@@ -66,7 +66,7 @@ if ($Existing.Count -gt 1) { throw 'Multiple listeners occupy the HeavenzFire MC
 if ($Existing.Count -eq 1) {
     try {
         $ExistingHealth = Invoke-RestMethod 'http://127.0.0.1:18888/health' -TimeoutSec 2
-        if ($ExistingHealth.service -ne 'heavenzfire-mcp') { throw 'Port 18888 is occupied by an unrelated service.' }
+        if (-not (Test-McpHealthContract $ExistingHealth)) { throw 'Port 18888 is occupied by an unrelated or incompatible service.' }
     } catch { throw 'Port 18888 is occupied, but the HeavenzFire MCP health endpoint did not verify.' }
     if (-not $TokenFileExisted) { throw 'An older MCP process is running without a DPAPI token file. No process was stopped.' }
     if ($Restart) {

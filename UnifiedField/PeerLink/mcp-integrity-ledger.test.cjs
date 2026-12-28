@@ -17,7 +17,7 @@ function fixture(t) {
 
 test('integrity ledger initializes, chains, and verifies sequential events', t => {
   const directory = fixture(t);
-  const ledger = createIntegrityLedger({ directory, key: KEY });
+  const ledger = createIntegrityLedger({ directory, key: KEY, allowInitialize: true });
   assert.deepEqual(ledger.status(), { verified: true, sequence: 0, headHash: '0'.repeat(64) });
   ledger.append('runtime.started', { pid: 10, mode: 'test' });
   const first = ledger.status();
@@ -29,7 +29,7 @@ test('integrity ledger initializes, chains, and verifies sequential events', t =
 
 test('integrity ledger rejects modified event payloads', t => {
   const directory = fixture(t);
-  const ledger = createIntegrityLedger({ directory, key: KEY });
+  const ledger = createIntegrityLedger({ directory, key: KEY, allowInitialize: true });
   ledger.append('runtime.started', { pid: 10 });
   const lines = fs.readFileSync(ledger.chainPath, 'utf8').trimEnd().split('\n');
   const record = JSON.parse(lines[0]);
@@ -41,7 +41,7 @@ test('integrity ledger rejects modified event payloads', t => {
 
 test('integrity ledger rejects chain truncation and rollback', t => {
   const directory = fixture(t);
-  const ledger = createIntegrityLedger({ directory, key: KEY });
+  const ledger = createIntegrityLedger({ directory, key: KEY, allowInitialize: true });
   ledger.append('runtime.started', { pid: 10 });
   ledger.append('tool.call', { name: 'write_file' });
   const lines = fs.readFileSync(ledger.chainPath, 'utf8').trimEnd().split('\n');
@@ -51,7 +51,7 @@ test('integrity ledger rejects chain truncation and rollback', t => {
 
 test('integrity ledger rejects wrong keys and malformed anchors', t => {
   const directory = fixture(t);
-  const ledger = createIntegrityLedger({ directory, key: KEY });
+  const ledger = createIntegrityLedger({ directory, key: KEY, allowInitialize: true });
   ledger.append('runtime.started', { pid: 10 });
   assert.throws(() => createIntegrityLedger({ directory, key: Buffer.alloc(32, 0x6b) }), /integrity_chain_authentication_failed|integrity_anchor_authentication_failed/);
   fs.writeFileSync(ledger.anchorPath, '{"schema":"bad"}\n');
@@ -60,19 +60,19 @@ test('integrity ledger rejects wrong keys and malformed anchors', t => {
 
 test('integrity ledger recovers a crash after durable append but before anchor advance', t => {
   const directory = fixture(t);
-  const ledger = createIntegrityLedger({ directory, key: KEY });
+  const ledger = createIntegrityLedger({ directory, key: KEY, allowInitialize: true });
   ledger.append('runtime.started', { pid: 10 });
   const anchor = fs.readFileSync(ledger.anchorPath, 'utf8');
   ledger.append('tool.call', { name: 'read_file' });
   fs.writeFileSync(ledger.anchorPath, anchor);
-  const recovered = createIntegrityLedger({ directory, key: KEY });
+  const recovered = createIntegrityLedger({ directory, key: KEY, allowInitialize: true });
   assert.equal(recovered.status().sequence, 2);
   assert.equal(recovered.verify().sequence, 2);
 });
 
 test('integrity ledger rejects missing half of chain-anchor pair and unsafe files', t => {
   const directory = fixture(t);
-  const ledger = createIntegrityLedger({ directory, key: KEY });
+  const ledger = createIntegrityLedger({ directory, key: KEY, allowInitialize: true });
   ledger.append('runtime.started', { pid: 10 });
   fs.unlinkSync(ledger.chainPath);
   assert.throws(() => createIntegrityLedger({ directory, key: KEY }), /integrity_chain_anchor_pair_missing/);

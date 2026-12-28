@@ -745,10 +745,10 @@ return { browsing_visible: true, embedded: true, url: u.toString(), browser: 'em
 const RUNTIME_INTEGRITY_FILES = [
   'heavenzfire-mcp.cjs',
   'mcp-integrity-ledger.cjs',
+  'mcp-credential.cjs',
   'Start-HeavenzFire-MCP.ps1',
-  'MCP-Integrity.ps1',
-  'HeavenzFire-MCP-Watchdog.ps1',
-  'Install-HeavenzFire-MCP-Persistence.ps1'
+  '../../tools/watchdog/HeavenzFire-Watchdog.ps1',
+  '../../tools/watchdog/Install-HeavenzFire-Watchdog.ps1'
 ];
 
 function runtimeFingerprint() {
