@@ -27,45 +27,6 @@ $OriginalOrchestratorBearerToken = $env:HF_ORCHESTRATOR_BEARER_TOKEN
 $OriginalApprovalHmacKey = $env:HF_APPROVAL_HMAC_KEY
 $CanopySecretRoot = Join-Path $env:LOCALAPPDATA 'HeavenzFire\Canopy\secrets'
 
-function Get-ExistingDpapiSecret([string]$Name,[string]$File) {
-    if (-not (Test-Path -LiteralPath $File)) { return $null }
-    $Cipher = [IO.File]::ReadAllBytes($File)
-    try {
-        $PlainBytes = [Security.Cryptography.ProtectedData]::Unprotect($Cipher,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
-        try { $Plain = [Text.Encoding]::UTF8.GetString($PlainBytes) }
-        finally { [Array]::Clear($PlainBytes,0,$PlainBytes.Length) }
-    } finally { [Array]::Clear($Cipher,0,$Cipher.Length) }
-    if ($Name -eq 'approval-hmac') {
-        try {
-            $Decoded = [Convert]::FromBase64String($Plain)
-            $Valid = ($Decoded.Length -eq 32)
-            [Array]::Clear($Decoded,0,$Decoded.Length)
-            if ($Valid) { return $Plain }
-        } catch {}
-        throw 'existing_approval_hmac_dpapi_secret_invalid; preserved_without_rotation'
-    }
-    if ($Plain.Length -ne 64 -or $Plain -notmatch '^[a-f0-9]+$') {
-        throw ('existing_' + $Name + '_dpapi_secret_invalid; preserved_without_rotation')
-    }
-    return $Plain
-}
-
-if ($env:HF_ORCHESTRATOR_BEARER_TOKEN) {
-    if ($env:HF_ORCHESTRATOR_BEARER_TOKEN -notmatch '^[A-Za-z0-9._~-]{32,512}$') { throw 'inherited_orchestrator_bearer_invalid; no secret was changed' }
-} else {
-    $env:HF_ORCHESTRATOR_BEARER_TOKEN = Get-ExistingDpapiSecret 'orchestrator-bearer' (Join-Path $CanopySecretRoot 'orchestrator-bearer.dpapi')
-    if (-not $env:HF_ORCHESTRATOR_BEARER_TOKEN) { throw 'persistent_orchestrator_bearer_missing; no credential was generated' }
-}
-if ($env:HF_APPROVAL_HMAC_KEY) {
-    try {
-        $ApprovalBytes = [Convert]::FromBase64String($env:HF_APPROVAL_HMAC_KEY)
-        if ($ApprovalBytes.Length -ne 32) { throw 'invalid' }
-        [Array]::Clear($ApprovalBytes,0,$ApprovalBytes.Length)
-    } catch { throw 'inherited_approval_hmac_invalid; no secret was changed' }
-} else {
-    $env:HF_APPROVAL_HMAC_KEY = Get-ExistingDpapiSecret 'approval-hmac' (Join-Path $CanopySecretRoot 'approval-hmac.dpapi')
-    if (-not $env:HF_APPROVAL_HMAC_KEY) { throw 'persistent_approval_hmac_missing; no credential was generated' }
-}
 $PeerAlreadyUp = $false
 $OrchestratorAlreadyUp = $false
 try {
@@ -114,8 +75,24 @@ if ($Runtime.Host -in @('127.0.0.1', 'localhost', '::1') -and $Runtime.Port -eq 
     }
 }
 
-Add-Type -AssemblyName System.Security
-if (Test-Path -LiteralPath $PeerTokenFile) {
+function Get-ExistingDpapiSecret([string]$Name,[string]$File) {
+    if (-not (Test-Path -LiteralPath $File)) { return $null }
+    $Cipher = [IO.File]::ReadAllBytes($File)
+    try {
+        $PlainBytes = [Security.Cryptography.ProtectedData]::Unprotect($Cipher,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
+        try { $Plain = [Text.Encoding]::UTF8.GetString($PlainBytes) }
+        finally { [Array]::Clear($PlainBytes,0,$PlainBytes.Length) }
+    } finally { [Array]::Clear($Cipher,0,$Cipher.Length) }
+    if ($Name -eq 'approval-hmac') {
+        try {
+            $Decoded = [Convert]::FromBase64String($Plain)
+            $Valid = ($Decoded.Length -eq 32)
+            [Array]::Clear($Decoded,0,$Decoded.Length)
+            if ($Valid) { return $Plain }
+        } catch {}
+        throw 'existing_approval_hmac_dpapi_secret_invalid; preserved_without_rotation'
+    }
+    if ($Plain.Length -ne 64 -or $Plain -notmatch '^[a-f0-9]+
     $Encrypted = [Convert]::FromBase64String((Get-Content -LiteralPath $PeerTokenFile -Raw).Trim())
     $TokenBytes = [Security.Cryptography.ProtectedData]::Unprotect($Encrypted, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
     try { $env:HF_PEERLINK_TOKEN = [Text.Encoding]::UTF8.GetString($TokenBytes) }
@@ -222,54 +199,7 @@ Write-Host "Logs: $LogDir"
 }
 
 if ($env:HF_ORCHESTRATOR_BEARER_TOKEN) {
-    if ($env:HF_ORCHESTRATOR_BEARER_TOKEN -notmatch '^[A-Za-z0-9._~-]{32,512}
-$PeerAlreadyUp = $false
-$OrchestratorAlreadyUp = $false
-try {
-    $Health = Invoke-RestMethod "http://127.0.0.1:$PeerPort/health" -TimeoutSec 2
-    if ($Health.service -eq 'heavenzfire-peerlink-hub') { $PeerAlreadyUp = $true }
-    else { throw "Port $PeerPort is occupied by another service. Refusing to replace it." }
-} catch {
-    if ($_.Exception.Message -like 'Port * is occupied*') { throw }
-}
-try {
-    $Health = Invoke-RestMethod "http://127.0.0.1:$OrchestratorPort/health" -TimeoutSec 2
-    if ($Health.service -eq 'heavenzfire-local-16-agent-orchestrator') { $OrchestratorAlreadyUp = $true }
-    else { throw "Port $OrchestratorPort is occupied by another service. Refusing to replace it." }
-} catch {
-    if ($_.Exception.Message -like 'Port * is occupied*') { throw }
-}
-
-if ($PeerAlreadyUp -and $OrchestratorAlreadyUp) {
-    if (Test-Path -LiteralPath $PeerTokenFile) {
-        Write-Host 'HeavenzFire Bridge is already running with a DPAPI-persisted PeerLink token.' -ForegroundColor Green
-        exit 0
-    }
-    throw 'Bridge is already running with an ephemeral process-only token. Stop that bridge process, then rerun this launcher to establish a DPAPI-persisted token before onboarding remote workers.'
-}
-if ($PeerAlreadyUp -or $OrchestratorAlreadyUp) {
-    throw 'Only part of the bridge is running. Inspect the existing service before restarting; this launcher will not kill or replace it.'
-}
-
-$Runtime = [Uri]$RuntimeUrl
-if ($Runtime.Host -in @('127.0.0.1', 'localhost', '::1') -and $Runtime.Port -eq 11434) {
-    try { $Tags = Invoke-RestMethod -Uri ($RuntimeUrl.TrimEnd('/') + '/api/tags') -TimeoutSec 4 }
-    catch { throw "Local Ollama is not responding at $RuntimeUrl. Start Ollama or set HF_PEERLINK_INFERENCE_URL to your local OpenAI-compatible inference endpoint." }
-    $Installed = @($Tags.models | ForEach-Object { if ($_.name) { $_.name } elseif ($_.model) { $_.model } } | Where-Object { $_ })
-    if ($Installed -notcontains $Model) {
-        if (-not $ModelWasSpecified -and $Installed.Count -gt 0) {
-            $Model = $Installed[0]
-            Write-Host "Auto-selected installed Ollama model: $Model" -ForegroundColor Green
-        } elseif ($Installed.Count -eq 0) {
-            throw 'Ollama is running but has no installed models. Install a model, then launch the bridge again.'
-        } else {
-            throw "Configured model '$Model' is not installed. Set HF_PEERLINK_MODEL to one of: $($Installed -join ', ')"
-        }
-    }
-}
-
-Add-Type -AssemblyName System.Security
-if (Test-Path -LiteralPath $PeerTokenFile) {
+    if ($env:HF_ORCHESTRATOR_BEARER_TOKEN.Length -lt 32 -or $env:HF_ORCHESTRATOR_BEARER_TOKEN.Length -gt 512 -or $env:HF_ORCHESTRATOR_BEARER_TOKEN -notmatch '^[A-Za-z0-9._~-]+
     $Encrypted = [Convert]::FromBase64String((Get-Content -LiteralPath $PeerTokenFile -Raw).Trim())
     $TokenBytes = [Security.Cryptography.ProtectedData]::Unprotect($Encrypted, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
     try { $env:HF_PEERLINK_TOKEN = [Text.Encoding]::UTF8.GetString($TokenBytes) }
@@ -364,73 +294,20 @@ Write-Host "Process ID: $($Process.Id)"
 Write-Host "PeerLink health: http://127.0.0.1:$PeerPort/health"
 Write-Host "Orchestrator health: http://127.0.0.1:$OrchestratorPort/health"
 Write-Host "Logs: $LogDir"
-) {
-        throw 'inherited_orchestrator_bearer_invalid; no secret was changed'
-    }
+) { throw 'inherited_orchestrator_bearer_invalid; no secret was changed' }
 } else {
     $env:HF_ORCHESTRATOR_BEARER_TOKEN = Get-ExistingDpapiSecret 'orchestrator-bearer' (Join-Path $CanopySecretRoot 'orchestrator-bearer.dpapi')
-    if (-not $env:HF_ORCHESTRATOR_BEARER_TOKEN) {
-        throw 'persistent_orchestrator_bearer_missing; no credential was generated'
-    }
+    if (-not $env:HF_ORCHESTRATOR_BEARER_TOKEN) { throw 'persistent_orchestrator_bearer_missing; no credential was generated' }
 }
 if ($env:HF_APPROVAL_HMAC_KEY) {
     try {
         $ApprovalBytes = [Convert]::FromBase64String($env:HF_APPROVAL_HMAC_KEY)
         if ($ApprovalBytes.Length -ne 32) { throw 'invalid' }
         [Array]::Clear($ApprovalBytes,0,$ApprovalBytes.Length)
-    } catch {
-        throw 'inherited_approval_hmac_invalid; no secret was changed'
-    }
+    } catch { throw 'inherited_approval_hmac_invalid; no secret was changed' }
 } else {
     $env:HF_APPROVAL_HMAC_KEY = Get-ExistingDpapiSecret 'approval-hmac' (Join-Path $CanopySecretRoot 'approval-hmac.dpapi')
-    if (-not $env:HF_APPROVAL_HMAC_KEY) {
-        throw 'persistent_approval_hmac_missing; no credential was generated'
-    }
-}
-
-$PeerAlreadyUp = $false
-$OrchestratorAlreadyUp = $false
-try {
-    $Health = Invoke-RestMethod "http://127.0.0.1:$PeerPort/health" -TimeoutSec 2
-    if ($Health.service -eq 'heavenzfire-peerlink-hub') { $PeerAlreadyUp = $true }
-    else { throw "Port $PeerPort is occupied by another service. Refusing to replace it." }
-} catch {
-    if ($_.Exception.Message -like 'Port * is occupied*') { throw }
-}
-try {
-    $Health = Invoke-RestMethod "http://127.0.0.1:$OrchestratorPort/health" -TimeoutSec 2
-    if ($Health.service -eq 'heavenzfire-local-16-agent-orchestrator') { $OrchestratorAlreadyUp = $true }
-    else { throw "Port $OrchestratorPort is occupied by another service. Refusing to replace it." }
-} catch {
-    if ($_.Exception.Message -like 'Port * is occupied*') { throw }
-}
-
-if ($PeerAlreadyUp -and $OrchestratorAlreadyUp) {
-    if (Test-Path -LiteralPath $PeerTokenFile) {
-        Write-Host 'HeavenzFire Bridge is already running with a DPAPI-persisted PeerLink token.' -ForegroundColor Green
-        exit 0
-    }
-    throw 'Bridge is already running with an ephemeral process-only token. Stop that bridge process, then rerun this launcher to establish a DPAPI-persisted token before onboarding remote workers.'
-}
-if ($PeerAlreadyUp -or $OrchestratorAlreadyUp) {
-    throw 'Only part of the bridge is running. Inspect the existing service before restarting; this launcher will not kill or replace it.'
-}
-
-$Runtime = [Uri]$RuntimeUrl
-if ($Runtime.Host -in @('127.0.0.1', 'localhost', '::1') -and $Runtime.Port -eq 11434) {
-    try { $Tags = Invoke-RestMethod -Uri ($RuntimeUrl.TrimEnd('/') + '/api/tags') -TimeoutSec 4 }
-    catch { throw "Local Ollama is not responding at $RuntimeUrl. Start Ollama or set HF_PEERLINK_INFERENCE_URL to your local OpenAI-compatible inference endpoint." }
-    $Installed = @($Tags.models | ForEach-Object { if ($_.name) { $_.name } elseif ($_.model) { $_.model } } | Where-Object { $_ })
-    if ($Installed -notcontains $Model) {
-        if (-not $ModelWasSpecified -and $Installed.Count -gt 0) {
-            $Model = $Installed[0]
-            Write-Host "Auto-selected installed Ollama model: $Model" -ForegroundColor Green
-        } elseif ($Installed.Count -eq 0) {
-            throw 'Ollama is running but has no installed models. Install a model, then launch the bridge again.'
-        } else {
-            throw "Configured model '$Model' is not installed. Set HF_PEERLINK_MODEL to one of: $($Installed -join ', ')"
-        }
-    }
+    if (-not $env:HF_APPROVAL_HMAC_KEY) { throw 'persistent_approval_hmac_missing; no credential was generated' }
 }
 
 Add-Type -AssemblyName System.Security
