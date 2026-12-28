@@ -14,6 +14,7 @@ const net = require('node:net');
 const https = require('node:https');
 const { spawn, execFileSync } = require('node:child_process');
 const { createIntegrityLedger } = require('./mcp-integrity-ledger.cjs');
+const { createCredentialVerifier } = require('./mcp-credential.cjs');
 let integrityLedger = null;
 let integrityFatal = false;
 
@@ -35,6 +36,7 @@ const EXTRA_ROOTS = (() => {
 })();
 const MAX_BODY = 1024 * 1024;
 const PROTOCOL = '2025-03-26';
+const VERSION = '0.2.0';
 const TOOLS = [
   { name: 'heavenzfire_status', description: 'Check the local HeavenzFire bridge and MCP service health.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: 'list_files', description: 'List files and folders inside the authorized workstation root. Supply a relative path; empty means the root.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, additionalProperties: false }, annotations: { readOnlyHint: true } },
@@ -82,7 +84,10 @@ const oauthCodes = new Map();   // Short-lived authorization codes stay memory-o
 const oauthTokens = new Map();  // sha256(access token) -> expires
 const oauthRefresh = new Map(); // sha256(refresh token) -> expires
 const sha256 = v => crypto.createHash('sha256').update(String(v)).digest('hex');
-const OWNER_TOKEN_HASH = process.env.HF_MCP_OWNER_TOKEN_HASH || (LEGACY_TOKEN ? sha256(LEGACY_TOKEN) : '');
+const OWNER_TOKEN_HASH = process.env.HF_MCP_OWNER_TOKEN_HASH || process.env.HF_MCP_TOKEN_HASH || (LEGACY_TOKEN ? sha256(LEGACY_TOKEN) : '');
+const CREDENTIAL = createCredentialVerifier(OWNER_TOKEN_HASH, { isHash: true });
+const WATCHDOG_STATUS = process.env.HF_MCP_WATCHDOG_STATUS === 'supervised' ? 'supervised' : 'unavailable';
+const STARTED_AT = Date.now();
 const b64url = b => b.toString('base64url');
 // Only SHA-256 grant hashes and expiry metadata survive restart; bearer plaintext stays client-side.
 const OAUTH_STATE_DIR = path.resolve(process.env.HF_MCP_STATE_DIR || path.join(os.homedir(), 'AppData', 'Local', 'HeavenzFire', 'state'));
@@ -152,7 +157,7 @@ function prune(map) { const now = Date.now(); for (const [k, v] of map) if ((v.e
 function auth(req) {
   const supplied = String(req.headers.authorization || '').match(/^Bearer (.+)$/i)?.[1] || '';
   if (!supplied) return false;
-  if (secretEqual(sha256(supplied), OWNER_TOKEN_HASH)) return true;
+  if (CREDENTIAL.verify(supplied)) return true;
   prune(oauthTokens);
   return (oauthTokens.get(sha256(supplied)) || 0) > Date.now();
 }
@@ -203,7 +208,7 @@ async function handleOAuth(req, res, url) {
   if (url.pathname === '/oauth/authorize' && req.method === 'POST') {
     const f = await formBody(req);
     if (f.get('client_id') !== OAUTH_CLIENT_ID || !validRedirect(f.get('redirect_uri') || '')) return html(res, 400, authorizePage(f, 'Invalid client or redirect.'));
-    if (!secretEqual(sha256(f.get('key') || ''), OWNER_TOKEN_HASH)) return html(res, 401, authorizePage(f, 'Wrong key. Nothing was approved.'));
+    if (!CREDENTIAL.verify(f.get('key') || '')) return html(res, 401, authorizePage(f, 'Wrong key. Nothing was approved.'));
     prune(oauthCodes);
     const code = b64url(crypto.randomBytes(32));
     oauthCodes.set(sha256(code), { redirectUri: f.get('redirect_uri'), codeChallenge: f.get('code_challenge') || '', expires: Date.now() + 5 * 60 * 1000 });
@@ -771,7 +776,7 @@ const server = http.createServer(async (req, res) => {
       try { integrityLedger.verify(); }
       catch { integrityFatal = true; server.close(); vlog('RUNTIME INTEGRITY FAILURE; service closed'); }
     }
-    return reply(res, integrityFatal || !integrityLedger ? 503 : 200, { ok: !integrityFatal && !!integrityLedger, service: 'heavenzfire-mcp', protocol: PROTOCOL, oauth: true, shellEnabled: process.env.HF_MCP_ENABLE_SHELL === '1', scope: process.env.HF_MCP_SCOPE === 'profile' ? 'profile' : 'repository', pid: process.pid, integrity: integrityLedger ? integrityLedger.status() : null });
+    return reply(res, integrityFatal || !integrityLedger ? 503 : 200, { ok: !integrityFatal && !!integrityLedger, service: 'heavenzfire-mcp', protocol: PROTOCOL, version: VERSION, host: HOST, port: PORT, listener: true, credential: { configured: CREDENTIAL.configured, fingerprint: CREDENTIAL.fingerprint }, watchdog: { status: WATCHDOG_STATUS }, uptimeSeconds: Math.floor((Date.now() - STARTED_AT) / 1000), oauth: true, shellEnabled: process.env.HF_MCP_ENABLE_SHELL === '1', scope: process.env.HF_MCP_SCOPE === 'profile' ? 'profile' : 'repository', pid: process.pid, integrity: integrityLedger ? integrityLedger.status() : null });
   }
   vlog(`${req.method} ${url.pathname}`);
   if (url.pathname.startsWith('/.well-known/oauth') || url.pathname.startsWith('/oauth/')) {
