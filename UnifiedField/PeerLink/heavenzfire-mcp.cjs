@@ -818,7 +818,7 @@ const server = http.createServer(async (req, res) => {
       try { integrityLedger.verify(); }
       catch { integrityFatal = true; server.close(); vlog('RUNTIME INTEGRITY FAILURE; service closed'); }
     }
-    return reply(res, integrityFatal || !integrityLedger ? 503 : 200, { ok: !integrityFatal && !!integrityLedger, service: 'heavenzfire-mcp', protocol: PROTOCOL, version: VERSION, host: HOST, port: PORT, listener: true, credential: { configured: CREDENTIAL.configured, fingerprint: CREDENTIAL.fingerprint }, watchdog: { status: WATCHDOG_STATUS }, uptimeSeconds: Math.floor((Date.now() - STARTED_AT) / 1000), oauth: true, shellEnabled: process.env.HF_MCP_ENABLE_SHELL === '1', scope: process.env.HF_MCP_SCOPE === 'profile' ? 'profile' : 'repository', pid: process.pid, integrity: integrityLedger ? integrityLedger.status() : null });
+    return reply(res, integrityFatal || !integrityLedger ? 503 : 200, { ok: !integrityFatal && !!integrityLedger, service: 'heavenzfire-mcp', protocol: PROTOCOL, version: VERSION, host: HOST, port: PORT, listener: true, credential: { configured: CREDENTIAL.configured, fingerprint: CREDENTIAL.fingerprint }, watchdog: { status: WATCHDOG_STATUS }, uptimeSeconds: Math.floor((Date.now() - STARTED_AT) / 1000), oauth: true, shellEnabled: process.env.HF_MCP_ENABLE_SHELL === '1', scope: process.env.HF_MCP_SCOPE === 'profile' ? 'profile' : 'repository', pid: process.pid, toolCount: TOOLS.length, integrity: integrityLedger ? integrityLedger.status() : null });
   }
   vlog(`${req.method} ${url.pathname}`);
   if (url.pathname.startsWith('/.well-known/oauth') || url.pathname.startsWith('/oauth/')) {
