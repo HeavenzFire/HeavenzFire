@@ -31,9 +31,7 @@ function Get-ExistingDpapiSecret([string]$Name,[string]$File) {
     if (-not (Test-Path -LiteralPath $File)) { return $null }
     $Cipher = [IO.File]::ReadAllBytes($File)
     try {
-        $PlainBytes = [Security.Cryptography.ProtectedData]::Unprotect(
-            $Cipher,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser
-        )
+        $PlainBytes = [Security.Cryptography.ProtectedData]::Unprotect($Cipher,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
         try { $Plain = [Text.Encoding]::UTF8.GetString($PlainBytes) }
         finally { [Array]::Clear($PlainBytes,0,$PlainBytes.Length) }
     } finally { [Array]::Clear($Cipher,0,$Cipher.Length) }
@@ -46,7 +44,28 @@ function Get-ExistingDpapiSecret([string]$Name,[string]$File) {
         } catch {}
         throw 'existing_approval_hmac_dpapi_secret_invalid; preserved_without_rotation'
     }
-    if ($Plain -notmatch '^[a-f0-9]{64}
+    if ($Plain.Length -ne 64 -or $Plain -notmatch '^[a-f0-9]+$') {
+        throw ('existing_' + $Name + '_dpapi_secret_invalid; preserved_without_rotation')
+    }
+    return $Plain
+}
+
+if ($env:HF_ORCHESTRATOR_BEARER_TOKEN) {
+    if ($env:HF_ORCHESTRATOR_BEARER_TOKEN -notmatch '^[A-Za-z0-9._~-]{32,512}$') { throw 'inherited_orchestrator_bearer_invalid; no secret was changed' }
+} else {
+    $env:HF_ORCHESTRATOR_BEARER_TOKEN = Get-ExistingDpapiSecret 'orchestrator-bearer' (Join-Path $CanopySecretRoot 'orchestrator-bearer.dpapi')
+    if (-not $env:HF_ORCHESTRATOR_BEARER_TOKEN) { throw 'persistent_orchestrator_bearer_missing; no credential was generated' }
+}
+if ($env:HF_APPROVAL_HMAC_KEY) {
+    try {
+        $ApprovalBytes = [Convert]::FromBase64String($env:HF_APPROVAL_HMAC_KEY)
+        if ($ApprovalBytes.Length -ne 32) { throw 'invalid' }
+        [Array]::Clear($ApprovalBytes,0,$ApprovalBytes.Length)
+    } catch { throw 'inherited_approval_hmac_invalid; no secret was changed' }
+} else {
+    $env:HF_APPROVAL_HMAC_KEY = Get-ExistingDpapiSecret 'approval-hmac' (Join-Path $CanopySecretRoot 'approval-hmac.dpapi')
+    if (-not $env:HF_APPROVAL_HMAC_KEY) { throw 'persistent_approval_hmac_missing; no credential was generated' }
+}
 $PeerAlreadyUp = $false
 $OrchestratorAlreadyUp = $false
 try {
