@@ -11,7 +11,7 @@
 - Heavyweight starts wait for at least 1.5 GB free RAM.
 - PeerLink and Orchestrator restart as a pair only when both are down. Partial states are left untouched.
 - No outbound calls or prompt/credential collection.
-The Dots API is health-monitored on 18799 only. Its owner key, bearer token, and opt-in PeerLink worker remain separately provisioned; the watchdog does not create or rotate Dots credentials or enable the worker implicitly.
+The Dots API is health-monitored on 18799 and starts only when an existing `HF_DOTS_TOKEN` and owner public-key file are present. The watchdog never creates or rotates Dots credentials. Its PeerLink worker remains opt-in through `HF_DOTS_PEERLINK_WORKER=true` and starts only after the PeerLink hub is healthy and the persisted DPAPI PeerLink token is available.
 The Browser Platform is started only when Node.js 20.18+, its local Playwright package, and the Chromium executable are already installed. The watchdog never runs npm install or downloads a browser.
 - The installer refuses to add a second watchdog when a legacy MCP/bridge scheduled task is present; it leaves existing tasks untouched for explicit reconciliation.
 - Install: powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\watchdog\Install-HeavenzFire-Watchdog.ps1
