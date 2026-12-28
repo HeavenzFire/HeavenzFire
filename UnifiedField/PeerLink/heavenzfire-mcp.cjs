@@ -753,9 +753,21 @@ const RUNTIME_INTEGRITY_FILES = [
   'Install-HeavenzFire-MCPWatchdogTask.ps1',
   'Revoke-HeavenzFire-MCPKey.ps1',
   'Initialize-HeavenzFire-MCPKey.ps1',
+  'Start-HeavenzFire-Bridge.ps1',
+  'peerlink-windows.cjs',
+  '../LocalOrchestrator/orchestrator.cjs',
+  '../LocalOrchestrator/model-pool.json',
+  '../QuantumLab/sixteen-role-orchestrator.cjs',
+  '../Dots/dots.cjs',
+  '../Dots/dots-peerlink-worker.cjs',
+  '../Dots/Initialize-HeavenzFire-DotsToken.ps1',
+  '../BrowserPlatform/server.cjs',
+  '../BrowserBridgeMV3/manifest.json',
+  '../BrowserBridgeMV3/background.js',
+  '../BrowserBridgeMV3/content.js',
+  '../BrowserBridgeMV3/server.cjs',
   '../../tools/watchdog/HeavenzFire-Watchdog.ps1',
-  '../../tools/watchdog/Install-HeavenzFire-Watchdog.ps1'
-];
+  '../../tools/watchdog/Install-HeavenzFire-Watchdog.ps1';
 
 function runtimeFingerprint() {
   const files = {};
