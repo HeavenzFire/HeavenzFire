@@ -248,8 +248,8 @@ function createWorkerLeaseRegistry({
   function publicTask(task) {
     return { taskId: task.taskId, inputSha256: task.inputSha256, requiredCapabilities: task.requiredCapabilities, priority: task.priority, maxAttempts: task.maxAttempts, attempts: task.attempts, status: task.status, createdAt: task.createdAt, updatedAt: task.updatedAt, lease: task.lease ? { workerId: task.lease.workerId, expiresAt: task.lease.expiresAt, heartbeatAt: task.lease.heartbeatAt } : null, result: task.result, error: task.error, traceId: task.traceId || null, correlationId: task.correlationId || null };
   }
-  function workerTask(task) {
-    return { ...publicTask(task), goal: loadTaskPayload(task) };
+  function workerTask(task, resolvedGoal) {
+    return { ...publicTask(task), goal: resolvedGoal === undefined ? loadTaskPayload(task) : resolvedGoal };
   }
   function verifyLease(task, workerId, token) {
     if (!task || task.status !== 'leased' || !task.lease || task.lease.workerId !== workerId) return false;
@@ -326,11 +326,13 @@ function createWorkerLeaseRegistry({
       if (worker.currentTaskId) return { ok: true, task: null, reason: 'worker_already_leased' };
       const available = [...state.tasks.values()].filter(task => task.status === 'queued' && task.requiredCapabilities.every(cap => worker.capabilities.includes(cap))).sort((a,b) => b.priority - a.priority || compareText(a.createdAt, b.createdAt) || compareText(a.taskId, b.taskId));
       if (!available.length) return { ok: true, task: null, reason: 'no_matching_task' };
-      const task = available[0], token = randomToken();
+      const task = available[0];
+      const resolvedGoal = loadTaskPayload(task);
+      const token = randomToken();
       if (typeof token !== 'string' || token.length < 32 || token.length > 256) throw new Error('lease_token_generator_invalid');
       const attempt = task.attempts + 1, expiresAt = new Date(readNow() + duration).toISOString();
       append(events, 'lease_claimed', { payload: { taskId: task.taskId, workerId, attempt, tokenHash: digest(token), expiresAt } }, { traceId: task.traceId, correlationId: task.correlationId });
-      return { ok: true, task: workerTask(project(events).tasks.get(task.taskId)), leaseToken: token };
+      return { ok: true, task: workerTask(project(events).tasks.get(task.taskId), resolvedGoal), leaseToken: token };
     });
   }
 
