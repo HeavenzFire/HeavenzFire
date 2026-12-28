@@ -22,11 +22,10 @@ $Model = if ($env:HF_PEERLINK_MODEL) { $env:HF_PEERLINK_MODEL } elseif ($env:HF_
 $StateDir = Join-Path $env:LOCALAPPDATA 'HeavenzFire\state'
 New-Item -ItemType Directory -Path $StateDir -Force | Out-Null
 $PeerTokenFile = Join-Path $StateDir 'peerlink-token.dpapi'
-$CanopySecretRoot = Join-Path $env:LOCALAPPDATA 'HeavenzFire\Canopy\secrets'
+$OriginalPeerLinkToken = $env:HF_PEERLINK_TOKEN
 $OriginalOrchestratorBearerToken = $env:HF_ORCHESTRATOR_BEARER_TOKEN
 $OriginalApprovalHmacKey = $env:HF_APPROVAL_HMAC_KEY
-$OrchestratorBearerToken = $OriginalOrchestratorBearerToken
-$ApprovalHmacKey = $OriginalApprovalHmacKey
+$CanopySecretRoot = Join-Path $env:LOCALAPPDATA 'HeavenzFire\Canopy\secrets'
 
 function Get-ExistingDpapiSecret([string]$Name,[string]$File) {
     if (-not (Test-Path -LiteralPath $File)) { return $null }
@@ -152,13 +151,9 @@ Write-Host "Inference:    $RuntimeUrl"
 Write-Host "Model:        $Model"
 Write-Host 'Security: loopback-only; inference.chat capability; no remote shell or filesystem access.'
 
-$OriginalPeerLinkToken = $env:HF_PEERLINK_TOKEN
-$env:HF_ORCHESTRATOR_BEARER_TOKEN = $OrchestratorBearerToken
-$env:HF_APPROVAL_HMAC_KEY = $ApprovalHmacKey
-
 if ($Foreground) {
     Push-Location $RepoRoot
-    try { & node $Entry } finally { Pop-Location; $env:HF_PEERLINK_TOKEN = $OriginalPeerLinkToken; $env:HF_ORCHESTRATOR_BEARER_TOKEN = $OriginalOrchestratorBearerToken; $env:HF_APPROVAL_HMAC_KEY = $OriginalApprovalHmacKey; $Token = $null; $OrchestratorBearerToken = $null; $ApprovalHmacKey = $null }
+    try { & node $Entry } finally { Pop-Location; $env:HF_PEERLINK_TOKEN = $OriginalPeerLinkToken; $env:HF_ORCHESTRATOR_BEARER_TOKEN = $OriginalOrchestratorBearerToken; $env:HF_APPROVAL_HMAC_KEY = $OriginalApprovalHmacKey; $Token = $null }
     exit $LASTEXITCODE
 }
 
@@ -167,8 +162,6 @@ $env:HF_PEERLINK_TOKEN = $OriginalPeerLinkToken
 $env:HF_ORCHESTRATOR_BEARER_TOKEN = $OriginalOrchestratorBearerToken
 $env:HF_APPROVAL_HMAC_KEY = $OriginalApprovalHmacKey
 $Token = $null
-$OrchestratorBearerToken = $null
-$ApprovalHmacKey = $null
 
 $Ready = $false
 for ($i = 0; $i -lt 20; $i++) {
