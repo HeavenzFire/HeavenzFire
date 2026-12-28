@@ -2,12 +2,16 @@
   "name": "@heavenzfire/browser-bridge-mv3",
   "version": "1.1.0",
   "private": true,
-  "engines": { "node": ">=20.18.0" },
+  "engines": {
+    "node": ">=20.18.0"
+  },
   "scripts": {
-    "test": "node --test *.test.cjs",
+    "test": "node --test *.test.cjs ../Dots/browser-console.test.cjs",
     "soak:online": "node scale-soak.cjs 10000",
     "start:mcp": "node server.cjs",
     "start:online": "node online-coordinator.cjs"
   },
-  "dependencies": { "ws": "8.18.0" }
+  "dependencies": {
+    "ws": "8.18.0"
+  }
 }
