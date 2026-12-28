@@ -43,6 +43,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -56,7 +58,10 @@ jobs:
         shell: bash
         run: |
           test -n "$HF_PEERLINK_URL"
-          test -n "$HF_PEERLINK_TOKEN"
+          if [[ -z "${HF_PEERLINK_TOKEN//[[:space:]]/}" ]]; then
+  echo "::error::HF_PEERLINK_TOKEN is unset or whitespace-only. Configure a valid repository Actions secret; the value is never printed."
+  exit 1
+fi
           test -n "$TS_OAUTH_CLIENT_ID"
           test -n "$TS_OAUTH_SECRET"
           node -e "const u=new URL(process.env.HF_PEERLINK_URL); if(u.protocol!=='https:' || !['/','/mcp','/mcp/'].includes(u.pathname) || u.username || u.password || u.search || u.hash) process.exit(1)"
