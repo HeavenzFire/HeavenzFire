@@ -141,6 +141,7 @@ test('MCP health endpoint does not disclose the authorized filesystem root', asy
   const health = await response.json();
   assert.equal(health.ok, true);
   assert.equal(health.service, 'heavenzfire-mcp');
+  assert.ok(health.toolCount >= 22);
   assert.equal(health.scope, 'repository');
   assert.equal(Object.hasOwn(health, 'root'), false);
   assert.equal(JSON.stringify(health).includes(root), false);
