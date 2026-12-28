@@ -81,23 +81,25 @@ test('watchdog health contract checks exact service, owner fingerprint, listener
 
 test('PowerShell launcher validates every field in the canonical MCP health contract', async () => {
   const launcher = await fs.readFile(path.join(__dirname, 'Start-HeavenzFire-MCP.ps1'), 'utf8');
-  const expected = launcher.match(/\$Expected = @\(([^)]+)\)/);
-  assert.ok(expected, 'launcher enumerates canonical response fields');
-  const fields = [...expected[1].matchAll(/'([^']+)'/g)].map(match => match[1]).sort();
-  assert.deepEqual(fields, [
-    'credential', 'host', 'listener', 'ok', 'port', 'protocol',
-    'service', 'uptimeSeconds', 'version', 'watchdog'
-  ]);
+  assert.ok(launcher.includes('function Test-McpHealthContract'), 'launcher defines the canonical health validator');
   for (const contractCheck of [
+    '$Health.ok -eq $true',
     "$Health.service -eq 'heavenzfire-mcp'",
+    "$Health.protocol -eq '2025-03-26'",
+    "$Health.version -eq '0.2.0'",
     "$Health.host -eq '127.0.0.1'",
-    '$Health.port -eq 18888',
+    '[int]$Health.port -eq 18888',
     '$Health.listener -eq $true',
+    '$Health.credential.configured -eq $true',
     "$Health.credential.fingerprint -match '^[a-f0-9]{16}$'",
-    "$Health.watchdog.status -in @('supervised','unavailable')"
+    "$Health.watchdog.status -in @('supervised','unavailable')",
+    '[double]$Health.uptimeSeconds -ge 0',
+    '[int]$Health.toolCount -ge 22',
+    '$Health.integrity.verified -eq $true',
+    '[int]$Health.integrity.sequence -ge 0',
+    "$Health.integrity.headHash -match '^[a-f0-9]{64}$'"
   ]) assert.ok(launcher.includes(contractCheck), contractCheck);
 });
-
 test('watchdog restarts a failed owned MCP child with bounded backoff and writes audit events', async t => {
   const auditDir = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-watchdog-audit-'));
   t.after(() => fs.rm(auditDir, { recursive: true, force: true }));
