@@ -53,6 +53,40 @@ test('permission transitions are explicit and evented', () => {
   assert.equal(engine.setPermission('microphone','granted').ok,true);
   assert.equal(engine.setPermission('camera','connected').error,'permission_status_invalid');
 });
+
+test('browser and hardware observations require explicit consent', () => {
+  const {engine} = make();
+  const browser = {modality:'vision',sensorId:'camera.front',value:{objects:1},unit:'normalized_feature',source:'browser'};
+  assert.equal(engine.observe(browser).error, 'explicit_consent_required');
+  assert.equal(engine.observe({...browser,consent:'denied'}).error, 'consent_not_active');
+  assert.equal(engine.observe({...browser,consent:'revoked'}).error, 'consent_not_active');
+  assert.equal(engine.observe({...browser,consent:'granted'}).error, 'browser_permission_not_granted');
+  engine.setPermission('camera','granted');
+  assert.equal(engine.observe({...browser,consent:'granted'}).ok, true);
+  const hardware = {...browser,source:'hardware',consent:'not_applicable'};
+  assert.equal(engine.observe(hardware).error, 'explicit_consent_required');
+  assert.equal(engine.observe({...hardware,consent:'granted'}).ok, true);
+});
+
+test('revoking browser permission clears retained observations and blocks new capture', () => {
+  const {engine} = make();
+  engine.setPermission('camera','granted');
+  const input = {modality:'vision',sensorId:'camera.front',value:{objects:1},unit:'normalized_feature',source:'browser',consent:'granted'};
+  assert.equal(engine.observe(input).ok, true);
+  assert.equal(engine.getObservations().length, 1);
+  assert.equal(engine.setPermission('camera','revoked').ok, true);
+  assert.equal(engine.getObservations().length, 0);
+  assert.equal(engine.getState().channels.vision.latest, null);
+  assert.equal(engine.getState().channels.vision.status, 'revoked');
+  assert.equal(engine.observe(input).error, 'browser_permission_not_granted');
+});
+
+test('invalid consent states are rejected for every observation source', () => {
+  const {engine} = make();
+  const input = {modality:'vision',sensorId:'camera.front',value:{objects:1},unit:'normalized_feature',source:'emulation',consent:'maybe'};
+  assert.equal(engine.observe(input).error, 'consent_status_invalid');
+});
+
 test('event and observation histories remain bounded', () => {
   const {engine} = make();
   for (let i=0;i<600;i++) engine.observe({modality:'vision',sensorId:'camera.front',value:{i},unit:'normalized_feature'});
