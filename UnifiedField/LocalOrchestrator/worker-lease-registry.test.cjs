@@ -190,6 +190,44 @@ test('verification preserves an incomplete journal tail and reports it explicitl
   } finally { cleanup(s); }
 });
 
+test('audit journal excludes task bodies and preserves worker-only payload delivery', () => {
+  const s = setup();
+  try {
+    const goal = 'sensitive customer-provided task body';
+    const queued = s.registry.enqueueTask({
+      taskId: 'private-task',
+      goal,
+      correlationId: 'case-2026-001',
+      traceId: 'trace-2026-001'
+    });
+    const journal = fs.readFileSync(path.join(s.dir, 'events.jsonl'), 'utf8');
+    const snapshot = s.registry.snapshot();
+
+    assert.equal(journal.includes(goal), false);
+    assert.equal(JSON.stringify(queued).includes(goal), false);
+    assert.equal(JSON.stringify(snapshot).includes(goal), false);
+    assert.equal(queued.task.traceId, 'trace-2026-001');
+    assert.equal(queued.task.correlationId, 'case-2026-001');
+
+    const payloadDir = path.join(s.dir, 'events.jsonl.payloads');
+    const payloadFiles = fs.readdirSync(payloadDir);
+    assert.equal(payloadFiles.length, 1);
+    assert.equal(fs.statSync(path.join(payloadDir, payloadFiles[0])).mode & 0o777, 0o600);
+
+    s.registry.registerWorker({ workerId: 'worker-private', role: 'worker' });
+    const claim = s.registry.claimTask({ workerId: 'worker-private' });
+    assert.equal(claim.task.goal, goal);
+    assert.equal(claim.task.traceId, 'trace-2026-001');
+
+    const events = fs.readFileSync(path.join(s.dir, 'events.jsonl'), 'utf8').trimEnd().split('\\n').map(JSON.parse);
+    const taskEvents = events.filter(event => event.payload && event.payload.taskId === 'private-task');
+    assert.ok(taskEvents.length >= 2);
+    assert.ok(taskEvents.every(event => event.traceId === 'trace-2026-001'));
+    assert.ok(taskEvents.every(event => event.correlationId === 'case-2026-001'));
+    for (let i = 1; i < events.length; i++) assert.equal(events[i].causationId, events[i - 1].eventId);
+  } finally { cleanup(s); }
+});
+
 test('invalid leases, unbounded fields, and malformed hashes are rejected', () => {
   const s = setup();
   try {
