@@ -1,0 +1,119 @@
+# Roadmap and Prototype Inventory
+
+**As of:** 2026-12-28  
+**Repository:** `HeavenzFire/HeavenzFire`  
+**Branch:** `fix/hive-orchestrator-ready`  
+**Inventory basis:** Git tree at `d505bb51153afd136c59e1825887f7c305647e3d`  
+**Purpose:** A decision-oriented index for the existing prototype estate. This is an inventory and sequencing document, not a production-readiness certification.
+
+## Evidence boundary
+
+The inspected branch tree contains **1,912 entries**, including **134 files under `.github/workflows/`** and **126 paths under the top-level documentation areas**. These are repository-tree counts only: workflow files are not proof that workflows are enabled, current, or passing; documentation paths are not proof of implemented behavior.
+
+The component registry at `UnifiedField/unified-field-repository-registry.json` contains **25 records**:
+
+| Registry status | Count |
+|---|---:|
+| `candidate-review-required` | 10 |
+| `reviewed` | 6 |
+| `adapter_implemented` | 3 |
+| `dependency-review-required` | 2 |
+| `in-progress` | 1 |
+| `adapter-proposed` | 1 |
+| `dependency_only` | 1 |
+| `discovered` | 1 |
+
+Registry status is not a release gate. In particular, `adapter_implemented` means an adapter is represented in the registry; it does not independently prove a live end-to-end deployment.
+
+The repository snapshot `UnifiedField/unified-field-repository-inventory.snapshot.json` is dated **2026-10-20** and records 276 unique repositories returned by one paginated GitHub search query. Its own caveat limits completeness to that query. Treat it as a historical discovery snapshot, not a current account-wide inventory. Refresh it from a reproducible paginated source before making portfolio-wide counts or prioritization claims.
+
+## Prototype and capability inventory
+
+| Area | Existing artifacts / evidence pointers | Current interpretation | Next proof required |
+|---|---|---|---|
+| Repository discovery and component registry | `UnifiedField/test-fabric/catalog-repositories.cjs`, `validate-repository-inventory.cjs`, their tests, inventory snapshot, registry JSON | Discovery/catalogue and schema validation exist. The catalogue explicitly separates detected test files from tests actually executed. | Refresh paginated source data; reconcile repository identity and default branches; add freshness metadata; independently inspect source, license, provenance, and test evidence before promoting any candidate. |
+| Shared task contract and local inbox | `UnifiedField/FieldCore`, `UnifiedField/LocalOrchestrator`, `UNIFIED_FIELD_STATUS.md` | The status ledger documents proposal-only intake, local persistence, and read-only review. It explicitly does not claim unattended task execution. | Verify approval lifecycle, durable replay protection, expiry, revocation, multi-process behavior, and restart recovery with independent tests. Keep proposal and execution boundaries separate. |
+| Local 16-role orchestrator | `UnifiedField/LocalOrchestrator/README.md` and implementation/tests | Bounded local role dispatch and ledger behavior are documented. Sixteen role prompts are not sixteen independent model processes. | Verify local runtime startup, bounded concurrency, cancellation, crash recovery, provider failure handling, resource limits, and full task-to-evidence trace. |
+| Agent Hive and MicroSandbox | `UnifiedField/AgentHive/README.md`, cloud-hive setup, tests, workflow files | Deterministic planning/admission and fixed-profile sandbox validation are present. The README explicitly describes the cloud runner as ABSTAIN-only until deployment-owned cryptographic approval and isolation evidence exist. | Preserve the ABSTAIN-only boundary until trusted task-bound approval, independently verifiable isolation, durable queue/recovery, and resource accounting are demonstrated. Do not weaken gates to obtain green CI. |
+| Capability health registry | `UnifiedField/FieldCore/capability-registry-v1.json`, validator and tests | A secret-rejecting capability record schema distinguishes available, degraded, quota-exhausted, unauthorized, disabled, and unknown. | Add integration coverage for stale evidence, provider timeouts, secret redaction, fallback parity, and fail-closed behavior at every caller. Verify actual providers independently. |
+| BrowserBridge and Attention Guard | `UnifiedField/BrowserBridge`, `UnifiedField/BrowserBridgeMV3`, related workflows, `UNIFIED_FIELD_STATUS.md` | Code and policy tests are documented; the status ledger says real-browser installation/navigation smoke tests remain outstanding. | Run reversible temporary-profile browser tests; verify exact permissions, loopback origin, no unintended egress, accessibility, revocation, and clean uninstall. |
+| Egress gateway and remote proposal transport | `UnifiedField/EgressGateway`, remote task client, architecture/status docs | HTTPS allowlisting and proposal transport are documented; a live two-device tailnet round trip remains unverified in the status ledger. | Verify DNS/host pinning assumptions, redirects, TLS, timeouts, request bounds, ACLs, replay/idempotency, and two-device operation without enabling execution. |
+| Evidence and continuity | `UnifiedField/FieldCore/evidence-ledger.cjs`, archive/continuity workflows and tests | Hash-chained local evidence and continuity components exist; the status ledger notes single-writer limitations. | Test tamper detection, truncation, crash consistency, restore from independent copies, key rotation/revocation, schema migration, and multi-writer exclusion. |
+| Clinical and pediatric research | `children-first/`, `hearth_shield/`, `marrow-fortress/`, `missing_children_ledger/`, `pediatric-oncology-fund/`, `research/azazel-disease-twin/`, `research/pdac-prototype/` | Multiple distinct research and mission-support lanes exist; directory presence does not establish clinical validity or deployment readiness. | Keep synthetic-data and research boundaries explicit; require domain-owner review, provenance, reproducibility, privacy review, and appropriate clinical/ethics oversight before any real-world use. |
+| Avatar, sensory, voice, and persona systems | `UnifiedField/AvatarBody/`, `UnifiedField/SensoryEngine/`, `UnifiedField/Voice/`, `UnifiedField/Personas/`, `UnifiedField/SophiaRoom/` | Multiple component boundaries and documentation exist. No claim of complete embodied parity or rights-cleared likeness/voice follows from this inventory. | Require consent and revocation tests, rights/provenance records, accessibility, local processing defaults, and measurable end-to-end behavior for each modality. |
+| Research, compute, and visualization | `UnifiedField/QuantumLab/`, `compute/`, `fractal/`, `components/`, `research/` | Broad exploratory surface; prototypes must remain distinguishable from validated physical, scientific, or operational claims. | Add a standard experiment card: hypothesis, assumptions, data provenance, method, baseline, reproducible command, raw results, uncertainty, and independent replication. |
+| API and service layer | `services/heavenzfire-api/`, `services/reliability-monitor/`, `services/canopy-supervisor/`, related workflows | Service implementations and CI definitions exist. Tree presence alone does not prove deployed availability or production SLOs. | Verify authn/authz, input/output schemas, rate/resource bounds, dependency health, backup/restore, observability without telemetry leakage, and deployment rollback. |
+
+## Recommended sequence
+
+### P0 — Establish one trustworthy inventory and evidence contract
+1. Refresh the repository catalogue from a fully paginated source and record query, timestamp, page counts, truncation, and source commit.
+2. Reconcile the 25-record component registry against the refreshed inventory; preserve explicit unknown/unreviewed states.
+3. Give every component a stable ID, owner, source repository/ref, license/provenance state, data boundary, operational owner, test command, evidence URL/hash, and last-verified timestamp.
+4. Add automated checks that reject unsupported status promotion, stale evidence, duplicate identities, missing provenance, and secret-bearing records.
+
+**Exit evidence:** reproducible catalogue generation; pagination reconciliation; schema and negative tests; no unexplained duplicate or missing rows. This is an inventory gate, not a claim that all discovered repositories are safe to integrate.
+
+### P1 — Close the proposal-to-decision safety boundary
+1. Keep the shared inbox proposal-only.
+2. Specify a versioned approval record bound to exact task ID, action, payload hash, actor, expiry, and one-time nonce.
+3. Implement trusted verification and durable one-time consumption; test replay, expiry, revocation, malformed evidence, concurrent requests, restart, and clock anomalies.
+4. Keep execution in a separate broker with a separate owner-controlled kill switch and auditable authorization.
+
+**Exit evidence:** independent negative and concurrency tests; durable replay resistance; explicit proof that proposal submission and review cannot execute work.
+
+### P2 — Prove local orchestration and recovery
+1. Consolidate scheduler, task schema, worker lease, and evidence interfaces; avoid parallel registries with subtly different semantics.
+2. Test bounded concurrency, cancellation, lease expiry, worker crash, restart recovery, idempotency, and resource ceilings.
+3. Preserve local-first defaults and require explicit approval for remote inference or external effects.
+
+**Exit evidence:** reproducible Windows and supported-runtime test runs; crash/restart fault injection; no silent reruns or orphaned leases; complete task-to-evidence chain.
+
+### P3 — Prove browser and network adapters
+1. Complete temporary-profile browser smoke tests for BrowserBridge and Attention Guard.
+2. Complete restricted two-device remote proposal transport tests.
+3. Test origin allowlists, redirect denial, TLS, DNS changes, timeout behavior, payload limits, data minimization, and clean rollback.
+
+**Exit evidence:** recorded browser/runtime versions, test scripts, raw result artifacts, network-boundary evidence, and independent review. No task execution is part of this phase.
+
+### P4 — Integrate research and user-facing prototypes selectively
+1. Rank candidates by mission value, readiness evidence, maintenance cost, risk, and overlap—not by repository count or workflow count.
+2. Prefer narrow adapters and pinned revisions over bulk copying.
+3. Require license/provenance and interface review before adoption.
+4. For clinical, child-safety, identity, voice, and avatar lanes, require the relevant specialist review and explicit consent boundaries before real-world use.
+
+**Exit evidence:** one end-to-end use case per selected component, with a reproducible test, rollback path, data-flow map, and independently reviewed evidence packet.
+
+### P5 — Release engineering and operational readiness
+1. Define supported deployment targets, threat model, dependency policy, SBOM, vulnerability response, backup/restore, and upgrade/rollback process.
+2. Define measurable SLOs and error budgets for services that are actually deployed.
+3. Run accessibility, performance, resilience, security, and privacy regression suites.
+4. Produce a release evidence bundle tied to immutable source and artifact hashes.
+
+**Exit evidence:** signed/versioned release artifacts, reproducible builds where practical, complete CI results for the exact commit, operational runbooks, and a human-approved release decision.
+
+## Cross-workstream handoff contract
+
+For the other 47 workstreams, submit only concise, machine-readable inventory updates:
+
+- `component_id` and owning workstream
+- repository, branch, full commit SHA, and changed paths
+- status: `discovered`, `reviewed`, `adapter-proposed`, `adapter-implemented`, `verified`, or `blocked`
+- exact test command and pass/fail/skip counts
+- CI run URL and exact head SHA
+- data-flow and permission changes
+- unresolved blockers and next evidence required
+
+Do not infer another workstream's completion from its assignment, a workflow filename, or a claimed metric. Merge only evidence-backed deltas into the shared inventory; do not overwrite another owner's source files.
+
+## Current branch evidence snapshot
+
+- Branch: `fix/hive-orchestrator-ready`
+- Observed HEAD before this inventory update: `d505bb51153afd136c59e1825887f7c305647e3d`
+- Tree: `fc7ce7c5f95e7f7289c622e56f6735f59783a80c`
+- Latest observed commit workflow run for that HEAD: `52401397075`, `Unified Field Dashboard Frontend`, completed successfully.
+- Commit status endpoint for that HEAD reported `pending` with zero status contexts; this is not an aggregate all-checks pass.
+- A separate earlier branch workflow run `52401317946` was queued at the time inspected. Do not count queued work as passing.
+- The branch protection endpoint reported protection disabled. Treat that as a governance gap to resolve through owner-approved repository administration, not as permission to change settings here.
+
+This document records the inspected state and proposed sequencing only. It does not certify enterprise production readiness, deployment, or completion of the other 47 workstreams.
