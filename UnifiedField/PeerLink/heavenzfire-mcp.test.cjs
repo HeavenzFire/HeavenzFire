@@ -171,6 +171,57 @@ test('MCP endpoint requires bearer authentication and lists bounded tools', asyn
   ]);
 });
 
+test('combined shell, authenticated recovery, and rebaseline starts MCP from anchor-only state', async t => {
+  const crypto = require('node:crypto');
+  const { createIntegrityLedger } = require('./mcp-integrity-ledger.cjs');
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-combined-recovery-root-'));
+  const stateDir = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-combined-recovery-state-'));
+  t.after(async () => {
+    await fs.rm(root, { recursive: true, force: true });
+    await fs.rm(stateDir, { recursive: true, force: true });
+  });
+  const init = spawnSync('git', ['init', '-b', 'hf-mcp-combined-recovery-test', root], { encoding: 'utf8', windowsHide: true });
+  if (init.error || init.status !== 0) throw new Error('Git fixture init failed: ' + String(init.stderr || init.error));
+  const ownerHash = crypto.createHash('sha256').update(TOKEN, 'utf8').digest('hex');
+  const ledger = createIntegrityLedger({ directory: stateDir, key: Buffer.from(ownerHash, 'hex'), allowInitialize: true });
+  ledger.append('pre-recovery.fixture', { preservedAnchor: true });
+  await fs.rm(ledger.chainPath);
+  assert.equal((await fs.readFile(ledger.anchorPath, 'utf8')).includes('"sequence":1'), true);
+  const port = await freePort();
+  const child = spawn(process.execPath, [ENTRY], {
+    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_OWNER_TOKEN_HASH: ownerHash,
+      HF_MCP_STATE_DIR: stateDir, HF_MCP_ROOT: root, HF_MCP_EXTRA_ROOTS: '{}', HF_MCP_ENABLE_SHELL: '1',
+      HF_MCP_INTEGRITY_RECOVERY: '1', HF_MCP_INTEGRITY_REBASELINE: '1', HF_MCP_INTEGRITY_INITIALIZE: '0' },
+    stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true
+  });
+  let stderr = '';
+  child.stderr.setEncoding('utf8');
+  child.stderr.on('data', chunk => { stderr += chunk; });
+  t.after(async () => {
+    if (child.exitCode === null) child.kill();
+    if (child.exitCode === null) await new Promise(resolve => child.once('close', resolve));
+  });
+  let health = null;
+  for (let i = 0; i < 100; i++) {
+    if (child.exitCode !== null) throw new Error('Combined recovery startup exited: ' + stderr);
+    try {
+      const response = await fetch('http://127.0.0.1:' + port + '/health');
+      if (response.status === 200) { health = await response.json(); break; }
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  assert.ok(health, 'combined recovery startup reaches the health endpoint: ' + stderr);
+  assert.equal(health.ok, true);
+  assert.equal(health.shellEnabled, true);
+  assert.ok(health.toolCount >= 22);
+  assert.equal(health.integrity.verified, true);
+  assert.equal(health.integrity.sequence >= 3, true);
+  const records = (await fs.readFile(path.join(stateDir, 'mcp-integrity-chain.jsonl'), 'utf8')).trim().split(String.fromCharCode(10)).map(line => JSON.parse(line));
+  assert.ok(records.some(record => record.kind === 'runtime.baseline'));
+  assert.ok(records.some(record => record.kind === 'runtime.started'));
+  assert.equal(records.some(record => record.kind === 'pre-recovery.fixture'), false);
+});
+
 test('MCP refuses startup without an explicitly enrolled runtime source baseline', async t => {
   await assert.rejects(
     startServer(t, false, 'hf-mcp-test', undefined, {}, undefined, false),
