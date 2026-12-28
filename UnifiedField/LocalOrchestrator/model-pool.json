@@ -6,7 +6,7 @@
     "baseUrl": "http://127.0.0.1:11800",
     "upstream": "http://127.0.0.1:11800",
     "loopbackOnly": true,
-    "activeModel": "heavenzfire-qwen-0.5b"
+    "activeModel": "qwen2.5:0.5b"
   },
   "resourcePolicy": {
     "maxParallel": 1,
