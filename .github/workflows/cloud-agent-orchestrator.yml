@@ -168,6 +168,9 @@ jobs:
           if (!Number.isInteger(health.peers_online) || health.peers_online < 1) {
             throw new Error('peerlink_no_online_workers');
           }
+          if (health.worker_isolation_attested !== true) {
+            throw new Error('peerlink_worker_isolation_not_attested');
+          }
           process.stdout.write(JSON.stringify({
             service: health.service,
             peers_online: health.peers_online,
