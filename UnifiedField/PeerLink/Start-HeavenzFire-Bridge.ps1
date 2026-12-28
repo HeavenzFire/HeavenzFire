@@ -77,6 +77,7 @@ if ($Runtime.Host -in @('127.0.0.1', 'localhost', '::1') -and $Runtime.Port -eq 
     }
 }
 
+Add-Type -AssemblyName System.Security
 function Get-ExistingDpapiSecret([string]$Name,[string]$File) {
     if (-not (Test-Path -LiteralPath $File)) { return $null }
     $Cipher = [IO.File]::ReadAllBytes($File)
@@ -117,7 +118,6 @@ if ($env:HF_APPROVAL_HMAC_KEY) {
     if (-not $env:HF_APPROVAL_HMAC_KEY) { throw 'persistent_approval_hmac_missing; no credential was generated' }
 }
 
-Add-Type -AssemblyName System.Security
 if (Test-Path -LiteralPath $PeerTokenFile) {
     $Encrypted = [Convert]::FromBase64String((Get-Content -LiteralPath $PeerTokenFile -Raw).Trim())
     $TokenBytes = [Security.Cryptography.ProtectedData]::Unprotect($Encrypted, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
