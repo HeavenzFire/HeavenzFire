@@ -62,23 +62,42 @@ test('every workflow has an explicit top-level token permission declaration', ()
     assert.match(workflow, /^permissions:/m, filename + ' must declare top-level permissions');
     const lines = workflow.split(/\r?\n/);
     const start = lines.findIndex(line => /^permissions:/.test(line));
-    const block = [lines[start]];
-    for (let i = start + 1; i < lines.length && /^  [a-z-]+:\s*(?:read|write|none)\s*$/.test(lines[i]); i += 1) block.push(lines[i]);
-    const writes = block.filter(line => /\bwrite\s*$/.test(line)).map(line => line.trim());
+    assert.ok(start >= 0, filename + ' must declare top-level permissions');
+    const entries = [];
+    if (/^permissions:\s*\{\s*\}\s*(?:#.*)?$/.test(lines[start])) {
+      // An explicit empty map grants no token permissions.
+    } else {
+      assert.match(lines[start], /^permissions:\s*(?:#.*)?$/, filename + ' must use an empty map or a permission mapping');
+      for (let i = start + 1; i < lines.length; i += 1) {
+        const line = lines[i];
+        if (!line.trim() || /^\s*#/.test(line)) continue;
+        if (!/^\s/.test(line)) break;
+        const entry = line.match(/^  ([a-z-]+):\s*(read|write|none)\s*(?:#.*)?$/);
+        assert.ok(entry, filename + ' has a malformed or nested permission entry: ' + line);
+        entries.push(entry[1] + ': ' + entry[2]);
+      }
+      assert.ok(entries.length > 0, filename + ' must declare permissions explicitly or use permissions: {}');
+    }
+    assert.equal(new Set(entries.map(entry => entry.split(':')[0])).size, entries.length, filename + ' has duplicate permission keys');
+    const writes = entries.filter(line => /\bwrite$/.test(line));
     const permittedWrites = {
       'codeql.yml': ['security-events: write'],
       'pages.yml': ['pages: write', 'id-token: write']
     };
-    assert.deepEqual(writes, permittedWrites[filename] || [], filename + ' has an unapproved top-level write scope');
+    assert.deepEqual(writes.sort(), (permittedWrites[filename] || []).slice().sort(), filename + ' has an unapproved top-level write scope');
     const permittedAdditionalCapabilities = {
       'codeql.yml': ['actions: read', 'security-events: write'],
       'heavenzfire-autonomous-worker.yml': ['pull-requests: read'],
       'pages.yml': ['id-token: write', 'pages: write']
     };
-    const additionalCapabilities = block.slice(1)
-      .map(line => line.trim())
-      .filter(line => line && line !== 'contents: read')
+    const additionalCapabilities = entries
+      .filter(line => line !== 'contents: read')
       .sort();
+    assert.deepEqual(
+      additionalCapabilities,
+      (permittedAdditionalCapabilities[filename] || []).slice().sort(),
+      filename + ' has an unapproved top-level capability'
+    );
     assert.deepEqual(
       additionalCapabilities,
       (permittedAdditionalCapabilities[filename] || []).slice().sort(),
