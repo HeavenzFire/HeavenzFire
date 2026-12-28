@@ -8,6 +8,7 @@ const path = require('node:path');
 const net = require('node:net');
 const http = require('node:http');
 const { spawn, spawnSync } = require('node:child_process');
+const { credentialFingerprint, credentialHash } = require('./mcp-credential.cjs');
 
 const ENTRY = path.join(__dirname, 'heavenzfire-mcp.cjs');
 const TOKEN = 'mcp-test-token-' + 'x'.repeat(48);
@@ -20,13 +21,13 @@ async function freePort() {
   return port;
 }
 
-async function startServer(t, enableShell = false, branch = 'hf-mcp-test', browserPort) {
+async function startServer(t, enableShell = false, branch = 'hf-mcp-test', browserPort, extraEnv = {}) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-root-'));
   const init = spawnSync('git', ['init', '-b', branch, root], { encoding: 'utf8', windowsHide: true });
   if (init.error || init.status !== 0) throw new Error('Git fixture init failed: ' + String(init.stderr || init.error));
   const port = await freePort();
   const child = spawn(process.execPath, [ENTRY], {
-    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_ROOT: root, HF_MCP_ENABLE_SHELL: enableShell ? '1' : '0', ...(browserPort ? { HF_BROWSER_PORT: String(browserPort) } : {}) },
+    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_ROOT: root, HF_MCP_ENABLE_SHELL: enableShell ? '1' : '0', ...(browserPort ? { HF_BROWSER_PORT: String(browserPort) } : {}), ...extraEnv },
     stdio: 'ignore'
   });
   const base = 'http://127.0.0.1:' + port;
@@ -66,6 +67,53 @@ test('MCP health endpoint does not disclose the authorized filesystem root', asy
   assert.equal(health.service, 'heavenzfire-mcp');
   assert.equal(Object.hasOwn(health, 'root'), false);
   assert.equal(JSON.stringify(health).includes(root), false);
+  assert.deepEqual(Object.keys(health).sort(), [
+    'credential', 'host', 'listener', 'ok', 'port', 'protocol', 'service',
+    'uptimeSeconds', 'version', 'watchdog'
+  ]);
+  assert.deepEqual(health.credential, {
+    configured: true,
+    fingerprint: credentialFingerprint(TOKEN)
+  });
+  assert.deepEqual(health.watchdog, { status: 'unavailable' });
+  assert.equal(health.host, '127.0.0.1');
+  assert.equal(health.port, Number(new URL(base).port));
+  assert.equal(health.listener, true);
+  assert.equal(typeof health.version, 'string');
+  assert.equal(health.uptimeSeconds >= 0, true);
+});
+
+test('MCP verifier-only startup rejects the revoked bearer and accepts the explicitly replaced owner key', async t => {
+  const replacement = 'replacement-owner-token-' + 'r'.repeat(48);
+  const { base } = await startServer(t, false, 'hf-mcp-revocation-test', undefined, {
+    HF_MCP_TOKEN: '',
+    HF_MCP_TOKEN_HASH: credentialHash(replacement)
+  });
+  assert.equal((await rpc(base, 'tools/list', {}, TOKEN)).status, 401);
+  assert.equal((await rpc(base, 'tools/list', {}, replacement)).status, 200);
+  const health = await (await fetch(base + '/health')).json();
+  assert.equal(health.credential.fingerprint, credentialFingerprint(replacement));
+});
+
+test('MCP starts successfully after pruning expired OAuth access tokens and keeps valid entries', async t => {
+  const stateDir = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-oauth-'));
+  const stateFile = path.join(stateDir, 'oauth-state.json');
+  const now = Date.now();
+  await fs.writeFile(stateFile, JSON.stringify({
+    accessTokens: [
+      { client: 'expired-fixture', expiresAt: now - 1000 },
+      { client: 'live-fixture', expiresAt: now + 60000 }
+    ],
+    unrelated: 'preserved'
+  }));
+  t.after(() => fs.rm(stateDir, { recursive: true, force: true }));
+  const { base } = await startServer(t, false, 'hf-mcp-oauth-test', undefined, {
+    HF_MCP_OAUTH_STATE_FILE: stateFile
+  });
+  assert.equal((await fetch(base + '/health')).status, 200);
+  const state = JSON.parse(await fs.readFile(stateFile, 'utf8'));
+  assert.deepEqual(state.accessTokens.map(entry => entry.client), ['live-fixture']);
+  assert.equal(state.unrelated, 'preserved');
 });
 
 test('MCP status tool does not disclose the authorized filesystem root', async t => {

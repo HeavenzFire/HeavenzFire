@@ -10,7 +10,7 @@ From the repository root in PowerShell:
 .\UnifiedField\PeerLink\Start-HeavenzFire-MCP.ps1
 ```
 
-The existing service binds to `127.0.0.1:18888` and stores its bearer token using Windows DPAPI under `%LOCALAPPDATA%\HeavenzFire\state\mcp-token.dpapi`. The default starts no public tunnel. `-ExposeTunnel` is a separate explicit option for a remote client and uses an outbound third-party relay; leave it off for local-only use.
+The service binds to `127.0.0.1:18888`. Enroll a stable 384-bit owner bearer explicitly with `Initialize-HeavenzFire-MCPKey.ps1`; its DPAPI-CurrentUser ciphertext is stored as `%LOCALAPPDATA%\HeavenzFire\state\mcp-token.dpapi`, with a SHA-256 verifier (not plaintext) in `mcp-token.sha256`. The launcher refuses to create or rotate a credential at startup. The default starts no public tunnel. `-ExposeTunnel` is a separate explicit option for a remote client and uses an outbound third-party relay; leave it off for local-only use.
 
 ## Desktop tools
 
@@ -38,6 +38,8 @@ Reads reject symbolic-link escapes and hard-linked regular files. Recursive scan
 ## Command execution
 
 `run_command` remains disabled unless the MCP launcher is explicitly started with `-EnableShell`. That switch enables PowerShell as the logged-in Windows user and is a privileged capability; do not enable it for ordinary file browsing.
+
+For supervision across crashes/reboots, use the visible PowerShell watchdog and current-user logon task documented in [WINDOWS-BRIDGE.md](WINDOWS-BRIDGE.md). It monitors health and listener state, restarts only its owned MCP Node child, uses capped exponential backoff, and stops/escalates if an unverified process occupies port 18888. It never enumerates or terminates Blender or Talk processes. Owner-key revocation is explicit: run `Revoke-HeavenzFire-MCPKey.ps1 -RevokeCurrent` while the watchdog is active, then update the client secret with `Copy-HeavenzFire-MCPKey.ps1`.
 
 ## Scope
 
