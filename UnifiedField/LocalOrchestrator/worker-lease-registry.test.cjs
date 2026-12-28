@@ -165,12 +165,28 @@ test('append-only event hash chain detects edits and complete-line corruption', 
   } finally { cleanup(s); }
 });
 
-test('incomplete final write is truncated to the last complete event', () => {
+test('verification preserves an incomplete journal tail and reports it explicitly', () => {
   const s = setup();
   try {
     s.registry.registerWorker({ workerId: 'worker-01', role: 'worker' });
-    fs.appendFileSync(path.join(s.dir, 'events.jsonl'), '{"partial":');
-    assert.equal(s.registry.verify().eventCount, 1);
+    const file = path.join(s.dir, 'events.jsonl');
+    fs.appendFileSync(file, '{"partial":');
+    const before = fs.readFileSync(file);
+    const result = s.registry.verify();
+    const after = fs.readFileSync(file);
+
+    assert.deepEqual(result, {
+      ok: false,
+      error: 'worker_event_incomplete_tail',
+      completeEventCount: 1,
+      incompleteTailBytes: Buffer.byteLength('{"partial":')
+    });
+    assert.deepEqual(after, before);
+    assert.throws(
+      () => s.registry.enqueueTask({ taskId: 'task-after-torn-tail', goal: 'must not append' }),
+      /worker_event_incomplete_tail/
+    );
+    assert.deepEqual(fs.readFileSync(file), before);
   } finally { cleanup(s); }
 });
 
