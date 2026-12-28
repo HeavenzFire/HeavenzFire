@@ -7,7 +7,7 @@ on:
       - 'UnifiedField/QuantumLab/hive-v9-paired-sim.cjs'
       - '.github/workflows/hive-v9.yml'
   push:
-    branches: [main]
+    branches: [main, fix/hive-orchestrator-ready]
     paths:
       - 'UnifiedField/QuantumLab/hive-v9-engine.cjs'
       - 'UnifiedField/QuantumLab/hive-v9-engine.test.cjs'
