@@ -1,8 +1,8 @@
 name: browser-bridge-mv3
 on:
   push:
-    branches: [feat/heavenzfire-mv3-mcp-unified-field-10k]
-    paths: ['UnifiedField/BrowserBridgeMV3/**', '.github/workflows/browser-bridge-mv3.yml']
+    branches: [feat/heavenzfire-mv3-mcp-unified-field-10k, feat/browser-console-dots-orchestrator-20261227]
+    paths: ['UnifiedField/BrowserBridgeMV3/**', 'UnifiedField/Dots/**', '.github/workflows/browser-bridge-mv3.yml']
   pull_request:
     paths: ['UnifiedField/BrowserBridgeMV3/**', '.github/workflows/browser-bridge-mv3.yml']
 jobs:
