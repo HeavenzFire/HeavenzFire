@@ -90,6 +90,7 @@ jobs:
         env:
           MATRIX_OS: ${{ matrix.os }}
           MATRIX_NODE: ${{ matrix.node }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           git -C "$GITHUB_WORKSPACE" archive --format=tar "$GITHUB_SHA" UnifiedField/BrowserPlatform > source.tar
           node -e 'const fs=require("node:fs");const crypto=require("node:crypto");const digest=crypto.createHash("sha256").update(fs.readFileSync("source.tar")).digest("hex");const name="source-"+process.env.MATRIX_OS+"-node-"+process.env.MATRIX_NODE+".sha256";fs.writeFileSync(name,digest+" "+process.env.GITHUB_SHA+"\n");'
@@ -117,6 +118,7 @@ jobs:
       - name: Require identical archive digest and exact candidate SHA
         env:
           EXPECTED_SHA: ${{ github.sha }}
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           node -e '
             const fs = require("node:fs");
@@ -128,10 +130,13 @@ jobs:
               return { name, digest, commit };
             });
             if (new Set(rows.map((row) => row.digest)).size !== 1) throw new Error("Source archive differs across OS/runtime matrix");
-            if (new Set(rows.map((row) => row.commit)).size !== 1 || rows[0].commit !== process.env.EXPECTED_SHA) {
-              throw new Error("Matrix digest evidence does not bind to the exact candidate SHA");
+            if (new Set(rows.map((row) => row.testedCommit)).size !== 1 || rows[0].testedCommit !== process.env.EXPECTED_SHA) {
+              throw new Error("Matrix digest evidence does not bind to the exact tested commit SHA");
             }
-            console.log(JSON.stringify({ result: "PASS", matrixCells: rows.length, sourceSha256: rows[0].digest, candidateSha: rows[0].commit, files: rows.map((row) => row.name) }, null, 2));
+            if (new Set(rows.map((row) => row.prHeadCommit)).size !== 1 || rows[0].prHeadCommit !== process.env.EXPECTED_HEAD_SHA) {
+              throw new Error("Matrix digest evidence does not bind to the exact PR head SHA");
+            }
+            console.log(JSON.stringify({ result: "PASS", matrixCells: rows.length, sourceSha256: rows[0].digest, testedCommitSha: rows[0].testedCommit, prHeadSha: rows[0].prHeadCommit, files: rows.map((row) => row.name) }, null, 2));
           '
 
   source-provenance:
