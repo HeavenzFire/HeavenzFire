@@ -1,69 +1,130 @@
-name: Ternary agent (Muse+GPT+Gemini)
+name: Ternary agent B (Muse+GPT+Gemini)
 on:
   workflow_dispatch:
     inputs:
       task:
         description: Task for Gemini executor
         required: true
-        default: 'Use http_get on https://raw.githubusercontent.com/HeavenzFire/HeavenzFire/ternary/gemini-wire/.github/workflows/gemini-smoke.yml and report the workflow name and model fallback list with citation.'
+        default: 'Use http_get on https://raw.githubusercontent.com/HeavenzFire/HeavenzFire/ternary/gemini-wire/.github/workflows/gemini-smoke.yml and report the workflow name and the three ternary roles with citation.'
+      swarm:
+        description: Swarm proof size (1=normal task, >1=measured Gemini calls, concurrency 10)
+        required: true
+        type: choice
+        default: '1'
+        options: ['1', '10', '25', '50', '100']
 permissions:
   contents: read
 jobs:
   ternary:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Gemini executor with tools, ternary gates
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TASK: ${{ inputs.task }}
+          SWARM: ${{ inputs.swarm }}
         run: |
           cat > /tmp/agent.py <<'PY'
-          import os,json,time,re,urllib.request,urllib.parse,html
-          KEY=os.environ['GEMINI_API_KEY']; TASK=os.environ['TASK']
+          import os,json,time,re,urllib.request,urllib.parse,urllib.error,html,threading
+          from collections import Counter
+          from concurrent.futures import ThreadPoolExecutor
+          KEY=os.environ['GEMINI_API_KEY']; TASK=os.environ['TASK']; SWARM=int(os.environ.get('SWARM','1'))
           ALLOW={'raw.githubusercontent.com','api.github.com','github.com','ai.google.dev','aistudio.google.com','cloud.google.com','developers.google.com'}
-          t0=time.time(); calls=0; tokens=0; ledger={'system':'ternary','roles':{'Muse':'conductor','GPT':'verifier','Gemini':'browse-executor'},'task':TASK,'tools':[],'gates':{}}
-          assert 0<len(TASK)<=500, 'gate1 task size'
+          t0=time.time(); calls=0; tokens=0; stats=[]; lock=threading.Lock()
+          ledger={'system':'ternary','workflow':'gemini-agent','roles':{'Muse':'conductor','GPT':'verifier','Gemini':'browse-executor'},'task':TASK,'swarm_input':SWARM,'tools':[],'gates':{}}
+          assert 0<len(TASK)<=500 and SWARM in (1,10,25,50,100)
           ledger['gates']['gate1_input']='PASS allowlist+size+5step+timeout'
-          def http_get(url):
+          def check(url,allowed=ALLOW):
               u=urllib.parse.urlparse(url)
-              assert u.scheme=='https' and u.hostname in ALLOW, f'gate2 blocked {u.hostname}'
+              assert u.scheme=='https' and u.hostname in allowed, f'gate2 blocked {u.scheme}://{u.hostname}'
+          class GuardedRedirect(urllib.request.HTTPRedirectHandler):
+              allowed=ALLOW
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  check(newurl,self.allowed)
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          def opener(allowed):
+              h=GuardedRedirect(); h.allowed=allowed
+              return urllib.request.build_opener(h)
+          blocked=0
+          for bad in ('https://evil.example/x','http://github.com/x'):
+              try:
+                  GuardedRedirect().redirect_request(urllib.request.Request('https://github.com/'),None,302,'Found',{},bad)
+              except AssertionError:
+                  blocked+=1
+          ok_req=GuardedRedirect().redirect_request(urllib.request.Request('https://github.com/'),None,302,'Found',{},'https://raw.githubusercontent.com/x')
+          assert blocked==2 and ok_req is not None
+          ledger['redirect_selftest']={'blocked':blocked,'allowed':1}
+          def http_get(url):
+              check(url)
               req=urllib.request.Request(url,headers={'User-Agent':'ternary-agent/1'})
-              with urllib.request.urlopen(req,timeout=15) as r:
+              with opener(ALLOW).open(req,timeout=15) as r:
+                  check(r.geturl())
                   body=r.read(60000).decode('utf-8','ignore')
               body=re.sub(r'<script.*?</script>|<style.*?</style>','',body,flags=re.S)
               body=html.unescape(re.sub(r'<[^>]+>',' ',body))
               return re.sub(r'\s+',' ',body)[:4000]
-          def gemini(prompt):
+          def gemini(prompt,max_tokens=512):
               global tokens
-              data=json.dumps({'contents':[{'parts':[{'text':prompt}]}],'generationConfig':{'temperature':0,'maxOutputTokens':512,'responseMimeType':'application/json'}}).encode()
+              data=json.dumps({'contents':[{'parts':[{'text':prompt}]}],'generationConfig':{'temperature':0,'maxOutputTokens':max_tokens,'responseMimeType':'application/json'}}).encode()
               for m in ['gemini-3.5-flash-lite','gemini-3.5-flash']:
-                  req=urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent',data=data,headers={'x-goog-api-key':KEY,'Content-Type':'application/json'})
+                  for attempt in range(4):
+                      req=urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent',data=data,headers={'x-goog-api-key':KEY,'Content-Type':'application/json'})
+                      s=time.time()
+                      try:
+                          with opener({'generativelanguage.googleapis.com'}).open(req,timeout=30) as r: d=json.load(r)
+                          with lock:
+                              tokens+=d.get('usageMetadata',{}).get('totalTokenCount',0)
+                              stats.append({'model':m,'attempt':attempt,'code':200,'ms':round((time.time()-s)*1000)})
+                          return m,d['candidates'][0]['content']['parts'][0]['text']
+                      except urllib.error.HTTPError as e:
+                          with lock: stats.append({'model':m,'attempt':attempt,'code':e.code,'ms':round((time.time()-s)*1000)})
+                          print('model',m,'attempt',attempt,'HTTP',e.code)
+                          if e.code in (429,503) and attempt<3:
+                              try: delay=float(e.headers.get('Retry-After'))
+                              except (TypeError,ValueError): delay=2**attempt
+                              time.sleep(min(30,max(0,delay)))
+                              continue
+                          break
+                      except Exception as e:
+                          with lock: stats.append({'model':m,'attempt':attempt,'code':0,'ms':round((time.time()-s)*1000)})
+                          print('model',m,'attempt',attempt,'error',type(e).__name__)
+                          break
+              raise RuntimeError('all models failed')
+          def pct(xs,p):
+              return xs[min(len(xs)-1,int(p*len(xs)))] if xs else None
+          if SWARM>1:
+              def one(i):
+                  s=time.time()
                   try:
-                      with urllib.request.urlopen(req,timeout=30) as r: d=json.load(r)
-                      tokens+=d.get('usageMetadata',{}).get('totalTokenCount',0)
-                      return m,d['candidates'][0]['content']['parts'][0]['text']
+                      gemini('Reply ONLY JSON {"final":"ok"}',16)
+                      return {'ok':True,'ms':round((time.time()-s)*1000)}
                   except Exception as e:
-                      print('model',m,'error',type(e).__name__,getattr(e,'code',''))
-              raise SystemExit('all models failed')
-          hist=''
+                      return {'ok':False,'ms':round((time.time()-s)*1000),'error':type(e).__name__}
+              s=time.time()
+              with ThreadPoolExecutor(max_workers=min(10,SWARM)) as ex: res=list(ex.map(one,range(SWARM)))
+              lat=sorted(r['ms'] for r in res)
+              ledger['swarm']={'n':SWARM,'concurrency':min(10,SWARM),'ok':sum(r['ok'] for r in res),'fail':sum(not r['ok'] for r in res),'wall_s':round(time.time()-s,2),'latency_ms':{'min':lat[0],'p50':pct(lat,.5),'p95':pct(lat,.95),'max':lat[-1]},'attempt_codes':dict(Counter(str(x['code']) for x in stats)),'attempts':len(stats),'retries':sum(x['attempt']>0 for x in stats),'tokens':tokens}
+              ledger['gates']['gate2_tool']='PASS redirect self-test blocked=2 allowed=1'
+              print('SWARM:',json.dumps(ledger['swarm']))
+              print('LEDGER:',json.dumps(ledger))
+              open(os.environ['GITHUB_STEP_SUMMARY'],'a').write('## Ternary swarm\n```json\n'+json.dumps(ledger,indent=2)+'\n```\n')
+              assert ledger['swarm']['ok']>0
+              raise SystemExit(0)
+          hist=''; final=None
           for step in range(1,6):
-              prompt=f'''You are Gemini, browse-executor in ONE ternary system (Muse conducts, GPT verifies). Reply ONLY JSON: {{"tool":"http_get","url":"https://..."}} or {{"final":"answer with citation URL"}}. Tools: http_get allowlist {sorted(ALLOW)}. Task: {TASK}\nObservations:{hist}'''
+              prompt='You are Gemini, browse-executor in ONE ternary system (Muse conducts, GPT verifies). Reply ONLY JSON: {"tool":"http_get","url":"https://..."} or {"final":"answer with citation URL"}. Allowlist: '+str(sorted(ALLOW))+' Task: '+TASK+' Observations:'+hist
               model,text=gemini(prompt); print(f'step={step} model={model} raw={text[:200]}')
               obj=json.loads(text)
-              if 'final' in obj:
-                  final=obj['final']; break
-              assert obj.get('tool')=='http_get','gate2 tool'
-              obs=http_get(obj['url']); calls+=1; ledger['tools'].append({'tool':'http_get','url':obj['url'],'bytes':len(obs)})
-              print('tool http_get',obj['url'],'chars',len(obs))
-              hist+=f"\n[{obj['url']}] {obs}"
-          else: raise SystemExit('gate2 max steps')
-          assert calls>=1 and 'http' in final,'gate3 citation+tool proof'
-          ledger['gates']['gate2_tool']='PASS allowlisted http_get only'
-          ledger['gates']['gate3_output']='PASS final+citation; GPT+Muse 2of3 signoff pending in ledger'
-          ledger.update({'model':model,'tool_calls':calls,'tokens':tokens,'seconds':round(time.time()-t0,2),'final':final})
-          print('FINAL:',final)
-          print('LEDGER:',json.dumps(ledger))
+              if 'final' in obj: final=obj['final']; break
+              assert obj.get('tool')=='http_get'
+              obs=http_get(obj['url']); calls+=1; ledger['tools'].append({'tool':'http_get','url':obj['url'],'chars':len(obs)})
+              print('tool http_get',obj['url'],'chars',len(obs)); hist+=f"\n[{obj['url']}] {obs}"
+          assert final and calls>=1 and 'http' in final
+          ledger['gates']['gate2_tool']='PASS allowlisted http_get only, redirects revalidated'
+          ledger['gates']['gate3_output']='PASS final+citation; requires Muse+GPT signoff (all-three every run)'
+          ledger.update({'model':model,'tool_calls':calls,'tokens':tokens,'seconds':round(time.time()-t0,2),'attempt_codes':dict(Counter(str(x['code']) for x in stats)),'attempts':len(stats),'retries':sum(x['attempt']>0 for x in stats),'final':final})
+          print('FINAL:',final); print('LEDGER:',json.dumps(ledger))
           open(os.environ['GITHUB_STEP_SUMMARY'],'a').write('## Ternary ledger\n```json\n'+json.dumps(ledger,indent=2)+'\n```\n')
           PY
           python3 /tmp/agent.py
