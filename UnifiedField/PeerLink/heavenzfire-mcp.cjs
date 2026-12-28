@@ -960,6 +960,15 @@ body{font-family:system-ui;margin:0;background:#0b0b12;color:#eee}header{padding
 <header><input id="q" placeholder="Search or enter a URL" aria-label="Search or URL"><button id="go" type="button">Browse</button></header><div id="status" role="status" aria-live="polite">Ready. Enter a URL or search query.</div><main id="r" aria-live="polite"><p>HeavenzFire Browser is ready. Results will appear here as readable text.</p></main><div id="frame"></div>
 <script>
 const q=document.getElementById('q'),r=document.getElementById('r'),status=document.getElementById('status'),frame=document.getElementById('frame');
+function normalizeToolResult(value){
+ if(!value||typeof value!=='object')return {ok:false,title:'Browse unavailable',text:'No tool result was returned.',links:[],iframe_url:null};
+ if(value.structuredContent&&typeof value.structuredContent==='object')return value.structuredContent;
+ if(value.result&&value.result.structuredContent&&typeof value.result.structuredContent==='object')return value.result.structuredContent;
+ if(Array.isArray(value.content)){
+  for(const part of value.content){if(!part||typeof part.text!=='string'||!part.text.trim())continue;try{const parsed=JSON.parse(part.text);if(parsed&&typeof parsed==='object')return parsed;}catch{}return {ok:!value.isError,title:value.isError?'Browse tool error':'Browse result',text:part.text,links:[],source:'tool_content_fallback',fallback_used:true,iframe_url:null};}
+ }
+ return value;
+}
 function show(d){
  frame.replaceChildren();r.replaceChildren();
  if(!d||typeof d!=='object'){status.textContent='Browse failed: no structured result returned.';r.textContent='No page content was returned.';return;}
@@ -979,15 +988,15 @@ async function browse(){
   const isUrl=value.startsWith('http://')||value.startsWith('https://');
   const result=await window.openai.callTool('web_browse',isUrl?{url:value}:{query:value});
   if(result&&result.isError)throw new Error((result.content||[]).map(x=>x.text||'').join(' ')||'Browse tool returned an error.');
-  show(result&&(result.structuredContent||result));
+  show(normalizeToolResult(result));
  }catch(error){status.textContent='Browse error: '+String(error.message||error);r.textContent='No page content is available. Retry the URL or use a search query.';}
 }
 document.getElementById('go').addEventListener('click',browse);
 q.addEventListener('keydown',event=>{if(event.key==='Enter')browse();});
-function render(){const output=window.openai&&window.openai.toolOutput;if(output)show(output.structuredContent||output);}
+function render(){const output=window.openai&&window.openai.toolOutput;if(output)show(normalizeToolResult(output));}
 window.addEventListener('message',event=>{const data=event.data;if(!data)return;
  if(data.id===1&&(data.result||data.error)){parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}},'*');parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/size-changed',params:{width:800,height:720}},'*');}
- if(data.method==='ui/notifications/tool-result'){const result=data.params&&data.params.structuredContent;if(result)show(result);}
+ if(data.method==='ui/notifications/tool-result'){const result=data.params&&data.params.structuredContent;if(result)show(normalizeToolResult(result));}
 });
 parent.postMessage({jsonrpc:'2.0',method:'ui/initialize',id:1,params:{protocolVersion:'2026-01-26',appInfo:{name:'HeavenzFire Browser',version:'2.0.0'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}}},'*');
 render();

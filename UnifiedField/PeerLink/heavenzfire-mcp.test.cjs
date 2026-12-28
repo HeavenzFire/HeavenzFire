@@ -590,6 +590,10 @@ test('web_browse returns server-rendered title, readable text and links without 
   const resource = await rpc(base, 'resources/read', { uri: 'ui://heavenzfire/browser' });
   const widget = (await resource.json()).result.contents[0].text;
   assert.match(widget, /textContent/);
+  assert.match(widget, /function normalizeToolResult/);
+  assert.match(widget, /value\.structuredContent/);
+  assert.match(widget, /tool_content_fallback/);
+  assert.match(widget, /show\(normalizeToolResult\(result\)\)/);
   assert.match(widget, /Loading readable page text/);
   assert.doesNotMatch(widget, /iframe id="f"|f\.src=url/);
   assert.match(widget, /Optional allowlisted page view/);
