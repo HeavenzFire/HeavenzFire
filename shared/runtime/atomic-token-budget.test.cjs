@@ -66,6 +66,23 @@ test('actual usage cannot exceed the reservation and release is idempotent', () 
   } finally { s.cleanup(); }
 });
 
+
+test('aggregate task token ceilings apply across retries and cannot be rebound', () => {
+  const s = setup();
+  try {
+    const b = s.make();
+    const first = { reservationId: 'task-cap-try-1', taskId: 'task-cap', attempt: 1,
+      inputTokenCeiling: 60, outputTokenCeiling: 30, taskInputTokenCeiling: 100, taskOutputTokenCeiling: 50 };
+    assert.equal(b.reserve(first).granted, true);
+    b.settle({ reservationId: first.reservationId, inputTokens: 55, outputTokens: 25 });
+    const second = { ...first, reservationId: 'task-cap-try-2', attempt: 2, inputTokenCeiling: 50, outputTokenCeiling: 25 };
+    const denied = b.reserve(second);
+    assert.equal(denied.granted, false);
+    assert.equal(denied.reason, 'task_token_ceiling_exhausted');
+    assert.throws(() => b.reserve({ ...second, taskInputTokenCeiling: 101 }), /task_ceiling_conflict/);
+  } finally { s.cleanup(); }
+});
+
 test('ledger hash chain detects tampering and malformed lock fails closed', () => {
   const s = setup();
   try {
