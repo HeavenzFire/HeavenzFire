@@ -134,6 +134,17 @@ function createIntegrityLedger(options) {
     let previousHash = ZERO_HASH;
     latestEvents = new Map();
     const hashes = new Map([[0, ZERO_HASH]]);
+    if (lines.length > 0) {
+      let firstRecord;
+      try { firstRecord = JSON.parse(lines[0]); } catch { throw new Error('integrity_chain_invalid_json'); }
+      if (Number.isSafeInteger(firstRecord.sequence) && firstRecord.sequence > 1 &&
+          /^[a-f0-9]{64}$/.test(firstRecord.previousHash || '')) {
+        // A recovery checkpoint continues from the authenticated surviving anchor.
+        expectedSequence = firstRecord.sequence - 1;
+        previousHash = firstRecord.previousHash;
+        hashes.set(expectedSequence, previousHash);
+      }
+    }
 
     for (const line of lines) {
       if (!line) throw new Error('integrity_chain_blank_record');

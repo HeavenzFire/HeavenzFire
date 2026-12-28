@@ -89,7 +89,7 @@ test('missing chain is recovered from an authenticated surviving anchor without 
   const derivedKey = crypto.createHmac('sha256', KEY).update('heavenzfire:mcp:integrity-chain:v1').digest();
   const payload = canonical({ schema: 'heavenzfire.mcp.integrity-anchor.v1', sequence, headHash });
   const mac = crypto.createHmac('sha256', derivedKey).update(payload).digest('hex');
-  const anchorBefore = JSON.stringify({ schema: 'heavenzfire.mcp.integrity-anchor.v1', sequence, headHash, mac }) + '\\n';
+  const anchorBefore = JSON.stringify({ schema: 'heavenzfire.mcp.integrity-anchor.v1', sequence, headHash, mac }) + '\n';
   fs.writeFileSync(anchorPath, anchorBefore);
   assert.throws(() => createIntegrityLedger({ directory, key: KEY, allowRecovery: false }), /recovery_requires_authentication/);
   const recovered = createIntegrityLedger({ directory, key: KEY, allowRecovery: true });
@@ -97,6 +97,9 @@ test('missing chain is recovered from an authenticated surviving anchor without 
   assert.equal(recovered.status().headHash, headHash);
   assert.equal(fs.readFileSync(anchorPath, 'utf8'), anchorBefore);
   assert.equal(fs.readFileSync(chainPath, 'utf8'), '');
+  recovered.append('tool.call', { name: 'post_recovery' });
+  assert.equal(recovered.verify().sequence, sequence + 1);
+  assert.equal(recovered.verify().headHash, JSON.parse(fs.readFileSync(anchorPath, 'utf8')).headHash);
 });
 
 test('missing anchor is recreated only after authenticating the surviving chain', t => {
