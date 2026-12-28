@@ -23,6 +23,10 @@ $StateDir = Join-Path $env:LOCALAPPDATA 'HeavenzFire\state'
 New-Item -ItemType Directory -Path $StateDir -Force | Out-Null
 $PeerTokenFile = Join-Path $StateDir 'peerlink-token.dpapi'
 $CanopySecretRoot = Join-Path $env:LOCALAPPDATA 'HeavenzFire\Canopy\secrets'
+$OriginalOrchestratorBearerToken = $env:HF_ORCHESTRATOR_BEARER_TOKEN
+$OriginalApprovalHmacKey = $env:HF_APPROVAL_HMAC_KEY
+$OrchestratorBearerToken = $OriginalOrchestratorBearerToken
+$ApprovalHmacKey = $OriginalApprovalHmacKey
 
 function Get-ExistingDpapiSecret([string]$Name,[string]$File) {
     if (-not (Test-Path -LiteralPath $File)) { return $null }
@@ -148,15 +152,23 @@ Write-Host "Inference:    $RuntimeUrl"
 Write-Host "Model:        $Model"
 Write-Host 'Security: loopback-only; inference.chat capability; no remote shell or filesystem access.'
 
+$OriginalPeerLinkToken = $env:HF_PEERLINK_TOKEN
+$env:HF_ORCHESTRATOR_BEARER_TOKEN = $OrchestratorBearerToken
+$env:HF_APPROVAL_HMAC_KEY = $ApprovalHmacKey
+
 if ($Foreground) {
     Push-Location $RepoRoot
-    try { & node $Entry } finally { Pop-Location; $env:HF_PEERLINK_TOKEN = $null; $Token = $null }
+    try { & node $Entry } finally { Pop-Location; $env:HF_PEERLINK_TOKEN = $OriginalPeerLinkToken; $env:HF_ORCHESTRATOR_BEARER_TOKEN = $OriginalOrchestratorBearerToken; $env:HF_APPROVAL_HMAC_KEY = $OriginalApprovalHmacKey; $Token = $null; $OrchestratorBearerToken = $null; $ApprovalHmacKey = $null }
     exit $LASTEXITCODE
 }
 
 $Process = Start-Process -FilePath $Node.Source -ArgumentList ('"' + $Entry + '"') -WorkingDirectory $RepoRoot -PassThru -WindowStyle Hidden -RedirectStandardOutput $Stdout -RedirectStandardError $Stderr
-$env:HF_PEERLINK_TOKEN = $null
+$env:HF_PEERLINK_TOKEN = $OriginalPeerLinkToken
+$env:HF_ORCHESTRATOR_BEARER_TOKEN = $OriginalOrchestratorBearerToken
+$env:HF_APPROVAL_HMAC_KEY = $OriginalApprovalHmacKey
 $Token = $null
+$OrchestratorBearerToken = $null
+$ApprovalHmacKey = $null
 
 $Ready = $false
 for ($i = 0; $i -lt 20; $i++) {
