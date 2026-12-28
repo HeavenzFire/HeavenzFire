@@ -5,6 +5,7 @@ param(
     [switch]$FullProfile,
     [switch]$Restart,
     [switch]$RebaselineIntegrity,
+    [switch]$RecoverIntegrity,
     [string]$HumanForgeRoot
 )
 
@@ -107,6 +108,7 @@ try {
     $env:HF_MCP_EXTRA_ROOTS = $null
     $env:HF_MCP_SCOPE = $null
     $env:HF_MCP_INTEGRITY_REBASELINE = $null
+    $env:HF_MCP_INTEGRITY_RECOVERY = $null
     $Token = $null
 }
 

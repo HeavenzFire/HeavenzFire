@@ -78,3 +78,57 @@ test('integrity ledger rejects missing half of chain-anchor pair and unsafe file
   assert.throws(() => createIntegrityLedger({ directory, key: KEY }), /integrity_chain_anchor_pair_missing/);
   assert.throws(() => createIntegrityLedger({ directory, key: Buffer.alloc(8) }), /integrity_key_too_short/);
 });
+
+test('missing chain is recovered only from an authenticated empty anchor and preserves its hash', t => {
+  const directory = fixture(t);
+  const initial = createIntegrityLedger({ directory, key: KEY, allowInitialize: true });
+  const anchorBefore = fs.readFileSync(initial.anchorPath, 'utf8');
+  const anchorHashBefore = JSON.parse(anchorBefore).headHash;
+  fs.unlinkSync(initial.chainPath);
+  assert.throws(() => createIntegrityLedger({ directory, key: KEY, allowRecovery: false }), /recovery_requires_authentication/);
+  const recovered = createIntegrityLedger({ directory, key: KEY, allowRecovery: true });
+  assert.equal(recovered.status().headHash, anchorHashBefore);
+  assert.equal(fs.readFileSync(recovered.anchorPath, 'utf8'), anchorBefore);
+  assert.equal(fs.readFileSync(recovered.chainPath, 'utf8'), '');
+});
+
+test('missing anchor is recreated only after authenticating the surviving chain', t => {
+  const directory = fixture(t);
+  const initial = createIntegrityLedger({ directory, key: KEY, allowInitialize: true });
+  initial.append('runtime.started', { pid: 42 });
+  const headBefore = initial.status().headHash;
+  fs.unlinkSync(initial.anchorPath);
+  assert.throws(() => createIntegrityLedger({ directory, key: KEY, allowRecovery: false }), /recovery_requires_authentication/);
+  const recovered = createIntegrityLedger({ directory, key: KEY, allowRecovery: true });
+  assert.equal(recovered.status().headHash, headBefore);
+  const anchor = JSON.parse(fs.readFileSync(recovered.anchorPath, 'utf8'));
+  assert.equal(anchor.headHash, headBefore);
+  assert.equal(anchor.sequence, 1);
+});
+
+test('both missing integrity files are not silently reinitialized during recovery', t => {
+  const directory = fixture(t);
+  const initial = createIntegrityLedger({ directory, key: KEY, allowInitialize: true });
+  fs.unlinkSync(initial.chainPath);
+  fs.unlinkSync(initial.anchorPath);
+  assert.throws(() => createIntegrityLedger({ directory, key: KEY, allowRecovery: true }), /integrity_chain_anchor_pair_missing/);
+});
+
+test('authenticated recovery rejects an invalid surviving anchor and a wrong key', t => {
+  const directory = fixture(t);
+  const initial = createIntegrityLedger({ directory, key: KEY, allowInitialize: true });
+  fs.unlinkSync(initial.chainPath);
+  fs.writeFileSync(initial.anchorPath, JSON.stringify({ schema: 'bad', sequence: 0, headHash: '0'.repeat(64), mac: '0'.repeat(64) }));
+  assert.throws(() => createIntegrityLedger({ directory, key: KEY, allowRecovery: true }), /integrity_chain_recovery_requires_authenticated_backup/);
+  assert.throws(() => createIntegrityLedger({ directory, key: Buffer.alloc(32, 0x6b), allowRecovery: true }), /integrity_anchor_authentication_failed|integrity_chain_recovery_requires_authenticated_backup/);
+});
+
+test('authenticated recovery does not rewrite an already-valid anchor', t => {
+  const directory = fixture(t);
+  const initial = createIntegrityLedger({ directory, key: KEY, allowInitialize: true });
+  initial.append('runtime.started', { pid: 77 });
+  const before = fs.readFileSync(initial.anchorPath, 'utf8');
+  const verified = createIntegrityLedger({ directory, key: KEY, allowRecovery: true });
+  assert.deepEqual(verified.status(), initial.status());
+  assert.equal(fs.readFileSync(verified.anchorPath, 'utf8'), before);
+});

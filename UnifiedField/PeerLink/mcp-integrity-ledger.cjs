@@ -92,13 +92,38 @@ function createIntegrityLedger(options) {
   function verify() {
     const hasChain = safeRegularFile(chainPath);
     const hasAnchor = safeRegularFile(anchorPath);
+    const allowRecovery = options.allowRecovery === true;
+    const allowInitialize = options.allowInitialize === true;
+
     if (!hasChain && !hasAnchor) {
+      if (!allowInitialize) throw new Error('integrity_chain_anchor_pair_missing');
       sequence = 0;
       headHash = ZERO_HASH;
+      writeAtomic(chainPath, '');
       saveAnchor();
       return status();
     }
-    if (!hasChain || !hasAnchor) throw new Error('integrity_chain_anchor_pair_missing');
+    if (!hasChain || !hasAnchor) {
+      if (!allowRecovery) throw new Error('integrity_chain_anchor_pair_missing_recovery_requires_authentication');
+      if (!hasChain && hasAnchor) {
+        let survivingAnchor;
+        try { survivingAnchor = JSON.parse(fs.readFileSync(anchorPath, 'utf8')); }
+        catch { throw new Error('integrity_anchor_invalid_json'); }
+        if (!survivingAnchor || survivingAnchor.schema !== ANCHOR_SCHEMA ||
+            !Number.isSafeInteger(survivingAnchor.sequence) || survivingAnchor.sequence !== 0 ||
+            survivingAnchor.headHash !== ZERO_HASH ||
+            !/^[a-f0-9]{64}$/.test(survivingAnchor.mac || '') ||
+            !crypto.timingSafeEqual(Buffer.from(anchorMac(survivingAnchor.sequence, survivingAnchor.headHash), 'hex'), Buffer.from(survivingAnchor.mac, 'hex'))) {
+          throw new Error('integrity_chain_recovery_requires_authenticated_backup');
+        }
+        sequence = 0;
+        headHash = ZERO_HASH;
+        writeAtomic(chainPath, '');
+        return status();
+      }
+      // Chain exists but anchor is missing. Verify every event HMAC below before
+      // recreating the anchor from the authenticated chain head.
+    }
 
     const stat = fs.statSync(chainPath);
     if (stat.size > MAX_CHAIN_BYTES) throw new Error('integrity_chain_too_large');
@@ -136,6 +161,13 @@ function createIntegrityLedger(options) {
       previousHash = record.hash;
       latestEvents.set(record.kind, record);
       hashes.set(expectedSequence, previousHash);
+    }
+
+    if (!hasAnchor) {
+      sequence = expectedSequence;
+      headHash = previousHash;
+      saveAnchor();
+      return status();
     }
 
     let anchor;
