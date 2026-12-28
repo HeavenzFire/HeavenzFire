@@ -13,5 +13,5 @@ test('local bridge authenticates exact extension origin and dispatches tool requ
 });
 test('bridge rejects non-extension origins',async t=>{
  const token='integration-secret-'+'q'.repeat(32),bridge=createBridge({token,extensionId:'b'.repeat(32),port:0}),a=await bridge.listen();t.after(()=>bridge.close());
- const ws=new WebSocket('ws://127.0.0.1:'+a.port+'/bridge',{origin:'https://evil.example'});const code=await new Promise(resolve=>{ws.once('unexpected-response',(_req,res)=>resolve(res.statusCode));ws.once('error',()=>resolve(0));});assert.equal(code,403);
+ const ws=new WebSocket('ws://127.0.0.1:'+a.port+'/bridge',{origin:'https://evil.example'});const code=await new Promise(resolve=>{ws.once('unexpected-response',(_req,res)=>{const status=res.statusCode;res.destroy();resolve(status);});ws.once('error',()=>resolve(0));});assert.equal(code,403);
 });
