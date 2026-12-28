@@ -206,6 +206,25 @@ function createIntegrityLedger(options) {
   }
 
   function append(kind, details = {}) {
+    // Cross-process lock: two MCP instances must never append the same
+    // sequence (the duplicate seq 70/71 that bricked startup Dec 28).
+    const lockPath = path.join(directory, 'mcp-integrity.lock');
+    let lockFd;
+    for (let attempt = 0; attempt < 100; attempt++) {
+      try { lockFd = fs.openSync(lockPath, 'wx', 0o600); break; }
+      catch (e) {
+        if (e.code !== 'EEXIST') throw e;
+        try { if (Date.now() - fs.statSync(lockPath).mtimeMs > 30000) fs.unlinkSync(lockPath); } catch {}
+        const until = Date.now() + 50; while (Date.now() < until) {}
+      }
+    }
+    if (lockFd === undefined) throw new Error('integrity_lock_timeout');
+    try { return appendLocked(kind, details); }
+    finally { try { fs.closeSync(lockFd); } catch {} try { fs.unlinkSync(lockPath); } catch {} }
+  }
+
+  function appendLocked(kind, details = {}) {
+    verifyInner();
     if (typeof kind !== 'string' || !/^[a-z][a-z0-9._-]{1,63}$/.test(kind)) throw new Error('integrity_event_kind_invalid');
     if (!details || typeof details !== 'object' || Array.isArray(details)) throw new Error('integrity_event_details_invalid');
     const cleanDetails = JSON.parse(canonical(details));
