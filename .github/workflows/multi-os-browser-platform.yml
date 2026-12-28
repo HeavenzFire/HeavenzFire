@@ -33,17 +33,22 @@ jobs:
           - windows-latest
           - macos-latest
         node:
-          - '22.24.0'
           - '24.24.0'
+          - '26.15.0'
     defaults:
       run:
         working-directory: UnifiedField/BrowserPlatform
+        shell: bash
     steps:
-      - name: Check out repository
+      - name: Check out exact candidate
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
           submodules: false
+
+      - name: Verify checked-out candidate SHA
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -66,3 +71,112 @@ jobs:
 
       - name: Run unit and browser integration tests
         run: npm test
+
+      - name: Create deterministic source archive digest
+        env:
+          MATRIX_OS: ${{ matrix.os }}
+          MATRIX_NODE: ${{ matrix.node }}
+        run: |
+          git -C "$GITHUB_WORKSPACE" archive --format=tar "$GITHUB_SHA" UnifiedField/BrowserPlatform > source.tar
+          node -e 'const fs=require("node:fs");const crypto=require("node:crypto");const digest=crypto.createHash("sha256").update(fs.readFileSync("source.tar")).digest("hex");const name="source-"+process.env.MATRIX_OS+"-node-"+process.env.MATRIX_NODE+".sha256";fs.writeFileSync(name,digest+" "+process.env.GITHUB_SHA+"\n");'
+
+      - name: Upload source digest evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: source-check-${{ matrix.os }}-node-${{ matrix.node }}
+          path: UnifiedField/BrowserPlatform/source-${{ matrix.os }}-node-${{ matrix.node }}.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  verify-reproducible-source-archive:
+    name: Verify six-platform source reproducibility
+    runs-on: ubuntu-latest
+    needs: browser-platform
+    steps:
+      - name: Download all six matrix digests
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: source-check-*
+          path: checks
+          merge-multiple: true
+
+      - name: Require identical archive digest and exact candidate SHA
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const files = fs.readdirSync("checks").filter((name) => name.endsWith(".sha256")).sort();
+            if (files.length !== 6) throw new Error("Expected six matrix digest files; found " + files.length);
+            const rows = files.map((name) => {
+              const [digest, commit] = fs.readFileSync("checks/" + name, "utf8").trim().split(/\s+/);
+              if (!/^[a-f0-9]{64}$/.test(digest)) throw new Error("Invalid SHA-256 in " + name);
+              return { name, digest, commit };
+            });
+            if (new Set(rows.map((row) => row.digest)).size !== 1) throw new Error("Source archive differs across OS/runtime matrix");
+            if (new Set(rows.map((row) => row.commit)).size !== 1 || rows[0].commit !== process.env.EXPECTED_SHA) {
+              throw new Error("Matrix digest evidence does not bind to the exact candidate SHA");
+            }
+            console.log(JSON.stringify({ result: "PASS", matrixCells: rows.length, sourceSha256: rows[0].digest, candidateSha: rows[0].commit, files: rows.map((row) => row.name) }, null, 2));
+          '
+
+  source-provenance:
+    name: Attest source archive and dependency SBOM
+    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/hive-orchestrator-ready'
+    runs-on: ubuntu-latest
+    needs:
+      - browser-platform
+      - verify-reproducible-source-archive
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Check out exact candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          submodules: false
+
+      - name: Set up Node.js for lockfile SBOM
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.24.0'
+
+      - name: Verify exact candidate and create source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git archive --format=tar "$GITHUB_SHA" UnifiedField/BrowserPlatform > browser-platform-source.tar
+          test -s browser-platform-source.tar
+
+      - name: Generate CycloneDX SBOM from committed lockfile
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd UnifiedField/BrowserPlatform
+          npm sbom --package-lock-only --sbom-format cyclonedx > "$GITHUB_WORKSPACE/browser-platform.sbom.json"
+          test -s "$GITHUB_WORKSPACE/browser-platform.sbom.json"
+
+      - name: Attest source archive provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: browser-platform-source.tar
+
+      - name: Attest dependency SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: browser-platform-source.tar
+          sbom-path: browser-platform.sbom.json
+
+      - name: Upload source archive and SBOM
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: browser-platform-provenance-inputs
+          path: |
+            browser-platform-source.tar
+            browser-platform.sbom.json
+          if-no-files-found: error
+          retention-days: 30
