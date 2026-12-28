@@ -700,40 +700,67 @@ function createOrchestrator(options = {}) {
               maxParallel: runMaxParallel,
               maxTokens: roleMaxTokens,
               timeoutMs: provider === 'peerlink' ? peerLinkTimeoutMs : options.timeoutMs ?? 90000,
-              onRoleUpdate: record => {
+              onProgress: record => {
+                const statusByEvent = {
+                  role_started: 'running',
+                  role_completed: 'completed',
+                  role_review_required: 'review_required',
+                  role_failed: 'failed',
+                  role_blocked: 'blocked'
+                };
+                const status = statusByEvent[record.type];
+                if (!status || !record.roleId) return;
                 dispatchMetrics.roleEvents++;
                 const previous = dispatchMetrics.roleStates[record.roleId] || { status: 'pending' };
-                const roleState = { status: record.status || 'unknown', dispatchedAt: previous.dispatchedAt || null, terminalAt: null, durationMs: Number.isFinite(record.durationMs) ? record.durationMs : null };
-                if (record.status === 'running' && previous.status !== 'running') {
+                const roleState = {
+                  status,
+                  dispatchedAt: previous.dispatchedAt || null,
+                  terminalAt: null,
+                  durationMs: Number.isFinite(record.durationMs) ? record.durationMs : null
+                };
+                if (status === 'running' && previous.status !== 'running') {
                   roleState.dispatchedAt = now();
                   dispatchMetrics.roleDispatches++;
                   dispatchMetrics.activeRoles++;
                   dispatchMetrics.roleDispatchTimes[record.roleId] = roleState.dispatchedAt;
-                } else if (['completed', 'review_required', 'failed', 'blocked'].includes(record.status)) {
+                } else if (['completed', 'review_required', 'failed', 'blocked'].includes(status)) {
                   roleState.terminalAt = now();
                   dispatchMetrics.roleTerminalEvents++;
                   if (previous.status === 'running') dispatchMetrics.activeRoles = Math.max(0, dispatchMetrics.activeRoles - 1);
                 }
                 dispatchMetrics.roleStates[record.roleId] = roleState;
+                const agent = manifest.agents.find(item => item.id === record.roleId);
                 const checkpoint = {
-                  agentId: record.roleId, state: record.status, output: record.response || '', error: record.error || null,
-                  model: record.model, provider: executionProvider, dependencyIds: record.dependencyIds,
-                  blockedBy: record.blockedBy || [], usable: record.usable, refusal: record.refusal || false,
-                  roleSignalPassed: record.roleSignalPassed || false, roleSpecificityPassed: record.roleSpecificityPassed || false,
-                  roleSignals: record.roleSignals || [], requiredRoleSignals: record.requiredRoleSignals || 2,
-                  finishReason: record.finishReason || null, durationMs: record.durationMs || null,
-                  responseSha256: record.responseSha256 || null, recovery: record.recovery || null
+                  agentId: record.roleId,
+                  state: status,
+                  output: '',
+                  error: record.error || null,
+                  model: record.model,
+                  provider: executionProvider,
+                  dependencyIds: agent ? agent.dependsOn : [],
+                  blockedBy: record.blockedBy || [],
+                  usable: status === 'completed',
+                  refusal: record.refusal || false,
+                  roleSignalPassed: record.roleSpecificityPassed || false,
+                  roleSpecificityPassed: record.roleSpecificityPassed || false,
+                  roleSignals: [],
+                  requiredRoleSignals: 2,
+                  finishReason: record.finishReason || null,
+                  durationMs: record.durationMs || null,
+                  responseSha256: null,
+                  recovery: null
                 };
                 const snapshots = Array.isArray(task.results) ? task.results : [];
                 const existingIndex = snapshots.findIndex(item => item.agentId === checkpoint.agentId);
-                if (existingIndex < 0) snapshots.push(checkpoint); else snapshots[existingIndex] = checkpoint;
+                if (existingIndex < 0) snapshots.push(checkpoint);
+                else snapshots[existingIndex] = checkpoint;
                 task.results = snapshots;
                 task.updatedAt = now();
                 ledger.save(task);
               },
               invoke: options.invoke ? async request => {
                 const agent = manifest.agents.find(item => item.id === request.roleId);
-                const result = await options.invoke({ agent, goal: task.goal, model: request.model, prompt: request.prompt, systemPrompt: request.systemPrompt, maxTokens: request.maxTokens, temperature: request.temperature, ollamaUrl, llamaCppUrl, peerLinkUrl, peerLinkToken, timeoutMs: provider === 'peerlink' ? peerLinkTimeoutMs : request.timeoutMs });
+                const result = await options.invoke({ agent, goal: task.goal, model: request.model, prompt: request.prompt, systemPrompt: request.systemPrompt, maxTokens: request.maxTokens, temperature: 0, ollamaUrl, llamaCppUrl, peerLinkUrl, peerLinkToken, timeoutMs: provider === 'peerlink' ? peerLinkTimeoutMs : request.timeoutMs });
                 return {
                   response: result && result.state === 'completed' && typeof result.output === 'string' ? result.output : '',
                   finishReason: result && result.finishReason ? result.finishReason : (result && result.state === 'completed' ? 'stop' : 'error'),
