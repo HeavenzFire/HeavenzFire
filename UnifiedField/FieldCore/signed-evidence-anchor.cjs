@@ -39,6 +39,7 @@ function normalizePayload(input) {
   if (!Number.isSafeInteger(ledgerSequence) || ledgerSequence < 1) throw new TypeError('anchor_ledger_sequence_invalid');
   const ledgerHeadHash = requiredString(input.ledgerHeadHash, 'ledgerHeadHash', 64);
   if (!SHA256_RE.test(ledgerHeadHash)) throw new TypeError('anchor_ledger_head_invalid');
+  const ledgerHeadArtifactId = requiredString(input.ledgerHeadArtifactId, 'ledgerHeadArtifactId', 200);
   const manifestSha3_256 = requiredString(input.manifestSha3_256, 'manifestSha3_256', 64);
   if (!SHA256_RE.test(manifestSha3_256)) throw new TypeError('anchor_manifest_digest_invalid');
   const signerId = requiredString(input.signerId, 'signerId', 128);
@@ -49,34 +50,47 @@ function normalizePayload(input) {
   const previousAnchorHash = input.previousAnchorHash == null ? null : requiredString(input.previousAnchorHash, 'previousAnchorHash', 64);
   if (previousAnchorHash !== null && !SHA256_RE.test(previousAnchorHash)) throw new TypeError('anchor_previous_hash_invalid');
   return { schema: SCHEMA, repository, branch, commitSha, ledgerSequence, ledgerHeadHash,
-    manifestSha3_256, signerId, issuedAt, previousAnchorHash };
+    ledgerHeadArtifactId, manifestSha3_256, signerId, issuedAt, previousAnchorHash };
 }
 
-function anchorDigest(payload) {
-  return crypto.createHash('sha256').update(canonical(payload), 'utf8').digest('hex');
+function anchorDigest(value) {
+  return crypto.createHash('sha256').update(canonical(value), 'utf8').digest('hex');
+}
+
+function assertManifestBindsLedgerHead(manifest, payload) {
+  const entry = manifest.entries.find(item => item.artifactId === payload.ledgerHeadArtifactId);
+  if (!entry || entry.sha256 !== payload.ledgerHeadHash) {
+    throw new Error('anchor_manifest_does_not_bind_ledger_head');
+  }
 }
 
 function createSignedEvidenceAnchor({ manifest, repository, branch, commitSha, ledgerSequence,
-  ledgerHeadHash, signerId, privateKey, issuedAt = new Date().toISOString(), previousAnchorHash = null }) {
+  ledgerHeadHash, ledgerHeadArtifactId, signerId, privateKey, issuedAt = new Date().toISOString(),
+  previousAnchorHash = null }) {
   const manifestCheck = verifyAnchorManifest(manifest);
   const payload = normalizePayload({
     schema: SCHEMA, repository, branch, commitSha, ledgerSequence, ledgerHeadHash,
-    manifestSha3_256: manifest.manifestSha3_256, signerId, issuedAt, previousAnchorHash
+    ledgerHeadArtifactId, manifestSha3_256: manifest.manifestSha3_256,
+    signerId, issuedAt, previousAnchorHash
   });
+  assertManifestBindsLedgerHead(manifest, payload);
   const privateObject = crypto.createPrivateKey(privateKey);
   if (privateObject.asymmetricKeyType !== 'ed25519') throw new TypeError('anchor_key_must_be_ed25519');
   const publicObject = crypto.createPublicKey(privateObject);
   const keyId = publicKeyId(publicObject);
   const signature = crypto.sign(null, Buffer.from(canonical(payload), 'utf8'), privateObject).toString('base64url');
   const envelope = { payload, keyId, signature };
-  return Object.freeze({ ...envelope, anchorHash: anchorDigest({ ...envelope, signature }), manifestCheck });
+  return Object.freeze({ ...envelope, anchorHash: anchorDigest(envelope), manifestCheck });
 }
 
-function verifySignedEvidenceAnchor(envelope, { publicKey, expectedRepository, expectedBranch,
+function verifySignedEvidenceAnchor(envelope, { publicKey, manifest, expectedRepository, expectedBranch,
   expectedCommitSha, minimumSequence, expectedPreviousAnchorHash, now = Date.now(),
   maxClockSkewMs = MAX_CLOCK_SKEW_MS } = {}) {
   if (!envelope || typeof envelope !== 'object' || Array.isArray(envelope)) throw new TypeError('anchor_envelope_invalid');
+  const manifestCheck = verifyAnchorManifest(manifest);
   const payload = normalizePayload(envelope.payload);
+  if (manifest.manifestSha3_256 !== payload.manifestSha3_256) throw new Error('anchor_manifest_digest_mismatch');
+  assertManifestBindsLedgerHead(manifest, payload);
   const key = crypto.createPublicKey(publicKey);
   const keyId = publicKeyId(key);
   if (envelope.keyId !== keyId) throw new Error('anchor_signer_key_mismatch');
@@ -102,8 +116,9 @@ function verifySignedEvidenceAnchor(envelope, { publicKey, expectedRepository, e
   if (envelope.anchorHash !== expectedHash) throw new Error('anchor_digest_mismatch');
   return Object.freeze({ ok: true, repository: payload.repository, branch: payload.branch,
     commitSha: payload.commitSha, ledgerSequence: payload.ledgerSequence,
-    ledgerHeadHash: payload.ledgerHeadHash, signerId: payload.signerId,
-    keyId, anchorHash: expectedHash, issuedAt: payload.issuedAt });
+    ledgerHeadHash: payload.ledgerHeadHash, ledgerHeadArtifactId: payload.ledgerHeadArtifactId,
+    manifestSha3_256: payload.manifestSha3_256, signerId: payload.signerId,
+    keyId, anchorHash: expectedHash, issuedAt: payload.issuedAt, manifestCheck });
 }
 
 module.exports = { SCHEMA, canonical, createSignedEvidenceAnchor, verifySignedEvidenceAnchor, publicKeyId };
