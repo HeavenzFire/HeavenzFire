@@ -300,3 +300,34 @@ test('dispatch admission approval ID must match the active run approval', async 
   assert.equal(calls, 0);
   assert.equal(report.completedRoles, 0);
 });
+
+
+test('mandatory identity authorization cannot be omitted at Hive construction', () => {
+  assert.throws(() => createAgentHive({
+    autonomyPolicy: AUTONOMY_POLICY,
+    resolveAdmissionContext: async () => ADMISSION_CONTEXT,
+    requireIdentityAuthorization: true,
+    invokeRole: async () => ({ output: 'must not run' })
+  }), /identity_dispatch_authorizer_required/);
+});
+
+test('identity authorization abstention produces zero worker invocations', async () => {
+  let calls = 0;
+  const hive = createTestHive({
+    requireIdentityAuthorization: true,
+    authorizeDispatch: async request => ({
+      decision: 0,
+      taskId: request.taskId,
+      approvalId: request.approvalId,
+      label: 'abstain',
+      reasons: ['identity_attestation_missing']
+    }),
+    invokeRole: async () => { calls++; return { output: 'must not run' }; }
+  });
+  const report = await hive.run({ goal: 'identity gate zero invocation proof', backends });
+  assert.equal(calls, 0);
+  assert.equal(report.completedRoles, 0);
+  assert.equal(report.failedRoles, ROLES.length);
+  assert.ok(report.results.every(item => item.state === 'blocked' || item.state === 'failed'));
+  assert.ok(report.results.some(item => item.admission && item.admission.decision === 0));
+});
