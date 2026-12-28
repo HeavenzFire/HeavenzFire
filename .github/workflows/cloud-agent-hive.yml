@@ -1,6 +1,16 @@
 name: HeavenzFire Cloud Agent Hive
 
 on:
+  push:
+    branches:
+      - fix/hive-orchestrator-ready
+    paths:
+      - 'UnifiedField/AgentHive/**'
+      - 'UnifiedField/FieldCore/autonomy-core.cjs'
+      - 'UnifiedField/FieldCore/autonomy-core.test.cjs'
+      - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
+      - 'UnifiedField/QuantumLab/deterministic-agent-fleet.cjs'
+      - '.github/workflows/cloud-agent-hive.yml'
   workflow_dispatch:
     inputs:
       goal:
@@ -22,12 +32,35 @@ permissions:
   contents: read
 
 concurrency:
-  group: heavenzfire-cloud-agent-hive
+  group: heavenzfire-cloud-agent-hive-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  agent-hive-validation:
+    name: Agent Hive unit and syntax validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check cloud runner and Hive syntax
+        run: |
+          node --check UnifiedField/AgentHive/cloud-hive-runner.cjs
+          node --check UnifiedField/AgentHive/hive.cjs
+      - name: Test Hive admission, scheduling, and failure handling
+        run: |
+          node --test UnifiedField/AgentHive/hive.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs
+
   approval-required:
-    if: ${{ inputs.approve_execution != true }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approve_execution != true }}
+    needs: agent-hive-validation
     runs-on: ubuntu-latest
     steps:
       - name: No dispatch without approval
@@ -36,8 +69,8 @@ jobs:
           echo "Re-run the workflow and explicitly set approve_execution=true."
 
   cloud-hive:
-    if: ${{ inputs.approve_execution == true }}
-    # environment removed: production env secret was empty, use repo HF_PEERLINK_URL
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approve_execution == true }}
+    needs: agent-hive-validation
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -45,6 +78,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          submodules: false
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
