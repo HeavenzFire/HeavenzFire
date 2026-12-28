@@ -830,7 +830,7 @@ if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error('HF_MCP
 if (!['127.0.0.1','::1','localhost'].includes(HOST)) throw new Error('MCP_server_must_bind_loopback');
 if (!/^[a-f0-9]{64}$/.test(OWNER_TOKEN_HASH)) throw new Error('owner_credential_missing_or_invalid; run explicit owner credential initialization');
 loadOAuthState().then(() => {
-  integrityLedger = createIntegrityLedger({ directory: OAUTH_STATE_DIR, key: Buffer.from(OWNER_TOKEN_HASH, 'hex'), allowRecovery: process.env.HF_MCP_INTEGRITY_RECOVERY === '1', allowInitialize: process.env.HF_MCP_INTEGRITY_REBASELINE === '1' });
+  integrityLedger = createIntegrityLedger({ directory: OAUTH_STATE_DIR, key: Buffer.from(OWNER_TOKEN_HASH, 'hex'), allowRecovery: process.env.HF_MCP_INTEGRITY_RECOVERY === '1', allowInitialize: process.env.HF_MCP_INTEGRITY_INITIALIZE === '1' });
   const fingerprint = runtimeFingerprint();
   const baseline = integrityLedger.latest('runtime.baseline');
   if (process.env.HF_MCP_INTEGRITY_REBASELINE === '1') {
