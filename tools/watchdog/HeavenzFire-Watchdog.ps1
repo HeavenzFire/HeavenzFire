@@ -11,11 +11,11 @@ $BridgeLauncher=Join-Path $Root 'UnifiedField\PeerLink\Start-HeavenzFire-Bridge.
 $BlenderExe='D:\HeavenzFire\Tools\Blender\5.2.5\portable\blender-5.2.5-windows-x64\blender.exe'
 $RoseyBlend='C:\Users\rucke\HeavenzFire\UnifiedField\HeavenzFire\UnifiedField\QuantumLab\HeavenzFire-Studio\asset-sources\rosey\Rosey packed.blend'
 $BlenderBridge='D:\HeavenzFire\Tools\Blender\heavenzfire_blender_bridge.py'
-$ComfyRoot='C:\Users\rucke\HeavenzFire\UnifiedField\HeavenzFire\UnifiedField\QuantumLab\ComfyUI'
+$ComfyRoot=Join-Path $Root 'UnifiedField\QuantumLab\ComfyUI'
 $ComfyPython=Join-Path $ComfyRoot '.venv\Scripts\python.exe'
 $OllamaExe=Join-Path $env:LOCALAPPDATA 'Programs\Ollama\ollama.exe'
 $ImageApp=Join-Path $Root 'heavenzfire-image-app.py';$Python='C:\Users\rucke\miniconda3\python.exe'
-$HumanForge='C:\Users\rucke\HeavenzFire\UnifiedField\HeavenzFire\UnifiedField\QuantumLab\HeavenzFire-Studio\apps\human-forge'
+$HumanForge=Join-Path $Root 'UnifiedField\QuantumLab\HeavenzFire-Studio\apps\human-forge'
 $Npm=(Get-Command npm.cmd -ErrorAction SilentlyContinue).Source
 $PowerShellExe=(Get-Command powershell.exe -ErrorAction Stop).Source
 function Get-AvatarProcess([string]$ScriptName){
@@ -53,13 +53,6 @@ function Start-ProcessSafe([string]$File,[string[]]$Args,[string]$Cwd,[string]$N
  if(-not(Test-Path -LiteralPath $File)){throw "$Name executable or entrypoint missing"}
  Start-Process -FilePath $File -ArgumentList $Args -WorkingDirectory $Cwd -WindowStyle Hidden|Out-Null
 }
-function Stop-OptionalByPort([int]$Port,[string]$Name,[string]$ExpectedName,[string]$CommandMustContain){
- $listener=Get-Listener $Port;if(-not $listener -or $ProtectedPorts.ContainsKey($Port)){return}
- $targetPid=[int]$listener.OwningProcess;$p=Get-CimInstance Win32_Process -Filter "ProcessId=$targetPid"
- if(-not $p -or $p.Name-ne $ExpectedName){return}
- if($CommandMustContain -and $p.CommandLine-notlike "*$CommandMustContain*"){return}
- Stop-Process -Id $targetPid -Force;Write-Health 'ram-guard-stop' $Name 'STOPPED' @{pid=$targetPid;port=$Port}
-}
 function Start-Mcp{if(Get-Listener 18888){throw 'MCP port occupied; refusing to replace listener'};if(Get-CimInstance Win32_Process|Where-Object{$_.CommandLine -like '*heavenzfire-mcp.cjs*'}){throw 'MCP process is already starting'};Start-ProcessSafe $PowerShellExe @('-NoProfile','-ExecutionPolicy','Bypass','-File',$McpLauncher) $Root 'MCP'}
 function Start-BridgePair{if((Get-Listener 18990) -or (Get-Listener 18797)){throw 'PeerLink/orchestrator partial state; refusing unsafe paired restart'};if(Get-CimInstance Win32_Process|Where-Object{$_.CommandLine -like '*peerlink-windows.cjs*' -or $_.CommandLine -like '*orchestrator.cjs*'}){throw 'PeerLink/orchestrator process is already starting'};Start-ProcessSafe $PowerShellExe @('-NoProfile','-ExecutionPolicy','Bypass','-File',$BridgeLauncher) $Root 'PeerLink+Orchestrator'}
 function Start-Blender{if(Get-Process blender -ErrorAction SilentlyContinue){throw 'Blender process exists; refusing duplicate launch'};if(Get-Listener 9876){throw 'Blender bridge port already occupied'};Start-ProcessSafe $BlenderExe @($RoseyBlend,'--python',$BlenderBridge) (Split-Path $BlenderExe) 'Blender'}
@@ -68,13 +61,14 @@ function Start-Ollama{if(Get-Process ollama -ErrorAction SilentlyContinue){throw
 function Start-ImageApp{if(Get-CimInstance Win32_Process|Where-Object{$_.CommandLine -like '*heavenzfire-image-app.py*'}){throw 'Image App process is already starting'};if(-not(Test-LocalHealth 8188 '/system_stats')){throw 'ComfyUI is not healthy'};Start-ProcessSafe $Python @($ImageApp) $Root 'Image App'}
 function Start-HumanForge{if(Get-CimInstance Win32_Process|Where-Object {$_.CommandLine -like '*vite*4173*'}){throw 'Human Forge process is already starting'};if(-not $Npm){throw 'npm.cmd unavailable'};Start-ProcessSafe $env:ComSpec @('/d','/c','npm run dev') $HumanForge 'Human Forge'}
 function Invoke-RamGuard{
- $free=Get-FreeRam;if($free -ge 0.5){return}
- if(-not $script:LowMemoryMode){$script:LowMemoryMode=$true;Write-Health 'ram-guard-enter' 'system' 'LOW_MEMORY' @{}}
- Stop-OptionalByPort 8795 'Image App' 'python.exe' 'heavenzfire-image-app.py'
- if((Get-FreeRam) -lt 0.5){Stop-OptionalByPort 4173 'Human Forge' 'node.exe' 'vite'}
- if((Get-FreeRam) -lt 0.5){Stop-OptionalByPort 8188 'ComfyUI' 'python.exe' 'main.py'}
- $avatarMindAlive = ((Get-AvatarProcess 'avatar_talk.py') -ne $null) -or ((Get-AvatarProcess 'avatar_duo.py') -ne $null)
- if((Get-FreeRam) -lt 0.5 -and -not $avatarMindAlive){Stop-OptionalByPort 11434 'Ollama' 'ollama.exe' 'ollama.exe'}
+ $free=Get-FreeRam
+ if($free -ge 0.5){return}
+ if(-not $script:LowMemoryMode){
+  $script:LowMemoryMode=$true
+  Write-Health 'ram-guard-enter' 'system' 'LOW_MEMORY' @{action='preserve-running-processes';optionalStarts='deferred'}
+ } else {
+  Write-Health 'ram-guard-preserve' 'system' 'LOW_MEMORY' @{action='no-processes-terminated';optionalStarts='deferred'}
+ }
 }
 function Invoke-Monitor{
  Invoke-RamGuard;$free=Get-FreeRam;$allowOptional=($free -ge 1.5)
