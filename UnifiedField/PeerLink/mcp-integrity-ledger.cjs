@@ -89,7 +89,7 @@ function createIntegrityLedger(options) {
     writeAtomic(anchorPath, JSON.stringify(anchor) + '\n');
   }
 
-  function verify() {
+  function verifyInner() {
     const hasChain = safeRegularFile(chainPath);
     const hasAnchor = safeRegularFile(anchorPath);
     const allowRecovery = options.allowRecovery === true;
@@ -241,6 +241,34 @@ function createIntegrityLedger(options) {
   function latest(kind) {
     const record = latestEvents.get(kind);
     return record ? JSON.parse(JSON.stringify(record)) : null;
+  }
+
+  function verify() {
+    try { return verifyInner(); }
+    catch (error) {
+      // Owner-authenticated recovery (-RecoverIntegrity): a present-but-invalid
+      // chain/anchor pair must not brick startup forever. Quarantine both files
+      // as evidence (never delete), then start a fresh authenticated chain.
+      if (options.allowRecovery !== true || !/^integrity_/.test(String(error.message || ''))) throw error;
+      // Only recover when the surviving anchor authenticates under the owner
+      // key; a wrong key or forged anchor still fails closed.
+      let anchorOk = false;
+      try {
+        const a = JSON.parse(fs.readFileSync(anchorPath, 'utf8'));
+        anchorOk = a && a.schema === ANCHOR_SCHEMA && Number.isSafeInteger(a.sequence) &&
+          /^[a-f0-9]{64}$/.test(a.headHash || '') && /^[a-f0-9]{64}$/.test(a.mac || '') &&
+          crypto.timingSafeEqual(Buffer.from(anchorMac(a.sequence, a.headHash), 'hex'), Buffer.from(a.mac, 'hex'));
+      } catch {}
+      if (!anchorOk) throw error;
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      for (const file of [chainPath, anchorPath]) {
+        try { fs.renameSync(file, file + '.quarantine-' + stamp); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+      }
+      sequence = 0; headHash = ZERO_HASH; latestEvents = new Map();
+      writeAtomic(chainPath, ''); saveAnchor();
+      append('integrity.recovered', { quarantined: stamp, reason: String(error.message).slice(0, 96) });
+      return status();
+    }
   }
 
   verify();

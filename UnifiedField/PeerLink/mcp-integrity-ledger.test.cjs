@@ -142,3 +142,17 @@ test('authenticated recovery does not rewrite an already-valid anchor', t => {
   assert.deepEqual(verified.status(), initial.status());
   assert.equal(fs.readFileSync(verified.anchorPath, 'utf8'), before);
 });
+
+test('owner recovery quarantines a present-but-mismatched pair and restarts', t => {
+  const directory = fixture(t);
+  const initial = createIntegrityLedger({ directory, key: KEY, allowInitialize: true });
+  initial.append('runtime.started', { pid: 1 });
+  // Corrupt the chain while keeping an authenticated anchor.
+  fs.appendFileSync(initial.chainPath, '{"bogus":true}\n');
+  assert.throws(() => createIntegrityLedger({ directory, key: KEY }), /integrity_/);
+  const recovered = createIntegrityLedger({ directory, key: KEY, allowRecovery: true });
+  assert.equal(recovered.status().verified, true);
+  assert.ok(fs.readdirSync(directory).some(name => name.includes('.quarantine-')));
+  const again = createIntegrityLedger({ directory, key: KEY });
+  assert.equal(again.status().verified, true);
+});
