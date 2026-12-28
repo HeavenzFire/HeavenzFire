@@ -5,9 +5,12 @@ $Root=(Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $StateRoot=Join-Path $env:LOCALAPPDATA 'HeavenzFire\Watchdog';$LogFile=Join-Path $StateRoot 'health.jsonl'
 New-Item -ItemType Directory -Force -Path $StateRoot | Out-Null
 $MutexName='Local\HeavenzFire.SystemWatchdog';$Mutex=$null;$Held=$false;$NextRetry=@{};$Backoff=@{};$LastState=@{};$LowMemoryMode=$false
-$ProtectedPorts=@{18888=$true;18990=$true;18797=$true;9876=$true}
+$ProtectedPorts=@{18888=$true;18889=$true;18990=$true;18797=$true;9876=$true}
 $McpLauncher=Join-Path $Root 'UnifiedField\PeerLink\Start-HeavenzFire-MCP.ps1'
 $BridgeLauncher=Join-Path $Root 'UnifiedField\PeerLink\Start-HeavenzFire-Bridge.ps1'
+$BrowserRoot=Join-Path $Root 'UnifiedField\BrowserPlatform'
+$BrowserEntry=Join-Path $BrowserRoot 'server.cjs'
+$NodeExe=(Get-Command node -ErrorAction Stop).Source
 $BlenderExe='D:\HeavenzFire\Tools\Blender\5.2.5\portable\blender-5.2.5-windows-x64\blender.exe'
 $RoseyBlend='C:\Users\rucke\HeavenzFire\UnifiedField\HeavenzFire\UnifiedField\QuantumLab\HeavenzFire-Studio\asset-sources\rosey\Rosey packed.blend'
 $BlenderBridge='D:\HeavenzFire\Tools\Blender\heavenzfire_blender_bridge.py'
@@ -53,6 +56,24 @@ function Start-ProcessSafe([string]$File,[string[]]$Args,[string]$Cwd,[string]$N
  if(-not(Test-Path -LiteralPath $File)){throw "$Name executable or entrypoint missing"}
  Start-Process -FilePath $File -ArgumentList $Args -WorkingDirectory $Cwd -WindowStyle Hidden|Out-Null
 }
+function Start-BrowserPlatform{
+ if(Get-Listener 18889){throw 'Browser Platform port occupied; refusing to replace listener'}
+ if(Get-CimInstance Win32_Process|Where-Object{$_.CommandLine -like '*BrowserPlatform*server.cjs*'}){throw 'Browser Platform process is already starting'}
+ if(-not(Test-Path -LiteralPath (Join-Path $BrowserRoot 'node_modules\playwright\package.json'))){throw 'Browser Platform Playwright dependency missing; no install or download attempted'}
+ $VersionText=& $NodeExe --version
+ if($LASTEXITCODE -ne 0){throw 'Node version check failed'}
+ $Version=[Version]($VersionText.TrimStart('v'))
+ if($Version -lt [Version]'20.18.0'){throw "Browser Platform requires Node 20.18.0 or newer; found $Version"}
+ $ChromiumPath=& $NodeExe -e "process.stdout.write(require('playwright').chromium.executablePath())"
+ if($LASTEXITCODE -ne 0 -or -not(Test-Path -LiteralPath $ChromiumPath)){throw 'Playwright Chromium is missing; no browser download attempted'}
+ $OldMode=$env:HF_BROWSER_MODE;$OldHost=$env:HF_BROWSER_HOST;$OldPort=$env:HF_BROWSER_PORT;$OldToken=$env:HF_BROWSER_TOKEN
+ try{
+  $env:HF_BROWSER_MODE='local';$env:HF_BROWSER_HOST='127.0.0.1';$env:HF_BROWSER_PORT='18889';$env:HF_BROWSER_TOKEN=''
+  Start-ProcessSafe $NodeExe @($BrowserEntry) $BrowserRoot 'Browser Platform'
+ }finally{
+  $env:HF_BROWSER_MODE=$OldMode;$env:HF_BROWSER_HOST=$OldHost;$env:HF_BROWSER_PORT=$OldPort;$env:HF_BROWSER_TOKEN=$OldToken
+ }
+}
 function Start-Mcp{if(Get-Listener 18888){throw 'MCP port occupied; refusing to replace listener'};if(Get-CimInstance Win32_Process|Where-Object{$_.CommandLine -like '*heavenzfire-mcp.cjs*'}){throw 'MCP process is already starting'};Start-ProcessSafe $PowerShellExe @('-NoProfile','-ExecutionPolicy','Bypass','-File',$McpLauncher) $Root 'MCP'}
 function Start-BridgePair{if((Get-Listener 18990) -or (Get-Listener 18797)){throw 'PeerLink/orchestrator partial state; refusing unsafe paired restart'};if(Get-CimInstance Win32_Process|Where-Object{$_.CommandLine -like '*peerlink-windows.cjs*' -or $_.CommandLine -like '*orchestrator.cjs*'}){throw 'PeerLink/orchestrator process is already starting'};Start-ProcessSafe $PowerShellExe @('-NoProfile','-ExecutionPolicy','Bypass','-File',$BridgeLauncher) $Root 'PeerLink+Orchestrator'}
 function Start-Blender{if(Get-Process blender -ErrorAction SilentlyContinue){throw 'Blender process exists; refusing duplicate launch'};if(Get-Listener 9876){throw 'Blender bridge port already occupied'};Start-ProcessSafe $BlenderExe @($RoseyBlend,'--python',$BlenderBridge) (Split-Path $BlenderExe) 'Blender'}
@@ -74,6 +95,8 @@ function Invoke-Monitor{
  Invoke-RamGuard;$free=Get-FreeRam;$allowOptional=($free -ge 1.5)
  $mcp=Test-LocalHealth 18888 '/health' 'heavenzfire-mcp';Set-State 'MCP:18888' $mcp
  if(-not $mcp -and -not(Get-Listener 18888)){Start-Tracked 'MCP' {Start-Mcp}}
+ $browser=Test-LocalHealth 18889 '/health' 'heavenzfire-browser-platform';Set-State 'BrowserPlatform:18889' $browser
+ if(-not $browser -and -not(Get-Listener 18889) -and $allowOptional){Start-Tracked 'Browser Platform' {Start-BrowserPlatform}}
  $peer=Test-LocalHealth 18990 '/health' 'heavenzfire-peerlink-hub';$orch=Test-LocalHealth 18797 '/health' 'heavenzfire-local-16-agent-orchestrator'
  Set-State 'PeerLink:18990' $peer;Set-State 'Orchestrator:18797' $orch
  if(-not $peer -and -not $orch -and -not(Get-Listener 18990) -and -not(Get-Listener 18797)){Start-Tracked 'PeerLink+Orchestrator' {Start-BridgePair}}
