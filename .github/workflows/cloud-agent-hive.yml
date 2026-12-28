@@ -62,7 +62,7 @@ jobs:
           node --check UnifiedField/AgentHive/hive.cjs
       - name: Test Hive admission, scheduling, failure handling, and workflow permissions
         run: |
-          node --test UnifiedField/AgentHive/hive.test.cjs src/identity/index.test.cjs src/identity/dispatch-authorization.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/AgentHive/workflow-permissions.test.cjs
+          node --test UnifiedField/AgentHive/hive.test.cjs src/identity/index.test.cjs src/identity/dispatch-authorization.test.cjs src/identity/trust-bundle.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/AgentHive/workflow-permissions.test.cjs
 
   approval-required:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.approve_execution != true }}
