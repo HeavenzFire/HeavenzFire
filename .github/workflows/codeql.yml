@@ -2,7 +2,7 @@ name: CodeQL Security Analysis
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, fix/hive-orchestrator-ready]
   push:
     branches: [main]
   schedule:
