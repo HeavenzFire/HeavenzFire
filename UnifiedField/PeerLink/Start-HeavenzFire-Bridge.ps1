@@ -92,7 +92,31 @@ function Get-ExistingDpapiSecret([string]$Name,[string]$File) {
         } catch {}
         throw 'existing_approval_hmac_dpapi_secret_invalid; preserved_without_rotation'
     }
-    if ($Plain.Length -ne 64 -or $Plain -notmatch '^[a-f0-9]+
+    if ($Plain.Length -ne 64 -or $Plain -notmatch '^[a-f0-9]+$') {
+        throw ('existing_' + $Name + '_dpapi_secret_invalid; preserved_without_rotation')
+    }
+    return $Plain
+}
+
+if ($env:HF_ORCHESTRATOR_BEARER_TOKEN) {
+    if ($env:HF_ORCHESTRATOR_BEARER_TOKEN.Length -lt 32 -or $env:HF_ORCHESTRATOR_BEARER_TOKEN.Length -gt 512 -or $env:HF_ORCHESTRATOR_BEARER_TOKEN -notmatch '^[A-Za-z0-9._~-]+$') { throw 'inherited_orchestrator_bearer_invalid; no secret was changed' }
+} else {
+    $env:HF_ORCHESTRATOR_BEARER_TOKEN = Get-ExistingDpapiSecret 'orchestrator-bearer' (Join-Path $CanopySecretRoot 'orchestrator-bearer.dpapi')
+    if (-not $env:HF_ORCHESTRATOR_BEARER_TOKEN) { throw 'persistent_orchestrator_bearer_missing; no credential was generated' }
+}
+if ($env:HF_APPROVAL_HMAC_KEY) {
+    try {
+        $ApprovalBytes = [Convert]::FromBase64String($env:HF_APPROVAL_HMAC_KEY)
+        if ($ApprovalBytes.Length -ne 32) { throw 'invalid' }
+        [Array]::Clear($ApprovalBytes,0,$ApprovalBytes.Length)
+    } catch { throw 'inherited_approval_hmac_invalid; no secret was changed' }
+} else {
+    $env:HF_APPROVAL_HMAC_KEY = Get-ExistingDpapiSecret 'approval-hmac' (Join-Path $CanopySecretRoot 'approval-hmac.dpapi')
+    if (-not $env:HF_APPROVAL_HMAC_KEY) { throw 'persistent_approval_hmac_missing; no credential was generated' }
+}
+
+Add-Type -AssemblyName System.Security
+if (Test-Path -LiteralPath $PeerTokenFile) {
     $Encrypted = [Convert]::FromBase64String((Get-Content -LiteralPath $PeerTokenFile -Raw).Trim())
     $TokenBytes = [Security.Cryptography.ProtectedData]::Unprotect($Encrypted, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
     try { $env:HF_PEERLINK_TOKEN = [Text.Encoding]::UTF8.GetString($TokenBytes) }
@@ -171,220 +195,6 @@ for ($i = 0; $i -lt 20; $i++) {
             $OrchestratorHealth.provider -eq 'peerlink' -and
             $OrchestratorHealth.authConfigured -eq $true -and
             $OrchestratorHealth.approvalVerifierConfigured -eq $true) {
-            $Ready = $true
-            break
-        }
-    } catch {}
-    if ($Process.HasExited) { break }
-}
-
-if (-not $Ready) {
-    $ErrorTail = if (Test-Path $Stderr) { Get-Content $Stderr -Tail 30 } else { @() }
-    Write-Host 'Bridge did not pass both health checks.' -ForegroundColor Red
-    if ($ErrorTail) { $ErrorTail | ForEach-Object { Write-Host $_ } }
-    Write-Host "Logs: $Stdout ; $Stderr"
-    if ($Process.HasExited) { throw "Bridge process exited with code $($Process.ExitCode)." }
-    throw 'Bridge startup timed out. Inspect the logs before retrying.'
-}
-
-Write-Host '[READY] HeavenzFire Bridge is running.' -ForegroundColor Green
-Write-Host "Process ID: $($Process.Id)"
-Write-Host "PeerLink health: http://127.0.0.1:$PeerPort/health"
-Write-Host "Orchestrator health: http://127.0.0.1:$OrchestratorPort/health"
-Write-Host "Logs: $LogDir"
-) {
-        throw ('existing_' + $Name + '_dpapi_secret_invalid; preserved_without_rotation')
-    }
-    return $Plain
-}
-
-if ($env:HF_ORCHESTRATOR_BEARER_TOKEN) {
-    if ($env:HF_ORCHESTRATOR_BEARER_TOKEN.Length -lt 32 -or $env:HF_ORCHESTRATOR_BEARER_TOKEN.Length -gt 512 -or $env:HF_ORCHESTRATOR_BEARER_TOKEN -notmatch '^[A-Za-z0-9._~-]+
-    $Encrypted = [Convert]::FromBase64String((Get-Content -LiteralPath $PeerTokenFile -Raw).Trim())
-    $TokenBytes = [Security.Cryptography.ProtectedData]::Unprotect($Encrypted, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
-    try { $env:HF_PEERLINK_TOKEN = [Text.Encoding]::UTF8.GetString($TokenBytes) }
-    finally {
-        [Array]::Clear($TokenBytes, 0, $TokenBytes.Length)
-        [Array]::Clear($Encrypted, 0, $Encrypted.Length)
-    }
-} else {
-    $Random = New-Object byte[] 32
-    $Rng = [Security.Cryptography.RandomNumberGenerator]::Create()
-    try { $Rng.GetBytes($Random) } finally { $Rng.Dispose() }
-    $Token = ([BitConverter]::ToString($Random)).Replace('-', '').ToLowerInvariant()
-    $Plain = [Text.Encoding]::UTF8.GetBytes($Token)
-    try {
-        $Encrypted = [Security.Cryptography.ProtectedData]::Protect($Plain, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
-        [Convert]::ToBase64String($Encrypted) | Set-Content -LiteralPath $PeerTokenFile -NoNewline
-        $env:HF_PEERLINK_TOKEN = $Token
-    } finally {
-        [Array]::Clear($Random, 0, $Random.Length)
-        [Array]::Clear($Plain, 0, $Plain.Length)
-        if ($Encrypted) { [Array]::Clear($Encrypted, 0, $Encrypted.Length) }
-        $Token = $null
-    }
-}
-if (-not $env:HF_PEERLINK_TOKEN -or $env:HF_PEERLINK_TOKEN.Length -lt 32) {
-    throw 'Unable to load a valid DPAPI-protected PeerLink token.'
-}
-
-$env:HF_PEERLINK_HOST = '127.0.0.1'
-$env:HF_PEERLINK_PORT = [string]$PeerPort
-$env:HF_PEERLINK_INFERENCE_URL = $RuntimeUrl
-$env:HF_PEERLINK_MODEL = $Model
-$env:HF_PEERLINK_PEER_ID = 'windows-' + ($env:COMPUTERNAME -replace '[^A-Za-z0-9._-]', '-')
-$StateDir = Join-Path $env:LOCALAPPDATA 'HeavenzFire\state'
-New-Item -ItemType Directory -Path $StateDir -Force | Out-Null
-$env:HF_PEERLINK_JOURNAL = Join-Path $StateDir 'peerlink-events.jsonl'
-$env:HF_ORCHESTRATOR_HOST = '127.0.0.1'
-$env:HF_ORCHESTRATOR_PORT = [string]$OrchestratorPort
-$env:HF_ORCHESTRATOR_PROVIDER = 'peerlink'
-$env:HF_LOCAL_MODEL = $Model
-$env:HF_TASK_LEDGER_PATH = Join-Path $StateDir 'tasks.jsonl'
-
-$LogDir = Join-Path $env:LOCALAPPDATA 'HeavenzFire\logs'
-New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
-$Stdout = Join-Path $LogDir 'bridge.stdout.log'
-$Stderr = Join-Path $LogDir 'bridge.stderr.log'
-
-Write-Host 'Launching HeavenzFire Bridge...' -ForegroundColor Cyan
-Write-Host "PeerLink:     http://127.0.0.1:$PeerPort"
-Write-Host "Orchestrator: http://127.0.0.1:$OrchestratorPort"
-Write-Host "Inference:    $RuntimeUrl"
-Write-Host "Model:        $Model"
-Write-Host 'Security: loopback-only; inference.chat capability; no remote shell or filesystem access.'
-
-if ($Foreground) {
-    Push-Location $RepoRoot
-    try { & node $Entry } finally { Pop-Location; $env:HF_PEERLINK_TOKEN = $null; $Token = $null }
-    exit $LASTEXITCODE
-}
-
-$Process = Start-Process -FilePath $Node.Source -ArgumentList ('"' + $Entry + '"') -WorkingDirectory $RepoRoot -PassThru -WindowStyle Hidden -RedirectStandardOutput $Stdout -RedirectStandardError $Stderr
-$env:HF_PEERLINK_TOKEN = $null
-$Token = $null
-
-$Ready = $false
-for ($i = 0; $i -lt 20; $i++) {
-    Start-Sleep -Milliseconds 500
-    try {
-        $PeerHealth = Invoke-RestMethod "http://127.0.0.1:$PeerPort/health" -TimeoutSec 1
-        $OrchestratorHealth = Invoke-RestMethod "http://127.0.0.1:$OrchestratorPort/health" -TimeoutSec 1
-        if ($PeerHealth.service -eq 'heavenzfire-peerlink-hub' -and
-            $OrchestratorHealth.service -eq 'heavenzfire-local-16-agent-orchestrator' -and
-            $OrchestratorHealth.provider -eq 'peerlink') {
-            $Ready = $true
-            break
-        }
-    } catch {}
-    if ($Process.HasExited) { break }
-}
-
-if (-not $Ready) {
-    $ErrorTail = if (Test-Path $Stderr) { Get-Content $Stderr -Tail 30 } else { @() }
-    Write-Host 'Bridge did not pass both health checks.' -ForegroundColor Red
-    if ($ErrorTail) { $ErrorTail | ForEach-Object { Write-Host $_ } }
-    Write-Host "Logs: $Stdout ; $Stderr"
-    if ($Process.HasExited) { throw "Bridge process exited with code $($Process.ExitCode)." }
-    throw 'Bridge startup timed out. Inspect the logs before retrying.'
-}
-
-Write-Host '[READY] HeavenzFire Bridge is running.' -ForegroundColor Green
-Write-Host "Process ID: $($Process.Id)"
-Write-Host "PeerLink health: http://127.0.0.1:$PeerPort/health"
-Write-Host "Orchestrator health: http://127.0.0.1:$OrchestratorPort/health"
-Write-Host "Logs: $LogDir"
-) { throw 'inherited_orchestrator_bearer_invalid; no secret was changed' }
-} else {
-    $env:HF_ORCHESTRATOR_BEARER_TOKEN = Get-ExistingDpapiSecret 'orchestrator-bearer' (Join-Path $CanopySecretRoot 'orchestrator-bearer.dpapi')
-    if (-not $env:HF_ORCHESTRATOR_BEARER_TOKEN) { throw 'persistent_orchestrator_bearer_missing; no credential was generated' }
-}
-if ($env:HF_APPROVAL_HMAC_KEY) {
-    try {
-        $ApprovalBytes = [Convert]::FromBase64String($env:HF_APPROVAL_HMAC_KEY)
-        if ($ApprovalBytes.Length -ne 32) { throw 'invalid' }
-        [Array]::Clear($ApprovalBytes,0,$ApprovalBytes.Length)
-    } catch { throw 'inherited_approval_hmac_invalid; no secret was changed' }
-} else {
-    $env:HF_APPROVAL_HMAC_KEY = Get-ExistingDpapiSecret 'approval-hmac' (Join-Path $CanopySecretRoot 'approval-hmac.dpapi')
-    if (-not $env:HF_APPROVAL_HMAC_KEY) { throw 'persistent_approval_hmac_missing; no credential was generated' }
-}
-
-Add-Type -AssemblyName System.Security
-if (Test-Path -LiteralPath $PeerTokenFile) {
-    $Encrypted = [Convert]::FromBase64String((Get-Content -LiteralPath $PeerTokenFile -Raw).Trim())
-    $TokenBytes = [Security.Cryptography.ProtectedData]::Unprotect($Encrypted, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
-    try { $env:HF_PEERLINK_TOKEN = [Text.Encoding]::UTF8.GetString($TokenBytes) }
-    finally {
-        [Array]::Clear($TokenBytes, 0, $TokenBytes.Length)
-        [Array]::Clear($Encrypted, 0, $Encrypted.Length)
-    }
-} else {
-    $Random = New-Object byte[] 32
-    $Rng = [Security.Cryptography.RandomNumberGenerator]::Create()
-    try { $Rng.GetBytes($Random) } finally { $Rng.Dispose() }
-    $Token = ([BitConverter]::ToString($Random)).Replace('-', '').ToLowerInvariant()
-    $Plain = [Text.Encoding]::UTF8.GetBytes($Token)
-    try {
-        $Encrypted = [Security.Cryptography.ProtectedData]::Protect($Plain, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
-        [Convert]::ToBase64String($Encrypted) | Set-Content -LiteralPath $PeerTokenFile -NoNewline
-        $env:HF_PEERLINK_TOKEN = $Token
-    } finally {
-        [Array]::Clear($Random, 0, $Random.Length)
-        [Array]::Clear($Plain, 0, $Plain.Length)
-        if ($Encrypted) { [Array]::Clear($Encrypted, 0, $Encrypted.Length) }
-        $Token = $null
-    }
-}
-if (-not $env:HF_PEERLINK_TOKEN -or $env:HF_PEERLINK_TOKEN.Length -lt 32) {
-    throw 'Unable to load a valid DPAPI-protected PeerLink token.'
-}
-
-$env:HF_PEERLINK_HOST = '127.0.0.1'
-$env:HF_PEERLINK_PORT = [string]$PeerPort
-$env:HF_PEERLINK_INFERENCE_URL = $RuntimeUrl
-$env:HF_PEERLINK_MODEL = $Model
-$env:HF_PEERLINK_PEER_ID = 'windows-' + ($env:COMPUTERNAME -replace '[^A-Za-z0-9._-]', '-')
-$StateDir = Join-Path $env:LOCALAPPDATA 'HeavenzFire\state'
-New-Item -ItemType Directory -Path $StateDir -Force | Out-Null
-$env:HF_PEERLINK_JOURNAL = Join-Path $StateDir 'peerlink-events.jsonl'
-$env:HF_ORCHESTRATOR_HOST = '127.0.0.1'
-$env:HF_ORCHESTRATOR_PORT = [string]$OrchestratorPort
-$env:HF_ORCHESTRATOR_PROVIDER = 'peerlink'
-$env:HF_LOCAL_MODEL = $Model
-$env:HF_TASK_LEDGER_PATH = Join-Path $StateDir 'tasks.jsonl'
-
-$LogDir = Join-Path $env:LOCALAPPDATA 'HeavenzFire\logs'
-New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
-$Stdout = Join-Path $LogDir 'bridge.stdout.log'
-$Stderr = Join-Path $LogDir 'bridge.stderr.log'
-
-Write-Host 'Launching HeavenzFire Bridge...' -ForegroundColor Cyan
-Write-Host "PeerLink:     http://127.0.0.1:$PeerPort"
-Write-Host "Orchestrator: http://127.0.0.1:$OrchestratorPort"
-Write-Host "Inference:    $RuntimeUrl"
-Write-Host "Model:        $Model"
-Write-Host 'Security: loopback-only; inference.chat capability; no remote shell or filesystem access.'
-
-if ($Foreground) {
-    Push-Location $RepoRoot
-    try { & node $Entry } finally { Pop-Location; $env:HF_PEERLINK_TOKEN = $null; $Token = $null }
-    exit $LASTEXITCODE
-}
-
-$Process = Start-Process -FilePath $Node.Source -ArgumentList ('"' + $Entry + '"') -WorkingDirectory $RepoRoot -PassThru -WindowStyle Hidden -RedirectStandardOutput $Stdout -RedirectStandardError $Stderr
-$env:HF_PEERLINK_TOKEN = $null
-$Token = $null
-
-$Ready = $false
-for ($i = 0; $i -lt 20; $i++) {
-    Start-Sleep -Milliseconds 500
-    try {
-        $PeerHealth = Invoke-RestMethod "http://127.0.0.1:$PeerPort/health" -TimeoutSec 1
-        $OrchestratorHealth = Invoke-RestMethod "http://127.0.0.1:$OrchestratorPort/health" -TimeoutSec 1
-        if ($PeerHealth.service -eq 'heavenzfire-peerlink-hub' -and
-            $OrchestratorHealth.service -eq 'heavenzfire-local-16-agent-orchestrator' -and
-            $OrchestratorHealth.provider -eq 'peerlink') {
             $Ready = $true
             break
         }
