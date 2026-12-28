@@ -641,4 +641,7 @@ test('Dots token persistence is DPAPI-protected and requires explicit initializa
   assert.match(initializer, /PersistExistingToken/);
   assert.match(initializer, /refusing overwrite/i);
   assert.doesNotMatch(initializer, /Write-Host\s+\$Token/);
+  const workerConfig = await fs.readFile(path.resolve(__dirname, '../Dots/Set-HeavenzFire-DotsWorker.ps1'), 'utf8');
+  assert.match(workerConfig, /ParameterSetName='Enable'/);
+  assert.match(workerConfig, /ParameterSetName='Disable'/);
 });
