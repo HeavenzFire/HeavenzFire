@@ -79,8 +79,10 @@ test('worker fleet API only enqueues a task after task-bound human approval', as
 
 test('worker API registers, leases, heartbeats and completes with secret lease tokens', async () => {
   await withApp(async ({ request }) => {
-    const proposed = await request('/api/tasks', { goal: 'Execute an approved evidence review.' });
+    const proposed = await request('/api/tasks', { goal: 'Execute an approved evidence review.', correlationId: 'incident-42' });
     const taskId = proposed.body.task.id;
+    assert.match(proposed.body.task.traceId, /^[A-Za-z0-9-]{36}$/);
+    assert.equal(proposed.body.task.correlationId, 'incident-42');
     const approved = await request('/api/tasks/' + taskId + '/approve', {
       approve: true,
       approvalContext: { taskId, goalHash: sha('Execute an approved evidence review.') },
@@ -94,11 +96,16 @@ test('worker API registers, leases, heartbeats and completes with secret lease t
     const claim = await request('/api/worker-fleet/claim', { workerId: 'test-worker' });
     assert.equal(claim.status, 200);
     assert.equal(claim.body.task.taskId, taskId);
+    assert.equal(claim.body.task.goal, 'Execute an approved evidence review.');
     assert.equal(typeof claim.body.leaseToken, 'string');
 
     const snapshot = await request('/api/worker-fleet/snapshot', undefined, 'GET');
     assert.equal(snapshot.body.counts.activeWorkers, 1);
     assert.equal(JSON.stringify(snapshot.body).includes(claim.body.leaseToken), false);
+    assert.equal(JSON.stringify(snapshot.body).includes('Execute an approved evidence review.'), false);
+    const snapshotTask = snapshot.body.tasks.find(task => task.taskId === taskId);
+    assert.equal(snapshotTask.traceId, proposed.body.task.traceId);
+    assert.equal(snapshotTask.correlationId, 'incident-42');
 
     const heartbeat = await request('/api/worker-fleet/heartbeat', {
       workerId: 'test-worker', taskId, leaseToken: claim.body.leaseToken
