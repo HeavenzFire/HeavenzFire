@@ -41,9 +41,19 @@ $keys = Join-Path $env:LOCALAPPDATA 'HeavenzFire\Dots\owner-keys'
 node UnifiedField/Dots/dots-owner.cjs keygen $keys
 $env:HF_DOTS_OWNER_PUBLIC_KEY_FILE = Join-Path $keys 'dots-owner-ed25519-public.pem'
 $env:HF_DOTS_OWNER_PRIVATE_KEY_FILE = Join-Path $keys 'dots-owner-ed25519-private.pem'
-$env:HF_DOTS_TOKEN = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+# First enrollment (only if no token exists):
+& UnifiedField/Dots/Initialize-HeavenzFire-DotsToken.ps1 -InitializeNewToken -LoadIntoCurrentSession
+# For an existing session token instead, use:
+# & UnifiedField/Dots/Initialize-HeavenzFire-DotsToken.ps1 -PersistExistingToken -LoadIntoCurrentSession
 node UnifiedField/Dots/dots.cjs
 ```
+
+For Windows persistence, the DPAPI helper stores the token under
+`%LOCALAPPDATA%\\HeavenzFire\\Dots\\dots-token.dpapi` without printing it.
+The system watchdog can load that token at logon when the owner public key is
+also present. The PeerLink inference worker remains opt-in; it starts only when
+`HF_DOTS_PEERLINK_WORKER=true` is explicitly configured and the local PeerLink
+hub plus its DPAPI token are healthy.
 
 The API is loopback-only. Do not expose port 18799 to a LAN or public network.
 Run exactly one Dots process against a journal file; multi-process journal
@@ -57,10 +67,11 @@ node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.t
 
 The focused workflow checks syntax and unit/API behavior, including lease
 heartbeat, cooperative release, bounded retries, and Dots service-arm
-provenance validation. The six-arm GitHub run recorded 4 PASS and 2 ABSTAIN
-with 171/171 tests passing; the two ABSTAIN arms remain explicit. This does not
-prove host deployment, real PeerLink connectivity, GitHub task dispatch, or
-independent verification.
+provenance validation. Historical six-arm GitHub evidence recorded 4 PASS and 2 ABSTAIN
+with 171/171 tests passing; the two ABSTAIN arms remain explicit. The current
+PR #435 Dots test and hardbake workflows are queued, not yet passing. This does
+not prove host deployment, real PeerLink connectivity, GitHub task dispatch,
+or independent verification.
 
 ## Explicit limits
 
