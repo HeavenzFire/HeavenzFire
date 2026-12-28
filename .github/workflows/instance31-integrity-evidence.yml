@@ -1,0 +1,78 @@
+name: Instance 31 Integrity Evidence
+
+on:
+  push:
+    branches:
+      - fix/hive-orchestrator-ready
+    paths:
+      - 'UnifiedField/FieldCore/anchor-manifest.cjs'
+      - 'UnifiedField/FieldCore/anchor-manifest.test.cjs'
+      - 'UnifiedField/FieldCore/signed-evidence-anchor.cjs'
+      - 'UnifiedField/FieldCore/signed-evidence-anchor.test.cjs'
+      - 'UnifiedField/FieldCore/ed25519-approval-broker.cjs'
+      - 'UnifiedField/FieldCore/ed25519-approval-broker.test.cjs'
+      - 'pediatric-oncology-fund/sqlite_nonce_store.py'
+      - 'userscripts/integrity-gatekeeper/1.3.0/**'
+      - 'tests/integrity-gatekeeper/1.3.0/**'
+      - 'docs/security/SIGNED-EVIDENCE-ANCHORS-AND-REPLAY-BOUNDARIES.md'
+      - '.github/workflows/instance31-integrity-evidence.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instance31-integrity-evidence-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  signed-anchor-and-ed25519:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax checks
+        run: |
+          node --check UnifiedField/FieldCore/anchor-manifest.cjs
+          node --check UnifiedField/FieldCore/signed-evidence-anchor.cjs
+          node --check UnifiedField/FieldCore/ed25519-approval-broker.cjs
+      - name: Signed anchor tests
+        run: |
+          node --test UnifiedField/FieldCore/anchor-manifest.test.cjs
+          node --test UnifiedField/FieldCore/signed-evidence-anchor.test.cjs
+      - name: Ed25519 approval and durable file-marker tests
+        run: node --test UnifiedField/FieldCore/ed25519-approval-broker.test.cjs
+
+  sqlite-durable-replay:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: SQLite nonce persistence and transaction tests
+        run: python pediatric-oncology-fund/sqlite_nonce_store.py
+
+  chromium-page-realm-boundary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned Playwright
+        run: npm install --no-save --no-package-lock playwright@1.56.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run page-realm harness and route-boundary assertions
+        run: node tests/integrity-gatekeeper/1.3.0/run-playwright.mjs
+      - name: Upload sanitized harness evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: instance31-gatekeeper-chromium-${{ github.run_id }}
+          path: test-results/gatekeeper-v1.3.0/
+          if-no-files-found: warn
+          retention-days: 30
