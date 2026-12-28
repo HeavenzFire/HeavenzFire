@@ -78,7 +78,10 @@ function createWorkerLeaseRegistry({
           if (readNow() - Number(lock.createdAt || 0) > staleLockMs && !processIsAlive(Number(lock.pid))) fs.unlinkSync(lockPath);
         } catch (readError) {
           if (readError && readError.code === 'ENOENT') continue;
-          try { if (readNow() - fs.statSync(lockPath).mtimeMs > staleLockMs) fs.unlinkSync(lockPath); } catch {}
+          // A malformed lock has no trustworthy owner identity. Never steal it
+          // based only on age: the owner may still be alive between exclusive
+          // creation and durable lock metadata. Fail closed for operator recovery.
+          // Valid stale locks are reclaimed above only after confirming the PID is dead.
         }
         if (readNow() - started >= lockTimeoutMs) throw new Error('worker_registry_lock_timeout');
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
