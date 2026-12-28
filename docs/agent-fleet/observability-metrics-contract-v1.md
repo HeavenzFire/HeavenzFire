@@ -60,3 +60,9 @@ Emit structured JSON records with timestamp, schema version, severity, component
 - Tests cover malformed journal, missing/unwritable journal, lock timeout, clock skew, stale worker, expired lease, retry exhaustion, and concurrent readers/writers.
 - A benchmark records Node version, OS, architecture, filesystem context, workload sizes, warm-up, trial count, median, p95, and raw samples.
 - Independent CI must test the exact branch HEAD. A cancelled, queued, skipped, or missing check is not a pass.
+## Audit journal recovery invariant
+
+- Verification is strictly observational: it never truncates, repairs, or appends to the journal.
+- An incomplete final JSONL record is reported as `worker_event_incomplete_tail` with the count of complete records and incomplete byte length; the original bytes remain unchanged.
+- All state-changing registry operations fail closed while an incomplete tail exists. Recovery requires a separately reviewed, operator-controlled procedure that preserves the original journal bytes as evidence before any repaired derivative is created.
+- A successful hash-chain verification establishes internal consistency of the observed journal, not trusted origin, non-repudiation, or semantic correctness.
