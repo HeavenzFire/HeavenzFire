@@ -100,10 +100,16 @@ function createWorkerLeaseRegistry({
     if (!buffer.length) return [];
     const lastNewline = buffer.lastIndexOf(0x0a);
     if (lastNewline !== buffer.length - 1) {
-      const fd = fs.openSync(target, 'r+');
-      try { fs.ftruncateSync(fd, lastNewline + 1); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+      // An audit verifier must never repair evidence as a side effect. Preserve
+      // the original bytes and fail closed until an operator performs an
+      // explicitly reviewed recovery procedure.
+      const error = new Error('worker_event_incomplete_tail');
+      error.code = 'worker_event_incomplete_tail';
+      error.completeEventCount = buffer.subarray(0, lastNewline + 1).toString('utf8').split('\n').filter(Boolean).length;
+      error.incompleteTailBytes = buffer.length - (lastNewline + 1);
+      throw error;
     }
-    const lines = fs.readFileSync(target, 'utf8').split('\n').filter(Boolean);
+    const lines = buffer.toString('utf8').split('\n').filter(Boolean);
     const events = [];
     let previousHash = '0'.repeat(64);
     for (let index = 0; index < lines.length; index++) {
