@@ -330,10 +330,24 @@ function createWorkerLeaseRegistry({
   }
 
   function verify() {
-    // Verification is observational: unlike snapshot(), it must not expire
-    // leases, append events, or otherwise mutate the journal.
+    // Verification is observational: it never expires leases, repairs tails,
+    // appends events, or otherwise mutates the journal.
     return withLock(() => {
-      const events = readEvents(), state = project(events);
+      let events;
+      try {
+        events = readEvents();
+      } catch (error) {
+        if (error && error.code === 'worker_event_incomplete_tail') {
+          return {
+            ok: false,
+            error: error.code,
+            completeEventCount: error.completeEventCount,
+            incompleteTailBytes: error.incompleteTailBytes
+          };
+        }
+        throw error;
+      }
+      const state = project(events);
       return { ok: true, eventCount: events.length, lastEventHash: events.length ? events[events.length - 1].eventHash : '0'.repeat(64), workerCount: state.workers.size, taskCount: state.tasks.size };
     });
   }
