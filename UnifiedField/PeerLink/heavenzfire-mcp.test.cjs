@@ -627,6 +627,18 @@ test('web_browse falls back to web_fetch when the first server-side attempt fail
   assert.ok(robotsRequests >= 2);
 });
 
+test('web_browse has bounded search and allowlisted iframe last-resort routes', async () => {
+  const source = await fs.readFile(ENTRY, 'utf8');
+  assert.match(source, /Route 3: search fallback/);
+  assert.match(source, /callTool\('web_search', \{ query: searchQuery, max_results: 10 \}\)/);
+  assert.match(source, /Route 4: allowlisted iframe is optional/);
+  assert.match(source, /target\.protocol === 'https:' && allowedFrameHost\(target\.hostname\)/);
+  assert.match(source, /current\.protocol === 'https:' && allowedFrameHost\(current\.hostname\)/);
+  assert.match(source, /frameDomains: \['https:\/\/\*\.bing\.com'/);
+  assert.doesNotMatch(source, /frameDomains: \[[^\]]*example\.com/i);
+  assert.match(source, /startsWith\('http:\/\/'\).*startsWith\('https:\/\/'\)/);
+});
+
 test('web_browse invalid and unreachable targets return an honest nonblank result', async t => {
   const { base } = await startServer(t);
   const invalid = await rpc(base, 'tools/call', { name: 'web_browse', arguments: { url: 'file:///etc/passwd' } });
