@@ -18,7 +18,7 @@ The separate heavenzfire-mcp.cjs service exposes an authenticated workstation MC
 
 The current MCP bridge does not expose the broader directory-inspection/search helpers or Browser Platform controls. The Browser Platform is a separate service and must not be described as wired into this MCP until its bounded adapters and tests are present.
 
-The launcher stores its primary workstation bearer in a Windows DPAPI-protected file under `%LOCALAPPDATA%\\HeavenzFire\\state`. Its verifier is SHA-256 computed with .NET `SHA256`; it accepts legacy `mcp-token.sha256` or current `mcp-token.verifier` and refuses conflicting verifier files. The bearer itself is not passed to the Node server; only its hash is passed. OAuth access and refresh grants are retained across MCP restarts in `mcp-oauth-state.json` in that same per-user state directory. This OAuth file contains only SHA-256 token hashes and expiry timestamps, never bearer or refresh-token plaintext. Refresh-token rotation is persisted atomically; expired grants are pruned, and malformed or linked state files prevent startup rather than silently discarding approvals. The launcher passes the state directory explicitly to the server.
+The launcher stores its primary workstation bearer in a Windows DPAPI-protected file under `%LOCALAPPDATA%\\HeavenzFire\\state`. Its verifier is SHA-256 computed with .NET `SHA256`; it accepts legacy `mcp-token.sha256` or current `mcp-token.verifier` and refuses conflicting verifier files. `Initialize-HeavenzFire-MCPKey.ps1` validates an existing DPAPI credential without rotating it and can migrate a missing verifier. Creating a first credential requires the separate explicit `-InitializeNewCredential` switch; an existing verifier without its DPAPI credential is never replaced. The bearer itself is not passed to the Node server; only its hash is passed. OAuth access and refresh grants are retained across MCP restarts in `mcp-oauth-state.json` in that same per-user state directory. This OAuth file contains only SHA-256 token hashes and expiry timestamps, never bearer or refresh-token plaintext. Refresh-token rotation is persisted atomically; expired grants are pruned, and malformed or linked state files prevent startup rather than silently discarding approvals. The launcher passes the state directory explicitly to the server.
 
 ### Runtime integrity and tamper evidence
 
@@ -38,14 +38,15 @@ When the local shell is available, run `powershell -NoProfile -File .\\UnifiedFi
 
 ## Branch validation evidence
 
-Measured on the hardbake development branch:
-- MCP scope and OAuth restart regression suite: 15/15 passed, including restart restoration, hashed-only disk state, and refresh-token rotation.
+Historical validation snapshot on the hardbake development branch at commit `cc7de638ab1de3864b6e4bd85b9f9321be837b67`:
+- MCP scope and OAuth restart regression suite: 15/15 passed.
 - PeerLink hub/agent suite: 39/39 passed.
-- LocalOrchestrator suite: 60/60 passed at commit `cc7de638ab1de3864b6e4bd85b9f9321be837b67`.
-- Sixteen-role scheduler suite: 35/35 passed at the same commit.
-- Windows PowerShell parser accepted `Reconcile-HardbakeBranch.ps1` in the branch CI run. The script has not yet been executed against the workstation's local Git metadata.
+- LocalOrchestrator suite: 60/60 passed.
+- Sixteen-role scheduler suite: 35/35 passed.
 
-These are separate test suites and runs; they do not establish that the workstation has multiple live inference peers or that the Human Forge app is launched.
+These results are historical and do not validate the current feature branch. The last independently inspected pre-repair CI at PR #435 head `88320112ca31a56e3379e22ce7ce00a0879b3711` showed six failing LocalOrchestrator tests and a queued PeerLink test job. The feature-branch repairs that followed have not yet received a new CI result through the available GitHub connection, and no local Windows PowerShell or runtime test has been executed. The Windows PowerShell parser acceptance of `Reconcile-HardbakeBranch.ps1` is also historical; it does not establish that the current MCP launcher parses or starts.
+
+These are separate test suites and runs; none establish that the workstation has multiple live inference peers or that the Human Forge app is launched.
 
 Do not expose either local workstation port directly to the public internet.
 ## Separate Browser Platform
