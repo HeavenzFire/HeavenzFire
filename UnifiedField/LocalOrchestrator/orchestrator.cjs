@@ -892,8 +892,23 @@ function createOrchestrator(options = {}) {
       }
       return json(res, 404, { error: 'not_found' });
     } catch (error) {
-      if (!res.headersSent) json(res, error.statusCode || 500, { error: error.message || 'internal_error' });
-      else res.destroy();
+      if (!res.headersSent) {
+        const workerFleetRequest = String(req.url || '').split('?')[0].startsWith('/api/worker-fleet/');
+        const workerFleetStatus = workerFleetRequest
+          ? error instanceof TypeError || error instanceof RangeError ? 400
+            : error.message === 'worker_not_registered' ? 404
+              : ['worker_identity_conflict', 'task_idempotency_conflict', 'lease_invalid_or_expired'].includes(error.message) ? 409
+                : error.message === 'worker_registry_lock_timeout' ? 503 : null
+          : null;
+        const statusCode = error.statusCode || workerFleetStatus || 500;
+        const safeError = statusCode >= 500 && statusCode !== 503
+          ? 'internal_error'
+          : error.message || 'internal_error';
+        json(res, statusCode, {
+          error: safeError,
+          ...(statusCode === 503 ? { retryable: true } : {})
+        });
+      } else res.destroy();
     }
   });
   return { server, manifest, tasks, maxParallel: effectiveMaxParallel, roleModels, topologyBridge, workerLeaseRegistry };
