@@ -125,3 +125,26 @@ test('mutating worker API fails closed when bearer authentication is not configu
     assert.equal(result.body.error, 'worker_fleet_bearer_token_not_configured');
   }, { apiToken: '' });
 });
+
+test('worker fleet API maps invalid fields, unknown workers, and lease conflicts to stable HTTP statuses', async () => {
+  await withApp(async ({ request }) => {
+    const invalid = await request('/api/worker-fleet/register', {
+      workerId: '../invalid-worker', role: 'reviewer', backend: 'test'
+    });
+    assert.equal(invalid.status, 400);
+    assert.equal(invalid.body.error, 'worker_id_invalid');
+
+    const unknown = await request('/api/worker-fleet/claim', { workerId: 'missing-worker' });
+    assert.equal(unknown.status, 404);
+    assert.equal(unknown.body.error, 'worker_not_registered');
+
+    await request('/api/worker-fleet/register', {
+      workerId: 'contract-worker', role: 'reviewer', backend: 'test'
+    });
+    const conflict = await request('/api/worker-fleet/heartbeat', {
+      workerId: 'contract-worker', taskId: 'missing-task', leaseToken: 'x'.repeat(48)
+    });
+    assert.equal(conflict.status, 409);
+    assert.equal(conflict.body.error, 'lease_invalid_or_expired');
+  });
+});
