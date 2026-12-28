@@ -5,7 +5,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createIntegrityLedger } = require('./mcp-integrity-ledger.cjs');
+const crypto = require('node:crypto');
+const { createIntegrityLedger, canonical } = require('./mcp-integrity-ledger.cjs');
 
 const KEY = Buffer.alloc(32, 0x5a);
 
@@ -79,17 +80,23 @@ test('integrity ledger rejects missing half of chain-anchor pair and unsafe file
   assert.throws(() => createIntegrityLedger({ directory, key: Buffer.alloc(8) }), /integrity_key_too_short/);
 });
 
-test('missing chain is recovered only from an authenticated empty anchor and preserves its hash', t => {
+test('missing chain is recovered from an authenticated surviving anchor without changing its hash', t => {
   const directory = fixture(t);
-  const initial = createIntegrityLedger({ directory, key: KEY, allowInitialize: true });
-  const anchorBefore = fs.readFileSync(initial.anchorPath, 'utf8');
-  const anchorHashBefore = JSON.parse(anchorBefore).headHash;
-  fs.unlinkSync(initial.chainPath);
+  const chainPath = path.join(directory, 'mcp-integrity-chain.jsonl');
+  const anchorPath = path.join(directory, 'mcp-integrity-anchor.json');
+  const headHash = 'd71a6930db4827e7b0d04bb23728681e68e1feee9d343cd42135d05ee7bc65e4';
+  const sequence = 37;
+  const derivedKey = crypto.createHmac('sha256', KEY).update('heavenzfire:mcp:integrity-chain:v1').digest();
+  const payload = canonical({ schema: 'heavenzfire.mcp.integrity-anchor.v1', sequence, headHash });
+  const mac = crypto.createHmac('sha256', derivedKey).update(payload).digest('hex');
+  const anchorBefore = JSON.stringify({ schema: 'heavenzfire.mcp.integrity-anchor.v1', sequence, headHash, mac }) + '\\n';
+  fs.writeFileSync(anchorPath, anchorBefore);
   assert.throws(() => createIntegrityLedger({ directory, key: KEY, allowRecovery: false }), /recovery_requires_authentication/);
   const recovered = createIntegrityLedger({ directory, key: KEY, allowRecovery: true });
-  assert.equal(recovered.status().headHash, anchorHashBefore);
-  assert.equal(fs.readFileSync(recovered.anchorPath, 'utf8'), anchorBefore);
-  assert.equal(fs.readFileSync(recovered.chainPath, 'utf8'), '');
+  assert.equal(recovered.status().sequence, sequence);
+  assert.equal(recovered.status().headHash, headHash);
+  assert.equal(fs.readFileSync(anchorPath, 'utf8'), anchorBefore);
+  assert.equal(fs.readFileSync(chainPath, 'utf8'), '');
 });
 
 test('missing anchor is recreated only after authenticating the surviving chain', t => {

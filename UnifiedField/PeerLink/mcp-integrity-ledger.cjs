@@ -110,14 +110,14 @@ function createIntegrityLedger(options) {
         try { survivingAnchor = JSON.parse(fs.readFileSync(anchorPath, 'utf8')); }
         catch { throw new Error('integrity_anchor_invalid_json'); }
         if (!survivingAnchor || survivingAnchor.schema !== ANCHOR_SCHEMA ||
-            !Number.isSafeInteger(survivingAnchor.sequence) || survivingAnchor.sequence !== 0 ||
-            survivingAnchor.headHash !== ZERO_HASH ||
+            !Number.isSafeInteger(survivingAnchor.sequence) || survivingAnchor.sequence < 0 ||
+            !/^[a-f0-9]{64}$/.test(survivingAnchor.headHash || '') ||
             !/^[a-f0-9]{64}$/.test(survivingAnchor.mac || '') ||
             !crypto.timingSafeEqual(Buffer.from(anchorMac(survivingAnchor.sequence, survivingAnchor.headHash), 'hex'), Buffer.from(survivingAnchor.mac, 'hex'))) {
           throw new Error('integrity_chain_recovery_requires_authenticated_backup');
         }
-        sequence = 0;
-        headHash = ZERO_HASH;
+        sequence = survivingAnchor.sequence;
+        headHash = survivingAnchor.headHash;
         writeAtomic(chainPath, '');
         return status();
       }
@@ -178,6 +178,11 @@ function createIntegrityLedger(options) {
         !/^[a-f0-9]{64}$/.test(anchor.mac || '') ||
         !crypto.timingSafeEqual(Buffer.from(anchorMac(anchor.sequence, anchor.headHash), 'hex'), Buffer.from(anchor.mac, 'hex'))) {
       throw new Error('integrity_anchor_authentication_failed');
+    }
+    if (lines.length === 0) {
+      sequence = anchor.sequence;
+      headHash = anchor.headHash;
+      return status();
     }
     if (anchor.sequence > expectedSequence || hashes.get(anchor.sequence) !== anchor.headHash) {
       throw new Error('integrity_chain_rollback_or_anchor_mismatch');
