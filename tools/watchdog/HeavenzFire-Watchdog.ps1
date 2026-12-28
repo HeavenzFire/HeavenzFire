@@ -96,6 +96,7 @@ function Invoke-Monitor{
  $mcp=Test-LocalHealth 18888 '/health' 'heavenzfire-mcp';Set-State 'MCP:18888' $mcp
  if(-not $mcp -and -not(Get-Listener 18888)){Start-Tracked 'MCP' {Start-Mcp}}
  $browser=Test-LocalHealth 18889 '/health' 'heavenzfire-browser-platform';Set-State 'BrowserPlatform:18889' $browser
+ $dots=Test-LocalHealth 18799 '/health' 'heavenzfire-dots';Set-State 'Dots:18799' $dots
  if(-not $browser -and -not(Get-Listener 18889) -and $allowOptional){Start-Tracked 'Browser Platform' {Start-BrowserPlatform}}
  $peer=Test-LocalHealth 18990 '/health' 'heavenzfire-peerlink-hub';$orch=Test-LocalHealth 18797 '/health' 'heavenzfire-local-16-agent-orchestrator'
  Set-State 'PeerLink:18990' $peer;Set-State 'Orchestrator:18797' $orch
