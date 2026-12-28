@@ -27,7 +27,7 @@ async function startServer(t, enableShell = false, branch = 'hf-mcp-test', brows
   if (init.error || init.status !== 0) throw new Error('Git fixture init failed: ' + String(init.stderr || init.error));
   const port = await freePort();
   const child = spawn(process.execPath, [ENTRY], {
-    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_ROOT: root, HF_MCP_EXTRA_ROOTS: JSON.stringify(extraRoots), HF_MCP_STATE_DIR: oauthStateDir, HF_MCP_ENABLE_SHELL: enableShell ? '1' : '0', HF_MCP_INTEGRITY_REBASELINE: rebaselineIntegrity ? '1' : '0', ...(browserPort ? { HF_BROWSER_PORT: String(browserPort) } : {}) },
+    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_ROOT: root, HF_MCP_EXTRA_ROOTS: JSON.stringify(extraRoots), HF_MCP_STATE_DIR: oauthStateDir, HF_MCP_ENABLE_SHELL: enableShell ? '1' : '0', HF_MCP_INTEGRITY_REBASELINE: rebaselineIntegrity ? '1' : '0', HF_MCP_INTEGRITY_INITIALIZE: rebaselineIntegrity ? '1' : '0', ...(browserPort ? { HF_BROWSER_PORT: String(browserPort) } : {}) },
     stdio: 'ignore'
   });
   const base = 'http://127.0.0.1:' + port;
@@ -527,4 +527,44 @@ test('secret scan of a single file is bounded to that file', async t => {
   assert.equal(result.scanned_files, 1);
   assert.equal(result.finding_count, 1);
   assert.equal(result.findings[0].path, 'src/only.js');
+});
+
+
+test('baseline reapproval alone never creates a missing integrity chain or anchor', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-integrity-missing-root-'));
+  const stateDir = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-integrity-missing-state-'));
+  t.after(async () => {
+    await fs.rm(root, { recursive: true, force: true });
+    await fs.rm(stateDir, { recursive: true, force: true });
+  });
+  const init = spawnSync('git', ['init', '-b', 'hf-mcp-integrity-test', root], { encoding: 'utf8', windowsHide: true });
+  if (init.error || init.status !== 0) throw new Error('Git fixture init failed: ' + String(init.stderr || init.error));
+  const port = await freePort();
+  const child = spawn(process.execPath, [ENTRY], {
+    env: {
+      ...process.env,
+      HF_MCP_HOST: '127.0.0.1',
+      HF_MCP_PORT: String(port),
+      HF_MCP_TOKEN: TOKEN,
+      HF_MCP_ROOT: root,
+      HF_MCP_EXTRA_ROOTS: '{}',
+      HF_MCP_STATE_DIR: stateDir,
+      HF_MCP_INTEGRITY_REBASELINE: '1',
+      HF_MCP_INTEGRITY_INITIALIZE: '0'
+    },
+    stdio: ['ignore', 'ignore', 'pipe'],
+    windowsHide: true
+  });
+  let stderr = '';
+  child.stderr.setEncoding('utf8');
+  child.stderr.on('data', chunk => { stderr += chunk; });
+  const exitCode = await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { child.kill(); reject(new Error('MCP failed to fail closed for missing integrity state')); }, 5000);
+    child.once('error', error => { clearTimeout(timer); reject(error); });
+    child.once('exit', code => { clearTimeout(timer); resolve(code); });
+  });
+  assert.equal(exitCode, 1);
+  assert.match(stderr, /integrity_chain_anchor_pair_missing/);
+  await assert.rejects(fs.access(path.join(stateDir, 'mcp-integrity-chain.jsonl')));
+  await assert.rejects(fs.access(path.join(stateDir, 'mcp-integrity-anchor.json')));
 });
