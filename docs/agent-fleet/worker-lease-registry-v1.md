@@ -24,7 +24,7 @@ operator or remote host.
 3. Enqueue that exact approved task with \`POST /api/worker-fleet/enqueue\`.
 4. The enqueue route re-verifies the stored approval and binds the task ID,
    goal digest, capability requirements, priority, and retry budget.
-5. A worker claims a task, renews its lease, then completes or fails it.
+5. A worker claims a task and receives a monotonically increasing per-task `fenceGeneration`; it must echo that generation on every heartbeat, completion, and failure.
 
 No worker may self-approve or create an executable task through the fleet
 queue. Role outputs and evidence references remain untrusted until separately
@@ -55,7 +55,15 @@ orchestrator bearer token and approval HMAC key.
   \`{ "workerId": "researcher-01", "taskId": "<task UUID>", "leaseToken": "<secret>", "reason": "bounded reason", "retryable": true }\`
 
 Lease tokens are returned only to the claiming worker, stored only as SHA-256
-digests, compared in constant time, and never included in snapshots. Workers
+digests, compared in constant time, and never included in snapshots. The
+per-task fencing generation starts at 1 and increments on every successful
+claim, including after expiry or retry. Heartbeat, completion, and failure
+require an exact generation match as well as the lease token and worker ID;
+stale generations are rejected. Evidence artifacts include the generation in
+their record and filename so retries cannot overwrite a newer attempt's file.
+This local registry fence protects registry transitions; any future shared
+external side-effect store must independently enforce the same generation
+atomically before accepting writes. Workers
 must heartbeat while idle as well as while holding a lease. Default leases
 last 30 seconds; default worker staleness is 90 seconds. Lease duration is
 bounded to 1 second through 15 minutes; retry attempts are bounded to 10.

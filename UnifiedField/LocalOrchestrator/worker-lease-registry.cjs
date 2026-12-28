@@ -206,27 +206,49 @@ function createWorkerLeaseRegistry({
       } else if (event.type === 'worker_heartbeat') {
         const worker = workers.get(p.workerId); if (worker) worker.lastSeenAt = event.at;
       } else if (event.type === 'task_enqueued') {
-        tasks.set(p.taskId, { taskId: p.taskId, goal: p.goal, payloadRef: p.payloadRef, inputSha256: p.inputSha256, requiredCapabilities: p.requiredCapabilities, priority: p.priority, maxAttempts: p.maxAttempts, status: 'queued', attempts: 0, createdAt: event.at, updatedAt: event.at, traceId: event.traceId || null, correlationId: event.correlationId || null, lease: null, result: null, error: null });
+        tasks.set(p.taskId, { taskId: p.taskId, goal: p.goal, payloadRef: p.payloadRef, inputSha256: p.inputSha256, requiredCapabilities: p.requiredCapabilities, priority: p.priority, maxAttempts: p.maxAttempts, status: 'queued', attempts: 0, fenceGeneration: 0, createdAt: event.at, updatedAt: event.at, traceId: event.traceId || null, correlationId: event.correlationId || null, lease: null, result: null, error: null });
       } else if (event.type === 'lease_claimed') {
         const task = tasks.get(p.taskId), worker = workers.get(p.workerId);
-        if (task) { task.status = 'leased'; task.attempts = p.attempt; task.updatedAt = event.at; task.lease = { workerId: p.workerId, tokenHash: p.tokenHash, expiresAt: p.expiresAt, heartbeatAt: event.at }; task.error = null; }
-        if (worker) { worker.lastSeenAt = event.at; worker.currentTaskId = p.taskId; }
+        const fenceGeneration = p.fenceGeneration === undefined ? p.attempt : p.fenceGeneration;
+        if (!task || task.status !== 'queued' || !worker || worker.currentTaskId || p.attempt !== task.attempts + 1 ||
+            !Number.isSafeInteger(fenceGeneration) || fenceGeneration !== task.fenceGeneration + 1) {
+          throw new Error('worker_event_fencing_invalid');
+        }
+        task.status = 'leased'; task.attempts = p.attempt; task.fenceGeneration = fenceGeneration; task.updatedAt = event.at;
+        task.lease = { workerId: p.workerId, fenceGeneration, tokenHash: p.tokenHash, expiresAt: p.expiresAt, heartbeatAt: event.at }; task.error = null;
+        worker.lastSeenAt = event.at; worker.currentTaskId = p.taskId;
       } else if (event.type === 'lease_heartbeat') {
         const task = tasks.get(p.taskId), worker = workers.get(p.workerId);
-        if (task && task.lease) { task.lease.expiresAt = p.expiresAt; task.lease.heartbeatAt = event.at; task.updatedAt = event.at; }
-        if (worker) worker.lastSeenAt = event.at;
+        const fenceGeneration = p.fenceGeneration === undefined && task && task.lease ? task.lease.fenceGeneration : p.fenceGeneration;
+        if (!task || task.status !== 'leased' || !task.lease || !worker || task.lease.workerId !== p.workerId || fenceGeneration !== task.lease.fenceGeneration) {
+          throw new Error('worker_event_fencing_invalid');
+        }
+        task.lease.expiresAt = p.expiresAt; task.lease.heartbeatAt = event.at; task.updatedAt = event.at;
+        worker.lastSeenAt = event.at;
       } else if (event.type === 'task_completed') {
         const task = tasks.get(p.taskId), worker = workers.get(p.workerId);
-        if (task) { task.status = 'completed'; task.updatedAt = event.at; task.lease = null; task.result = { outputSha256: p.outputSha256, evidenceRef: p.evidenceRef || null }; }
-        if (worker) { worker.lastSeenAt = event.at; delete worker.currentTaskId; }
+        const fenceGeneration = p.fenceGeneration === undefined && task && task.lease ? task.lease.fenceGeneration : p.fenceGeneration;
+        if (!task || task.status !== 'leased' || !task.lease || !worker || task.lease.workerId !== p.workerId || fenceGeneration !== task.lease.fenceGeneration) {
+          throw new Error('worker_event_fencing_invalid');
+        }
+        task.status = 'completed'; task.updatedAt = event.at; task.lease = null; task.result = { outputSha256: p.outputSha256, evidenceRef: p.evidenceRef || null, fenceGeneration };
+        worker.lastSeenAt = event.at; delete worker.currentTaskId;
       } else if (event.type === 'task_failed') {
         const task = tasks.get(p.taskId), worker = workers.get(p.workerId);
-        if (task) { task.status = p.retry ? 'queued' : 'failed'; task.updatedAt = event.at; task.lease = null; task.error = p.reason; }
-        if (worker) { worker.lastSeenAt = event.at; delete worker.currentTaskId; }
+        const fenceGeneration = p.fenceGeneration === undefined && task && task.lease ? task.lease.fenceGeneration : p.fenceGeneration;
+        if (!task || task.status !== 'leased' || !task.lease || !worker || task.lease.workerId !== p.workerId || fenceGeneration !== task.lease.fenceGeneration) {
+          throw new Error('worker_event_fencing_invalid');
+        }
+        task.status = p.retry ? 'queued' : 'failed'; task.updatedAt = event.at; task.lease = null; task.error = p.reason;
+        worker.lastSeenAt = event.at; delete worker.currentTaskId;
       } else if (event.type === 'lease_expired') {
         const task = tasks.get(p.taskId), worker = workers.get(p.workerId);
-        if (task) { task.status = p.retry ? 'queued' : 'failed'; task.updatedAt = event.at; task.lease = null; task.error = 'lease_expired'; }
-        if (worker) delete worker.currentTaskId;
+        const fenceGeneration = p.fenceGeneration === undefined && task && task.lease ? task.lease.fenceGeneration : p.fenceGeneration;
+        if (!task || task.status !== 'leased' || !task.lease || !worker || task.lease.workerId !== p.workerId || fenceGeneration !== task.lease.fenceGeneration) {
+          throw new Error('worker_event_fencing_invalid');
+        }
+        task.status = p.retry ? 'queued' : 'failed'; task.updatedAt = event.at; task.lease = null; task.error = 'lease_expired';
+        delete worker.currentTaskId;
       } else {
         throw new Error('worker_event_type_unknown:' + event.type);
       }
@@ -239,7 +261,7 @@ function createWorkerLeaseRegistry({
     for (const task of [...state.tasks.values()].sort((a, b) => compareText(a.taskId, b.taskId))) {
       if (task.status !== 'leased' || !task.lease || Date.parse(task.lease.expiresAt) > timestamp) continue;
       const retry = task.attempts < task.maxAttempts;
-      append(events, 'lease_expired', { payload: { taskId: task.taskId, workerId: task.lease.workerId, retry } }, { traceId: task.traceId, correlationId: task.correlationId });
+      append(events, 'lease_expired', { payload: { taskId: task.taskId, workerId: task.lease.workerId, fenceGeneration: task.lease.fenceGeneration, retry } }, { traceId: task.traceId, correlationId: task.correlationId });
     }
     return project(events);
   }
@@ -248,13 +270,14 @@ function createWorkerLeaseRegistry({
     return { workerId: worker.workerId, role: worker.role, backend: worker.backend, capabilities: worker.capabilities, registeredAt: worker.registeredAt, lastSeenAt: worker.lastSeenAt, status: worker.currentTaskId ? 'active' : (readNow() - Date.parse(worker.lastSeenAt) > workerStaleMs ? 'offline' : 'idle'), currentTaskId: worker.currentTaskId || null, metadata: worker.metadata };
   }
   function publicTask(task) {
-    return { taskId: task.taskId, inputSha256: task.inputSha256, requiredCapabilities: task.requiredCapabilities, priority: task.priority, maxAttempts: task.maxAttempts, attempts: task.attempts, status: task.status, createdAt: task.createdAt, updatedAt: task.updatedAt, lease: task.lease ? { workerId: task.lease.workerId, expiresAt: task.lease.expiresAt, heartbeatAt: task.lease.heartbeatAt } : null, leaseExpired: Boolean(task.lease && Date.parse(task.lease.expiresAt) <= readNow()), result: task.result, error: task.error, traceId: task.traceId || null, correlationId: task.correlationId || null };
+    return { taskId: task.taskId, inputSha256: task.inputSha256, requiredCapabilities: task.requiredCapabilities, priority: task.priority, maxAttempts: task.maxAttempts, attempts: task.attempts, fenceGeneration: task.fenceGeneration, status: task.status, createdAt: task.createdAt, updatedAt: task.updatedAt, lease: task.lease ? { workerId: task.lease.workerId, fenceGeneration: task.lease.fenceGeneration, expiresAt: task.lease.expiresAt, heartbeatAt: task.lease.heartbeatAt } : null, leaseExpired: Boolean(task.lease && Date.parse(task.lease.expiresAt) <= readNow()), result: task.result, error: task.error, traceId: task.traceId || null, correlationId: task.correlationId || null };
   }
   function workerTask(task, resolvedGoal) {
     return { ...publicTask(task), goal: resolvedGoal === undefined ? loadTaskPayload(task) : resolvedGoal };
   }
-  function verifyLease(task, workerId, token) {
-    if (!task || task.status !== 'leased' || !task.lease || task.lease.workerId !== workerId) return false;
+  function verifyLease(task, workerId, token, fenceGeneration) {
+    if (!task || task.status !== 'leased' || !task.lease || task.lease.workerId !== workerId ||
+        !Number.isSafeInteger(fenceGeneration) || fenceGeneration !== task.lease.fenceGeneration) return false;
     if (Date.parse(task.lease.expiresAt) <= readNow()) return false;
     if (typeof token !== 'string' || token.length < 32 || token.length > 256) return false;
     const actual = Buffer.from(digest(token)), expected = Buffer.from(task.lease.tokenHash);
@@ -332,8 +355,8 @@ function createWorkerLeaseRegistry({
       const resolvedGoal = loadTaskPayload(task);
       const token = randomToken();
       if (typeof token !== 'string' || token.length < 32 || token.length > 256) throw new Error('lease_token_generator_invalid');
-      const attempt = task.attempts + 1, expiresAt = new Date(readNow() + duration).toISOString();
-      append(events, 'lease_claimed', { payload: { taskId: task.taskId, workerId, attempt, tokenHash: digest(token), expiresAt } }, { traceId: task.traceId, correlationId: task.correlationId });
+      const attempt = task.attempts + 1, fenceGeneration = task.fenceGeneration + 1, expiresAt = new Date(readNow() + duration).toISOString();
+      append(events, 'lease_claimed', { payload: { taskId: task.taskId, workerId, attempt, fenceGeneration, tokenHash: digest(token), expiresAt } }, { traceId: task.traceId, correlationId: task.correlationId });
       return { ok: true, task: workerTask(project(events).tasks.get(task.taskId), resolvedGoal), leaseToken: token };
     });
   }
@@ -343,9 +366,9 @@ function createWorkerLeaseRegistry({
     const duration = integer(input.leaseMs === undefined ? leaseMs : input.leaseMs, 'lease_ms', 1000, 15 * 60 * 1000);
     return withLock(() => {
       const events = readEvents(), state = expireAndProject(events), task = state.tasks.get(taskId);
-      if (!verifyLease(task, workerId, input.leaseToken)) throw new Error('lease_invalid_or_expired');
+      if (!verifyLease(task, workerId, input.leaseToken, input.fenceGeneration)) throw new Error('lease_invalid_or_expired');
       const expiresAt = new Date(readNow() + duration).toISOString();
-      append(events, 'lease_heartbeat', { payload: { taskId, workerId, expiresAt } }, { traceId: task.traceId, correlationId: task.correlationId });
+      append(events, 'lease_heartbeat', { payload: { taskId, workerId, fenceGeneration: input.fenceGeneration, expiresAt } }, { traceId: task.traceId, correlationId: task.correlationId });
       return { ok: true, task: publicTask(project(events).tasks.get(taskId)) };
     });
   }
@@ -356,8 +379,8 @@ function createWorkerLeaseRegistry({
     const evidenceRef = input.evidenceRef == null ? null : text(input.evidenceRef, 'evidence_ref', 512);
     return withLock(() => {
       const events = readEvents(), state = expireAndProject(events), task = state.tasks.get(taskId);
-      if (!verifyLease(task, workerId, input.leaseToken)) throw new Error('lease_invalid_or_expired');
-      append(events, 'task_completed', { payload: { taskId, workerId, outputSha256, evidenceRef } }, { traceId: task.traceId, correlationId: task.correlationId });
+      if (!verifyLease(task, workerId, input.leaseToken, input.fenceGeneration)) throw new Error('lease_invalid_or_expired');
+      append(events, 'task_completed', { payload: { taskId, workerId, fenceGeneration: input.fenceGeneration, outputSha256, evidenceRef } }, { traceId: task.traceId, correlationId: task.correlationId });
       return { ok: true, task: publicTask(project(events).tasks.get(taskId)) };
     });
   }
@@ -368,9 +391,9 @@ function createWorkerLeaseRegistry({
     const retryable = input.retryable === true;
     return withLock(() => {
       const events = readEvents(), state = expireAndProject(events), task = state.tasks.get(taskId);
-      if (!verifyLease(task, workerId, input.leaseToken)) throw new Error('lease_invalid_or_expired');
+      if (!verifyLease(task, workerId, input.leaseToken, input.fenceGeneration)) throw new Error('lease_invalid_or_expired');
       const retry = retryable && task.attempts < task.maxAttempts;
-      append(events, 'task_failed', { payload: { taskId, workerId, reason, retry } }, { traceId: task.traceId, correlationId: task.correlationId });
+      append(events, 'task_failed', { payload: { taskId, workerId, fenceGeneration: input.fenceGeneration, reason, retry } }, { traceId: task.traceId, correlationId: task.correlationId });
       return { ok: true, task: publicTask(project(events).tasks.get(taskId)) };
     });
   }

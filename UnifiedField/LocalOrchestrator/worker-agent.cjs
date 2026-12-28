@@ -38,7 +38,8 @@ async function writeEvidence(outputDir, record) {
   if (!ID_RE.test(safeId)) throw new Error('task_id_invalid_for_artifact_path');
   await fs.mkdir(outputDir, { recursive: true });
   const attempt = Number.isSafeInteger(record.attempt) && record.attempt > 0 ? record.attempt : 1;
-  const filename = 'task-' + safeId + '-attempt-' + attempt + '.json';
+  const fenceGeneration = Number.isSafeInteger(record.fenceGeneration) && record.fenceGeneration > 0 ? record.fenceGeneration : attempt;
+  const filename = 'task-' + safeId + '-attempt-' + attempt + '-fence-' + fenceGeneration + '.json';
   const target = path.join(outputDir, filename);
   const temporary = target + '.' + crypto.randomBytes(8).toString('hex') + '.tmp';
   const bytes = JSON.stringify(record, null, 2) + '\n';
@@ -145,6 +146,10 @@ function createWorkerAgent(options = {}) {
     const claimed = await request(apiUrl, '/api/worker-fleet/claim', 'POST', { workerId, leaseMs });
     if (!claimed.task) return { state: 'idle', reason: claimed.reason || 'no_task' };
     const task = claimed.task, leaseToken = claimed.leaseToken;
+    const fenceGeneration = task && task.fenceGeneration;
+    if (!Number.isSafeInteger(fenceGeneration) || fenceGeneration < 1 || !task.lease || task.lease.fenceGeneration !== fenceGeneration) {
+      throw new Error('claimed_task_fence_generation_invalid');
+    }
     const controller = new AbortController();
     currentController = controller;
     let leaseLost = false, heartbeatBusy = false;
@@ -152,7 +157,7 @@ function createWorkerAgent(options = {}) {
       if (heartbeatBusy || leaseLost || stopping) return;
       heartbeatBusy = true;
       try {
-        await request(apiUrl, '/api/worker-fleet/heartbeat', 'POST', { workerId, taskId: task.taskId, leaseToken, leaseMs });
+        await request(apiUrl, '/api/worker-fleet/heartbeat', 'POST', { workerId, taskId: task.taskId, leaseToken, fenceGeneration, leaseMs });
       } catch {
         leaseLost = true;
         controller.abort();
@@ -166,7 +171,7 @@ function createWorkerAgent(options = {}) {
       const completedAt = new Date().toISOString();
       const record = {
         schema: 'heavenzfire.worker-output.v1', taskId: task.taskId,
-        workerId, role, backend, model: inference.model, attempt: task.attempts || 1,
+        workerId, role, backend, model: inference.model, attempt: task.attempts || 1, fenceGeneration,
         startedAt, completedAt, status: 'review_required',
         output: inference.output, outputSha256: sha256(inference.output),
         note: 'Model output is untrusted analysis; no tools were available and no actions were executed.'
@@ -174,7 +179,7 @@ function createWorkerAgent(options = {}) {
       const artifact = await writeArtifact(outputDir, record);
       if (leaseLost || stopping) return { state: 'lease_lost', taskId: task.taskId };
       await request(apiUrl, '/api/worker-fleet/complete', 'POST', {
-        workerId, taskId: task.taskId, leaseToken,
+        workerId, taskId: task.taskId, leaseToken, fenceGeneration,
         outputSha256: artifact.outputSha256, evidenceRef: artifact.evidenceRef
       });
       return { state: 'completed', taskId: task.taskId, evidenceRef: artifact.evidenceRef, outputSha256: artifact.outputSha256 };
@@ -183,7 +188,7 @@ function createWorkerAgent(options = {}) {
       const reason = String(error.message || error).slice(0, 400);
       const retryable = error.name === 'AbortError' || /fetch failed|ECONNRESET|ECONNREFUSED|ollama_http_5\d\d|ollama_timeout/i.test(reason);
       try {
-        await request(apiUrl, '/api/worker-fleet/fail', 'POST', { workerId, taskId: task.taskId, leaseToken, reason, retryable });
+        await request(apiUrl, '/api/worker-fleet/fail', 'POST', { workerId, taskId: task.taskId, leaseToken, fenceGeneration, reason, retryable });
       } catch {}
       return { state: 'failed', taskId: task.taskId, error: reason, retryable };
     } finally {

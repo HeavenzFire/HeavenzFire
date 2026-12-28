@@ -98,6 +98,8 @@ test('worker API registers, leases, heartbeats and completes with secret lease t
     assert.equal(claim.body.task.taskId, taskId);
     assert.equal(claim.body.task.goal, 'Execute an approved evidence review.');
     assert.equal(typeof claim.body.leaseToken, 'string');
+    assert.equal(claim.body.task.fenceGeneration, 1);
+    assert.equal(claim.body.task.lease.fenceGeneration, 1);
 
     const snapshot = await request('/api/worker-fleet/snapshot', undefined, 'GET');
     assert.equal(snapshot.body.counts.activeWorkers, 1);
@@ -107,13 +109,21 @@ test('worker API registers, leases, heartbeats and completes with secret lease t
     assert.equal(snapshotTask.traceId, proposed.body.task.traceId);
     assert.equal(snapshotTask.correlationId, 'incident-42');
 
+    const staleHeartbeat = await request('/api/worker-fleet/heartbeat', {
+      workerId: 'test-worker', taskId, leaseToken: claim.body.leaseToken, fenceGeneration: 0
+    });
+    assert.equal(staleHeartbeat.status, 409);
+    assert.equal(staleHeartbeat.body.error, 'lease_invalid_or_expired');
+
     const heartbeat = await request('/api/worker-fleet/heartbeat', {
-      workerId: 'test-worker', taskId, leaseToken: claim.body.leaseToken
+      workerId: 'test-worker', taskId, leaseToken: claim.body.leaseToken,
+      fenceGeneration: claim.body.task.fenceGeneration
     });
     assert.equal(heartbeat.status, 200);
 
     const completed = await request('/api/worker-fleet/complete', {
       workerId: 'test-worker', taskId, leaseToken: claim.body.leaseToken,
+      fenceGeneration: claim.body.task.fenceGeneration,
       outputSha256: sha('verified output'), evidenceRef: 'run-artifacts/test.json'
     });
     assert.equal(completed.status, 200);
@@ -149,7 +159,7 @@ test('worker fleet API maps invalid fields, unknown workers, and lease conflicts
       workerId: 'contract-worker', role: 'reviewer', backend: 'test'
     });
     const conflict = await request('/api/worker-fleet/heartbeat', {
-      workerId: 'contract-worker', taskId: 'missing-task', leaseToken: 'x'.repeat(48)
+      workerId: 'contract-worker', taskId: 'missing-task', leaseToken: 'x'.repeat(48), fenceGeneration: 1
     });
     assert.equal(conflict.status, 409);
     assert.equal(conflict.body.error, 'lease_invalid_or_expired');

@@ -39,7 +39,7 @@ test('worker completes approved work, stores review-required evidence and never 
     let payload;
     if (route.endsWith('/register')) payload = { ok: true, worker: { workerId: 'worker-02' } };
     else if (route.endsWith('/heartbeat-worker')) payload = { ok: true };
-    else if (route.endsWith('/claim')) payload = { ok: true, task: { taskId: 'task-02', goal: 'Review the system safely.' }, leaseToken: 'l'.repeat(48) };
+    else if (route.endsWith('/claim')) payload = { ok: true, task: { taskId: 'task-02', goal: 'Review the system safely.', attempts: 1, fenceGeneration: 1, lease: { fenceGeneration: 1 } }, leaseToken: 'l'.repeat(48) };
     else if (route.endsWith('/complete')) payload = { ok: true, task: { status: 'completed' } };
     else if (route.endsWith('/api/chat')) {
       const body = JSON.parse(options.body);
@@ -64,6 +64,8 @@ test('worker completes approved work, stores review-required evidence and never 
     const body = JSON.parse(completion.options.body);
     assert.equal(body.outputSha256, sha(output));
     assert.equal(body.leaseToken, 'l'.repeat(48));
+    assert.equal(body.fenceGeneration, 1);
+    assert.equal(evidence.fenceGeneration, 1);
     assert.equal(calls.some(c => c.route.endsWith('/fail')), false);
   } finally { await fs.rm(dir, { recursive: true, force: true }); }
 });
@@ -74,7 +76,7 @@ test('worker fails a task when local inference fails and requests bounded retry 
     const route = new URL(url).pathname; routes.push(route);
     if (route.endsWith('/api/chat')) return { ok: false, status: 503, json: async () => ({}) };
     const payload = route.endsWith('/claim')
-      ? { ok: true, task: { taskId: 'task-03', goal: 'Analyze safely.' }, leaseToken: 'l'.repeat(48) }
+      ? { ok: true, task: { taskId: 'task-03', goal: 'Analyze safely.', attempts: 1, fenceGeneration: 1, lease: { fenceGeneration: 1 } }, leaseToken: 'l'.repeat(48) }
       : { ok: true };
     return { ok: true, status: 200, json: async () => payload };
   };
@@ -110,6 +112,8 @@ test('worker preserves separate evidence artifacts for each retry attempt', asyn
     const first = await writeEvidence(dir, { ...base, attempt: 1 });
     const second = await writeEvidence(dir, { ...base, attempt: 2 });
     assert.notEqual(first.evidenceRef, second.evidenceRef);
+    const fenced = await writeEvidence(dir, { ...base, attempt: 2, fenceGeneration: 3 });
+    assert.notEqual(second.evidenceRef, fenced.evidenceRef);
     assert.equal((await fs.readdir(dir)).length, 2);
   } finally { await fs.rm(dir, { recursive: true, force: true }); }
 });
@@ -134,7 +138,7 @@ test('worker abandons completion when the lease heartbeat is rejected during inf
     }
     if (route.endsWith('/heartbeat')) return { ok: false, status: 409, json: async () => ({ ok: false, error: 'lease_lost' }) };
     const payload = route.endsWith('/claim')
-      ? { ok: true, task: { taskId: 'task-lease-loss', goal: 'Exercise lease-loss recovery.' }, leaseToken: 'l'.repeat(48) }
+      ? { ok: true, task: { taskId: 'task-lease-loss', goal: 'Exercise lease-loss recovery.', attempts: 1, fenceGeneration: 1, lease: { fenceGeneration: 1 } }, leaseToken: 'l'.repeat(48) }
       : { ok: true };
     return { ok: true, status: 200, json: async () => payload };
   };
@@ -156,7 +160,7 @@ test('worker refuses to acknowledge completion when durable evidence writing fai
     routes.push(route);
     if (route.endsWith('/api/chat')) return { ok: true, status: 200, json: async () => ({ model: 'fault-fixture', message: { content: 'bounded result' } }) };
     const payload = route.endsWith('/claim')
-      ? { ok: true, task: { taskId: 'task-evidence-fault', goal: 'Exercise evidence persistence failure.' }, leaseToken: 'l'.repeat(48) }
+      ? { ok: true, task: { taskId: 'task-evidence-fault', goal: 'Exercise evidence persistence failure.', attempts: 1, fenceGeneration: 1, lease: { fenceGeneration: 1 } }, leaseToken: 'l'.repeat(48) }
       : { ok: true };
     return { ok: true, status: 200, json: async () => payload };
   };

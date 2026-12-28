@@ -108,11 +108,11 @@ test('heartbeat extends lease; stale token and wrong worker cannot complete', ()
     s.registry.enqueueTask({ taskId: 'task-01', goal: 'run tests' });
     const claim = s.registry.claimTask({ workerId: 'worker-01' });
     s.advance(3000);
-    const renewed = s.registry.heartbeat({ workerId: 'worker-01', taskId: 'task-01', leaseToken: claim.leaseToken, leaseMs: 8000 });
+    const renewed = s.registry.heartbeat({ workerId: 'worker-01', taskId: 'task-01', leaseToken: claim.leaseToken, fenceGeneration: claim.task.fenceGeneration, leaseMs: 8000 });
     assert.equal(renewed.task.status, 'leased');
-    assert.throws(() => s.registry.completeTask({ workerId: 'worker-02', taskId: 'task-01', leaseToken: claim.leaseToken, outputSha256: sha('out') }), /lease_invalid_or_expired/);
+    assert.throws(() => s.registry.completeTask({ workerId: 'worker-02', taskId: 'task-01', leaseToken: claim.leaseToken, fenceGeneration: claim.task.fenceGeneration, outputSha256: sha('out') }), /lease_invalid_or_expired/);
     assert.throws(() => s.registry.completeTask({ workerId: 'worker-01', taskId: 'task-01', leaseToken: 'x'.repeat(40), outputSha256: sha('out') }), /lease_invalid_or_expired/);
-    const done = s.registry.completeTask({ workerId: 'worker-01', taskId: 'task-01', leaseToken: claim.leaseToken, outputSha256: sha('out'), evidenceRef: 'artifacts/run-1.json' });
+    const done = s.registry.completeTask({ workerId: 'worker-01', taskId: 'task-01', leaseToken: claim.leaseToken, fenceGeneration: claim.task.fenceGeneration, outputSha256: sha('out'), evidenceRef: 'artifacts/run-1.json' });
     assert.equal(done.task.status, 'completed');
     assert.equal(s.registry.snapshot().counts.activeWorkers, 0);
   } finally { cleanup(s); }
@@ -147,11 +147,32 @@ test('worker failure retries only when marked retryable and within max attempts'
     s.registry.registerWorker({ workerId: 'worker-01', role: 'worker' });
     s.registry.enqueueTask({ taskId: 'task-01', goal: 'retry failure', maxAttempts: 2 });
     const first = s.registry.claimTask({ workerId: 'worker-01' });
-    const failed = s.registry.failTask({ workerId: 'worker-01', taskId: 'task-01', leaseToken: first.leaseToken, reason: 'temporary', retryable: true });
+    const failed = s.registry.failTask({ workerId: 'worker-01', taskId: 'task-01', leaseToken: first.leaseToken, fenceGeneration: first.task.fenceGeneration, reason: 'temporary', retryable: true });
     assert.equal(failed.task.status, 'queued');
     const second = s.registry.claimTask({ workerId: 'worker-01' });
-    const failedFinal = s.registry.failTask({ workerId: 'worker-01', taskId: 'task-01', leaseToken: second.leaseToken, reason: 'invalid output', retryable: false });
+    const failedFinal = s.registry.failTask({ workerId: 'worker-01', taskId: 'task-01', leaseToken: second.leaseToken, fenceGeneration: second.task.fenceGeneration, reason: 'invalid output', retryable: false });
     assert.equal(failedFinal.task.status, 'failed');
+  } finally { cleanup(s); }
+});
+
+
+test('fencing generation advances on re-lease and rejects stale worker completion', () => {
+  const s = setup();
+  try {
+    s.registry.registerWorker({ workerId: 'worker-old', role: 'worker' });
+    s.registry.registerWorker({ workerId: 'worker-new', role: 'worker' });
+    s.registry.enqueueTask({ taskId: 'fenced-task', goal: 'reject stale side effects', maxAttempts: 3 });
+    const first = s.registry.claimTask({ workerId: 'worker-old' });
+    assert.equal(first.task.fenceGeneration, 1);
+    s.advance(6000);
+    const second = s.registry.claimTask({ workerId: 'worker-new' });
+    assert.equal(second.task.fenceGeneration, 2);
+    assert.equal(second.task.lease.fenceGeneration, 2);
+    assert.throws(() => s.registry.completeTask({ workerId: 'worker-old', taskId: 'fenced-task', leaseToken: first.leaseToken, fenceGeneration: first.task.fenceGeneration, outputSha256: sha('stale output') }), /lease_invalid_or_expired/);
+    const completed = s.registry.completeTask({ workerId: 'worker-new', taskId: 'fenced-task', leaseToken: second.leaseToken, fenceGeneration: second.task.fenceGeneration, outputSha256: sha('current output') });
+    assert.equal(completed.task.status, 'completed');
+    assert.equal(completed.task.result.fenceGeneration, 2);
+    assert.equal(s.registry.verify().ok, true);
   } finally { cleanup(s); }
 });
 
@@ -258,7 +279,7 @@ test('invalid leases, unbounded fields, and malformed hashes are rejected', () =
     s.registry.registerWorker({ workerId: 'worker-01', role: 'worker' });
     s.registry.enqueueTask({ taskId: 'task-01', goal: 'test' });
     const claim = s.registry.claimTask({ workerId: 'worker-01' });
-    assert.throws(() => s.registry.completeTask({ workerId: 'worker-01', taskId: 'task-01', leaseToken: claim.leaseToken, outputSha256: 'bad' }), /output_sha256_must_be_sha256/);
+    assert.throws(() => s.registry.completeTask({ workerId: 'worker-01', taskId: 'task-01', leaseToken: claim.leaseToken, fenceGeneration: claim.task.fenceGeneration, outputSha256: 'bad' }), /output_sha256_must_be_sha256/);
   } finally { cleanup(s); }
 });
 
