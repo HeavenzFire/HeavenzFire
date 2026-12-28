@@ -6,6 +6,16 @@ $task='HeavenzFire-Watchdog'
 $ps=(Get-Command powershell.exe -ErrorAction Stop).Source
 $who=[Security.Principal.WindowsIdentity]::GetCurrent().Name
 
+$managedTasks=@(Get-ScheduledTask | Where-Object {
+    $text=@($_.Actions | ForEach-Object { [string]$_.Execute + ' ' + [string]$_.Arguments }) -join ' '
+    $text.Contains('Start-HeavenzFire-MCP.ps1') -or $text.Contains('Start-HeavenzFire-Bridge.ps1') -or $text.Contains('HeavenzFire-Watchdog.ps1')
+})
+$unexpected=@($managedTasks | Where-Object { $_.TaskName -ne $task })
+if($unexpected.Count -gt 0){
+    $names=($unexpected | ForEach-Object {$_.TaskName}) -join ', '
+    throw "Existing legacy MCP/bridge task(s) found: $names. They were left untouched; inspect and reconcile before installing another watchdog."
+}
+
 $existing=Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue
 if($existing){
     $actionText=@($existing.Actions | ForEach-Object { [string]$_.Execute + ' ' + [string]$_.Arguments }) -join ' '
