@@ -8,7 +8,7 @@ $who=[Security.Principal.WindowsIdentity]::GetCurrent().Name
 
 $managedTasks=@(Get-ScheduledTask | Where-Object {
     $text=@($_.Actions | ForEach-Object { [string]$_.Execute + ' ' + [string]$_.Arguments }) -join ' '
-    $text.Contains('Start-HeavenzFire-MCP.ps1') -or $text.Contains('Start-HeavenzFire-Bridge.ps1') -or $text.Contains('HeavenzFire-Watchdog.ps1')
+    $text.Contains('Start-HeavenzFire-MCP.ps1') -or $text.Contains('Start-HeavenzFire-Bridge.ps1') -or $text.Contains('Start-HeavenzFire-MCPWatchdog.ps1') -or $text.Contains('mcp-watchdog.cjs') -or $text.Contains('HeavenzFire-Watchdog.ps1')
 })
 $unexpected=@($managedTasks | Where-Object { $_.TaskName -ne $task })
 if($unexpected.Count -gt 0){
