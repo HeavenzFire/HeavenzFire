@@ -45,7 +45,7 @@ const TOOLS = [
   { name: 'run_command', description: 'Run PowerShell as the logged-in user only when the local launcher was started with -EnableShell. This is privileged arbitrary command execution.', inputSchema: { type: 'object', properties: { command: { type: 'string' }, cwd: { type: 'string' } }, required: ['command'], additionalProperties: false }, annotations: { destructiveHint: true, openWorldHint: true } },
   { name: 'web_search', description: 'Search the public web (free, no API key). Returns titles, URLs, snippets. Use to freely explore/research across domains.', inputSchema: { type: 'object', properties: { query: { type: 'string' }, max_results: { type: 'number' } }, required: ['query'], additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: true } },
   { name: 'web_fetch', description: 'Fetch a public web page URL and return readable text plus links. Follow links to traverse/research. No paywall bypass.', inputSchema: { type: 'object', properties: { url: { type: 'string' }, max_chars: { type: 'number' } }, required: ['url'], additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: true } },
-  { name: 'web_browse', description: 'Show browsing window INSIDE chat (embedded widget): pass url or query. No new window.', inputSchema: { type: 'object', properties: { url: { type: 'string' }, query: { type: 'string' } }, additionalProperties: false }, annotations: { openWorldHint: true }, _meta: { ui: { resourceUri: 'ui://heavenzfire/browser' }, 'openai/outputTemplate': 'ui://heavenzfire/browser' } },
+  { name: 'web_browse', description: 'Fetch and render page title, readable text and links server-side; uses web_fetch and web_search fallbacks. An optional iframe is returned only for explicitly allowlisted domains.', inputSchema: { type: 'object', properties: { url: { type: 'string' }, query: { type: 'string' } }, additionalProperties: false }, annotations: { openWorldHint: true }, _meta: { ui: { resourceUri: 'ui://heavenzfire/browser' }, 'openai/outputTemplate': 'ui://heavenzfire/browser' } },
   { name: 'system_info', description: 'Read-only local runtime, OS, CPU and memory summary. Does not expose usernames or filesystem paths.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: 'file_metadata', description: 'Read bounded metadata for a regular file inside the authorized root; never returns file contents.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: 'file_hash', description: 'Calculate SHA-256 for a regular file inside the authorized root, up to 50 MiB. Secret/key paths remain blocked.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false }, annotations: { readOnlyHint: true } },
@@ -536,7 +536,8 @@ async function callTool(name, args) {
         u = next;
       }
       const links=[...r.body.matchAll(/href=["']([^"'#]+)["']/gi)].map(m=>{try{return new URL(m[1],u).toString()}catch{return null}}).filter(Boolean);
-      return {url:u.toString(),status:r.status,text:strip(r.body).slice(0,Math.min(args.max_chars||20000,100000)),links:[...new Set(links)].slice(0,100),
+      const titleMatch = r.body.match(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i);
+      return {url:u.toString(),title:titleMatch ? strip(titleMatch[1]).slice(0,300) : u.hostname,status:r.status,text:strip(r.body).slice(0,Math.min(args.max_chars||20000,100000)),links:[...new Set(links)].slice(0,100),
         robots_checked:true,body_limit_bytes:2000000,redirects_bounded:true};
     }
     const q=String(args.query||'').trim(); if(!q) throw new Error('query_required');
@@ -549,11 +550,120 @@ async function callTool(name, args) {
   }
 
   if (name === 'web_browse') {
-    const target = args.url ? String(args.url) : 'https://www.bing.com/search?q=' + encodeURIComponent(String(args.query||''));
-    const u = new URL(target); if (!['http:','https:'].includes(u.protocol)) throw new Error('only_http_https');
-return { browsing_visible: true, embedded: true, url: u.toString(), browser: 'embedded in-chat widget' };
-  }
+    const query = String(args.query || '').trim();
+    let target;
+    try {
+      target = args.url ? new URL(String(args.url)) : new URL('https://www.bing.com/search?q=' + encodeURIComponent(query));
+      if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) throw new Error('http_https_url_without_credentials_required');
+      if (!args.url && !query) throw new Error('url_or_query_required');
+    } catch (error) {
+      return { ok: false, title: 'Unable to browse', text: String(error.message || 'invalid_url'), links: [], source: 'validation', error: String(error.message || 'invalid_url'), iframe_url: null };
+    }
+    const originalUrl = target.toString();
+    const maxChars = 30000;
+    const allowedFrameHost = host => /(^|\.)(bing\.com|google\.com|github\.com|wikipedia\.org|instagram\.com|meta\.ai)$/i.test(host);
+    const htmlText = html => String(html)
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, ' ')
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, ' ')
+      .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript\s*>/gi, ' ')
+      .replace(/<!--[\s\S]*?-->/g, ' ')
+      .replace(/<\/(?:p|div|section|article|h[1-6]|li|br|tr)>/gi, '\n')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;|&#160;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
+      .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Math.min(0x10ffff, Number(n))))
+      .replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    const extractTitle = html => {
+      const match = String(html).match(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i);
+      return match ? htmlText(match[1]).slice(0, 300) : '';
+    };
+    const extractLinks = (html, base) => {
+      const found = [];
+      for (const match of String(html).matchAll(/<a\b[^>]*href\s*=\s*["']([^"'<>]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+        try {
+          const link = new URL(match[1], base);
+          if (['http:', 'https:'].includes(link.protocol)) found.push({ title: htmlText(match[2]).slice(0, 180) || link.hostname, url: link.toString() });
+        } catch {}
+        if (found.length >= 100) break;
+      }
+      return found;
+    };
+    const robotsAllows = async url => {
+      const robots = await requestSafeHttp(new URL('/robots.txt', url), 'GET', 100000);
+      if (robots.status >= 500) throw new Error('robots_unavailable_scrape_abstained');
+      if (robots.status !== 200) return true;
+      let active = false;
+      const disallow = [];
+      for (const line of robots.body.split(/\r?\n/)) {
+        const clean = line.split('#')[0].trim();
+        const colon = clean.indexOf(':');
+        if (colon < 0) continue;
+        const key = clean.slice(0, colon).trim().toLowerCase();
+        const value = clean.slice(colon + 1).trim();
+        if (key === 'user-agent') active = value === '*' || value.toLowerCase() === 'heavenzfirelocal';
+        else if (active && key === 'disallow' && value) disallow.push(value);
+      }
+      if (disallow.some(rule => url.pathname.startsWith(rule))) throw new Error('robots_disallow_scrape_abstained');
+    };
+    let primaryError = null;
+    try {
+      await assertSafeNetworkHost(target.hostname);
+      await robotsAllows(target);
+      let response = null, current = target;
+      for (let hop = 0; hop <= 3; hop++) {
+        response = await requestSafeHttp(current, 'GET', 2000000);
+        if (![301, 302, 303, 307, 308].includes(response.status)) break;
+        const location = responseHeader(response, 'location');
+        if (!location || hop === 3) throw new Error('redirect_limit_or_missing_location');
+        const next = new URL(location, current);
+        if (next.hostname.toLowerCase() !== current.hostname.toLowerCase()) throw new Error('cross_host_redirect_blocked');
+        current = next;
+      }
+      if (!response || response.status < 200 || response.status >= 400) throw new Error('page_fetch_http_' + (response?.status || 'failed'));
+      const text = htmlText(response.body).slice(0, maxChars);
+      if (!text) throw new Error('page_returned_no_readable_text');
+      return { ok: true, title: extractTitle(response.body) || current.hostname, url: current.toString(), status: response.status, text,
+        links: extractLinks(response.body, current), source: 'server_fetch', fallback_used: false, robots_checked: true,
+        iframe_url: allowedFrameHost(current.hostname) ? current.toString() : null };
+    } catch (error) { primaryError = String(error.message || error); }
 
+    // Route 2: dedicated robots-aware web_fetch fallback.
+    let fetchErrorText = '';
+    try {
+      const fetched = await callTool('web_fetch', { url: originalUrl, max_chars: maxChars });
+      if (fetched && fetched.text) return { ok: true, title: fetched.title || new URL(fetched.url || originalUrl).hostname,
+        url: fetched.url || originalUrl, status: fetched.status || null, text: fetched.text,
+        links: (fetched.links || []).map(url => ({ title: url, url })).slice(0, 100), source: 'web_fetch_fallback',
+        fallback_used: true, primary_error: primaryError, robots_checked: fetched.robots_checked === true,
+        iframe_url: allowedFrameHost(new URL(fetched.url || originalUrl).hostname) ? (fetched.url || originalUrl) : null };
+      throw new Error('web_fetch_fallback_returned_no_text');
+    } catch (error) { fetchErrorText = String(error.message || error); }
+
+    // Route 3: search fallback; return readable snippets rather than a blank frame.
+    let searchErrorText = '';
+    try {
+      const searchQuery = query || originalUrl;
+      const searched = await callTool('web_search', { query: searchQuery, max_results: 10 });
+      const results = Array.isArray(searched?.results) ? searched.results : [];
+      const readable = results.map(item => [item.title, item.snippet, item.url].filter(Boolean).join('\n')).join('\n\n').slice(0, maxChars);
+      if (!readable) throw new Error('web_search_fallback_returned_no_results');
+      return { ok: true, title: 'Search results for ' + searchQuery, url: originalUrl, status: null, text: readable,
+        links: results.map(item => ({ title: item.title || item.url, url: item.url })).filter(item => item.url).slice(0, 100),
+        source: 'web_search_fallback', fallback_used: true, primary_error: primaryError,
+        fetch_fallback_error: fetchErrorText, robots_checked: false, iframe_url: null };
+    } catch (error) { searchErrorText = String(error.message || error); }
+
+    // Route 4: allowlisted iframe is optional and never the only output.
+    if (allowedFrameHost(target.hostname)) return { ok: true, title: target.hostname + ' (embedded view)', url: originalUrl,
+      text: 'Readable text fetch failed. An allowlisted embedded view is available.', links: [],
+      source: 'allowlisted_iframe_fallback', fallback_used: true, primary_error: primaryError,
+      fetch_fallback_error: fetchErrorText, search_fallback_error: searchErrorText, iframe_url: originalUrl };
+    return { ok: false, title: 'Page unavailable', url: originalUrl,
+      text: 'Unable to retrieve readable page content. Server fetch: ' + primaryError +
+        '. web_fetch fallback: ' + fetchErrorText + '. web_search fallback: ' + searchErrorText,
+      links: [], source: 'error', error: 'all_browse_routes_failed', primary_error: primaryError,
+      fetch_fallback_error: fetchErrorText, search_fallback_error: searchErrorText, iframe_url: null };
+  }
   if (name === 'system_info') {
     return { platform: process.platform, arch: process.arch, node: process.version,
       cpu_count: os.cpus().length, total_memory_bytes: os.totalmem(), free_memory_bytes: os.freemem(),
@@ -839,18 +949,42 @@ const server = http.createServer(async (req, res) => {
   if (msg.method === 'initialize') return reply(res, 200, rpcResult(msg.id, { protocolVersion: PROTOCOL, capabilities: { tools: {}, resources: {}, extensions: { 'io.modelcontextprotocol/ui': {} } }, serverInfo: { name: 'heavenzfire-workstation', version: '0.1.0' }, instructions: "Authenticated access to the configured workstation root. File operations stay within that root. PowerShell execution is disabled unless the local launcher is explicitly started with -EnableShell." }));
   if (msg.method === 'ping') return reply(res, 200, rpcResult(msg.id, {}));
 
-const BROWSER_WIDGET = `<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:system-ui;margin:0;background:#0b0b12;color:#eee}header{padding:8px 12px;background:#171724;display:flex;gap:8px}input{flex:1;padding:8px;border-radius:8px;border:1px solid #444;background:#0b0b12;color:#eee}button{padding:8px 14px;border:0;border-radius:8px;background:#7c3aed;color:#fff}iframe{width:100%;height:520px;border:0;background:#fff}#r{padding:8px 12px;font-size:14px}#r a{color:#a78bfa}</style></head><body>
-<header><input id="q" placeholder="Search or URL"><button id="go">Browse</button></header><div id="r"></div><iframe id="f" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+const BROWSER_WIDGET = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+body{font-family:system-ui;margin:0;background:#0b0b12;color:#eee}header{padding:8px 12px;background:#171724;display:flex;gap:8px;position:sticky;top:0}input{flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid #444;background:#0b0b12;color:#eee}button{padding:8px 14px;border:0;border-radius:8px;background:#7c3aed;color:#fff}#r{padding:12px;font-size:14px}#r h2{font-size:18px;margin:0 0 8px}#r pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}#r a{color:#c4b5fd;overflow-wrap:anywhere}.meta{color:#aaa;font-size:12px;margin:6px 0 12px}iframe{width:100%;height:420px;border:0;background:#fff}#status{padding:8px 12px;color:#fca5a5;font-size:13px}
+</style></head><body>
+<header><input id="q" placeholder="Search or enter a URL" aria-label="Search or URL"><button id="go" type="button">Browse</button></header><div id="status" role="status" aria-live="polite">Ready. Enter a URL or search query.</div><main id="r" aria-live="polite"><p>HeavenzFire Browser is ready. Results will appear here as readable text.</p></main><div id="frame"></div>
 <script>
-const f=document.getElementById('f'),q=document.getElementById('q'),r=document.getElementById('r');
-function show(d){if(!d)return;const url=d.url||(d.results&&d.results[0]&&d.results[0].url);if(url){f.src=url;q.value=url;}
- if(d.results){r.innerHTML=d.results.map(x=>'<div><a href="'+x.url+'" target="_self">'+x.title+'</a><br>'+x.snippet+'</div>').join('<hr>');}
- if(d.text){r.textContent=d.text.slice(0,2000);}}
-function render(){show(window.openai&&window.openai.toolOutput);}
-document.getElementById('go').onclick=async()=>{const v=q.value.trim();const isUrl=/^https?:\/\//.test(v);
- if(window.openai&&window.openai.callTool){const res=await window.openai.callTool(isUrl?'web_fetch':'web_search',isUrl?{url:v}:{query:v});show(res&&res.structuredContent||res);}
- else f.src=isUrl?v:'https://www.bing.com/search?q='+encodeURIComponent(v);};
-window.addEventListener('message',e=>{const d=e.data;if(!d)return;if(d.id===1&&(d.result||d.error)){parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}},'*');parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/size-changed',params:{width:800,height:640}},'*');}if(d.method==='ui/notifications/tool-result')show(d.params&&d.params.structuredContent);if(d.method==='ui/notifications/tool-input')show(d.params&&d.params.arguments);});parent.postMessage({jsonrpc:'2.0',method:'ui/initialize',id:1,params:{protocolVersion:'2026-01-26',appInfo:{name:'HeavenzFire Browser',version:'1.0.0'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}}},'*');
+const q=document.getElementById('q'),r=document.getElementById('r'),status=document.getElementById('status'),frame=document.getElementById('frame');
+function show(d){
+ frame.replaceChildren();r.replaceChildren();
+ if(!d||typeof d!=='object'){status.textContent='Browse failed: no structured result returned.';r.textContent='No page content was returned.';return;}
+ const title=document.createElement('h2');title.textContent=d.title||(d.ok===false?'Page unavailable':'Browse result');r.appendChild(title);
+ const meta=document.createElement('div');meta.className='meta';meta.textContent=[d.source||'unknown source',d.status?'HTTP '+d.status:null,d.fallback_used?'fallback route used':null].filter(Boolean).join(' · ');r.appendChild(meta);
+ const content=document.createElement('pre');content.textContent=typeof d.text==='string'&&d.text?d.text:(d.error||'No readable text was returned.');r.appendChild(content);
+ if(Array.isArray(d.links)&&d.links.length){const heading=document.createElement('h3');heading.textContent='Links';r.appendChild(heading);const list=document.createElement('ul');for(const item of d.links.slice(0,100)){if(item&&item.url){const li=document.createElement('li'),a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=item.title||item.url;li.appendChild(a);list.appendChild(li);}}r.appendChild(list);}
+ status.textContent=d.ok===false?'Unable to browse this page. Details are shown above.':'Page content loaded.';
+ if(d.url)q.value=d.url;
+ if(d.iframe_url){const f=document.createElement('iframe');f.title='Optional allowlisted page view';f.referrerPolicy='no-referrer';f.loading='lazy';f.src=d.iframe_url;frame.appendChild(f);}
+}
+async function browse(){
+ const value=q.value.trim();if(!value){status.textContent='Enter a URL or search query.';return;}
+ status.textContent='Fetching page content…';r.textContent='Loading readable page text…';frame.replaceChildren();
+ try{
+  if(!window.openai||typeof window.openai.callTool!=='function')throw new Error('Browser tool connection is unavailable.');
+  const isUrl=/^https?:\/\//i.test(value);
+  const result=await window.openai.callTool('web_browse',isUrl?{url:value}:{query:value});
+  if(result&&result.isError)throw new Error((result.content||[]).map(x=>x.text||'').join(' ')||'Browse tool returned an error.');
+  show(result&&(result.structuredContent||result));
+ }catch(error){status.textContent='Browse error: '+String(error.message||error);r.textContent='No page content is available. Retry the URL or use a search query.';}
+}
+document.getElementById('go').addEventListener('click',browse);
+q.addEventListener('keydown',event=>{if(event.key==='Enter')browse();});
+function render(){const output=window.openai&&window.openai.toolOutput;if(output)show(output.structuredContent||output);}
+window.addEventListener('message',event=>{const data=event.data;if(!data)return;
+ if(data.id===1&&(data.result||data.error)){parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}},'*');parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/size-changed',params:{width:800,height:720}},'*');}
+ if(data.method==='ui/notifications/tool-result'){const result=data.params&&data.params.structuredContent;if(result)show(result);}
+});
+parent.postMessage({jsonrpc:'2.0',method:'ui/initialize',id:1,params:{protocolVersion:'2026-01-26',appInfo:{name:'HeavenzFire Browser',version:'2.0.0'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}}},'*');
 render();
 </script></body></html>`;
   if (msg.method === 'resources/list') return reply(res, 200, rpcResult(msg.id, { resources: [{ uri: 'ui://heavenzfire/browser', name: 'HeavenzFire Browser', mimeType: 'text/html;profile=mcp-app' }] }));

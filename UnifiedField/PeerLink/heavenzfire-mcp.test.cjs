@@ -558,6 +558,90 @@ test('HTTP headers, robots guidance and localhost port diagnostics work against 
   assert.equal(blocked.isError, true);
 });
 
+test('web_browse returns server-rendered title, readable text and links without iframe dependency', async t => {
+  const { base } = await startServer(t);
+  const page = http.createServer((req, res) => {
+    if (req.url === '/robots.txt') {
+      res.writeHead(200, { 'content-type': 'text/plain' });
+      return res.end('User-agent: *\nAllow: /\n');
+    }
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end('<!doctype html><html><head><title>Example Fixture Page</title><style>.hidden{display:none}</style></head><body><h1>Readable heading</h1><p>Server rendered content works.</p><a href="/next">Next page</a><script>secretShouldNotRender()</script></body></html>');
+  });
+  await new Promise(resolve => page.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => page.close(resolve)));
+  const url = 'http://127.0.0.1:' + page.address().port + '/';
+  const response = await rpc(base, 'tools/call', { name: 'web_browse', arguments: { url } });
+  const result = (await response.json()).result;
+  assert.equal(result.isError, false);
+  const data = result.structuredContent;
+  assert.equal(data.ok, true);
+  assert.equal(data.source, 'server_fetch');
+  assert.equal(data.title, 'Example Fixture Page');
+  assert.match(data.text, /Readable heading/);
+  assert.match(data.text, /Server rendered content works/);
+  assert.doesNotMatch(data.text, /secretShouldNotRender|hidden/);
+  assert.equal(data.links.length, 1);
+  assert.equal(data.links[0].url, url + 'next');
+  assert.equal(data.iframe_url, null, 'non-allowlisted domains must never be embedded');
+  assert.equal(data.fallback_used, false);
+
+  const resource = await rpc(base, 'resources/read', { uri: 'ui://heavenzfire/browser' });
+  const widget = (await resource.json()).result.contents[0].text;
+  assert.match(widget, /textContent/);
+  assert.match(widget, /Loading readable page text/);
+  assert.doesNotMatch(widget, /iframe id="f"|f\.src=url/);
+  assert.match(widget, /Optional allowlisted page view/);
+});
+
+test('web_browse falls back to web_fetch when the first server-side attempt fails', async t => {
+  const { base } = await startServer(t);
+  let robotsRequests = 0;
+  const page = http.createServer((req, res) => {
+    if (req.url === '/robots.txt') {
+      robotsRequests++;
+      if (robotsRequests === 1) {
+        res.writeHead(503, { 'content-type': 'text/plain' });
+        return res.end('temporary robots failure');
+      }
+      res.writeHead(200, { 'content-type': 'text/plain' });
+      return res.end('User-agent: *\nAllow: /\n');
+    }
+    res.writeHead(200, { 'content-type': 'text/html' });
+    res.end('<html><head><title>Fallback Fixture</title></head><body>Fetched by web_fetch fallback.</body></html>');
+  });
+  await new Promise(resolve => page.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => page.close(resolve)));
+  const url = 'http://127.0.0.1:' + page.address().port + '/';
+  const response = await rpc(base, 'tools/call', { name: 'web_browse', arguments: { url } });
+  const result = (await response.json()).result;
+  assert.equal(result.isError, false);
+  const data = result.structuredContent;
+  assert.equal(data.ok, true);
+  assert.equal(data.source, 'web_fetch_fallback');
+  assert.equal(data.fallback_used, true);
+  assert.match(data.primary_error, /robots_unavailable/);
+  assert.equal(data.title, 'Fallback Fixture');
+  assert.match(data.text, /Fetched by web_fetch fallback/);
+  assert.ok(robotsRequests >= 2);
+});
+
+test('web_browse invalid and unreachable targets return an honest nonblank result', async t => {
+  const { base } = await startServer(t);
+  const invalid = await rpc(base, 'tools/call', { name: 'web_browse', arguments: { url: 'file:///etc/passwd' } });
+  const invalidResult = (await invalid.json()).result.structuredContent;
+  assert.equal(invalidResult.ok, false);
+  assert.match(invalidResult.text, /only_http_https|credentials/);
+  assert.ok(invalidResult.text.length > 0);
+  assert.equal(invalidResult.iframe_url, null);
+
+  const privateTarget = await rpc(base, 'tools/call', { name: 'web_browse', arguments: { url: 'http://192.168.1.1/private' } });
+  const privateResult = (await privateTarget.json()).result.structuredContent;
+  assert.ok(typeof privateResult.text === 'string' && privateResult.text.length > 0);
+  if (!privateResult.ok) assert.equal(privateResult.source, 'error');
+  assert.equal(privateResult.iframe_url, null);
+});
+
 test('network diagnostics reject private remote targets and nonstandard remote TLS ports', async t => {
   const { base } = await startServer(t);
   const privateTarget = await rpc(base, 'tools/call', { name: 'http_inspect', arguments: { url: 'http://192.168.1.1/' } });
