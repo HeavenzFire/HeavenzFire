@@ -4,7 +4,7 @@
 - Browser approval is ALL domains: manifest host_permissions is ["<all_urls>"]. No domain allowlist is implemented.
 - Only credential-free HTTP(S) URLs are operable. chrome://, file://, data:, javascript:, extension pages and other non-web schemes are excluded or denied.
 - Existing signed-in Chrome tab sessions are used in place. No cookies, passwords, tokens, headers, storage, form values, or page globals are read.
-- Unified Field's 10,000 workers are ONLINE logical remote workers. Local workers are capped at 8 registered and 4 active.
+- The 10,000-worker limit describes logical online registry entries, not 10,000 independent agents or conscious minds. Local workers are capped at 8 registered and 4 active.
 
 ## Architecture / data flow
 MCP client stdio -> local Node MCP server -> loopback-only WebSocket with exact extension-origin validation + HMAC challenge -> MV3 background worker -> Chrome tabs/scripting APIs -> visible-text-only content adapter. Online fleet coordinator is a separate authenticated service tracking remote worker registration, heartbeats, leases, 64 shards, routing, bounded queueing and failures.
@@ -15,9 +15,10 @@ MCP client stdio -> local Node MCP server -> loopback-only WebSocket with exact 
 - content.js: reads only document.body.innerText and document.title.
 - options.html/js: local bridge secret pairing.
 - server.cjs: stdio MCP and loopback WebSocket server; list_tabs/read_tab/navigate_tab.
-- fleet.cjs: online 10k fleet model and local 8/4 caps.
-- online-coordinator.cjs: authenticated online worker API and local cap endpoints.
-- policy.test.cjs, fleet.test.cjs, server.test.cjs, bridge.integration.test.cjs, online-coordinator.test.cjs.
+- fleet.cjs: deterministic 64-shard registry, stable worker-role assignment, 10k online registry cap, and local 8/4 caps.
+- online-coordinator.cjs: authenticated registration, heartbeat, task claim/ack, cross-check/grading, metrics, and local cap endpoints.
+- swarm-coordinator.cjs: fail-closed ternary admission and hash-chained append-only evidence using the shared FieldCore modules.
+- policy.test.cjs, fleet.test.cjs, server.test.cjs, bridge.integration.test.cjs, online-coordinator.test.cjs, swarm-coordinator.test.cjs, swarm-api.test.cjs.
 - scale-soak.cjs: online 10k logical registration + heartbeat harness.
 - OBSERVABILITY.md: metrics definitions and measured-vs-target rules.
 
@@ -42,9 +43,10 @@ node server.cjs
 ```powershell
 $env:HF_ONLINE_FLEET_TOKEN = "<separate-32+-character-secret>"
 $env:HF_ONLINE_FLEET_HOST = "127.0.0.1"
+$env:HF_ONLINE_FLEET_EVIDENCE_PATH = "<writable-persistent-path>/online-fleet.jsonl"
 node online-coordinator.cjs
 ```
-Remote workers require a trusted TLS reverse proxy, network restrictions, token rotation, and durable shared storage before multi-instance production.
+Task admission returns HTTP 503 unless `HF_ONLINE_FLEET_EVIDENCE_PATH` names a writable append-only ledger. Remote workers require a trusted TLS reverse proxy, network restrictions, token rotation, and durable shared storage before multi-instance production.
 
 ## MCP tools
 - list_tabs {} -> HTTP(S) tabs only.
@@ -59,9 +61,17 @@ Every request requires Authorization: Bearer <online fleet token>.
 - POST /v1/heartbeat {workerId}
 - POST /v1/route {task:{id,capabilities}}
 - POST /v1/complete {workerId,failed}
+- POST /v1/work {work:{id,action,payload,evidence}}
+- POST /v1/claim {workerId}
+- POST /v1/ack {workerId,taskId,artifactHash,summary}
+- POST /v1/review {taskId,reviewerId,targetRoleId,verdict,score,summary}
+- POST /v1/grade {taskId}
+- POST /v1/sweep {}
 - GET /v1/metrics
 Local cap verification endpoints: POST /v1/local/register, /v1/local/start, /v1/local/stop.
-The coordinator is a single-process in-memory reference implementation, not a production HA registry. Multi-node deployment needs durable lease storage, partition ownership, idempotent task claims, and coordinated shard rebalancing.
+`/v1/work` accepts only defensive-analysis, de-escalation, child-protection review, evidence-validation, and test-validation actions. Missing/incomplete evidence abstains; denied actions are not scheduled. Each admitted work item creates 16 role tasks. Workers claim only their stable assigned role, acknowledge with an artifact SHA-256 and bounded summary, and four distinct review roles cross-check work. The deterministic grade tallies reviewer-submitted verdicts/scores; it is not semantic proof of truth. A true grade requires all 16 role acknowledgements and all four reviews; false findings fail the grade and incomplete evidence remains unknown.
+
+The coordinator is a single-process in-memory reference implementation; only the evidence ledger is append-only across restarts. Registry, task, and lease state is not durable, and there is no remote worker deployment in this repository. Do not equate registrations or harness receipts with independent workers. Multi-node production needs durable lease/task storage, partition ownership, idempotent claims, and coordinated shard rebalancing.
 
 ## Capacity / degradation
 - Online target: 10,000 logical remote registrations, 64 stable hash shards, 30-second heartbeat leases, one active task per worker, queue cap 2,000.
@@ -75,7 +85,11 @@ No cookies, webRequest, debugger, or native-messaging credentials permissions. C
 ## Tests and soak
 ```powershell
 npm test
-npm run soak:online
+node scale-soak.cjs 16
+node scale-soak.cjs 144
+node scale-soak.cjs 288
+node scale-soak.cjs 576
+node scale-soak.cjs 1000
 node scale-soak.cjs 10000
 ```
-The soak script measures logical registration and heartbeat loops. A production 24-hour soak should additionally inject worker crashes, delayed heartbeats, duplicate reconnects, shard skew, task timeout, network partitions and coordinator restart; compare memory/CPU, queue depth and p95/p99 registration/heartbeat latency against predeclared budgets.
+The current soak script measures in-memory registration and heartbeat loops only. It does not launch independent remote workers, run tasks, collect acknowledgements, or create worker artifacts. A production 24-hour remote soak must add those observations plus crash injection, delayed heartbeats, duplicate reconnects, shard skew, task timeout, network partitions and coordinator restart; compare memory/CPU, queue depth and p95/p99 latency against predeclared budgets.

@@ -15,11 +15,12 @@
 ## Resource containment
 - Docker runtime cap: 2 CPU, 1 GiB container memory, Node heap capped at 768 MiB, read-only root, 16 MiB noexec tmpfs.
 - Keep the coordinator behind an authenticated TLS reverse proxy. The example binds its published port to loopback; do not expose it directly to the public Internet.
-- Begin at 1,000 workers, then 2,500, 5,000, 7,500, and 10,000. Advance only after stable memory, heartbeat latency, and queue behavior at the previous rung.
+- Measured ladder: 16 -> 144 -> 288 -> 576 -> 1,000 -> 10,000 logical registrations. Advance only after registration, heartbeat, task, acknowledgement, artifact, and test evidence at the previous rung.
 - Degrade by refusing new registrations at cap, rejecting queue overflow, marking expired leases failed, and keeping local capacity unchanged.
 
 ## Required soak and acceptance gates
-1. Registration ladder: 1k -> 2.5k -> 5k -> 7.5k -> 10k.
+1. Registration ladder: 16 -> 144 -> 288 -> 576 -> 1,000 -> 10,000.
+   Record per rung the exact accepted registrations, renewed heartbeats, dispatched tasks, worker acknowledgements, artifact files/receipt hashes, elapsed time, memory, admission limits, and test results. Label in-memory reference-coordinator measurements separately from remote service workers.
 2. Heartbeat all registered workers at 10s cadence for 24 hours; measure p50/p95/p99 latency, missed lease percentage, CPU, RSS, heap, and event-loop delay.
 3. Failure injection: kill 1%, 5%, then 10% of workers; verify expiry, active-slot release, reconnect, and no duplicate active task claims.
 4. Network partition: isolate one shard for 45s; verify lease expiry, queue boundedness, recovery and idempotent re-registration.
@@ -36,3 +37,5 @@
 - Worker reconnect does not create duplicate registry records.
 - No worker is routed after lease expiry.
 - Every run records commit SHA, runtime version, test counts, load profile, raw metrics and failure injection results.
+
+The checked-in `scale-soak.cjs` currently measures only in-memory registrations and heartbeats; it does not claim remote worker liveness, task acknowledgements, or worker artifacts. A rung without those observations is incomplete, not a passed acceptance rung. The registry uses the established 16 role definitions, but role labels and harness-generated receipts are not evidence of independent minds or live Copilot sessions.
