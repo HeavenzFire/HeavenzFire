@@ -187,6 +187,26 @@ test('invalid leases, unbounded fields, and malformed hashes are rejected', () =
   } finally { cleanup(s); }
 });
 
+test('malformed stale lock is not stolen without a verifiable dead owner', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-worker-lock-recovery-'));
+  const eventLogPath = path.join(dir, 'events.jsonl');
+  const lockPath = eventLogPath + '.lock';
+  const registry = createWorkerLeaseRegistry({
+    eventLogPath,
+    lockTimeoutMs: 20,
+    staleLockMs: 1
+  });
+  try {
+    fs.writeFileSync(lockPath, '{partial-lock-metadata');
+    const old = new Date(Date.now() - 60000);
+    fs.utimesSync(lockPath, old, old);
+    assert.throws(() => registry.verify(), /worker_registry_lock_timeout/);
+    assert.equal(fs.readFileSync(lockPath, 'utf8'), '{partial-lock-metadata');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('verify is read-only and does not expire an overdue lease', () => {
   const s = setup();
   try {
