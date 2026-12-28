@@ -627,6 +627,7 @@ test('watchdog preserves existing processes and refuses duplicate legacy tasks',
   const watchdog = await fs.readFile(path.resolve(__dirname, '../../tools/watchdog/HeavenzFire-Watchdog.ps1'), 'utf8');
   const installer = await fs.readFile(path.resolve(__dirname, '../../tools/watchdog/Install-HeavenzFire-Watchdog.ps1'), 'utf8');
   assert.doesNotMatch(watchdog, /Stop-Process/);
+  assert.match(watchdog, /Dots environment token conflicts with DPAPI token/);
   assert.match(installer, /Start-HeavenzFire-MCPWatchdog\.ps1/);
   assert.match(installer, /mcp-watchdog\.cjs/);
   assert.match(installer, /Existing legacy MCP\/bridge task/);
