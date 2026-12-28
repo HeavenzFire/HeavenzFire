@@ -875,7 +875,7 @@ test('approved dependency-DAG run persists role checkpoints before inference and
     const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(taskApprovalPayload(task.id, goal)) });
     assert.equal(approved.status, 200);
     const ran = await fetch(base + '/api/tasks/' + task.id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
-    assert.equal(ran.status, 200);
+    assert.equal(ran.status, 200, await ran.clone().text());
     assert.equal(observedRunningCheckpoint, true);
     const saved = ledger.load().find(item => item.id === task.id);
     assert.equal(saved.state, 'completed');
@@ -1681,7 +1681,7 @@ test('PeerLink provider requires authenticated hub configuration and reports rem
     const health = await response.json();
     assert.equal(health.provider, 'peerlink');
     assert.equal(health.model, 'heavenzfire-qwen');
-    assert.equal(health.execution, 'authenticated-peerlink-remote-inference');
+    assert.equal(health.execution, 'authenticated-peerlink-worker-queue-dependency-dag');
     assert.equal(JSON.stringify(health).includes('peerlink-test-token'), false);
   });
 });
@@ -1699,6 +1699,9 @@ test('task scheduler dispatches all 16 roles through the authenticated PeerLink 
     model: 'heavenzfire-qwen',
     fetchImpl: async (url, options) => {
       const parsed = new URL(url);
+      if (parsed.pathname === '/health' && (!options.method || options.method === 'GET')) {
+        return Response.json({ ok: true, peers_online: 1, active_leases: 0 });
+      }
       assert.equal(options.headers.authorization, 'Bearer peerlink-test-token-12345678901234567890');
       if (parsed.pathname === '/v1/tasks' && options.method === 'POST') {
         submissions += 1;
