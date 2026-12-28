@@ -32,15 +32,21 @@ jobs:
 
   orchestrate:
     if: ${{ inputs.approve_execution == true && (github.ref == 'refs/heads/fix/hive-orchestrator-ready') }}
-    # environment removed: use repo PeerLink secrets
+    # Repository checkout uses a shallow non-recursive fetch because the repository
+    # contains an orphan gitlink without a .gitmodules URL; actions/checkout cleanup
+    # fails while enumerating that malformed submodule metadata.
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - name: Check out repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: ${{ github.ref }}
-          persist-credentials: false # read-only workflow; avoid post-job git auth cleanup against incomplete submodule metadata
+      - name: Fetch exact commit without submodule recursion
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
 
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -53,7 +59,9 @@ jobs:
           HF_PEERLINK_TOKEN: ${{ secrets.HF_PEERLINK_TOKEN }}
           TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+        shell: bash
         run: |
+          set -euo pipefail
           test -n "$HF_PEERLINK_URL"
           if [[ -z "${HF_PEERLINK_TOKEN//[[:space:]]/}" ]]; then
             echo "::error::HF_PEERLINK_TOKEN is unset or whitespace-only. Configure a valid repository Actions secret; the value is never printed."
@@ -61,7 +69,7 @@ jobs:
           fi
           test -n "$TS_OAUTH_CLIENT_ID"
           test -n "$TS_OAUTH_SECRET"
-          node -e "const u=new URL(process.env.HF_PEERLINK_URL); if(u.protocol!=='https:' || !['/','/mcp','/mcp/'].includes(u.pathname) || u.search || u.hash) process.exit(1)"
+          node -e "const u=new URL(process.env.HF_PEERLINK_URL); if(u.protocol!=='https:' || !u.hostname.endsWith('.ts.net') || !['/','/mcp','/mcp/'].includes(u.pathname) || u.username || u.password || u.search || u.hash) process.exit(1)"
 
       - name: Join private tailnet
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
