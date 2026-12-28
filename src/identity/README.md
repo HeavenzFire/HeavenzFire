@@ -45,3 +45,38 @@ Guardian keys and an offline copy of the public trust configuration must survive
 Run node --test src/identity/index.test.cjs from repository root. Coverage includes canonicalization abuse, encrypted-at-rest checks, passphrase/tamper failure, purpose binding, expiry, rotation, revocation, guardian quorum, recovery replay, audit tampering, close/reopen, and public-only verification.
 
 Rotation certificates can be checked independently with verifyTransitionCertificate(certificate, oldPublicKey, newPublicKey); it verifies both Ed25519 signatures and the key-ID bindings. Retired-key attestations are intentionally not accepted without an independent timestamp proof.
+
+
+## Hive dispatch authorization
+
+`dispatch-authorization.cjs` provides a per-role authorizer that composes:
+- an identity-specific, out-of-band SHA-256 pin for the canonical public manifest;
+- a deployment-owned credential resolver;
+- a deployment-owned current trust-manifest resolver;
+- Ed25519 attestation verification with purpose `agent-hive-dispatch.v1`;
+- exact payload binding to run ID, task ID, role ID, backend ID, model, approval ID, and goal digest;
+- a durable, atomic one-time nonce claim.
+
+The nonce store uses exclusive file creation (`O_EXCL`) on a local durable filesystem. A competing process cannot claim the same nonce. A crash after file creation but before record completion reserves the nonce and therefore fails closed. This is a single-host primitive, not a distributed database or a guarantee for network filesystems. Multi-host dispatch requires a transactional shared store with a unique constraint or compare-and-set primitive, tested under failover.
+
+The trust resolver must fetch current manifests on each authorization decision or use a cache with an independently bounded freshness policy. The deployment's pin is an out-of-band trust anchor: a changed manifest is rejected until an authorized operator updates the configured digest. Revocation is effective only after the updated manifest is distributed and fetched. Do not derive trust pins from the manifest being verified.
+
+Example wiring:
+
+    const { createAtomicNonceStore, createIdentityDispatchAuthorizer } =
+      require('./src/identity/dispatch-authorization');
+    const nonceStore = createAtomicNonceStore({ directory: '/protected/hf-nonces' });
+    const authorizeDispatch = createIdentityDispatchAuthorizer({
+      trustPins: { 'worker-identity-1': '<out-of-band manifest SHA-256>' },
+      resolveCredential: deploymentCredentialResolver,
+      resolveTrust: deploymentTrustResolver,
+      nonceStore
+    });
+    const hive = createAgentHive({
+      ...trustedAdmissionConfiguration,
+      requireIdentityAuthorization: true,
+      authorizeDispatch,
+      invokeRole
+    });
+
+The placeholder pin is configuration, not a secret. Do not store private keys or passphrases in repository configuration. Close the nonce store during orderly shutdown. The integration remains deployment-dependent until credential delivery, trust distribution, persistent storage durability, and multi-host semantics have been independently tested.
