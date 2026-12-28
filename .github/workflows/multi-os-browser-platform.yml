@@ -126,7 +126,7 @@ jobs:
             const files = fs.readdirSync("checks").filter((name) => name.endsWith(".sha256")).sort();
             if (files.length !== 6) throw new Error("Expected six matrix digest files; found " + files.length);
             const rows = files.map((name) => {
-              const [digest, testedCommit, prHeadCommit] = fs.readFileSync("checks/" + name, "utf8").trim().split(/\\s+/);
+              const [digest, testedCommit, prHeadCommit] = fs.readFileSync("checks/" + name, "utf8").trim().split(/\s+/);
               if (!/^[a-f0-9]{64}$/.test(digest)) throw new Error("Invalid SHA-256 in " + name);
               return { name, digest, testedCommit, prHeadCommit };
             });
