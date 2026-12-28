@@ -1,0 +1,78 @@
+name: HeavenzFire continuous RD pipeline (cloud intensive)
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17,47 * * * *'
+  push:
+    branches: [feat/heavenzfire-forge-platform-20261227]
+    paths:
+      - 'UnifiedField/PeerLink/rd-pipeline.cjs'
+      - 'UnifiedField/PeerLink/rd-pipeline.test.cjs'
+      - '.github/workflows/rd-pipeline.yml'
+permissions:
+  contents: write
+concurrency:
+  group: rd-pipeline-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  rd-cloud:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          submodules: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install brain Ollama qwen2.5 0.5b
+        run: |
+          OLLAMA_HOST_NAME=ollama
+          curl -fsSL "https://${OLLAMA_HOST_NAME}.com/install.sh" | sh
+          ollama serve > /tmp/ollama.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:11434/api/tags && break; sleep 2; done
+          ollama pull qwen2.5:0.5b
+          ollama list
+      - name: Restore checkpoint
+        uses: actions/cache@v4
+        with:
+          path: .rd-pipeline/checkpoint.json
+          key: rd-checkpoint-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: rd-checkpoint-${{ github.ref_name }}-
+      - name: Pipeline tests
+        run: node --test UnifiedField/PeerLink/rd-pipeline.test.cjs
+      - name: Cloud RD queue
+        env:
+          HEAVENZFIRE_AI_BASE_URL: http://127.0.0.1:11434/v1
+          HEAVENZFIRE_AI_MODEL: qwen2.5:0.5b
+        run: |
+          mkdir -p .rd-pipeline docs
+          if [ -f docs/rd-pipeline-local-ack.json ]; then cp docs/rd-pipeline-local-ack.json .rd-pipeline/local-ack.json; fi
+          node UnifiedField/PeerLink/rd-pipeline.cjs --out .rd-pipeline | tee .rd-pipeline/run.log
+          cp .rd-pipeline/status.json docs/rd-pipeline-status.json
+          cp .rd-pipeline/status.md docs/rd-pipeline-status.md
+          cp .rd-pipeline/status.html docs/rd-pipeline-status.html
+          cp .rd-pipeline/dispatch.json docs/rd-pipeline-dispatch.json
+          cat .rd-pipeline/status.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rd-pipeline-${{ github.run_id }}
+          path: |
+            .rd-pipeline/status.json
+            .rd-pipeline/status.html
+            .rd-pipeline/dispatch.json
+            .rd-pipeline/checkpoint.json
+            .rd-pipeline/run.log
+          retention-days: 30
+      - name: Commit status back to branch
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "heavenzfire-rd-pipeline"
+          git config user.email "rd-pipeline@users.noreply.github.com"
+          git add docs/rd-pipeline-status.json docs/rd-pipeline-status.md docs/rd-pipeline-status.html docs/rd-pipeline-dispatch.json
+          if git diff --cached --quiet; then echo unchanged; exit 0; fi
+          git commit -m "rd-pipeline status dispatch [skip ci]"
+          git push origin "HEAD:${{ github.ref_name }}"
