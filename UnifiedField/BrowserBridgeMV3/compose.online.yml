@@ -1,0 +1,19 @@
+services:
+  online-fleet:
+    build:
+      context: .
+      dockerfile: Dockerfile.online
+    environment:
+      HF_ONLINE_FLEET_TOKEN: ${HF_ONLINE_FLEET_TOKEN:?set a separate strong fleet token}
+      HF_ONLINE_FLEET_HOST: 0.0.0.0
+      HF_ONLINE_FLEET_PORT: 18820
+    ports:
+      - "127.0.0.1:18820:18820"
+    cpus: 2.0
+    mem_limit: 1g
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid
+    security_opt:
+      - no-new-privileges:true

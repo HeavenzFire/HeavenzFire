@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "HeavenzFire In-Place Browser Bridge",
+  "version": "1.1.0",
+  "description": "Local MCP access to existing HTTP(S) tabs, without extracting authentication material.",
+  "permissions": ["storage", "tabs", "scripting", "alarms"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "options_page": "options.html",
+  "action": { "default_title": "HeavenzFire Browser Bridge" },
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'self'" }
+}
