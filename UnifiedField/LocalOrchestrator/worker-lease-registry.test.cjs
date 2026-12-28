@@ -324,6 +324,52 @@ test('snapshot is observational and reports expired leases without appending eve
   } finally { cleanup(s); }
 });
 
+
+test('registry restart recovers idempotency state and preserves completion evidence integrity', () => {
+  const s = setup();
+  const eventLogPath = path.join(s.dir, 'events.jsonl');
+  const options = { eventLogPath, leaseMs: 5000, workerStaleMs: 15000, now: s.clock };
+  try {
+    s.registry.registerWorker({ workerId: 'restart-worker', role: 'evidence-reviewer', capabilities: ['review'] });
+    const input = {
+      taskId: 'restart-evidence-task',
+      goal: 'recover task state and evidence after process restart',
+      requiredCapabilities: ['review'],
+      maxAttempts: 2,
+      traceId: 'restart-trace'
+    };
+    assert.equal(s.registry.enqueueTask(input).duplicate, false);
+
+    const afterRestart = createWorkerLeaseRegistry(options);
+    assert.equal(afterRestart.verify().ok, true);
+    const duplicate = afterRestart.enqueueTask(input);
+    assert.equal(duplicate.duplicate, true);
+    assert.equal(duplicate.task.status, 'queued');
+
+    const claim = afterRestart.claimTask({ workerId: 'restart-worker' });
+    assert.equal(claim.task.taskId, input.taskId);
+    const outputSha256 = sha('durable reviewed output');
+    const completed = afterRestart.completeTask({
+      workerId: 'restart-worker',
+      taskId: input.taskId,
+      leaseToken: claim.leaseToken,
+      fenceGeneration: claim.task.fenceGeneration,
+      outputSha256,
+      evidenceRef: 'artifacts/restart-evidence.json'
+    });
+    assert.equal(completed.task.status, 'completed');
+
+    const recovered = createWorkerLeaseRegistry(options);
+    assert.equal(recovered.verify().ok, true);
+    const task = recovered.snapshot().tasks.find(item => item.taskId === input.taskId);
+    assert.equal(task.status, 'completed');
+    assert.equal(task.result.outputSha256, outputSha256);
+    assert.equal(task.result.evidenceRef, 'artifacts/restart-evidence.json');
+    assert.equal(task.result.fenceGeneration, claim.task.fenceGeneration);
+    assert.equal(fs.readFileSync(eventLogPath, 'utf8').includes(claim.leaseToken), false);
+  } finally { cleanup(s); }
+});
+
 test('verify is read-only and does not expire an overdue lease', () => {
   const s = setup();
   try {
