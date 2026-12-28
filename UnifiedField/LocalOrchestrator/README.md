@@ -17,7 +17,7 @@ A loopback-only, local-model analysis coordinator for sixteen named specialist r
 
 - Node.js 18 or later
 - Python 3.11 or later for the shared registry and quantum bridge (`HF_PYTHON_EXECUTABLE` may select the interpreter; default is `python` on Windows or `python3` on Unix)
-- Local Ollama running on loopback with a model installed when using the default provider (default: `heavenzfire-runtime:latest`)
+- Local Ollama running on loopback with a model installed when using the default provider (default: `qwen2.5:0.5b`)
 
 ## PowerShell 5.1 launch
 
