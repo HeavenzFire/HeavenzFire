@@ -51,6 +51,7 @@ if ($PersistExistingToken) {
     $Token = $env:HF_DOTS_TOKEN
     if (-not (Test-DotsToken $Token)) { throw 'A valid existing HF_DOTS_TOKEN is required; no token was generated.' }
 } elseif ($InitializeNewToken) {
+    if ($env:HF_DOTS_TOKEN) { throw 'HF_DOTS_TOKEN already exists in the environment; use -PersistExistingToken to preserve it.' }
     $Bytes = New-Object byte[] 48
     $Rng = [Security.Cryptography.RandomNumberGenerator]::Create()
     try { $Rng.GetBytes($Bytes) } finally { $Rng.Dispose() }
