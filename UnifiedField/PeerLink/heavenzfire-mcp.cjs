@@ -747,6 +747,7 @@ const RUNTIME_INTEGRITY_FILES = [
   'mcp-integrity-ledger.cjs',
   'mcp-credential.cjs',
   'Start-HeavenzFire-MCP.ps1',
+  'Initialize-HeavenzFire-MCPKey.ps1',
   '../../tools/watchdog/HeavenzFire-Watchdog.ps1',
   '../../tools/watchdog/Install-HeavenzFire-Watchdog.ps1'
 ];
