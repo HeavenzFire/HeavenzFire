@@ -99,7 +99,8 @@ jobs:
         run: |
           {
             echo '### BrowserBridge contract matrix result'
-            echo "- Candidate SHA: \`$GITHUB_SHA\`"
+            echo "- PR head SHA: ${{ github.event.pull_request.head.sha || github.sha }}"
+            echo "- Tested commit SHA: $GITHUB_SHA"
             echo "- Runner: \`${{ matrix.os }}\`"
             echo "- Node: \`$(node --version)\`"
           } >> "$GITHUB_STEP_SUMMARY"
