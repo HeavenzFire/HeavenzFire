@@ -125,7 +125,10 @@ test('expired lease requeues only within attempt budget and stale workers become
     s.registry.enqueueTask({ taskId: 'task-01', goal: 'retry boundedly', maxAttempts: 2 });
     const first = s.registry.claimTask({ workerId: 'worker-01' });
     s.advance(6000);
-    assert.equal(s.registry.snapshot().counts.queuedTasks, 1);
+    const observed = s.registry.snapshot();
+    assert.equal(observed.counts.queuedTasks, 0);
+    assert.equal(observed.counts.leasedTasks, 1);
+    assert.equal(observed.counts.expiredLeases, 1);
     const second = s.registry.claimTask({ workerId: 'worker-01' });
     assert.equal(second.task.attempts, 2);
     s.advance(6000);
@@ -277,6 +280,23 @@ test('malformed stale lock is not stolen without a verifiable dead owner', () =>
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('snapshot is observational and reports expired leases without appending events', () => {
+  const s = setup();
+  try {
+    s.registry.registerWorker({ workerId: 'worker-snapshot', role: 'tester' });
+    s.registry.enqueueTask({ taskId: 'task-snapshot', goal: 'snapshot must not reconcile' });
+    s.registry.claimTask({ workerId: 'worker-snapshot' });
+    s.advance(6000);
+    const file = path.join(s.dir, 'events.jsonl');
+    const before = fs.readFileSync(file, 'utf8');
+    const snapshot = s.registry.snapshot();
+    const after = fs.readFileSync(file, 'utf8');
+    assert.equal(snapshot.counts.expiredLeases, 1);
+    assert.equal(snapshot.tasks[0].leaseExpired, true);
+    assert.equal(after, before);
+  } finally { cleanup(s); }
 });
 
 test('verify is read-only and does not expire an overdue lease', () => {
