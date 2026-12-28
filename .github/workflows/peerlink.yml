@@ -79,6 +79,8 @@ jobs:
           node --check UnifiedField/PeerLink/mcp-integrity-ledger.test.cjs
           node --check UnifiedField/PeerLink/mcp-credential.cjs
           node --check UnifiedField/PeerLink/mcp-credential.test.cjs
+          node --check UnifiedField/PeerLink/mcp-oauth-state.cjs
+          node --check UnifiedField/PeerLink/mcp-watchdog.cjs
       - name: Run PeerLink and orchestrator integration tests
         env:
           PYTHONPATH: ${{ github.workspace }}
@@ -93,6 +95,7 @@ jobs:
           node --test UnifiedField/PeerLink/heavenzfire-mcp.test.cjs
           node --test UnifiedField/PeerLink/mcp-integrity-ledger.test.cjs
           node --test UnifiedField/PeerLink/mcp-credential.test.cjs
+          node --test UnifiedField/PeerLink/heavenzfire-mcp-persistence.test.cjs
           node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs
 
       - name: Parse Windows PowerShell launchers
