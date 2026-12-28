@@ -1,18 +1,18 @@
-# Unified Field counts contract
+# Counts contract
 
-| Metric | Definition | Target / measurement |
+| Metric | Definition | Status before live run |
 |---|---|---|
-| online registered | unique remote worker IDs with current registry records | Target <= 10,000; measured live value from GET /v1/metrics |
-| online active | online workers currently assigned a task | measured live value |
-| online idle | online workers with valid lease and no active task | measured live value |
-| online failed | workers whose lease expired or whose task was marked failed | measured live value |
-| local registered | local workers admitted to local pool | hard cap 8; measured live value in WorkerFleet |
-| local active | local workers currently executing | hard cap 4; measured live value |
-| local cap | configured maximum local registrations | fixed target 8 |
-| local rejected-by-cap | local registration attempts refused at cap | measured cumulative counter |
-| tabs read | successful visible-text reads | measured browser-local counter |
-| tabs navigated | successful navigations | measured browser-local counter |
-| tabs denied | unsupported URL / denied tab operations | measured browser-local counter |
-| tests passed / failed / skipped | Node test runner suite counts | measured only after npm test |
+| online registered | remote worker IDs registered | UNMEASURED; target <= 10,000 |
+| online active | remote workers assigned a task | UNMEASURED |
+| online idle | remote workers with live lease and no task | UNMEASURED |
+| online failed | remote workers with expired lease or failed task | UNMEASURED |
+| local registered | admitted local workers | UNMEASURED; hard cap 8 |
+| local active | executing local workers | UNMEASURED; hard cap 4 |
+| local cap | maximum local registrations | CONFIGURED TARGET 8 |
+| local rejected-by-cap | denied local registration attempts | UNMEASURED cumulative counter |
+| tabs read | successful visible-text reads | UNMEASURED browser-local counter |
+| tabs navigated | successful navigations | UNMEASURED browser-local counter |
+| tabs denied | unsupported URL / inaccessible tab attempts | UNMEASURED browser-local counter |
+| test counts | passed / failed / skipped by suite | UNMEASURED until npm test executes |
 
-Never populate operational dashboards with invented zeros. Display UNMEASURED until the relevant process reports a value. Distinguish configured caps and targets from observed live values.
+Do not show fabricated zero values. The 10k is an online capacity target, not an observed live population. Browser counters are stored locally in extension storage; fleet counters are returned by GET /v1/metrics.
