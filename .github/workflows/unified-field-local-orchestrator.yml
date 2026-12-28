@@ -25,6 +25,7 @@ on:
       - 'UnifiedField/QuantumLab/nodlink-network.test.cjs'
       - 'UnifiedField/QuantumLab/coordination/**'
       - 'UnifiedField/QuantumLab/quantum/**'
+      - 'UnifiedField/SensoryEngine/**'
       - '.github/workflows/unified-field-local-orchestrator.yml'
 permissions:
   contents: read
