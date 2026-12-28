@@ -624,7 +624,7 @@ async function callTool(name, args) {
       if (!text) throw new Error('page_returned_no_readable_text');
       return { ok: true, title: extractTitle(response.body) || current.hostname, url: current.toString(), status: response.status, text,
         links: extractLinks(response.body, current), source: 'server_fetch', fallback_used: false, robots_checked: true,
-        iframe_url: allowedFrameHost(current.hostname) ? current.toString() : null };
+        iframe_url: current.protocol === 'https:' && allowedFrameHost(current.hostname) ? current.toString() : null };
     } catch (error) { primaryError = String(error.message || error); }
 
     // Route 2: dedicated robots-aware web_fetch fallback.
@@ -635,7 +635,7 @@ async function callTool(name, args) {
         url: fetched.url || originalUrl, status: fetched.status || null, text: fetched.text,
         links: (fetched.links || []).map(url => ({ title: url, url })).slice(0, 100), source: 'web_fetch_fallback',
         fallback_used: true, primary_error: primaryError, robots_checked: fetched.robots_checked === true,
-        iframe_url: allowedFrameHost(new URL(fetched.url || originalUrl).hostname) ? (fetched.url || originalUrl) : null };
+        iframe_url: new URL(fetched.url || originalUrl).protocol === 'https:' && allowedFrameHost(new URL(fetched.url || originalUrl).hostname) ? (fetched.url || originalUrl) : null };
       throw new Error('web_fetch_fallback_returned_no_text');
     } catch (error) { fetchErrorText = String(error.message || error); }
 
@@ -648,13 +648,13 @@ async function callTool(name, args) {
       const readable = results.map(item => [item.title, item.snippet, item.url].filter(Boolean).join('\n')).join('\n\n').slice(0, maxChars);
       if (!readable) throw new Error('web_search_fallback_returned_no_results');
       return { ok: true, title: 'Search results for ' + searchQuery, url: originalUrl, status: null, text: readable,
-        links: results.map(item => ({ title: item.title || item.url, url: item.url })).filter(item => item.url).slice(0, 100),
+        links: results.map(item => ({ title: item.title || item.url, url: item.url })).filter(item => item.url && /^https?:\/\//i.test(item.url)).slice(0, 100),
         source: 'web_search_fallback', fallback_used: true, primary_error: primaryError,
         fetch_fallback_error: fetchErrorText, robots_checked: false, iframe_url: null };
     } catch (error) { searchErrorText = String(error.message || error); }
 
     // Route 4: allowlisted iframe is optional and never the only output.
-    if (allowedFrameHost(target.hostname)) return { ok: true, title: target.hostname + ' (embedded view)', url: originalUrl,
+    if (target.protocol === 'https:' && allowedFrameHost(target.hostname)) return { ok: true, title: target.hostname + ' (embedded view)', url: originalUrl,
       text: 'Readable text fetch failed. An allowlisted embedded view is available.', links: [],
       source: 'allowlisted_iframe_fallback', fallback_used: true, primary_error: primaryError,
       fetch_fallback_error: fetchErrorText, search_fallback_error: searchErrorText, iframe_url: originalUrl };
@@ -961,7 +961,7 @@ function show(d){
  const title=document.createElement('h2');title.textContent=d.title||(d.ok===false?'Page unavailable':'Browse result');r.appendChild(title);
  const meta=document.createElement('div');meta.className='meta';meta.textContent=[d.source||'unknown source',d.status?'HTTP '+d.status:null,d.fallback_used?'fallback route used':null].filter(Boolean).join(' · ');r.appendChild(meta);
  const content=document.createElement('pre');content.textContent=typeof d.text==='string'&&d.text?d.text:(d.error||'No readable text was returned.');r.appendChild(content);
- if(Array.isArray(d.links)&&d.links.length){const heading=document.createElement('h3');heading.textContent='Links';r.appendChild(heading);const list=document.createElement('ul');for(const item of d.links.slice(0,100)){if(item&&item.url){const li=document.createElement('li'),a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=item.title||item.url;li.appendChild(a);list.appendChild(li);}}r.appendChild(list);}
+ if(Array.isArray(d.links)&&d.links.length){const heading=document.createElement('h3');heading.textContent='Links';r.appendChild(heading);const list=document.createElement('ul');for(const item of d.links.slice(0,100)){if(item&&item.url&&(item.url.startsWith('http://')||item.url.startsWith('https://'))){const li=document.createElement('li'),a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=item.title||item.url;li.appendChild(a);list.appendChild(li);}}r.appendChild(list);}
  status.textContent=d.ok===false?'Unable to browse this page. Details are shown above.':'Page content loaded.';
  if(d.url)q.value=d.url;
  if(d.iframe_url){const f=document.createElement('iframe');f.title='Optional allowlisted page view';f.referrerPolicy='no-referrer';f.loading='lazy';f.src=d.iframe_url;frame.appendChild(f);}
@@ -971,7 +971,7 @@ async function browse(){
  status.textContent='Fetching page content…';r.textContent='Loading readable page text…';frame.replaceChildren();
  try{
   if(!window.openai||typeof window.openai.callTool!=='function')throw new Error('Browser tool connection is unavailable.');
-  const isUrl=/^https?:\/\//i.test(value);
+  const isUrl=value.startsWith('http://')||value.startsWith('https://');
   const result=await window.openai.callTool('web_browse',isUrl?{url:value}:{query:value});
   if(result&&result.isError)throw new Error((result.content||[]).map(x=>x.text||'').join(' ')||'Browse tool returned an error.');
   show(result&&(result.structuredContent||result));
