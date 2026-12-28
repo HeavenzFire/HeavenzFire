@@ -1,0 +1,54 @@
+name: Multi-OS Browser Platform Matrix
+
+on:
+  push:
+    branches:
+      - fix/hive-orchestrator-ready
+    paths:
+      - 'UnifiedField/BrowserPlatform/**'
+      - '.github/workflows/multi-os-browser-platform.yml'
+  pull_request:
+    paths:
+      - 'UnifiedField/BrowserPlatform/**'
+      - '.github/workflows/multi-os-browser-platform.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-platform:
+    name: Browser Platform (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+          - macos-latest
+        node:
+          - '22'
+    defaults:
+      run:
+        working-directory: UnifiedField/BrowserPlatform
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium
+        run: npx playwright install chromium
+
+      - name: Validate JavaScript syntax
+        run: npm run check
+
+      - name: Run unit and browser integration tests
+        run: npm test
