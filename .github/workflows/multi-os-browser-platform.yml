@@ -7,10 +7,14 @@ on:
     paths:
       - 'UnifiedField/BrowserPlatform/**'
       - '.github/workflows/multi-os-browser-platform.yml'
+      - '.github/workflows/tasker.yml'
+      - '.github/workflows/browserbridge-parallel.yml'
   pull_request:
     paths:
       - 'UnifiedField/BrowserPlatform/**'
       - '.github/workflows/multi-os-browser-platform.yml'
+      - '.github/workflows/tasker.yml'
+      - '.github/workflows/browserbridge-parallel.yml'
   workflow_dispatch:
 
 permissions:
@@ -71,6 +75,16 @@ jobs:
 
       - name: Run unit and browser integration tests
         run: npm test
+
+      - name: Record exact candidate test evidence
+        if: success()
+        run: |
+          {
+            echo '### BrowserPlatform matrix result'
+            echo "- Candidate SHA: \`$GITHUB_SHA\`"
+            echo "- Runner: \`${{ matrix.os }}\`"
+            echo "- Node: \`$(node --version)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Create deterministic source archive digest
         env:
