@@ -68,6 +68,7 @@ function Test-McpHealthContract {
         $Health.credential.fingerprint -match '^[a-f0-9]{16}$' -and
         $Health.watchdog.status -in @('supervised','unavailable') -and
         [double]$Health.uptimeSeconds -ge 0 -and
+        [int]$Health.toolCount -ge 22 -and
         $Health.integrity.verified -eq $true -and
         [int]$Health.integrity.sequence -ge 0 -and
         $Health.integrity.headHash -match '^[a-f0-9]{64}$'
