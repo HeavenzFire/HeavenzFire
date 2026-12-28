@@ -54,3 +54,12 @@ The GitHub Actions workflow additionally builds a digest-resolved Node.js image,
 ## Ternary dispatch configuration
 
 createAgentHive now requires a trusted autonomyPolicy at construction. It must allow the two fixed action names agent_hive_local_compute and agent_hive_remote_inference, and map them to compute and external_effect respectively. Do not build this policy from task input. Each run call must supply admissionContext containing evidence, safety, budget, and estimated fields accepted by FieldCore/autonomy-core.cjs. The budget and estimate apply to the whole Hive run, not independently to each role. For remote backends, inject a deployment-owned asynchronous verifyApproval function; it must authenticate the task-scoped approval against a trusted approval source and return the verified { status: 'approved', action, taskId } record. Without that verifier, remote dispatch fails closed. Model outputs remain unverified and reports remain REVIEW_REQUIRED.
+
+
+## Mandatory identity-bound dispatch
+
+For deployments requiring worker identity, construct `createIdentityDispatchAuthorizer` from `src/identity/dispatch-authorization.cjs` and pass both `authorizeDispatch` and `requireIdentityAuthorization: true` to `createAgentHive`. Hive construction fails if the mandatory authorizer is absent. Each claimed role is held behind the per-role authorizer; abstain, deny, exception, task mismatch, approval mismatch, invalid signature, stale/revoked key, trust-pin mismatch, or replay results in a blocked role and zero invocation for that role.
+
+The identity attestation purpose is `agent-hive-dispatch.v1`. Its signed payload must exactly bind `runId`, `taskId`, `roleId`, `backendId`, `model`, `approvalId` (null for local work), and `goalDigest`. The authorizer resolves a current public manifest and compares its canonical SHA-256 digest to a separately provisioned trust pin before accepting the attestation. The durable nonce store uses atomic exclusive file creation and is suitable only for a single host on a local durable filesystem. It is not a multi-host replay database.
+
+The cloud runner remains intentionally ABSTAIN-only until deployment-owned credential resolution, trust distribution, independent pin provisioning, and shared durable replay protection are supplied. Do not replace this with workflow metadata, a self-reported worker health field, or a boolean approval flag. See [identity dispatch authorization](../../src/identity/README.md#hive-dispatch-authorization) for the wiring contract and remaining production limitations.
