@@ -62,7 +62,7 @@ function Start-BrowserPlatform{
  if(-not(Test-Path -LiteralPath (Join-Path $BrowserRoot 'node_modules\playwright\package.json'))){throw 'Browser Platform Playwright dependency missing; no install or download attempted'}
  $VersionText=& $NodeExe --version
  if($LASTEXITCODE -ne 0){throw 'Node version check failed'}
- $Version=[Version]($VersionText.TrimStart('v'))
+ $Version=[Version]($VersionText -replace '^v','')
  if($Version -lt [Version]'20.18.0'){throw "Browser Platform requires Node 20.18.0 or newer; found $Version"}
  $ChromiumPath=& $NodeExe -e "process.stdout.write(require('playwright').chromium.executablePath())"
  if($LASTEXITCODE -ne 0 -or -not(Test-Path -LiteralPath $ChromiumPath)){throw 'Playwright Chromium is missing; no browser download attempted'}
