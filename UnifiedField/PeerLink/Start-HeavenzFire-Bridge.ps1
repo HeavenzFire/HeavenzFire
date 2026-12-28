@@ -17,7 +17,7 @@ $PeerPort = if ($env:HF_PEERLINK_PORT) { [int]$env:HF_PEERLINK_PORT } else { 189
 $OrchestratorPort = if ($env:HF_ORCHESTRATOR_PORT) { [int]$env:HF_ORCHESTRATOR_PORT } else { 18797 }
 $RuntimeUrl = if ($env:HF_PEERLINK_INFERENCE_URL) { $env:HF_PEERLINK_INFERENCE_URL } else { 'http://127.0.0.1:11434' }
 $ModelWasSpecified = [bool]($env:HF_PEERLINK_MODEL -or $env:HF_LOCAL_MODEL)
-$Model = if ($env:HF_PEERLINK_MODEL) { $env:HF_PEERLINK_MODEL } elseif ($env:HF_LOCAL_MODEL) { $env:HF_LOCAL_MODEL } else { 'heavenzfire-runtime:latest' }
+$Model = if ($env:HF_PEERLINK_MODEL) { $env:HF_PEERLINK_MODEL } elseif ($env:HF_LOCAL_MODEL) { $env:HF_LOCAL_MODEL } else { 'qwen2.5:0.5b' }
 
 $StateDir = Join-Path $env:LOCALAPPDATA 'HeavenzFire\state'
 New-Item -ItemType Directory -Path $StateDir -Force | Out-Null
@@ -64,14 +64,16 @@ if ($Runtime.Host -in @('127.0.0.1', 'localhost', '::1') -and $Runtime.Port -eq 
     catch { throw "Local Ollama is not responding at $RuntimeUrl. Start Ollama or set HF_PEERLINK_INFERENCE_URL to your local OpenAI-compatible inference endpoint." }
     $Installed = @($Tags.models | ForEach-Object { if ($_.name) { $_.name } elseif ($_.model) { $_.model } } | Where-Object { $_ })
     if ($Installed -notcontains $Model) {
-        if (-not $ModelWasSpecified -and $Installed.Count -gt 0) {
-            $Model = $Installed[0]
-            Write-Host "Auto-selected installed Ollama model: $Model" -ForegroundColor Green
-        } elseif ($Installed.Count -eq 0) {
-            throw 'Ollama is running but has no installed models. Install a model, then launch the bridge again.'
-        } else {
+        if ($ModelWasSpecified) {
             throw "Configured model '$Model' is not installed. Set HF_PEERLINK_MODEL to one of: $($Installed -join ', ')"
         }
+        $PreferredModels = @('qwen2.5:0.5b','gemma3:1b')
+        $Available = @($PreferredModels | Where-Object { $Installed -contains $_ })
+        if ($Available.Count -eq 0) {
+            throw "No supported low-memory model is installed. Installed models: $($Installed -join ', ')"
+        }
+        $Model = $Available[0]
+        Write-Host "Selected available low-memory Ollama model: $Model" -ForegroundColor Green
     }
 }
 
