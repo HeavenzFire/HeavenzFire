@@ -78,14 +78,22 @@ function Start-BrowserPlatform{
 }
 function Start-Dots{
  if(Get-Listener 18799){throw 'Dots API port occupied; refusing to replace listener'}
- if(-not $env:HF_DOTS_TOKEN -or $env:HF_DOTS_TOKEN.Length -lt 32){throw 'Dots API token is not configured; no credential was generated'}
- $OwnerKey=$env:HF_DOTS_OWNER_PUBLIC_KEY_FILE
- if(-not $OwnerKey){$OwnerKey=Join-Path $env:LOCALAPPDATA 'HeavenzFire\Dots\owner-keys\dots-owner-ed25519-public.pem'}
- if(-not(Test-Path -LiteralPath $OwnerKey)){throw 'Dots owner public key is missing; no keypair was generated'}
+ $OldToken=$env:HF_DOTS_TOKEN
  $OldHost=$env:HF_DOTS_HOST;$OldPort=$env:HF_DOTS_PORT;$OldKey=$env:HF_DOTS_OWNER_PUBLIC_KEY_FILE;$OldJournal=$env:HF_DOTS_JOURNAL
  $OldPeerUrl=$env:HF_PEERLINK_URL;$OldPeerToken=$env:HF_PEERLINK_TOKEN
  $PeerToken=$null
  try{
+  if(-not $env:HF_DOTS_TOKEN){
+   $DotsTokenFile=Join-Path $env:LOCALAPPDATA 'HeavenzFire\Dots\dots-token.dpapi'
+   if(-not(Test-Path -LiteralPath $DotsTokenFile)){throw 'Dots DPAPI token is missing; no credential was generated'}
+   Add-Type -AssemblyName System.Security
+   $DotsCipher=[Convert]::FromBase64String((Get-Content -LiteralPath $DotsTokenFile -Raw).Trim())
+   try{$DotsPlain=[Security.Cryptography.ProtectedData]::Unprotect($DotsCipher,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser);try{$env:HF_DOTS_TOKEN=[Text.Encoding]::UTF8.GetString($DotsPlain)}finally{[Array]::Clear($DotsPlain,0,$DotsPlain.Length)}}finally{[Array]::Clear($DotsCipher,0,$DotsCipher.Length)}
+  }
+  if(-not $env:HF_DOTS_TOKEN -or $env:HF_DOTS_TOKEN.Length -lt 32 -or $env:HF_DOTS_TOKEN -notmatch '^[A-Za-z0-9._~-]+$'){throw 'Dots API token is invalid; no credential was generated'}
+  $OwnerKey=$env:HF_DOTS_OWNER_PUBLIC_KEY_FILE
+  if(-not $OwnerKey){$OwnerKey=Join-Path $env:LOCALAPPDATA 'HeavenzFire\Dots\owner-keys\dots-owner-ed25519-public.pem'}
+  if(-not(Test-Path -LiteralPath $OwnerKey)){throw 'Dots owner public key is missing; no keypair was generated'}
   $JournalRoot=Join-Path $env:LOCALAPPDATA 'HeavenzFire\Dots\state'
   New-Item -ItemType Directory -Path $JournalRoot -Force | Out-Null
   $env:HF_DOTS_HOST='127.0.0.1';$env:HF_DOTS_PORT='18799';$env:HF_DOTS_OWNER_PUBLIC_KEY_FILE=$OwnerKey
@@ -102,7 +110,7 @@ function Start-Dots{
   }
   Start-ProcessSafe $NodeExe @($DotsEntry) $DotsRoot 'Dots API'
  }finally{
-  $env:HF_DOTS_HOST=$OldHost;$env:HF_DOTS_PORT=$OldPort;$env:HF_DOTS_OWNER_PUBLIC_KEY_FILE=$OldKey;$env:HF_DOTS_JOURNAL=$OldJournal
+  $env:HF_DOTS_TOKEN=$OldToken;$env:HF_DOTS_HOST=$OldHost;$env:HF_DOTS_PORT=$OldPort;$env:HF_DOTS_OWNER_PUBLIC_KEY_FILE=$OldKey;$env:HF_DOTS_JOURNAL=$OldJournal
   $env:HF_PEERLINK_URL=$OldPeerUrl;$env:HF_PEERLINK_TOKEN=$OldPeerToken;$PeerToken=$null
  }
 }
@@ -130,7 +138,9 @@ function Invoke-Monitor{
  $browser=Test-LocalHealth 18889 '/health' 'heavenzfire-browser-platform';Set-State 'BrowserPlatform:18889' $browser
  $dots=Test-LocalHealth 18799 '/health' 'heavenzfire-dots';Set-State 'Dots:18799' $dots
  $dotsOwnerKey=$env:HF_DOTS_OWNER_PUBLIC_KEY_FILE;if(-not $dotsOwnerKey){$dotsOwnerKey=Join-Path $env:LOCALAPPDATA 'HeavenzFire\Dots\owner-keys\dots-owner-ed25519-public.pem'}
- $dotsConfigured=($env:HF_DOTS_TOKEN -and $env:HF_DOTS_TOKEN.Length -ge 32 -and (Test-Path -LiteralPath $dotsOwnerKey))
+ $dotsTokenFile=Join-Path $env:LOCALAPPDATA 'HeavenzFire\Dots\dots-token.dpapi'
+ $dotsTokenAvailable=(($env:HF_DOTS_TOKEN -and $env:HF_DOTS_TOKEN.Length -ge 32) -or (Test-Path -LiteralPath $dotsTokenFile))
+ $dotsConfigured=($dotsTokenAvailable -and (Test-Path -LiteralPath $dotsOwnerKey))
  if(-not $browser -and -not(Get-Listener 18889) -and $allowOptional){Start-Tracked 'Browser Platform' {Start-BrowserPlatform}}
  $peer=Test-LocalHealth 18990 '/health' 'heavenzfire-peerlink-hub';$orch=Test-LocalHealth 18797 '/health' 'heavenzfire-local-16-agent-orchestrator'
  Set-State 'PeerLink:18990' $peer;Set-State 'Orchestrator:18797' $orch
