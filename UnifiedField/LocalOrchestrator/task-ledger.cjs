@@ -173,7 +173,7 @@ function createTaskLedger({ filePath, lockTimeoutMs = 5000, staleLockMs = 30000 
         payloadRef: record.payloadRef, payloadSha256: record.payloadSha256,
         state: record.state, updatedAt: record.updatedAt, previousHash: record.previousHash
       };
-      if (sha256(canonical(eventIdentity)).slice(0, 32) !== record.eventId) {
+      if (sha256(canonical(eventIdentity)) !== record.eventId) {
         throw new Error('ledger_event_identity_mismatch_at_line_' + (index + 1));
       }
       const task = readPayload(record);
@@ -204,7 +204,7 @@ function createTaskLedger({ filePath, lockTimeoutMs = 5000, staleLockMs = 30000 
         updatedAt: typeof task.updatedAt === 'string' ? task.updatedAt : new Date().toISOString(),
         previousHash: journal.lastEventHash
       };
-      const eventId = sha256(canonical(unsigned)).slice(0, 32);
+      const eventId = sha256(canonical(unsigned));
       const event = { ...unsigned, eventId };
       event.eventHash = sha256(canonical(event));
       const line = JSON.stringify(event) + '\n';
