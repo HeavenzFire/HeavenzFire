@@ -1,0 +1,69 @@
+name: Ternary agent (Muse+GPT+Gemini)
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Task for Gemini executor
+        required: true
+        default: 'Use http_get on https://raw.githubusercontent.com/HeavenzFire/HeavenzFire/ternary/gemini-wire/.github/workflows/gemini-smoke.yml and report the workflow name and model fallback list with citation.'
+permissions:
+  contents: read
+jobs:
+  ternary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Gemini executor with tools, ternary gates
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TASK: ${{ inputs.task }}
+        run: |
+          cat > /tmp/agent.py <<'PY'
+          import os,json,time,re,urllib.request,urllib.parse,html
+          KEY=os.environ['GEMINI_API_KEY']; TASK=os.environ['TASK']
+          ALLOW={'raw.githubusercontent.com','api.github.com','github.com','ai.google.dev','aistudio.google.com','cloud.google.com','developers.google.com'}
+          t0=time.time(); calls=0; tokens=0; ledger={'system':'ternary','roles':{'Muse':'conductor','GPT':'verifier','Gemini':'browse-executor'},'task':TASK,'tools':[],'gates':{}}
+          assert 0<len(TASK)<=500, 'gate1 task size'
+          ledger['gates']['gate1_input']='PASS allowlist+size+5step+timeout'
+          def http_get(url):
+              u=urllib.parse.urlparse(url)
+              assert u.scheme=='https' and u.hostname in ALLOW, f'gate2 blocked {u.hostname}'
+              req=urllib.request.Request(url,headers={'User-Agent':'ternary-agent/1'})
+              with urllib.request.urlopen(req,timeout=15) as r:
+                  body=r.read(60000).decode('utf-8','ignore')
+              body=re.sub(r'<script.*?</script>|<style.*?</style>','',body,flags=re.S)
+              body=html.unescape(re.sub(r'<[^>]+>',' ',body))
+              return re.sub(r'\s+',' ',body)[:4000]
+          def gemini(prompt):
+              global tokens
+              data=json.dumps({'contents':[{'parts':[{'text':prompt}]}],'generationConfig':{'temperature':0,'maxOutputTokens':512,'responseMimeType':'application/json'}}).encode()
+              for m in ['gemini-3.5-flash-lite','gemini-3.5-flash']:
+                  req=urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent',data=data,headers={'x-goog-api-key':KEY,'Content-Type':'application/json'})
+                  try:
+                      with urllib.request.urlopen(req,timeout=30) as r: d=json.load(r)
+                      tokens+=d.get('usageMetadata',{}).get('totalTokenCount',0)
+                      return m,d['candidates'][0]['content']['parts'][0]['text']
+                  except Exception as e:
+                      print('model',m,'error',type(e).__name__,getattr(e,'code',''))
+              raise SystemExit('all models failed')
+          hist=''
+          for step in range(1,6):
+              prompt=f'''You are Gemini, browse-executor in ONE ternary system (Muse conducts, GPT verifies). Reply ONLY JSON: {{"tool":"http_get","url":"https://..."}} or {{"final":"answer with citation URL"}}. Tools: http_get allowlist {sorted(ALLOW)}. Task: {TASK}\nObservations:{hist}'''
+              model,text=gemini(prompt); print(f'step={step} model={model} raw={text[:200]}')
+              obj=json.loads(text)
+              if 'final' in obj:
+                  final=obj['final']; break
+              assert obj.get('tool')=='http_get','gate2 tool'
+              obs=http_get(obj['url']); calls+=1; ledger['tools'].append({'tool':'http_get','url':obj['url'],'bytes':len(obs)})
+              print('tool http_get',obj['url'],'chars',len(obs))
+              hist+=f"\n[{obj['url']}] {obs}"
+          else: raise SystemExit('gate2 max steps')
+          assert calls>=1 and 'http' in final,'gate3 citation+tool proof'
+          ledger['gates']['gate2_tool']='PASS allowlisted http_get only'
+          ledger['gates']['gate3_output']='PASS final+citation; GPT+Muse 2of3 signoff pending in ledger'
+          ledger.update({'model':model,'tool_calls':calls,'tokens':tokens,'seconds':round(time.time()-t0,2),'final':final})
+          print('FINAL:',final)
+          print('LEDGER:',json.dumps(ledger))
+          open(os.environ['GITHUB_STEP_SUMMARY'],'a').write('## Ternary ledger\n```json\n'+json.dumps(ledger,indent=2)+'\n```\n')
+          PY
+          python3 /tmp/agent.py
