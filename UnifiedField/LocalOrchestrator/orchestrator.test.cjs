@@ -224,17 +224,76 @@ test('rejects oversized goals and invalid approval payload', async () => {
 });
 
 
-test('JSONL task ledger persists snapshots across instances and repairs a torn final record', () => {
+test('task ledger isolates task bodies, verifies metadata hash chain, and preserves torn tails', () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-ledger-test-'));
   const filePath = path.join(directory, 'tasks.jsonl');
   try {
     const first = createTaskLedger({ filePath });
-    first.save({ id: 'task-1', state: 'proposed', goal: 'durability check' });
+    const task = { id: 'task-1', state: 'proposed', goal: 'sensitive durability body', updatedAt: '2026-12-28T00:00:00.000Z' };
+    first.save(task);
+    const journalBefore = fs.readFileSync(filePath, 'utf8');
+    assert.equal(journalBefore.includes(task.goal), false);
+    const payloadDir = filePath + '.payloads';
+    const payloadFiles = fs.readdirSync(payloadDir);
+    assert.equal(payloadFiles.length, 1);
+    assert.equal(fs.readFileSync(path.join(payloadDir, payloadFiles[0]), 'utf8').includes(task.goal), true);
     const second = createTaskLedger({ filePath });
-    assert.deepEqual(second.load(), [{ id: 'task-1', state: 'proposed', goal: 'durability check' }]);
-    fs.appendFileSync(filePath, '{"v":1,"task":');
-    assert.deepEqual(second.load(), [{ id: 'task-1', state: 'proposed', goal: 'durability check' }]);
-    assert.ok(fs.readFileSync(filePath, 'utf8').endsWith('\n'));
+    assert.deepEqual(second.load(), [task]);
+    assert.deepEqual(second.verify(), {
+      ok: true, eventCount: 1, taskCount: 1,
+      lastEventHash: JSON.parse(journalBefore).eventHash, legacyRecordCount: 0
+    });
+
+    fs.appendFileSync(filePath, '{"v":2,"taskId":');
+    const torn = fs.readFileSync(filePath);
+    assert.throws(() => second.load(), /ledger_incomplete_tail/);
+    assert.throws(() => second.save({ id: 'task-2', state: 'proposed', goal: 'must not append' }), /ledger_incomplete_tail/);
+    assert.deepEqual(fs.readFileSync(filePath), torn);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('task ledger rejects tampered payloads and modified event metadata', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-ledger-tamper-'));
+  const filePath = path.join(directory, 'tasks.jsonl');
+  try {
+    const ledger = createTaskLedger({ filePath });
+    ledger.save({ id: 'task-tamper', state: 'proposed', goal: 'private body' });
+    const record = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    const payloadFile = path.join(filePath + '.payloads', record.payloadRef + '.json');
+    fs.writeFileSync(payloadFile, '{"id":"task-tamper","goal":"changed"}');
+    assert.throws(() => ledger.load(), /ledger_payload_hash_mismatch/);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('task ledger reads legacy inline records and anchors subsequent v2 events', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-ledger-legacy-'));
+  const filePath = path.join(directory, 'tasks.jsonl');
+  try {
+    fs.writeFileSync(filePath, JSON.stringify({ v: 1, task: { id: 'legacy-task', state: 'proposed', goal: 'legacy body' } }) + '\n');
+    const ledger = createTaskLedger({ filePath });
+    assert.deepEqual(ledger.load(), [{ id: 'legacy-task', state: 'proposed', goal: 'legacy body' }]);
+    ledger.save({ id: 'new-task', state: 'proposed', goal: 'new body' });
+    assert.equal(ledger.verify().legacyRecordCount, 1);
+    assert.deepEqual(ledger.load().map(task => task.id), ['legacy-task', 'new-task']);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('task ledger detects modified metadata hash-chain records', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-ledger-chain-'));
+  const filePath = path.join(directory, 'tasks.jsonl');
+  try {
+    const ledger = createTaskLedger({ filePath });
+    ledger.save({ id: 'task-chain', state: 'proposed', goal: 'chain body' });
+    const record = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    record.state = 'verified';
+    fs.writeFileSync(filePath, JSON.stringify(record) + '\n');
+    assert.throws(() => ledger.verify(), /ledger_event_hash_mismatch/);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
