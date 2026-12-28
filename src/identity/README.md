@@ -80,3 +80,12 @@ Example wiring:
     });
 
 The placeholder pin is configuration, not a secret. Do not store private keys or passphrases in repository configuration. Close the nonce store during orderly shutdown. The integration remains deployment-dependent until credential delivery, trust distribution, persistent storage durability, and multi-host semantics have been independently tested.
+
+
+## Signed trust distribution
+
+`trust-bundle.cjs` verifies root-signed trust bundles. A bundle binds a monotonically increasing generation, issue/expiry window, root-key fingerprint, and unique identity entries to one Ed25519 signature. Verification returns SHA-256 manifest pins only for active identities; revoked entries are deliberately omitted.
+
+The verifier requires the caller to supply `minGeneration`. That checkpoint must come from a separately protected, durable anti-rollback anchor. Persisting the checkpoint beside the bundle on the same rollbackable filesystem is not sufficient. Trust bundle signing keys must remain offline or in separately controlled custody; never place the root private key in the repository, workflow variables, or worker runtime. Update the identity dispatch author's `trustPins` from a successfully verified bundle, and refresh/recreate the authorizer when a newer verified generation is activated.
+
+This defines a signed distribution format, not a complete distribution service. Delivery, independent root-key enrollment, checkpoint durability, rotation of the root signing key, and multi-region propagation still require deployment implementation and adversarial recovery tests.
