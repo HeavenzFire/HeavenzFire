@@ -120,3 +120,56 @@ test('worker refuses non-loopback API and inference URLs', () => {
   assert.throws(() => createWorkerAgent({ apiToken: 'x'.repeat(48), apiUrl: 'http://127.0.0.1:18797/unsafe' }), /orchestrator_url_must_be_http_loopback/);
   assert.throws(() => createWorkerAgent({ apiToken: 'short' }), /orchestrator_bearer_token_invalid/);
 });
+
+test('worker abandons completion when the lease heartbeat is rejected during inference', async () => {
+  const routes = [];
+  const fetchImpl = async (url, options = {}) => {
+    const route = new URL(url).pathname;
+    routes.push(route);
+    if (route.endsWith('/api/chat')) {
+      return new Promise((resolve, reject) => {
+        if (options.signal.aborted) return reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+        options.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })), { once: true });
+      });
+    }
+    if (route.endsWith('/heartbeat')) return { ok: false, status: 409, json: async () => ({ ok: false, error: 'lease_lost' }) };
+    const payload = route.endsWith('/claim')
+      ? { ok: true, task: { taskId: 'task-lease-loss', goal: 'Exercise lease-loss recovery.' }, leaseToken: 'l'.repeat(48) }
+      : { ok: true };
+    return { ok: true, status: 200, json: async () => payload };
+  };
+  const worker = createWorkerAgent({
+    apiToken: 'x'.repeat(48), workerId: 'worker-lease-loss', fetchImpl,
+    outputDir: os.tmpdir(), leaseMs: 1000, timeoutMs: 5000
+  });
+  const result = await worker.runOnce();
+  assert.equal(result.state, 'lease_lost');
+  assert.ok(routes.some(route => route.endsWith('/heartbeat')));
+  assert.equal(routes.some(route => route.endsWith('/complete')), false);
+  assert.equal(routes.some(route => route.endsWith('/fail')), false);
+});
+
+test('worker refuses to acknowledge completion when durable evidence writing fails', async () => {
+  const routes = [];
+  const fetchImpl = async (url) => {
+    const route = new URL(url).pathname;
+    routes.push(route);
+    if (route.endsWith('/api/chat')) return { ok: true, status: 200, json: async () => ({ model: 'fault-fixture', message: { content: 'bounded result' } }) };
+    const payload = route.endsWith('/claim')
+      ? { ok: true, task: { taskId: 'task-evidence-fault', goal: 'Exercise evidence persistence failure.' }, leaseToken: 'l'.repeat(48) }
+      : { ok: true };
+    return { ok: true, status: 200, json: async () => payload };
+  };
+  const worker = createWorkerAgent({
+    apiToken: 'x'.repeat(48), workerId: 'worker-evidence-fault',
+    fetchImpl, outputDir: os.tmpdir(),
+    freeMemoryBytes: () => 8 * 1024 * 1024 * 1024,
+    writeArtifact: async () => { throw new Error('evidence_disk_full'); }
+  });
+  const result = await worker.runOnce();
+  assert.equal(result.state, 'failed');
+  assert.equal(result.retryable, false);
+  assert.ok(routes.some(route => route.endsWith('/fail')));
+  assert.equal(routes.some(route => route.endsWith('/complete')), false);
+});
+
