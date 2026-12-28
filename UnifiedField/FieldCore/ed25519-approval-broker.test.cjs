@@ -40,6 +40,18 @@ test('signature cannot be reused after first successful verification', async t =
   await assert.rejects(f.verifier({ action: 'execute_task', subject, evidence }), /replay_rejected/);
 });
 
+test('concurrent duplicate verification accepts exactly one request', async t => {
+  const f = fixture(t);
+  const evidence = signed(f.keys);
+  const outcomes = await Promise.allSettled(Array.from({ length: 16 }, () =>
+    f.verifier({ action: 'execute_task', subject, evidence })));
+  assert.equal(outcomes.filter(x => x.status === 'fulfilled').length, 1);
+  assert.equal(outcomes.filter(x => x.status === 'rejected').length, 15);
+  for (const result of outcomes.filter(x => x.status === 'rejected')) {
+    assert.match(String(result.reason), /replay_rejected/);
+  }
+});
+
 test('approval is bound to action and exact subject', async t => {
   const f = fixture(t);
   const evidence = signed(f.keys);
