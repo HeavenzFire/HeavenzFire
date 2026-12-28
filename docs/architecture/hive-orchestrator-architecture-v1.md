@@ -1,0 +1,149 @@
+# Hive and Orchestrator Architecture v1
+
+**Status:** Architecture decision and integration contract; not a claim that every target component is implemented.
+**Repository:** `HeavenzFire/HeavenzFire`
+**Branch scope:** `fix/hive-orchestrator-ready`
+**Last inspected head before this document:** `d505bb51153afd136c59e1825887f7c305647e3d`
+
+## 1. Decision
+
+Keep the Hive, local orchestrator, worker lease registry, remote runner, and dashboard as separate components with explicit contracts. Do not collapse them into one process or treat a registered worker slot as a running worker.
+
+The architecture has five planes:
+
+1. **Control plane:** task proposals, approvals, policy evaluation, dependency DAG, cancellation, deadlines, and idempotency.
+2. **Scheduling plane:** deterministic role ordering, backend capacity admission, queueing, and bounded dispatch.
+3. **Execution plane:** local inference adapters and separately authorized remote PeerLink/GitHub runner adapters.
+4. **Evidence plane:** append-only task/run events, immutable input/output digests, lease history, and independent verification records.
+5. **Presentation plane:** read-only projections of current state and history. Dashboards never become an authorization or source-of-truth service.
+
+## 2. Observed component boundaries
+
+The following are repository observations from the inspected branch, not inferred deployment claims:
+
+| Component | Observed responsibility | Boundary |
+|---|---|---|
+| `UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs` | Declares the 16-role dependency DAG and local inference request behavior | Role execution and DAG definition; local inference endpoint validation is loopback-only |
+| `UnifiedField/AgentHive/hive.cjs` | Plans backend assignments, applies autonomy admission, queues ready roles, and dispatches bounded calls | Maximum parallelism is 16; default configured parallelism is 4 |
+| `UnifiedField/LocalOrchestrator/orchestrator.cjs` | Local task proposal/approval/run/verify HTTP lifecycle and provider selection | Loopback-only control server; local JSONL task ledger |
+| `UnifiedField/LocalOrchestrator/worker-lease-registry.cjs` | Durable worker leases, heartbeats, event journal, lock and recovery behavior | Single-host shared-filesystem coordination, not a distributed database |
+| `UnifiedField/AgentHive/cloud-hive-runner.cjs` | PeerLink health/capacity discovery and remote Hive adapter | Current admission configuration deliberately abstains; no remote dispatch should be represented as enabled |
+| `UnifiedField/FieldCore/shared-task-contract.cjs` | Shared task schema and explicit state-transition validation | Contract utility; not by itself a durable coordinator or approval authority |
+| GitHub Actions validation workflows | Parallel repository validation and bounded branch CI | CI jobs are not autonomous model workers |
+| Dashboard | Human-readable status projection | Must display observed leases/heartbeats and provenance, not infer runtime state from registry size |
+
+The `docs/agent-fleet/1000-worker-orchestrator.md` plan names a FieldCore role registry as canonical, while the inspected Hive imports `ROLES` from `QuantumLab/sixteen-role-orchestrator.cjs`. The named `UnifiedField/FieldCore/agent-role-registry.cjs` path was not present on this branch at inspection. Treat this as a registry ownership/documentation drift to resolve before introducing another role source. Do not create a second independently editable role list.
+
+## 3. Canonical task envelope
+
+Every scheduler or transport adapter should carry one versioned task envelope. Fields are immutable after admission except for explicitly append-only status/evidence events.
+
+Required logical fields:
+
+- `schema`: protocol identifier and version.
+- `taskId`, `runId`, `roleId`, `workerId`: stable, validated identifiers.
+- `parentTaskId` and `dependsOn`: explicit DAG lineage.
+- `inputSha256`, `dependencyResultSha256[]`, and optional `outputSha256`.
+- `repository`, `branch`, and full `candidateCommit` when a task concerns code.
+- `policyVersion`, `approvalRef`, and `capabilitySet`.
+- `attempt`, `maxAttempts`, `deadline`, and `idempotencyKey`.
+- `backendId`, `modelId`, and pinned execution settings where available.
+- `createdAt`, logical sequence/tick, and explicit event provenance.
+
+The idempotency key must be derived from a canonical serialization of the immutable task identity and input digest. A retry is a new attempt for the same task, not a new task with silently changed inputs. Any changed input or policy requires a new task identity or an explicitly versioned superseding record.
+
+## 4. Lifecycle and invariants
+
+Use the existing proposal/approval/execution separation. The orchestration lifecycle must not infer approval from a caller-supplied boolean, workflow label, environment variable, or model output.
+
+| State | Meaning | Permitted next states |
+|---|---|---|
+| `proposed` | Immutable request captured; no execution authority | `approved`, `rejected`, `review_required` |
+| `approved` | Trusted approval evidence verified for this exact task and input digest | `running`, `rejected`, `review_required` |
+| `running` | A valid worker lease is held and heartbeat is fresh | `completed`, `failed`, `review_required` |
+| `completed` | Execution returned an output; semantic correctness is not implied | Terminal execution state; verification is separate |
+| `failed` | Execution attempt failed or was interrupted | Retry only through an explicit bounded retry transition/new attempt |
+| `review_required` | Output or evidence awaits independent review | `approved` or `rejected` after review |
+| `rejected` | Explicitly denied or invalidated | Terminal |
+
+Hard invariants:
+
+- A worker is `running` only while its lease is valid and its heartbeat is within the configured freshness window.
+- Lease expiry means `stale`; it does not mean completed, failed, or automatically safe to retry.
+- Every claim/renew/release/expire transition is appended to the evidence journal.
+- A lease carries a monotonically increasing fencing generation. A stale worker cannot commit a result after a newer generation has claimed the task.
+- Cancellation is cooperative and recorded. A cancelled or interrupted task cannot be marked completed merely because a provider returned late.
+- Retries are bounded, jitter/backoff policy is explicit, and only retryable failure classes are retried.
+- Dependency failure blocks downstream work; it never fabricates a successful prerequisite.
+- Analysis completion, source verification, merge authorization, and deployment authorization are separate decisions.
+
+## 5. Scheduling and capacity
+
+The scheduler is deterministic with respect to captured inputs and policy: stable role order, explicit priority, logical enqueue order, deterministic tie-breaking, and reproducible traces. Cryptographic tokens, signatures, nonces, and lease capabilities remain cryptographically random; never derive them from the scheduler PRNG.
+
+Capacity admission is hierarchical:
+
+1. Global run ceiling.
+2. Backend/provider concurrency and quota ceiling.
+3. Worker capability and role compatibility.
+4. Per-worker concurrency.
+5. Per-task deadline and retry budget.
+
+Missing capacity telemetry must fail closed or queue work; it must not be interpreted as unlimited capacity. Apply backpressure before dispatch. A logical slot, registered worker, CI matrix entry, or planned capacity figure is not a live process.
+
+The documented 1,000-slot target is staged capacity, not a launch instruction. Preserve the measured gates: 16-role lifecycle correctness; 72-shard CI measurement; 250-slot bounded sharding; then 1,000 only after durable shared coordination, quota/cost approval, fencing, and recovery evidence. No scale step should increase concurrency or spending by implication.
+
+## 6. Local and remote execution
+
+**Local path:** Keep the orchestrator control server bound to loopback. Local Ollama/llama.cpp adapters remain loopback-only. Protect task journals and lease files with operating-system permissions. Recover interrupted work as an explicit failed/interrupted state; never silently replay a running task.
+
+**Remote path:** Remote execution requires a distinct authenticated transport, per-worker identity, task-bound approval, isolation attestation, quota enforcement, and a durable shared coordinator. The current filesystem lease registry is single-host only. Do not expose its HTTP or filesystem coordination interface directly to the public internet or treat a shared folder as a distributed database.
+
+The inspected cloud Hive adapter is intentionally ABSTAIN-only because it lacks a cryptographically verified admission provider. Preserve that fail-closed behavior until signed approval, evidence, budget, and isolation verification are implemented and independently tested. Workflow metadata is traceability, not trusted approval evidence.
+
+## 7. Evidence, privacy, and dashboard
+
+- Keep the event journal append-only and hash-linked; retain schema version, sequence, prior hash, event digest, and observed time.
+- Store event history separately from the current-state projection. The projection can be rebuilt and must never be the only evidence.
+- Bind verification to the exact candidate commit and tested commit. Revision drift means abstain.
+- Treat model output and worker-produced artifacts as untrusted until independently verified.
+- Redact credentials and private payloads before logs or artifacts. Never put secrets, personal records, or private task contents in public Git or CI artifacts.
+- Default to zero telemetry. Operational diagnostics stay local/self-hosted unless an owner explicitly enables a specific, documented channel.
+- Dashboard fields must distinguish `registered`, `idle`, `queued`, `leased`, `running`, `stale`, `completed`, `failed`, `blocked`, and `review_required`. Display source, timestamp, freshness, branch/commit, and confidence/provenance for every aggregate.
+- A missing or stale heartbeat is `unknown/stale`, never `online`.
+
+## 8. API and compatibility rules
+
+- Version task, event, lease, and dashboard contracts independently.
+- Reject unknown required schema versions and malformed identifiers at ingress.
+- Add fields compatibly; do not silently reinterpret existing fields.
+- Keep adapters thin: transport-specific code maps to the canonical envelope and does not own policy, task state, or evidence semantics.
+- Use explicit timeouts, bounded request bodies, redirect policy, and structured error codes.
+- Never leak lease tokens, approval evidence, provider credentials, or private task data through status endpoints.
+- Health endpoints report process health only. Capability discovery and authorization are separate endpoints/contracts.
+
+## 9. Production-readiness gates
+
+The architecture is not enterprise-production-ready until evidence closes each applicable gate:
+
+1. **Registry ownership:** one canonical role registry; all consumers import it; generated/documented DAG matches runtime.
+2. **Contract conformance:** schema validation and compatibility tests across Hive, local orchestrator, lease registry, PeerLink adapter, CI, and dashboard.
+3. **Concurrency correctness:** competing claims, duplicate submissions, lease renewal races, expiry, fencing, and stale-result rejection tested under process contention.
+4. **Recovery:** crash at every lifecycle boundary, torn journal tail, malformed complete record, lock-owner death, interrupted provider call, and replay behavior tested.
+5. **Security:** negative tests for unauthorized approval, wrong task/input digest, token leakage, unsafe redirects, non-loopback binds, privilege escalation, and public artifact leakage.
+6. **Remote coordination:** authenticated multi-host coordinator with atomic claims and fencing; single-host file locks do not satisfy this gate.
+7. **Operations:** measured queue delay, dispatch latency, throughput, failure rate, stale lease rate, provider quota, and resource ceilings under reproducible load.
+8. **Independent verification:** CI evidence tied to the full branch commit, plus a separate verifier reproducing critical claims. A passing test suite does not certify semantic correctness or deployment.
+9. **Rollback:** versioned migration, backward compatibility window, backup/restore rehearsal, and owner-controlled rollback.
+10. **Privacy:** documented data inventory, retention, redaction, and proof that default execution has no unapproved telemetry.
+
+## 10. Immediate architecture work order
+
+1. Resolve role-registry ownership drift without introducing a second source of truth.
+2. Define one canonical task/event envelope and generate validators for each adapter.
+3. Add fencing generations to lease claim/renew/result-commit paths before multi-host execution.
+4. Add cross-component contract tests using fake providers and deterministic clocks.
+5. Add a dashboard projection test proving stale/unknown is never rendered as active.
+6. Keep remote execution blocked until its admission verifier and shared coordinator pass the production gates.
+
+This document defines the integration target and identifies explicit gaps. It does not claim that the gaps are already closed, that 1,000 workers are running, or that remote execution is deployed.
