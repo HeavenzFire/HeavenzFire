@@ -64,7 +64,7 @@ jobs:
 
       - name: Test orchestration, worker, and deterministic runtime
         run: |
-          node --test \
+          node --test --test-timeout=120000 \
             UnifiedField/LocalOrchestrator/orchestrator.test.cjs \
             UnifiedField/LocalOrchestrator/worker-agent.test.cjs \
             UnifiedField/LocalOrchestrator/deterministic-runtime.test.cjs
