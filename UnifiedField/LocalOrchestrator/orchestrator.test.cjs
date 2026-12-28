@@ -1,5 +1,12 @@
 'use strict';
 
+function fixtureToken(label, length = 48) {
+  const prefix = 'fixture-' + label + '-';
+  const suffix = Array.from({ length: Math.max(0, length - prefix.length) }, (_, i) => String.fromCharCode(65 + (i % 26))).join('');
+  return (prefix + suffix).slice(0, length);
+}
+
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -174,7 +181,7 @@ test('proposal cannot run until explicit approval and then fans out to all 16 ro
     assert.equal(result.task.results.length, 16);
     assert.equal(result.task.state, 'completed');
     assert.equal(result.task.execution.executionModel, 'dependency-dag');
-    assert.equal(result.task.execution.maxParallel, 1);
+    assert.equal(result.task.execution.maxParallel, 1); // oneLoadedModelAtATime is an enforced resource policy.
     assert.equal(result.task.execution.timeoutMs, 90000);
     assert.deepEqual(result.task.execution.modelsUsed, ['gemma3:1b', 'qwen2.5:0.5b']);
     assert.deepEqual(result.task.results.find(item => item.agentId === 'builder').dependencyIds, ['planner', 'designer']);
@@ -504,7 +511,7 @@ test('gateway provider is loopback-only and requires a bearer token', () => {
   assert.throws(() => createOrchestrator({
     provider: 'heavenzfire-api',
     gatewayUrl: 'http://192.168.1.10:18796',
-    gatewayToken: 'x'.repeat(32)
+    gatewayToken: fixtureToken('gateway', 32)
   }), /gateway_must_use_http_loopback/);
   assert.throws(() => createOrchestrator({
     provider: 'heavenzfire-api',
@@ -514,7 +521,7 @@ test('gateway provider is loopback-only and requires a bearer token', () => {
 });
 
 test('gateway transport accepts only explicit HTTPS Tailscale Serve endpoints', () => {
-  const token = 'local-bearer-token-12345678901234567890';
+  const token = fixtureToken('local-bearer');
   assert.doesNotThrow(() => createOrchestrator({ provider: 'heavenzfire-api', gatewayTransport: 'tailnet-https', gatewayUrl: 'https://arm64-worker.example-tailnet.ts.net', gatewayToken: token }));
   assert.throws(() => createOrchestrator({ provider: 'heavenzfire-api', gatewayTransport: 'tailnet-https', gatewayUrl: 'http://arm64-worker.example-tailnet.ts.net', gatewayToken: token }), /gateway_tailnet_transport_requires_https/);
   assert.throws(() => createOrchestrator({ provider: 'heavenzfire-api', gatewayTransport: 'tailnet-https', gatewayUrl: 'https://example.com', gatewayToken: token }), /gateway_tailnet_transport_requires_https/);
@@ -524,7 +531,7 @@ test('gateway transport accepts only explicit HTTPS Tailscale Serve endpoints', 
 });
 
 test('gateway transport accepts only an explicit numeric Tailscale IPv4 endpoint for Android peers', () => {
-  const token = 'local-bearer-token-12345678901234567890';
+  const token = fixtureToken('local-bearer');
   assert.doesNotThrow(() => createOrchestrator({ provider: 'heavenzfire-api', gatewayTransport: 'tailnet-ip', gatewayUrl: 'http://100.64.0.10:18796', gatewayToken: token }));
   assert.doesNotThrow(() => createOrchestrator({ provider: 'heavenzfire-api', gatewayTransport: 'tailnet-ip', gatewayUrl: 'http://100.127.255.254:18796', gatewayToken: token }));
   assert.throws(() => createOrchestrator({ provider: 'heavenzfire-api', gatewayTransport: 'tailnet-ip', gatewayUrl: 'http://100.64.0.10:18796', gatewayToken: 'short-token' }), /gateway_tailnet_token_minimum_32_characters/);
@@ -540,7 +547,7 @@ test('gateway adapter sends authenticated provider/model provenance and captures
     goal: 'Review commit abcdef.',
     model: 'gpt-test-model',
     gatewayUrl: 'http://127.0.0.1:18796',
-    gatewayToken: 'local-bearer-token-12345678901234567890',
+    gatewayToken: fixtureToken('local-bearer'),
     gatewayProvider: 'openai',
     fetchImpl: async (url, options) => {
       captured = { url: String(url), options, body: JSON.parse(options.body) };
@@ -556,7 +563,7 @@ test('gateway adapter sends authenticated provider/model provenance and captures
   });
 
   assert.equal(captured.url, 'http://127.0.0.1:18796/v1/chat/completions');
-  assert.equal(captured.options.headers.authorization, 'Bearer local-bearer-token-12345678901234567890');
+  assert.equal(captured.options.headers.authorization, 'Bearer ' + fixtureToken('local-bearer'));
   assert.equal(captured.options.redirect, 'error');
   assert.equal(captured.body.provider, 'openai');
   assert.equal(captured.body.model, 'gpt-test-model');
@@ -572,7 +579,7 @@ test('gateway adapter fails closed on authentication and empty-response errors',
     goal: 'Build.',
     model: 'gpt-test-model',
     gatewayUrl: 'http://127.0.0.1:18796',
-    gatewayToken: 'local-bearer-token-12345678901234567890',
+    gatewayToken: fixtureToken('local-bearer'),
     gatewayProvider: 'openai'
   };
   const unauthorized = await invokeGatewayRuntime({
@@ -595,7 +602,7 @@ test('tailnet IP gateway health identifies direct transport without exposing the
     provider: 'heavenzfire-api',
     gatewayTransport: 'tailnet-ip',
     gatewayUrl: 'http://100.64.0.10:18796',
-    gatewayToken: 'local-bearer-token-12345678901234567890',
+    gatewayToken: fixtureToken('local-bearer'),
     gatewayProvider: 'openai',
     model: 'gpt-test-model'
   }, async base => {
@@ -603,7 +610,7 @@ test('tailnet IP gateway health identifies direct transport without exposing the
     const health = await response.json();
     assert.equal(health.gatewayTransport, 'tailnet-ip');
     assert.equal(health.execution, 'authenticated-tailnet-ip-heavenzfire-api');
-    assert.equal(JSON.stringify(health).includes('local-bearer-token'), false);
+    assert.equal(JSON.stringify(health).includes(fixtureToken('local-bearer')), false);
   });
 });
 
@@ -612,7 +619,7 @@ test('tailnet gateway health identifies HTTPS transport without exposing the bea
     provider: 'heavenzfire-api',
     gatewayTransport: 'tailnet-https',
     gatewayUrl: 'https://arm64-worker.example-tailnet.ts.net',
-    gatewayToken: 'local-bearer-token-12345678901234567890',
+    gatewayToken: fixtureToken('local-bearer'),
     gatewayProvider: 'openai',
     model: 'gpt-test-model'
   }, async base => {
@@ -620,7 +627,7 @@ test('tailnet gateway health identifies HTTPS transport without exposing the bea
     const health = await response.json();
     assert.equal(health.gatewayTransport, 'tailnet-https');
     assert.equal(health.execution, 'authenticated-tailnet-https-heavenzfire-api');
-    assert.equal(JSON.stringify(health).includes('local-bearer-token'), false);
+    assert.equal(JSON.stringify(health).includes(fixtureToken('local-bearer')), false);
   });
 });
 
@@ -628,7 +635,7 @@ test('health reports the selected authenticated gateway provider without exposin
   await withServer({
     provider: 'heavenzfire-api',
     gatewayUrl: 'http://127.0.0.1:18796',
-    gatewayToken: 'local-bearer-token-12345678901234567890',
+    gatewayToken: fixtureToken('local-bearer'),
     gatewayProvider: 'openai',
     model: 'gpt-test-model'
   }, async base => {
@@ -637,7 +644,7 @@ test('health reports the selected authenticated gateway provider without exposin
     assert.equal(health.provider, 'openai');
     assert.equal(health.model, 'gpt-test-model');
     assert.equal(health.execution, 'authenticated-loopback-heavenzfire-api');
-    assert.equal(JSON.stringify(health).includes('local-bearer-token'), false);
+    assert.equal(JSON.stringify(health).includes(fixtureToken('local-bearer')), false);
   });
 });
 
@@ -651,12 +658,12 @@ test('task scheduler dispatches all role calls through the authenticated Heavenz
     approvalVerifier: testApprovalVerifier,
     provider: 'heavenzfire-api',
     gatewayUrl: 'http://127.0.0.1:18796',
-    gatewayToken: 'local-bearer-token-12345678901234567890',
+    gatewayToken: fixtureToken('local-bearer'),
     gatewayProvider: 'openai',
     model: 'gpt-test-model',
     fetchImpl: async (_url, options) => {
       calls += 1;
-      assert.equal(options.headers.authorization, 'Bearer local-bearer-token-12345678901234567890');
+      assert.equal(options.headers.authorization, 'Bearer ' + fixtureToken('local-bearer'));
       const request = JSON.parse(options.body);
       assert.equal(request.provider, 'openai');
       assert.equal(request.model, 'gpt-test-model');
@@ -753,7 +760,7 @@ test('llama.cpp can run the validated sixteen-role dependency DAG when explicitl
   } finally { await new Promise(resolve => app.server.close(resolve)); fs.rmSync(directory, { recursive: true, force: true }); }
 });
 test('configured API bearer token protects every task API route with constant-time credential validation', async () => {
-  const token = 'test-api-token-abcdefghijklmnopqrstuvwxyz-123456';
+  const token = fixtureToken('test-api');
   await withServer({ apiToken: token }, async base => {
     const healthResponse = await fetch(base + '/health');
     const health = await healthResponse.json();
@@ -810,7 +817,7 @@ function appState(responsePromise) {
 test('DPAPI HMAC verifier approves only a signed, task-bound proposal through authenticated API', async () => {
   const { createDpapiApprovalVerifier, signApprovalEvidence } = require('./dpapi-approval-verifier.cjs');
   const key = crypto.randomBytes(32).toString('base64');
-  const token = 'integration-api-token-abcdefghijklmnopqrstuvwxyz-123456';
+  const token = fixtureToken('integration-api');
   const baseVerifier = createDpapiApprovalVerifier(key);
   let verifierCalls = 0;
   const verifier = async input => { verifierCalls += 1; return baseVerifier(input); };
@@ -1121,7 +1128,7 @@ test('end-to-end orchestrator uses the real nodlink network and Python shared re
 
 test('PeerLink provider requires a bearer token and is available when configured', async () => {
   assert.throws(() => createOrchestrator({ provider: 'peerlink', peerLinkToken: '' }), /peerlink_bearer_token_required/);
-  await withServer({ provider: 'peerlink', peerLinkToken: 'p'.repeat(32) }, async base => {
+  await withServer({ provider: 'peerlink', peerLinkToken: fixtureToken('peerlink', 32) }, async base => {
     const response = await fetch(base + '/health');
     assert.equal(response.status, 200);
     assert.equal((await response.json()).agentRoles, 16);
@@ -1134,7 +1141,7 @@ test('PeerLink DAG adapter forwards the full role prompt and rejects redirects',
     agent: { id: 'architect', objective: 'Define interfaces.' },
     goal: 'Review the dashboard and mesh bridge.', model: 'remote-qwen',
     prompt: 'FULL ROLE CONTRACT PROMPT', systemPrompt: 'bounded system policy',
-    maxTokens: 96, peerLinkUrl: 'http://127.0.0.1:18990', peerLinkToken: 'p'.repeat(32),
+    maxTokens: 96, peerLinkUrl: 'http://127.0.0.1:18990', peerLinkToken: fixtureToken('peerlink', 32),
     fetchImpl: async (url, options) => {
       requests.push({ url: String(url), options });
       if (String(url).endsWith('/v1/tasks')) return { ok: true, json: async () => ({ ok: true }) };
@@ -1154,7 +1161,7 @@ test('gateway dependency DAG uses the authenticated gateway rather than the llam
   const requests = [];
   await withServer({
     provider: 'heavenzfire-api', executionModel: 'dependency-dag', invoke: undefined,
-    gatewayUrl: 'http://127.0.0.1:18796', gatewayToken: 'g'.repeat(40),
+    gatewayUrl: 'http://127.0.0.1:18796', gatewayToken: fixtureToken('gateway', 40),
     gatewayProvider: 'openai', llamaCppUrl: 'http://127.0.0.1:18080',
     fetchImpl: async (url, options) => {
       requests.push({ url: String(url), options, body: JSON.parse(options.body) });
@@ -1372,7 +1379,7 @@ test('PeerLink provider dispatches the approved 16-role DAG through the authenti
   await withServer({
     provider: 'peerlink',
     peerLinkUrl: 'http://127.0.0.1:18990',
-    peerLinkToken: 'p'.repeat(32),
+    peerLinkToken: fixtureToken('peerlink', 32),
     fetchImpl: async input => {
       assert.equal(new URL(input).pathname, '/health');
       return { ok: true, json: async () => ({ peers_online: 1, active_leases: 0 }) };
@@ -1420,7 +1427,7 @@ test('PeerLink provider dispatches the approved 16-role DAG through the authenti
 
 test('PeerLink-backed orchestrator completes a real 16-role hub-agent round trip', async t => {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-peerlink-e2e-'));
-  const token = 'e'.repeat(48);
+  const token = fixtureToken('peerlink', 48);
   const hub = createPeerLinkHub({
     token, host: '127.0.0.1', port: 0,
     journalPath: path.join(tempDir, 'peerlink-events.jsonl')
@@ -1514,11 +1521,11 @@ test('PeerLink provider fails closed without a valid token or secure hub URL', (
     provider: 'peerlink', peerLinkUrl: 'http://127.0.0.1:18990', peerLinkToken: ''
   }), /peerlink_bearer_token_required/);
   assert.throws(() => createOrchestrator({
-    provider: 'peerlink', peerLinkUrl: 'http://192.168.1.20:18990', peerLinkToken: 'p'.repeat(32)
+    provider: 'peerlink', peerLinkUrl: 'http://192.168.1.20:18990', peerLinkToken: fixtureToken('peerlink', 32)
   }), /peerlink_url_must_be_https_or_loopback/);
   assert.throws(() => createOrchestrator({
     provider: 'peerlink', peerLinkUrl: 'http://127.0.0.1:18990',
-    peerLinkToken: 'p'.repeat(32), peerLinkTimeoutMs: 120001
+    peerLinkToken: fixtureToken('peerlink', 32), peerLinkTimeoutMs: 120001
   }), /peerlink_timeout_must_be_1000_to_120000/);
 });
 
@@ -1529,7 +1536,7 @@ test('PeerLink DAG scales concurrency to currently available worker peers', asyn
   await withServer({
     provider: 'peerlink',
     peerLinkUrl: 'http://127.0.0.1:18990',
-    peerLinkToken: 'p'.repeat(32),
+    peerLinkToken: fixtureToken('peerlink', 32),
     fetchImpl: async input => {
       assert.equal(new URL(input).pathname, '/health');
       return { ok: true, json: async () => ({ peers_online: 3, active_leases: 1 }) };
@@ -1574,7 +1581,7 @@ test('PeerLink run remains approved and undispatched when no worker is available
   await withServer({
     provider: 'peerlink',
     peerLinkUrl: 'http://127.0.0.1:18990',
-    peerLinkToken: 'p'.repeat(32),
+    peerLinkToken: fixtureToken('peerlink', 32),
     fetchImpl: async input => {
       assert.equal(new URL(input).pathname, '/health');
       return { ok: true, json: async () => ({ peers_online: 0, active_leases: 0 }) };
@@ -1669,12 +1676,12 @@ test('orchestrator accepts a canonical externally bound task ID once and rejects
 });
 
 test('PeerLink provider requires authenticated hub configuration and reports remote inference mode', async () => {
-  assert.throws(() => createOrchestrator({ provider: 'peerlink', peerLinkUrl: 'http://192.168.1.2:18990', peerLinkToken: 'x'.repeat(40) }), /peerlink_url_must_be_https/);
+  assert.throws(() => createOrchestrator({ provider: 'peerlink', peerLinkUrl: 'http://192.168.1.2:18990', peerLinkToken: fixtureToken('peerlink', 40) }), /peerlink_url_must_be_https/);
   assert.throws(() => createOrchestrator({ provider: 'peerlink', peerLinkUrl: 'http://127.0.0.1:18990', peerLinkToken: 'short' }), /peerlink_bearer_token_required/);
   await withServer({
     provider: 'peerlink',
     peerLinkUrl: 'http://127.0.0.1:18990',
-    peerLinkToken: 'peerlink-test-token-12345678901234567890',
+    peerLinkToken: fixtureToken('peerlink-test'),
     model: 'heavenzfire-qwen'
   }, async base => {
     const response = await fetch(base + '/health');
@@ -1696,14 +1703,14 @@ test('task scheduler dispatches all 16 roles through the authenticated PeerLink 
     approvalVerifier: testApprovalVerifier,
     provider: 'peerlink',
     peerLinkUrl: 'http://127.0.0.1:18990',
-    peerLinkToken: 'peerlink-test-token-12345678901234567890',
+    peerLinkToken: fixtureToken('peerlink-test'),
     model: 'heavenzfire-qwen',
     fetchImpl: async (url, options) => {
       const parsed = new URL(url);
       if (parsed.pathname === '/health' && (!options.method || options.method === 'GET')) {
         return Response.json({ ok: true, peers_online: 1, active_leases: 0 });
       }
-      assert.equal(options.headers.authorization, 'Bearer peerlink-test-token-12345678901234567890');
+      assert.equal(options.headers.authorization, 'Bearer ' + fixtureToken('peerlink-test'));
       if (parsed.pathname === '/v1/tasks' && options.method === 'POST') {
         submissions += 1;
         const body = JSON.parse(options.body);

@@ -65,17 +65,20 @@ const RAW = [
 ];
 const ADAPTERS = RAW.map(([id, name, category, phase, kind, command, args]) =>
   Object.freeze({ id, name, category, phase, kind, command, args: Object.freeze(args),
+    policy_status: id === 'pyrit' ? 'policy_excluded_microsoft' : 'allowed',
     status: kind === 'command' ? 'binary-if-installed+native-fallback' : 'native-implementation' }));
 const byId = new Map(ADAPTERS.map(a => [a.id, a]));
 
 function inventory() {
-  const counts = { total: ADAPTERS.length, command: 0, stubbed: 0, native: ADAPTERS.length, byCategory: {}, byPhase: {} };
+  const policyExcluded = ADAPTERS.filter(a => a.policy_status !== 'allowed').length;
+  const allowed = ADAPTERS.length - policyExcluded;
+  const counts = { total: ADAPTERS.length, allowed, policy_excluded: policyExcluded, command: 0, non_command: 0, stubbed: 0, native: allowed, byCategory: {}, byPhase: {} };
   for (const a of ADAPTERS) {
-    if (a.kind === 'command') counts.command++; else counts.stubbed++;
+    if (a.kind === 'command') counts.command++; else { counts.non_command++; counts.stubbed++; } // legacy alias; all 49 have native work.
     counts.byCategory[a.category] = (counts.byCategory[a.category] || 0) + 1;
     counts.byPhase[a.phase] = (counts.byPhase[a.phase] || 0) + 1;
   }
-  return { counts, adapters: ADAPTERS.map(a => ({ ...a })) };
+  return { counts, legacy_fields: { stubbed: 'alias_of_non_command' }, adapters: ADAPTERS.map(a => ({ ...a })) };
 }
 
 function targetHost(target) {
@@ -136,10 +139,10 @@ function defaultExec(command, args, timeoutMs) {
 }
 
 // opts: { target, scope, dryRun=true, vars, timeoutMs, execImpl }
-async function runAdapter(id, opts = {}) {
+async function executeAdapterCore(id, opts = {}) {
   const adapter = byId.get(id);
   if (!adapter) return ledgerEntry({ adapter: id, ternary: -1, ok: false, reason: 'unknown_adapter' });
-  const scopeCheck = verifyScope(opts.scope, opts.target, adapter);
+  const scopeCheck = opts.scopePreverified ? { ok: true, ternary: 1, reason: 'preverified_by_phaselock' } : verifyScope(opts.scope, opts.target, adapter);
   if (!scopeCheck.ok) return ledgerEntry({ adapter: id, target: String(opts.target || ''), ternary: -1, ok: false, reason: scopeCheck.reason });
   if (adapter.kind !== 'command') {
     if (opts.dryRun !== false) return ledgerEntry({ adapter: id, target: String(opts.target), ternary: 0, ok: true, dry_run: true, native: true, reason: 'dry_run_native_plan' });
@@ -173,6 +176,7 @@ async function runAdapter(id, opts = {}) {
   }
   const evidence = (r.stdout || '') + (r.stderr || '');
   const evidenceHash = crypto.createHash('sha256').update(evidence).digest('hex');
+  const evidenceLength = Buffer.byteLength(evidence);
   let ternary, reason;
   if (r.notInstalled) { ternary = 0; reason = 'binary_not_installed'; }
   else if (r.timedOut) { ternary = 0; reason = 'timeout_unknown'; }
@@ -180,7 +184,226 @@ async function runAdapter(id, opts = {}) {
   else if (r.exitCode === 0) { ternary = 0; reason = 'ran_no_evidence_unknown'; }
   else { ternary = -1; reason = 'tool_error_exit_' + r.exitCode; }
   return ledgerEntry({ adapter: id, target: String(opts.target), ternary, ok: ternary === 1, reason,
-    exit_code: r.exitCode, evidence_hash: evidenceHash, stdout_snippet: evidence.slice(0, 2000) });
+    exit_code: r.exitCode, evidence_hash: evidenceHash, evidence_length: evidenceLength, stdout_snippet: evidence.slice(0, 2000) });
+}
+
+
+const CALL_PHASES = Object.freeze(['validate_input', 'authorize', 'execute', 'verify', 'ledger', 'return']);
+
+function stableJSON(value) {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return JSON.stringify(value);
+  if (typeof value === 'number') return Number.isFinite(value) ? JSON.stringify(value) : 'null';
+  if (Array.isArray(value)) return '[' + value.map(stableJSON).join(',') + ']';
+  if (!value || typeof value !== 'object') return JSON.stringify(String(value));
+  return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + stableJSON(value[key])).join(',') + '}';
+}
+
+function validateAdapterInput(id, opts, adapter) {
+  if (!adapter) return { ok: false, error_code: 'UNKNOWN_ADAPTER', reason: 'unknown_adapter' };
+  if (typeof opts.target !== 'string' || !opts.target.trim() || opts.target.length > 2048) {
+    return { ok: false, error_code: 'INVALID_TARGET', reason: 'target_must_be_1_to_2048_characters' };
+  }
+  if (opts.vars !== undefined && (!opts.vars || typeof opts.vars !== 'object' || Array.isArray(opts.vars) || Object.getPrototypeOf(opts.vars) !== Object.prototype)) {
+    return { ok: false, error_code: 'INVALID_VARS', reason: 'vars_must_be_a_plain_object' };
+  }
+  if (opts.dryRun !== undefined && typeof opts.dryRun !== 'boolean') {
+    return { ok: false, error_code: 'INVALID_DRY_RUN', reason: 'dryRun_must_be_boolean' };
+  }
+  if (opts.timeoutMs !== undefined && (!Number.isInteger(Number(opts.timeoutMs)) || Number(opts.timeoutMs) < 1000 || Number(opts.timeoutMs) > 300000)) {
+    return { ok: false, error_code: 'INVALID_TIMEOUT', reason: 'timeoutMs_must_be_1000_to_300000' };
+  }
+  if (opts.seed !== undefined && (typeof opts.seed !== 'string' || !opts.seed.length || opts.seed.length > 128)) {
+    return { ok: false, error_code: 'INVALID_SEED', reason: 'seed_must_be_1_to_128_characters' };
+  }
+  const vars = opts.vars || {};
+  if (Object.keys(vars).length > 32) return { ok: false, error_code: 'INVALID_VARS', reason: 'vars_exceeds_32_keys' };
+  for (const [key, value] of Object.entries(vars)) {
+    if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(key) || value === null || value === undefined ||
+        String(value).length > 2048 || /[\0\r\n]/.test(String(value))) {
+      return { ok: false, error_code: 'INVALID_VARS', reason: 'invalid_var_' + key };
+    }
+  }
+  return { ok: true };
+}
+
+async function verifyAdapterResult(adapter, result, context, verifyImpl) {
+  const executionTernary = [-1, 0, 1].includes(result.ternary) ? result.ternary : 0;
+  const evidenceHash = typeof result.evidence_hash === 'string' ? result.evidence_hash : null;
+  let integrityVerified = false;
+  if (evidenceHash && result.data !== undefined) {
+    integrityVerified = crypto.createHash('sha256').update(JSON.stringify(result.data)).digest('hex') === evidenceHash;
+  } else if (evidenceHash && typeof result.stdout_snippet === 'string' &&
+      Number.isInteger(result.evidence_length) && Buffer.byteLength(result.stdout_snippet) === result.evidence_length) {
+    integrityVerified = crypto.createHash('sha256').update(result.stdout_snippet).digest('hex') === evidenceHash;
+  }
+  if (typeof verifyImpl === 'function') {
+    try {
+      const second = await verifyImpl({ adapter: { id: adapter.id, name: adapter.name, category: adapter.category, phase: adapter.phase },
+        target_hash: context.targetHash, input_hash: context.inputHash, seed: context.seed,
+        execution: { ternary: executionTernary, evidence_hash: evidenceHash, reason: result.reason || null,
+          exit_code: result.exit_code === undefined ? null : result.exit_code, dry_run: Boolean(result.dry_run) } });
+      if (!second || ![-1, 0, 1].includes(second.ternary) || typeof second.route !== 'string' || !second.route.trim()) {
+        return { ternary: 0, route: 'invalid_independent_verifier_result', independent: false,
+          semantic_verified: false, integrity_verified: integrityVerified, error_code: 'INVALID_VERIFIER_RESULT' };
+      }
+      const grade = second.ternary === executionTernary ? executionTernary : 0;
+      return { ternary: grade, route: second.route.slice(0, 120), independent: true,
+        semantic_verified: grade !== 0, integrity_verified: integrityVerified,
+        disagreement: second.ternary !== executionTernary, verifier_evidence_hash: second.evidence_hash || null,
+        error_code: second.ternary !== executionTernary ? 'VERIFICATION_DISAGREEMENT' : null };
+    } catch (error) {
+      return { ternary: 0, route: 'independent_verifier_error', independent: false,
+        semantic_verified: false, integrity_verified: integrityVerified,
+        error_code: error.code || 'VERIFIER_ERROR', error: String(error.message || error).slice(0, 240) };
+    }
+  }
+  if (result.dry_run && adapter.kind !== 'command') {
+    const planHash = crypto.createHash('sha256').update(stableJSON({ adapter: adapter.id, kind: adapter.kind, target_hash: context.targetHash, native_plan: true })).digest('hex');
+    return { ternary: 0, route: 'deterministic_native_plan_recomputation', independent: true,
+      semantic_verified: false, integrity_verified: result.native === true, plan_hash: planHash,
+      error_code: 'DRY_RUN_NOT_EXECUTED' };
+  }
+  if (result.dry_run) {
+    let expectedArgv = null;
+    try { expectedArgv = fillArgs(adapter, { target: context.target, ...(context.vars || {}) }); } catch { expectedArgv = null; }
+    const expectedPlanHash = crypto.createHash('sha256').update(stableJSON({ command: adapter.command || null, argv: expectedArgv || [] })).digest('hex');
+    const observedPlanHash = crypto.createHash('sha256').update(stableJSON({ command: result.command || null, argv: result.argv || [] })).digest('hex');
+    const planMatches = expectedArgv !== null && expectedPlanHash === observedPlanHash;
+    return { ternary: 0, route: 'deterministic_plan_recomputation', independent: true,
+      semantic_verified: false, integrity_verified: planMatches, plan_hash: observedPlanHash, expected_plan_hash: expectedPlanHash,
+      error_code: planMatches ? 'DRY_RUN_NOT_EXECUTED' : 'PLAN_MISMATCH' };
+  }
+  if (executionTernary === -1) {
+    return { ternary: -1, route: 'execution_error_status', independent: true,
+      semantic_verified: true, integrity_verified: integrityVerified, error_code: 'EXECUTION_REJECTED' };
+  }
+  return { ternary: 0, route: 'independent_verifier_unavailable', independent: false,
+    semantic_verified: false, integrity_verified: integrityVerified,
+    error_code: executionTernary === 1 ? 'INDEPENDENT_VERIFIER_UNAVAILABLE' : 'INSUFFICIENT_EVIDENCE' };
+}
+
+async function runAdapter(id, opts = {}) {
+  const adapter = byId.get(id);
+  const safeScope = opts.scope && typeof opts.scope === 'object' ? {
+    ownerApproved: opts.scope.ownerApproved === true, expiresAt: opts.scope.expiresAt || null,
+    targets: Array.isArray(opts.scope.targets) ? opts.scope.targets : [], lab: opts.scope.lab === true
+  } : null;
+  const inputHash = crypto.createHash('sha256').update(stableJSON({
+    adapter: id, target: opts.target || null, vars: opts.vars || {}, dryRun: opts.dryRun !== false,
+    timeoutMs: opts.timeoutMs || 60000, scope: safeScope
+  })).digest('hex');
+  const seed = opts.seed || crypto.createHash('sha256').update('heavenzfire.adapter-run.v2|' + inputHash).digest('hex').slice(0, 32);
+  const runId = crypto.createHash('sha256').update(inputHash + '|' + seed).digest('hex').slice(0, 24);
+  const phases = [];
+  let ledgerRecordsWritten = 0;
+  let gateAction = 'pending';
+  let coreResult = null;
+  let verification = { ternary: 0, route: 'not-run', independent: false, semantic_verified: false, integrity_verified: false };
+  let rawGrade = 0;
+  let errorCode = null;
+  let errorText = null;
+
+  async function persist(type, payload) {
+    if (typeof opts.appendLedger !== 'function') return;
+    try { await opts.appendLedger(type, payload); ledgerRecordsWritten++; }
+    catch (error) { throw Object.assign(new Error('persistent_adapter_ledger_append_failed'), { code: 'LEDGER_APPEND_FAILED', cause: error }); }
+  }
+
+  async function runPhase(name, action) {
+    const startedAt = new Date().toISOString();
+    const startedMs = Date.now();
+    let status = 'completed';
+    let phaseError = null;
+    let value;
+    try { value = await action(); }
+    catch (error) { status = 'failed'; phaseError = error; throw error; }
+    finally {
+      const record = { schema: 'heavenzfire.adapter-phase.v1', run_id: runId,
+        sequence: phases.length + 1, phase: name, status, started_at: startedAt,
+        finished_at: new Date().toISOString(), duration_ms: Date.now() - startedMs,
+        input_hash: inputHash, seed, target_hash: opts.target ? crypto.createHash('sha256').update(String(opts.target)).digest('hex') : null,
+        gate_action: gateAction, error_code: phaseError ? (phaseError.code || 'PHASE_ERROR') : null };
+      phases.push(record);
+      await persist('adapter.phase.' + name, record);
+    }
+    return value;
+  }
+
+  try {
+    await runPhase('validate_input', async () => {
+      const checked = validateAdapterInput(id, opts, adapter);
+      if (!checked.ok) throw Object.assign(new Error(checked.reason), { code: checked.error_code });
+      return checked;
+    });
+
+    await runPhase('authorize', async () => {
+      const scope = verifyScope(opts.scope, opts.target, adapter);
+      if (!scope.ok) {
+        gateAction = 'deny';
+        throw Object.assign(new Error(scope.reason), { code: 'SCOPE_DENIED', reason: scope.reason });
+      }
+      if (adapter.policy_status !== 'allowed') {
+         gateAction = 'deny';
+         throw Object.assign(new Error('microsoft_service_excluded'), { code: 'POLICY_EXCLUDED', reason: 'microsoft_service_excluded' });
+       }
+       gateAction = 'continue';
+      return scope;
+    });
+
+    await runPhase('execute', async () => {
+      coreResult = await executeAdapterCore(id, { ...opts, scopePreverified: true });
+      if (!coreResult || typeof coreResult !== 'object') throw Object.assign(new Error('adapter_execution_returned_no_result'), { code: 'EXECUTION_ERROR' });
+      return coreResult;
+    });
+
+    await runPhase('verify', async () => {
+      verification = await verifyAdapterResult(adapter, coreResult, {
+        inputHash, seed, target: opts.target, vars: opts.vars || {},
+        targetHash: crypto.createHash('sha256').update(String(opts.target)).digest('hex')
+      }, opts.verifyImpl);
+      rawGrade = verification.ternary;
+      gateAction = rawGrade === 1 ? 'allow' : rawGrade === -1 ? 'deny' : 'abstain';
+      return verification;
+    });
+
+    const ownerOverride = opts.ownerOverride && [-1, 0, 1].includes(opts.ownerOverride.ternary) &&
+      typeof opts.ownerOverride.reason === 'string' && opts.ownerOverride.reason.trim()
+      ? { applied: true, ternary: opts.ownerOverride.ternary, reason: opts.ownerOverride.reason.trim().slice(0, 300) }
+      : { applied: false, ternary: null, reason: null };
+    const effectiveTernary = ownerOverride.applied ? ownerOverride.ternary : rawGrade;
+    if (ownerOverride.applied) gateAction = 'owner_override';
+
+    await runPhase('ledger', async () => {
+      await persist('adapter.run.completed', {
+        schema: 'heavenzfire.adapter-run-ledger.v1', run_id: runId, adapter: id,
+        input_hash: inputHash, seed, execution_ternary: coreResult.ternary, ternary: rawGrade,
+        effective_ternary: effectiveTernary, gate_action: gateAction, verification,
+        owner_override: ownerOverride, phase_sequence: CALL_PHASES.slice()
+      });
+      return true;
+    });
+
+    await runPhase('return', async () => true);
+
+    return { ...coreResult, schema: 'heavenzfire.adapter-result.v2', run_id: runId, adapter: id,
+      input_hash: inputHash, seed, phase_sequence: CALL_PHASES.slice(), phases,
+      execution_ok: Boolean(coreResult.ok), execution_ternary: coreResult.ternary,
+      ternary: rawGrade, effective_ternary: effectiveTernary, ok: effectiveTernary === 1,
+      gate_action: gateAction, verification, owner_override: ownerOverride,
+      error_code: verification.error_code || null, ledger_recorded: ledgerRecordsWritten > 0,
+      ledger_records_written: ledgerRecordsWritten, ledger_complete: ledgerRecordsWritten >= 7 };
+  } catch (error) {
+    const code = error.code || 'ADAPTER_PIPELINE_ERROR';
+    if (code === 'SCOPE_DENIED' || code === 'POLICY_EXCLUDED') gateAction = 'deny';
+    if (code !== 'SCOPE_DENIED' && code !== 'POLICY_EXCLUDED') gateAction = 'abstain';
+    return { schema: 'heavenzfire.adapter-result.v2', run_id: runId, adapter: id,
+      input_hash: inputHash, seed, phase_sequence: CALL_PHASES.slice(), phases,
+      ok: false, execution_ok: false, ternary: code === 'SCOPE_DENIED' || code === 'POLICY_EXCLUDED' ? -1 : 0,
+      effective_ternary: code === 'SCOPE_DENIED' || code === 'POLICY_EXCLUDED' ? -1 : 0, gate_action: gateAction,
+      error_code: code, error: String(error.message || error).slice(0, 300),
+      reason: error.reason || String(error.message || error), verification,
+      ledger_recorded: ledgerRecordsWritten > 0, ledger_records_written: ledgerRecordsWritten, ledger_complete: false };
+  }
 }
 
 // Ternary consensus: any -1 rejects, else any 0 is unknown, else +1.
@@ -191,7 +414,7 @@ function consensus(votes) {
   return 1;
 }
 
-module.exports = { ADAPTERS, PHASES, inventory, verifyScope, planPipeline, runAdapter, consensus, ledgerEntry };
+module.exports = { ADAPTERS, PHASES, CALL_PHASES, inventory, verifyScope, planPipeline, runAdapter, verifyAdapterResult, validateAdapterInput, consensus, ledgerEntry };
 
 // ---- Native real work under every adapter (no zombies) ----
 // When the upstream binary is absent (or the adapter is a service/library),
@@ -379,4 +602,4 @@ async function nativeWork(adapter, target, vars = {}) {
   }
 }
 module.exports.nativeWork = nativeWork;
-module.exports.nativeCoverage = () => ADAPTERS.length; // every adapter routes to nativeWork
+module.exports.nativeCoverage = () => ADAPTERS.filter(a => a.policy_status === 'allowed').length; // policy-excluded entries are not runnable

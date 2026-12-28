@@ -95,6 +95,9 @@ jobs:
     name: Real Google Chrome integration
     runs-on: windows-latest
     timeout-minutes: 20
+    env:
+      HF_BROWSER_DIAGNOSTICS: "1"
+      HF_CHROME_LAUNCH_TIMEOUT_MS: "30000"
     defaults:
       run:
         working-directory: UnifiedField/BrowserBridge
@@ -114,7 +117,7 @@ jobs:
           )
           $chrome = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
           if (-not $chrome) { throw 'Google Chrome was not found on this runner.' }
-          "HF_BROWSER_EXECUTABLE=$chrome" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "HF_CHROME_EXECUTABLE=$chrome" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Install locked dependencies
         run: npm ci
       - name: Run complete BrowserBridge suite

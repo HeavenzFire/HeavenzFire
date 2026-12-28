@@ -20,7 +20,7 @@ function freePort() {
 }
 async function waitForHealth(url, child) {
   for (let i = 0; i < 100; i++) {
-    if (child.exitCode !== null) throw new Error('Bridge exited before health check.');
+    if (child.exitCode !== null || child.signalCode !== null) throw new Error('Bridge exited before health check.');
     try {
       const r = await fetch(url);
       if (r.ok) return;
@@ -30,7 +30,44 @@ async function waitForHealth(url, child) {
   throw new Error('Temporary BrowserBridge did not become healthy.');
 }
 
-test('144A browser-run API executes approved scoped Edge task and rejects unsafe requests', { timeout: 30000 }, async () => {
+function isPidAlive(pid) {
+  try { process.kill(Number(pid), 0); return true; }
+  catch (error) { return error && error.code === 'EPERM'; }
+}
+
+async function waitForProcessExit(pid, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  while (isPidAlive(pid)) {
+    if (Date.now() >= deadline) return false;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  return true;
+}
+
+function waitForChildExit(child, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    if (child.exitCode !== null || child.signalCode !== null) return resolve();
+    let settled = false;
+    let timer = null;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      child.removeListener('exit', finish);
+      resolve();
+    };
+    child.once('exit', finish);
+    if (child.exitCode !== null || child.signalCode !== null) return finish();
+    timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      child.removeListener('exit', finish);
+      reject(new Error('Bridge did not exit after SIGTERM; temporary profile root preserved.'));
+    }, timeoutMs);
+  });
+}
+
+test('144A browser-run API executes approved scoped Google Chrome task and rejects unsafe requests', { timeout: 90000 }, async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-browser-api-test-'));
   const home = path.join(root, 'HeavenzFire');
   const tasks = path.join(home, '144A', 'tasks');
@@ -49,12 +86,28 @@ test('144A browser-run API executes approved scoped Edge task and rejects unsafe
   await new Promise(resolve => fixture.listen(0, '127.0.0.1', resolve));
   const fixturePort = fixture.address().port;
   const bridgePort = await freePort();
+  const chromeExecutable = process.env.HF_CHROME_EXECUTABLE ||
+    path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe');
+  let chromePid = null;
+  let chromeLaunchPassed = false;
+  const bridgeStderr = [];
   const bridge = spawn(process.execPath, [path.join(__dirname, 'bridge-server.cjs')], {
     cwd: __dirname,
     windowsHide: true,
-    stdio: 'ignore',
-    env: { ...process.env, USERPROFILE: root, HF_BROWSER_BRIDGE_PORT: String(bridgePort), HF_DISABLE_BROWSER_WORKER: '1' }
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: {
+      ...process.env,
+      HF_BROWSER_HOME: root,
+      LOCALAPPDATA: root,
+      TEMP: root,
+      TMP: root,
+      HF_CHROME_EXECUTABLE: chromeExecutable,
+      HF_BROWSER_DIAGNOSTICS: '1',
+      HF_BROWSER_BRIDGE_PORT: String(bridgePort),
+      HF_DISABLE_BROWSER_WORKER: '1'
+    }
   });
+  bridge.stderr.on('data', chunk => { bridgeStderr.push(Buffer.from(chunk)); while (bridgeStderr.reduce((n, b) => n + b.length, 0) > 24000) bridgeStderr.shift(); });
   try {
     const base = 'http://127.0.0.1:' + bridgePort;
     await waitForHealth(base + '/health', bridge);
@@ -74,8 +127,18 @@ test('144A browser-run API executes approved scoped Edge task and rejects unsafe
       body: JSON.stringify({ approved: true, browserTask })
     });
     const data = await response.json();
+    const launch = (data.browserResult?.launchDiagnostics || []).find(item => item.outcome === 'started');
+    chromePid = launch && Number.isInteger(launch.chromePid) ? launch.chromePid : null;
+    chromeLaunchPassed = data.browserResult?.status === 'PASS';
+    console.log('[chrome-integration]', JSON.stringify({ chromePid, launch: (data.browserResult?.launchDiagnostics || []).map(item => ({
+      attempt: item.attempt, outcome: item.outcome, durationMs: item.durationMs,
+      profile: item.profilePath ? path.basename(item.profilePath) : null,
+      retryReason: item.retryReason || null, error: item.error ? String(item.error).slice(0, 160) : null
+    })) }));
     assert.equal(response.status, 200, JSON.stringify(data));
     assert.equal(data.browserResult.status, 'PASS');
+    assert.match(data.browserResult.browser, /Google Chrome/);
+    assert.equal(data.browserResult.chromeExecutable, 'chrome.exe');
     assert.equal(data.task.status, 'ReviewRequired');
     assert.equal(data.task.browserRun.status, 'PASS');
     assert.ok(data.task.events.some(x => x.event === 'BrowserTaskFinished'));
@@ -125,8 +188,23 @@ test('144A browser-run API executes approved scoped Edge task and rejects unsafe
     });
     assert.equal(writeAction.status, 400);
   } finally {
-    bridge.kill();
-    await new Promise(resolve => fixture.close(resolve));
-    fs.rmSync(root, { recursive: true, force: true });
+    let bridgeStopped = false;
+    try {
+      if (bridge.exitCode === null && bridge.signalCode === null) bridge.kill();
+      await waitForChildExit(bridge, 5000);
+      bridgeStopped = true;
+    } finally {
+      await new Promise(resolve => fixture.close(resolve));
+      if (bridgeStopped && chromePid !== null) {
+        const chromeExited = await waitForProcessExit(chromePid, 10000);
+        if (!chromeExited) throw new Error('CHROME_PROCESS_STILL_RUNNING: profile root preserved; pid=' + chromePid);
+        fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      } else if (!chromeLaunchPassed) {
+        console.error('[chrome-bridge-stderr-tail]', Buffer.concat(bridgeStderr).toString('utf8').split(/\r?\n/).slice(-60).join('\n'));
+        console.error('[chrome-profile-preserved-for-diagnostics]', root);
+      } else if (bridgeStopped) {
+        fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      }
+    }
   }
 });

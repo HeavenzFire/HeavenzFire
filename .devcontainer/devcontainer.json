@@ -9,12 +9,7 @@
   },
   "customizations": {
     "vscode": {
-      "extensions": [
-        "ms-python.python",
-        "ms-python.vscode-pylance",
-        "GitHub.vscode-pull-request-github",
-        "GitHub.copilot"
-      ],
+      "extensions": [],
       "settings": {
         "editor.formatOnSave": true,
         "files.trimTrailingWhitespace": true,

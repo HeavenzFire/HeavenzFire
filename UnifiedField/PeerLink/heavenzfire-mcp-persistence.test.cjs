@@ -107,7 +107,9 @@ test('scheduled watchdog recovery is least-privilege and launcher restart preser
   assert.ok(watchdogScript.includes("$Launcher = Join-Path $PSScriptRoot 'Start-HeavenzFire-MCP.ps1'"));
   assert.ok(watchdogScript.includes('& $Launcher'));
   assert.equal(/-EnableShell|-RecoverIntegrity|-RebaselineIntegrity/.test(watchdogScript), false);
-  assert.ok(launcher.includes("$_.TaskName -in @('HeavenzFire-Watchdog','HeavenzFire-MCP-Watchdog')"));
+  assert.ok(launcher.includes('$_.TaskName -in $WatchdogTaskNames'));
+  assert.ok(launcher.includes('HeavenzFire-MCP-Watchdog-Redundant'));
+  assert.ok(launcher.includes('HeavenzFire-MCP-Watchdog\\.ps1'));
   assert.ok(launcher.includes('Restart refused while a watchdog owns supervision'));
 });
 

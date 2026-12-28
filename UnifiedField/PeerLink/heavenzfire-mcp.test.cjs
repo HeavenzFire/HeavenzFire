@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const net = require('node:net');
 const http = require('node:http');
+const crypto = require('node:crypto');
 const { spawn, spawnSync } = require('node:child_process');
 
 const ENTRY = path.join(__dirname, 'heavenzfire-mcp.cjs');
@@ -27,7 +28,7 @@ async function startServer(t, enableShell = false, branch = 'hf-mcp-test', brows
   if (init.error || init.status !== 0) throw new Error('Git fixture init failed: ' + String(init.stderr || init.error));
   const port = await freePort();
   const child = spawn(process.execPath, [ENTRY], {
-    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_ROOT: root, HF_MCP_EXTRA_ROOTS: JSON.stringify(extraRoots), HF_MCP_STATE_DIR: oauthStateDir, HF_MCP_ENABLE_SHELL: enableShell ? '1' : '0', HF_MCP_INTEGRITY_RECOVERY: recovery ? '1' : '0', HF_MCP_INTEGRITY_REBASELINE: rebaselineIntegrity ? '1' : '0', HF_MCP_INTEGRITY_INITIALIZE: rebaselineIntegrity ? '1' : '0', ...(browserPort ? { HF_BROWSER_PORT: String(browserPort) } : {}) },
+    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_OWNER_TOKEN_HASH: crypto.createHash('sha256').update(TOKEN).digest('hex'), HF_MCP_ROOT: root, HF_MCP_EXTRA_ROOTS: JSON.stringify(extraRoots), HF_MCP_STATE_DIR: oauthStateDir, HF_MCP_ENABLE_SHELL: enableShell ? '1' : '0', HF_MCP_INTEGRITY_RECOVERY: recovery ? '1' : '0', HF_MCP_INTEGRITY_REBASELINE: rebaselineIntegrity ? '1' : '0', HF_MCP_INTEGRITY_INITIALIZE: rebaselineIntegrity ? '1' : '0', ...(browserPort ? { HF_BROWSER_PORT: String(browserPort) } : {}) },
     stdio: 'ignore'
   });
   const base = 'http://127.0.0.1:' + port;
@@ -167,7 +168,7 @@ test('MCP endpoint requires bearer authentication and lists bounded tools', asyn
     'heavenzfire_status', 'list_files', 'read_file', 'write_file', 'run_command', 'web_search', 'web_fetch', 'web_browse',
     'system_info', 'file_metadata', 'file_hash', 'secret_scan', 'git_workspace_status', 'toolchain_inventory',
     'lighthouse_status', 'dns_lookup', 'tls_inspect', 'http_inspect', 'robots_check', 'localhost_port_check',
-    'integrity_status', 'adapter_inventory', 'adapter_run', 'ternary_consensus', 'integrity_verify'
+    'integrity_status', 'adapter_inventory', 'integration_inventory', 'local_inference_status', 'adapter_run', 'ternary_consensus', 'integrity_verify'
   ]);
 });
 
@@ -630,10 +631,11 @@ test('web_browse falls back to web_fetch when the first server-side attempt fail
 
 test('web_browse has bounded search and allowlisted iframe last-resort routes', async () => {
   const source = await fs.readFile(ENTRY, 'utf8');
-  assert.match(source, /Route 3: search fallback/);
-  assert.match(source, /callTool\('web_search', \{ query: searchQuery, max_results: 10 \}\)/);
-  assert.match(source, /Route 4: allowlisted iframe is optional/);
-  assert.match(source, /target\.protocol === 'https:' && allowedFrameHost\(target\.hostname\)/);
+  const fallbackSource = await fs.readFile(path.join(__dirname, 'web-browse-fallback.cjs'), 'utf8');
+  assert.match(fallbackSource, /internalCall\('web_search', \{ query, max_results: 10 \}\)/);
+  assert.match(fallbackSource, /const pageRequest = Boolean\(args\.url\)/);
+  assert.match(fallbackSource, /if \(target && target\.protocol === 'https:' && allowedFrameHost\(target\.hostname\)\)/);
+  assert.match(source, /current\.protocol === 'https:' && allowedFrameHost\(current\.hostname\)/);
   assert.match(source, /current\.protocol === 'https:' && allowedFrameHost\(current\.hostname\)/);
   assert.match(source, /frameDomains: \['https:\/\/bing\.com','https:\/\/\*\.bing\.com'/);
   assert.doesNotMatch(source, /frameDomains: \[[^\]]*example\.com/i);
@@ -867,6 +869,7 @@ test('adapter tools are exposed: inventory counts and scope-gated dry-run', asyn
   assert.equal(invResult.counts.total, 49);
   assert.equal(invResult.counts.command, 39);
   assert.equal(invResult.counts.stubbed, 10);
+  assert.equal(invResult.counts.non_command, 10);
   const scope = { ownerApproved: true, expiresAt: new Date(Date.now() + 3600e3).toISOString(), targets: ['example.com'] };
   const dry = await rpc(base, 'tools/call', { name: 'adapter_run', arguments: { adapter: 'httpx', target: 'example.com', scope } });
   const dryResult = (await dry.json()).result.structuredContent;
@@ -875,3 +878,206 @@ test('adapter tools are exposed: inventory counts and scope-gated dry-run', asyn
   const denied = await rpc(base, 'tools/call', { name: 'adapter_run', arguments: { adapter: 'httpx', target: 'evil.test', scope } });
   assert.equal((await denied.json()).result.structuredContent.ternary, -1);
 });
+
+test('nine-seat ternary consensus exposes nine isolated pipelines and persists per-seat records', async t => {
+  const { base } = await startServer(t);
+  const beforeResponse = await rpc(base, 'tools/call', { name: 'integrity_verify', arguments: {} });
+  const before = (await beforeResponse.json()).result.structuredContent;
+  assert.equal(before.verified, true);
+
+  const response = await rpc(base, 'tools/call', { name: 'ternary_consensus', arguments: {
+    task: 'Assess a bounded synthetic test claim.',
+    seed: 'mcp-nine-seat-test-seed'
+  } });
+  assert.equal(response.status, 200);
+  const result = (await response.json()).result.structuredContent;
+  assert.equal(result.schema, 'heavenzfire.ternary-result.v2');
+  assert.equal(result.seats.length, 9);
+  assert.equal(result.cross_verification.length, 9);
+  assert.equal(result.pipeline_health.length, 9);
+  assert.equal(result.quorum.met, true);
+  assert.equal(result.ternary, 0);
+  assert.equal(result.external_provider_calls, false);
+  assert.ok(result.seats.every(seat => seat.error_code === 'PROVIDER_CALLS_DISABLED'));
+  assert.ok(result.seats.every(seat => seat.vote === 0));
+  assert.ok(result.run_ledger.some(entry => entry.type === 'first_pass.committed'));
+  assert.ok(result.run_ledger.some(entry => entry.type === 'aggregate.completed'));
+
+  const afterResponse = await rpc(base, 'tools/call', { name: 'integrity_verify', arguments: {} });
+  const after = (await afterResponse.json()).result.structuredContent;
+  assert.equal(after.verified, true);
+  assert.ok(after.sequence >= before.sequence + result.run_ledger.length);
+});
+
+test('adapter_run executes the six phaselock phases and persists hashed ledger records', async t => {
+  const { base } = await startServer(t);
+  const beforeResponse = await rpc(base, 'tools/call', { name: 'integrity_verify', arguments: {} });
+  const before = (await beforeResponse.json()).result.structuredContent;
+  assert.equal(before.verified, true);
+
+  const scope = { ownerApproved: true, expiresAt: new Date(Date.now() + 3600e3).toISOString(), targets: ['example.com'] };
+  const response = await rpc(base, 'tools/call', { name: 'adapter_run', arguments: {
+    adapter: 'httpx', target: 'example.com', scope, seed: 'mcp-adapter-phase-seed'
+  } });
+  assert.equal(response.status, 200);
+  const result = (await response.json()).result.structuredContent;
+  assert.equal(result.schema, 'heavenzfire.adapter-result.v2');
+  assert.deepEqual(result.phase_sequence, ['validate_input','authorize','execute','verify','ledger','return']);
+  assert.deepEqual(result.phases.map(phase => phase.phase), result.phase_sequence);
+  assert.equal(result.ternary, 0);
+  assert.equal(result.execution_ok, true);
+  assert.equal(result.verification.route, 'deterministic_plan_recomputation');
+  assert.equal(result.verification.semantic_verified, false);
+  assert.equal(result.ledger_recorded, true);
+  assert.equal(result.ledger_complete, true);
+  assert.equal(result.ledger_records_written, 7);
+  assert.match(result.input_hash, /^[a-f0-9]{64}$/);
+
+  const afterResponse = await rpc(base, 'tools/call', { name: 'integrity_verify', arguments: {} });
+  const after = (await afterResponse.json()).result.structuredContent;
+  assert.equal(after.verified, true);
+  assert.ok(after.sequence >= before.sequence + 7);
+});
+
+test('web_browse web_fetch fallback renders fixture text and persists one correlated internal call', async t => {
+  const { base } = await startServer(t);
+  let pageRequests = 0;
+  const fixture = http.createServer((req, res) => {
+    if (req.url === '/robots.txt') { res.writeHead(404); res.end(''); return; }
+    if (req.url === '/') {
+      pageRequests++;
+      if (pageRequests === 1) { res.writeHead(503); res.end('primary route fixture failure'); return; }
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end('<html><head><title>Fallback Fixture</title></head><body><h1>Readable fallback content</h1><a href="/next">Next page</a></body></html>');
+      return;
+    }
+    res.writeHead(404); res.end('not found');
+  });
+  await new Promise(resolve => fixture.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => fixture.close(resolve)));
+  const port = fixture.address().port;
+  const beforeResponse = await rpc(base, 'tools/call', { name: 'integrity_verify', arguments: {} });
+  const before = (await beforeResponse.json()).result.structuredContent;
+
+  const response = await rpc(base, 'tools/call', { name: 'web_browse', arguments: { url: 'http://127.0.0.1:' + port + '/' } });
+  assert.equal(response.status, 200);
+  const result = (await response.json()).result.structuredContent;
+  assert.equal(result.ok, true);
+  assert.equal(result.source, 'web_fetch_fallback');
+  assert.match(result.title, /Fallback Fixture/);
+  assert.match(result.text, /Readable fallback content/);
+  assert.ok(result.links.some(link => link.url.endsWith('/next')));
+  assert.equal(result.internal_calls, 1);
+  assert.ok(result.trace_id);
+
+  const afterResponse = await rpc(base, 'tools/call', { name: 'integrity_verify', arguments: {} });
+  const after = (await afterResponse.json()).result.structuredContent;
+  assert.equal(after.verified, true);
+  assert.ok(after.sequence >= before.sequence + 4);
+});
+
+test('LIVE web acceptance: three non-allowlisted domains, direct fetch/search, invalid target, and iframe-only failure',
+  { skip: process.env.HF_LIVE_WEB_ACCEPTANCE !== '1' }, async t => {
+    const { base } = await startServer(t);
+    const beforeResponse = await rpc(base, 'tools/call', { name: 'integrity_verify', arguments: {} });
+    const before = (await beforeResponse.json()).result.structuredContent;
+    assert.equal(before.verified, true);
+
+    const pages = [
+      'https://example.com/',
+      'https://www.iana.org/domains/reserved',
+      'https://www.python.org/'
+    ];
+    const pageResults = [];
+    for (const url of pages) {
+      const response = await rpc(base, 'tools/call', { name: 'web_browse', arguments: { url } });
+      assert.equal(response.status, 200);
+      const result = (await response.json()).result.structuredContent;
+      assert.equal(result.ok, true, url + ' ' + JSON.stringify(result).slice(0, 500));
+      assert.ok(result.title && result.title.length > 0, url);
+      assert.ok(result.text && result.text.trim().length > 100, url);
+      assert.ok(Array.isArray(result.links), url);
+      assert.equal(result.iframe_url, null, url + ' is not allowlisted');
+      assert.ok(result.trace_id, url);
+      pageResults.push({ url, title: result.title, text_length: result.text.length, links: result.links.length, source: result.source, status: result.status });
+    }
+    assert.equal(pageResults.length, 3);
+
+    const fetchedResponse = await rpc(base, 'tools/call', { name: 'web_fetch', arguments: { url: 'https://example.com/', max_chars: 5000 } });
+    const fetched = (await fetchedResponse.json()).result.structuredContent;
+    assert.ok(fetched.text && fetched.text.includes('Example Domain'));
+
+    const searchedResponse = await rpc(base, 'tools/call', { name: 'web_search', arguments: { query: 'IANA-managed Reserved Domains', max_results: 5 } });
+    const searched = (await searchedResponse.json()).result.structuredContent;
+    assert.ok(Array.isArray(searched.results) && searched.results.length > 0);
+
+    const invalidResponse = await rpc(base, 'tools/call', { name: 'web_browse', arguments: {
+      url: 'https://heavenzfire-unreachable-check-20261228.invalid/'
+    } });
+    const invalid = (await invalidResponse.json()).result.structuredContent;
+    assert.equal(invalid.ok, false);
+    assert.equal(invalid.error_code, 'PAGE_FETCH_FAILED');
+    assert.equal(invalid.internal_calls, 1);
+
+    const iframeResponse = await rpc(base, 'tools/call', { name: 'web_browse', arguments: { url: 'https://www.wikipedia.org:1/' } });
+    const iframe = (await iframeResponse.json()).result.structuredContent;
+    assert.equal(iframe.ok, false);
+    assert.equal(iframe.error_code, 'PAGE_TEXT_UNAVAILABLE');
+    assert.equal(iframe.source, 'allowlisted_iframe_fallback');
+    assert.equal(iframe.iframe_url, 'https://www.wikipedia.org:1/');
+
+    const afterResponse = await rpc(base, 'tools/call', { name: 'integrity_verify', arguments: {} });
+    const after = (await afterResponse.json()).result.structuredContent;
+    assert.equal(after.verified, true);
+    assert.ok(after.sequence > before.sequence);
+    console.log('[live-web-acceptance]', JSON.stringify({ pageResults, directFetchTextLength: fetched.text.length,
+      searchResultCount: searched.results.length, invalidError: invalid.error_code, iframeError: iframe.error_code,
+      integritySequenceDelta: after.sequence - before.sequence }));
+  });
+
+test('integration inventory exposes all 15 typed surfaces and the expanded MCP tool registry', async t => {
+  const { base } = await startServer(t);
+  const listResponse = await rpc(base, 'tools/list', {});
+  const listed = (await listResponse.json()).result.tools;
+  const names = listed.map(tool => tool.name);
+  assert.equal(names.length, 27);
+  assert.ok(names.includes('integration_inventory'));
+  assert.ok(names.includes('local_inference_status'));
+
+  const response = await rpc(base, 'tools/call', { name: 'integration_inventory', arguments: {} });
+  const inventory = (await response.json()).result.structuredContent;
+  assert.equal(inventory.counts.discovered, 18);
+  assert.equal(inventory.counts.mapped, 18);
+  assert.equal(inventory.counts.unmapped, 0);
+  assert.equal(inventory.counts.excluded_pending_auth, 5);
+  assert.equal(inventory.counts.policy_only_no_devices, 1);
+});
+
+test('LIVE owner-loopback local inference inventory is phase-locked and ledgered',
+  { skip: process.env.HF_LIVE_LOCAL_INTEGRATIONS !== '1' }, async t => {
+    const { base } = await startServer(t);
+    const beforeResponse = await rpc(base, 'tools/call', { name: 'integrity_verify', arguments: {} });
+    const before = (await beforeResponse.json()).result.structuredContent;
+    const response = await rpc(base, 'tools/call', { name: 'local_inference_status', arguments: {} });
+    assert.equal(response.status, 200);
+    const result = (await response.json()).result.structuredContent;
+    assert.equal(result.adapter_id, 'local-inference');
+    assert.deepEqual(result.phase_sequence, ['validate_input','authorize','execute','verify','ledger','return']);
+    assert.deepEqual(result.phases.map(phase => phase.phase), result.phase_sequence);
+    assert.equal(result.external_network_used, false);
+    assert.equal(result.inference_generated, false);
+    assert.equal(result.ledger_complete, true);
+    assert.equal(result.ledger_records_written, 7);
+    assert.equal(result.verification.route, 'inference-fabric-models-vs-ollama-cli-list');
+    assert.equal(result.verification.agreement, true);
+    assert.equal(result.model_count, result.cli_model_count);
+    assert.deepEqual(result.models, ['gemma3:1b','qwen3:0.6b']);
+    assert.equal(result.status, 'ready');
+    assert.equal(result.ternary, 1);
+    assert.equal(result.error_code, null);
+
+    const afterResponse = await rpc(base, 'tools/call', { name: 'integrity_verify', arguments: {} });
+    const after = (await afterResponse.json()).result.structuredContent;
+    assert.equal(after.verified, true);
+    assert.ok(after.sequence >= before.sequence + 7);
+  });

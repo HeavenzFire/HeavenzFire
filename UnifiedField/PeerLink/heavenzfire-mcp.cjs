@@ -17,6 +17,8 @@ const { createIntegrityLedger } = require('./mcp-integrity-ledger.cjs');
 const { createCredentialVerifier } = require('./mcp-credential.cjs');
 const toolAdapters = require('./tool-adapters.cjs');
 const ternaryBridge = require('./ternary-bridge.cjs');
+const webBrowseFallback = require('./web-browse-fallback.cjs');
+const integrationAdapters = require('./integration-adapters.cjs');
 let integrityLedger = null;
 let integrityFatal = false;
 
@@ -47,7 +49,7 @@ const TOOLS = [
   { name: 'run_command', description: 'Run PowerShell as the logged-in user only when the local launcher was started with -EnableShell. This is privileged arbitrary command execution.', inputSchema: { type: 'object', properties: { command: { type: 'string' }, cwd: { type: 'string' } }, required: ['command'], additionalProperties: false }, annotations: { destructiveHint: true, openWorldHint: true } },
   { name: 'web_search', description: 'Search the public web (free, no API key). Returns titles, URLs, snippets. Use to freely explore/research across domains.', inputSchema: { type: 'object', properties: { query: { type: 'string' }, max_results: { type: 'number' } }, required: ['query'], additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: true } },
   { name: 'web_fetch', description: 'Fetch a public web page URL and return readable text plus links. Follow links to traverse/research. No paywall bypass.', inputSchema: { type: 'object', properties: { url: { type: 'string' }, max_chars: { type: 'number' } }, required: ['url'], additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: true } },
-  { name: 'web_browse', description: 'Fetch and render page title, readable text and links server-side; uses web_fetch and web_search fallbacks. An optional iframe is returned only for explicitly allowlisted domains.', inputSchema: { type: 'object', properties: { url: { type: 'string' }, query: { type: 'string' } }, additionalProperties: false }, annotations: { openWorldHint: true }, _meta: { ui: { resourceUri: 'ui://heavenzfire/browser' }, 'openai/outputTemplate': 'ui://heavenzfire/browser' } },
+  { name: 'web_browse', description: 'Fetch and render page title, readable text and resolved links server-side. Explicit page URLs never become search queries on failure. Internal web_fetch/web_search fallbacks are separately integrity-ledgered; iframe-only fallback is an explicit text-fetch failure.', inputSchema: { type: 'object', properties: { url: { type: 'string' }, query: { type: 'string' } }, additionalProperties: false }, annotations: { openWorldHint: true }, _meta: { ui: { resourceUri: 'ui://heavenzfire/browser' }, 'openai/outputTemplate': 'ui://heavenzfire/browser' } },
   { name: 'system_info', description: 'Read-only local runtime, OS, CPU and memory summary. Does not expose usernames or filesystem paths.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: 'file_metadata', description: 'Read bounded metadata for a regular file inside the authorized root; never returns file contents.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: 'file_hash', description: 'Calculate SHA-256 for a regular file inside the authorized root, up to 50 MiB. Secret/key paths remain blocked.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false }, annotations: { readOnlyHint: true } },
@@ -61,9 +63,11 @@ const TOOLS = [
   { name: 'robots_check', description: 'Fetch a site robots.txt and report whether a supplied path is disallowed. One bounded request; no crawling.', inputSchema: { type: 'object', properties: { url: { type: 'string' }, path: { type: 'string' } }, required: ['url'], additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: true } },
   { name: 'localhost_port_check', description: 'Check one TCP port on localhost or loopback only. No remote port scanning.', inputSchema: { type: 'object', properties: { port: { type: 'number' }, host: { type: 'string' } }, required: ['port'], additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: 'integrity_status', description: 'Read the verified tamper-evident runtime event-chain head and sequence.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
-  { name: 'adapter_inventory', description: 'List the 49 phaselocked security-tool adapters (39 binary adapters if installed, all 49 with tested native fallback work, 0 zombies) with honest status counts. Discovery only.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
-  { name: 'adapter_run', description: 'Plan or run one adapter against an owner-approved in-scope target only. Dry-run by default; execution requires dry_run=false plus unexpired scope naming the target (lab phase also requires scope.lab). Ternary result +1/0/-1 with hash-chained ledger entry.', inputSchema: { type: 'object', properties: { adapter: { type: 'string' }, target: { type: 'string' }, scope: { type: 'object' }, dry_run: { type: 'boolean' }, vars: { type: 'object' } }, required: ['adapter','target','scope'], additionalProperties: false }, annotations: { openWorldHint: true } },
-  { name: 'ternary_consensus', description: 'Blind Muse+GPT+Gemini ternary vote (+1/0/-1) on a task, each seat using only its own env key, hash-chained ledger. Missing key or insufficient evidence returns 0, never a guess. Named targets must be in owner-approved scope.', inputSchema: { type: 'object', properties: { task: { type: 'string' }, target: { type: 'string' }, scope: { type: 'object' } }, required: ['task'], additionalProperties: false }, annotations: { openWorldHint: true } },
+  { name: 'adapter_inventory', description: 'List 49 registered adapters: 39 command adapters and 10 non-command service/library adapters; all 49 have native work. The legacy stubbed count is an alias for non-command, not a claim that those adapters lack native work. Discovery only.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'integration_inventory', description: 'List owner-repository integration surfaces mapped to typed adapters, including live, branch-tested, pending-provisioning, excluded-pending-authorization, and policy-only states. Registry discovery only; no enrollment or network access.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'local_inference_status', description: 'Read-only owner-loopback InferenceFabric model inventory. Cross-checks /v1/models against ollama list on the verified IPv6-loopback provider; never generates inference, downloads models, uses external network, or incurs provider spend. Results are phase-locked and integrity-ledgered.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'adapter_run', description: 'Run one of the 49 adapters through the typed phaselock sequence: validate_input -> authorize -> execute -> verify -> ledger -> return. Dry-run by default; scope denial cannot be overridden. A +1 requires an independent verifier; otherwise successful execution remains ternary 0. Per-phase hashes, timestamps, seed, error taxonomy, gate action, and owner override are persistently recorded.', inputSchema: { type: 'object', properties: { adapter: { type: 'string' }, target: { type: 'string' }, scope: { type: 'object' }, dry_run: { type: 'boolean' }, vars: { type: 'object' }, seed: { type: 'string', minLength: 1, maxLength: 128 }, timeout_ms: { type: 'integer', minimum: 1000, maximum: 300000 }, owner_override: { type: 'object', properties: { ternary: { type: 'integer', enum: [-1, 0, 1] }, reason: { type: 'string', minLength: 1, maxLength: 300 } }, required: ['ternary', 'reason'], additionalProperties: false } }, required: ['adapter','target','scope'], additionalProperties: false }, annotations: { openWorldHint: true } },
+  { name: 'ternary_consensus', description: 'Nine isolated seats (3 GPT, 3 Gemini, 3 Muse) with blind first-pass votes, cross-engine verification, deterministic nonlinear ternary aggregation, and per-seat persistent integrity records. Live provider calls are disabled by default to prevent spend; unprovisioned seats return 0. Muse is not Claude. Owner override is explicit and logged. Named targets must be in owner-approved scope.', inputSchema: { type: 'object', properties: { task: { type: 'string', minLength: 1, maxLength: 4000 }, target: { type: 'string' }, scope: { type: 'object' }, seed: { type: 'string', minLength: 1, maxLength: 128 }, timeout_ms: { type: 'integer', minimum: 1000, maximum: 120000 }, owner_override: { type: 'object', properties: { ternary: { type: 'integer', enum: [-1, 0, 1] }, reason: { type: 'string', minLength: 1, maxLength: 300 } }, required: ['ternary', 'reason'], additionalProperties: false } }, required: ['task'], additionalProperties: false }, annotations: { openWorldHint: true } },
   { name: 'integrity_verify', description: 'Re-verify the authenticated runtime event chain and rollback anchor; service fails closed on tampering.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
 ];
 
@@ -571,7 +575,7 @@ async function callTool(name, args) {
       if (!args.url && !query) throw new Error('url_or_query_required');
       if (!target.hostname || !target.hostname.includes('.') && target.hostname !== 'localhost' && !/^\d+\.\d+\.\d+\.\d+$/.test(target.hostname)) throw new Error('invalid_domain_name');
     } catch (error) {
-      return { ok: false, title: 'Unable to browse', text: String(error.message || 'invalid_url'), links: [], source: 'validation', error: String(error.message || 'invalid_url'), iframe_url: null };
+      return { ok: false, title: 'Unable to browse', text: String(error.message || 'invalid_url'), links: [], source: 'validation', error_code: 'INVALID_URL', error: String(error.message || 'invalid_url'), iframe_url: null };
     }
     const originalUrl = target.toString();
     const maxChars = 30000;
@@ -620,6 +624,17 @@ async function callTool(name, args) {
       if (disallow.some(rule => url.pathname.startsWith(rule))) throw new Error('robots_disallow_scrape_abstained');
     };
     let primaryError = null;
+    const browseInputHash = sha256(JSON.stringify({ url: args.url || null, query: args.query || null }));
+    const traceId = sha256('web_browse|' + Date.now() + '|' + browseInputHash).slice(0, 24);
+    let browseSequence = 0;
+    const nextBrowseSequence = () => ++browseSequence;
+    const appendBrowseEvent = async (type, data = {}) => {
+      if (!integrityLedger || typeof integrityLedger.append !== 'function') throw Object.assign(new Error('persistent_integrity_ledger_unavailable'), { code: 'LEDGER_UNAVAILABLE' });
+      return integrityLedger.append(type, { schema: 'heavenzfire.web-browse-event.v1', trace_id: traceId,
+        parent_tool: 'web_browse', sequence: nextBrowseSequence(), input_hash: browseInputHash,
+        timestamp: new Date().toISOString(), ...data });
+    };
+    await appendBrowseEvent('mcp.web_browse.primary.started', { target_hash: sha256(originalUrl) });
     try {
       await assertSafeNetworkHost(target.hostname);
       await robotsAllows(target);
@@ -640,51 +655,52 @@ async function callTool(name, args) {
       if (!response || response.status < 200 || response.status >= 400) throw new Error('page_fetch_http_' + (response?.status || 'failed'));
       const text = htmlText(response.body).slice(0, maxChars);
       if (!text) throw new Error('page_returned_no_readable_text');
-      return { ok: true, title: extractTitle(response.body) || current.hostname, url: current.toString(), status: response.status, text,
-        links: extractLinks(response.body, current), source: 'server_fetch', fallback_used: false, robots_checked: true,
+      const title = extractTitle(response.body) || current.hostname;
+      const links = extractLinks(response.body, current);
+      await appendBrowseEvent('mcp.web_browse.primary.completed', { status: response.status,
+        output_hash: sha256(text), title_hash: sha256(title), links_count: links.length });
+      return { ok: true, title, url: current.toString(), status: response.status, text, links,
+        source: 'server_fetch', fallback_used: false, robots_checked: true, trace_id: traceId,
         iframe_url: current.protocol === 'https:' && allowedFrameHost(current.hostname) ? current.toString() : null };
-    } catch (error) { primaryError = String(error.message || error); }
+    } catch (error) {
+      if (error && error.code === 'LEDGER_APPEND_FAILED') throw error;
+      if (error && error.code === 'LEDGER_UNAVAILABLE') throw error;
+      primaryError = String(error.message || error);
+      await appendBrowseEvent('mcp.web_browse.primary.failed', { error_code: error.code || 'PRIMARY_FETCH_FAILED',
+        error_hash: sha256(primaryError) });
+    }
 
-    // Route 2: dedicated robots-aware web_fetch fallback.
-    let fetchErrorText = '';
-    try {
-      const fetched = await callTool('web_fetch', { url: originalUrl, max_chars: maxChars });
-      if (fetched && fetched.text) return { ok: true, title: fetched.title || new URL(fetched.url || originalUrl).hostname,
-        url: fetched.url || originalUrl, status: fetched.status || null, text: fetched.text,
-        links: (fetched.links || []).map(url => ({ title: url, url })).slice(0, 100), source: 'web_fetch_fallback',
-        fallback_used: true, primary_error: primaryError, robots_checked: fetched.robots_checked === true,
-        iframe_url: new URL(fetched.url || originalUrl).protocol === 'https:' && allowedFrameHost(new URL(fetched.url || originalUrl).hostname) ? (fetched.url || originalUrl) : null };
-      throw new Error('web_fetch_fallback_returned_no_text');
-    } catch (error) { fetchErrorText = String(error.message || error); }
-
-    // Route 3: search fallback; return readable snippets rather than a blank frame.
-    let searchErrorText = '';
-    try {
-      const searchQuery = query || originalUrl;
-      const searched = await callTool('web_search', { query: searchQuery, max_results: 10 });
-      const results = Array.isArray(searched?.results) ? searched.results : [];
-      const readable = results.map(item => [item.title, item.snippet, item.url].filter(Boolean).join('\n')).join('\n\n').slice(0, maxChars);
-      if (!readable) throw new Error('web_search_fallback_returned_no_results');
-      return { ok: true, title: 'Search results for ' + searchQuery, url: originalUrl, status: null, text: readable,
-        links: results.map(item => ({ title: item.title || item.url, url: item.url })).filter(item => item.url && /^https?:\/\//i.test(item.url)).slice(0, 100),
-        source: 'web_search_fallback', fallback_used: true, primary_error: primaryError,
-        fetch_fallback_error: fetchErrorText, robots_checked: false, iframe_url: null };
-    } catch (error) { searchErrorText = String(error.message || error); }
-
-    // Route 4: allowlisted iframe is optional and never the only output.
-    if (target.protocol === 'https:' && allowedFrameHost(target.hostname)) return { ok: true, title: target.hostname + ' (embedded view)', url: originalUrl,
-      text: 'Readable text fetch failed. An allowlisted embedded view is available.', links: [],
-      source: 'allowlisted_iframe_fallback', fallback_used: true, primary_error: primaryError,
-      fetch_fallback_error: fetchErrorText, search_fallback_error: searchErrorText, iframe_url: originalUrl };
-    return { ok: false, title: 'Page unavailable', url: originalUrl,
-      text: 'Unable to retrieve readable page content. Server fetch: ' + primaryError +
-        '. web_fetch fallback: ' + fetchErrorText + '. web_search fallback: ' + searchErrorText,
-      links: [], source: 'error', error: 'all_browse_routes_failed', primary_error: primaryError,
-      fetch_fallback_error: fetchErrorText, search_fallback_error: searchErrorText, iframe_url: null };
+    return webBrowseFallback.runFallbacks({ args, query, originalUrl, target, maxChars, primaryError,
+      allowedFrameHost, callTool,
+      traceId, inputHash: browseInputHash, nextSequence: nextBrowseSequence,
+      appendLedger: (eventType, entry) => {
+        if (!integrityLedger || typeof integrityLedger.append !== 'function') throw Object.assign(new Error('persistent_integrity_ledger_unavailable'), { code: 'LEDGER_UNAVAILABLE' });
+        return integrityLedger.append(eventType, entry);
+      }
+    });
   }
   if (name === 'adapter_inventory') return toolAdapters.inventory();
-  if (name === 'adapter_run') return toolAdapters.runAdapter(String(args.adapter || ''), { target: args.target, scope: args.scope, dryRun: args.dry_run !== false, vars: args.vars || {} });
-  if (name === 'ternary_consensus') return ternaryBridge.runTernary({ task: args.task, target: args.target, scope: args.scope });
+  if (name === 'integration_inventory') return integrationAdapters.inventory();
+  if (name === 'local_inference_status') return integrationAdapters.runLocalInferenceInventory({
+    appendLedger: (eventType, entry) => {
+      if (!integrityLedger || typeof integrityLedger.append !== 'function') throw Object.assign(new Error('persistent_integrity_ledger_unavailable'), { code: 'LEDGER_UNAVAILABLE' });
+      return integrityLedger.append(eventType, entry);
+    }
+  });
+  if (name === 'adapter_run') return toolAdapters.runAdapter(String(args.adapter || ''), { target: args.target, scope: args.scope,
+    dryRun: args.dry_run !== false, vars: args.vars || {}, seed: args.seed, timeoutMs: args.timeout_ms, ownerOverride: args.owner_override, allowProviderCalls: false,
+    appendLedger: (eventType, entry) => {
+      if (!integrityLedger || typeof integrityLedger.append !== 'function') throw Object.assign(new Error('persistent_integrity_ledger_unavailable'), { code: 'LEDGER_UNAVAILABLE' });
+      return integrityLedger.append(eventType, entry);
+    }
+  });
+  if (name === 'ternary_consensus') return ternaryBridge.runTernary({ task: args.task, target: args.target, scope: args.scope,
+    seed: args.seed, timeoutMs: args.timeout_ms, ownerOverride: args.owner_override,
+    appendLedger: (eventType, entry) => {
+      if (!integrityLedger || typeof integrityLedger.append !== 'function') throw Object.assign(new Error('persistent_integrity_ledger_unavailable'), { code: 'LEDGER_UNAVAILABLE' });
+      return integrityLedger.append(eventType, entry);
+    }
+  });
   if (name === 'system_info') {
     return { platform: process.platform, arch: process.arch, node: process.version,
       cpu_count: os.cpus().length, total_memory_bytes: os.totalmem(), free_memory_bytes: os.freemem(),
@@ -787,7 +803,6 @@ async function callTool(name, args) {
     const installedPackages = Object.fromEntries(packages.map(name => [name, packageExists(name)]));
     const browserPaths = [
       process.env.PROGRAMFILES && path.join(process.env.PROGRAMFILES, 'Google/Chrome/Application/chrome.exe'),
-      process.env['PROGRAMFILES(X86)'] && path.join(process.env['PROGRAMFILES(X86)'], 'Microsoft/Edge/Application/msedge.exe')
     ].filter(Boolean);
     const browsers = browserPaths.filter(candidate => fssync.existsSync(candidate));
     if (name === 'lighthouse_status') return { lighthouse_cli: found.lighthouse, lighthouse_package: installedPackages.lighthouse,
@@ -881,6 +896,9 @@ const RUNTIME_INTEGRITY_FILES = [
   'mcp-credential.cjs',
   'tool-adapters.cjs',
   'ternary-bridge.cjs',
+  'web-browse-fallback.cjs',
+  'integration-adapters.cjs',
+  '../integrations/registry.json',
   'mcp-oauth-state.cjs',
   'mcp-watchdog.cjs',
   'Start-HeavenzFire-MCP.ps1',

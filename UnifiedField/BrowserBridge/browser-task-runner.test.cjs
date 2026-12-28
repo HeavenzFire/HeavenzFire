@@ -6,7 +6,35 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
-const { validateTask, runTask } = require('./browser-task-runner.cjs');
+const { validateTask, runTask, createChromeProfileDir, shouldRetryChromeLaunch } = require('./browser-task-runner.cjs');
+
+testRunner('Chrome profile directories are unique and scoped to a worker process', () => {
+  const first = createChromeProfileDir();
+  const second = createChromeProfileDir();
+  try {
+    assert.notEqual(first, second);
+    assert.match(path.basename(first), /^run-\d+-/);
+    assert.match(path.basename(second), /^run-\d+-/);
+  } finally {
+    fs.rmSync(first, { recursive: true, force: true });
+    fs.rmSync(second, { recursive: true, force: true });
+  }
+});
+
+testRunner('Chrome lock retry requires a confirmed empty owner set and a stale lock file', () => {
+  assert.equal(shouldRetryChromeLaunch({
+    processScanAvailable: true, directoryWritable: true, ownerPids: [], lockFiles: ['lockfile']
+  }), true);
+  assert.equal(shouldRetryChromeLaunch({
+    processScanAvailable: true, directoryWritable: true, ownerPids: [1234], lockFiles: ['lockfile']
+  }), false);
+  assert.equal(shouldRetryChromeLaunch({
+    processScanAvailable: false, directoryWritable: true, ownerPids: [], lockFiles: ['lockfile']
+  }), false);
+  assert.equal(shouldRetryChromeLaunch({
+    processScanAvailable: true, directoryWritable: true, ownerPids: [], lockFiles: []
+  }), false);
+});
 
 testRunner('rejects query strings, wildcard hosts, and unlisted initial hosts before launching a browser', () => {
   const base = { id: 'validate-1', url: 'http://127.0.0.1:18896/fixture', allowedOrigins: ['http://127.0.0.1:18896'], actions: [], assertions: [] };

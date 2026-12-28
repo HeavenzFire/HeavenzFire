@@ -226,7 +226,7 @@ function createOrchestrator(options = {}) {
       }
       roleModels[role.id] = assigned;
     }
-    effectiveMaxParallel = Math.min(manifest.maxParallel, policy.maxParallel);
+    effectiveMaxParallel = Math.min(manifest.maxParallel, policy.maxParallel, policy.oneLoadedModelAtATime ? 1 : policy.maxParallel);
     roleMaxTokens = policy.maxTokens;
   }
   const capacityGovernor = options.capacityGovernor || createCapacityGovernor({

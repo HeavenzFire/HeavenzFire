@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-import {SEATS,TASK_KINDS,routeTask,createRun,approveRun,dispatchDryRun,recordOpinion,resolveByZach,opinionSatisfiesDependency,verifyLedger,exportRunState,importRunState,mapSeatToSwarmRole,SWARM16_STAFFING} from "./core.mjs";
+import {SEATS,ROUTE_TABLE,TASK_KINDS,routeTask,createRun,approveRun,dispatchDryRun,recordOpinion,resolveByZach,opinionSatisfiesDependency,verifyLedger,exportRunState,importRunState,mapSeatToSwarmRole,SWARM16_STAFFING} from "./core.mjs";
 const approval="zach-approved-20261220";
-test("exact 12 named seats and honest initial statuses",()=>{assert.deepEqual(SEATS.map(s=>s.name),["Muse","GPT","Gemini","Qwen","DeepSeek","Microsoft Copilot","Monica","Merlin","Copilot on GitHub","Meta AI","Meta on Facebook","Perplexity"]);assert.equal(SEATS.length,12);assert.deepEqual(SEATS.filter(s=>s.status==="briefed"&&s.measurement==="working").map(s=>s.id),["muse","gpt"]);assert.ok(SEATS.filter(s=>!["muse","gpt"].includes(s.id)).every(s=>s.status==="unbriefed"&&s.measurement==="not-measured"));});
+test("exact 10 named seats and honest initial statuses",()=>{assert.deepEqual(SEATS.map(s=>s.name),["Muse","GPT","Gemini","Qwen","DeepSeek","Monica","Merlin","Meta AI","Meta on Facebook","Perplexity"]);assert.equal(SEATS.length,10);assert.deepEqual(SEATS.filter(s=>s.status==="briefed"&&s.measurement==="working").map(s=>s.id),["muse","gpt"]);assert.ok(SEATS.filter(s=>!["muse","gpt"].includes(s.id)).every(s=>s.status==="unbriefed"&&s.measurement==="not-measured"));});
 test("all 12 task kinds have deterministic three-seat routes",()=>{assert.equal(TASK_KINDS.length,12);for(const kind of TASK_KINDS){const a=routeTask({kind,seed:"same"}),b=routeTask({kind,seed:"same"});assert.deepEqual(a,b);assert.equal(new Set([a.author,a.verifier,a.adversary]).size,3);}});
 test("build routes to GPT with Muse verifier and DeepSeek adversary",()=>{assert.deepEqual(routeTask({kind:"build"}),{kind:"build",author:"gpt",verifier:"muse",adversary:"deepseek",decision:1,seed:"route-seed",sovereignty:{privateTask:false,allowEgress:false,cloudDenied:[]},admissions:{gpt:1,muse:1,deepseek:1},reason:null});});
 test("cited research routes to Perplexity",()=>{assert.equal(routeTask({kind:"research-cited"}).author,"perplexity");});
@@ -19,3 +19,11 @@ test("ledger tampering is detected",async()=>{const s=await createRun({kind:"bui
 test("JSON export/import round trip preserves and verifies state",async()=>{let s=await createRun({kind:"github",task:"Inspect branch state",seed:"roundtrip"});s=await approveRun(s,approval);s=await dispatchDryRun(s);const restored=await importRunState(exportRunState(s));assert.deepEqual(restored,s);assert.equal((await verifyLedger(restored)).valid,true);});
 test("all swarm16 roles map to known seats without copying swarm16 logic",()=>{assert.equal(Object.keys(SWARM16_STAFFING).length,16);for(const role of Object.keys(SWARM16_STAFFING)){const seats=mapSeatToSwarmRole(role);assert.ok(seats.length>0);assert.ok(seats.every(x=>SEATS.some(s=>s.id===x.seat.id)));}});
 test("core and UI contain no network calls, local-core endpoints, or external assets",async()=>{const core=await readFile(new URL("./core.mjs",import.meta.url),"utf8");const html=await readFile(new URL("./index.html",import.meta.url),"utf8");const combined=core+"\n"+html;assert.equal(["127.0.0.1","localhost","8765","11434","18990","18991","18797"].some(x=>combined.includes(x)),false);assert.equal(["fetch(","XMLHttpRequest","WebSocket","EventSource"].some(x=>combined.includes(x)),false);assert.equal(combined.includes("http://")||combined.includes("https://"),false);assert.equal(html.includes("<script src="),false);});
+
+test("Copilot and Microsoft provider seats are excluded from routing and staffing",()=>{
+  assert.ok(SEATS.every(seat=>!/copilot|microsoft/i.test(seat.id+" "+seat.name)));
+  assert.ok(Object.values(ROUTE_TABLE).flat().every(id=>!/copilot|microsoft/i.test(id)));
+  assert.ok(Object.values(SWARM16_STAFFING).flat().every(id=>!/copilot|microsoft/i.test(id)));
+  assert.deepEqual(ROUTE_TABLE.windows,["qwen-local","muse","deepseek"]);
+  assert.deepEqual(ROUTE_TABLE.github,["gpt","muse","deepseek"]);
+});

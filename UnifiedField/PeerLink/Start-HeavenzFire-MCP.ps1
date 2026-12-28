@@ -146,11 +146,13 @@ if ($Preflight.Count -eq 1) {
         $Token = $null
         exit 0
     }
+    $WatchdogTaskNames = @('HeavenzFire-Watchdog','HeavenzFire-MCP-Watchdog','HeavenzFire-MCP-Watchdog-Redundant')
+    $WatchdogTaskNames = @('HeavenzFire-Watchdog','HeavenzFire-MCP-Watchdog','HeavenzFire-MCP-Watchdog-Redundant')
     $ActiveWatchdogTasks = @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object {
-        $_.TaskName -in @('HeavenzFire-Watchdog','HeavenzFire-MCP-Watchdog') -and $_.State -eq 'Running'
+        $_.TaskName -in $WatchdogTaskNames -and $_.State -eq 'Running'
     })
     $ActiveWatchdogProcesses = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
-        $_.CommandLine -match 'mcp-watchdog\.cjs|Start-HeavenzFire-MCPWatchdog\.ps1'
+        $_.CommandLine -match 'HeavenzFire-MCP-Watchdog\.ps1|mcp-watchdog\.cjs|Start-HeavenzFire-MCPWatchdog\.ps1'
     })
     if ($ActiveWatchdogTasks.Count -gt 0 -or $ActiveWatchdogProcesses.Count -gt 0) {
         throw 'Restart refused while a watchdog owns supervision; stop and coordinate the watchdog handoff explicitly.'
@@ -173,8 +175,13 @@ if ($Preflight.Count -eq 1) {
 
 $WatchdogStatus = 'unavailable'
 try {
-    $WatchdogTask = Get-ScheduledTask -TaskName 'HeavenzFire-Watchdog' -ErrorAction Stop
-    if ($WatchdogTask.State -eq 'Running') { $WatchdogStatus = 'supervised' }
+    $WatchdogTasks = @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object {
+        $_.TaskName -in @('HeavenzFire-Watchdog','HeavenzFire-MCP-Watchdog','HeavenzFire-MCP-Watchdog-Redundant') -and $_.State -eq 'Running'
+    })
+    $WatchdogProcesses = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
+        $_.CommandLine -match 'HeavenzFire-MCP-Watchdog\.ps1|mcp-watchdog\.cjs|Start-HeavenzFire-MCPWatchdog\.ps1'
+    })
+    if ($WatchdogTasks.Count -gt 0 -or $WatchdogProcesses.Count -gt 0) { $WatchdogStatus = 'supervised' }
 } catch {}
 $env:HF_MCP_OWNER_TOKEN_HASH = $Verifier
 $env:HF_MCP_STATE_DIR = $State
