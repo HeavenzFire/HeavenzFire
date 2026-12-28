@@ -11,6 +11,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($InitializeIntegrity -and $RecoverIntegrity) { throw 'Choose either -InitializeIntegrity or -RecoverIntegrity, not both.' }
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $Entry = Join-Path $PSScriptRoot 'heavenzfire-mcp.cjs'
 $State = Join-Path $env:LOCALAPPDATA 'HeavenzFire\state'
