@@ -28,8 +28,9 @@ on:
         default: 16
         type: number
 
-permissions:
-  contents: read
+# This workflow uses anonymous HTTPS fetches for source and does not call the
+# GitHub API. No GITHUB_TOKEN permission is required by any job.
+permissions: {}
 
 concurrency:
   group: heavenzfire-cloud-agent-hive-${{ github.ref }}
@@ -58,9 +59,9 @@ jobs:
         run: |
           node --check UnifiedField/AgentHive/cloud-hive-runner.cjs
           node --check UnifiedField/AgentHive/hive.cjs
-      - name: Test Hive admission, scheduling, and failure handling
+      - name: Test Hive admission, scheduling, failure handling, and workflow permissions
         run: |
-          node --test UnifiedField/AgentHive/hive.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs
+          node --test UnifiedField/AgentHive/hive.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/AgentHive/workflow-permissions.test.cjs
 
   approval-required:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.approve_execution != true }}
@@ -73,7 +74,7 @@ jobs:
           echo "Re-run the workflow and explicitly set approve_execution=true."
 
   cloud-hive:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approve_execution == true }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approve_execution == true && github.ref == 'refs/heads/fix/hive-orchestrator-ready' }}
     needs: agent-hive-validation
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -99,6 +100,7 @@ jobs:
           TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
         shell: bash
         run: |
+          set -euo pipefail
           test -n "$HF_PEERLINK_URL"
           if [[ -z "${HF_PEERLINK_TOKEN//[[:space:]]/}" ]]; then
             echo "::error::HF_PEERLINK_TOKEN is unset or whitespace-only. Configure a valid repository Actions secret; the value is never printed."

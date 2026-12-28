@@ -14,6 +14,7 @@ on:
       - 'UnifiedField/LocalOrchestrator/worker-agent.test.cjs'
       - 'UnifiedField/LocalOrchestrator/deterministic-runtime.cjs'
       - 'UnifiedField/LocalOrchestrator/deterministic-runtime.test.cjs'
+      - 'UnifiedField/AgentHive/workflow-permissions.test.cjs'
   workflow_dispatch:
     inputs:
       goal:
@@ -26,8 +27,9 @@ on:
         default: false
         type: boolean
 
-permissions:
-  contents: read
+# This workflow uses anonymous HTTPS fetches for source and does not call the
+# GitHub API. No GITHUB_TOKEN permission is required by any job.
+permissions: {}
 
 concurrency:
   group: heavenzfire-cloud-orchestrator-${{ github.ref }}
@@ -53,6 +55,9 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
+
+      - name: Run workflow least-privilege policy tests
+        run: node --test UnifiedField/AgentHive/workflow-permissions.test.cjs
 
       - name: Check orchestrator runtime syntax
         run: |
