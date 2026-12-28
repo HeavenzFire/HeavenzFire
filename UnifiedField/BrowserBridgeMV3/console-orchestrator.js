@@ -17,10 +17,10 @@
   }
   function redact(value) {
     return String(value || '')
-      .replace(/(bearer\\s+)[A-Za-z0-9._~+\\/-]+=*/gi, '$1[REDACTED]')
-      .replace(/(token|api[_-]?key|password|passwd|secret|authorization|cookie)\\s*[:=]\\s*["']?[^,\\s"']+/gi, '$1=[REDACTED]')
-      .replace(/\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\b/g, '[REDACTED_JWT]')
-      .replace(/\\bAKIA[0-9A-Z]{16}\\b/g, '[REDACTED_AWS_KEY]')
+      .replace(/(bearer\s+)[A-Za-z0-9._~+\/-]+=*/gi, '$1[REDACTED]')
+      .replace(/(token|api[_-]?key|password|passwd|secret|authorization|cookie)\s*[:=]\s*["']?[^,\s"']+/gi, '$1=[REDACTED]')
+      .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, '[REDACTED_JWT]')
+      .replace(/\bAKIA[0-9A-Z]{16}\b/g, '[REDACTED_AWS_KEY]')
       .slice(0, 1000);
   }
   function validateTask(task, now, workerId) {
