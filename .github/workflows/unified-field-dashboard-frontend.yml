@@ -1,0 +1,40 @@
+name: Unified Field Dashboard Frontend
+on:
+  push:
+    branches:
+      - fix/hive-orchestrator-ready
+    paths:
+      - 'UnifiedField/QuantumLab/UnifiedField-Dashboard.html'
+      - 'UnifiedField/QuantumLab/UnifiedField-Dashboard-Server.cjs'
+      - 'UnifiedField/QuantumLab/UnifiedField-Dashboard.test.cjs'
+      - 'UnifiedField/QuantumLab/uf-dashboard-health.cjs'
+      - 'UnifiedField/QuantumLab/uf-dashboard-health.test.cjs'
+      - '.github/workflows/unified-field-dashboard-frontend.yml'
+permissions:
+  contents: read
+concurrency:
+  group: dashboard-frontend-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  frontend-contract:
+    name: Dashboard frontend contracts and syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch exact commit without submodule recursion
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Run dashboard frontend contract tests
+        run: node --test --test-timeout=120000 UnifiedField/QuantumLab/UnifiedField-Dashboard.test.cjs
+      - name: Syntax-check dashboard server
+        run: node --check UnifiedField/QuantumLab/UnifiedField-Dashboard-Server.cjs
