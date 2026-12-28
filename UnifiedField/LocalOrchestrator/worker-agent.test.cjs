@@ -114,7 +114,7 @@ test('worker preserves separate evidence artifacts for each retry attempt', asyn
     assert.notEqual(first.evidenceRef, second.evidenceRef);
     const fenced = await writeEvidence(dir, { ...base, attempt: 2, fenceGeneration: 3 });
     assert.notEqual(second.evidenceRef, fenced.evidenceRef);
-    assert.equal((await fs.readdir(dir)).length, 2);
+    assert.equal((await fs.readdir(dir)).length, 3);
   } finally { await fs.rm(dir, { recursive: true, force: true }); }
 });
 
