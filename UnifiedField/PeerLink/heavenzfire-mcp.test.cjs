@@ -592,6 +592,7 @@ test('web_browse returns server-rendered title, readable text and links without 
   assert.match(widget, /Loading readable page text/);
   assert.doesNotMatch(widget, /iframe id="f"|f\.src=url/);
   assert.match(widget, /Optional allowlisted page view/);
+  assert.match(widget, /setAttribute\('sandbox'/);
   assert.match(widget, /startsWith/);
 });
 
