@@ -81,7 +81,8 @@ jobs:
         run: |
           {
             echo '### BrowserPlatform matrix result'
-            echo "- Candidate SHA: \`$GITHUB_SHA\`"
+            echo "- PR head SHA: ${{ github.event.pull_request.head.sha || github.sha }}"
+            echo "- Tested commit SHA: $GITHUB_SHA"
             echo "- Runner: \`${{ matrix.os }}\`"
             echo "- Node: \`$(node --version)\`"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -93,7 +94,7 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           git -C "$GITHUB_WORKSPACE" archive --format=tar "$GITHUB_SHA" UnifiedField/BrowserPlatform > source.tar
-          node -e 'const fs=require("node:fs");const crypto=require("node:crypto");const digest=crypto.createHash("sha256").update(fs.readFileSync("source.tar")).digest("hex");const name="source-"+process.env.MATRIX_OS+"-node-"+process.env.MATRIX_NODE+".sha256";fs.writeFileSync(name,digest+" "+process.env.GITHUB_SHA+"\n");'
+          node -e 'const fs=require("node:fs");const crypto=require("node:crypto");const digest=crypto.createHash("sha256").update(fs.readFileSync("source.tar")).digest("hex");const name="source-"+process.env.MATRIX_OS+"-node-"+process.env.MATRIX_NODE+".sha256";fs.writeFileSync(name,digest+" "+process.env.GITHUB_SHA+" "+process.env.PR_HEAD_SHA+"\n");'
 
       - name: Upload source digest evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -125,9 +126,9 @@ jobs:
             const files = fs.readdirSync("checks").filter((name) => name.endsWith(".sha256")).sort();
             if (files.length !== 6) throw new Error("Expected six matrix digest files; found " + files.length);
             const rows = files.map((name) => {
-              const [digest, commit] = fs.readFileSync("checks/" + name, "utf8").trim().split(/\s+/);
+              const [digest, testedCommit, prHeadCommit] = fs.readFileSync("checks/" + name, "utf8").trim().split(/\\s+/);
               if (!/^[a-f0-9]{64}$/.test(digest)) throw new Error("Invalid SHA-256 in " + name);
-              return { name, digest, commit };
+              return { name, digest, testedCommit, prHeadCommit };
             });
             if (new Set(rows.map((row) => row.digest)).size !== 1) throw new Error("Source archive differs across OS/runtime matrix");
             if (new Set(rows.map((row) => row.testedCommit)).size !== 1 || rows[0].testedCommit !== process.env.EXPECTED_SHA) {
