@@ -10,6 +10,8 @@ $McpLauncher=Join-Path $Root 'UnifiedField\PeerLink\Start-HeavenzFire-MCP.ps1'
 $BridgeLauncher=Join-Path $Root 'UnifiedField\PeerLink\Start-HeavenzFire-Bridge.ps1'
 $BrowserRoot=Join-Path $Root 'UnifiedField\BrowserPlatform'
 $BrowserEntry=Join-Path $BrowserRoot 'server.cjs'
+$DotsRoot=Join-Path $Root 'UnifiedField\Dots'
+$DotsEntry=Join-Path $DotsRoot 'dots.cjs'
 $NodeExe=(Get-Command node -ErrorAction Stop).Source
 $BlenderExe='D:\HeavenzFire\Tools\Blender\5.2.5\portable\blender-5.2.5-windows-x64\blender.exe'
 $RoseyBlend='C:\Users\rucke\HeavenzFire\UnifiedField\HeavenzFire\UnifiedField\QuantumLab\HeavenzFire-Studio\asset-sources\rosey\Rosey packed.blend'
@@ -74,6 +76,35 @@ function Start-BrowserPlatform{
   $env:HF_BROWSER_MODE=$OldMode;$env:HF_BROWSER_HOST=$OldHost;$env:HF_BROWSER_PORT=$OldPort;$env:HF_BROWSER_TOKEN=$OldToken
  }
 }
+function Start-Dots{
+ if(Get-Listener 18799){throw 'Dots API port occupied; refusing to replace listener'}
+ if(-not $env:HF_DOTS_TOKEN -or $env:HF_DOTS_TOKEN.Length -lt 32){throw 'Dots API token is not configured; no credential was generated'}
+ $OwnerKey=$env:HF_DOTS_OWNER_PUBLIC_KEY_FILE
+ if(-not $OwnerKey){$OwnerKey=Join-Path $env:LOCALAPPDATA 'HeavenzFire\Dots\owner-keys\dots-owner-ed25519-public.pem'}
+ if(-not(Test-Path -LiteralPath $OwnerKey)){throw 'Dots owner public key is missing; no keypair was generated'}
+ $OldHost=$env:HF_DOTS_HOST;$OldPort=$env:HF_DOTS_PORT;$OldKey=$env:HF_DOTS_OWNER_PUBLIC_KEY_FILE;$OldJournal=$env:HF_DOTS_JOURNAL
+ $OldPeerUrl=$env:HF_PEERLINK_URL;$OldPeerToken=$env:HF_PEERLINK_TOKEN
+ $PeerToken=$null
+ try{
+  $JournalRoot=Join-Path $env:LOCALAPPDATA 'HeavenzFire\Dots\state'
+  New-Item -ItemType Directory -Path $JournalRoot -Force | Out-Null
+  $env:HF_DOTS_HOST='127.0.0.1';$env:HF_DOTS_PORT='18799';$env:HF_DOTS_OWNER_PUBLIC_KEY_FILE=$OwnerKey
+  $env:HF_DOTS_JOURNAL=Join-Path $JournalRoot 'dots-events.jsonl'
+  if($env:HF_DOTS_PEERLINK_WORKER -eq 'true'){
+   $PeerTokenFile=Join-Path $env:LOCALAPPDATA 'HeavenzFire\state\peerlink-token.dpapi'
+   if(-not(Test-Path -LiteralPath $PeerTokenFile)){throw 'Dots PeerLink worker is enabled but the persisted PeerLink credential is missing'}
+   Add-Type -AssemblyName System.Security
+   $Cipher=[Convert]::FromBase64String((Get-Content -LiteralPath $PeerTokenFile -Raw).Trim())
+   try{$Plain=[Security.Cryptography.ProtectedData]::Unprotect($Cipher,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser);try{$PeerToken=[Text.Encoding]::UTF8.GetString($Plain)}finally{[Array]::Clear($Plain,0,$Plain.Length)}}finally{[Array]::Clear($Cipher,0,$Cipher.Length)}
+   if(-not $PeerToken -or $PeerToken.Length -lt 40){throw 'Persisted PeerLink credential is invalid; no replacement was created'}
+   $env:HF_PEERLINK_URL='http://127.0.0.1:18990';$env:HF_PEERLINK_TOKEN=$PeerToken
+  }
+  Start-ProcessSafe $NodeExe @($DotsEntry) $DotsRoot 'Dots API'
+ }finally{
+  $env:HF_DOTS_HOST=$OldHost;$env:HF_DOTS_PORT=$OldPort;$env:HF_DOTS_OWNER_PUBLIC_KEY_FILE=$OldKey;$env:HF_DOTS_JOURNAL=$OldJournal
+  $env:HF_PEERLINK_URL=$OldPeerUrl;$env:HF_PEERLINK_TOKEN=$OldPeerToken;$PeerToken=$null
+ }
+}
 function Start-Mcp{if(Get-Listener 18888){throw 'MCP port occupied; refusing to replace listener'};if(Get-CimInstance Win32_Process|Where-Object{$_.CommandLine -like '*heavenzfire-mcp.cjs*'}){throw 'MCP process is already starting'};Start-ProcessSafe $PowerShellExe @('-NoProfile','-ExecutionPolicy','Bypass','-File',$McpLauncher) $Root 'MCP'}
 function Start-BridgePair{if((Get-Listener 18990) -or (Get-Listener 18797)){throw 'PeerLink/orchestrator partial state; refusing unsafe paired restart'};if(Get-CimInstance Win32_Process|Where-Object{$_.CommandLine -like '*peerlink-windows.cjs*' -or $_.CommandLine -like '*orchestrator.cjs*'}){throw 'PeerLink/orchestrator process is already starting'};Start-ProcessSafe $PowerShellExe @('-NoProfile','-ExecutionPolicy','Bypass','-File',$BridgeLauncher) $Root 'PeerLink+Orchestrator'}
 function Start-Blender{if(Get-Process blender -ErrorAction SilentlyContinue){throw 'Blender process exists; refusing duplicate launch'};if(Get-Listener 9876){throw 'Blender bridge port already occupied'};Start-ProcessSafe $BlenderExe @($RoseyBlend,'--python',$BlenderBridge) (Split-Path $BlenderExe) 'Blender'}
@@ -97,6 +128,10 @@ function Invoke-Monitor{
  if(-not $mcp -and -not(Get-Listener 18888)){Start-Tracked 'MCP' {Start-Mcp}}
  $browser=Test-LocalHealth 18889 '/health' 'heavenzfire-browser-platform';Set-State 'BrowserPlatform:18889' $browser
  $dots=Test-LocalHealth 18799 '/health' 'heavenzfire-dots';Set-State 'Dots:18799' $dots
+ $dotsOwnerKey=$env:HF_DOTS_OWNER_PUBLIC_KEY_FILE;if(-not $dotsOwnerKey){$dotsOwnerKey=Join-Path $env:LOCALAPPDATA 'HeavenzFire\Dots\owner-keys\dots-owner-ed25519-public.pem'}
+ $dotsConfigured=($env:HF_DOTS_TOKEN -and $env:HF_DOTS_TOKEN.Length -ge 32 -and (Test-Path -LiteralPath $dotsOwnerKey))
+ if(-not $dots -and -not(Get-Listener 18799) -and $allowOptional -and $dotsConfigured){Start-Tracked 'Dots API' {Start-Dots}}
+ elseif(-not $dots -and -not $dotsConfigured){Write-Health 'dots-start-blocked' 'Dots API' 'CREDENTIALS_MISSING' @{action='no_credentials_created';peerlinkWorker=($env:HF_DOTS_PEERLINK_WORKER -eq 'true')}}
  if(-not $browser -and -not(Get-Listener 18889) -and $allowOptional){Start-Tracked 'Browser Platform' {Start-BrowserPlatform}}
  $peer=Test-LocalHealth 18990 '/health' 'heavenzfire-peerlink-hub';$orch=Test-LocalHealth 18797 '/health' 'heavenzfire-local-16-agent-orchestrator'
  Set-State 'PeerLink:18990' $peer;Set-State 'Orchestrator:18797' $orch
