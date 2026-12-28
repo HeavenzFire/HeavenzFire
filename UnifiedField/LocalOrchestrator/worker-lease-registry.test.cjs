@@ -111,7 +111,7 @@ test('heartbeat extends lease; stale token and wrong worker cannot complete', ()
     const renewed = s.registry.heartbeat({ workerId: 'worker-01', taskId: 'task-01', leaseToken: claim.leaseToken, fenceGeneration: claim.task.fenceGeneration, leaseMs: 8000 });
     assert.equal(renewed.task.status, 'leased');
     assert.throws(() => s.registry.completeTask({ workerId: 'worker-02', taskId: 'task-01', leaseToken: claim.leaseToken, fenceGeneration: claim.task.fenceGeneration, outputSha256: sha('out') }), /lease_invalid_or_expired/);
-    assert.throws(() => s.registry.completeTask({ workerId: 'worker-01', taskId: 'task-01', leaseToken: 'x'.repeat(40), outputSha256: sha('out') }), /lease_invalid_or_expired/);
+    assert.throws(() => s.registry.completeTask({ workerId: 'worker-01', taskId: 'task-01', leaseToken: 'x'.repeat(40), fenceGeneration: claim.task.fenceGeneration, outputSha256: sha('out') }), /lease_invalid_or_expired/);
     const done = s.registry.completeTask({ workerId: 'worker-01', taskId: 'task-01', leaseToken: claim.leaseToken, fenceGeneration: claim.task.fenceGeneration, outputSha256: sha('out'), evidenceRef: 'artifacts/run-1.json' });
     assert.equal(done.task.status, 'completed');
     assert.equal(s.registry.snapshot().counts.activeWorkers, 0);
@@ -133,7 +133,7 @@ test('expired lease requeues only within attempt budget and stale workers become
     assert.equal(second.task.attempts, 2);
     s.advance(6000);
     s.advance(16000);
-    assert.throws(() => s.registry.heartbeat({ workerId: 'worker-01', taskId: 'task-01', leaseToken: second.leaseToken }), /lease_invalid_or_expired/);
+    assert.throws(() => s.registry.heartbeat({ workerId: 'worker-01', taskId: 'task-01', leaseToken: second.leaseToken, fenceGeneration: second.task.fenceGeneration }), /lease_invalid_or_expired/);
     const snap = s.registry.snapshot();
     assert.equal(snap.counts.failedTasks, 1);
     assert.equal(snap.workers[0].status, 'offline');
@@ -169,6 +169,8 @@ test('fencing generation advances on re-lease and rejects stale worker completio
     assert.equal(second.task.fenceGeneration, 2);
     assert.equal(second.task.lease.fenceGeneration, 2);
     assert.throws(() => s.registry.completeTask({ workerId: 'worker-old', taskId: 'fenced-task', leaseToken: first.leaseToken, fenceGeneration: first.task.fenceGeneration, outputSha256: sha('stale output') }), /lease_invalid_or_expired/);
+    assert.throws(() => s.registry.failTask({ workerId: 'worker-old', taskId: 'fenced-task', leaseToken: first.leaseToken, fenceGeneration: first.task.fenceGeneration, reason: 'stale failure', retryable: true }), /lease_invalid_or_expired/);
+    assert.throws(() => s.registry.heartbeat({ workerId: 'worker-new', taskId: 'fenced-task', leaseToken: second.leaseToken, leaseMs: 5000 }), /lease_invalid_or_expired/);
     const completed = s.registry.completeTask({ workerId: 'worker-new', taskId: 'fenced-task', leaseToken: second.leaseToken, fenceGeneration: second.task.fenceGeneration, outputSha256: sha('current output') });
     assert.equal(completed.task.status, 'completed');
     assert.equal(completed.task.result.fenceGeneration, 2);
