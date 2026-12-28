@@ -780,7 +780,8 @@ function createOrchestrator(options = {}) {
                 return {
                   response: result.state === 'completed' ? result.output : '',
                   finishReason: result.state === 'completed' ? 'stop' : 'error',
-                  model: result.model || request.model
+                  model: result.model || request.model,
+                  providerRequestId: result.providerRequestId || null
                 };
               } : provider === 'heavenzfire-api' ? async request => {
                 const agent = manifest.agents.find(item => item.id === request.roleId);
@@ -829,6 +830,7 @@ function createOrchestrator(options = {}) {
               timeoutMs: provider === 'peerlink' ? peerLinkTimeoutMs : options.timeoutMs ?? 90000,
               roleCount: roleRun.roleCount,
               counts: roleRun.counts,
+              providerRequestIds: task.results.map(record => record.providerRequestId).filter(Boolean),
               qualityGate: roleRun.qualityGate,
               roleObserverErrors: roleRun.roleObserverErrors || [],
               progressObserverErrors: roleRun.progressObserverErrors || [],
