@@ -18,5 +18,5 @@ jobs:
         with:
           node-version: '20'
       - run: npm install --no-audit --no-fund
-      - run: npm test
-      - run: npm run soak:online
+      - run: timeout --signal=TERM --kill-after=10s 5m npm test
+      - run: timeout --signal=TERM --kill-after=10s 2m npm run soak:online
