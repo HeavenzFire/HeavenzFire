@@ -16,7 +16,7 @@ class RecoveryBundleTests(unittest.TestCase):
         self.source = self.root / "source"
         (self.source / "nested").mkdir(parents=True)
         (self.source / "alpha.txt").write_text("alpha\n", encoding="utf-8")
-        (self.source / "nested" / "beta.bin").write_bytes(b"\\x00\\x01\\xff")
+        (self.source / "nested" / "beta.bin").write_bytes(b"\x00\x01\xff")
         self.bundle = self.root / "independent-copy"
         self.destination = self.root / "clean-room" / "restored"
 
@@ -38,7 +38,7 @@ class RecoveryBundleTests(unittest.TestCase):
         result = restore_bundle(self.bundle, self.destination)
         self.assertEqual(result["restore_status"], "completed")
         self.assertEqual((self.destination / "alpha.txt").read_text(encoding="utf-8"), "alpha\n")
-        self.assertEqual((self.destination / "nested" / "beta.bin").read_bytes(), b"\\x00\\x01\\xff")
+        self.assertEqual((self.destination / "nested" / "beta.bin").read_bytes(), b"\x00\x01\xff")
 
     def test_content_tamper_is_detected(self):
         create_bundle(self.source, self.bundle)
