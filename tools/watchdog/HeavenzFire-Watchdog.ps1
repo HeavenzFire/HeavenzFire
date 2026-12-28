@@ -31,7 +31,7 @@ function Start-AvatarMind([string]$ScriptName){
 }
 function Get-FreeRam{[double](Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB}
 function Write-Health([string]$Event,[string]$Target,[string]$State,[hashtable]$Extra=@{}){
- if(Test-Path $LogFile){if((Get-Item $LogFile).Length -gt 1048576){Move-Item -LiteralPath $LogFile -Destination ($LogFile+'.1') -Force}}
+ if(Test-Path -LiteralPath $LogFile){if((Get-Item -LiteralPath $LogFile).Length -gt 1048576){$Archive=Join-Path $StateRoot ('health.'+[DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ')+'.jsonl');Move-Item -LiteralPath $LogFile -Destination $Archive}}
  $row=[ordered]@{time=[DateTime]::UtcNow.ToString('o');event=$Event;target=$Target;state=$State;freeRamGB=[math]::Round((Get-FreeRam),2)}
  foreach($k in $Extra.Keys){$row[$k]=$Extra[$k]}
  Add-Content -LiteralPath $LogFile -Value ($row|ConvertTo-Json -Compress -Depth 4) -Encoding UTF8
