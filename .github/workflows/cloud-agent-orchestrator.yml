@@ -1,6 +1,19 @@
 name: HeavenzFire Cloud Agent Orchestrator
 
 on:
+  push:
+    branches:
+      - fix/hive-orchestrator-ready
+    paths:
+      - '.github/workflows/cloud-agent-orchestrator.yml'
+      - 'UnifiedField/LocalOrchestrator/cloud-runner.cjs'
+      - 'UnifiedField/LocalOrchestrator/orchestrator.cjs'
+      - 'UnifiedField/LocalOrchestrator/orchestrator.test.cjs'
+      - 'UnifiedField/LocalOrchestrator/task-ledger.cjs'
+      - 'UnifiedField/LocalOrchestrator/worker-agent.cjs'
+      - 'UnifiedField/LocalOrchestrator/worker-agent.test.cjs'
+      - 'UnifiedField/LocalOrchestrator/deterministic-runtime.cjs'
+      - 'UnifiedField/LocalOrchestrator/deterministic-runtime.test.cjs'
   workflow_dispatch:
     inputs:
       goal:
@@ -21,17 +34,54 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate:
+    name: Orchestrator syntax and regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Fetch exact commit without submodule recursion
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+
+      - name: Check orchestrator runtime syntax
+        run: |
+          node --check UnifiedField/LocalOrchestrator/cloud-runner.cjs
+          node --check UnifiedField/LocalOrchestrator/orchestrator.cjs
+          node --check UnifiedField/LocalOrchestrator/task-ledger.cjs
+          node --check UnifiedField/LocalOrchestrator/worker-agent.cjs
+          node --check UnifiedField/LocalOrchestrator/deterministic-runtime.cjs
+
+      - name: Test orchestration, worker, and deterministic runtime
+        run: |
+          node --test \
+            UnifiedField/LocalOrchestrator/orchestrator.test.cjs \
+            UnifiedField/LocalOrchestrator/worker-agent.test.cjs \
+            UnifiedField/LocalOrchestrator/deterministic-runtime.test.cjs
+
   approval-required:
     if: ${{ inputs.approve_execution != true }}
+    needs: validate
     runs-on: ubuntu-latest
     steps:
       - name: Require explicit execution approval
         run: |
           echo "No agent tasks were dispatched."
-          echo "Re-run this workflow and set approve_execution=true after reviewing the goal."
+          echo "Validation completed; remote execution requires a separate approved workflow dispatch."
 
   orchestrate:
-    if: ${{ inputs.approve_execution == true && (github.ref == 'refs/heads/fix/hive-orchestrator-ready') }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approve_execution == true && github.ref == 'refs/heads/fix/hive-orchestrator-ready' }}
+    needs: validate
     # Repository checkout uses a shallow non-recursive fetch because the repository
     # contains an orphan gitlink without a .gitmodules URL; actions/checkout cleanup
     # fails while enumerating that malformed submodule metadata.
