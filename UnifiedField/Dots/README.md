@@ -55,6 +55,11 @@ also present. The PeerLink inference worker remains opt-in; it starts only when
 `HF_DOTS_PEERLINK_WORKER=true` is explicitly configured and the local PeerLink
 hub plus its DPAPI token are healthy.
 
+To persist that opt-in without putting a token in an environment variable, run
+`& UnifiedField/Dots/Set-HeavenzFire-DotsWorker.ps1 -Enable`. Use `-Disable` to
+turn it off. The watchdog reads this per-user setting at startup; it still
+requires valid Dots and PeerLink credentials and a healthy local hub.
+
 The API is loopback-only. Do not expose port 18799 to a LAN or public network.
 Run exactly one Dots process against a journal file; multi-process journal
 locking is not implemented.
