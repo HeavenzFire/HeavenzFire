@@ -33,7 +33,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: '22'
+          node-version: '22.24.0'
       - name: Run dashboard frontend contract tests
         run: node --test --test-timeout=120000 UnifiedField/QuantumLab/UnifiedField-Dashboard.test.cjs
       - name: Syntax-check dashboard server
