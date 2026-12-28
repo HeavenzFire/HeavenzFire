@@ -1,4 +1,4 @@
-"""Durable, atomic nonce consumption for the pediatric approval reference flow.
+"Durable, atomic nonce consumption for the pediatric approval reference flow.
 
 This module is a storage primitive only. It does not verify signatures, authenticate
 approvers, create payment intents, or enable payment execution. Call it only after
@@ -7,11 +7,13 @@ the caller has verified every approval and computed a canonical scope digest.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
 import sqlite3
 from pathlib import Path
+from threading import Barrier
 from typing import Iterable, Union
 
 
@@ -42,9 +44,9 @@ class SQLiteNonceStore:
         self.database = str(database)
         if self.database != ":memory:":
             Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as connection:
+        connection = self._connect()
+        try:
             connection.execute("PRAGMA journal_mode=WAL")
-            connection.execute("PRAGMA synchronous=FULL")
             connection.execute(
                 """
                 CREATE TABLE IF NOT EXISTS consumed_nonces (
@@ -55,11 +57,15 @@ class SQLiteNonceStore:
                 )
                 """
             )
+        finally:
+            connection.close()
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.database, timeout=10.0, isolation_level=None)
         connection.execute("PRAGMA foreign_keys=ON")
         connection.execute("PRAGMA busy_timeout=10000")
+        # synchronous is connection-scoped; set FULL on every connection that can write.
+        connection.execute("PRAGMA synchronous=FULL")
         return connection
 
     @staticmethod
@@ -129,12 +135,15 @@ class SQLiteNonceStore:
 
     def is_consumed(self, nonce: str) -> bool:
         digest = self._digest_nonce(nonce)
-        with self._connect() as connection:
+        connection = self._connect()
+        try:
             row = connection.execute(
                 "SELECT 1 FROM consumed_nonces WHERE nonce_digest = ?",
                 (digest,),
             ).fetchone()
-        return row is not None
+            return row is not None
+        finally:
+            connection.close()
 
 
 if __name__ == "__main__":
@@ -204,5 +213,33 @@ if __name__ == "__main__":
         def test_empty_batches_are_rejected(self):
             with self.assertRaises(ValueError):
                 SQLiteNonceStore(self.database).consume_many([], now=self.now)
+
+        def test_concurrent_connections_allow_exactly_one_nonce_claim(self):
+            stores = [SQLiteNonceStore(self.database) for _ in range(12)]
+            barrier = Barrier(len(stores))
+
+            def attempt(store):
+                barrier.wait(timeout=10)
+                try:
+                    store.consume_many([self.claim("one-global-winner")], now=self.now)
+                    return "accepted"
+                except NonceAlreadyConsumed:
+                    return "rejected"
+
+            with ThreadPoolExecutor(max_workers=len(stores)) as pool:
+                outcomes = list(pool.map(attempt, stores))
+
+            self.assertEqual(outcomes.count("accepted"), 1)
+            self.assertEqual(outcomes.count("rejected"), len(stores) - 1)
+            self.assertTrue(SQLiteNonceStore(self.database).is_consumed("one-global-winner"))
+
+        def test_each_write_connection_uses_full_synchronous_mode(self):
+            store = SQLiteNonceStore(self.database)
+            connection = store._connect()
+            try:
+                mode = connection.execute("PRAGMA synchronous").fetchone()[0]
+            finally:
+                connection.close()
+            self.assertEqual(mode, 2)
 
     unittest.main()
