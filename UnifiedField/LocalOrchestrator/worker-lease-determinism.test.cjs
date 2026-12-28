@@ -29,7 +29,7 @@ function replayOnce() {
   const second = registry.claimTask({ workerId: 'worker-a' });
   assert.ok(second.task);
   registry.completeTask({
-    workerId: 'worker-a', taskId: 'task-a', leaseToken: second.leaseToken,
+    workerId: 'worker-a', taskId: 'task-a', leaseToken: second.leaseToken, fenceGeneration: second.task.fenceGeneration,
     outputSha256: 'a'.repeat(64), evidenceRef: 'fixture://deterministic-replay'
   });
   const bytes = fs.readFileSync(log);

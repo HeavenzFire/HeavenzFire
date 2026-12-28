@@ -178,7 +178,7 @@ function createWorkerLeaseRegistry({
     const unsigned = {
       schema: SCHEMA, seq, eventId,
       type, at: new Date(readNow()).toISOString(), previousHash,
-      traceId: context.traceId || context.correlationId || crypto.randomUUID(),
+      traceId: context.traceId || context.correlationId || eventId,
       correlationId: context.correlationId || null,
       causationId: context.causationId || (events.length ? events[events.length - 1].eventId : null),
       ...payload
@@ -324,6 +324,7 @@ function createWorkerLeaseRegistry({
     const goal = text(input.goal, 'goal', 12000);
     const inputSha256 = input.inputSha256 ? hash(input.inputSha256, 'input_sha256') : digest(goal);
     if (digest(goal) !== inputSha256) throw new Error('task_payload_hash_mismatch');
+
     const correlationId = input.correlationId == null ? null : id(input.correlationId, 'correlation_id');
     const traceId = input.traceId == null ? null : id(input.traceId, 'trace_id');
     const priority = integer(input.priority === undefined ? 0 : input.priority, 'priority', -1000, 1000);

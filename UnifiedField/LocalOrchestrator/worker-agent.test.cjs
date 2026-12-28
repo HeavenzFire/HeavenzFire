@@ -80,7 +80,7 @@ test('worker fails a task when local inference fails and requests bounded retry 
       : { ok: true };
     return { ok: true, status: 200, json: async () => payload };
   };
-  const worker = createWorkerAgent({ apiToken: 'x'.repeat(48), workerId: 'worker-03', fetchImpl, outputDir: os.tmpdir() });
+  const worker = createWorkerAgent({ apiToken: 'x'.repeat(48), workerId: 'worker-03', fetchImpl, outputDir: os.tmpdir(), freeMemoryBytes: () => 8 * 1024 * 1024 * 1024 });
   const result = await worker.runOnce();
   assert.equal(result.state, 'failed');
   assert.equal(result.retryable, true);
@@ -144,7 +144,7 @@ test('worker abandons completion when the lease heartbeat is rejected during inf
   };
   const worker = createWorkerAgent({
     apiToken: 'x'.repeat(48), workerId: 'worker-lease-loss', fetchImpl,
-    outputDir: os.tmpdir(), leaseMs: 1000, timeoutMs: 5000
+    outputDir: os.tmpdir(), leaseMs: 1000, timeoutMs: 5000, freeMemoryBytes: () => 8 * 1024 * 1024 * 1024
   });
   const result = await worker.runOnce();
   assert.equal(result.state, 'lease_lost');

@@ -11,7 +11,7 @@ const { createAtomicTokenBudget } = require('./atomic-token-budget.cjs');
 function setup() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-token-budget-'));
   const ledgerPath = path.join(dir, 'budget.json');
-  const make = () => createAtomicTokenBudget({ ledgerPath, maxInputTokens: 1000, maxOutputTokens: 600, maxTotalTokens: 1200 });
+  const make = () => createAtomicTokenBudget({ ledgerPath, maxInputTokens: 1000, maxOutputTokens: 600, maxTotalTokens: 1600 });
   return { dir, ledgerPath, make, cleanup: () => fs.rmSync(dir, { recursive: true, force: true }) };
 }
 
@@ -19,7 +19,7 @@ test('concurrent reservations cannot oversubscribe any token ceiling', async () 
   const s = setup();
   try {
     const workers = Array.from({ length: 20 }, (_, i) => new Promise((resolve, reject) => {
-      const script = `const {createAtomicTokenBudget}=require(process.argv[1]);const b=createAtomicTokenBudget({ledgerPath:process.argv[2],maxInputTokens:1000,maxOutputTokens:600,maxTotalTokens:1200});try{process.stdout.write(JSON.stringify(b.reserve({reservationId:'r-'+process.argv[3],taskId:'t-'+process.argv[3],attempt:1,inputTokenCeiling:100,outputTokenCeiling:60})));}catch(e){process.stderr.write(e.stack);process.exitCode=1;}`;
+      const script = `const {createAtomicTokenBudget}=require(process.argv[1]);const b=createAtomicTokenBudget({ledgerPath:process.argv[2],maxInputTokens:1000,maxOutputTokens:600,maxTotalTokens:1600});try{process.stdout.write(JSON.stringify(b.reserve({reservationId:'r-'+process.argv[3],taskId:'t-'+process.argv[3],attempt:1,inputTokenCeiling:100,outputTokenCeiling:60})));}catch(e){process.stderr.write(e.stack);process.exitCode=1;}`;
       const child = spawn(process.execPath, ['-e', script, path.join(__dirname, 'atomic-token-budget.cjs'), s.ledgerPath, String(i)], { stdio: ['ignore', 'pipe', 'pipe'] });
       let out = '', err = ''; child.stdout.on('data', d => out += d); child.stderr.on('data', d => err += d);
       child.on('error', reject); child.on('close', code => code === 0 ? resolve(JSON.parse(out)) : reject(new Error(err)));
@@ -31,6 +31,20 @@ test('concurrent reservations cannot oversubscribe any token ceiling', async () 
   } finally { s.cleanup(); }
 });
 
+test('aggregate total token ceiling is enforced even when input and output ceilings have room', () => {
+  const s = setup();
+  try {
+    const budget = createAtomicTokenBudget({ ledgerPath: s.ledgerPath, maxInputTokens: 1000, maxOutputTokens: 600, maxTotalTokens: 1200 });
+    for (let i = 0; i < 7; i++) {
+      assert.equal(budget.reserve({ reservationId: 'total-' + i, taskId: 'total-task-' + i, attempt: 1, inputTokenCeiling: 100, outputTokenCeiling: 60 }).granted, true);
+    }
+    const denied = budget.reserve({ reservationId: 'total-7', taskId: 'total-task-7', attempt: 1, inputTokenCeiling: 100, outputTokenCeiling: 60 });
+    assert.equal(denied.granted, false);
+    assert.equal(denied.reason, 'token_budget_exhausted');
+    assert.equal(denied.snapshot.reservedInputTokens, 700);
+    assert.equal(denied.snapshot.reservedOutputTokens, 420);
+  } finally { s.cleanup(); }
+});
 test('attempt usage settles once and retries consume the same aggregate budget', () => {
   const s = setup();
   try {

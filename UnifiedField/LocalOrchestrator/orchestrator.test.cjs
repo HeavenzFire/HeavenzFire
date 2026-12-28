@@ -14,112 +14,42 @@ const crypto = require('node:crypto');
 const ROLE_SIGNAL_FIXTURE = 'boundary interface component prerequisite completion step supplied unknown evidence requirement pass fail producer consumer state propose change file contract test expected negative threat mitigation counterexample failure recovery detection metric baseline measurement precondition rollback procedure independent proof status required evidence gate blocked hold risk action';
 
 function roleOutputFor(roleId) {
-  if (roleId === 'architect') return [
-    'COMPONENTS: orchestrator; inference runtime',
-    'BOUNDARIES: orchestrator owns approval and dispatch; inference runtime owns model execution',
-    'INTERFACES: orchestrator sends role prompts to inference runtime and stores returned checkpoints',
-    'UNKNOWNS: runtime health and semantic correctness require independent evidence'
-  ].join('\n');
-  if (roleId === 'planner') return [
-    'STEP-1 | PREREQUISITE: approved task proposal | ACTION: validate the sixteen-role manifest and dependency graph | OWNER: orchestrator | COMPLETION: all sixteen role IDs and prerequisites pass validation',
-    'STEP-2 | PREREQUISITE: validated role graph | ACTION: dispatch each role only after its prerequisites complete | OWNER: dispatcher | COMPLETION: every role has a terminal checkpoint',
-    'STEP-3 | PREREQUISITE: terminal role checkpoints | ACTION: reconcile results and preserve verification gaps | OWNER: synthesis | COMPLETION: task record contains results and an explicit evidence status'
-  ].join('\n');
-  if (roleId === 'designer') return [
-    'PRODUCER: orchestrator',
-    'CONSUMER: inference runtime',
-    'STATE: approved task transitions to running after trusted approval',
-    'FAILURE: a closed dependency link prevents role dispatch before inference'
-  ].join('\n');
-  if (roleId === 'security-reviewer') return [
-    'ASSET: orchestrator task API | TRUST BOUNDARY: loopback listener and trusted approval verifier | THREAT: unauthorized task execution | IMPACT: unapproved local work may execute | MITIGATION: require task-bound approval evidence | NEGATIVE TEST: submit approval without verifier evidence | STATUS: SOURCE_ASSERTED',
-    'ASSET: shared registry | TRUST BOUNDARY: local file lock and owner lease | THREAT: concurrent task claim | IMPACT: duplicate work or conflicting results | MITIGATION: exclusive lock and idempotency key | NEGATIVE TEST: two workers claim one task | STATUS: SOURCE_ASSERTED',
-    'ASSET: nodlink controls | TRUST BOUNDARY: authenticated topology API | THREAT: unauthorized valve mutation | IMPACT: dispatch path changes | MITIGATION: bearer auth and endpoint validation | NEGATIVE TEST: invalid valve endpoint | STATUS: SOURCE_ASSERTED'
-  ].join('\n');
-  if (roleId === 'adversarial-verifier') return [
-    'CLAIM: the orchestrator dispatches approved tasks only through available dependency links',
-    'COUNTEREXAMPLE: close every braid strand on one required dependency and attempt dispatch',
-    'NEGATIVE TEST: submit a valid approved task while the dependency route is blocked',
-    'EXPECTED REJECTION: the run endpoint returns topology_dependencies_blocked before a shared lease is claimed',
-    'FAILURE CONDITION: any role is dispatched despite the blocked dependency; retain the task ledger and response as evidence'
-  ].join('\n');
-  if (roleId === 'evidence-auditor') return [
-    'CLAIM: a successful role run records all role outputs and a shared-registry terminal state',
-    'SOURCE: orchestrator task ledger, role checkpoint journal, and shared task registry record',
-    'INDEPENDENT_PROOF: independently replay the tests and verify the recorded SHA-256 artifacts',
-    'STATUS: ASSERTED',
-    'REQUIRED_EVIDENCE: retain the test report, artifact fingerprints, and an independent review'
-  ].join('\n');
-  if (roleId === 'researcher') return [
-    'SUPPLIED FACTS: The test fixture marks orchestrator and inference runtime as VERIFIED; the task request supplies no source revision or quantum experiment artifact.',
-    'INFERENCES: A complete role run may permit later verification, but role completion alone does not establish candidate correctness.',
-    'UNKNOWNS: The candidate revision, independent reviewer identity, and actual verification evidence are not supplied.',
-    'EVIDENCE REQUIRED: Retain the task ledger, regression test report, and independent verification log as evidence artifacts.'
-  ].join('\n');
-  if (roleId === 'test-engineer') return [
-    'TEST ID: TST-UFTCP-01',
-    'PRECONDITIONS: The task is approved and the candidate revision is immutable before execution.',
-    'ACTION: Submit the role run and request verification with an exact candidate revision binding.',
-    'EXPECTED RESULT: Role checkpoints persist and verification remains ABSTAIN until independent evidence is supplied.',
-    'NEGATIVE CASE: Change the reviewed revision and confirm verification abstains on revision mismatch.',
-    'EVIDENCE ARTIFACT: Retain a JSON test report and task ledger log with the response assertions.',
-    'EXECUTION STATUS: PROPOSED'
-  ].join('\n');
-  if (roleId === 'integrator') return [
-    'PRODUCER: builder role',
-    'CONSUMER: integrator role',
-    'CONTRACT: builder supplies three proposed file changes with dependencies and verification checks',
-    'MISMATCH: no mismatch is established by supplied evidence; compatibility remains unverified',
-    'ORDERING: integrator runs only after builder completes',
-    'INTEGRATION CHECK: assert builder paths are allowlisted and builder status is completed before integrator dispatch'
-  ].join('\n');
-  if (roleId === 'requirements') return [
-    'REQ-1 | REQUIREMENT: every role must return its specific deliverable | PASS: all required fields are present | FAIL: any required field is missing',
-    'REQ-2 | REQUIREMENT: dependent roles run only after prerequisites complete | PASS: every prerequisite is completed | FAIL: any prerequisite is incomplete',
-    'REQ-3 | REQUIREMENT: runtime claims require retained independent evidence | PASS: each claim links to an artifact | FAIL: any claim lacks evidence'
-  ].join('\n');
-  if (roleId === 'builder') return [
-    'FILE: sixteen-role-orchestrator.cjs | PROPOSED CHANGE: propose a change to the role contract | DEPENDENCIES: supplied schema | VERIFICATION: run node --test',
-    'FILE: sixteen-role-orchestrator.test.cjs | PROPOSED CHANGE: propose a change to the regression fixture | DEPENDENCIES: test contract | VERIFICATION: run node --test',
-    'FILE: sixteen-role-orchestrator.cjs | PROPOSED CHANGE: propose a change to response validation | DEPENDENCIES: role schema | VERIFICATION: reject malformed output'
-  ].join('\n');
-  if (roleId === 'reliability-engineer') return [
-    'FAILURE MODE: concurrent writers can race while updating the latest report.',
-    'TRIGGER: a second writer attempts lock acquisition while the lock exists.',
-    'DETECTION: fs.openSync(lockPath, "wx") fails with EEXIST.',
-    'CONTAINMENT: reject the second writer before report mutation.',
-    'RECOVERY: wait for the lock owner to exit; remove a stale lock only after confirming no owner process is active.',
-    'IDEMPOTENCY: the exclusive lock serializes writers; fs.openSync itself is not idempotent.',
-    'PERSISTENCE CHECK: inspect runId and counts in retained run reports and the latest report after atomic rename.'
-  ].join('\n');
-  if (roleId === 'performance-analyst') return [
-    'METRICS: latency, accepted-output rate, and free physical memory.',
-    'MEASUREMENT: record durationMs, finishReason, status, and free RAM before and after three repeated single-role runs.',
-    'BASELINE: UNKNOWN; no controlled comparable baseline exists.',
-    'BOTTLENECK HYPOTHESIS: limited free memory may increase model-load and inference latency; this is a hypothesis.',
-    'SAFE EXPERIMENT: compare the same prompt on Qwen 2.5 3B and an existing local model at concurrency one.'
-  ].join('\n');
-  if (roleId === 'documentation') return [
-    'PRECONDITIONS: QuantumLab workspace; confirm no repair process or lock is active.',
-    'PROCEDURE: node --check .\\fast-repair-cycle.cjs; node --test .\\sixteen-role-orchestrator.test.cjs.',
-    'EXPECTED OUTPUT: regression tests pass with exit code 0.',
-    'RECOVERY: inspect the lock owner and wait before retrying.',
-    'ROLLBACK: restore a verified backup or revert the scoped patch.',
-    'LIMITATIONS: HOLD until independent integration evidence and semantic review are complete.'
-  ].join('\n');
-  if (roleId === 'release-manager') return [
-    'GATE: security review, all role contracts, regression tests, and independent evidence are required.',
-    'STATUS: HOLD; qualityGatePassed=false because semantic review and independent runtime integration evidence are unverified.',
-    'BLOCKED: synthesis remains pending; independent integration evidence and semantic review are not supplied.',
-    'HOLD: HOLD; no deployment; release approval remains pending independent evidence and semantic review.'
-  ].join('\n');
-  if (roleId === 'synthesis') return [
-    'DECISION: HOLD; release-manager HOLD remains due missing independent integration evidence and semantic review.',
-    'ACTIONS: audit all role outputs, retain regression tests and their evidence, and obtain independent end-to-end integration evidence.',
-    'RISKS: limited memory, model hallucinations, and cross-service integration are not independently verified.',
-    'EVIDENCE GAPS: no independent end-to-end runtime artifact or independent semantic sign-off exists.'
-  ].join('\n');
-  return ROLE_SIGNAL_FIXTURE;
+  const responses = {
+    architect: 'Component boundaries define interface ownership and concrete contracts across the repository architecture.',
+    planner: [
+      'STEP 1: Map the existing runtime contract | DEPENDS ON: architect | CHECKPOINT: cite the owning source file.',
+      'STEP 2: Add the smallest compatible change | DEPENDS ON: STEP 1 | CHECKPOINT: run the focused unit test.',
+      'STEP 3: Verify integration and recovery | DEPENDS ON: STEP 2 | CHECKPOINT: confirm the full suite passes.'
+    ].join('\n'),
+    researcher: [
+      'EVIDENCE: The role graph is defined in UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs.',
+      'SOURCES: UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs, UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs.',
+      'UNKNOWNS: Hosted CI does not prove Windows or Android live runtime behavior.',
+      'ASSUMPTIONS: The checked-out files are the target revision under review.'
+    ].join('\n'),
+    requirements: [
+      'ACCEPTANCE 1: Each role emits usable output | PASS: all 16 roles have validated outputs | FAIL: any role is blocked or review_required.',
+      'ACCEPTANCE 2: Task approval is bound to its content | PASS: signature matches task ID and goal hash | FAIL: any changed task is accepted.',
+      'ACCEPTANCE 3: Execution is evidence-gated | PASS: candidate, reviewed, and tested commits match | FAIL: revision drift is accepted.'
+    ].join('\n'),
+    designer: 'API schema contracts define component interfaces and failure behavior across the integration.',
+    builder: [
+      'FILE: UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs | PROPOSED CHANGE: add bounded logic | DEPENDENCIES: none | VERIFICATION: node test',
+      'FILE: UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs | PROPOSED CHANGE: add regression coverage | DEPENDENCIES: UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs | VERIFICATION: node test',
+      'FILE: UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs | PROPOSED CHANGE: document operation | DEPENDENCIES: UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs | VERIFICATION: review docs'
+    ].join('\n'),
+    integrator: 'Integration wiring identifies contract mismatches and compatibility requirements across components.',
+    'test-engineer': 'Executable tests define test cases, expected assertions, and reproducible inputs for validation.',
+    'security-reviewer': 'Threats at trust boundaries require specific mitigation controls and review evidence.',
+    'adversarial-verifier': 'Negative tests cover abuse cases and falsifiable failure conditions for the implementation.',
+    'reliability-engineer': 'Timeouts, retries, recovery, and idempotency define crash behavior and safe restart handling.',
+    'performance-analyst': 'Latency, throughput, token usage, memory usage, and benchmarks define measurable performance.',
+    documentation: 'Operator runbook gives usage instructions and documents limitations for safe operation.',
+    'evidence-auditor': 'Claims are classified verified, unverified, or contradicted with evidence references and provenance.',
+    'release-manager': 'Release gates and rollback conditions define the go/no-go decision for deployment readiness.',
+    synthesis: 'Cross-role agreement, conflicts, risks, and prioritized actions are summarized for synthesis.'
+  };
+  return responses[roleId];
 }
 
 
@@ -146,7 +76,8 @@ async function withServer(options, fn) {
     app = createOrchestrator({
       port: 0, ledgerPath: path.join(tempDir, 'tasks.jsonl'),
       invoke: async ({ agent }) => ({ agentId: agent.id, state: 'completed', output: roleOutputFor(agent.id) }),
-      approvalVerifier: testApprovalVerifier, runtimeEvidence: TEST_RUNTIME_EVIDENCE, ...options
+      approvalVerifier: testApprovalVerifier, runtimeEvidence: TEST_RUNTIME_EVIDENCE,
+      capacityOptions: { resourceProvider: () => ({ cpuCount: 4, totalMemoryBytes: 8 * 1024 * 1024 * 1024, availableMemoryBytes: 8 * 1024 * 1024 * 1024 }) }, ...options
     });
     await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
     const address = app.server.address();
@@ -1501,9 +1432,9 @@ test('PeerLink-backed orchestrator completes a real 16-role hub-agent round trip
     if (url.pathname === '/v1/chat/completions') {
       const body = JSON.parse(init.body);
       assert.equal(body.max_tokens, 384);
-      assert.equal(body.temperature, 0);
+      assert.equal(body.temperature, 0.1);
       const userText = body.messages.find(message => message.role === 'user')?.content || '';
-      assert.match(userText, /ROLE-SPECIFIC OUTPUT CONTRACT:/);
+      assert.match(userText, /Literal role-specific acceptance anchors:/);
       const roleId = /Role: [^(]+\(([a-z0-9-]+)\)/.exec(userText)?.[1] || /Role: ([a-z0-9-]+)/.exec(userText)?.[1];
       return {
         ok: true, status: 200,
@@ -1750,7 +1681,7 @@ test('PeerLink provider requires authenticated hub configuration and reports rem
     const health = await response.json();
     assert.equal(health.provider, 'peerlink');
     assert.equal(health.model, 'heavenzfire-qwen');
-    assert.equal(health.execution, 'authenticated-peerlink-remote-inference');
+    assert.equal(health.execution, 'authenticated-peerlink-worker-queue-dependency-dag');
     assert.equal(JSON.stringify(health).includes('peerlink-test-token'), false);
   });
 });
@@ -1758,6 +1689,7 @@ test('PeerLink provider requires authenticated hub configuration and reports rem
 test('task scheduler dispatches all 16 roles through the authenticated PeerLink provider', async () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-peerlink-scheduler-test-'));
   let submissions = 0;
+  const roleByTaskId = new Map();
   const app = createOrchestrator({
     port: 0,
     ledgerPath: path.join(directory, 'tasks.jsonl'),
@@ -1768,21 +1700,30 @@ test('task scheduler dispatches all 16 roles through the authenticated PeerLink 
     model: 'heavenzfire-qwen',
     fetchImpl: async (url, options) => {
       const parsed = new URL(url);
+      if (parsed.pathname === '/health' && options.method === 'GET') {
+        return Response.json({ ok: true, peers_online: 1, active_leases: 0 });
+      }
       assert.equal(options.headers.authorization, 'Bearer peerlink-test-token-12345678901234567890');
       if (parsed.pathname === '/v1/tasks' && options.method === 'POST') {
         submissions += 1;
         const body = JSON.parse(options.body);
         assert.equal(body.task.type, 'inference.chat');
         assert.equal(body.task.payload.model, 'heavenzfire-qwen');
+        const userText = body.task.payload.messages.find(message => message.role === 'user')?.content || '';
+        const roleId = /Role: [^(]+\(([a-z0-9-]+)\)/.exec(userText)?.[1];
+        assert.ok(roleId, 'PeerLink request must bind to one known role');
+        roleByTaskId.set(body.task.task_id, roleId);
         return Response.json({ ok: true, task: { task_id: body.task.task_id } }, { status: 202 });
       }
       if (/^\/v1\/tasks\/uf-[0-9a-f-]{36}$/.test(parsed.pathname) && options.method === 'GET') {
+        const taskId = decodeURIComponent(parsed.pathname.split('/').pop());
+        const roleId = roleByTaskId.get(taskId);
         return Response.json({
           ok: true,
           task: {
             status: 'COMPLETED',
             peer_id: 'arm64-test-node',
-            result: { model: 'heavenzfire-qwen', response: 'peerlink-role-result-' + submissions }
+            result: { model: 'heavenzfire-qwen', response: roleOutputFor(roleId) }
           }
         });
       }
@@ -1811,7 +1752,7 @@ test('task scheduler dispatches all 16 roles through the authenticated PeerLink 
       headers: { 'content-type': 'application/json' },
       body: '{}'
     });
-    assert.equal(response.status, 200);
+    assert.equal(response.status, 200, await response.clone().text());
     const result = (await response.json()).task;
     assert.equal(submissions, 16);
     assert.equal(result.results.length, 16);

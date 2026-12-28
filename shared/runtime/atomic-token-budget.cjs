@@ -60,13 +60,23 @@ function createAtomicTokenBudget({ ledgerPath, maxInputTokens, maxOutputTokens, 
         fs.fsyncSync(fd);
       } catch (e) {
         if (fd !== undefined) { try { fs.closeSync(fd); } catch {} fd = undefined; }
-        if (!e || e.code !== 'EEXIST') throw e;
+        const contention = e && ['EEXIST', 'EPERM', 'EACCES'].includes(e.code);
+        if (!contention) throw e;
+        if (!fs.existsSync(lock)) continue;
         try {
+          const stat = fs.lstatSync(lock);
+          if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1 || stat.size > 4096) {
+            throw new Error('budget_lock_invalid');
+          }
           const owner = JSON.parse(fs.readFileSync(lock, 'utf8'));
+          if (!owner || !Number.isSafeInteger(owner.pid) || owner.pid < 1 ||
+              !Number.isFinite(owner.createdAt) || typeof owner.lockId !== 'string' || !owner.lockId) {
+            throw new Error('budget_lock_invalid');
+          }
           if (now() - owner.createdAt > 30000 && !alive(owner.pid)) fs.unlinkSync(lock);
         } catch (readError) {
           if (readError && readError.code === 'ENOENT') continue;
-          // Malformed locks are never stolen automatically.
+          // Malformed or unsafe locks are never stolen automatically.
         }
         if (now() - started >= lockTimeoutMs) throw new Error('budget_lock_timeout');
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);

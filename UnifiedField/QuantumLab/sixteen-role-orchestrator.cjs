@@ -533,6 +533,8 @@ async function runSixteenRoleField(options = {}) {
           roleId: role.id, title: role.title,
           status: usable ? 'completed' : 'review_required',
           model: roleModel,
+          providerRequestId: output && typeof output.providerRequestId === 'string' ? output.providerRequestId : null,
+          peerId: output && typeof output.peerId === 'string' ? output.peerId : null,
           providerModel: output && typeof output.model === 'string' && output.model.trim() ? output.model.trim() : null,
           response, usable, refusal, finishReason,
           modelOutputTrust: output && output.modelOutputUnverified === true ? 'explicitly_unverified' : 'unverified_by_default',

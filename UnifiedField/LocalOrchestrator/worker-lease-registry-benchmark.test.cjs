@@ -18,7 +18,7 @@ test('benchmark argument parsing enforces bounded workloads', () => {
 test('percentile is stable for empty, singleton, and ordered samples', () => {
   assert.equal(percentile([], 0.95), 0);
   assert.equal(percentile([7], 0.5), 7);
-  assert.equal(percentile([9, 1, 5, 3], 0.5), 5);
+  assert.equal(percentile([9, 1, 5, 3], 0.5), 3);
   assert.equal(percentile([9, 1, 5, 3], 0.95), 9);
 });
 

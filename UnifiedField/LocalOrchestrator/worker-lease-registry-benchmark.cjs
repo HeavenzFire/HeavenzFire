@@ -93,6 +93,7 @@ function runOnce(taskCount, workerCount) {
           workerId,
           taskId: claim.task.taskId,
           leaseToken: claim.leaseToken,
+          fenceGeneration: claim.task.fenceGeneration,
           outputSha256
         });
         completed++;
