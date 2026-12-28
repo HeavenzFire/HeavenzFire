@@ -37,7 +37,7 @@ jobs:
 
   cloud-hive:
     if: ${{ inputs.approve_execution == true }}
-    environment: production
+    # environment removed: production env secret was empty, use repo HF_PEERLINK_URL
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
