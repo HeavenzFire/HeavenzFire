@@ -805,6 +805,7 @@ function createOrchestrator(options = {}) {
               error: record.error || null,
               model: record.model,
               provider: executionProvider,
+              providerRequestId: record.providerRequestId || null,
               dependencyIds: record.dependencyIds,
               blockedBy: record.blockedBy || [],
               usable: record.usable,
