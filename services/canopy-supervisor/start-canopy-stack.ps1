@@ -73,9 +73,7 @@ function Start-Guardian([int]$Port,[string]$ScriptPath) {
       $health = Invoke-RestMethod ("http://127.0.0.1:{0}/health" -f $Port) -TimeoutSec 2
       if ($health.ok -eq $true) { return [int]$existing.OwningProcess }
     } catch {}
-    Stop-Process -Id ([int]$existing.OwningProcess) -Force
-    for ($i=0; $i -lt 10 -and (Get-Listener $Port); $i++) { Start-Sleep -Milliseconds 300 }
-    if (Get-Listener $Port) { throw "guardian_port_$($Port)_did_not_release" }
+    throw 'existing_guardian_unhealthy; process_preserved_without_termination'
   }
   $stdout = Join-Path $logRoot 'guardian.out.log'
   $stderr = Join-Path $logRoot 'guardian.err.log'
