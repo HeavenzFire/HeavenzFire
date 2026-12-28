@@ -12,8 +12,9 @@ The orchestrator writes an append-only JSONL event log at
 Every mutation is serialized by an exclusive filesystem lock and appended
 with \`fsync\`. Events carry a sequence number, previous-event SHA-256 digest,
 and their own SHA-256 digest. Startup/read replay rebuilds the worker/task
-projection. A truncated final line is discarded; a corrupt complete event or
-broken hash chain fails closed. The hash chain detects accidental or
+projection. An incomplete final line is preserved and causes reads to fail
+closed; only an explicitly reviewed recovery procedure may truncate it. A
+corrupt complete event or broken hash chain also fails closed. The hash chain detects accidental or
 unauthorized edits but is not a signature and does not authenticate an
 operator or remote host.
 
@@ -91,7 +92,10 @@ reach this loopback-only API. Do not expose the orchestrator directly to the
 public internet or bind it to 0.0.0.0.
 
 The next phase requires an authenticated HTTPS/Tailscale or managed database
-transport, per-worker identity credentials, server-side authorization,
-transactional compare-and-swap lease claims, fencing generations, multi-host
-concurrency tests, and a dashboard proxy that never sends service secrets to
-browser JavaScript. Only after those gates should remote workers be attached.
+transport, per-worker identity credentials, server-side authorization, and a
+shared atomic compare-and-swap lease store that preserves monotonically
+increasing per-task fencing generations. Every downstream side-effect store
+must independently reject stale generations atomically. Multi-host concurrency
+and crash-recovery tests, plus a dashboard proxy that never sends service
+secrets to browser JavaScript, remain release gates. Only after those gates
+should remote workers be attached.
