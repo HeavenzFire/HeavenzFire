@@ -1433,3 +1433,54 @@ test('signed task journal fsync before replay commit is recovered after simulate
   tamperedStore.close();
   tamperedStore = null;
 });
+
+test('real PeerLink worker failure propagates through the orchestrator client end to end', async t => {
+  const { invokePeerLinkRuntime } = require('./peerlink-client.cjs');
+  const { base } = await setup(t);
+  const agentFetch = async (url, init) => {
+    const parsed = new URL(url);
+    if (parsed.port === '11800' && parsed.pathname === '/v1/chat/completions') {
+      return Response.json({ error: 'inference_unavailable' }, { status: 503 });
+    }
+    return fetch(url, init);
+  };
+  const agent = createPeerLinkAgent({
+    hubUrl: base, token: TOKEN, peerId: 'fault-injection-worker',
+    inferenceUrl: 'http://127.0.0.1:11800', model: 'fault-fixture',
+    fetchImpl: agentFetch
+  });
+  await agent.connect();
+
+  const taskId = 'e2e-inference-failure-01';
+  const resultPromise = invokePeerLinkRuntime({
+    agent: { id: 'failure-reviewer', objective: 'Verify failed inference propagation.' },
+    goal: 'Exercise the real PeerLink inference failure path.',
+    model: 'fault-fixture', peerLinkUrl: base, peerLinkToken: TOKEN,
+    taskId, idempotencyKey: 'e2e-inference-failure-01',
+    timeoutMs: 5000, pollIntervalMs: 5
+  });
+  const workerPromise = (async () => {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const outcome = await agent.runOnce();
+      if (outcome.status === 'FAILED') return outcome;
+      await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    throw new Error('fault_injection_task_not_received');
+  })();
+
+  const [, worker] = await Promise.all([
+    assert.rejects(resultPromise, /peerlink_worker_inference_http_error/),
+    workerPromise
+  ]);
+  assert.equal(worker.status, 'FAILED');
+  assert.equal(worker.task_id, taskId);
+  const status = await fetch(new URL('/v1/tasks/' + taskId, base), {
+    headers: { authorization: 'Bearer ' + TOKEN }
+  });
+  assert.equal(status.status, 200);
+  const record = (await status.json()).task;
+  assert.equal(record.status, 'FAILED');
+  assert.equal(record.error, 'inference_http_error');
+  assert.equal(record.peer_id, 'fault-injection-worker');
+});
+
