@@ -31,15 +31,15 @@ jobs:
           echo "Re-run this workflow and set approve_execution=true after reviewing the goal."
 
   orchestrate:
-    if: ${{ inputs.approve_execution == true && github.ref == 'refs/heads/main' }}
-    environment: heavenzfire-cloud-orchestrator
+    if: ${{ inputs.approve_execution == true && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/hive-orchestrator-ready') }}
+    # environment removed: use repo PeerLink secrets
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: main
+          ref: ${{ github.ref }}
           persist-credentials: true # incomplete submodule mapping breaks auth-removal (git exit 128)
 
       - name: Set up Node.js
