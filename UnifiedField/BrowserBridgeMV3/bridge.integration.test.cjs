@@ -50,12 +50,16 @@ test('local bridge authenticates exact extension origin and dispatches tool requ
  console.error('[bridge-integration] listener address '+address.address+':'+address.port);
  t.after(async()=>{if(ws)ws.terminate();await bridge.close();});
  ws=new WebSocket('ws://127.0.0.1:'+address.port+'/bridge',{origin:'chrome-extension://'+extensionId});
+ // Register message waiters before the open/send transitions: the server can
+ // emit challenge immediately on upgrade and ready immediately after auth.
+ const challengeWait=nextMessage(ws,'challenge');
  await phase('WebSocket TCP/HTTP upgrade open',()=>openWebSocket(ws));
- const challenge=await phase('receive server crypto challenge',()=>nextMessage(ws,'challenge'));
+ const challenge=await phase('receive server crypto challenge',()=>challengeWait);
  assert.equal(challenge.type,'challenge');
  const proof=crypto.createHmac('sha256',token).update(challenge.nonce).digest('hex');
+ const readyWait=nextMessage(ws,'ready');
  ws.send(JSON.stringify({type:'authenticate',proof}));
- const ready=await phase('complete HMAC authentication and receive ready',()=>nextMessage(ws,'ready'));
+ const ready=await phase('complete HMAC authentication and receive ready',()=>readyWait);
  assert.equal(ready.type,'ready');
  ws.on('message',raw=>{
   let message;
