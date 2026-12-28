@@ -79,3 +79,9 @@ npm run soak:online
 node scale-soak.cjs 10000
 ```
 The soak script measures logical registration and heartbeat loops. A production 24-hour soak should additionally inject worker crashes, delayed heartbeats, duplicate reconnects, shard skew, task timeout, network partitions and coordinator restart; compare memory/CPU, queue depth and p95/p99 registration/heartbeat latency against predeclared budgets.
+
+## Owner-authorized console capture
+
+See [Dots-backed console authority](../Dots/README-browser-console.md). Console capture is disabled by default. The extension requires Chrome's explicit `debugger` permission, a session-only Dots API token, the owner's options-page enable action, and a currently valid Ed25519-signed Dots `browser_console` task. The task binds one tab ID, one exact HTTP(S) origin, a short expiry, a maximum of 50 events, and `maxRetries: 0`. The service worker claims and heartbeats through the existing Dots API lease routes; stale or uncertain leases detach and ABSTAIN. Revocation detaches and terminally completes the Dots task.
+
+Console events are captured only after authorization and only from future Runtime console/exception events. String/primitive output is bounded and redacted; object previews are omitted. Raw console text stays in `chrome.storage.session` and is not written to the Dots journal. The local MCP tools `console_status`, `console_results`, `console_revoke`, and `console_clear` expose the session state. Dots API traffic is fixed to loopback; no cookie extraction, headers, web storage, form values, page globals, or remote console upload is implemented.
