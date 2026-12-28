@@ -779,6 +779,7 @@ const RUNTIME_INTEGRITY_FILES = [
   '../Dots/dots-server.cjs',
   '../Dots/dots-peerlink-worker.cjs',
   '../Dots/Initialize-HeavenzFire-DotsToken.ps1',
+  '../Dots/Set-HeavenzFire-DotsWorker.ps1',
   '../BrowserPlatform/server.cjs',
   '../BrowserPlatform/security.cjs',
   '../BrowserPlatform/mcp-transport.cjs',
