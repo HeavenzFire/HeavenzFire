@@ -201,9 +201,12 @@ class WatchdogController {
 }
 
 function readVerifier(verifierPath) {
-  const hash = fs.readFileSync(verifierPath, 'utf8').trim().toLowerCase();
-  if (!/^[a-f0-9]{64}$/.test(hash)) throw new Error('owner_credential_hash_invalid');
-  return hash;
+  const candidates = [path.join(path.dirname(verifierPath), 'mcp-token.verifier'), verifierPath];
+  const values = candidates.filter(file => fs.existsSync(file)).map(file => fs.readFileSync(file, 'utf8').trim().toLowerCase());
+  if (values.length === 0) throw new Error('owner_credential_verifier_missing');
+  if (values.some(value => !/^[a-f0-9]+$/.test(value) || value.length !== 64)) throw new Error('owner_credential_hash_invalid');
+  if (values.some(value => value !== values[0])) throw new Error('owner_credential_verifiers_conflict');
+  return values[0];
 }
 
 function createAuditWriter(auditPath, output = () => {}) {
@@ -238,6 +241,7 @@ function createWindowsController() {
         HF_MCP_PORT: String(PORT),
         HF_MCP_ROOT: root,
         HF_MCP_TOKEN_HASH: expectedVerifier,
+        HF_MCP_OWNER_TOKEN_HASH: expectedVerifier,
         HF_MCP_WATCHDOG_STATUS: 'supervised'
       };
       delete env.HF_MCP_TOKEN;
