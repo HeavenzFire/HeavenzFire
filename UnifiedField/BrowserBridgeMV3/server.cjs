@@ -5,7 +5,12 @@ const readline = require('node:readline');
 const { WebSocketServer, WebSocket } = require('ws');
 const MAX_FRAME = 65536, TIMEOUT = 15000;
 const TOOLS = [
-  { name: 'list_tabs', description: 'List existing HTTP(S) tabs. All domains are owner-approved; internal browser pages are excluded.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },\n  { name: 'get_metrics', description: 'Return local browser bridge counters without page content.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
+  { name: 'list_tabs', description: 'List existing HTTP(S) tabs. All domains are owner-approved; internal browser pages are excluded.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
+  { name: 'get_metrics', description: 'Return local browser bridge counters without page content.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
+  { name: 'console_status', description: 'Read the current Dots-authorized browser console lease state.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
+  { name: 'console_results', description: 'Read bounded, redacted console events from the current browser session.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
+  { name: 'console_revoke', description: 'Revoke the active console lease, detach Chrome debugger, and close the Dots task.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
+  { name: 'console_clear', description: 'Clear session-only console event text.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
   { name: 'read_tab', description: 'Read visible body text from an existing HTTP(S) tab; no cookies, credentials, form values, or web storage.', inputSchema: { type: 'object', properties: { tabId: { type: 'integer', minimum: 0 } }, required: ['tabId'], additionalProperties: false } },
   { name: 'navigate_tab', description: 'Navigate an existing HTTP(S) tab to an HTTP(S) URL; validate final URL and report redirects.', inputSchema: { type: 'object', properties: { tabId: { type: 'integer', minimum: 0 }, url: { type: 'string', maxLength: 4096 } }, required: ['tabId', 'url'], additionalProperties: false } }
 ];
@@ -47,7 +52,7 @@ function createToolApi(bridge) {
  return async(name,args)=>{
   if(!TOOLS.some(t=>t.name===name))return error('UNKNOWN_TOOL','Unknown tool.');
   if(!args||typeof args!=='object'||Array.isArray(args))return error('INVALID_ARGUMENTS','Arguments must be an object.');
-  if((name==='list_tabs'||name==='get_metrics')&&Object.keys(args).length)return error('INVALID_ARGUMENTS',name+' accepts no arguments.');
+  if((name==='list_tabs'||name==='get_metrics'||name==='console_status'||name==='console_results'||name==='console_revoke'||name==='console_clear')&&Object.keys(args).length)return error('INVALID_ARGUMENTS',name+' accepts no arguments.');
   if(name==='read_tab'&&(!Number.isInteger(args.tabId)||args.tabId<0))return error('INVALID_TAB_ID','tabId must be a non-negative integer.');
   if(name==='navigate_tab'&&(!Number.isInteger(args.tabId)||args.tabId<0||typeof args.url!=='string'||args.url.length>4096))return error('INVALID_ARGUMENTS','navigate_tab requires tabId and a URL up to 4096 characters.');
   try{const r=await bridge.request(name,args);return r&&r.ok?result(r.data):error(r?.error?.code||'BRIDGE_FAILURE',r?.error?.message||'Browser operation failed.');}
