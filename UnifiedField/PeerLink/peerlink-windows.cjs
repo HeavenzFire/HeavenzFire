@@ -38,7 +38,7 @@ async function main() {
   if (!Number.isInteger(orchestratorPort) || orchestratorPort < 1 || orchestratorPort > 65535) throw new Error('invalid_orchestrator_port');
   if (peerPort === orchestratorPort) throw new Error('service_ports_must_be_different');
 
-  const model = process.env.HF_PEERLINK_MODEL || process.env.HF_LOCAL_MODEL || 'heavenzfire-runtime:latest';
+  const model = process.env.HF_PEERLINK_MODEL || process.env.HF_LOCAL_MODEL || 'qwen2.5:0.5b';
   const inferenceUrl = process.env.HF_PEERLINK_INFERENCE_URL || 'http://127.0.0.1:11434';
   const peerId = process.env.HF_PEERLINK_PEER_ID ||
     ('windows-' + os.hostname().replace(/[^A-Za-z0-9._-]/g, '-').slice(0, 48));
