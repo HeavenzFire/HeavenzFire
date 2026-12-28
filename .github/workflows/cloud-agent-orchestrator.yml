@@ -128,6 +128,24 @@ jobs:
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:github-actions
 
+      - name: Verify ephemeral runner tailnet identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          tailscale status --json | node -e "
+            let input='';
+            process.stdin.on('data', chunk => input += chunk);
+            process.stdin.on('end', () => {
+              const status = JSON.parse(input);
+              const self = status.Self || {};
+              if (self.Online !== true || !Array.isArray(self.Tags) || !self.Tags.includes('tag:github-actions')) {
+                process.stderr.write('tailscale_runner_tag_or_online_check_failed\\n');
+                process.exit(1);
+              }
+              process.stdout.write(JSON.stringify({online:self.Online, tags:self.Tags}) + '\\n');
+            });
+          "
+
       - name: Verify PeerLink hub identity and worker availability
         env:
           HF_PEERLINK_URL: ${{ secrets.HF_PEERLINK_URL }}
