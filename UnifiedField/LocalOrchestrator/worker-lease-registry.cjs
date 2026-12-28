@@ -73,16 +73,23 @@ function createWorkerLeaseRegistry({
         fs.fsyncSync(fd);
       } catch (error) {
         if (fd !== undefined) { try { fs.closeSync(fd); } catch {} fd = undefined; }
-        if (!error || error.code !== 'EEXIST') throw error;
+        const contention = error && ['EEXIST', 'EPERM', 'EACCES'].includes(error.code);
+        if (!contention) throw error;
+        if (!fs.existsSync(lockPath)) continue;
         try {
+          const stat = fs.lstatSync(lockPath);
+          if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1 || stat.size > 4096) {
+            throw new Error('worker_registry_lock_invalid');
+          }
           const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
-          if (readNow() - Number(lock.createdAt || 0) > staleLockMs && !processIsAlive(Number(lock.pid))) fs.unlinkSync(lockPath);
+          if (!lock || !Number.isSafeInteger(lock.pid) || lock.pid < 1 ||
+              typeof lock.token !== 'string' || !lock.token || !Number.isFinite(lock.createdAt)) {
+            throw new Error('worker_registry_lock_invalid');
+          }
+          if (readNow() - lock.createdAt > staleLockMs && !processIsAlive(lock.pid)) fs.unlinkSync(lockPath);
         } catch (readError) {
           if (readError && readError.code === 'ENOENT') continue;
-          // A malformed lock has no trustworthy owner identity. Never steal it
-          // based only on age: the owner may still be alive between exclusive
-          // creation and durable lock metadata. Fail closed for operator recovery.
-          // Valid stale locks are reclaimed above only after confirming the PID is dead.
+          // Malformed or unsafe locks have no trustworthy owner identity and are never stolen.
         }
         if (readNow() - started >= lockTimeoutMs) throw new Error('worker_registry_lock_timeout');
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
