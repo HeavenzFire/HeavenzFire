@@ -53,7 +53,16 @@ function writeAtomic(file, content) {
     fs.fsyncSync(fd);
     fs.closeSync(fd);
     fd = undefined;
-    fs.renameSync(temporary, file);
+    let renamed = false;
+    for (let attempt = 0; attempt < 20; attempt++) {
+      try { fs.renameSync(temporary, file); renamed = true; break; }
+      catch (renameError) {
+        if (!['EPERM', 'EACCES', 'EBUSY'].includes(renameError.code) || attempt === 19) throw renameError;
+        const until = Date.now() + 10;
+        while (Date.now() < until) {}
+      }
+    }
+    if (!renamed) throw new Error('integrity_atomic_replace_failed');
   } catch (error) {
     if (fd !== undefined) try { fs.closeSync(fd); } catch {}
     try { fs.unlinkSync(temporary); } catch {}
@@ -74,6 +83,9 @@ function createIntegrityLedger(options) {
   let sequence = 0;
   let headHash = ZERO_HASH;
   let latestEvents = new Map();
+  // Recovery is permitted only during constructor-time startup verification.
+  // Once the ledger is returned to the runtime, every later mismatch fails closed.
+  let recoveryEnabled = options.allowRecovery === true;
 
   function anchorMac(seq, hash) {
     return mac(key, canonical({ schema: ANCHOR_SCHEMA, sequence: seq, headHash: hash }));
@@ -205,22 +217,62 @@ function createIntegrityLedger(options) {
     return status();
   }
 
-  function append(kind, details = {}) {
-    // Cross-process lock: two MCP instances must never append the same
-    // sequence (the duplicate seq 70/71 that bricked startup Dec 28).
+  function withLock(operation) {
     const lockPath = path.join(directory, 'mcp-integrity.lock');
-    let lockFd;
-    for (let attempt = 0; attempt < 100; attempt++) {
-      try { lockFd = fs.openSync(lockPath, 'wx', 0o600); break; }
-      catch (e) {
-        if (e.code !== 'EEXIST') throw e;
-        try { if (Date.now() - fs.statSync(lockPath).mtimeMs > 30000) fs.unlinkSync(lockPath); } catch {}
-        const until = Date.now() + 50; while (Date.now() < until) {}
+    const ownerPath = path.join(lockPath, 'owner.json');
+    let acquired = false;
+    for (let attempt = 0; attempt < 500; attempt++) {
+      try {
+        fs.mkdirSync(lockPath, { mode: 0o700 });
+        try {
+          fs.writeFileSync(ownerPath, JSON.stringify({ pid: process.pid, createdAt: Date.now() }), { flag: 'wx', mode: 0o600 });
+          acquired = true;
+          break;
+        } catch (writeError) {
+          try { fs.rmdirSync(lockPath); } catch {}
+          throw writeError;
+        }
+      } catch (error) {
+        if (!['EEXIST', 'EPERM', 'EACCES'].includes(error.code)) throw error;
+        try {
+          const stat = fs.statSync(lockPath);
+          let ownerPid = null;
+          if (stat.isDirectory()) {
+            try { ownerPid = JSON.parse(fs.readFileSync(ownerPath, 'utf8')).pid; } catch {}
+          }
+          let ownerAlive = false;
+          if (Number.isInteger(ownerPid) && ownerPid > 0) {
+            try { process.kill(ownerPid, 0); ownerAlive = true; }
+            catch (probeError) { ownerAlive = probeError.code === 'EPERM'; }
+          }
+          if (!ownerAlive && Date.now() - stat.mtimeMs > 30000) {
+            if (stat.isDirectory()) {
+              try { fs.unlinkSync(ownerPath); } catch {}
+              try { fs.rmdirSync(lockPath); } catch {}
+            } else {
+              try { fs.unlinkSync(lockPath); } catch {}
+            }
+          }
+        } catch {}
+        const until = Date.now() + 10;
+        while (Date.now() < until) {}
       }
     }
-    if (lockFd === undefined) throw new Error('integrity_lock_timeout');
-    try { return appendLocked(kind, details); }
-    finally { try { fs.closeSync(lockFd); } catch {} try { fs.unlinkSync(lockPath); } catch {} }
+    if (!acquired) throw new Error('integrity_lock_timeout');
+    try { return operation(); }
+    finally {
+      try {
+        const owner = JSON.parse(fs.readFileSync(ownerPath, 'utf8'));
+        if (owner.pid === process.pid) {
+          fs.unlinkSync(ownerPath);
+          fs.rmdirSync(lockPath);
+        }
+      } catch {}
+    }
+  }
+
+  function append(kind, details = {}) {
+    return withLock(() => appendLocked(kind, details));
   }
 
   function appendLocked(kind, details = {}) {
@@ -263,34 +315,33 @@ function createIntegrityLedger(options) {
   }
 
   function verify() {
-    try { return verifyInner(); }
-    catch (error) {
-      // Owner-authenticated recovery (-RecoverIntegrity): a present-but-invalid
-      // chain/anchor pair must not brick startup forever. Quarantine both files
-      // as evidence (never delete), then start a fresh authenticated chain.
-      if (options.allowRecovery !== true || !/^integrity_/.test(String(error.message || ''))) throw error;
-      // Only recover when the surviving anchor authenticates under the owner
-      // key; a wrong key or forged anchor still fails closed.
-      let anchorOk = false;
-      try {
-        const a = JSON.parse(fs.readFileSync(anchorPath, 'utf8'));
-        anchorOk = a && a.schema === ANCHOR_SCHEMA && Number.isSafeInteger(a.sequence) &&
-          /^[a-f0-9]{64}$/.test(a.headHash || '') && /^[a-f0-9]{64}$/.test(a.mac || '') &&
-          crypto.timingSafeEqual(Buffer.from(anchorMac(a.sequence, a.headHash), 'hex'), Buffer.from(a.mac, 'hex'));
-      } catch {}
-      if (!anchorOk) throw error;
-      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-      for (const file of [chainPath, anchorPath]) {
-        try { fs.renameSync(file, file + '.quarantine-' + stamp); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    return withLock(() => {
+      try { return verifyInner(); }
+      catch (error) {
+        // Owner-authenticated recovery is a startup-only permission. It is
+        // disarmed immediately after construction so runtime tampering fails closed.
+        if (!recoveryEnabled || !/^integrity_/.test(String(error.message || ''))) throw error;
+        let anchorOk = false;
+        try {
+          const a = JSON.parse(fs.readFileSync(anchorPath, 'utf8'));
+          anchorOk = a && a.schema === ANCHOR_SCHEMA && Number.isSafeInteger(a.sequence) &&
+            /^[a-f0-9]{64}$/.test(a.headHash || '') && /^[a-f0-9]{64}$/.test(a.mac || '') &&
+            crypto.timingSafeEqual(Buffer.from(anchorMac(a.sequence, a.headHash), 'hex'), Buffer.from(a.mac, 'hex'));
+        } catch {}
+        if (!anchorOk) throw error;
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+        for (const file of [chainPath, anchorPath]) {
+          try { fs.renameSync(file, file + '.quarantine-' + stamp); } catch (renameError) { if (renameError.code !== 'ENOENT') throw renameError; }
+        }
+        sequence = 0; headHash = ZERO_HASH; latestEvents = new Map();
+        writeAtomic(chainPath, ''); saveAnchor();
+        appendLocked('integrity.recovered', { quarantined: stamp, reason: String(error.message).slice(0, 96) });
+        return status();
       }
-      sequence = 0; headHash = ZERO_HASH; latestEvents = new Map();
-      writeAtomic(chainPath, ''); saveAnchor();
-      append('integrity.recovered', { quarantined: stamp, reason: String(error.message).slice(0, 96) });
-      return status();
-    }
+    });
   }
-
   verify();
+  recoveryEnabled = false;
   return Object.freeze({ append, verify, status, latest, chainPath, anchorPath });
 }
 

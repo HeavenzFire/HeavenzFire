@@ -78,8 +78,22 @@ async function acquireLock(lockPath) {
     } catch (error) {
       if (error.code !== 'EEXIST') throw error;
       let lock;
-      try { lock = JSON.parse(await fsp.readFile(lockPath, 'utf8')); }
-      catch { throw new Error('watchdog_lock_corrupt'); }
+      let readFailure = null;
+      for (let readAttempt = 0; readAttempt < 10; readAttempt++) {
+        try {
+          lock = JSON.parse(await fsp.readFile(lockPath, 'utf8'));
+          readFailure = null;
+          break;
+        } catch (readError) {
+          readFailure = readError;
+          if (readError.code === 'ENOENT') break;
+          if (readAttempt < 9) await new Promise(resolve => setTimeout(resolve, 10));
+        }
+      }
+      if (!lock) {
+        if (readFailure?.code === 'ENOENT') continue;
+        throw new Error('watchdog_lock_corrupt');
+      }
       if (processAlive(lock.pid)) return false;
       await fsp.unlink(lockPath).catch(unlinkError => {
         if (unlinkError.code !== 'ENOENT') throw unlinkError;

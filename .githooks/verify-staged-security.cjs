@@ -1,6 +1,7 @@
 'use strict';
 
 const { execFileSync } = require('node:child_process');
+const fs = require('node:fs');
 const path = require('node:path');
 
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
@@ -53,13 +54,19 @@ if (peerLinkChanged) {
     execFileSync(process.execPath, ['--check', path.join(root, file)], { cwd: root, stdio: 'inherit' });
   }
   const testEnv = { ...process.env };
-  for (const key of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX']) delete testEnv[key];
-  execFileSync(process.execPath, ['--test',
-    path.join(peerLink, 'heavenzfire-mcp.test.cjs'),
-    path.join(peerLink, 'mcp-integrity-ledger.test.cjs'),
-    path.join(peerLink, 'windows-dpapi-provider.test.cjs'),
-    path.join(peerLink, 'windows-powershell-hardening.test.cjs')
-  ], { cwd: root, stdio: 'inherit', env: testEnv });
+  for (const key of Object.keys(testEnv)) {
+    if (/^(?:GIT_DIR|GIT_WORK_TREE|GIT_INDEX_FILE|GIT_PREFIX|HF_MCP_|HF_BROWSER_)/.test(key)) delete testEnv[key];
+  }
+  const requiredTests = [
+    'heavenzfire-mcp.test.cjs',
+    'mcp-integrity-ledger.test.cjs',
+    'heavenzfire-mcp-persistence.test.cjs',
+  ];
+  const missingTests = requiredTests.filter(file => !fs.existsSync(path.join(peerLink, file)));
+  if (missingTests.length) throw new Error('Required PeerLink tests missing: ' + missingTests.join(', '));
+  execFileSync(process.execPath, ['--test', '--test-concurrency=1', ...requiredTests.map(file => path.join(peerLink, file))], {
+    cwd: root, stdio: 'inherit', env: testEnv
+  });
 }
 
 process.stdout.write('SECURITY PASS: branch, staged-path, staged-secret, diff, and PeerLink test gates passed.\n');

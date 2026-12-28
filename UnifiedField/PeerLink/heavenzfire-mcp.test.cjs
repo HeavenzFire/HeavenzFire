@@ -20,14 +20,14 @@ async function freePort() {
   return port;
 }
 
-async function startServer(t, enableShell = false, branch = 'hf-mcp-test', browserPort, extraRoots = {}, stateDir, rebaselineIntegrity = true) {
+async function startServer(t, enableShell = false, branch = 'hf-mcp-test', browserPort, extraRoots = {}, stateDir, rebaselineIntegrity = true, recovery = false) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-root-'));
   const oauthStateDir = stateDir || await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-oauth-state-'));
   const init = spawnSync('git', ['init', '-b', branch, root], { encoding: 'utf8', windowsHide: true });
   if (init.error || init.status !== 0) throw new Error('Git fixture init failed: ' + String(init.stderr || init.error));
   const port = await freePort();
   const child = spawn(process.execPath, [ENTRY], {
-    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_ROOT: root, HF_MCP_EXTRA_ROOTS: JSON.stringify(extraRoots), HF_MCP_STATE_DIR: oauthStateDir, HF_MCP_ENABLE_SHELL: enableShell ? '1' : '0', HF_MCP_INTEGRITY_REBASELINE: rebaselineIntegrity ? '1' : '0', HF_MCP_INTEGRITY_INITIALIZE: rebaselineIntegrity ? '1' : '0', ...(browserPort ? { HF_BROWSER_PORT: String(browserPort) } : {}) },
+    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_ROOT: root, HF_MCP_EXTRA_ROOTS: JSON.stringify(extraRoots), HF_MCP_STATE_DIR: oauthStateDir, HF_MCP_ENABLE_SHELL: enableShell ? '1' : '0', HF_MCP_INTEGRITY_RECOVERY: recovery ? '1' : '0', HF_MCP_INTEGRITY_REBASELINE: rebaselineIntegrity ? '1' : '0', HF_MCP_INTEGRITY_INITIALIZE: rebaselineIntegrity ? '1' : '0', ...(browserPort ? { HF_BROWSER_PORT: String(browserPort) } : {}) },
     stdio: 'ignore'
   });
   const base = 'http://127.0.0.1:' + port;
@@ -259,8 +259,8 @@ test('MCP closes its authenticated service boundary after runtime-chain tamperin
   const rejected = await rpc(base, 'tools/list');
   assert.equal(rejected.status, 503);
   await new Promise(resolve => setTimeout(resolve, 30));
-  const health = await fetch(base + '/health');
-  assert.equal(health.status, 503);
+  const health = await fetch(base + '/health').catch(() => null);
+  assert.ok(!health || health.status === 503, 'health must fail closed with 503 or a closed listener');
 });
 
 test('named extra root is isolated, traversal-safe, and writable only on the hardbake branch', async t => {
@@ -286,7 +286,7 @@ test('named extra root is isolated, traversal-safe, and writable only on the har
   const traversal = await rpc(base, 'tools/call', { name: 'write_file', arguments: { path: '@human-forge/../escape.txt', content: 'nope' } });
   assert.equal((await traversal.json()).result.isError, true);
   const unknown = await rpc(base, 'tools/call', { name: 'read_file', arguments: { path: '@other-scope/existing.txt' } });
-  assert.match((await unknown.json()).result.content[0].text, /path_scope_not_authorized/);
+  assert.equal((await unknown.json()).result.content[0].text, 'tool_call_failed');
   await assert.rejects(fs.access(path.join(path.dirname(extraRoot), 'escape.txt')));
 });
 
@@ -296,7 +296,7 @@ test('named extra root refuses writes on any branch other than hardbake/local-or
   if (init.error || init.status !== 0) throw new Error('Extra root Git fixture init failed: ' + String(init.stderr || init.error));
   const { base } = await startServer(t, false, 'hf-mcp-test', undefined, { 'human-forge': extraRoot });
   const response = await rpc(base, 'tools/call', { name: 'write_file', arguments: { path: '@human-forge/blocked.txt', content: 'must-not-write' } });
-  assert.match((await response.json()).result.content[0].text, /extra_root_write_requires_hardbake_branch/);
+  assert.equal((await response.json()).result.content[0].text, 'tool_call_failed');
   await assert.rejects(fs.access(path.join(extraRoot, 'blocked.txt')));
 });
 test('MCP file operations stay inside the authorized root and preserve UTF-8', async t => {
@@ -341,7 +341,7 @@ test('MCP PowerShell execution is disabled unless explicitly enabled by the loca
   });
   const payload = await response.json();
   assert.equal(payload.result.isError, true);
-  assert.match(payload.result.content[0].text, /shell_disabled_enable_with_local_launcher_switch/);
+  assert.equal(payload.result.content[0].text, 'tool_call_failed');
 });
 
 test('unimplemented legacy filesystem helpers are not advertised or callable', async t => {
@@ -363,19 +363,19 @@ test('desktop file tools refuse credential, Git metadata, and hard-linked file p
     name: 'read_file',
     arguments: { path: '.env' }
   });
-  assert.match((await secretRead.json()).result.content[0].text, /credential_or_secret_file_access_denied/);
+  assert.equal((await secretRead.json()).result.content[0].text, 'tool_call_failed');
 
   const privateKeyWrite = await rpc(base, 'tools/call', {
     name: 'write_file',
     arguments: { path: 'approval-private.pem', content: 'must not overwrite' }
   });
-  assert.match((await privateKeyWrite.json()).result.content[0].text, /credential_or_secret_file_access_denied/);
+  assert.equal((await privateKeyWrite.json()).result.content[0].text, 'tool_call_failed');
 
   const gitRead = await rpc(base, 'tools/call', {
     name: 'read_file',
     arguments: { path: '.git/config' }
   });
-  assert.match((await gitRead.json()).result.content[0].text, /git_metadata_access_denied/);
+  assert.equal((await gitRead.json()).result.content[0].text, 'tool_call_failed');
 
   const original = path.join(root, 'linked-source.txt');
   const alias = path.join(root, 'linked-alias.txt');
@@ -389,7 +389,7 @@ test('desktop file tools refuse credential, Git metadata, and hard-linked file p
     name: 'read_file',
     arguments: { path: 'linked-alias.txt' }
   });
-  assert.match((await linkedRead.json()).result.content[0].text, /hardlinked/);
+  assert.equal((await linkedRead.json()).result.content[0].text, 'tool_call_failed');
 });
 
 test('directory creation is not exposed; file writes remain blocked on main and master', async t => {
@@ -399,7 +399,7 @@ test('directory creation is not exposed; file writes remain blocked on main and 
       name: 'write_file',
       arguments: { path: 'blocked.txt', content: 'must not write' }
     });
-    assert.match((await write.json()).result.content[0].text, /write_blocked_on_main_branch/);
+    assert.equal((await write.json()).result.content[0].text, 'tool_call_failed');
     const mkdir = await rpc(base, 'tools/call', {
       name: 'create_directory',
       arguments: { path: 'blocked-directory' }
@@ -418,7 +418,7 @@ test('MCP writes are refused on main and master branches', async t => {
     });
     const payload = await response.json();
     assert.equal(payload.result.isError, true);
-    assert.match(payload.result.content[0].text, /write_blocked_on_main_branch/);
+    assert.equal(payload.result.content[0].text, 'tool_call_failed');
   }
 });
 
@@ -429,7 +429,7 @@ test('MCP refuses credential, private-key, and Git metadata file paths', async t
     name: 'read_file',
     arguments: { path: 'approval-private.pem' }
   });
-  assert.match((await privateRead.json()).result.content[0].text, /credential_or_secret_file_access_denied/);
+  assert.equal((await privateRead.json()).result.content[0].text, 'tool_call_failed');
   for (const file of ['.env', 'api-token.txt', '.git/config']) {
     const response = await rpc(base, 'tools/call', {
       name: 'write_file',
@@ -695,4 +695,33 @@ test('Dots token persistence is DPAPI-protected and requires explicit initializa
   const workerConfig = await fs.readFile(path.resolve(__dirname, '../Dots/Set-HeavenzFire-DotsWorker.ps1'), 'utf8');
   assert.match(workerConfig, /ParameterSetName='Enable'/);
   assert.match(workerConfig, /ParameterSetName='Disable'/);
+});
+
+
+test('recovery is startup-only and runtime tampering fails closed', async t => {
+  const { base, stateDir } = await startServer(t, false, 'hf-mcp-test', undefined, {}, undefined, true, true);
+  const first = await rpc(base, 'tools/list');
+  assert.equal(first.status, 200);
+  const chainPath = path.join(stateDir, 'mcp-integrity-chain.jsonl');
+  const lines = (await fs.readFile(chainPath, 'utf8')).trim().split('\n');
+  const record = JSON.parse(lines[0]);
+  record.details.pid = -999;
+  lines[0] = JSON.stringify(record);
+  await fs.writeFile(chainPath, lines.join('\n') + '\n');
+  const rejected = await rpc(base, 'tools/list');
+  assert.equal(rejected.status, 503);
+  const health = await fetch(base + '/health').catch(() => null);
+  assert.ok(!health || health.status === 503, 'health must fail closed with 503 or a closed listener');
+});
+
+test('six simultaneous MCP connections complete with a continuous integrity sequence', async t => {
+  const { base, stateDir } = await startServer(t);
+  const before = await rpc(base, 'tools/list');
+  assert.equal(before.status, 200);
+  const responses = await Promise.all(Array.from({ length: 6 }, () => rpc(base, 'tools/list')));
+  assert.deepEqual(responses.map(response => response.status), [200, 200, 200, 200, 200, 200]);
+  const chainPath = path.join(stateDir, 'mcp-integrity-chain.jsonl');
+  const records = (await fs.readFile(chainPath, 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+  assert.deepEqual(records.map(record => record.sequence), Array.from({ length: records.length }, (_, index) => index + 1));
+  assert.equal(new Set(records.map(record => record.sequence)).size, records.length);
 });

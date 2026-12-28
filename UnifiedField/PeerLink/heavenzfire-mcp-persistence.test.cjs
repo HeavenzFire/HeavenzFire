@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
+const { spawn } = require('node:child_process');
 const {
   createCredentialVerifier,
   credentialFingerprint
@@ -197,4 +198,30 @@ test('watchdog lock is idempotent and recovers a stale PID lock', async t => {
   assert.equal(JSON.parse(await fs.readFile(lockFile, 'utf8')).pid, process.pid);
   await releaseLock(lockFile);
   assert.equal(await fs.access(lockFile).then(() => true, () => false), false);
+});
+
+
+test('watchdog lock allows only one simultaneous process to acquire the instance', async t => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-watchdog-race-'));
+  t.after(() => fs.rm(directory, { recursive: true, force: true }));
+  const lockFile = path.join(directory, 'mcp-watchdog.lock');
+  const watchdogModule = path.join(process.cwd(), 'UnifiedField', 'PeerLink', 'mcp-watchdog.cjs');
+  const workerSource = [
+    "const { acquireLock, releaseLock } = require(" + JSON.stringify(watchdogModule) + ");",
+    "(async () => { const won = await acquireLock(process.argv[1]); console.log(won ? 'ACQUIRED' : 'REJECTED'); if (won) { await new Promise(resolve => setTimeout(resolve, 900)); await releaseLock(process.argv[1]); } })().catch(error => { console.error(error.message); process.exitCode = 1; });"
+  ].join("\n");
+  const runWorker = () => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ['-e', workerSource, lockFile], {
+      cwd: process.cwd(), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe']
+    });
+    let stdout = '', stderr = '';
+    child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8');
+    child.stdout.on('data', chunk => { stdout += chunk; });
+    child.stderr.on('data', chunk => { stderr += chunk; });
+    child.once('error', reject);
+    child.once('close', code => code === 0 ? resolve(stdout.trim()) : reject(new Error('watchdog worker failed: ' + stderr)));
+  });
+  const outcomes = await Promise.all(Array.from({ length: 6 }, runWorker));
+  assert.equal(outcomes.filter(value => value === 'ACQUIRED').length, 1);
+  assert.equal(outcomes.filter(value => value === 'REJECTED').length, 5);
 });

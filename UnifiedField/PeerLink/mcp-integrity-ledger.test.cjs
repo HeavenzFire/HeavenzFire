@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { spawn } = require('node:child_process');
 const { createIntegrityLedger, canonical } = require('./mcp-integrity-ledger.cjs');
 
 const KEY = Buffer.alloc(32, 0x5a);
@@ -155,4 +156,34 @@ test('owner recovery quarantines a present-but-mismatched pair and restarts', t 
   assert.ok(fs.readdirSync(directory).some(name => name.includes('.quarantine-')));
   const again = createIntegrityLedger({ directory, key: KEY });
   assert.equal(again.status().verified, true);
+});
+
+
+test('cross-process appends serialize sequence assignment without duplicates', async t => {
+  const directory = fixture(t);
+  const initial = createIntegrityLedger({ directory, key: KEY, allowInitialize: true });
+  initial.append('race.seed', { source: 'parent' });
+  const ledgerModule = path.join(process.cwd(), 'UnifiedField', 'PeerLink', 'mcp-integrity-ledger.cjs');
+  const workerSource = [
+    "const { createIntegrityLedger } = require(" + JSON.stringify(ledgerModule) + ");",
+    "const ledger = createIntegrityLedger({ directory: process.argv[1], key: Buffer.alloc(32, 0x5a) });",
+    "for (let i = 0; i < 8; i++) ledger.append('race.worker', { worker: Number(process.argv[2]), index: i });"
+  ].join("\n");
+  const runWorker = worker => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ['-e', workerSource, directory, String(worker)], {
+      cwd: process.cwd(), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe']
+    });
+    let stderr = '';
+    child.stderr.setEncoding('utf8');
+    child.stderr.on('data', chunk => { stderr += chunk; });
+    child.once('error', reject);
+    child.once('close', code => code === 0 ? resolve() : reject(new Error('worker ' + worker + ' exited ' + code + ': ' + stderr)));
+  });
+  await Promise.all(Array.from({ length: 6 }, (_, worker) => runWorker(worker)));
+  const verified = createIntegrityLedger({ directory, key: KEY });
+  const records = fs.readFileSync(verified.chainPath, 'utf8').trim().split('\n').map(line => JSON.parse(line));
+  assert.equal(records.length, 49);
+  assert.deepEqual(records.map(record => record.sequence), Array.from({ length: 49 }, (_, index) => index + 1));
+  assert.equal(new Set(records.map(record => record.sequence)).size, records.length);
+  assert.equal(verified.verify().sequence, 49);
 });

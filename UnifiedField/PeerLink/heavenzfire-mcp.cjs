@@ -496,8 +496,10 @@ async function callTool(name, args) {
   }
 
   if (name === 'web_search' || name === 'web_fetch') {
-    const strip = h => String(h).replace(/<script[\s\S]*?<\/script>/gi,' ').replace(/<style[\s\S]*?<\/style>/gi,' ')
-      .replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
+    const strip = h => String(h).replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,' ')
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi,' ').replace(/<[^>]+>/g,' ')
+      .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&nbsp;/g,' ').replace(/&amp;/g,'&')
+      .replace(/\s+/g,' ').trim();
     const guard = u => { const x=new URL(u); if(!['http:','https:'].includes(x.protocol)) throw new Error('only_http_https');
       if(/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1|0\.)/i.test(x.hostname)) throw new Error('private_host_blocked'); return x; };
     const get = async u => { const r=await fetch(u,{redirect:'follow',headers:{'user-agent':'Mozilla/5.0 HeavenzFireBrowser/1.0'},signal:AbortSignal.timeout(30000)});
@@ -677,7 +679,7 @@ return { browsing_visible: true, embedded: true, url: u.toString(), browser: 'em
     await assertSafeNetworkHost(host);
     await enforceRemoteRate(host);
     return await new Promise((resolve, reject) => {
-      const options = { host, port, rejectUnauthorized: false, servername: net.isIP(host) ? undefined : host };
+      const options = { host, port, rejectUnauthorized: true, servername: net.isIP(host) ? undefined : host };
       const socket = tls.connect(options, () => {
         const cert = socket.getPeerCertificate();
         const result = { host, port, authorized: socket.authorized, authorization_error: socket.authorizationError || null,
@@ -823,7 +825,7 @@ const server = http.createServer(async (req, res) => {
   }
   vlog(`${req.method} ${url.pathname}`);
   if (url.pathname.startsWith('/.well-known/oauth') || url.pathname.startsWith('/oauth/')) {
-    try { return await handleOAuth(req, res, url); } catch (e) { return reply(res, 400, { error: String(e.message || e) }); }
+    try { return await handleOAuth(req, res, url); } catch { return reply(res, 400, { error: 'oauth_request_failed' }); }
   }
   if (req.method !== 'POST' || url.pathname !== '/mcp') return reply(res, 404, { error: 'not_found' });
   if (!auth(req)) { vlog('MCP request REJECTED unauthorized'); return reply(res, 401, { error: 'unauthorized' }, { 'www-authenticate': `Bearer resource_metadata="${issuer(req)}/.well-known/oauth-protected-resource"` }); }
@@ -831,7 +833,7 @@ const server = http.createServer(async (req, res) => {
   try { integrityLedger.verify(); integrityLedger.append('mcp.request', { method: req.method, path: url.pathname }); }
   catch (error) { integrityFatal = true; server.close(); vlog('RUNTIME INTEGRITY FAILURE; service closed'); return reply(res, 503, { error: 'runtime_integrity_verification_failed' }); }
   let msg;
-  try { msg = await body(req); } catch (e) { return reply(res, 400, { error: e.message }); }
+  try { msg = await body(req); } catch { return reply(res, 400, { error: 'invalid_request_body' }); }
   if (!msg || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') return reply(res, 400, rpcError(msg?.id, -32600, 'Invalid JSON-RPC request'));
   if (msg.method === 'notifications/initialized' || msg.method === 'notifications/cancelled') return res.writeHead(202).end();
   if (msg.method === 'initialize') return reply(res, 200, rpcResult(msg.id, { protocolVersion: PROTOCOL, capabilities: { tools: {}, resources: {}, extensions: { 'io.modelcontextprotocol/ui': {} } }, serverInfo: { name: 'heavenzfire-workstation', version: '0.1.0' }, instructions: "Authenticated access to the configured workstation root. File operations stay within that root. PowerShell execution is disabled unless the local launcher is explicitly started with -EnableShell." }));
@@ -862,9 +864,9 @@ render();
       const result = await callTool(msg.params?.name, msg.params?.arguments || {});
       integrityLedger.append('tool.call.completed', { name: String(msg.params?.name || 'unknown'), outcome: 'success' });
       return reply(res, 200, rpcResult(msg.id, { content: [{ type: 'text', text: typeof result === 'string' ? result : JSON.stringify(result) }], structuredContent: result, isError: false }));
-    } catch (e) {
-      try { if (integrityLedger) integrityLedger.append('tool.call.completed', { name: String(msg.params?.name || 'unknown'), outcome: 'error', code: String(e.message || e).slice(0, 96) }); } catch { integrityFatal = true; server.close(); }
-      return reply(res, 200, rpcResult(msg.id, { content: [{ type: 'text', text: String(e.message || e) }], isError: true }));
+    } catch {
+      try { if (integrityLedger) integrityLedger.append('tool.call.completed', { name: String(msg.params?.name || 'unknown'), outcome: 'error', code: 'tool_call_failed' }); } catch { integrityFatal = true; server.close(); }
+      return reply(res, 200, rpcResult(msg.id, { content: [{ type: 'text', text: 'tool_call_failed' }], isError: true }));
     }
   }
   return reply(res, 200, rpcError(msg.id, -32601, 'Method not found'));
