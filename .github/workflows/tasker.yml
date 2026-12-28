@@ -6,6 +6,8 @@ on:
       - 'UnifiedField/Tasker/**'
       - 'UnifiedField/LocalOrchestrator/task-ledger.cjs'
       - '.github/workflows/tasker.yml'
+      - '.github/workflows/multi-os-browser-platform.yml'
+      - '.github/workflows/browserbridge-parallel.yml'
   push:
     branches:
       - main
@@ -14,6 +16,8 @@ on:
       - 'UnifiedField/Tasker/**'
       - 'UnifiedField/LocalOrchestrator/task-ledger.cjs'
       - '.github/workflows/tasker.yml'
+      - '.github/workflows/multi-os-browser-platform.yml'
+      - '.github/workflows/browserbridge-parallel.yml'
 
 permissions:
   contents: read
@@ -48,6 +52,16 @@ jobs:
           node --check UnifiedField/Tasker/tasker-server.cjs
       - name: Run Tasker regression tests
         run: node --test UnifiedField/Tasker/tasker.test.cjs UnifiedField/Tasker/github-pr-monitor.test.cjs UnifiedField/Tasker/tasker-server.test.cjs
+      - name: Record exact candidate test evidence
+        if: success()
+        shell: bash
+        run: |
+          {
+            echo '### Tasker matrix result'
+            echo "- Candidate SHA: \`$GITHUB_SHA\`"
+            echo "- Runner: \`${{ matrix.os }}\`"
+            echo "- Node: \`$(node --version)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   windows-powershell-5-1-parse:
     runs-on: windows-latest
