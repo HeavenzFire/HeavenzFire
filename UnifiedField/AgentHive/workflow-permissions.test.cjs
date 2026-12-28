@@ -51,3 +51,26 @@ test('remaining checkout workflows declare only the required contents:read token
     assert.doesNotMatch(workflow, /^permissions:\n(?:  [a-z-]+: (?:write|admin)\n)+/m, filename + ' must not grant write/admin scopes');
   }
 });
+
+
+test('every workflow has an explicit top-level token permission declaration', () => {
+  const files = fs.readdirSync(workflowDir).filter(name => /\.ya?ml$/i.test(name));
+  assert.ok(files.length > 0, 'workflow inventory must not be empty');
+  for (const filename of files) {
+    const workflow = fs.readFileSync(path.join(workflowDir, filename), 'utf8');
+    assert.match(workflow, /^permissions:/m, filename + ' must declare top-level permissions');
+    const lines = workflow.split(/\r?\n/);
+    const start = lines.findIndex(line => /^permissions:/.test(line));
+    const block = [lines[start]];
+    for (let i = start + 1; i < lines.length && /^  [a-z-]+:\s*(?:read|write|none)\s*$/.test(lines[i]); i += 1) block.push(lines[i]);
+    const writes = block.filter(line => /\bwrite\s*$/.test(line)).map(line => line.trim());
+    const permittedWrites = {
+      'codeql.yml': ['security-events: write'],
+      'pages.yml': ['pages: write', 'id-token: write']
+    };
+    assert.deepEqual(writes, permittedWrites[filename] || [], filename + ' has an unapproved top-level write scope');
+    if (!['codeql.yml', 'pages.yml'].includes(filename)) {
+      assert.doesNotMatch(block.join('\n'), /^\s{2}(?:actions|checks|deployments|id-token|issues|packages|pull-requests|security-events|statuses):/m, filename + ' has an unnecessary top-level capability');
+    }
+  }
+});
