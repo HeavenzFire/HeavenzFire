@@ -101,6 +101,16 @@ test('PowerShell launcher validates every field in the canonical MCP health cont
     "$Health.integrity.headHash -match '^[a-f0-9]{64}$'"
   ]) assert.ok(launcher.includes(contractCheck), contractCheck);
 });
+test('scheduled watchdog recovery is least-privilege and launcher restart preserves active supervision', async () => {
+  const watchdogScript = await fs.readFile(path.join(__dirname, 'HeavenzFire-MCP-Watchdog.ps1'), 'utf8');
+  const launcher = await fs.readFile(path.join(__dirname, 'Start-HeavenzFire-MCP.ps1'), 'utf8');
+  assert.ok(watchdogScript.includes("$Launcher = Join-Path $PSScriptRoot 'Start-HeavenzFire-MCP.ps1'"));
+  assert.ok(watchdogScript.includes('& $Launcher'));
+  assert.equal(/-EnableShell|-RecoverIntegrity|-RebaselineIntegrity/.test(watchdogScript), false);
+  assert.ok(launcher.includes("$_.TaskName -in @('HeavenzFire-Watchdog','HeavenzFire-MCP-Watchdog')"));
+  assert.ok(launcher.includes('Restart refused while a watchdog owns supervision'));
+});
+
 test('watchdog restarts a failed owned MCP child with bounded backoff and writes audit events', async t => {
   const auditDir = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-watchdog-audit-'));
   t.after(() => fs.rm(auditDir, { recursive: true, force: true }));
@@ -205,13 +215,26 @@ test('watchdog lock allows only one simultaneous process to acquire the instance
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-watchdog-race-'));
   t.after(() => fs.rm(directory, { recursive: true, force: true }));
   const lockFile = path.join(directory, 'mcp-watchdog.lock');
-  const watchdogModule = path.join(process.cwd(), 'UnifiedField', 'PeerLink', 'mcp-watchdog.cjs');
+  const watchdogModule = path.join(__dirname, 'mcp-watchdog.cjs');
+  const attemptsFile = path.join(directory, 'attempts.txt');
   const workerSource = [
+    "const fs = require('node:fs');",
     "const { acquireLock, releaseLock } = require(" + JSON.stringify(watchdogModule) + ");",
-    "(async () => { const won = await acquireLock(process.argv[1]); console.log(won ? 'ACQUIRED' : 'REJECTED'); if (won) { await new Promise(resolve => setTimeout(resolve, 900)); await releaseLock(process.argv[1]); } })().catch(error => { console.error(error.message); process.exitCode = 1; });"
+    "(async () => {",
+    " const lockPath = process.argv[1], attemptsPath = process.argv[2];",
+    " const won = await acquireLock(lockPath);",
+    " fs.appendFileSync(attemptsPath, (won ? 'ACQUIRED' : 'REJECTED') + '\\n');",
+    " console.log(won ? 'ACQUIRED' : 'REJECTED');",
+    " if (won) {",
+    "  const deadline = Date.now() + 5000;",
+    "  while (fs.readFileSync(attemptsPath, 'utf8').trim().split('\\n').length < 6 && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));",
+    "  if (fs.readFileSync(attemptsPath, 'utf8').trim().split('\\n').length !== 6) throw new Error('watchdog_lock_race_barrier_timeout');",
+    "  await releaseLock(lockPath);",
+    " }",
+    "})().catch(error => { console.error(error.message); process.exitCode = 1; });"
   ].join("\n");
   const runWorker = () => new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ['-e', workerSource, lockFile], {
+    const child = spawn(process.execPath, ['-e', workerSource, lockFile, attemptsFile], {
       cwd: process.cwd(), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe']
     });
     let stdout = '', stderr = '';

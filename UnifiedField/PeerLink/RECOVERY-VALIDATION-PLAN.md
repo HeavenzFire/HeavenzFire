@@ -4,16 +4,17 @@
 
 **Repository:** `HeavenzFire/HeavenzFire`
 **Branch:** `feat/heavenzfire-forge-platform-20261227`
-**Baseline HEAD:** `1098dd1171118dff2f36e1cc57b67707b45e88ae`
+**Baseline HEAD:** `ca7e76ed2eda96a0e6e2ec08992425c2348354a3`
 
 ## 1. Preconditions and stop conditions
 
 Do not run the live logoff/reboot proof until the duplicate scheduled-task configuration is reconciled by the owner.
 
 Current read-only task audit found:
-- Two enabled tasks with the exact same legacy MCP watchdog action: `HeavenzFire-MCP-Watchdog` and `HeavenzFire-MCP-Watchdog-Redundant`.
-- A separate `HeavenzFire-MCP-Permanent` logon task whose action includes `-EnableShell -ExposeTunnel` and whose principal is Highest.
+- Two enabled tasks with the exact same legacy MCP watchdog action: `HeavenzFire-MCP-Watchdog` and `HeavenzFire-MCP-Watchdog-Redundant` (one Running, one Ready).
+- A separate `HeavenzFire-MCP-Permanent` logon task whose action includes `-EnableShell -ExposeTunnel` and whose principal is Highest (currently Ready; last result `1`).
 - A separate `HeavenzFire-Watchdog` task running the repository-level watchdog.
+- Current read-only count: 223 total registered tasks; 7 relevant MCP/PeerLink/watchdog tasks, all enabled; 4 of the 7 running; 1 exact duplicate action group of 2 tasks.
 - Other legacy MCP/PeerLink startup tasks.
 
 Do not infer that multiple scheduled tasks provide independent redundancy. Confirm the intended single owner for each listener before testing. No tasks are to be deleted as part of this plan.
@@ -83,7 +84,11 @@ Only after logoff/relogin proof passes and the owner approves a separate mainten
 
 ## 6. Current evidence versus pending proof
 
-- Automated unit/integration evidence: 109/109 PeerLink tests passed locally in two bounded runs (34 MCP tests + 75 remaining PeerLink tests). The six-process append-race test also passed three consecutive isolated stress runs. Coverage includes quarantine recovery, startup-only recovery, watchdog single-instance contention, and six simultaneous MCP connections.
-- Live runtime integrity: verified at sequence 1366, head `4f9db19de71020395db39e4da3fa4435490f294bf37eee1787af146ae741256f` at audit time.
+- Automated unit/integration evidence: 112/112 PeerLink tests passed locally across 9 test files (56.8 seconds); 0 failed, 0 cancelled, 0 skipped. The new six-process stale-lock reclamation race test and six-process append-sequence test passed. Watchdog six-instance contention uses an explicit six-worker arrival barrier. Coverage includes quarantine recovery, startup-only recovery, watchdog single-instance contention, and six simultaneous MCP connections.
+- PowerShell syntax: `HeavenzFire-MCP-Watchdog.ps1` and `Start-HeavenzFire-MCP.ps1` parsed successfully, 2/2.
+- Recovery hardening now invokes the adjacent launcher from `$PSScriptRoot` without shell/recovery/rebaseline flags; explicit MCP restart refuses to stop a listener while either known watchdog task or watchdog process is active.
+- Integrity stale-lock reclamation is serialized by a reaper directory; malformed, missing, or unreadable owner metadata is treated as inconclusive and preserved fail-closed.
+- Remaining verified engineering item: `appendLocked()` still calls full-chain `verifyInner()` on each append. A bounded authenticated-segment/checkpoint design is required before changing that behavior; no unsafe cache shortcut was introduced. A crash leaving the `.reaper` guard may require explicit owner inspection and manual recovery; reclamation fails closed rather than stealing it.
+- Live integrity verification at latest capture: sequence 3883, head `c4e316c69c0266bd25d1b3daeba54323fe195bfd4ac94af925c8a222f632023f`.
 - Scheduled task audit: read-only; duplicate action group and shell/tunnel startup configuration found.
 - **Not performed:** Windows logoff, reboot, post-reboot health verification, or real-world recovery proof.

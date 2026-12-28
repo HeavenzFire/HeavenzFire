@@ -146,6 +146,15 @@ if ($Preflight.Count -eq 1) {
         $Token = $null
         exit 0
     }
+    $ActiveWatchdogTasks = @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object {
+        $_.TaskName -in @('HeavenzFire-Watchdog','HeavenzFire-MCP-Watchdog') -and $_.State -eq 'Running'
+    })
+    $ActiveWatchdogProcesses = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
+        $_.CommandLine -match 'mcp-watchdog\.cjs|Start-HeavenzFire-MCPWatchdog\.ps1'
+    })
+    if ($ActiveWatchdogTasks.Count -gt 0 -or $ActiveWatchdogProcesses.Count -gt 0) {
+        throw 'Restart refused while a watchdog owns supervision; stop and coordinate the watchdog handoff explicitly.'
+    }
     $PidToRestart = [int]$Preflight[0].OwningProcess
     $Process = Get-CimInstance Win32_Process -Filter "ProcessId=$PidToRestart"
     $ExpectedEntry = [IO.Path]::GetFullPath($Entry)

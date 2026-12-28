@@ -159,11 +159,62 @@ test('owner recovery quarantines a present-but-mismatched pair and restarts', t 
 });
 
 
+test('concurrent processes serialize stale-lock reclamation before appending', async t => {
+  const directory = fixture(t);
+  const deadOwner = spawn(process.execPath, ['-e', 'process.exit(0)'], { windowsHide: true, stdio: 'ignore' });
+  const deadPid = deadOwner.pid;
+  await new Promise((resolve, reject) => {
+    deadOwner.once('error', reject);
+    deadOwner.once('close', resolve);
+  });
+  const lockPath = path.join(directory, 'mcp-integrity.lock');
+  fs.mkdirSync(lockPath);
+  fs.writeFileSync(path.join(lockPath, 'owner.json'), JSON.stringify({ pid: deadPid, createdAt: Date.now() - 60000 }));
+  const stale = new Date(Date.now() - 60000);
+  fs.utimesSync(lockPath, stale, stale);
+
+  const ledgerModule = path.join(__dirname, 'mcp-integrity-ledger.cjs');
+  const workerSource = [
+    "const { createIntegrityLedger } = require(" + JSON.stringify(ledgerModule) + ");",
+    "const ledger = createIntegrityLedger({ directory: process.argv[1], key: Buffer.alloc(32, 0x5a), allowInitialize: true });",
+    "ledger.append('race.stale_reclaim', { worker: Number(process.argv[2]) });"
+  ].join("\n");
+  const runWorker = worker => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ['-e', workerSource, directory, String(worker)], {
+      windowsHide: true, stdio: ['ignore', 'ignore', 'pipe']
+    });
+    let stderr = '';
+    child.stderr.setEncoding('utf8');
+    child.stderr.on('data', chunk => { stderr += chunk; });
+    child.once('error', reject);
+    child.once('close', code => code === 0 ? resolve() : reject(new Error('stale-lock worker ' + worker + ' exited ' + code + ': ' + stderr)));
+  });
+  await Promise.all(Array.from({ length: 6 }, (_, worker) => runWorker(worker)));
+  const verified = createIntegrityLedger({ directory, key: KEY });
+  const records = fs.readFileSync(verified.chainPath, 'utf8').trim().split('\n').map(JSON.parse);
+  assert.equal(records.length, 6);
+  assert.deepEqual(records.map(record => record.sequence), [1, 2, 3, 4, 5, 6]);
+  assert.equal(new Set(records.map(record => record.sequence)).size, 6);
+});
+
+test('stale lock with malformed owner metadata is preserved and fails closed', t => {
+  const directory = fixture(t);
+  const lockPath = path.join(directory, 'mcp-integrity.lock');
+  const ownerPath = path.join(lockPath, 'owner.json');
+  fs.mkdirSync(lockPath);
+  fs.writeFileSync(ownerPath, '{malformed');
+  const stale = new Date(Date.now() - 60000);
+  fs.utimesSync(lockPath, stale, stale);
+  assert.throws(() => createIntegrityLedger({ directory, key: KEY, allowInitialize: true }), /integrity_lock_timeout/);
+  assert.equal(fs.existsSync(lockPath), true);
+  assert.equal(fs.readFileSync(ownerPath, 'utf8'), '{malformed');
+});
+
 test('cross-process appends serialize sequence assignment without duplicates', async t => {
   const directory = fixture(t);
   const initial = createIntegrityLedger({ directory, key: KEY, allowInitialize: true });
   initial.append('race.seed', { source: 'parent' });
-  const ledgerModule = path.join(process.cwd(), 'UnifiedField', 'PeerLink', 'mcp-integrity-ledger.cjs');
+  const ledgerModule = path.join(__dirname, 'mcp-integrity-ledger.cjs');
   const workerSource = [
     "const { createIntegrityLedger } = require(" + JSON.stringify(ledgerModule) + ");",
     "const ledger = createIntegrityLedger({ directory: process.argv[1], key: Buffer.alloc(32, 0x5a) });",

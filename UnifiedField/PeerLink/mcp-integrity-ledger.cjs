@@ -217,6 +217,46 @@ function createIntegrityLedger(options) {
     return status();
   }
 
+  function reclaimStaleLock(lockPath, ownerPath) {
+    const reaperPath = lockPath + '.reaper';
+    try { fs.mkdirSync(reaperPath, { mode: 0o700 }); }
+    catch (error) {
+      if (['EEXIST', 'EPERM', 'EACCES'].includes(error.code)) return false;
+      throw error;
+    }
+    try {
+      let before;
+      try { before = fs.statSync(lockPath); }
+      catch (error) { if (error.code === 'ENOENT') return true; throw error; }
+      if (!before.isDirectory() || Date.now() - before.mtimeMs <= 30000) return false;
+
+      // Missing, malformed, or unreadable ownership is inconclusive: preserve
+      // the lock and fail closed rather than guessing that its owner is dead.
+      const ownerText = fs.readFileSync(ownerPath, 'utf8');
+      const owner = JSON.parse(ownerText);
+      if (!Number.isSafeInteger(owner.pid) || owner.pid <= 0) return false;
+      try { process.kill(owner.pid, 0); return false; }
+      catch (probeError) {
+        if (probeError.code === 'EPERM') return false;
+        if (probeError.code !== 'ESRCH') return false;
+      }
+
+      const after = fs.statSync(lockPath);
+      if (!after.isDirectory() || before.dev !== after.dev || before.ino !== after.ino ||
+          before.mtimeMs !== after.mtimeMs || Date.now() - after.mtimeMs <= 30000) return false;
+      if (fs.readFileSync(ownerPath, 'utf8') !== ownerText) return false;
+      fs.unlinkSync(ownerPath);
+      fs.rmdirSync(lockPath);
+      return true;
+    } catch {
+      // EACCES, EIO, malformed JSON and replacement races are not proof
+      // that the owner is dead. Leave the lock untouched.
+      return false;
+    } finally {
+      try { fs.rmdirSync(reaperPath); } catch {}
+    }
+  }
+
   function withLock(operation) {
     const lockPath = path.join(directory, 'mcp-integrity.lock');
     const ownerPath = path.join(lockPath, 'owner.json');
@@ -234,26 +274,7 @@ function createIntegrityLedger(options) {
         }
       } catch (error) {
         if (!['EEXIST', 'EPERM', 'EACCES'].includes(error.code)) throw error;
-        try {
-          const stat = fs.statSync(lockPath);
-          let ownerPid = null;
-          if (stat.isDirectory()) {
-            try { ownerPid = JSON.parse(fs.readFileSync(ownerPath, 'utf8')).pid; } catch {}
-          }
-          let ownerAlive = false;
-          if (Number.isInteger(ownerPid) && ownerPid > 0) {
-            try { process.kill(ownerPid, 0); ownerAlive = true; }
-            catch (probeError) { ownerAlive = probeError.code === 'EPERM'; }
-          }
-          if (!ownerAlive && Date.now() - stat.mtimeMs > 30000) {
-            if (stat.isDirectory()) {
-              try { fs.unlinkSync(ownerPath); } catch {}
-              try { fs.rmdirSync(lockPath); } catch {}
-            } else {
-              try { fs.unlinkSync(lockPath); } catch {}
-            }
-          }
-        } catch {}
+        reclaimStaleLock(lockPath, ownerPath);
         const until = Date.now() + 10;
         while (Date.now() < until) {}
       }
@@ -262,7 +283,8 @@ function createIntegrityLedger(options) {
     try { return operation(); }
     finally {
       try {
-        const owner = JSON.parse(fs.readFileSync(ownerPath, 'utf8'));
+        const ownerText = fs.readFileSync(ownerPath, 'utf8');
+        const owner = JSON.parse(ownerText);
         if (owner.pid === process.pid) {
           fs.unlinkSync(ownerPath);
           fs.rmdirSync(lockPath);

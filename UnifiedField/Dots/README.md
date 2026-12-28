@@ -70,13 +70,7 @@ locking is not implemented.
 node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs
 ```
 
-The focused workflow checks syntax and unit/API behavior, including lease
-heartbeat, cooperative release, bounded retries, and Dots service-arm
-provenance validation. Historical six-arm GitHub evidence recorded 4 PASS and 2 ABSTAIN
-with 171/171 tests passing; the two ABSTAIN arms remain explicit. The current
-PR #435 Dots test and hardbake workflows are queued, not yet passing. This does
-not prove host deployment, real PeerLink connectivity, GitHub task dispatch,
-or independent verification.
+The focused local Dots suite passed 35/35 tests (26 core/API tests plus 9 service-arm evidence-contract tests; 0 failures, 0 cancellations, 0 skips; 1.77 seconds on the current workstation). On PR #435, the Dots test workflow `52255575472` and hardbake workflow `52255575591` each passed the same 26 + 9 test groups. CI log durations were 237.8 ms + 74.5 ms for the Dots test run and 281.4 ms + 76.7 ms for hardbake. These are test measurements, not worker-execution measurements. The currently observed listener on `127.0.0.1:18799` belongs to `heavenzfire-agent` (PID 3968), not Dots; no live Dots process or Dots task dispatch was verified. The Dots default-port collision must be resolved before claiming host deployment or live service readiness. This does not prove real PeerLink connectivity, GitHub task dispatch, or independent verification.
 
 ## Explicit limits
 
