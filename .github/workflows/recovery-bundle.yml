@@ -5,12 +5,14 @@ on:
     branches: [fix/hive-orchestrator-ready]
     paths:
       - "tools/recovery_bundle.py"
+      - "tools/recovery_drill.py"
       - "tests/test_recovery_bundle.py"
       - ".github/workflows/recovery-bundle.yml"
   pull_request:
     branches: [fix/hive-orchestrator-ready]
     paths:
       - "tools/recovery_bundle.py"
+      - "tools/recovery_drill.py"
       - "tests/test_recovery_bundle.py"
       - ".github/workflows/recovery-bundle.yml"
   workflow_dispatch:
@@ -33,3 +35,13 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Run deterministic recovery tests
         run: python -m unittest discover -s tests -p "test_recovery_bundle.py" -v
+      - name: Run synthetic clean-room recovery drill
+        run: python tools/recovery_drill.py --output recovery-drill-evidence.json
+      - name: Preserve drill evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recovery-drill-${{ matrix.os }}-py${{ matrix.python }}
+          path: recovery-drill-evidence.json
+          if-no-files-found: ignore
+          retention-days: 14
