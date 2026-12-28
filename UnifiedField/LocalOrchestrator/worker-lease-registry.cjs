@@ -132,6 +132,8 @@ function createWorkerLeaseRegistry({
     if (digest(goal) !== inputSha256) throw new Error('task_payload_hash_mismatch');
     fs.mkdirSync(payloadDir, { recursive: true, mode: 0o700 });
     try { fs.chmodSync(payloadDir, 0o700); } catch {}
+    const directoryStat = fs.lstatSync(payloadDir);
+    if (!directoryStat.isDirectory() || directoryStat.isSymbolicLink()) throw new Error('task_payload_directory_unsafe');
     const payloadRef = digest(taskId);
     const file = path.join(payloadDir, payloadRef + '.json');
     const content = JSON.stringify({ schema: 'heavenzfire.worker-task-payload.v1', taskId, inputSha256, goal });
@@ -142,7 +144,7 @@ function createWorkerLeaseRegistry({
     } catch (error) {
       if (!error || error.code !== 'EEXIST') throw error;
       const stat = fs.lstatSync(file);
-      if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1) throw new Error('task_payload_file_unsafe');
+      if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1 || stat.size > 128 * 1024) throw new Error('task_payload_file_unsafe');
       const existing = JSON.parse(fs.readFileSync(file, 'utf8'));
       if (!existing || existing.schema !== 'heavenzfire.worker-task-payload.v1' ||
           existing.taskId !== taskId || existing.inputSha256 !== inputSha256 || existing.goal !== goal) {
@@ -246,7 +248,7 @@ function createWorkerLeaseRegistry({
     return { workerId: worker.workerId, role: worker.role, backend: worker.backend, capabilities: worker.capabilities, registeredAt: worker.registeredAt, lastSeenAt: worker.lastSeenAt, status: worker.currentTaskId ? 'active' : (readNow() - Date.parse(worker.lastSeenAt) > workerStaleMs ? 'offline' : 'idle'), currentTaskId: worker.currentTaskId || null, metadata: worker.metadata };
   }
   function publicTask(task) {
-    return { taskId: task.taskId, inputSha256: task.inputSha256, requiredCapabilities: task.requiredCapabilities, priority: task.priority, maxAttempts: task.maxAttempts, attempts: task.attempts, status: task.status, createdAt: task.createdAt, updatedAt: task.updatedAt, lease: task.lease ? { workerId: task.lease.workerId, expiresAt: task.lease.expiresAt, heartbeatAt: task.lease.heartbeatAt } : null, result: task.result, error: task.error, traceId: task.traceId || null, correlationId: task.correlationId || null };
+    return { taskId: task.taskId, inputSha256: task.inputSha256, requiredCapabilities: task.requiredCapabilities, priority: task.priority, maxAttempts: task.maxAttempts, attempts: task.attempts, status: task.status, createdAt: task.createdAt, updatedAt: task.updatedAt, lease: task.lease ? { workerId: task.lease.workerId, expiresAt: task.lease.expiresAt, heartbeatAt: task.lease.heartbeatAt } : null, leaseExpired: Boolean(task.lease && Date.parse(task.lease.expiresAt) <= readNow()), result: task.result, error: task.error, traceId: task.traceId || null, correlationId: task.correlationId || null };
   }
   function workerTask(task, resolvedGoal) {
     return { ...publicTask(task), goal: resolvedGoal === undefined ? loadTaskPayload(task) : resolvedGoal };
@@ -375,10 +377,10 @@ function createWorkerLeaseRegistry({
 
   function snapshot() {
     return withLock(() => {
-      const events = readEvents(), state = expireAndProject(events);
+      const events = readEvents(), state = project(events);
       const workers = [...state.workers.values()].map(safeWorker).sort((a,b) => a.workerId.localeCompare(b.workerId));
       const tasks = [...state.tasks.values()].map(publicTask).sort((a,b) => b.createdAt.localeCompare(a.createdAt));
-      return { schema: 'heavenzfire.worker-lease-snapshot.v1', eventCount: events.length, lastEventHash: events.length ? events[events.length - 1].eventHash : '0'.repeat(64), counts: { registeredWorkers: workers.length, activeWorkers: workers.filter(w => w.status === 'active').length, idleWorkers: workers.filter(w => w.status === 'idle').length, offlineWorkers: workers.filter(w => w.status === 'offline').length, queuedTasks: tasks.filter(t => t.status === 'queued').length, leasedTasks: tasks.filter(t => t.status === 'leased').length, completedTasks: tasks.filter(t => t.status === 'completed').length, failedTasks: tasks.filter(t => t.status === 'failed').length }, workers, tasks };
+      return { schema: 'heavenzfire.worker-lease-snapshot.v1', eventCount: events.length, lastEventHash: events.length ? events[events.length - 1].eventHash : '0'.repeat(64), counts: { registeredWorkers: workers.length, activeWorkers: workers.filter(w => w.status === 'active').length, idleWorkers: workers.filter(w => w.status === 'idle').length, offlineWorkers: workers.filter(w => w.status === 'offline').length, queuedTasks: tasks.filter(t => t.status === 'queued').length, leasedTasks: tasks.filter(t => t.status === 'leased').length, expiredLeases: tasks.filter(t => t.leaseExpired).length, completedTasks: tasks.filter(t => t.status === 'completed').length, failedTasks: tasks.filter(t => t.status === 'failed').length }, workers, tasks };
     });
   }
 
