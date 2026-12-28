@@ -1,0 +1,41 @@
+name: browser-bridge-test-isolation
+on:
+  push:
+    branches: [feat/browser-console-dots-orchestrator-20261227]
+    paths:
+      - 'UnifiedField/BrowserBridgeMV3/**'
+      - 'UnifiedField/Dots/**'
+      - '.github/workflows/browser-bridge-test-isolation.yml'
+jobs:
+  isolated-node-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: UnifiedField/BrowserBridgeMV3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --no-audit --no-fund
+      - name: Run every test file in isolation to identify open-handle or concurrency failures
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            bridge.integration.test.cjs
+            console-orchestrator.test.cjs
+            fleet.test.cjs
+            github-access.test.cjs
+            online-coordinator.test.cjs
+            policy.test.cjs
+            server.test.cjs
+            ../Dots/browser-console.test.cjs
+          )
+          for file in "${files[@]}"; do
+            echo "::group::TEST_FILE=$file"
+            timeout --signal=TERM --kill-after=5s 90s node --test "$file"
+            echo "TEST_FILE_RESULT=$file PASS"
+            echo "::endgroup::"
+          done
