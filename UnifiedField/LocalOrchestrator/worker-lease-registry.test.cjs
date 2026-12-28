@@ -212,7 +212,9 @@ test('audit journal excludes task bodies and preserves worker-only payload deliv
     const payloadDir = path.join(s.dir, 'events.jsonl.payloads');
     const payloadFiles = fs.readdirSync(payloadDir);
     assert.equal(payloadFiles.length, 1);
-    assert.equal(fs.statSync(path.join(payloadDir, payloadFiles[0])).mode & 0o777, 0o600);
+    if (process.platform !== 'win32') {
+      assert.equal(fs.statSync(path.join(payloadDir, payloadFiles[0])).mode & 0o777, 0o600);
+    }
 
     s.registry.registerWorker({ workerId: 'worker-private', role: 'worker' });
     const claim = s.registry.claimTask({ workerId: 'worker-private' });
@@ -225,6 +227,22 @@ test('audit journal excludes task bodies and preserves worker-only payload deliv
     assert.ok(taskEvents.every(event => event.traceId === 'trace-2026-001'));
     assert.ok(taskEvents.every(event => event.correlationId === 'case-2026-001'));
     for (let i = 1; i < events.length; i++) assert.equal(events[i].causationId, events[i - 1].eventId);
+  } finally { cleanup(s); }
+});
+
+test('tampered private payload is rejected before a lease event is appended', () => {
+  const s = setup();
+  try {
+    s.registry.registerWorker({ workerId: 'worker-tamper', role: 'worker' });
+    s.registry.enqueueTask({ taskId: 'payload-tamper', goal: 'original body' });
+    const payloadDir = path.join(s.dir, 'events.jsonl.payloads');
+    const file = path.join(payloadDir, fs.readdirSync(payloadDir)[0]);
+    const payload = JSON.parse(fs.readFileSync(file, 'utf8'));
+    payload.goal = 'modified body';
+    fs.writeFileSync(file, JSON.stringify(payload));
+    const before = fs.readFileSync(path.join(s.dir, 'events.jsonl'), 'utf8');
+    assert.throws(() => s.registry.claimTask({ workerId: 'worker-tamper' }), /task_payload_integrity_invalid/);
+    assert.equal(fs.readFileSync(path.join(s.dir, 'events.jsonl'), 'utf8'), before);
   } finally { cleanup(s); }
 });
 
