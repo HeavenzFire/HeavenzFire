@@ -746,11 +746,15 @@ const RUNTIME_INTEGRITY_FILES = [
   'heavenzfire-mcp.cjs',
   'mcp-integrity-ledger.cjs',
   'mcp-credential.cjs',
+  'mcp-oauth-state.cjs',
+  'mcp-watchdog.cjs',
   'Start-HeavenzFire-MCP.ps1',
+  'Start-HeavenzFire-MCPWatchdog.ps1',
+  'Install-HeavenzFire-MCPWatchdogTask.ps1',
+  'Revoke-HeavenzFire-MCPKey.ps1',
   'Initialize-HeavenzFire-MCPKey.ps1',
   '../../tools/watchdog/HeavenzFire-Watchdog.ps1',
-  '../../tools/watchdog/Install-HeavenzFire-Watchdog.ps1'
-];
+  '../../tools/watchdog/Install-HeavenzFire-Watchdog.ps1';
 
 function runtimeFingerprint() {
   const files = {};
