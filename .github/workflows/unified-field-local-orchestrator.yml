@@ -12,6 +12,7 @@ on:
       - 'UnifiedField/QuantumLab/nodlink-network.test.cjs'
       - 'UnifiedField/QuantumLab/coordination/**'
       - 'UnifiedField/QuantumLab/quantum/**'
+      - 'UnifiedField/SensoryEngine/**'
       - '.github/workflows/unified-field-local-orchestrator.yml'
   pull_request:
     paths:
@@ -47,6 +48,8 @@ jobs:
       - run: node --check UnifiedField/LocalOrchestrator/task-ledger.cjs
       - run: node --check UnifiedField/LocalOrchestrator/worker-lease-registry.cjs
       - run: node --check UnifiedField/LocalOrchestrator/worker-agent.cjs
+      - run: node --check UnifiedField/SensoryEngine/sensory-engine.cjs
+      - run: node --test --test-timeout=120000 UnifiedField/SensoryEngine/sensory-engine.test.cjs
       - run: node --check UnifiedField/PeerLink/peerlink-client.cjs
       - run: node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
       - run: node --check UnifiedField/QuantumLab/nodlink-network.cjs
