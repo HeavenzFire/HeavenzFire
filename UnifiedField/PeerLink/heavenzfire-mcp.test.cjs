@@ -568,3 +568,75 @@ test('baseline reapproval alone never creates a missing integrity chain or ancho
   await assert.rejects(fs.access(path.join(stateDir, 'mcp-integrity-chain.jsonl')));
   await assert.rejects(fs.access(path.join(stateDir, 'mcp-integrity-anchor.json')));
 });
+
+test('runtime integrity closure covers the launched MCP, PeerLink, Orchestrator, Dots, and browser services', async () => {
+  const source = await fs.readFile(ENTRY, 'utf8');
+  const match = source.match(/const RUNTIME_INTEGRITY_FILES = \[([\s\S]*?)\n\];/);
+  assert.ok(match, 'runtime integrity file list must be explicit');
+  const relativeFiles = [...match[1].matchAll(/'([^']+)'/g)].map(item => item[1]);
+  assert.ok(relativeFiles.length >= 40, 'runtime integrity must cover the full local service stack');
+  assert.equal(new Set(relativeFiles).size, relativeFiles.length, 'runtime integrity paths must be unique');
+  for (const relative of relativeFiles) {
+    const target = path.resolve(__dirname, relative);
+    const stat = await fs.stat(target);
+    assert.ok(stat.isFile(), 'runtime integrity dependency exists: ' + relative);
+  }
+});
+
+test('original MCP tool inventory and web tools remain present', async () => {
+  const source = await fs.readFile(ENTRY, 'utf8');
+  const match = source.match(/const TOOLS = \[([\s\S]*?)\n\];/);
+  assert.ok(match, 'MCP tool inventory must be explicit');
+  const names = [...match[1].matchAll(/\{\s*name:\s*'([^']+)'/g)].map(item => item[1]);
+  const expected = [
+    'heavenzfire_status','list_files','read_file','write_file','run_command',
+    'web_search','web_fetch','web_browse','system_info','file_metadata',
+    'file_hash','secret_scan','git_workspace_status','toolchain_inventory',
+    'lighthouse_status','dns_lookup','tls_inspect','http_inspect','robots_check',
+    'localhost_port_check','integrity_status','integrity_verify'
+  ];
+  for (const name of expected) assert.ok(names.includes(name), 'original MCP tool remains registered: ' + name);
+  assert.ok(names.length >= expected.length);
+});
+
+test('MCP launcher has no missing integrity-script or Get-FileHash dependency', async () => {
+  const launcher = await fs.readFile(path.join(__dirname, 'Start-HeavenzFire-MCP.ps1'), 'utf8');
+  assert.doesNotMatch(launcher, /MCP-Integrity\.ps1/);
+  assert.doesNotMatch(launcher, /Get-FileHash/);
+  assert.match(launcher, /SHA256/);
+  assert.match(launcher, /RebaselineIntegrity/);
+});
+
+test('low-memory inference defaults prefer the observed Ollama models without downloading', async () => {
+  const bridge = await fs.readFile(path.join(__dirname, 'Start-HeavenzFire-Bridge.ps1'), 'utf8');
+  assert.match(bridge, /qwen2\.5:0\.5b/);
+  assert.match(bridge, /gemma3:1b/);
+  assert.match(bridge, /No supported low-memory model is installed/);
+  assert.doesNotMatch(bridge, /ollama pull/i);
+});
+
+test('BrowserBridgeMV3 and Browser Platform coexist without replacement', async () => {
+  const extension = path.resolve(__dirname, '../BrowserBridgeMV3');
+  const platform = path.resolve(__dirname, '../BrowserPlatform');
+  assert.ok((await fs.stat(path.join(extension, 'manifest.json'))).isFile());
+  assert.ok((await fs.stat(path.join(extension, 'background.js'))).isFile());
+  assert.ok((await fs.stat(path.join(platform, 'server.cjs'))).isFile());
+});
+
+test('watchdog preserves existing processes and refuses duplicate legacy tasks', async () => {
+  const watchdog = await fs.readFile(path.resolve(__dirname, '../../tools/watchdog/HeavenzFire-Watchdog.ps1'), 'utf8');
+  const installer = await fs.readFile(path.resolve(__dirname, '../../tools/watchdog/Install-HeavenzFire-Watchdog.ps1'), 'utf8');
+  assert.doesNotMatch(watchdog, /Stop-Process/);
+  assert.match(installer, /Start-HeavenzFire-MCPWatchdog\.ps1/);
+  assert.match(installer, /mcp-watchdog\.cjs/);
+  assert.match(installer, /Existing legacy MCP\/bridge task/);
+});
+
+test('Dots token persistence is DPAPI-protected and requires explicit initialization', async () => {
+  const initializer = await fs.readFile(path.resolve(__dirname, '../Dots/Initialize-HeavenzFire-DotsToken.ps1'), 'utf8');
+  assert.match(initializer, /ProtectedData\]::Protect/);
+  assert.match(initializer, /InitializeNewToken/);
+  assert.match(initializer, /PersistExistingToken/);
+  assert.match(initializer, /refusing overwrite/i);
+  assert.doesNotMatch(initializer, /Write-Host.*\$Token/);
+});
