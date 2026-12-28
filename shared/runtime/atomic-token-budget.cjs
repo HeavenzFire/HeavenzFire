@@ -146,7 +146,10 @@ function createAtomicTokenBudget({ ledgerPath, maxInputTokens, maxOutputTokens, 
   function reserve({ reservationId, taskId, attempt, inputTokenCeiling, outputTokenCeiling, taskInputTokenCeiling = maxInputTokens, taskOutputTokenCeiling = maxOutputTokens } = {}) {
     validId(reservationId, 'reservation_id'); validId(taskId, 'task_id');
     integer(attempt, 'attempt', 1); integer(inputTokenCeiling, 'input_token_ceiling', 1);
-    integer(outputTokenCeiling, 'output_token_ceiling', 1);\n    integer(taskInputTokenCeiling, 'task_input_token_ceiling', 1);\n    integer(taskOutputTokenCeiling, 'task_output_token_ceiling', 1);\n    if (inputTokenCeiling > taskInputTokenCeiling || outputTokenCeiling > taskOutputTokenCeiling) throw new RangeError('attempt_ceiling_exceeds_task_ceiling');
+    integer(outputTokenCeiling, 'output_token_ceiling', 1);
+    integer(taskInputTokenCeiling, 'task_input_token_ceiling', 1);
+    integer(taskOutputTokenCeiling, 'task_output_token_ceiling', 1);
+    if (inputTokenCeiling > taskInputTokenCeiling || outputTokenCeiling > taskOutputTokenCeiling) throw new RangeError('attempt_ceiling_exceeds_task_ceiling');
     return withLock(() => {
       const state = read(), t = totals(state);
       const existing = t.reservations.get(reservationId);
@@ -154,7 +157,14 @@ function createAtomicTokenBudget({ ledgerPath, maxInputTokens, maxOutputTokens, 
         if (existing.taskId !== taskId || existing.attempt !== attempt || existing.inputTokens !== inputTokenCeiling || existing.outputTokens !== outputTokenCeiling || existing.taskInputTokenCeiling !== taskInputTokenCeiling || existing.taskOutputTokenCeiling !== taskOutputTokenCeiling) throw new Error('budget_reservation_idempotency_conflict');
         return { duplicate: true, status: existing.status, snapshot: snapshotFrom(t) };
       }
-      const taskUsed = t.taskUsage.get(taskId) || { input: 0, output: 0 };\n      const taskPending = t.taskReserved.get(taskId) || { input: 0, output: 0 };\n      const taskCeiling = t.taskCeilings.get(taskId);\n      if (taskCeiling && (taskCeiling.input !== taskInputTokenCeiling || taskCeiling.output !== taskOutputTokenCeiling)) throw new Error('budget_task_ceiling_conflict');\n      if (taskUsed.input + taskPending.input + inputTokenCeiling > taskInputTokenCeiling || taskUsed.output + taskPending.output + outputTokenCeiling > taskOutputTokenCeiling) {\n        return { granted: false, reason: 'task_token_ceiling_exhausted', snapshot: snapshotFrom(t) };\n      }\n      if (t.inputTokens + t.reservedInput + inputTokenCeiling > maxInputTokens ||
+      const taskUsed = t.taskUsage.get(taskId) || { input: 0, output: 0 };
+      const taskPending = t.taskReserved.get(taskId) || { input: 0, output: 0 };
+      const taskCeiling = t.taskCeilings.get(taskId);
+      if (taskCeiling && (taskCeiling.input !== taskInputTokenCeiling || taskCeiling.output !== taskOutputTokenCeiling)) throw new Error('budget_task_ceiling_conflict');
+      if (taskUsed.input + taskPending.input + inputTokenCeiling > taskInputTokenCeiling || taskUsed.output + taskPending.output + outputTokenCeiling > taskOutputTokenCeiling) {
+        return { granted: false, reason: 'task_token_ceiling_exhausted', snapshot: snapshotFrom(t) };
+      }
+      if (t.inputTokens + t.reservedInput + inputTokenCeiling > maxInputTokens ||
           t.outputTokens + t.reservedOutput + outputTokenCeiling > maxOutputTokens ||
           t.totalTokens + t.reservedInput + t.reservedOutput + inputTokenCeiling + outputTokenCeiling > maxTotalTokens) {
         return { granted: false, reason: 'token_budget_exhausted', snapshot: snapshotFrom(t) };
