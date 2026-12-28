@@ -91,6 +91,7 @@ function Start-Dots{
   $env:HF_DOTS_HOST='127.0.0.1';$env:HF_DOTS_PORT='18799';$env:HF_DOTS_OWNER_PUBLIC_KEY_FILE=$OwnerKey
   $env:HF_DOTS_JOURNAL=Join-Path $JournalRoot 'dots-events.jsonl'
   if($env:HF_DOTS_PEERLINK_WORKER -eq 'true'){
+   if(-not (Test-LocalHealth 18990 '/health' 'heavenzfire-peerlink-hub')){throw 'Dots PeerLink worker is enabled but PeerLink hub is not healthy'}
    $PeerTokenFile=Join-Path $env:LOCALAPPDATA 'HeavenzFire\state\peerlink-token.dpapi'
    if(-not(Test-Path -LiteralPath $PeerTokenFile)){throw 'Dots PeerLink worker is enabled but the persisted PeerLink credential is missing'}
    Add-Type -AssemblyName System.Security
@@ -130,13 +131,13 @@ function Invoke-Monitor{
  $dots=Test-LocalHealth 18799 '/health' 'heavenzfire-dots';Set-State 'Dots:18799' $dots
  $dotsOwnerKey=$env:HF_DOTS_OWNER_PUBLIC_KEY_FILE;if(-not $dotsOwnerKey){$dotsOwnerKey=Join-Path $env:LOCALAPPDATA 'HeavenzFire\Dots\owner-keys\dots-owner-ed25519-public.pem'}
  $dotsConfigured=($env:HF_DOTS_TOKEN -and $env:HF_DOTS_TOKEN.Length -ge 32 -and (Test-Path -LiteralPath $dotsOwnerKey))
- if(-not $dots -and -not(Get-Listener 18799) -and $allowOptional -and $dotsConfigured){Start-Tracked 'Dots API' {Start-Dots}}
- elseif(-not $dots -and -not $dotsConfigured){Write-Health 'dots-start-blocked' 'Dots API' 'CREDENTIALS_MISSING' @{action='no_credentials_created';peerlinkWorker=($env:HF_DOTS_PEERLINK_WORKER -eq 'true')}}
  if(-not $browser -and -not(Get-Listener 18889) -and $allowOptional){Start-Tracked 'Browser Platform' {Start-BrowserPlatform}}
  $peer=Test-LocalHealth 18990 '/health' 'heavenzfire-peerlink-hub';$orch=Test-LocalHealth 18797 '/health' 'heavenzfire-local-16-agent-orchestrator'
  Set-State 'PeerLink:18990' $peer;Set-State 'Orchestrator:18797' $orch
  if(-not $peer -and -not $orch -and -not(Get-Listener 18990) -and -not(Get-Listener 18797)){Start-Tracked 'PeerLink+Orchestrator' {Start-BridgePair}}
  elseif($peer -xor $orch){Set-State 'PeerLink+Orchestrator-pair' $false}
+ if(-not $dots -and -not(Get-Listener 18799) -and $allowOptional -and $dotsConfigured){Start-Tracked 'Dots API' {Start-Dots}}
+ elseif(-not $dots -and -not $dotsConfigured){Write-Health 'dots-start-blocked' 'Dots API' 'CREDENTIALS_MISSING' @{action='no_credentials_created';peerlinkWorker=($env:HF_DOTS_PEERLINK_WORKER -eq 'true')}}
  $blender=(@(Get-Process blender -ErrorAction SilentlyContinue).Count-gt 0);$bridge=(Get-Listener 9876) -ne $null
  Set-State 'Blender-process' $blender;Set-State 'Blender-bridge:9876' $bridge
  if(-not $blender -and $allowOptional){Start-Tracked 'Blender' {Start-Blender}}
