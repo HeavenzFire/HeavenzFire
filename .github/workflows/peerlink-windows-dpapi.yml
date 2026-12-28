@@ -12,6 +12,7 @@ on:
       - 'UnifiedField/PeerLink/Install-HeavenzFire-MCPWatchdogTask.ps1'
       - 'UnifiedField/PeerLink/Revoke-HeavenzFire-MCPKey.ps1'
       - 'UnifiedField/Dots/Initialize-HeavenzFire-DotsToken.ps1'
+      - 'UnifiedField/Dots/Set-HeavenzFire-DotsWorker.ps1'
       - 'tools/watchdog/**'
       - 'services/canopy-supervisor/start-canopy-stack.ps1'
       - '.github/workflows/peerlink-windows-dpapi.yml'
@@ -63,6 +64,7 @@ jobs:
             'UnifiedField/PeerLink/Install-HeavenzFire-MCPWatchdogTask.ps1',
             'UnifiedField/PeerLink/Revoke-HeavenzFire-MCPKey.ps1',
             'UnifiedField/Dots/Initialize-HeavenzFire-DotsToken.ps1',
+            'UnifiedField/Dots/Set-HeavenzFire-DotsWorker.ps1',
             'tools/watchdog/HeavenzFire-Watchdog.ps1',
             'tools/watchdog/Install-HeavenzFire-Watchdog.ps1',
             'services/canopy-supervisor/start-canopy-stack.ps1'
