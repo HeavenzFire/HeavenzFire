@@ -399,7 +399,7 @@ function createOrchestrator(options = {}) {
     catch { throw Object.assign(new Error('invalid_json'), { statusCode: 400 }); }
   }
   function publicTask(task) {
-    return { id: task.id, goal: task.goal, candidateCommit: task.candidateCommit || null, state: task.state, verificationStatus: task.verificationStatus || 'not_run', consensus: task.consensus || null, approval: task.approval || null, createdAt: task.createdAt, updatedAt: task.updatedAt, approvedAt: task.approvedAt || null, completedAt: task.completedAt || null, error: task.error || null, execution: task.execution || null, results: task.results || null };
+    return { id: task.id, goal: task.goal, candidateCommit: task.candidateCommit || null, state: task.state, verificationStatus: task.verificationStatus || 'not_run', consensus: task.consensus || null, approval: task.approval || null, traceId: task.traceId || null, correlationId: task.correlationId || null, createdAt: task.createdAt, updatedAt: task.updatedAt, approvedAt: task.approvedAt || null, completedAt: task.completedAt || null, error: task.error || null, execution: task.execution || null, results: task.results || null };
   }
 
   const server = http.createServer(async (req, res) => {
@@ -488,6 +488,7 @@ function createOrchestrator(options = {}) {
           ledger.save(task);
           const queued = workerLeaseRegistry.enqueueTask({
             taskId: task.id, goal: task.goal, inputSha256: goalHash,
+            traceId: task.traceId, correlationId: task.correlationId,
             requiredCapabilities: input.requiredCapabilities || [], priority: input.priority === undefined ? 0 : input.priority,
             maxAttempts: input.maxAttempts === undefined ? 3 : input.maxAttempts
           });
@@ -524,7 +525,11 @@ function createOrchestrator(options = {}) {
         const taskId = requestedTaskId || crypto.randomUUID();
         if (tasks.has(taskId)) return json(res, 409, { error: 'task_id_already_exists', taskId });
         const timestamp = now();
-        const task = { id: taskId, goal: input.goal.trim(), candidateCommit: input.candidateCommit ? input.candidateCommit.toLowerCase() : null, state: 'proposed', verificationStatus: 'not_run', consensus: null, createdAt: timestamp, updatedAt: timestamp };
+        const correlationId = input.correlationId === undefined ? null : String(input.correlationId);
+        if (correlationId !== null && !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(correlationId)) {
+          return json(res, 400, { error: 'correlation_id_invalid' });
+        }
+        const task = { id: taskId, goal: input.goal.trim(), candidateCommit: input.candidateCommit ? input.candidateCommit.toLowerCase() : null, state: 'proposed', verificationStatus: 'not_run', consensus: null, traceId: crypto.randomUUID(), correlationId, createdAt: timestamp, updatedAt: timestamp };
         tasks.set(task.id, task);
         ledger.save(task);
         return json(res, 201, { task: publicTask(task), executionStarted: false });
