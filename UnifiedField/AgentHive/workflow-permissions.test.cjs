@@ -35,3 +35,19 @@ for (const [name, workflow] of [['cloud-agent-hive', hive], ['cloud-agent-orches
     assert.match(executionJob, /github\.ref == 'refs\/heads\/fix\/hive-orchestrator-ready'/);
   });
 }
+
+const explicitReadWorkflows = [
+  'avatar-body-container.yml', 'avatar-body.yml', 'blank.yml', 'browser-bridge-mv3.yml',
+  'goetia-catalogue.yml', 'guest-presence.yml', 'hearth-shield-physics.yml',
+  'heavenzfire-voice.yml', 'pdac-prototype.yml', 'selene-world.yml',
+  'sophia-room-g3.yml', 'unified-field-cross-repo.yml',
+  'unified-field-registry.yml', 'w4-3-physiology-tests.yml'
+];
+
+test('remaining checkout workflows declare only the required contents:read token scope', () => {
+  for (const filename of explicitReadWorkflows) {
+    const workflow = fs.readFileSync(path.join(workflowDir, filename), 'utf8');
+    assert.match(workflow, /^permissions:\n  contents: read\n/m, filename + ' must explicitly scope the token');
+    assert.doesNotMatch(workflow, /^permissions:\n(?:  [a-z-]+: (?:write|admin)\n)+/m, filename + ' must not grant write/admin scopes');
+  }
+});

@@ -9,6 +9,9 @@ on:
       - 'UnifiedField/QuantumLab/goetia-catalogue/**'
       - '.github/workflows/goetia-catalogue.yml'
   workflow_dispatch:
+permissions:
+  contents: read
+
 jobs:
   validate:
     runs-on: ubuntu-latest

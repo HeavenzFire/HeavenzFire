@@ -8,6 +8,9 @@ on:
     paths:
       - 'src/guests/**'
       - '.github/workflows/guest-presence.yml'
+permissions:
+  contents: read
+
 jobs:
   test:
     strategy:

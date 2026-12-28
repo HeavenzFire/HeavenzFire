@@ -8,6 +8,9 @@ on:
     paths:
       - 'UnifiedField/AvatarBody/**'
       - '.github/workflows/avatar-body-container.yml'
+permissions:
+  contents: read
+
 jobs:
   container-smoke:
     runs-on: ubuntu-latest
