@@ -33,7 +33,7 @@ jobs:
           - windows-latest
           - macos-latest
         node:
-          - '22'
+          - '22.24.0'
           - '24'
     defaults:
       run:
