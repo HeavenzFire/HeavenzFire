@@ -6,12 +6,19 @@ const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
-const crypto = require('node:crypto');
 const { spawn, spawnSync } = require('node:child_process');
+const { createCredentialVerifier } = require('./mcp-credential.cjs');
+const { pruneOAuthAccessTokens } = require('./mcp-oauth-state.cjs');
 
 const HOST = process.env.HF_MCP_HOST || '127.0.0.1';
 const PORT = Number(process.env.HF_MCP_PORT || 18888);
-const TOKEN = process.env.HF_MCP_TOKEN || '';
+const CONFIGURED_VERIFIER = process.env.HF_MCP_TOKEN_HASH || '';
+const CREDENTIAL = CONFIGURED_VERIFIER
+  ? createCredentialVerifier(CONFIGURED_VERIFIER, { isHash: true })
+  : createCredentialVerifier(process.env.HF_MCP_TOKEN || '');
+const CREDENTIAL_FINGERPRINT = CREDENTIAL.fingerprint;
+const WATCHDOG_STATUS = process.env.HF_MCP_WATCHDOG_STATUS === 'supervised' ? 'supervised' : 'unavailable';
+const STARTED_AT = Date.now();
 const ROOT = path.resolve(process.env.HF_MCP_ROOT || path.join(__dirname, '..', '..'));
 const MAX_BODY = 1024 * 1024;
 const MAX_WALK_ENTRIES = 10000;
@@ -19,6 +26,10 @@ const MAX_WALK_DEPTH = 16;
 const WALK_TIMEOUT_MS = 15000;
 const MAX_RESULTS = 200;
 const PROTOCOL = '2025-03-26';
+const VERSION = '0.2.0';
+
+delete process.env.HF_MCP_TOKEN;
+delete process.env.HF_MCP_TOKEN_HASH;
 const TOOLS = [
   { name: 'heavenzfire_status', description: 'Check the local HeavenzFire bridge and MCP service health.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: 'list_files', description: 'List files and folders inside the authorized workstation root. Supply a relative path; empty means the root.', inputSchema: { type: 'object', properties: { path: { type: 'string' } }, additionalProperties: false }, annotations: { readOnlyHint: true } },
@@ -53,10 +64,7 @@ function rpcError(id, code, message) { return { jsonrpc: '2.0', id: id ?? null, 
 function rpcResult(id, result) { return { jsonrpc: '2.0', id, result }; }
 function auth(req) {
   const supplied = String(req.headers.authorization || '').match(/^Bearer (.+)$/i)?.[1] || '';
-  const suppliedBytes = Buffer.from(supplied);
-  const tokenBytes = Buffer.from(TOKEN);
-  if (!TOKEN || suppliedBytes.length !== tokenBytes.length) return false;
-  return crypto.timingSafeEqual(suppliedBytes, tokenBytes);
+  return CREDENTIAL.verify(supplied);
 }
 async function body(req) {
   const chunks = [];
@@ -388,14 +396,25 @@ async function callTool(name, args) {
 }
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return reply(res, 204, {});
-  if (req.method === 'GET' && req.url === '/health') return reply(res, 200, { ok: true, service: 'heavenzfire-mcp', protocol: PROTOCOL });
+  if (req.method === 'GET' && req.url === '/health') return reply(res, 200, {
+    ok: true,
+    service: 'heavenzfire-mcp',
+    protocol: PROTOCOL,
+    version: VERSION,
+    host: HOST,
+    port: PORT,
+    listener: true,
+    credential: { configured: CREDENTIAL.configured, fingerprint: CREDENTIAL_FINGERPRINT },
+    watchdog: { status: WATCHDOG_STATUS },
+    uptimeSeconds: Math.floor((Date.now() - STARTED_AT) / 1000)
+  });
   if (req.method !== 'POST' || req.url !== '/mcp') return reply(res, 404, { error: 'not_found' });
   if (!auth(req)) return reply(res, 401, { error: 'unauthorized' }, { 'www-authenticate': 'Bearer' });
   let msg;
   try { msg = await body(req); } catch (e) { return reply(res, 400, { error: e.message }); }
   if (!msg || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') return reply(res, 400, rpcError(msg?.id, -32600, 'Invalid JSON-RPC request'));
   if (msg.method === 'notifications/initialized' || msg.method === 'notifications/cancelled') return res.writeHead(202).end();
-  if (msg.method === 'initialize') return reply(res, 200, rpcResult(msg.id, { protocolVersion: PROTOCOL, capabilities: { tools: {} }, serverInfo: { name: 'heavenzfire-workstation', version: '0.1.0' }, instructions: "Authenticated access to the configured workstation root. File operations stay within that root. PowerShell execution is disabled unless the local launcher is explicitly started with -EnableShell." }));
+  if (msg.method === 'initialize') return reply(res, 200, rpcResult(msg.id, { protocolVersion: PROTOCOL, capabilities: { tools: {} }, serverInfo: { name: 'heavenzfire-workstation', version: VERSION }, instructions: "Authenticated access to the configured workstation root. File operations stay within that root. PowerShell execution is disabled unless the local launcher is explicitly started with -EnableShell." }));
   if (msg.method === 'ping') return reply(res, 200, rpcResult(msg.id, {}));
   if (msg.method === 'tools/list') return reply(res, 200, rpcResult(msg.id, { tools: TOOLS }));
   if (msg.method === 'tools/call') {
@@ -423,7 +442,21 @@ const server = http.createServer(async (req, res) => {
 });
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error('HF_MCP_PORT_invalid');
 if (!['127.0.0.1','::1','localhost'].includes(HOST)) throw new Error('MCP_server_must_bind_loopback');
-if (TOKEN.length < 40) throw new Error('Set HF_MCP_TOKEN to a random secret of at least 40 characters');
-server.listen(PORT, HOST, () => process.stdout.write(JSON.stringify({ event: 'mcp_ready', host: HOST, port: PORT }) + '\n'));
+if (!CREDENTIAL.configured) throw new Error('Set HF_MCP_TOKEN_HASH to the SHA-256 verifier of a persistent owner credential');
+async function start() {
+  const oauthStatePath = process.env.HF_MCP_OAUTH_STATE_FILE;
+  if (oauthStatePath) {
+    const result = await pruneOAuthAccessTokens(oauthStatePath);
+    process.stdout.write(JSON.stringify({ event: 'oauth_state_pruned', status: result.status, removed: result.removed }) + '\n');
+    delete process.env.HF_MCP_OAUTH_STATE_FILE;
+  }
+  server.listen(PORT, HOST, () => process.stdout.write(JSON.stringify({
+    event: 'mcp_ready', host: HOST, port: PORT, credentialFingerprint: CREDENTIAL_FINGERPRINT
+  }) + '\n'));
+}
+start().catch(error => {
+  process.stderr.write(JSON.stringify({ event: 'oauth_state_error', status: error.code || 'corrupt' }) + '\n');
+  process.exitCode = 1;
+});
 process.on('SIGINT', () => server.close(() => process.exit(0)));
 process.on('SIGTERM', () => server.close(() => process.exit(0)));

@@ -75,6 +75,10 @@ jobs:
           node --check UnifiedField/PeerLink/peerlink.test.cjs
           node --check UnifiedField/PeerLink/heavenzfire-mcp.cjs
           node --check UnifiedField/PeerLink/heavenzfire-mcp.test.cjs
+          node --check UnifiedField/PeerLink/mcp-credential.cjs
+          node --check UnifiedField/PeerLink/mcp-oauth-state.cjs
+          node --check UnifiedField/PeerLink/mcp-watchdog.cjs
+          node --check UnifiedField/PeerLink/heavenzfire-mcp-persistence.test.cjs
       - name: Run PeerLink and orchestrator integration tests
         env:
           PYTHONPATH: ${{ github.workspace }}
@@ -87,6 +91,7 @@ jobs:
           python tests/test_archive_longevity.py
           node --test UnifiedField/PeerLink/peerlink.test.cjs
           node --test UnifiedField/PeerLink/heavenzfire-mcp.test.cjs
+          node --test UnifiedField/PeerLink/heavenzfire-mcp-persistence.test.cjs
           node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs
 
       - name: Parse Windows PowerShell launchers
@@ -95,6 +100,10 @@ jobs:
           $scripts = @(
             'UnifiedField/PeerLink/Start-HeavenzFire-Bridge.ps1',
             'UnifiedField/PeerLink/Start-HeavenzFire-MCP.ps1',
+            'UnifiedField/PeerLink/Initialize-HeavenzFire-MCPKey.ps1',
+            'UnifiedField/PeerLink/Revoke-HeavenzFire-MCPKey.ps1',
+            'UnifiedField/PeerLink/Start-HeavenzFire-MCPWatchdog.ps1',
+            'UnifiedField/PeerLink/Install-HeavenzFire-MCPWatchdogTask.ps1',
             'UnifiedField/PeerLink/Copy-HeavenzFire-MCPKey.ps1',
             'UnifiedField/PeerLink/Copy-HeavenzFire-PeerLinkKey.ps1',
             'UnifiedField/PeerLink/Start-HeavenzFire-PeerLinkTunnel.ps1',

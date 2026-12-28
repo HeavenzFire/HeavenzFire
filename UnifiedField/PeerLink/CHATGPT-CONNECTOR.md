@@ -10,7 +10,9 @@ From the repository root:
 .\\UnifiedField\\PeerLink\\Start-HeavenzFire-MCP.ps1
 ```
 
-The launcher stores a high-entropy bearer key encrypted with Windows DPAPI under `%LOCALAPPDATA%\\HeavenzFire\\state\\mcp-token.dpapi`. Run `.\\UnifiedField\\PeerLink\\Copy-HeavenzFire-MCPKey.ps1` locally to copy the key to the clipboard, then paste it only into the MCP client's secret field. Never paste it into chat or commit it.
+Enroll the high-entropy bearer once with `.\\UnifiedField\\PeerLink\\Initialize-HeavenzFire-MCPKey.ps1`. It stores the key encrypted with Windows DPAPI under `%LOCALAPPDATA%\\HeavenzFire\\state\\mcp-token.dpapi`; a separate SHA-256 verifier file contains no plaintext key. Run `.\\UnifiedField\\PeerLink\\Copy-HeavenzFire-MCPKey.ps1` locally to copy the key to the clipboard, then paste it only into the MCP client's secret field. Never paste it into chat or commit it. Routine restarts reuse the same key; startup does not auto-create, expire, or rotate it.
+
+For an always-on local bridge, use the logon watchdog task described in [WINDOWS-BRIDGE.md](WINDOWS-BRIDGE.md). `GET /health` on port 18888 reports listener, server version/protocol, credential fingerprint status, watchdog status, and uptime without disclosing the filesystem root. The bridge does not require fresh OAuth. It currently has no built-in OAuth cache loader; if an external adapter configures `HF_MCP_OAUTH_STATE_FILE`, expired access tokens are pruned while valid entries are retained, and corrupt state has a distinct diagnostic.
 
 The default filesystem scope is the repository root. PowerShell execution is disabled by default. For broader access, explicitly opt in:
 
@@ -32,7 +34,7 @@ The MCP server binds to loopback. The default launcher creates no public tunnel.
 If your ChatGPT workspace supports custom MCP connectors, configure the HTTPS URL ending in `/mcp` and the bearer key in its secret field. Otherwise use an MCP-compatible client that supports Streamable HTTP.
 
 
-If port 18888 is already serving an older MCP process without the DPAPI token file, stop that exact HeavenzFire process before running the updated launcher. The launcher refuses to create a new key while an older process is still running, preventing a copied key from silently mismatching the live server.
+If port 18888 is already serving an older MCP process, the launcher validates the health contract and will not terminate an unknown listener. A legacy DPAPI token without the verifier sidecar can continue to work with the standalone launcher, but watchdog enrollment requires an explicit owner-key replacement; update the client's bearer secret after that one-time change. Never stop a process unless its executable and command line identify this repository's `heavenzfire-mcp.cjs`.
 
 
 The desktop workspace tools are part of this existing MCP service; no second desktop server or plaintext token file is used. See `DESKTOP-MCP.md` for tool bounds and write policy.

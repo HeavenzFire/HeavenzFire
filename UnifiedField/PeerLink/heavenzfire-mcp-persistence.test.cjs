@@ -1,0 +1,198 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const {
+  createCredentialVerifier,
+  credentialFingerprint
+} = require('./mcp-credential.cjs');
+const { pruneOAuthAccessTokens } = require('./mcp-oauth-state.cjs');
+const {
+  WatchdogController,
+  acquireLock,
+  createAuditWriter,
+  releaseLock
+} = require('./mcp-watchdog.cjs');
+
+const OWNER_TOKEN = 'owner-fixture-token-' + 'x'.repeat(48);
+
+test('owner credential verifier fingerprint is stable across restart without generating a new credential', () => {
+  const verifier = createCredentialVerifier(OWNER_TOKEN);
+  const restartedVerifier = createCredentialVerifier(OWNER_TOKEN);
+  assert.equal(verifier.fingerprint, restartedVerifier.fingerprint);
+  assert.equal(verifier.fingerprint, credentialFingerprint(OWNER_TOKEN));
+  assert.equal(verifier.verify(OWNER_TOKEN), true);
+  assert.equal(verifier.verify('wrong-owner-token'), false);
+});
+
+test('explicit owner credential revocation rejects the old verifier and accepts the replacement', () => {
+  const oldVerifier = createCredentialVerifier(OWNER_TOKEN);
+  const replacementToken = 'replacement-owner-token-' + 'z'.repeat(48);
+  const replacementVerifier = createCredentialVerifier(replacementToken);
+  assert.equal(oldVerifier.verify(OWNER_TOKEN), true);
+  assert.equal(oldVerifier.verify(replacementToken), false);
+  assert.equal(replacementVerifier.verify(OWNER_TOKEN), false);
+  assert.equal(replacementVerifier.verify(replacementToken), true);
+  assert.notEqual(oldVerifier.fingerprint, replacementVerifier.fingerprint);
+});
+
+test('expired OAuth tokens are pruned, valid tokens retained, and corrupt state is diagnosed separately', async t => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-oauth-state-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const stateFile = path.join(dir, 'state.json');
+  const now = Date.now();
+  await fs.writeFile(stateFile, JSON.stringify({
+    accessTokens: [
+      { id: 'expired', expires_at: new Date(now - 1).toISOString() },
+      { id: 'valid', expiresAt: now + 60000 }
+    ]
+  }));
+  assert.deepEqual(await pruneOAuthAccessTokens(stateFile, now), { status: 'expired_pruned', removed: 1 });
+  assert.deepEqual(JSON.parse(await fs.readFile(stateFile, 'utf8')).accessTokens.map(token => token.id), ['valid']);
+
+  await fs.writeFile(stateFile, '{invalid');
+  await assert.rejects(pruneOAuthAccessTokens(stateFile), error => error.code === 'corrupt_json');
+  await fs.writeFile(stateFile, JSON.stringify({ accessTokens: [{ id: 'bad', expiresAt: 'not-a-date' }] }));
+  await assert.rejects(pruneOAuthAccessTokens(stateFile), error => error.code === 'corrupt_expiry');
+});
+
+test('watchdog health contract checks exact service, owner fingerprint, listener, port and supervision fields', () => {
+  const { healthMatches } = require('./mcp-watchdog.cjs');
+  const health = {
+    ok: true,
+    service: 'heavenzfire-mcp',
+    protocol: '2025-03-26',
+    version: '0.2.0',
+    host: '127.0.0.1',
+    port: 18888,
+    listener: true,
+    credential: { configured: true, fingerprint: '1234567890abcdef' },
+    watchdog: { status: 'supervised' },
+    uptimeSeconds: 3
+  };
+  assert.equal(healthMatches(health, health.credential.fingerprint), true);
+  assert.equal(healthMatches({ ...health, port: 18889 }, health.credential.fingerprint), false);
+  assert.equal(healthMatches({ ...health, watchdog: { status: 'unavailable' } }, health.credential.fingerprint), false);
+  assert.equal(healthMatches({ ...health, credential: { ...health.credential, fingerprint: 'wrong' } }, health.credential.fingerprint), false);
+});
+
+test('PowerShell launcher validates every field in the canonical MCP health contract', async () => {
+  const launcher = await fs.readFile(path.join(__dirname, 'Start-HeavenzFire-MCP.ps1'), 'utf8');
+  const expected = launcher.match(/\$Expected = @\(([^)]+)\)/);
+  assert.ok(expected, 'launcher enumerates canonical response fields');
+  const fields = [...expected[1].matchAll(/'([^']+)'/g)].map(match => match[1]).sort();
+  assert.deepEqual(fields, [
+    'credential', 'host', 'listener', 'ok', 'port', 'protocol',
+    'service', 'uptimeSeconds', 'version', 'watchdog'
+  ]);
+  for (const contractCheck of [
+    "$Health.service -eq 'heavenzfire-mcp'",
+    "$Health.host -eq '127.0.0.1'",
+    '$Health.port -eq 18888',
+    '$Health.listener -eq $true',
+    "$Health.credential.fingerprint -match '^[a-f0-9]{16}$'",
+    "$Health.watchdog.status -in @('supervised','unavailable')"
+  ]) assert.ok(launcher.includes(contractCheck), contractCheck);
+});
+
+test('watchdog restarts a failed owned MCP child with bounded backoff and writes audit events', async t => {
+  const auditDir = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-watchdog-audit-'));
+  t.after(() => fs.rm(auditDir, { recursive: true, force: true }));
+  const auditFile = path.join(auditDir, 'watchdog.jsonl');
+  const events = [];
+  const delays = [];
+  const unrelatedProcesses = [
+    { name: 'Blender.exe', killed: false },
+    { name: 'Talk.exe', killed: false }
+  ];
+  let healthy = false;
+  let portListening = false;
+  const ownedMcp = { pid: 18888, name: 'heavenzfire-mcp-node', killed: false };
+  const watchdog = new WatchdogController({
+    probe: async fingerprint => healthy && fingerprint === 'owner-fingerprint',
+    listener: async () => portListening,
+    start: async () => { portListening = true; healthy = true; return ownedMcp; },
+    stop: async child => {
+      assert.equal(child, ownedMcp);
+      child.killed = true;
+      portListening = false;
+      healthy = false;
+    },
+    audit: createAuditWriter(auditFile, line => events.push(JSON.parse(line))),
+    sleep: async delay => delays.push(delay),
+    random: () => 0.5,
+    config: { baseDelayMs: 100, maxDelayMs: 150, jitter: 0, maxAttempts: 2 }
+  });
+  assert.deepEqual(await watchdog.checkOnce('owner-fingerprint'), { status: 'recovered' });
+  assert.equal(ownedMcp.killed, false);
+  assert.deepEqual(unrelatedProcesses.map(process => process.killed), [false, false]);
+  assert.deepEqual(delays, [100]);
+  assert.deepEqual(events.map(event => event.event), ['health_failure', 'backoff', 'restart', 'recovery']);
+
+  healthy = false;
+  assert.deepEqual(await watchdog.checkOnce('owner-fingerprint'), { status: 'recovered' });
+  assert.equal(ownedMcp.killed, true);
+  assert.deepEqual(delays, [100, 150]);
+  healthy = false;
+  assert.deepEqual(await watchdog.checkOnce('owner-fingerprint'), { status: 'escalated', reason: 'restart_limit' });
+  assert.equal(watchdog.stopped, true);
+  assert.equal(events.some(event => event.event === 'escalation' && event.reason === 'restart_limit'), true);
+  assert.deepEqual(unrelatedProcesses.map(process => process.killed), [false, false]);
+  const auditLines = (await fs.readFile(auditFile, 'utf8')).trim().split('\n').map(JSON.parse);
+  assert.equal(auditLines.some(event => event.event === 'health_failure'), true);
+  assert.equal(auditLines.some(event => event.event === 'backoff' && event.delayMs === 150), true);
+  assert.equal(auditLines.some(event => event.event === 'recovery'), true);
+  assert.equal(auditLines.every(event => Number.isFinite(Date.parse(event.timestamp))), true);
+  assert.equal(JSON.stringify(auditLines).includes(OWNER_TOKEN), false);
+});
+
+test('watchdog refuses an unrelated listener and never terminates Blender or Talk', async () => {
+  const events = [];
+  const unrelatedProcesses = [{ name: 'Blender.exe' }, { name: 'Talk.exe' }];
+  let starts = 0;
+  const watchdog = new WatchdogController({
+    probe: async () => false,
+    listener: async () => true,
+    start: async () => { starts++; },
+    stop: async () => assert.fail('must not terminate an unowned process'),
+    audit: event => events.push(event),
+    sleep: async () => {}
+  });
+  assert.deepEqual(await watchdog.checkOnce('owner-fingerprint'), {
+    status: 'escalated',
+    reason: 'unverified_listener_on_18888'
+  });
+  assert.equal(starts, 0);
+  assert.equal(events.some(event => event.event === 'escalation'), true);
+  assert.deepEqual(unrelatedProcesses.map(process => process.name), ['Blender.exe', 'Talk.exe']);
+});
+
+test('watchdog escalates rather than adopting a healthy but unowned MCP process', async () => {
+  const events = [];
+  const watchdog = new WatchdogController({
+    probe: async () => true,
+    listener: async () => true,
+    audit: event => events.push(event)
+  });
+  assert.deepEqual(await watchdog.checkOnce('owner-fingerprint'), {
+    status: 'escalated',
+    reason: 'unowned_mcp_process'
+  });
+  assert.equal(events.at(-1).reason, 'unowned_mcp_process');
+});
+
+test('watchdog lock is idempotent and recovers a stale PID lock', async t => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-watchdog-lock-'));
+  const lockFile = path.join(dir, 'watchdog.lock');
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  await fs.writeFile(lockFile, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }));
+  assert.equal(await acquireLock(lockFile), false);
+  await fs.writeFile(lockFile, JSON.stringify({ pid: -1, startedAt: 'stale' }));
+  assert.equal(await acquireLock(lockFile), true);
+  assert.equal(JSON.parse(await fs.readFile(lockFile, 'utf8')).pid, process.pid);
+  await releaseLock(lockFile);
+  assert.equal(await fs.access(lockFile).then(() => true, () => false), false);
+});

@@ -31,6 +31,12 @@ The MCP bridge starts the browser service automatically on the first browser-too
 
 The workstation MCP defaults to the repository root. Writes require a checked-out Git branch other than `main`/`master`; `.git` and credential/key/token/DPAPI files are blocked. PowerShell is disabled unless the local launcher is explicitly started with `-EnableShell`. The default MCP launcher starts loopback only; `-ExposeTunnel` is an explicit, optional third-party Cloudflare relay for remote MCP clients.
 
+For durable Windows operation, enroll the 384-bit owner bearer once with `Initialize-HeavenzFire-MCPKey.ps1`; it is stored DPAPI-CurrentUser encrypted, while `mcp-token.sha256` stores only its SHA-256 verifier. Startup never generates, expires, or rotates this credential. `Revoke-HeavenzFire-MCPKey.ps1 -RevokeCurrent` is the explicit supervised revoke-and-replace path; clients keep working across routine upgrades, and a deliberate revocation requires updating their stored bearer secret. The server retains only the verifier and reports a 16-hex-character fingerprint prefix, never the token. See [WINDOWS-BRIDGE.md](WINDOWS-BRIDGE.md) for scheduled watchdog deployment and kill-recovery steps.
+
+The MCP health contract is `GET http://127.0.0.1:18888/health`: `ok`, `service`, `protocol`, `version`, `host`, `port`, `listener`, `credential { configured, fingerprint }`, `watchdog { status }`, and `uptimeSeconds`. It deliberately omits the filesystem root. The PowerShell launcher validates this same field set.
+
+This bridge currently has no OAuth token-cache loader. For an OAuth adapter that supplies `HF_MCP_OAUTH_STATE_FILE`, the startup migration prunes expired entries in an `{ "accessTokens": [...] }` state document, preserves valid entries, and emits separate `expired_pruned` versus `corrupt_*` diagnostics. Corrupt JSON/schema/expiry fails closed rather than being mislabeled as expiration. Existing bearer clients remain compatible while the DPAPI owner key is unchanged; a legacy installation lacking the verifier file needs an explicit one-time credential replacement before it can use watchdog supervision.
+
 For the self-hosted online browser worker, see [UnifiedField/BrowserPlatform](../BrowserPlatform/README.md). Do not expose either local workstation port directly to the public internet.
 
 ## Network modes
