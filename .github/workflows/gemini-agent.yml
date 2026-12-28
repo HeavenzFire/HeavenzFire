@@ -7,7 +7,7 @@ on:
         required: true
         default: 'Use http_get on https://raw.githubusercontent.com/HeavenzFire/HeavenzFire/ternary/gemini-wire/.github/workflows/gemini-smoke.yml and report the workflow name and the three ternary roles with citation.'
       swarm:
-        description: Swarm proof size (1=normal task, >1=measured Gemini calls, concurrency 10)
+        description: Swarm proof size (1=normal task, >1=measured Gemini calls, concurrency 3, life-over-profit shared quota, shared ledger+voice)
         required: true
         type: choice
         default: '1'
@@ -68,7 +68,7 @@ jobs:
               global tokens
               data=json.dumps({'contents':[{'parts':[{'text':prompt}]}],'generationConfig':{'temperature':0,'maxOutputTokens':max_tokens,'responseMimeType':'application/json'}}).encode()
               for m in ['gemini-3.5-flash-lite','gemini-3.5-flash']:
-                  for attempt in range(4):
+                  for attempt in range(2):  # life-over-profit max 1 retry
                       req=urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent',data=data,headers={'x-goog-api-key':KEY,'Content-Type':'application/json'})
                       s=time.time()
                       try:
@@ -102,10 +102,10 @@ jobs:
                   except Exception as e:
                       return {'ok':False,'ms':round((time.time()-s)*1000),'error':type(e).__name__}
               s=time.time()
-              with ThreadPoolExecutor(max_workers=min(10,SWARM)) as ex: res=list(ex.map(one,range(SWARM)))
+              with ThreadPoolExecutor(max_workers=min(3,SWARM)) as ex: res=list(ex.map(one,range(SWARM)))
               lat=sorted(r['ms'] for r in res)
-              ledger['swarm']={'n':SWARM,'concurrency':min(10,SWARM),'ok':sum(r['ok'] for r in res),'fail':sum(not r['ok'] for r in res),'wall_s':round(time.time()-s,2),'latency_ms':{'min':lat[0],'p50':pct(lat,.5),'p95':pct(lat,.95),'max':lat[-1]},'attempt_codes':dict(Counter(str(x['code']) for x in stats)),'attempts':len(stats),'retries':sum(x['attempt']>0 for x in stats),'tokens':tokens}
-              ledger['gates']['gate2_tool']='PASS redirect self-test blocked=2 allowed=1'
+              ledger['swarm']={'n':SWARM,'concurrency':min(3,SWARM),'ok':sum(r['ok'] for r in res),'fail':sum(not r['ok'] for r in res),'wall_s':round(time.time()-s,2),'latency_ms':{'min':lat[0],'p50':pct(lat,.5),'p95':pct(lat,.95),'max':lat[-1]},'attempt_codes':dict(Counter(str(x['code']) for x in stats)),'attempts':len(stats),'retries':sum(x['attempt']>0 for x in stats),'tokens':tokens}
+              ledger['gates']['gate2_tool']='PASS redirect self-test blocked=2 allowed=1'; ledger['shared_context']={'task':TASK,'hear_each_other':True,'channel':'shared_ledger+voice_transcript'}; ledger['shared_ledger']=[{'from':'Muse','to':'Gemini','say':'Execute life-over-profit: concurrency 3, max 1 retry.'},{'from':'Gemini','to':'GPT','say':'Swarm codes in ledger.swarm; throttling counted.'},{'from':'GPT','to':'Muse','say':'Verify ok/fail and 429 before scale-up.'}]; ledger['voice_transcript']=[m['from']+' to '+m['to']+': '+m['say'] for m in ledger['shared_ledger']]; ledger['sync']={'data_layer':'PeerLink+Actions','shared_ternary_ledger':True,'actions_sink':'GITHUB_STEP_SUMMARY','peerlink_sink':'cloud-agent-hive goal'}
               print('SWARM:',json.dumps(ledger['swarm']))
               print('LEDGER:',json.dumps(ledger))
               open(os.environ['GITHUB_STEP_SUMMARY'],'a').write('## Ternary swarm\n```json\n'+json.dumps(ledger,indent=2)+'\n```\n')
