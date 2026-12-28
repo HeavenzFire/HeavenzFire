@@ -771,7 +771,7 @@ function createOrchestrator(options = {}) {
                 const agent = manifest.agents.find(item => item.id === request.roleId);
                 const result = await invokePeerLinkRuntime({
                   agent, goal: task.goal, model: request.model, prompt: request.prompt,
-                  systemPrompt: request.systemPrompt, maxTokens: request.maxTokens, temperature: request.temperature,
+                  systemPrompt: request.systemPrompt, maxTokens: request.maxTokens, temperature: 0,
                   peerLinkUrl, peerLinkToken, timeoutMs: peerLinkTimeoutMs, fetchImpl: peerLinkFetch,
                   signTaskPacket: peerLinkSignTaskPacket,
                   onTaskPacketAccepted: peerLinkAcknowledgeTaskPacket,
