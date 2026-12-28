@@ -26,10 +26,11 @@ async function startServer(t, enableShell = false, branch = 'hf-mcp-test', brows
   const init = spawnSync('git', ['init', '-b', branch, root], { encoding: 'utf8', windowsHide: true });
   if (init.error || init.status !== 0) throw new Error('Git fixture init failed: ' + String(init.stderr || init.error));
   const port = await freePort();
-  const child = spawn(process.execPath, [ENTRY], {
-    env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_ROOT: root, HF_MCP_EXTRA_ROOTS: JSON.stringify(extraRoots), HF_MCP_STATE_DIR: oauthStateDir, HF_MCP_ENABLE_SHELL: enableShell ? '1' : '0', HF_MCP_INTEGRITY_RECOVERY: recovery ? '1' : '0', HF_MCP_INTEGRITY_REBASELINE: rebaselineIntegrity ? '1' : '0', HF_MCP_INTEGRITY_INITIALIZE: rebaselineIntegrity ? '1' : '0', ...(browserPort ? { HF_BROWSER_PORT: String(browserPort) } : {}) },
-    stdio: 'ignore'
-  });
+  const childEnv = { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_ROOT: root, HF_MCP_EXTRA_ROOTS: JSON.stringify(extraRoots), HF_MCP_STATE_DIR: oauthStateDir, HF_MCP_ENABLE_SHELL: enableShell ? '1' : '0', HF_MCP_INTEGRITY_RECOVERY: recovery ? '1' : '0', HF_MCP_INTEGRITY_REBASELINE: rebaselineIntegrity ? '1' : '0', HF_MCP_INTEGRITY_INITIALIZE: rebaselineIntegrity ? '1' : '0', ...(browserPort ? { HF_BROWSER_PORT: String(browserPort) } : {}) };
+  // Isolate fixture credentials from owner-token hashes exported by the workstation.
+  delete childEnv.HF_MCP_OWNER_TOKEN_HASH;
+  delete childEnv.HF_MCP_TOKEN_HASH;
+  const child = spawn(process.execPath, [ENTRY], { env: childEnv, stdio: 'ignore' });
   const base = 'http://127.0.0.1:' + port;
   let ready = false;
   for (let i = 0; i < 80; i++) {

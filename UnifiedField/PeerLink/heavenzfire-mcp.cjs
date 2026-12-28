@@ -616,7 +616,12 @@ async function callTool(name, args) {
         const location = responseHeader(response, 'location');
         if (!location || hop === 3) throw new Error('redirect_limit_or_missing_location');
         const next = new URL(location, current);
-        if (next.hostname.toLowerCase() !== current.hostname.toLowerCase()) throw new Error('cross_host_redirect_blocked');
+        const currentHost = current.hostname.toLowerCase();
+        const nextHost = next.hostname.toLowerCase();
+        const sameHostFamily = currentHost === nextHost || currentHost.endsWith('.' + nextHost) || nextHost.endsWith('.' + currentHost);
+        if (!sameHostFamily) throw new Error('cross_host_redirect_blocked');
+        if (current.protocol === 'https:' && next.protocol !== 'https:') throw new Error('https_redirect_downgrade_blocked');
+        await assertSafeNetworkHost(next.hostname);
         current = next;
       }
       if (!response || response.status < 200 || response.status >= 400) throw new Error('page_fetch_http_' + (response?.status || 'failed'));
