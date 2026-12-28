@@ -4,7 +4,8 @@ param([Parameter(Mandatory=$true)][switch]$RevokeCurrent)
 $ErrorActionPreference = 'Stop'
 $State = Join-Path $env:LOCALAPPDATA 'HeavenzFire\state'
 $TokenFile = Join-Path $State 'mcp-token.dpapi'
-$VerifierFile = Join-Path $State 'mcp-token.sha256'
+$VerifierFile = Join-Path $State 'mcp-token.verifier'
+$LegacyVerifierFile = Join-Path $State 'mcp-token.sha256'
 $WatchdogLock = Join-Path $State 'mcp-watchdog.lock'
 if (-not (Test-Path -LiteralPath $TokenFile)) { throw 'owner_credential_not_enrolled' }
 if (-not (Test-Path -LiteralPath $WatchdogLock)) {
@@ -26,6 +27,7 @@ $Token = [Convert]::ToBase64String($Bytes).TrimEnd('=').Replace('+','-').Replace
 $Plain = [Text.Encoding]::UTF8.GetBytes($Token)
 $Temporary = $TokenFile + '.new'
 $VerifierTemporary = $VerifierFile + '.new'
+$LegacyVerifierTemporary = $LegacyVerifierFile + '.new'
 try {
     $Encrypted = [Security.Cryptography.ProtectedData]::Protect(
         $Plain, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser
@@ -35,12 +37,14 @@ try {
     finally { $Hash.Dispose() }
     [Convert]::ToBase64String($Encrypted) | Set-Content -LiteralPath $Temporary -NoNewline
     Set-Content -LiteralPath $VerifierTemporary -Value $Verifier -NoNewline -Encoding ASCII
+    Set-Content -LiteralPath $LegacyVerifierTemporary -Value $Verifier -NoNewline -Encoding ASCII
     Move-Item -LiteralPath $Temporary -Destination $TokenFile -Force
     Move-Item -LiteralPath $VerifierTemporary -Destination $VerifierFile -Force
+    Move-Item -LiteralPath $LegacyVerifierTemporary -Destination $LegacyVerifierFile -Force
     Write-Host "Owner credential revoked and replaced. New fingerprint: $($Verifier.Substring(0,16))"
     Write-Host 'The watchdog will restart only its owned MCP process with the new credential; update client secrets afterward.'
 } finally {
-    foreach ($File in @($Temporary, $VerifierTemporary)) {
+    foreach ($File in @($Temporary, $VerifierTemporary, $LegacyVerifierTemporary)) {
         if (Test-Path -LiteralPath $File) { Remove-Item -LiteralPath $File -Force }
     }
     [Array]::Clear($Bytes,0,$Bytes.Length)
