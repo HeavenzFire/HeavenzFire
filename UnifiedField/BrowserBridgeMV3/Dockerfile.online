@@ -1,0 +1,8 @@
+FROM node:20.18.0-alpine
+WORKDIR /app
+COPY package.json ./
+RUN npm install --omit=dev --no-audit --no-fund
+COPY fleet.cjs online-coordinator.cjs ./
+ENV HF_ONLINE_FLEET_HOST=0.0.0.0
+ENV HF_ONLINE_FLEET_PORT=18820
+CMD ["node", "--max-old-space-size=768", "online-coordinator.cjs"]
