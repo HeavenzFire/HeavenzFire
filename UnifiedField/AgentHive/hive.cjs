@@ -60,6 +60,10 @@ function createAgentHive(options = {}) {
   // Per-role dispatch authorization (main): an optional second gate, checked
   // for every role claimed from the queue. Absent => no per-role gate.
   const authorizeDispatch = options.authorizeDispatch;
+  const requireIdentityAuthorization = options.requireIdentityAuthorization === true;
+  if (requireIdentityAuthorization && typeof authorizeDispatch !== 'function') {
+    throw new TypeError('identity_dispatch_authorizer_required');
+  }
 
   async function run({ goal: rawGoal, backends, requestedParallelism = maxParallel, approved = false, approvalId }) {
     const goal = canonicalGoal(rawGoal);
@@ -183,9 +187,9 @@ function createAgentHive(options = {}) {
         const prerequisites = role.dependsOn.map(id => records[id]);
         const taskId = envelope.taskId;
         queueStats.claimed++;
-        // Per-role dispatch authorization (main), adapted to the queue loop:
-        // run-level ternary admission already passed above; this is a second,
-        // per-role gate. Only applied when authorizeDispatch is supplied.
+        // Per-role dispatch authorization is mandatory when the deployment
+        // enables requireIdentityAuthorization. The configured authorizer must
+        // verify the signed task scope and atomically consume its nonce.
         // Named dispatchAdmission so it cannot shadow the run-level admission.
         let dispatchAdmission = null;
         if (typeof authorizeDispatch === 'function') {
