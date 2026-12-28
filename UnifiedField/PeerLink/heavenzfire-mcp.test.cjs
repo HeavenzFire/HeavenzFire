@@ -167,7 +167,7 @@ test('MCP endpoint requires bearer authentication and lists bounded tools', asyn
     'heavenzfire_status', 'list_files', 'read_file', 'write_file', 'run_command', 'web_search', 'web_fetch', 'web_browse',
     'system_info', 'file_metadata', 'file_hash', 'secret_scan', 'git_workspace_status', 'toolchain_inventory',
     'lighthouse_status', 'dns_lookup', 'tls_inspect', 'http_inspect', 'robots_check', 'localhost_port_check',
-    'integrity_status', 'integrity_verify'
+    'integrity_status', 'adapter_inventory', 'adapter_run', 'ternary_consensus', 'integrity_verify'
   ]);
 });
 
@@ -635,7 +635,7 @@ test('web_browse has bounded search and allowlisted iframe last-resort routes', 
   assert.match(source, /Route 4: allowlisted iframe is optional/);
   assert.match(source, /target\.protocol === 'https:' && allowedFrameHost\(target\.hostname\)/);
   assert.match(source, /current\.protocol === 'https:' && allowedFrameHost\(current\.hostname\)/);
-  assert.match(source, /frameDomains: \['https:\/\/\*\.bing\.com'/);
+  assert.match(source, /frameDomains: \['https:\/\/bing\.com','https:\/\/\*\.bing\.com'/);
   assert.doesNotMatch(source, /frameDomains: \[[^\]]*example\.com/i);
   assert.match(source, /startsWith\('http:\/\/'\).*startsWith\('https:\/\/'\)/);
 });
@@ -822,4 +822,56 @@ test('six simultaneous MCP connections complete with a continuous integrity sequ
   const records = (await fs.readFile(chainPath, 'utf8')).trim().split('\n').map(line => JSON.parse(line));
   assert.deepEqual(records.map(record => record.sequence), Array.from({ length: records.length }, (_, index) => index + 1));
   assert.equal(new Set(records.map(record => record.sequence)).size, records.length);
+});
+
+test('web_browse follows validated cross-host redirects and returns readable content text', async t => {
+  const { base } = await startServer(t);
+  const dest = http.createServer((req, res) => {
+    if (req.url === '/robots.txt') { res.writeHead(200); return res.end('User-agent: *\nAllow: /\n'); }
+    res.writeHead(200, { 'content-type': 'text/html' });
+    res.end('<html><head><title>Redirected Page</title></head><body>Cross host redirect works.</body></html>');
+  });
+  await new Promise(r => dest.listen(0, '127.0.0.1', r));
+  t.after(() => new Promise(r => dest.close(r)));
+  const src = http.createServer((req, res) => {
+    if (req.url === '/robots.txt') { res.writeHead(200); return res.end('User-agent: *\nAllow: /\n'); }
+    res.writeHead(302, { location: 'http://127.0.0.1:' + dest.address().port + '/final' });
+    res.end();
+  });
+  await new Promise(r => src.listen(0, '127.0.0.1', r));
+  t.after(() => new Promise(r => src.close(r)));
+  const response = await rpc(base, 'tools/call', { name: 'web_browse', arguments: { url: 'http://localhost:' + src.address().port + '/' } });
+  const result = (await response.json()).result;
+  assert.equal(result.structuredContent.ok, true);
+  assert.equal(result.structuredContent.title, 'Redirected Page');
+  assert.match(result.content[0].text, /Redirected Page/);
+  assert.match(result.content[0].text, /Cross host redirect works/);
+});
+
+test('web_browse bare domains normalize to https and invalid domains fail honestly', async t => {
+  const source = await fs.readFile(ENTRY, 'utf8');
+  assert.match(source, /bareDomain/);
+  assert.match(source, /'https:\/\/' \+ t/);
+  assert.match(source, /https:\/\/wikipedia\.org','https:\/\/\*\.wikipedia\.org/);
+  const { base } = await startServer(t);
+  const bad = await rpc(base, 'tools/call', { name: 'web_browse', arguments: { url: 'notadomain' } });
+  const badResult = (await bad.json()).result.structuredContent;
+  assert.equal(badResult.ok, false);
+  assert.ok(badResult.text.length > 0);
+});
+
+test('adapter tools are exposed: inventory counts and scope-gated dry-run', async t => {
+  const { base } = await startServer(t);
+  const inv = await rpc(base, 'tools/call', { name: 'adapter_inventory', arguments: {} });
+  const invResult = (await inv.json()).result.structuredContent;
+  assert.equal(invResult.counts.total, 49);
+  assert.equal(invResult.counts.command, 39);
+  assert.equal(invResult.counts.stubbed, 10);
+  const scope = { ownerApproved: true, expiresAt: new Date(Date.now() + 3600e3).toISOString(), targets: ['example.com'] };
+  const dry = await rpc(base, 'tools/call', { name: 'adapter_run', arguments: { adapter: 'httpx', target: 'example.com', scope } });
+  const dryResult = (await dry.json()).result.structuredContent;
+  assert.equal(dryResult.dry_run, true);
+  assert.equal(dryResult.ternary, 0);
+  const denied = await rpc(base, 'tools/call', { name: 'adapter_run', arguments: { adapter: 'httpx', target: 'evil.test', scope } });
+  assert.equal((await denied.json()).result.structuredContent.ternary, -1);
 });

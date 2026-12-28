@@ -9,7 +9,7 @@
     "activeModel": "qwen2.5:0.5b"
   },
   "resourcePolicy": {
-    "maxParallel": 1,
+    "maxParallel": 4,
     "contextTokens": 2048,
     "keepAliveSeconds": 0,
     "maxTokens": 512,

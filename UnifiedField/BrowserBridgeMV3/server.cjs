@@ -3,11 +3,13 @@ const crypto = require('node:crypto');
 const http = require('node:http');
 const readline = require('node:readline');
 const { WebSocketServer, WebSocket } = require('ws');
-const MAX_FRAME = 65536, TIMEOUT = 15000;
+const MAX_FRAME = 1048576, TIMEOUT = 15000; // 50k-char tab text + JSON escaping exceeds 64KiB
 const TOOLS = [
   { name: 'list_tabs', description: 'List existing HTTP(S) tabs. All domains are owner-approved; internal browser pages are excluded.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
   { name: 'get_metrics', description: 'Return local browser bridge counters without page content.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
   { name: 'read_tab', description: 'Read visible body text from an existing HTTP(S) tab; no cookies, credentials, form values, or web storage.', inputSchema: { type: 'object', properties: { tabId: { type: 'integer', minimum: 0 } }, required: ['tabId'], additionalProperties: false } },
+  { name: 'open_tab', description: 'Open a new HTTP(S) tab in the owner Chrome and report its tabId and final URL.', inputSchema: { type: 'object', properties: { url: { type: 'string', maxLength: 4096 } }, required: ['url'], additionalProperties: false } },
+  { name: 'get_page_info', description: 'Read title, URL and outbound links from an existing HTTP(S) tab. No cookies or form values.', inputSchema: { type: 'object', properties: { tabId: { type: 'integer', minimum: 0 } }, required: ['tabId'], additionalProperties: false } },
   { name: 'navigate_tab', description: 'Navigate an existing HTTP(S) tab to an HTTP(S) URL; validate final URL and report redirects.', inputSchema: { type: 'object', properties: { tabId: { type: 'integer', minimum: 0 }, url: { type: 'string', maxLength: 4096 } }, required: ['tabId', 'url'], additionalProperties: false } }
 ];
 function safeHexEqual(a,b) { if(typeof a!=='string'||typeof b!=='string'||! /^[a-f0-9]{64}$/i.test(a)||! /^[a-f0-9]{64}$/i.test(b)) return false; return crypto.timingSafeEqual(Buffer.from(a,'hex'),Buffer.from(b,'hex')); }
@@ -17,7 +19,7 @@ function createBridge({ token, extensionId, port=18796 }) {
   const origin = 'chrome-extension://' + extensionId;
   const server = http.createServer((_req,res)=>{res.writeHead(404,{'cache-control':'no-store'});res.end();});
   const wss = new WebSocketServer({noServer:true,maxPayload:MAX_FRAME});
-  const pending = new Map(); let peer = null;
+  const pending = new Map(); let peer = null, peerAuthed = false, lastSeen = 0;
   const metrics = { connections:0, rejectedOrigins:0, rejectedAuth:0, requests:0, timeouts:0 };
   server.on('upgrade',(req,socket,head)=>{
     if(req.headers.origin!==origin || req.url!=='/bridge') { metrics.rejectedOrigins++; socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');socket.destroy();return; }
@@ -25,22 +27,25 @@ function createBridge({ token, extensionId, port=18796 }) {
   });
   wss.on('connection',ws=>{
     if(peer&&peer.readyState===WebSocket.OPEN)peer.close(4001,'replaced');
-    peer=ws;metrics.connections++;const nonce=crypto.randomBytes(32).toString('base64url');let authed=false;
+    peer=ws;peerAuthed=false;lastSeen=Date.now();metrics.connections++;const nonce=crypto.randomBytes(32).toString('base64url');let authed=false;
     ws.send(JSON.stringify({type:'challenge',nonce}));
     const authTimer=setTimeout(()=>{if(!authed)ws.close(4003,'auth timeout');},5000);
     ws.on('message',raw=>{
       let m;try{m=JSON.parse(raw.toString());}catch{ws.close(4002,'bad json');return;}
-      if(!authed){const expected=crypto.createHmac('sha256',token).update(nonce).digest('hex');if(m.type!=='authenticate'||!safeHexEqual(m.proof,expected)){metrics.rejectedAuth++;ws.close(4003,'auth failed');return;}authed=true;clearTimeout(authTimer);ws.send(JSON.stringify({type:'ready'}));return;}
+      if(!authed){const expected=crypto.createHmac('sha256',token).update(nonce).digest('hex');if(m.type!=='authenticate'||!safeHexEqual(m.proof,expected)){metrics.rejectedAuth++;ws.close(4003,'auth failed');return;}authed=true;peerAuthed=true;lastSeen=Date.now();clearTimeout(authTimer);ws.send(JSON.stringify({type:'ready'}));return;}
+      lastSeen=Date.now();
+      if(m.type==='heartbeat'){ws.send(JSON.stringify({type:'heartbeat_ack',ts:lastSeen}));return;}
       if(m.type==='response'&&typeof m.requestId==='string'){const p=pending.get(m.requestId);if(p){clearTimeout(p.timer);pending.delete(m.requestId);p.resolve(m.result);}}
     });
-    ws.on('close',()=>{clearTimeout(authTimer);if(peer===ws)peer=null;for(const [id,p] of pending){clearTimeout(p.timer);p.reject(Object.assign(new Error('Extension disconnected.'),{code:'EXTENSION_DISCONNECTED'}));pending.delete(id);}});
+    ws.on('close',()=>{clearTimeout(authTimer);if(peer===ws){peer=null;peerAuthed=false;}for(const [id,p] of pending){clearTimeout(p.timer);p.reject(Object.assign(new Error('Extension disconnected.'),{code:'EXTENSION_DISCONNECTED'}));pending.delete(id);}});
   });
   function request(method,args={}) {
     if(!peer||peer.readyState!==WebSocket.OPEN)return Promise.reject(Object.assign(new Error('Chrome extension offline.'),{code:'EXTENSION_OFFLINE'}));
+    if(!peerAuthed)return Promise.reject(Object.assign(new Error('Chrome extension connected but not authenticated; check pairing secret in extension options.'),{code:'EXTENSION_NOT_AUTHENTICATED'}));
     const id=crypto.randomUUID();metrics.requests++;
     return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{pending.delete(id);metrics.timeouts++;reject(Object.assign(new Error('Bridge request timed out.'),{code:'BRIDGE_TIMEOUT'}));},TIMEOUT);pending.set(id,{resolve,reject,timer});peer.send(JSON.stringify({type:'request',requestId:id,method,args}));});
   }
-  return { request, metrics, listen:()=>new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',()=>resolve(server.address()));}), close:()=>new Promise(resolve=>{for(const p of pending.values()){clearTimeout(p.timer);p.reject(new Error('closing'));}pending.clear();if(peer&&peer.readyState===WebSocket.OPEN)peer.close(1001,'server shutdown');wss.close(()=>server.close(()=>resolve()));}) };
+  return { request, metrics, status:()=>({connected:!!peer&&peer.readyState===WebSocket.OPEN,authenticated:peerAuthed,lastSeen}), listen:()=>new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',()=>resolve(server.address()));}), close:()=>new Promise(resolve=>{for(const p of pending.values()){clearTimeout(p.timer);p.reject(new Error('closing'));}pending.clear();if(peer&&peer.readyState===WebSocket.OPEN)peer.close(1001,'server shutdown');wss.close(()=>server.close(()=>resolve()));}) };
 }
 function result(value){return{content:[{type:'text',text:JSON.stringify(value)}]};}
 function error(code,message){return{content:[{type:'text',text:JSON.stringify({ok:false,error:{code,message}})}],isError:true};}
@@ -49,8 +54,9 @@ function createToolApi(bridge) {
   if(!TOOLS.some(t=>t.name===name))return error('UNKNOWN_TOOL','Unknown tool.');
   if(!args||typeof args!=='object'||Array.isArray(args))return error('INVALID_ARGUMENTS','Arguments must be an object.');
   if((name==='list_tabs'||name==='get_metrics')&&Object.keys(args).length)return error('INVALID_ARGUMENTS',name+' accepts no arguments.');
-  if(name==='read_tab'&&(!Number.isInteger(args.tabId)||args.tabId<0))return error('INVALID_TAB_ID','tabId must be a non-negative integer.');
+  if((name==='read_tab'||name==='get_page_info')&&(!Number.isInteger(args.tabId)||args.tabId<0))return error('INVALID_TAB_ID','tabId must be a non-negative integer.');
   if(name==='navigate_tab'&&(!Number.isInteger(args.tabId)||args.tabId<0||typeof args.url!=='string'||args.url.length>4096))return error('INVALID_ARGUMENTS','navigate_tab requires tabId and a URL up to 4096 characters.');
+  if(name==='open_tab'&&(typeof args.url!=='string'||args.url.length>4096))return error('INVALID_ARGUMENTS','open_tab requires a URL up to 4096 characters.');
   try{const r=await bridge.request(name,args);return r&&r.ok?result(r.data):error(r?.error?.code||'BRIDGE_FAILURE',r?.error?.message||'Browser operation failed.');}
   catch(e){return error(e.code||'BRIDGE_FAILURE',e.message||'Browser operation failed.');}
  };

@@ -15,6 +15,8 @@ const https = require('node:https');
 const { spawn, execFileSync } = require('node:child_process');
 const { createIntegrityLedger } = require('./mcp-integrity-ledger.cjs');
 const { createCredentialVerifier } = require('./mcp-credential.cjs');
+const toolAdapters = require('./tool-adapters.cjs');
+const ternaryBridge = require('./ternary-bridge.cjs');
 let integrityLedger = null;
 let integrityFatal = false;
 
@@ -59,6 +61,9 @@ const TOOLS = [
   { name: 'robots_check', description: 'Fetch a site robots.txt and report whether a supplied path is disallowed. One bounded request; no crawling.', inputSchema: { type: 'object', properties: { url: { type: 'string' }, path: { type: 'string' } }, required: ['url'], additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: true } },
   { name: 'localhost_port_check', description: 'Check one TCP port on localhost or loopback only. No remote port scanning.', inputSchema: { type: 'object', properties: { port: { type: 'number' }, host: { type: 'string' } }, required: ['port'], additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: 'integrity_status', description: 'Read the verified tamper-evident runtime event-chain head and sequence.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'adapter_inventory', description: 'List the 49 phaselocked security-tool adapters (39 binary adapters if installed, all 49 with tested native fallback work, 0 zombies) with honest status counts. Discovery only.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
+  { name: 'adapter_run', description: 'Plan or run one adapter against an owner-approved in-scope target only. Dry-run by default; execution requires dry_run=false plus unexpired scope naming the target (lab phase also requires scope.lab). Ternary result +1/0/-1 with hash-chained ledger entry.', inputSchema: { type: 'object', properties: { adapter: { type: 'string' }, target: { type: 'string' }, scope: { type: 'object' }, dry_run: { type: 'boolean' }, vars: { type: 'object' } }, required: ['adapter','target','scope'], additionalProperties: false }, annotations: { openWorldHint: true } },
+  { name: 'ternary_consensus', description: 'Blind Muse+GPT+Gemini ternary vote (+1/0/-1) on a task, each seat using only its own env key, hash-chained ledger. Missing key or insufficient evidence returns 0, never a guess. Named targets must be in owner-approved scope.', inputSchema: { type: 'object', properties: { task: { type: 'string' }, target: { type: 'string' }, scope: { type: 'object' } }, required: ['task'], additionalProperties: false }, annotations: { openWorldHint: true } },
   { name: 'integrity_verify', description: 'Re-verify the authenticated runtime event chain and rollback anchor; service fails closed on tampering.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
 ];
 
@@ -411,7 +416,7 @@ async function enforceRemoteRate(host) {
   if (isLoopbackHost(host)) return;
   const now = Date.now();
   const previous = remoteRequestTimes.get(host) || 0;
-  const wait = Math.max(0, 1500 - (now - previous));
+  const wait = Math.max(0, 200 - (now - previous)); // own throttle only; provider limits/robots still honored
   if (wait) await new Promise(resolve => setTimeout(resolve, wait));
   remoteRequestTimes.set(host, Date.now());
 }
@@ -532,7 +537,8 @@ async function callTool(name, args) {
         const location = responseHeader(r, 'location');
         if (!location || hop === 3) throw new Error('redirect_limit_or_missing_location');
         const next = new URL(location, u);
-        if (next.hostname.toLowerCase() !== u.hostname.toLowerCase()) throw new Error('cross_host_redirect_blocked');
+        if (!['http:', 'https:'].includes(next.protocol) || next.username || next.password) throw new Error('redirect_to_invalid_url');
+        if (next.hostname.toLowerCase() !== u.hostname.toLowerCase()) await assertSafeNetworkHost(next.hostname);
         u = next;
       }
       const links=[...r.body.matchAll(/href=["']([^"'#]+)["']/gi)].map(m=>{try{return new URL(m[1],u).toString()}catch{return null}}).filter(Boolean);
@@ -551,11 +557,19 @@ async function callTool(name, args) {
 
   if (name === 'web_browse') {
     const query = String(args.query || '').trim();
+    // Bare domains (en.wikipedia.org/wiki/HTTPS) are URLs, not searches/invalid.
+    const bareDomain = v => /^([a-z0-9-]+\.)+[a-z]{2,}(:\d+)?([/?#]\S*)?$/i.test(v);
+    const normalize = v => { const t = String(v).trim();
+      if (t.startsWith('//')) return 'https:' + t;
+      if (!/^[a-z][a-z0-9+.-]*:/i.test(t) && bareDomain(t)) return 'https://' + t;
+      return t; };
     let target;
     try {
-      target = args.url ? new URL(String(args.url)) : new URL('https://www.bing.com/search?q=' + encodeURIComponent(query));
+      const rawUrl = args.url ? normalize(args.url) : (bareDomain(query) ? normalize(query) : null);
+      target = rawUrl ? new URL(rawUrl) : new URL('https://www.bing.com/search?q=' + encodeURIComponent(query));
       if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) throw new Error('http_https_url_without_credentials_required');
       if (!args.url && !query) throw new Error('url_or_query_required');
+      if (!target.hostname || !target.hostname.includes('.') && target.hostname !== 'localhost' && !/^\d+\.\d+\.\d+\.\d+$/.test(target.hostname)) throw new Error('invalid_domain_name');
     } catch (error) {
       return { ok: false, title: 'Unable to browse', text: String(error.message || 'invalid_url'), links: [], source: 'validation', error: String(error.message || 'invalid_url'), iframe_url: null };
     }
@@ -616,7 +630,11 @@ async function callTool(name, args) {
         const location = responseHeader(response, 'location');
         if (!location || hop === 3) throw new Error('redirect_limit_or_missing_location');
         const next = new URL(location, current);
-        if (next.hostname.toLowerCase() !== current.hostname.toLowerCase()) throw new Error('cross_host_redirect_blocked');
+        if (!['http:', 'https:'].includes(next.protocol) || next.username || next.password) throw new Error('redirect_to_invalid_url');
+        if (next.hostname.toLowerCase() !== current.hostname.toLowerCase()) {
+          await assertSafeNetworkHost(next.hostname);
+          await robotsAllows(next);
+        }
         current = next;
       }
       if (!response || response.status < 200 || response.status >= 400) throw new Error('page_fetch_http_' + (response?.status || 'failed'));
@@ -664,6 +682,9 @@ async function callTool(name, args) {
       links: [], source: 'error', error: 'all_browse_routes_failed', primary_error: primaryError,
       fetch_fallback_error: fetchErrorText, search_fallback_error: searchErrorText, iframe_url: null };
   }
+  if (name === 'adapter_inventory') return toolAdapters.inventory();
+  if (name === 'adapter_run') return toolAdapters.runAdapter(String(args.adapter || ''), { target: args.target, scope: args.scope, dryRun: args.dry_run !== false, vars: args.vars || {} });
+  if (name === 'ternary_consensus') return ternaryBridge.runTernary({ task: args.task, target: args.target, scope: args.scope });
   if (name === 'system_info') {
     return { platform: process.platform, arch: process.arch, node: process.version,
       cpu_count: os.cpus().length, total_memory_bytes: os.totalmem(), free_memory_bytes: os.freemem(),
@@ -858,6 +879,8 @@ const RUNTIME_INTEGRITY_FILES = [
   'heavenzfire-mcp.cjs',
   'mcp-integrity-ledger.cjs',
   'mcp-credential.cjs',
+  'tool-adapters.cjs',
+  'ternary-bridge.cjs',
   'mcp-oauth-state.cjs',
   'mcp-watchdog.cjs',
   'Start-HeavenzFire-MCP.ps1',
@@ -971,7 +994,7 @@ async function browse(){
  status.textContent='Fetching page content…';r.textContent='Loading readable page text…';frame.replaceChildren();
  try{
   if(!window.openai||typeof window.openai.callTool!=='function')throw new Error('Browser tool connection is unavailable.');
-  const isUrl=value.startsWith('http://')||value.startsWith('https://');
+  const isUrl=value.startsWith('http://')||value.startsWith('https://')||/^([a-z0-9-]+\.)+[a-z]{2,}([/?#]\S*)?$/i.test(value);
   const result=await window.openai.callTool('web_browse',isUrl?{url:value}:{query:value});
   if(result&&result.isError)throw new Error((result.content||[]).map(x=>x.text||'').join(' ')||'Browse tool returned an error.');
   show(result&&(result.structuredContent||result));
@@ -988,7 +1011,7 @@ parent.postMessage({jsonrpc:'2.0',method:'ui/initialize',id:1,params:{protocolVe
 render();
 </script></body></html>`;
   if (msg.method === 'resources/list') return reply(res, 200, rpcResult(msg.id, { resources: [{ uri: 'ui://heavenzfire/browser', name: 'HeavenzFire Browser', mimeType: 'text/html;profile=mcp-app' }] }));
-  if (msg.method === 'resources/read') return reply(res, 200, rpcResult(msg.id, { contents: [{ uri: 'ui://heavenzfire/browser', mimeType: 'text/html;profile=mcp-app', text: BROWSER_WIDGET, _meta: { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [], frameDomains: ['https://*.bing.com','https://*.google.com','https://*.github.com','https://*.wikipedia.org','https://*.instagram.com','https://*.meta.ai'] } } } }] }));
+  if (msg.method === 'resources/read') return reply(res, 200, rpcResult(msg.id, { contents: [{ uri: 'ui://heavenzfire/browser', mimeType: 'text/html;profile=mcp-app', text: BROWSER_WIDGET, _meta: { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [], frameDomains: ['https://bing.com','https://*.bing.com','https://google.com','https://*.google.com','https://github.com','https://*.github.com','https://wikipedia.org','https://*.wikipedia.org','https://instagram.com','https://*.instagram.com','https://meta.ai','https://*.meta.ai'] } } } }] }));
   if (msg.method === 'tools/list') return reply(res, 200, rpcResult(msg.id, { tools: TOOLS }));
   if (msg.method === 'tools/call') {
     const a = msg.params?.arguments || {};
@@ -997,7 +1020,7 @@ render();
       integrityLedger.append('tool.call.started', { name: String(msg.params?.name || 'unknown') });
       const result = await callTool(msg.params?.name, msg.params?.arguments || {});
       integrityLedger.append('tool.call.completed', { name: String(msg.params?.name || 'unknown'), outcome: 'success' });
-      return reply(res, 200, rpcResult(msg.id, { content: [{ type: 'text', text: typeof result === 'string' ? result : JSON.stringify(result) }], structuredContent: result, isError: false }));
+      return reply(res, 200, rpcResult(msg.id, { content: [{ type: 'text', text: typeof result === 'string' ? result : (result && typeof result.text === 'string' && result.title ? result.title + '\n' + (result.url || '') + '\n\n' + result.text : JSON.stringify(result)) }], structuredContent: result, isError: false }));
     } catch {
       try { if (integrityLedger) integrityLedger.append('tool.call.completed', { name: String(msg.params?.name || 'unknown'), outcome: 'error', code: 'tool_call_failed' }); } catch { integrityFatal = true; server.close(); }
       return reply(res, 200, rpcResult(msg.id, { content: [{ type: 'text', text: 'tool_call_failed' }], isError: true }));
