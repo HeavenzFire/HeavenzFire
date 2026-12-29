@@ -1,0 +1,32 @@
+name: Provenance trust policy
+on:
+  pull_request:
+    paths:
+      - 'src/core/provenance-trust-policy.js'
+      - 'tools/release/provenance-trust-policy.cjs'
+      - 'tools/release/provenance-trust-policy.test.cjs'
+      - '.github/workflows/provenance-trust-policy.yml'
+  push:
+    branches: [main, hardbake/local-orchestrator-dots]
+    paths:
+      - 'src/core/provenance-trust-policy.js'
+      - 'tools/release/provenance-trust-policy.cjs'
+      - 'tools/release/provenance-trust-policy.test.cjs'
+      - '.github/workflows/provenance-trust-policy.yml'
+permissions:
+  contents: read
+jobs:
+  provenance-trust-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/provenance-trust-policy.js
+          node --check tools/release/provenance-trust-policy.cjs
+          node --check tools/release/provenance-trust-policy.test.cjs
+      - name: Real-key trust policy tests
+        run: node --test tools/release/provenance-trust-policy.test.cjs
