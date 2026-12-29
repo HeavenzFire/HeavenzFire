@@ -29,10 +29,22 @@ test('counts only completed inference attributed to registered brain and lease',
  const base={workerId:'dot-a',taskId:'t',model:'qwen2.5:0.5b',provider:'ollama',status:'completed',inputTokens:5,outputTokens:7,outputSha256:hash('out')};
  assert.throws(()=>swarm.recordInference({ ...base,eventId:'bad-brain',brain:'other'}),{code:'brain_attribution_mismatch'});
  assert.throws(()=>swarm.recordInference({ ...base,eventId:'queued',brain:'qwen2.5:0.5b',status:'queued'}),{code:'inference_not_completed'});
- const event=swarm.recordInference({...base,eventId:'ev-1',brain:'qwen2.5:0.5b'});
+ swarm.beginInference({slotId:'slot-1',workerId:'dot-a',taskId:'t'});
+ const event=swarm.recordInference({...base,eventId:'ev-1',slotId:'slot-1',brain:'qwen2.5:0.5b'});
  assert.equal(event.calls,1);assert.equal(swarm.snapshot().inferenceCalls,1);
- assert.throws(()=>swarm.recordInference({...base,eventId:'ev-1',brain:'qwen2.5:0.5b'}),{code:'duplicate_inference_event'});
+ assert.throws(()=>swarm.recordInference({...base,eventId:'ev-1',slotId:'slot-1',brain:'qwen2.5:0.5b'}),{code:'duplicate_inference_event'});
  assert.equal(swarm.completeTask({workerId:'dot-a',taskId:'t',leaseToken:lease.leaseToken,receiptId:'r-1'}).status,'completed');
+});
+test('enforces concurrency-one inference admission before model work starts',()=>{
+ const {swarm}=fixture();
+ for(const id of ['a','b']){swarm.register({workerId:id,kind:'dots',role:'analyst',backend:'ollama',brain:'brain-'+id});swarm.heartbeat({workerId:id});swarm.createTask({taskId:'t-'+id,idempotencyKey:'k-'+id,targetKind:'dots',payloadSha256:hash(id)});}
+ swarm.claimTask({workerId:'a',taskId:'t-a'});swarm.claimTask({workerId:'b',taskId:'t-b'});
+ swarm.beginInference({slotId:'slot-a',workerId:'a',taskId:'t-a'});
+ assert.equal(swarm.snapshot().activeInference,1);
+ assert.throws(()=>swarm.beginInference({slotId:'slot-b',workerId:'b',taskId:'t-b'}),{code:'inference_capacity'});
+ const event=swarm.recordInference({eventId:'e-a',slotId:'slot-a',workerId:'a',taskId:'t-a',brain:'brain-a',model:'qwen2.5:0.5b',provider:'ollama',status:'completed',inputTokens:1,outputTokens:1,outputSha256:hash('a')});
+ assert.equal(event.calls,1);assert.equal(swarm.snapshot().activeInference,0);
+ swarm.beginInference({slotId:'slot-b',workerId:'b',taskId:'t-b'});
 });
 test('service workers complete service work but never count inference',()=>{
  const {swarm}=fixture();swarm.register({workerId:'edge-1',kind:'service',role:'edge-router',capabilities:['route']});
