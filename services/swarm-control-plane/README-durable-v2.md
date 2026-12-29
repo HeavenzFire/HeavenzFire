@@ -4,7 +4,7 @@
 - `supabase/migrations/002_swarm_control_plane_v2.sql`: durable workers, tasks, leases, heartbeats, named inference counters, receipt links, a durable singleton inference-admission slot, RLS, and RPCs.
 - `edge/src/index.ts`: adds authenticated `/v1/swarm/*` routes to the existing `heavenzfire-mcp` Worker while retaining `/v1/receipts` and `/v1/receipts/head`.
 - `durable-swarm.mock.cjs`: deterministic in-memory contract model; not a database emulator.
-- `zdh-swarm-daemon.cjs`: single-loop service worker that registers, heartbeats, and flushes receipts sequentially. It does not execute model inference or claim Dots tasks. `SWARM_DRY_RUN=1` simulates registration/heartbeat and scans the outbox without network calls or file moves; add `--once` to exit after one dry-run cycle.
+- `zdh-swarm-daemon.cjs`: single-loop service worker that registers, heartbeats, and flushes receipts sequentially. It does not execute model inference or claim Dots tasks. `SWARM_DRY_RUN=1` simulates registration/heartbeat and counts receipt hash fields with valid 64-character lowercase hex shape without network calls or file moves; this is not full receipt verification; add `--once` to exit after one dry-run cycle.
 - Windows Task Scheduler and Linux systemd definitions are templates only.
 
 ## API routes
