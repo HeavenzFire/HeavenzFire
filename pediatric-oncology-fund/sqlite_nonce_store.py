@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
+import os
 import re
 import sqlite3
 from pathlib import Path
@@ -44,7 +45,7 @@ class SQLiteNonceStore:
     def __init__(self, database: PathLike) -> None:
         self.database = str(database)
         if self.database != ":memory:":
-            Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+            Path(self.database).parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         connection = self._connect()
         try:
             connection.execute("PRAGMA journal_mode=WAL")
@@ -224,6 +225,10 @@ class SQLiteCheckpointAuthority:
             """, (self.ZERO_HASH, self.ZERO_HASH, genesis_time))
         finally:
             connection.close()
+        # Restrict the authority database to its owning OS account on POSIX.
+        # Windows ACLs must be provisioned and audited by the deployment operator.
+        if os.name != "nt":
+            os.chmod(self.database, 0o600)
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.database, timeout=15.0, isolation_level=None)
@@ -534,6 +539,12 @@ if __name__ == "__main__":
                 connection.close()
             with self.assertRaisesRegex(RuntimeError, "history chain invalid|head/history mismatch"):
                 self.authority.current()
+
+        def test_authority_database_is_owner_only_on_posix(self):
+            if os.name == "nt":
+                self.skipTest("Windows ACL validation is deployment-specific")
+            mode = os.stat(self.database).st_mode & 0o777
+            self.assertEqual(mode, 0o600)
 
         def test_authority_database_uses_full_synchronous_mode(self):
             connection = self.authority._connect()
