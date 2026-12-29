@@ -13,7 +13,7 @@ function main(argv) {
       const record = custody.build(read(packetFile), read(rootFile), fs.readFileSync(path.resolve(privateKeyFile), 'utf8'), { publicKeys: read(publicKeysFile) });
       write(outputFile, record);
       process.stdout.write(JSON.stringify({ decision: record.decision, custodyId: record.custodyId }) + '\n');
-      return 0;
+      return record.decision === 'accept' ? 0 : 1;
     }
     if (command === 'verify') {
       const [recordFile, packetFile, rootFile, publicKeyFile, publicKeysFile] = args;
