@@ -18,6 +18,13 @@ name: Inference mesh hosted verification
       - '.github/workflows/inference-mesh-hosted.yml'
 permissions:
   contents: read
+
+# Inference verification is independent of head-proof; only newer inference
+# runs cancel stale inference runs, never exact-kill or cascade verification.
+concurrency:
+  group: inference-mesh-hosted-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify-inference-mesh:
     runs-on: ubuntu-latest
