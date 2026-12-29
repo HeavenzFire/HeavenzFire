@@ -17,6 +17,7 @@ git status --short
 git rev-parse HEAD
 docker info
 act --version
+mkdir -p artifacts/act
 act push -W .github/workflows/native-core-branch-ci.yml
 ~~~
 
