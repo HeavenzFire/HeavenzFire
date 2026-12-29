@@ -113,3 +113,9 @@ Remove automatic startup:
 ```powershell
 .\UnifiedField\Tasker\Start-HeavenzFireTasker.ps1 -Action RemoveStartup
 ```
+
+## Durable replay quarantine and job-manager enforcement
+
+The replay quarantine registry is persisted through the existing LocalOrchestrator TaskLedger as an append-only JSONL WAL. Each append uses the ledger's exclusive inter-process lock and fsync; startup reloads the latest quarantine records and fails closed on malformed ledger records. The default path is adjacent to the Tasker job ledger with a `.quarantine.jsonl` suffix; set `quarantinePath` to override it.
+
+Tasker loads this registry before recovering interrupted jobs, blocks quarantined jobs from scheduling/resume/dispatch, and exposes `tasker.quarantine(id, details)` plus `listQuarantined()`. The authenticated local Tasker API accepts `POST /api/jobs/:id/quarantine`. Active handlers receive an AbortSignal; quarantine aborts cooperative handlers and prevents the job from being marked successful or retried. A handler that ignores AbortSignal cannot be forcibly terminated by JavaScript; handlers must honor the signal around cancellable work.
