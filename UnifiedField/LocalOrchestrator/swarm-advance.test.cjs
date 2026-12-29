@@ -1,0 +1,17 @@
+'use strict';
+const test=require('node:test'); const assert=require('node:assert/strict');
+const {validateRoleParity,negotiateRoute,createCircuitBreaker,executeWithFailover}=require('./swarm-advance.cjs');
+const ids=['architect','planner','researcher','requirements','designer','builder','integrator','test-engineer','security-reviewer','adversarial-verifier','reliability-engineer','performance-analyst','documentation','evidence-auditor','release-manager','synthesis'];
+const roles=ids.map((id,i)=>({id,dependsOn:i===0?[]:[ids[i-1]]}));
+const providers=[
+{id:'remote-fast',mode:'online',endpoint:'https://inference.example/v1',healthy:true,latencyMs:8,active:0,capacity:8},
+{id:'local-a',mode:'offline',endpoint:'http://127.0.0.1:11434',healthy:true,latencyMs:40,active:1,capacity:4},
+{id:'local-b',mode:'offline',endpoint:'http://127.0.0.1:11435',healthy:true,latencyMs:20,active:0,capacity:2}
+];
+test('16-role parity checks identities and dependency DAG',()=>{assert.deepEqual(validateRoleParity(roles,roles),{ok:true,code:'ROLE_PARITY_VERIFIED',roles:16});assert.equal(validateRoleParity(roles.slice(1),roles).code,'ROLE_COUNT_MISMATCH');const drift=roles.map(r=>({...r,dependsOn:[...r.dependsOn]}));drift[3].dependsOn=['architect'];assert.equal(validateRoleParity(drift,roles).code,'ROLE_DEPENDENCY_DRIFT');const cycle=roles.map(r=>({...r,dependsOn:[...r.dependsOn]}));cycle[0].dependsOn=['synthesis'];assert.equal(validateRoleParity(cycle,cycle).code,'ROLE_DAG_INVALID');});
+test('offline route wins even when online latency is lower',()=>{const r=negotiateRoute({task:{sensitivity:'public',externalDataAllowed:true},providers,policy:{allowOnline:true,humanApproved:true}});assert.equal(r.selected,'local-b');assert.deepEqual(r.orderedCandidates,['local-b','local-a','remote-fast']);});
+test('online route requires explicit approval and public-data clearance',()=>{const r=negotiateRoute({task:{sensitivity:'private',externalDataAllowed:true},providers,policy:{allowOnline:true,humanApproved:true}});assert.deepEqual(r.orderedCandidates,['local-b','local-a']);});
+test('unhealthy providers produce abstention',()=>{const r=negotiateRoute({task:{sensitivity:'public',externalDataAllowed:true},providers:providers.map(p=>({...p,healthy:false})),policy:{}});assert.equal(r.code,'NO_ELIGIBLE_ROUTE');});
+test('breaker permits one half-open probe and resets on success',()=>{let now=100;const b=createCircuitBreaker({failureThreshold:2,cooldownMs:50,now:()=>now});b.recordFailure();b.recordFailure();assert.equal(b.snapshot().state,'OPEN');assert.equal(b.acquire().allowed,false);now+=51;assert.deepEqual(b.acquire(),{allowed:true,probe:true});assert.equal(b.acquire().allowed,false);b.recordSuccess();assert.equal(b.snapshot().state,'CLOSED');});
+test('failover advances only on retryable failures',async()=>{const calls=[];const r=await executeWithFailover({routes:[{id:'local'},{id:'approved-online'}],invoke:async route=>{calls.push(route.id);if(route.id==='local')throw Object.assign(new Error('offline_timeout'),{retryable:true});return {ok:true,value:'accepted'};}});assert.deepEqual(calls,['local','approved-online']);assert.equal(r.ok,true);assert.equal(r.route,'approved-online');assert.equal(r.attempts.length,1);});
+test('policy denial stops without dispatching a second route',async()=>{const calls=[];const r=await executeWithFailover({routes:[{id:'first'},{id:'second'}],invoke:async route=>{calls.push(route.id);throw new Error('policy_denied');}});assert.deepEqual(calls,['first']);assert.equal(r.code,'ALL_ROUTES_FAILED');});
