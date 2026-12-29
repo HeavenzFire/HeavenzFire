@@ -161,7 +161,7 @@ multi-host shared replay service; WAL databases must remain on one host.
 
 The checked-in test inventory currently includes 4 anchor-manifest tests, 12 signed
 anchor tests, 8 authority integration tests, 11 Ed25519 approval broker tests, and
-21 Python SQLite nonce/checkpoint tests (56 authored test cases total). This is an
+22 Python SQLite nonce/checkpoint tests (57 authored test cases total). This is an
 inventory count only; it is not a passing-test count. Acceptance requires a completed
 workflow against the exact branch commit, all required jobs green, and independent
 review of the authority and recovery design.
