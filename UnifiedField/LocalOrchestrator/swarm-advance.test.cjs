@@ -922,6 +922,30 @@ test('pinned HTTPS dispatch detaches abort listeners after every terminal failur
 });
 
 
+
+test('pinned HTTPS dispatch rejects a request that closes before any response', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  let requestDestroyed=false;
+  const httpsClient={request() {
+    const request=new EventEmitter();
+    request.setTimeout=()=>{};
+    request.write=()=>{};
+    request.end=()=>queueMicrotask(()=>{
+      request.emit('close');
+      request.emit('error',new Error('late socket failure'));
+    });
+    request.destroy=()=>{requestDestroyed=true;};
+    return request;
+  }};
+  const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient});
+  assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_REQUEST_CLOSED_EARLY'});
+  assert.equal(requestDestroyed,true);
+});
+
+
+
 test('pinned HTTPS dispatch rejects an incomplete response that closes before end', async () => {
   const { EventEmitter } = require('node:events');
   const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
