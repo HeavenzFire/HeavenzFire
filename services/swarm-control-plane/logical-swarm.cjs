@@ -89,7 +89,6 @@ function createLogicalSwarm(options={}) {
     if(!slot) throw fail('missing_inference_slot','completed inference requires a prior active inference slot');
     const w=workers.get(text(input.workerId,'workerId',128)), t=tasks.get(text(input.taskId,'taskId',128));
     if(slot.workerId!==input.workerId||slot.taskId!==input.taskId) throw fail('inference_slot_mismatch','inference slot owner mismatch');
-    const w=workers.get(text(input.workerId,'workerId',128)), t=tasks.get(text(input.taskId,'taskId',128));
     if(!w||!t||t.status!=='leased'||t.assignedWorkerId!==w.workerId) throw fail('inference_without_lease','inference requires task lease');
     if(w.kind!=='dots') throw fail('service_worker_cannot_infer','service worker is not a model brain');
     const brain=text(input.brain,'brain',100), model=text(input.model,'model',120), provider=text(input.provider,'provider',80);
