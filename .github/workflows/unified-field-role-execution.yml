@@ -134,6 +134,7 @@ jobs:
                   evidenceClass = $_.evidenceClass
                   status = $_.status
                   providerModel = $_.providerModel
+                  providerRequestId = $_.providerRequestId
                   outputBytes = $_.outputBytes
                   responseSha256 = $_.responseSha256
                 }
