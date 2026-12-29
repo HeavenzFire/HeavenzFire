@@ -2,7 +2,7 @@ name: Cloudflare Edge Contract
 
 on:
   push:
-    branches: [fix/hive-orchestrator-ready]
+    branches: [fix/hive-orchestrator-ready, owned-floor/private-runner-control-template]
     paths:
       - 'UnifiedField/CloudflareEdge/**'
       - '.github/workflows/cloudflare-edge-contract.yml'
