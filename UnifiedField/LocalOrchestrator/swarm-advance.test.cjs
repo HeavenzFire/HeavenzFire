@@ -949,21 +949,22 @@ test('pinned HTTPS dispatch rejects partial bytes followed by an early close and
 });
 
 
-test('pinned HTTPS dispatch rejects an aborted response after partial bytes and ignores late events', async () => {
+test('pinned HTTPS dispatch destroys an aborted partial response and ignores late events', async () => {
   const { EventEmitter } = require('node:events');
   const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
   const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  let requestDestroyed=false, responseDestroyed=false;
   const httpsClient={request(options,callback) {
     const request=new EventEmitter();
     request.setTimeout=()=>{};
     request.write=()=>{};
-    request.destroy=()=>{};
+    request.destroy=()=>{requestDestroyed=true;};
     request.end=()=>{
       const response=new EventEmitter();
       response.statusCode=200;
       response.complete=false;
       response.headers={};
-      response.destroy=()=>{};
+      response.destroy=()=>{responseDestroyed=true;};
       callback(response);
       queueMicrotask(()=>{
         response.emit('data',Buffer.from('partial response'));
@@ -976,5 +977,7 @@ test('pinned HTTPS dispatch rejects an aborted response after partial bytes and 
     return request;
   }};
   const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient});
-  assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_RESPONSE_ABORTED'});
+  assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_RESPONSE_ABORTED',statusCode:200});
+  assert.equal(requestDestroyed,true);
+  assert.equal(responseDestroyed,true);
 });
