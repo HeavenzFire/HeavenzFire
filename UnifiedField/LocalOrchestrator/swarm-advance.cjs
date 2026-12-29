@@ -1,6 +1,7 @@
 'use strict';
 const net = require('node:net');
 const dns = require('node:dns').promises;
+const https = require('node:https');
 const EXPECTED_ROLE_COUNT = 16;
 const verifiedDnsResolutions = new WeakSet();
 function validateRoleParity(manifestRoles, canonicalRoles) {
@@ -164,6 +165,55 @@ function createPinnedHttpsRequestOptions(provider, resolution, { method='GET', h
   return Object.freeze({ ok:true, code:'PINNED_HTTPS_OPTIONS_READY', options });
 }
 
+
+async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', headers={}, timeoutMs=10000, body, httpsClient=https, maxResponseBytes=1048576 }={}) {
+  const prepared = createPinnedHttpsRequestOptions(provider, resolution, { method, headers, timeoutMs });
+  if (!prepared.ok) return { ok:false, code:prepared.code };
+  if (!httpsClient || typeof httpsClient.request !== 'function' ||
+      (body !== undefined && typeof body !== 'string' && !Buffer.isBuffer(body)) ||
+      !Number.isInteger(maxResponseBytes) || maxResponseBytes < 1 || maxResponseBytes > 16777216) {
+    return { ok:false, code:'PINNED_HTTPS_TRANSPORT_INPUT_INVALID' };
+  }
+  return new Promise(resolve => {
+    let settled = false;
+    const finish = value => { if (!settled) { settled = true; resolve(value); } };
+    let request;
+    try {
+      request = httpsClient.request(prepared.options, response => {
+        const chunks = [];
+        let received = 0;
+        response.on('data', chunk => {
+          const data = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+          received += data.length;
+          if (received > maxResponseBytes) {
+            finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_TOO_LARGE', statusCode:response.statusCode || null });
+            if (typeof response.destroy === 'function') response.destroy();
+            if (request && typeof request.destroy === 'function') request.destroy();
+            return;
+          }
+          chunks.push(data);
+        });
+        response.on('end', () => finish({
+          ok:true, code:'PINNED_HTTPS_RESPONSE_RECEIVED',
+          statusCode:response.statusCode || null,
+          headers:response.headers || {},
+          body:Buffer.concat(chunks).toString('utf8')
+        }));
+        response.on('error', () => finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_FAILED' }));
+      });
+      request.on('error', () => finish({ ok:false, code:'PINNED_HTTPS_REQUEST_FAILED' }));
+      request.setTimeout(timeoutMs, () => {
+        finish({ ok:false, code:'PINNED_HTTPS_TIMEOUT' });
+        if (typeof request.destroy === 'function') request.destroy();
+      });
+      if (body !== undefined) request.write(body);
+      request.end();
+    } catch {
+      finish({ ok:false, code:'PINNED_HTTPS_REQUEST_FAILED' });
+    }
+  });
+}
+
 function createCircuitBreaker({ failureThreshold=3, cooldownMs=30000, now=Date.now }={}) {
   if (!Number.isInteger(failureThreshold) || failureThreshold<1 || !Number.isFinite(cooldownMs) || cooldownMs<1 || typeof now!=='function') throw new TypeError('invalid_circuit_breaker_configuration');
   let failures=0, openedAt=0, probeInFlight=false, generation=0;
@@ -215,4 +265,4 @@ async function executeWithFailover({ routes, invoke, isRetryable=e=>!!(e&&e.retr
   }
   return {ok:false,code:'ALL_ROUTES_FAILED',attempts};
 }
-module.exports={EXPECTED_ROLE_COUNT,validateRoleParity,negotiateRoute,createCircuitBreaker,executeWithFailover,isPublicOnlineHost,resolvePublicOnlineEndpoint,createPinnedHttpsRequestOptions};
+module.exports={EXPECTED_ROLE_COUNT,validateRoleParity,negotiateRoute,createCircuitBreaker,executeWithFailover,isPublicOnlineHost,resolvePublicOnlineEndpoint,createPinnedHttpsRequestOptions,dispatchPinnedHttpsRequest};
