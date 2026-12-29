@@ -7,7 +7,7 @@ name: Dots Cascade 10000
   workflow_dispatch:
   push:
     branches: [hardbake/local-orchestrator-dots]
-    paths: ['.github/workflows/dots-500-cloud.yml', 'UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs', 'UnifiedField/LocalOrchestrator/dots-hardbake.cjs']
+    paths: ['.github/workflows/dots-500-cloud.yml', 'UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs', 'UnifiedField/LocalOrchestrator/dots-hardbake.cjs', 'tools/readiness/cascade-proof.cjs', 'tools/readiness/head-proof.cjs']
 permissions:
   contents: read
 concurrency:
@@ -175,4 +175,30 @@ jobs:
           name: dots-wave6-shard-${{ matrix.shard }}
           path: wave*-shard-*.json
           retention-days: 7
+          if-no-files-found: error
+
+  cascade-proof:
+    needs: wave6
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dots-wave6-shard-*
+          path: cascade-shards
+          merge-multiple: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify and sign exact 10000-agent cascade evidence
+        env:
+          GITHUB_SHA: \${{ github.sha }}
+          HF_CASCADE_SHARDS_DIR: cascade-shards
+          HF_CASCADE_PROOF_OUT: cascade-proof.json
+        run: node tools/readiness/cascade-proof.cjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cascade-proof-\${{ github.sha }}
+          path: cascade-proof.json
+          retention-days: 14
           if-no-files-found: error
