@@ -5,7 +5,14 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $localAppData = $env:LOCALAPPDATA
 if (-not $localAppData) { $localAppData = Join-Path $env:USERPROFILE 'AppData\Local' }
 $namespace = if ($Namespace) { $Namespace } elseif ($env:HF_CANOPY_NAMESPACE) { $env:HF_CANOPY_NAMESPACE } else { 'default' }
-if ($namespace -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,47}
+if ($namespace -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$') { throw 'invalid_state_namespace' }
+$stateRoot = Join-Path $localAppData 'HeavenzFire\Canopy'
+$rootkeeperState = Join-Path $localAppData 'HeavenzFire\Rootkeeper'
+if ($namespace -ne 'default') {
+  $stateRoot = Join-Path $stateRoot $namespace
+  $rootkeeperState = Join-Path $rootkeeperState $namespace
+}
+$env:HF_CANOPY_NAMESPACE = $namespace
 $secretRoot = Join-Path $stateRoot 'secrets'
 $logRoot = Join-Path $stateRoot 'logs'
 $node = (Get-Command node.exe -ErrorAction Stop).Source
