@@ -13,11 +13,27 @@ permissions:
 
 jobs:
   execute-sixteen-role-dag:
-    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/fix/hive-orchestrator-ready') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/hive-orchestrator-ready') }}
+    if: ${{ github.event.repository.private == true && ((github.event_name == 'push' && github.ref == 'refs/heads/fix/hive-orchestrator-ready') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/hive-orchestrator-ready')) }}
     runs-on: [self-hosted, Windows, X64, zdh-8gb, heavenzfire-inference]
     # Exactly one registered runner with these labels enforces concurrency 1 across this lane.
     timeout-minutes: 90
     steps:
+      - name: ZDH RAM admission gate (8GB-class host; no process termination)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $os = Get-CimInstance Win32_OperatingSystem
+          $totalMb = [math]::Round($os.TotalVisibleMemorySize / 1024)
+          $freeMb = [math]::Round($os.FreePhysicalMemory / 1024)
+          "ZDH_TOTAL_RAM_MB=$totalMb"
+          "ZDH_FREE_RAM_MB=$freeMb"
+          "ZDH_MIN_FREE_RAM_MB=2048"
+          if ($totalMb -lt 6144 -or $totalMb -gt 10240) {
+            throw "ZDH_RAM_CLASS_MISMATCH: detected $totalMb MB total; expected an approximately 8GB host. No heavy work started."
+          }
+          if ($freeMb -lt 2048) {
+            throw "ZDH_RAM_GATE_BLOCKED: free RAM $freeMb MB is below 2048 MB. Zach must relieve Chrome/workload pressure manually. No processes were terminated; runner becomes available for the next queued job."
+          }
       - name: Check out exact triggering commit without persisted credentials
         uses: actions/checkout@v4
         with:
@@ -29,20 +45,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Wait for safe RAM headroom (manual Chrome relief only)
-        shell: pwsh
-        run: |
-          $os = Get-CimInstance Win32_OperatingSystem
-          $totalMb = [math]::Round($os.TotalVisibleMemorySize / 1024)
-          $freeMb = [math]::Round($os.FreePhysicalMemory / 1024)
-          "ZDH_TOTAL_RAM_MB=$totalMb"
-          "ZDH_FREE_RAM_MB=$freeMb"
-          "ZDH_MIN_FREE_RAM_MB=2048"
-          if ($freeMb -lt 2048) {
-            throw "ZDH_RAM_GATE_BLOCKED: free RAM $($freeMb)MB is below 2048MB. Zach must relieve Chrome/workload pressure manually; no processes were terminated. Runner released for the next queued job."
-          }
-
-
       - name: Verify local Ollama and exact registered role models
         shell: pwsh
         run: |
