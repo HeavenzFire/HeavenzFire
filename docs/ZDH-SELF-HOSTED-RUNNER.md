@@ -12,12 +12,12 @@ The repository was verified public when this runbook was prepared. Do not regist
 
 ## Required labels
 
-The Windows runner has GitHub's default labels plus two custom labels: zdh and heavenzfire, in addition to the defaults self-hosted, windows, and x64.
+The Windows runner has GitHub's default labels plus four custom labels: zdh, heavenzfire, zdh-8gb, and heavenzfire-inference, in addition to the defaults self-hosted, windows, and x64.
 
 The workflow requires:
 
 ~~~yaml
-runs-on: [self-hosted, windows, x64, zdh]
+runs-on: [self-hosted, windows, x64, zdh, heavenzfire]
 ~~~
 
 The runner must reach GitHub Actions and local Ollama at http://127.0.0.1:11434. Node.js 22 is provisioned by the workflow. The workflow never downloads models.
@@ -35,7 +35,7 @@ Set-Location 'C:\actions-runner-zdh'
 $secureToken = Read-Host 'One-time GitHub runner registration token' -AsSecureString
 $runnerToken = [System.Net.NetworkCredential]::new('', $secureToken).Password
 try {
-    $configArgs = @('--unattended', '--url', 'https://github.com/HeavenzFire/HeavenzFire', '--token', $runnerToken, '--name', 'ZDH', '--labels', 'zdh,heavenzfire', '--work', '_work')
+    $configArgs = @('--unattended', '--url', 'https://github.com/HeavenzFire/HeavenzFire', '--token', $runnerToken, '--name', 'ZDH', '--labels', 'zdh,heavenzfire,zdh-8gb,heavenzfire-inference', '--work', '_work')
     & .\config.cmd @configArgs
     if ($LASTEXITCODE -ne 0) { throw 'Runner registration did not complete successfully.' }
 }
@@ -76,7 +76,7 @@ This is the exact model ID in UnifiedField/QuantumLab/agent-brain-registry.cjs. 
 
 ## Start and verify the exact-head run
 
-After the repository is private and GitHub shows runner ZDH as Idle with all five labels:
+After the repository is private and GitHub shows runner ZDH as Idle with all seven labels:
 
 1. Open Actions → Unified Field 16-role inference diagnostic (ZDH local).
 2. Select branch fix/hive-orchestrator-ready.
