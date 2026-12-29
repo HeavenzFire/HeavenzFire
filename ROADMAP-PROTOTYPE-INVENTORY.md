@@ -212,3 +212,20 @@ The checked-in repository discovery snapshot is still dated 2026-10-20 (276 resu
 ### Workstream boundary
 
 The repository inventory validator now enforces the ownership/grouping metadata introduced above. The signed-anchor verifier has expanded negative tests for trust-context completeness and clock configuration. These code changes are committed on the required branch; the dedicated inventory CI run is the authoritative next verification gate. No local dirty checkout was modified, no secrets were read or written, and no default-branch changes or merges were performed.
+
+## Source-of-truth checkpoint — current branch tip
+
+This checkpoint records the branch tip immediately before this document update:
+
+- Observed branch HEAD: `c441d7d16d7a29834fbf32b20adbcc3938325beb`
+- Tree entries: 1943; truncated=false
+- Workflow definitions: 138
+- Registry components: 25
+- Canonical repository identities: 21
+- Accountable owners explicitly unassigned: 25
+- Commit status at observed HEAD: `pending`, 0 status contexts
+- Exact-SHA workflow runs: Repository Inventory Validation #52413773889 pending/no conclusion
+
+The latest exact-SHA inventory validation run observed during this checkpoint is pending. No green CI claim is made. The inventory CI workflow is read-only and scoped to this branch; it checks validator syntax, runs the registry/ownership tests, and validates the checked-in inventory and registry.
+
+The account-wide repository search snapshot remains dated 2026-10-20. The source tree is current to the observed branch tip, but account-wide discovery freshness remains blocked. Human component accountability also remains unresolved: all 25 records explicitly carry unassigned ownership rather than inferred ownership.
