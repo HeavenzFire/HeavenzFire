@@ -7,6 +7,10 @@ on:
     paths: ["docs/sigils/**", "src/oasis/**", "tests/test_sigil_catalog.py", ".github/workflows/w3-2-sigil-validation.yml"]
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
     runs-on: ubuntu-latest

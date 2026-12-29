@@ -37,6 +37,10 @@ on:
       - "examples/consent-policy.json"
       - "examples/consent-request.json"
       - ".github/workflows/unified-field-registry.yml"
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   unified-field-tests:
     runs-on: ubuntu-latest

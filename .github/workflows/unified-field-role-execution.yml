@@ -1,8 +1,16 @@
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 name: Unified Field 16-role inference diagnostic (ABSTAIN allowed)
 
 on:
   push:
     branches: ["ci/*"]
+    paths:
+      - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
+      - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'
+      - '.github/workflows/unified-field-role-execution.yml'
   pull_request:
     branches: [main]
   workflow_dispatch:

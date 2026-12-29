@@ -12,6 +12,10 @@ on:
       - 'shared/runtime/admission-controller.cjs'
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   observability:
     runs-on: ubuntu-latest
