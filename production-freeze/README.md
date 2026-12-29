@@ -14,3 +14,13 @@ This slice records the merged Local Orchestrator work from PRs #440–#468, supe
 PR #468 is merged at `927b1fcbd8cc8945715437ce9c7af4c72b46c790`. Its post-merge Actions runs were queued/pending at manifest creation; no successful exact-base CI result or signed green receipt is claimed. The release remains **not approved** until the checklist is completed and the exact freeze head has a verified receipt.
 
 The listed open PRs target `main` and are separate workstreams; they are not silently included in this freeze base. The manifest records their state at the snapshot time.
+
+## Cutover / burn-in amendment
+
+The cutover amendment is bound to the prior manifest digest and exact freeze merge `36d16e9386e5fc56950b66de3c22db6dba7f57e8`. It adds only four cutover paths plus its amendment record to the explicit allowlist. The canonical amendment SHA-256 and updated manifest SHA-256 are checked in the regression suite. The GitHub Actions workflow emits a Sigstore-backed artifact attestation for the amendment; that signature is **pending until the workflow completes successfully**. A queued or unexecuted run is not a signed receipt.
+
+The cutover code is adapter-driven and synthetic-test scoped. It does not perform a live production restore, sustained production load, or infrastructure rollback.
+
+## Final cutover signoff pack
+
+`signoff/cutover-signoff.v1.json` is a deterministic, hash-sealed, fail-closed evidence index. It records cold-boot hash, burn-in/error-budget, rollback, GO/NO-GO, full regression, secret-scan, exact-head attestation, and operator-approval gates. All execution gates remain `PENDING_CI` until exact-head hosted evidence exists; operator approval remains `NOT_APPROVED`. The pack deliberately does not claim production cutover. Its canonical digest and amendment chain are covered by `signoff.test.cjs` and the freeze workflow.

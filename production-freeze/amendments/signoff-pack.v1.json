@@ -1,0 +1,24 @@
+{
+  "schema": "heavenzfire.production-freeze.amendment.v1",
+  "id": "cutover-signoff-pack",
+  "repository": "HeavenzFire/HeavenzFire",
+  "targetBranch": "hardbake/local-orchestrator-dots",
+  "baseCommit": "36d16e9386e5fc56950b66de3c22db6dba7f57e8",
+  "priorManifestSha256": "bf3dfe2445c96bcad5728a84ff466372495e0fd5eeb02540777fbee107587071",
+  "paths": [
+    "production-freeze/amendments/signoff-pack.v1.json",
+    "production-freeze/signoff/cutover-signoff.v1.json",
+    "production-freeze/signoff.test.cjs"
+  ],
+  "intent": "Add a deterministic, fail-closed cutover signoff pack and regression test without asserting production approval.",
+  "attestation": {
+    "scheme": "GitHub Artifact Attestation (Sigstore keyless)",
+    "subjectPath": "production-freeze/signoff/cutover-signoff.v1.json",
+    "status": "pending_workflow_execution"
+  },
+  "accounting": {
+    "inference": "+1 GPT",
+    "capital": "zero"
+  },
+  "amendmentSha256": "c3b8d3292acd15446501f8a92ea7450776a834bdb49cf3cbe756584ad6030ed2"
+}

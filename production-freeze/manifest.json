@@ -1,75 +1,358 @@
 {
   "schema": "heavenzfire.production-freeze.v1",
-  "release": "production-freeze-manifest-slice",
+  "release": "production-freeze-cutover-burnin-amendment",
   "repository": "HeavenzFire/HeavenzFire",
   "baseBranch": "hardbake/local-orchestrator-dots",
-  "baseCommit": "927b1fcbd8cc8945715437ce9c7af4c72b46c790",
+  "baseCommit": "36d16e9386e5fc56950b66de3c22db6dba7f57e8",
   "createdAt": "2026-12-29T07:23:03Z",
-  "freeze": {"enabled": true, "policy": "reject_unlisted_changes", "scope": "hardbake/local-orchestrator-dots"},
+  "freeze": {
+    "enabled": true,
+    "policy": "reject_unlisted_changes",
+    "scope": "hardbake/local-orchestrator-dots"
+  },
   "mergedSlices": [
-    [440,"Spirit Runtime/task fabric","909399754861fc622c8a84ef0aa69d542b1e1a20"],
-    [442,"Spirit Runtime A-D","5572b29ff57ada9e14a892046b44a18de92f28b1"],
-    [444,"CI workflow reconciliation","9a53192dd179a0e2f9b32b00a43c0bc0ba870d12"],
-    [446,"Gemini swarm enhancement","45a5a84832aebd4eb992ba65e7c7ca0d701431c2"],
-    [447,"Signed green receipt tooling","121c5fdd87bd5c7a347b19ce8599ca21ffcaacd2"],
-    [448,"Swarm gate benchmark","f9057a4e73befe181498553c23f9d6706b3e5d33"],
-    [449,"CI way-out/receipt verification","d0bb5ea9c169926fc777cc396be32a2035aa1525"],
-    [450,"Swarm backpressure/admission","05c82fcf477902cf5afca3de7cf91156c736b0cf"],
-    [451,"Swarm observability","fa4f3350aea375713b3e18e59a092f5b818d5299"],
-    [452,"Priority admission/WAL recovery","788daf568d90ce333170ce27d5ec1df2045ebd70"],
-    [453,"Hybrid runner/replay","fe4dbcc9e382f34a2396eaf4ce18f9825e21ccd1"],
-    [454,"Dot lifecycle/leases","3ca8b9e21adab643d1d724339454b63147952930"],
-    [455,"Production hardening","c19b49b3b7cc955ac17af190d1ee17c573570dec"],
-    [456,"Resource budgets/CI pinning","b1d87a8ca06c40c937d83fcce6e68cd135df1de0"],
-    [457,"Quota-aware inference","af9e01f1912287730f85fa85ae3e3b83875e17f6"],
-    [458,"Quota gate fixes","8c5041aff6cdcc0576f35c246804e9a8d411f8f5"],
-    [459,"WAL compaction/recovery","1e77dfd98ce57def8a8322a19a67be36a5fa6f0e"],
-    [460,"Snapshot restore/rollback","20c33caabd30090c21712eda3a513b58d06127bb"],
-    [461,"Signed WAL audit ledger","f57f3f53f6dcf746f4ae6a6574f7084f274cc013"],
-    [462,"Key rotation/revocation","3d909ccb318d8d0f1d05e50562d069ab4552d56a"],
-    [463,"Audit scan fixture correction","2d3b7b39bd219e50b702057164fe72516e4f575d"],
-    [464,"Replay/quarantine","c59c19c9cfd929d1304efd6f486a910d9c395833"],
-    [465,"Schema migration","607888569e18121843ed0825559db0b448b59028"],
-    [466,"Incident drills/release signoff","db3b706a0bb2fe7df074e997e24262d06e3b3d0f"],
-    [467,"Canary/rollback guard","e714c10b824acbe62d60b4043da64b3f53acf5a6"],
-    [468,"Cross-slice parity/compactor preview","927b1fcbd8cc8945715437ce9c7af4c72b46c790"]
+    [
+      440,
+      "Spirit Runtime/task fabric",
+      "909399754861fc622c8a84ef0aa69d542b1e1a20"
+    ],
+    [
+      442,
+      "Spirit Runtime A-D",
+      "5572b29ff57ada9e14a892046b44a18de92f28b1"
+    ],
+    [
+      444,
+      "CI workflow reconciliation",
+      "9a53192dd179a0e2f9b32b00a43c0bc0ba870d12"
+    ],
+    [
+      446,
+      "Gemini swarm enhancement",
+      "45a5a84832aebd4eb992ba65e7c7ca0d701431c2"
+    ],
+    [
+      447,
+      "Signed green receipt tooling",
+      "121c5fdd87bd5c7a347b19ce8599ca21ffcaacd2"
+    ],
+    [
+      448,
+      "Swarm gate benchmark",
+      "f9057a4e73befe181498553c23f9d6706b3e5d33"
+    ],
+    [
+      449,
+      "CI way-out/receipt verification",
+      "d0bb5ea9c169926fc777cc396be32a2035aa1525"
+    ],
+    [
+      450,
+      "Swarm backpressure/admission",
+      "05c82fcf477902cf5afca3de7cf91156c736b0cf"
+    ],
+    [
+      451,
+      "Swarm observability",
+      "fa4f3350aea375713b3e18e59a092f5b818d5299"
+    ],
+    [
+      452,
+      "Priority admission/WAL recovery",
+      "788daf568d90ce333170ce27d5ec1df2045ebd70"
+    ],
+    [
+      453,
+      "Hybrid runner/replay",
+      "fe4dbcc9e382f34a2396eaf4ce18f9825e21ccd1"
+    ],
+    [
+      454,
+      "Dot lifecycle/leases",
+      "3ca8b9e21adab643d1d724339454b63147952930"
+    ],
+    [
+      455,
+      "Production hardening",
+      "c19b49b3b7cc955ac17af190d1ee17c573570dec"
+    ],
+    [
+      456,
+      "Resource budgets/CI pinning",
+      "b1d87a8ca06c40c937d83fcce6e68cd135df1de0"
+    ],
+    [
+      457,
+      "Quota-aware inference",
+      "af9e01f1912287730f85fa85ae3e3b83875e17f6"
+    ],
+    [
+      458,
+      "Quota gate fixes",
+      "8c5041aff6cdcc0576f35c246804e9a8d411f8f5"
+    ],
+    [
+      459,
+      "WAL compaction/recovery",
+      "1e77dfd98ce57def8a8322a19a67be36a5fa6f0e"
+    ],
+    [
+      460,
+      "Snapshot restore/rollback",
+      "20c33caabd30090c21712eda3a513b58d06127bb"
+    ],
+    [
+      461,
+      "Signed WAL audit ledger",
+      "f57f3f53f6dcf746f4ae6a6574f7084f274cc013"
+    ],
+    [
+      462,
+      "Key rotation/revocation",
+      "3d909ccb318d8d0f1d05e50562d069ab4552d56a"
+    ],
+    [
+      463,
+      "Audit scan fixture correction",
+      "2d3b7b39bd219e50b702057164fe72516e4f575d"
+    ],
+    [
+      464,
+      "Replay/quarantine",
+      "c59c19c9cfd929d1304efd6f486a910d9c395833"
+    ],
+    [
+      465,
+      "Schema migration",
+      "607888569e18121843ed0825559db0b448b59028"
+    ],
+    [
+      466,
+      "Incident drills/release signoff",
+      "db3b706a0bb2fe7df074e997e24262d06e3b3d0f"
+    ],
+    [
+      467,
+      "Canary/rollback guard",
+      "e714c10b824acbe62d60b4043da64b3f53acf5a6"
+    ],
+    [
+      468,
+      "Cross-slice parity/compactor preview",
+      "927b1fcbd8cc8945715437ce9c7af4c72b46c790"
+    ]
   ],
-  "superseded": [[441,444],[443,446],[445,446]],
+  "superseded": [
+    [
+      441,
+      444
+    ],
+    [
+      443,
+      446
+    ],
+    [
+      445,
+      446
+    ]
+  ],
   "openPullRequests": [
-    [422,"Add bounded permanent finish service arms","main","open"],
-    [431,"E2E performance instrumentation and opt-in LCM fast lane","main","open"],
-    [435,"Forge platform + authenticated runtime integrity chain","main","open; conflicts documented"],
-    [436,"Hive orchestrator readiness and identity hardening","main","open"],
-    [437,"VORTEX first green receipt acceptance","main","open draft; receipt blocker"]
+    [
+      422,
+      "Add bounded permanent finish service arms",
+      "main",
+      "open"
+    ],
+    [
+      431,
+      "E2E performance instrumentation and opt-in LCM fast lane",
+      "main",
+      "open"
+    ],
+    [
+      435,
+      "Forge platform + authenticated runtime integrity chain",
+      "main",
+      "open; conflicts documented"
+    ],
+    [
+      436,
+      "Hive orchestrator readiness and identity hardening",
+      "main",
+      "open"
+    ],
+    [
+      437,
+      "VORTEX first green receipt acceptance",
+      "main",
+      "open draft; receipt blocker"
+    ]
   ],
   "evidence": {
     "inventory": "PASS: #440-#468 accounted for; 26 merged and 3 superseded/closed-unmerged.",
-    "parity": {"pr":468,"head":"7e7abb6d9675fe40c8c3b66473cfae5dfcacbca1","merge":"927b1fcbd8cc8945715437ce9c7af4c72b46c790","state":"merged"},
-    "postMergeActions": {"state":"queued_or_pending","runIds":[52472290516,52472290502,52472290592,52472290598,52472290541,52472290556,52472290492]},
+    "parity": {
+      "pr": 468,
+      "head": "7e7abb6d9675fe40c8c3b66473cfae5dfcacbca1",
+      "merge": "927b1fcbd8cc8945715437ce9c7af4c72b46c790",
+      "state": "merged"
+    },
+    "postMergeActions": {
+      "state": "queued_or_pending",
+      "runIds": [
+        52472290516,
+        52472290502,
+        52472290592,
+        52472290598,
+        52472290541,
+        52472290556,
+        52472290492
+      ]
+    },
     "secretScan": "PENDING exact freeze branch; no pass claimed.",
     "receipt": "PENDING: no completed signed receipt verified for exact base 927b1fcbd8cc8945715437ce9c7af4c72b46c790.",
     "blockers": [
       "GitHub-hosted runner queue: seven post-merge workflows queued/pending; no completed job evidence.",
       "Exact-base signed green receipt unavailable; #447/#449 provide tooling, not this commit's receipt."
+    ],
+    "cutover": {
+      "pr": 470,
+      "sourceBranch": "work/gpt-cutover-burnin",
+      "sourceHead": "b4d807b8eb0921fdb8351f9508d55499bcff1a42",
+      "state": "recovered_for_reconciliation",
+      "implementation": "adapter-driven synthetic cold restore and burn-in; no production cutover claimed"
+    },
+    "cutoverVerification": {
+      "amendmentHash": "PASS_LOCAL_CANONICAL_SHA256",
+      "freezeGuard": "PENDING_CI",
+      "coldBootHash": "SYNTHETIC_TEST_ONLY_PENDING_CI",
+      "burnInErrorBudget": "SYNTHETIC_TEST_ONLY_PENDING_CI",
+      "goNoGo": "SYNTHETIC_TEST_ONLY_PENDING_CI",
+      "rollback": "SYNTHETIC_TEST_ONLY_PENDING_CI",
+      "secretScan": "PENDING_CI",
+      "signedAttestation": "PENDING_WORKFLOW"
+    },
+    "signoffPack": {
+      "path": "production-freeze/signoff/cutover-signoff.v1.json",
+      "sha256": "8babf403e94a7cc579c9d8ae472e63b8bda059ddad869652b53e9c9548a09582",
+      "status": "NOT_APPROVED",
+      "gateState": "PENDING_CI",
+      "productionCutover": false
+    }
+  },
+  "signoff": {
+    "approved": false,
+    "checklist": [
+      [
+        "PR inventory and superseded/open PR reconciliation",
+        "PASS"
+      ],
+      [
+        "Parity PR #468 merged into freeze base",
+        "PASS"
+      ],
+      [
+        "Freeze guard rejects unlisted changed paths",
+        "PENDING_CI"
+      ],
+      [
+        "Deterministic manifest SHA-256 verifies",
+        "PENDING_CI"
+      ],
+      [
+        "Full regression suite on exact freeze head",
+        "PENDING_CI"
+      ],
+      [
+        "Scoped secret scan on exact freeze head",
+        "PENDING_CI"
+      ],
+      [
+        "Signed green receipt for exact freeze head",
+        "BLOCKED_RECEIPT"
+      ],
+      [
+        "Production/operator approval",
+        "NOT_APPROVED"
+      ],
+      [
+        "Cutover amendment SHA-256 verifies",
+        "PASS_LOCAL"
+      ],
+      [
+        "GitHub signed attestation for amendment",
+        "PENDING_CI"
+      ],
+      [
+        "Cold-start/burn-in regression and rollback tests",
+        "PENDING_CI"
+      ],
+      [
+        "Cutover secret-pattern scan",
+        "PENDING_CI"
+      ],
+      [
+        "Cutover signoff pack canonical SHA-256",
+        "PASS_LOCAL"
+      ],
+      [
+        "Cold-boot, burn-in, rollback, and deterministic GO/NO-GO CI evidence",
+        "PENDING_CI"
+      ],
+      [
+        "Exact-head signed attestation",
+        "PENDING_CI"
+      ],
+      [
+        "Operator production approval",
+        "NOT_APPROVED"
+      ]
     ]
   },
-  "signoff": {"approved":false,"checklist":[
-    ["PR inventory and superseded/open PR reconciliation","PASS"],
-    ["Parity PR #468 merged into freeze base","PASS"],
-    ["Freeze guard rejects unlisted changed paths","PENDING_CI"],
-    ["Deterministic manifest SHA-256 verifies","PENDING_CI"],
-    ["Full regression suite on exact freeze head","PENDING_CI"],
-    ["Scoped secret scan on exact freeze head","PENDING_CI"],
-    ["Signed green receipt for exact freeze head","BLOCKED_RECEIPT"],
-    ["Production/operator approval","NOT_APPROVED"]
-  ]},
   "allowedChanges": [
+    ".github/workflows/cold-start-cutover-burnin.yml",
     ".github/workflows/production-freeze.yml",
+    "docs/cutover/COLD-START-BURNIN.md",
     "production-freeze/README.md",
+    "production-freeze/amendments/cutover-burnin.v1.json",
+    "production-freeze/amendments/signoff-pack.v1.json",
     "production-freeze/freeze-guard.cjs",
     "production-freeze/freeze-guard.test.cjs",
-    "production-freeze/manifest.json"
+    "production-freeze/manifest.json",
+    "production-freeze/signoff.test.cjs",
+    "production-freeze/signoff/cutover-signoff.v1.json",
+    "src/cutover/cold-start-burnin.cjs",
+    "tests/cutover/cold-start-burnin.test.cjs"
   ],
-  "accounting": {"inference":"+1 GPT","capital":"zero"},
-  "manifestSha256": "4d199b38f8daff02bce5dabad5a17735d45d6b5e1bd2f6c4b26fc120319aa438"
+  "accounting": {
+    "inference": "+1 GPT",
+    "capital": "zero"
+  },
+  "amendments": [
+    {
+      "id": "cutover-burnin",
+      "priorManifestSha256": "4d199b38f8daff02bce5dabad5a17735d45d6b5e1bd2f6c4b26fc120319aa438",
+      "amendmentSha256": "1412a18e1d6363031c7e9191f1a2a50f9bd0fae893da2c727a284a4a95e66fe4",
+      "baseCommit": "36d16e9386e5fc56950b66de3c22db6dba7f57e8",
+      "paths": [
+        ".github/workflows/cold-start-cutover-burnin.yml",
+        "docs/cutover/COLD-START-BURNIN.md",
+        "src/cutover/cold-start-burnin.cjs",
+        "tests/cutover/cold-start-burnin.test.cjs"
+      ],
+      "attestationStatus": "PENDING_WORKFLOW"
+    },
+    {
+      "id": "cutover-signoff-pack",
+      "priorManifestSha256": "bf3dfe2445c96bcad5728a84ff466372495e0fd5eeb02540777fbee107587071",
+      "amendmentSha256": "c3b8d3292acd15446501f8a92ea7450776a834bdb49cf3cbe756584ad6030ed2",
+      "baseCommit": "36d16e9386e5fc56950b66de3c22db6dba7f57e8",
+      "paths": [
+        "production-freeze/amendments/signoff-pack.v1.json",
+        "production-freeze/signoff/cutover-signoff.v1.json",
+        "production-freeze/signoff.test.cjs"
+      ],
+      "attestationStatus": "PENDING_WORKFLOW"
+    }
+  ],
+  "manifestSha256": "5f749b2ae981b10d157e2ea0fa045febdf4482d9e7f825574d6f33f9265614a4"
 }

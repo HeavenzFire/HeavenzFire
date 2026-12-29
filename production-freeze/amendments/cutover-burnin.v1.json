@@ -1,0 +1,31 @@
+{
+  "schema": "heavenzfire.production-freeze.amendment.v1",
+  "id": "cutover-burnin",
+  "repository": "HeavenzFire/HeavenzFire",
+  "targetBranch": "hardbake/local-orchestrator-dots",
+  "baseCommit": "36d16e9386e5fc56950b66de3c22db6dba7f57e8",
+  "priorManifestSha256": "4d199b38f8daff02bce5dabad5a17735d45d6b5e1bd2f6c4b26fc120319aa438",
+  "recoveredFrom": {
+    "branch": "work/gpt-cutover-burnin",
+    "head": "b4d807b8eb0921fdb8351f9508d55499bcff1a42",
+    "pr": 470,
+    "state": "closed_unmerged"
+  },
+  "allowlistedPaths": [
+    ".github/workflows/cold-start-cutover-burnin.yml",
+    "docs/cutover/COLD-START-BURNIN.md",
+    "src/cutover/cold-start-burnin.cjs",
+    "tests/cutover/cold-start-burnin.test.cjs"
+  ],
+  "intent": "Authorize only the four reviewed cold-start cutover and burn-in paths under the existing reject-unlisted-changes policy.",
+  "attestation": {
+    "scheme": "GitHub Artifact Attestation (Sigstore keyless)",
+    "subjectPath": "production-freeze/amendments/cutover-burnin.v1.json",
+    "status": "pending_workflow_execution"
+  },
+  "accounting": {
+    "inference": "+1 GPT",
+    "capital": "zero"
+  },
+  "amendmentSha256": "1412a18e1d6363031c7e9191f1a2a50f9bd0fae893da2c727a284a4a95e66fe4"
+}
