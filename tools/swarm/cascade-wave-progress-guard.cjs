@@ -197,17 +197,17 @@ function main(argv) {
   try {
     const args = parseArgs(argv);
     if (args.help) {
-      process.stdout.write('node cascade-wave-progress-guard.cjs --input progress.json [--output guard.json]\\n');
+      process.stdout.write('node cascade-wave-progress-guard.cjs --input progress.json [--output guard.json]\n');
       return EXIT.PLAN;
     }
     const input = JSON.parse(fs.readFileSync(args.input, 'utf8'));
     const result = createWaveProgressGuard(input);
-    const output = JSON.stringify(result, null, 2) + '\\n';
+    const output = JSON.stringify(result, null, 2) + '\n';
     if (args.output) fs.writeFileSync(args.output, output, { flag: 'wx', mode: 0o600 });
     process.stdout.write(output);
     return result.exitCode;
   } catch (error) {
-    process.stderr.write(String(error.message || error) + '\\n');
+    process.stderr.write(String(error.message || error) + '\n');
     return String(error.message || error).startsWith('usage') ? EXIT.USAGE : EXIT.OPERATIONAL;
   }
 }
