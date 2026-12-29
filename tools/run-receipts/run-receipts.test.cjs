@@ -21,7 +21,7 @@ test('keeps only receipt/launch artifacts and orders deterministically',()=>{
  assert.equal(report.runs[0].valid,true);
 });
 test('reports missing and malformed artifact digests as findings',()=>{
- const report=q.createReport([run(1,'Cascade',[].status,[{id:1,name:'receipt-x',digest:'bad'}])],{now:NOW});
+ const report=q.createReport([run(1,'Cascade','completed',[{id:1,name:'receipt-x',digest:'bad'}])],{now:NOW});
  assert.equal(report.summary.invalidRuns,1);
 });
 test('computes embedded receipt SHA-256 and detects tampering',()=>{
@@ -40,7 +40,7 @@ test('verifies Ed25519 when present and rejects wrong keys',()=>{
  assert.equal(q.verifySignature(payload,signature).error,'signature_public_key_required');
 });
 test('report digest validates and tampering fails',()=>{
- const report=q.createReport([run(1,'Launch',[].status,[artifact(1)])],{now:NOW});
+ const report=q.createReport([run(1,'Launch','completed',[artifact(1)])],{now:NOW});
  assert.equal(q.validateReport(report).valid,true);
  report.runs[0].name='changed';
  assert.ok(q.validateReport(report).errors.includes('sha256_mismatch'));
