@@ -471,7 +471,7 @@ function createOrchestrator(options = {}) {
   }
   function persistSwarmJob(job) {
     fs.mkdirSync(path.dirname(swarmJobPath), { recursive: true });
-    fs.appendFileSync(swarmJobPath, JSON.stringify(job) + '\\n', { encoding: 'utf8', mode: 0o600 });
+    fs.appendFileSync(swarmJobPath, JSON.stringify(job) + '\n', { encoding: 'utf8', mode: 0o600 });
   }
   function swarmReadiness() {
     return {

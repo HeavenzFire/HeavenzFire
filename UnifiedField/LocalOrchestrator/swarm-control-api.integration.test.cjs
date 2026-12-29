@@ -21,7 +21,7 @@ test('production swarm API authenticates, idempotently launches 64 workers x 100
     await new Promise((resolve, reject) => { app.server.once('error', reject); app.server.listen(0, '127.0.0.1', resolve); });
     const base = 'http://127.0.0.1:' + app.server.address().port;
     const denied = await fetch(base + '/swarm/status');
-    assert.equal(denied.status, 503, 'unconfigured bearer token must fail closed');
+    assert.equal(denied.status, 401, 'missing bearer token must fail closed');
     const headers = { authorization: 'Bearer ' + token, 'content-type': 'application/json', 'idempotency-key': 'integrated-64x10k-2026' };
     const launched = await fetch(base + '/swarm/launch', { method: 'POST', headers, body: JSON.stringify({ workers: 64, dots: 10000 }) });
     assert.equal(launched.status, 202);
