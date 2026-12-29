@@ -59,6 +59,9 @@ function createSQLiteCheckpointAuthority({
       }
     );
     if (child.error || child.status !== 0) {
+      if (operation === 'consumeNonce' && String(child.stderr || '').trim() === 'NonceAlreadyConsumed') {
+        throw new Error('nonce_already_consumed');
+      }
       throw new Error('checkpoint_authority_unavailable_or_rejected');
     }
     if (operation === 'consumeNonce') {
