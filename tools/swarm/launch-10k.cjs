@@ -38,6 +38,27 @@ function sha256(value) {
   return crypto.createHash('sha256').update(value).digest('hex');
 }
 
+function rssGuardBudgetBytes() {
+  const configured = process.env.HF_ORCHESTRATOR_SCALE_RSS_GUARD_BYTES;
+  if (configured !== undefined) {
+    const value = Number(configured);
+    if (!Number.isSafeInteger(value) || value < 256 * 1024 * 1024) throw new Error('scale_rss_guard_invalid');
+    return value;
+  }
+  if (process.platform === 'linux') {
+    try {
+      const limitText = fs.readFileSync('/sys/fs/cgroup/memory.max', 'utf8').trim();
+      const current = Number(fs.readFileSync('/sys/fs/cgroup/memory.current', 'utf8').trim());
+      const limit = limitText === 'max' ? Infinity : Number(limitText);
+      if (Number.isFinite(limit) && Number.isFinite(current)) {
+        const available = Math.max(0, limit - current);
+        return Math.max(256 * 1024 * 1024, Math.floor(available - 512 * 1024 * 1024));
+      }
+    } catch {}
+  }
+  return Math.floor(3.5 * 1024 * 1024 * 1024);
+}
+
 function verifyWorkerReceipt(receipt) {
   const { signature, publicKey, ...body } = receipt;
   if (typeof signature !== 'string' || typeof publicKey !== 'string') return false;
@@ -87,7 +108,7 @@ async function main() {
   const spawnWaveSize = 16;
   const spawnWaveIntervalMs = 50;
   const startupTimeoutMs = 120000;
-  const rssGuardBytes = Math.floor(3.5 * 1024 * 1024 * 1024);
+  const rssGuardBytes = rssGuardBudgetBytes();
   const started = performance.now();
   try {
     const dots = Array.from({ length: dotCount }, (_, index) => ({
