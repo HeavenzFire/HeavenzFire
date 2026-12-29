@@ -19,6 +19,7 @@ name: Inference mesh hosted verification
 permissions:
   contents: read
 
+# This policy is active from the current hardbake HEAD onward.
 # Inference verification is independent of head-proof; only newer inference
 # runs cancel stale inference runs, never exact-kill or cascade verification.
 concurrency:
