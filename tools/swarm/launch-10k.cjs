@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const crypto = require('node:crypto');
 const { performance } = require('node:perf_hooks');
+const { appendMany, verifyLedger } = require('./execution-ledger.cjs');
 
 const out = process.argv[2] || './artifacts/launch-10k';
 fs.mkdirSync(out, { recursive: true });
@@ -42,7 +43,7 @@ async function runNamedBrainInference() {
     provider: 'ollama', hostConfigured: Boolean(host), model: model || null,
     status: 'unavailable', sampleRequested: sampleCount, sampleAttempted: 0,
     inferenceSuccesses: 0, inferenceFailures: 0, latencyMsTotal: 0,
-    latencyMsAverage: 0, probe: 'not-run', error: null
+    latencyMsAverage: 0, probe: 'not-run', error: null, ledgerEvents: []
   };
   if (!host || !model) {
     stats.error = !host ? 'OLLAMA_HOST is not configured' : 'OLLAMA_MODEL is not configured';
@@ -84,8 +85,13 @@ async function runNamedBrainInference() {
       }, 30000);
       if (typeof result.response !== 'string' || !result.response.trim()) throw new Error('Ollama returned an empty response');
       stats.inferenceSuccesses++;
+      const inferenceId = `ollama-${dotId}`;
+      stats.ledgerEvents.push({ type: 'inference', inferenceId, outcome: 'success', provider: 'ollama', model });
+      stats.ledgerEvents.push({ type: 'assignment', inferenceId, dotId });
     } catch (error) {
       stats.inferenceFailures++;
+      const inferenceId = `ollama-${dotId}`;
+      stats.ledgerEvents.push({ type: 'inference', inferenceId, outcome: 'failure', provider: 'ollama', model });
       stats.error = String(error && error.message || error);
     } finally {
       stats.latencyMsTotal += performance.now() - t0;
@@ -142,6 +148,10 @@ async function main() {
 
   // Logical execution always completes independently of the optional model provider.
   const inference = await runNamedBrainInference();
+  const ledgerEvents = [...registry].map(dotId => ({ type: 'dot', dotId })).concat(inference.ledgerEvents);
+  const ledgerAppend = appendMany(`${out}/execution-ledger.jsonl`, ledgerEvents);
+  const executionLedger = verifyLedger(`${out}/execution-ledger.jsonl`);
+  const { ledgerEvents: omittedLedgerEvents, ...inferenceReceipt } = inference;
   const durationMs = Number((performance.now() - started).toFixed(3));
   fs.writeFileSync(`${out}/dots-chain.jsonl`, chain.map(x => JSON.stringify(x)).join('\n') + '\n');
   fs.writeFileSync(`${out}/dots-instance-registry.jsonl`, [...registry].join('\n') + '\n');
@@ -171,10 +181,12 @@ async function main() {
       throughputDotsPerSecond: Number((processed / (durationMs / 1000)).toFixed(2)),
       modelInferenceCount: inference.inferenceSuccesses,
       modelInferenceFailures: inference.inferenceFailures,
+      modelInferenceAttempts: inference.sampleAttempted,
       gptInferenceTurns: 1,
       deterministicOperationsAreModelInference: false
     },
-    inference,
+    inference: inferenceReceipt,
+    executionLedger: { ...executionLedger, appendedThisRun: ledgerAppend.appended, verified: executionLedger.valid },
     waves: waveStats,
     hashChain: { entries: chain.length, genesis: '0'.repeat(64), head: previous, algorithm: 'SHA-256', verified: chainVerified },
     registry: { kind: 'unique-instance registry persisted as JSONL', entries: registry.size, verified: registryVerified }
@@ -197,6 +209,9 @@ async function main() {
   console.log(JSON.stringify({ receipt, verification }, null, 2));
   if (processed !== 10000 || tasks !== 10000 || votes !== 30000 || consensusPass !== 10000 || errors !== 0 ||
       !chainVerified || !registryVerified || !signatureVerified || !shaVerified ||
+      executionLedger.dotsProcessed !== 10000 || executionLedger.inferenceAttempts !== inference.sampleAttempted ||
+      executionLedger.inferenceSuccesses !== inference.inferenceSuccesses ||
+      executionLedger.inferenceFailures !== inference.inferenceFailures ||
       inference.inferenceSuccesses + inference.inferenceFailures !== inference.sampleAttempted) process.exitCode = 1;
 }
 
