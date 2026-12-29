@@ -237,6 +237,15 @@
       "status": "NOT_APPROVED",
       "gateState": "PENDING_CI",
       "productionCutover": false
+    },
+    "tenKProof": {
+      "status": "PENDING_CI",
+      "sourcePr472": "closed_unmerged_not_in_freeze",
+      "scope": "10,000 serial logical task lifecycles through createDotsCore; one process and one logical worker; no live agents or provider inference",
+      "metrics": "throughput, lifecycle latency p50/p95/p99, errors, heap/RSS deltas, temporary journal bytes",
+      "artifact": "dots-10k-proof",
+      "chainedLedger": "SHA-256 chain validation and counts by model/brain; Dots schema token counts flagged UNKNOWN_NOT_RECORDED",
+      "legacyLedger": "counts by brain and unknown-token flags; legacy schema has no hash-chain fields"
     }
   },
   "signoff": {
@@ -305,13 +314,25 @@
       [
         "Operator production approval",
         "NOT_APPROVED"
+      ],
+      [
+        "10,000 Dots Core lifecycle proof and exact-head artifact",
+        "PENDING_CI"
+      ],
+      [
+        "Chained and legacy inference-ledger audit with unknown-token flags",
+        "PENDING_CI"
       ]
     ]
   },
   "allowedChanges": [
     ".github/workflows/cold-start-cutover-burnin.yml",
+    ".github/workflows/dots-hardbake-ci.yml",
     ".github/workflows/production-freeze.yml",
+    "UnifiedField/Dots/dots-10k-proof.cjs",
+    "UnifiedField/Dots/dots-10k-proof.test.cjs",
     "docs/cutover/COLD-START-BURNIN.md",
+    "docs/dots-10k-proof.md",
     "production-freeze/README.md",
     "production-freeze/amendments/cutover-burnin.v1.json",
     "production-freeze/amendments/signoff-pack.v1.json",
@@ -354,5 +375,10 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "5f749b2ae981b10d157e2ea0fa045febdf4482d9e7f825574d6f33f9265614a4"
+  "scopeAmendments": [
+    "Added a measured 10,000-task serial Dots Core lifecycle proof and inference-ledger audit; this complements, and does not replace, the existing #448 batched/sharded logical scale simulation.",
+    "The new proof is single-process/single-logical-worker only; it is not live-agent capacity or external model inference.",
+    "Token counts absent from the Dots ledger schema are reported as unknown; the legacy Spirit Runtime ledger is explicitly reported as lacking a hash chain."
+  ],
+  "manifestSha256": "aa6e47910c058b0077977f82bd8de6d7fecbfeb39b62c317b4bbcc4544a4256b"
 }
