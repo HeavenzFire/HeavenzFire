@@ -14,6 +14,10 @@ on:
       - '.github/workflows/signed-packet-auth.yml'
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   packet-auth:
     runs-on: ubuntu-latest
