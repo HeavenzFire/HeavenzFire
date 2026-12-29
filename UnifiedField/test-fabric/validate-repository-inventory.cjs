@@ -106,6 +106,7 @@ function validateRepositoryInventory(snapshot, registry) {
     }
   }
 
+  if (Array.isArray(components)) {
     const groupByRepository = new Map();
     const repositoryByGroup = new Map();
     for (const component of components) {
@@ -139,6 +140,7 @@ function validateRepositoryInventory(snapshot, registry) {
         errors.push('component ' + component.id + ' has incorrect repositoryRelationship for its repository group');
       }
     }
+  }
 
   const unreviewed = Array.isArray(repositories)
     ? repositories.filter(item => item?.status === 'discovered_unreviewed').length
