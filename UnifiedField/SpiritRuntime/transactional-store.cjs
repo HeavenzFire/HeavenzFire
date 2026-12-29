@@ -107,13 +107,30 @@ class TransactionalStore {
     return body;
   }
 
+  _fileFingerprint(filePath) {
+    try {
+      const stat = fs.statSync(filePath, { bigint: true });
+      return stat.size.toString() + ':' + stat.mtimeNs.toString() + ':' + stat.ino.toString();
+    } catch (error) { if (error.code === 'ENOENT') return 'missing'; throw error; }
+  }
+
+  _rememberFiles() {
+    this.observedWal = this._fileFingerprint(this.walPath);
+    this.observedSnapshot = this._fileFingerprint(this.snapshotPath);
+  }
+
+  _refreshIfChanged() {
+    if (this.observedWal !== this._fileFingerprint(this.walPath) ||
+        this.observedSnapshot !== this._fileFingerprint(this.snapshotPath)) this._recover();
+  }
+
   _recover() {
     const snapshot = this._readSnapshot();
     this.sequence = snapshot.sequence;
     this.snapshotSequence = snapshot.sequence;
     this.state = Object.assign(Object.create(null), snapshot.state);
     this.txids = new Set(snapshot.txids);
-    if (!fs.existsSync(this.walPath)) return;
+    if (!fs.existsSync(this.walPath)) { this._rememberFiles(); return; }
     const bytes = fs.readFileSync(this.walPath);
     const lastNewline = bytes.lastIndexOf(0x0a);
     const completeLength = lastNewline + 1;
@@ -145,6 +162,7 @@ class TransactionalStore {
         this.sequence = body.sequence;
       } else throw new Error('STORE_WAL_UNKNOWN_RECORD');
     }
+    this._rememberFiles();
   }
 
   _apply(op) {
@@ -189,6 +207,7 @@ class TransactionalStore {
     this.sequence = sequence;
     this._fault('afterFsyncBeforeSnapshotRename', { txid, sequence });
     if (this.compactEvery > 0 && this.sequence - this.snapshotSequence >= this.compactEvery) this._compactLocked();
+    this._rememberFiles();
     return { txid, sequence, duplicate: false };
   }
 
@@ -196,14 +215,14 @@ class TransactionalStore {
     const normalized = this._normalizeOperations(operations);
     const txid = options.txid || crypto.randomUUID();
     if (typeof txid !== 'string' || !txid.trim()) throw new TypeError('STORE_TXID_INVALID');
-    return this._withLock(() => { this._recover(); return this._commitLocked(normalized, txid); });
+    return this._withLock(() => { this._refreshIfChanged(); return this._commitLocked(normalized, txid); });
   }
 
   insertIfAbsent(key, value, options = {}) {
     if (typeof key !== 'string' || !key) throw new TypeError('STORE_KEY_INVALID');
     const txid = options.txid || crypto.randomUUID();
     return this._withLock(() => {
-      this._recover();
+      this._refreshIfChanged();
       if (Object.prototype.hasOwnProperty.call(this.state, key)) return { inserted: false, value: cloneJson(this.state[key]), sequence: this.sequence };
       const result = this._commitLocked([{ type: 'set', key, value: cloneJson(value) }], txid);
       return { inserted: true, value: cloneJson(value), ...result };
@@ -214,7 +233,7 @@ class TransactionalStore {
     if (typeof key !== 'string' || !key || typeof updater !== 'function') throw new TypeError('STORE_UPDATE_INVALID');
     const txid = options.txid || crypto.randomUUID();
     return this._withLock(() => {
-      this._recover();
+      this._refreshIfChanged();
       const current = Object.prototype.hasOwnProperty.call(this.state, key) ? cloneJson(this.state[key]) : undefined;
       const next = updater(current);
       if (next === undefined) return { changed: false, value: current, sequence: this.sequence };
@@ -239,12 +258,13 @@ class TransactionalStore {
     const walFd = fs.openSync(this.walPath, 'w', 0o600);
     try { fs.fsyncSync(walFd); } finally { fs.closeSync(walFd); }
     syncDirectory(path.dirname(this.walPath));
+    this._rememberFiles();
   }
 
-  compact() { return this._withLock(() => { this._recover(); this._compactLocked(); return this.sequence; }); }
-  get(key) { return this._withLock(() => { this._recover(); return Object.prototype.hasOwnProperty.call(this.state, key) ? cloneJson(this.state[key]) : undefined; }); }
-  entries(prefix = '') { return this._withLock(() => { this._recover(); return Object.entries(this.state).filter(([key]) => key.startsWith(prefix)).map(([key, value]) => [key, cloneJson(value)]); }); }
-  get lastSequence() { return this._withLock(() => { this._recover(); return this.sequence; }); }
+  compact() { return this._withLock(() => { this._refreshIfChanged(); this._compactLocked(); return this.sequence; }); }
+  get(key) { return this._withLock(() => { this._refreshIfChanged(); return Object.prototype.hasOwnProperty.call(this.state, key) ? cloneJson(this.state[key]) : undefined; }); }
+  entries(prefix = '') { return this._withLock(() => { this._refreshIfChanged(); return Object.entries(this.state).filter(([key]) => key.startsWith(prefix)).map(([key, value]) => [key, cloneJson(value)]); }); }
+  get lastSequence() { return this._withLock(() => { this._refreshIfChanged(); return this.sequence; }); }
 }
 
 module.exports = { TransactionalStore };
