@@ -209,10 +209,12 @@
       ]
     },
     "secretScan": "PENDING exact freeze branch; no pass claimed.",
-    "receipt": "PENDING: no completed signed receipt verified for exact base 927b1fcbd8cc8945715437ce9c7af4c72b46c790.",
+    "receipt": "PENDING: PR #475 exact-checkout receipt tooling is merged, but its workflows are queued and no signed receipt artifact is verified for latest head 0ee964548a31f924f7811b98112c44de8a7d44f8.",
     "blockers": [
       "GitHub-hosted runner queue: seven post-merge workflows queued/pending; no completed job evidence.",
-      "Exact-base signed green receipt unavailable; #447/#449 provide tooling, not this commit's receipt."
+      "Exact-base signed green receipt unavailable; #447/#449 provide tooling, not this commit's receipt.",
+      "Latest freeze head includes PR #478; all relevant hosted workflows are queued or pending, with no completed test/secret-scan receipt.",
+      "10K proof continuation #477 is closed unmerged; its exact-head Actions runs remain queued and no measured artifact exists."
     ],
     "cutover": {
       "pr": 470,
@@ -233,10 +235,89 @@
     },
     "signoffPack": {
       "path": "production-freeze/signoff/cutover-signoff.v1.json",
-      "sha256": "8babf403e94a7cc579c9d8ae472e63b8bda059ddad869652b53e9c9548a09582",
+      "sha256": "4d087647853950de287695134d597f20738d7587f12b6144d4a572de7a646ddc",
       "status": "NOT_APPROVED",
       "gateState": "PENDING_CI",
       "productionCutover": false
+    },
+    "currentFreezeHead": "0ee964548a31f924f7811b98112c44de8a7d44f8",
+    "additionalMergedWork": [
+      {
+        "pr": 469,
+        "title": "production-freeze manifest and unlisted-change guard",
+        "mergeSha": "36d16e9386e5fc56950b66de3c22db6dba7f57e8",
+        "scope": "freeze inventory/guard"
+      },
+      {
+        "pr": 474,
+        "title": "final cutover reconciliation and fail-closed signoff pack",
+        "mergeSha": "26e37265093fbf64cde284b78b9853e130ce241a",
+        "scope": "cutover recovery and fail-closed signoff"
+      },
+      {
+        "pr": 475,
+        "title": "exact-checkout signed green receipt tooling",
+        "mergeSha": "a234251095c5a16f3072f5e2138a36aee7eee52b",
+        "scope": "Ed25519 receipt generation, verification, exact HEAD/tree binding"
+      },
+      {
+        "pr": 478,
+        "title": "offline-first negotiation and self-healing routing",
+        "mergeSha": "0ee964548a31f924f7811b98112c44de8a7d44f8",
+        "scope": "additive Local Orchestrator routing/circuit-breaker workstream"
+      }
+    ],
+    "tenKProof": {
+      "pr472": {
+        "state": "CLOSED_UNMERGED",
+        "head": "f67ed494d636043e035826e3d18ec2608578854f"
+      },
+      "pr477": {
+        "state": "CLOSED_UNMERGED",
+        "head": "254a969a5b80be776e478b770cf3e3b549f848ff",
+        "runs": [
+          52474734331,
+          52474734312,
+          52474734393,
+          52474734397,
+          52474734402,
+          52474734414
+        ]
+      },
+      "artifact": "NOT_RETRIEVED",
+      "measuredResult": "NOT_VERIFIED"
+    },
+    "receiptTooling": {
+      "pr": 475,
+      "state": "MERGED",
+      "head": "8ae1d525abaacd05a01ef109881e36dc1dbabc5c",
+      "merge": "a234251095c5a16f3072f5e2138a36aee7eee52b",
+      "runs": [
+        52474499850,
+        52474499722,
+        52474500136,
+        52474499834
+      ],
+      "artifact": "NOT_VERIFIED"
+    },
+    "swarmAdvance": {
+      "pr": 478,
+      "state": "MERGED",
+      "head": "df93ee1c932ddd7c94e1e0437de6b7e94a215efc",
+      "merge": "0ee964548a31f924f7811b98112c44de8a7d44f8",
+      "runs": [
+        52474792657,
+        52474792632,
+        52474792574,
+        52474792623,
+        52474792655,
+        52474792668,
+        52474792578,
+        52474792624,
+        52474792588,
+        52474792913
+      ],
+      "tests": "NOT_EXECUTED"
     }
   },
   "signoff": {
@@ -305,6 +386,18 @@
       [
         "Operator production approval",
         "NOT_APPROVED"
+      ],
+      [
+        "10K proof artifact and numeric measurements",
+        "BLOCKED_RUNNER_QUEUE; #472/#477 CLOSED_UNMERGED"
+      ],
+      [
+        "Latest-head PR #478 regression and secret scan",
+        "PENDING_CI"
+      ],
+      [
+        "Exact-checkout signed green receipt for latest head",
+        "BLOCKED_RECEIPT"
       ]
     ]
   },
@@ -368,7 +461,21 @@
         "UnifiedField/LocalOrchestrator/swarm-advance.test.cjs"
       ],
       "attestationStatus": "PENDING_WORKFLOW"
+    },
+    {
+      "id": "final-production-signoff-latest-base",
+      "priorManifestSha256": "d80b9c00a62b8960be10f391338ec62c89c61da50a9645b461ebf265145a9f61",
+      "amendmentSha256": "2454c1cadade602fa6b1fcbf4f2bb77051f2c462347ed1ba0c3ad62d698a5023",
+      "baseCommit": "0ee964548a31f924f7811b98112c44de8a7d44f8",
+      "paths": [
+        "production-freeze/amendments/signoff-pack.v1.json",
+        "production-freeze/signoff/cutover-signoff.v1.json",
+        "production-freeze/signoff.test.cjs",
+        "production-freeze/README.md",
+        "production-freeze/manifest.json"
+      ],
+      "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "d80b9c00a62b8960be10f391338ec62c89c61da50a9645b461ebf265145a9f61"
+  "manifestSha256": "bb119018e8ac1bdf55f3ad99abc76c3bae2b1e3e268eb24e9160dbc50b4dc50e"
 }
