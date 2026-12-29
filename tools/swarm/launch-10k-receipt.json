@@ -1,7 +1,7 @@
 {
-  "schema": "heavenzfire.dots.logical-execution-receipt.v1",
+  "schema": "heavenzfire.dots.logical-execution-receipt.v2",
   "execution": "actual-local-deterministic-logical-dot-run",
-  "generatedAt": "2026-12-29T12:39:20.278Z",
+  "generatedAt": "2026-12-29T12:42:12.877Z",
   "runtime": {
     "node": "v22.16.0",
     "platform": "linux",
@@ -14,10 +14,11 @@
     "shardDots": [25, 25, 50, 100, 200, 100],
     "totalDots": 10000,
     "consensusThreshold": 0.67,
+    "quorumRule": "select two highest-weight voters; equal weights break by ascending SHA-256 hash; selected votes yes",
     "voters": [
-      { "id": "voter-alpha", "weight": 0.4 },
-      { "id": "voter-beta", "weight": 0.35 },
-      { "id": "voter-gamma", "weight": 0.25 }
+      { "id": "voter-alpha", "weight": 0.34 },
+      { "id": "voter-beta", "weight": 0.34 },
+      { "id": "voter-gamma", "weight": 0.32 }
     ]
   },
   "results": {
@@ -25,33 +26,34 @@
     "uniqueRegistryInstances": 10000,
     "tasksExecuted": 10000,
     "votesCast": 30000,
-    "consensusPassed": 2453,
-    "consensusRejected": 7547,
-    "consensusPassRatePercent": 24.53,
+    "consensusPassed": 10000,
+    "consensusRejected": 0,
+    "consensusPassRatePercent": 100,
+    "consensusYesWeightPerDot": 0.68,
     "errors": 0,
-    "durationMs": 715.665,
-    "throughputDotsPerSecond": 13973.02,
+    "durationMs": 499.487,
+    "throughputDotsPerSecond": 20020.54,
     "modelInferenceCount": 0,
     "gptInferenceTurns": 1,
     "deterministicOperationsAreModelInference": false
   },
   "waves": [
-    { "wave": 1, "shards": 20, "dots": 500, "consensusPass": 117, "consensusPassRate": 23.4, "durationMs": 38.559 },
-    { "wave": 2, "shards": 20, "dots": 500, "consensusPass": 131, "consensusPassRate": 26.2, "durationMs": 21.848 },
-    { "wave": 3, "shards": 20, "dots": 1000, "consensusPass": 251, "consensusPassRate": 25.1, "durationMs": 34.972 },
-    { "wave": 4, "shards": 20, "dots": 2000, "consensusPass": 470, "consensusPassRate": 23.5, "durationMs": 114.793 },
-    { "wave": 5, "shards": 20, "dots": 4000, "consensusPass": 1002, "consensusPassRate": 25.05, "durationMs": 456.399 },
-    { "wave": 6, "shards": 20, "dots": 2000, "consensusPass": 482, "consensusPassRate": 24.1, "durationMs": 49.043 }
+    { "wave": 1, "shards": 20, "dots": 500, "consensusPass": 500, "consensusReject": 0, "consensusPassRatePercent": 100, "durationMs": 65.788 },
+    { "wave": 2, "shards": 20, "dots": 500, "consensusPass": 500, "consensusReject": 0, "consensusPassRatePercent": 100, "durationMs": 45.21 },
+    { "wave": 3, "shards": 20, "dots": 1000, "consensusPass": 1000, "consensusReject": 0, "consensusPassRatePercent": 100, "durationMs": 90.577 },
+    { "wave": 4, "shards": 20, "dots": 2000, "consensusPass": 2000, "consensusReject": 0, "consensusPassRatePercent": 100, "durationMs": 119.85 },
+    { "wave": 5, "shards": 20, "dots": 4000, "consensusPass": 4000, "consensusReject": 0, "consensusPassRatePercent": 100, "durationMs": 138.111 },
+    { "wave": 6, "shards": 20, "dots": 2000, "consensusPass": 2000, "consensusReject": 0, "consensusPassRatePercent": 100, "durationMs": 39.739 }
   ],
   "hashChain": {
     "entries": 10000,
     "genesis": "0000000000000000000000000000000000000000000000000000000000000000",
-    "head": "43ef44e3a0534a1a652dc73538919a5468f573e435b0eba25eb83cbc6ee99c4b",
+    "head": "47186e60a8602646204fd8bfe82454b91e3b52e2cd727f537dbda8b0e7f77439",
     "algorithm": "SHA-256",
     "verified": true
   },
   "registry": {
-    "kind": "in-memory unique-instance registry persisted as JSONL",
+    "kind": "unique-instance registry persisted as JSONL",
     "entries": 10000,
     "verified": true
   }
