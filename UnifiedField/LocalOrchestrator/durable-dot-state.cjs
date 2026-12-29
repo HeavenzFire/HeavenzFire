@@ -139,6 +139,8 @@ function createDurableDotState(options = {}) {
     fs.renameSync(temp, snapshotPath);
     const dirFd = fs.openSync(dir, 'r');
     try { fs.fsyncSync(dirFd); } finally { fs.closeSync(dirFd); }
+    const walFd = fs.openSync(walPath, 'w', 0o600);
+    try { fs.fsyncSync(walFd); } finally { fs.closeSync(walFd); }
     return { sequence, records: records.size, completed: terminal.size };
   }
 
