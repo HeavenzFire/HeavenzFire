@@ -50,15 +50,24 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $registryJson = node -e "const {ROLE_BRAINS}=require('./UnifiedField/QuantumLab/agent-brain-registry.cjs'); const rows=Object.values(ROLE_BRAINS); if(rows.length!==16) process.exit(2); const roleModels=Object.fromEntries(rows.map(x=>[x.roleId,x.model])); const models=[...new Set(rows.map(x=>x.model))]; process.stdout.write(JSON.stringify({roleModels,models}));"
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($registryJson)) {
+            throw 'ROLE_BRAINS registry could not be loaded; dispatch is blocked.'
+          }
+          $registry = $registryJson | ConvertFrom-Json
+          $required = @($registry.models | ForEach-Object { [string]$_ })
+          if ($required.Count -eq 0) { throw 'ROLE_BRAINS contains no configured models.' }
+          $roleModelsJson = $registry.roleModels | ConvertTo-Json -Compress -Depth 4
+          if ([string]::IsNullOrWhiteSpace($roleModelsJson)) { throw 'ROLE_BRAINS role-to-model map is empty.' }
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value ("HF_UNIFIED_FIELD_ROLE_MODELS=" + $roleModelsJson)
           $tags = Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 10
           $available = @($tags.models | ForEach-Object { [string]$_.name })
-          $required = @('qwen2.5:0.5b')
           $missing = @($required | Where-Object { $_ -notin $available })
           if ($missing.Count -gt 0) {
             Write-Error ('Required ROLE_BRAINS models are not installed locally: ' + ($missing -join ', '))
             exit 1
           }
-          Write-Host 'Ollama reachable; verified qwen2.5:0.5b. No model downloads attempted.'
+          Write-Host ('Ollama reachable; verified registry models: ' + ($required -join ', ') + '. Role-to-model map exported for the orchestrator; no model downloads attempted.')
 
       - name: Validate role registry and run full regression suites
         shell: pwsh
