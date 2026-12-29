@@ -21,6 +21,8 @@ jobs:
         run: |
           node --check UnifiedField/LocalOrchestrator/replay-quarantine.cjs
           node --check UnifiedField/LocalOrchestrator/replay-quarantine.test.cjs
+          node --check UnifiedField/Tasker/tasker.cjs
+          node --check UnifiedField/Tasker/tasker-server.cjs
       - name: Deterministic replay and quarantine gates
         run: |
           node --test UnifiedField/LocalOrchestrator/replay-quarantine.test.cjs
