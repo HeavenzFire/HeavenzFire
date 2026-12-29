@@ -1,5 +1,6 @@
 'use strict';
 const net = require('node:net');
+const dns = require('node:dns').promises;
 const EXPECTED_ROLE_COUNT = 16;
 function validateRoleParity(manifestRoles, canonicalRoles) {
   if (!Array.isArray(manifestRoles) || !Array.isArray(canonicalRoles) || manifestRoles.length !== 16 || canonicalRoles.length !== 16) return { ok:false, code:'ROLE_COUNT_MISMATCH', expected:16 };
@@ -71,6 +72,39 @@ function negotiateRoute({ task, providers, policy = {} }) {
   if (!candidates.length) return { ok:false, code:'NO_ELIGIBLE_ROUTE', candidates:[] };
   return { ok:true, code:'ROUTE_NEGOTIATED', selected:candidates[0].id, mode:candidates[0].mode, orderedCandidates:candidates.map(p=>p.id), policy:'offline-first; online requires explicit approval and public-data clearance' };
 }
+
+async function resolvePublicOnlineEndpoint(provider, { lookup = dns.lookup } = {}) {
+  if (!provider || provider.mode !== 'online' || !safeEndpoint(provider) || typeof lookup !== 'function') {
+    return { ok:false, code:'UNSAFE_ONLINE_ENDPOINT', addresses:[] };
+  }
+  let url;
+  try { url = new URL(provider.endpoint); } catch { return { ok:false, code:'UNSAFE_ONLINE_ENDPOINT', addresses:[] }; }
+  let records;
+  try { records = await lookup(url.hostname, { all:true, verbatim:true }); }
+  catch { return { ok:false, code:'DNS_RESOLUTION_FAILED', addresses:[] }; }
+  if (!Array.isArray(records) || records.length === 0) return { ok:false, code:'DNS_EMPTY_ANSWER', addresses:[] };
+  const addresses = [];
+  for (const record of records) {
+    if (!record || typeof record.address !== 'string') return { ok:false, code:'DNS_ADDRESS_REJECTED', addresses:[] };
+    const family = net.isIP(record.address);
+    if (family !== 4 || record.family !== 4 || !isPublicIpv4(record.address)) {
+      return { ok:false, code:'DNS_ADDRESS_REJECTED', addresses:[] };
+    }
+    if (!addresses.some(item => item.address === record.address)) addresses.push({ address:record.address, family:4 });
+  }
+  let cursor = 0;
+  const pinnedLookup = (hostname, options, callback) => {
+    if (typeof options === 'function') { callback = options; options = {}; }
+    if (String(hostname || '').toLowerCase().replace(/\.$/, '') !== url.hostname.toLowerCase().replace(/\.$/, '')) {
+      const error = Object.assign(new Error('pinned_hostname_mismatch'), { code:'ENOTFOUND' });
+      return queueMicrotask(() => callback(error));
+    }
+    const selected = addresses[cursor++ % addresses.length];
+    queueMicrotask(() => callback(null, options && options.all ? addresses.slice() : selected.address, options && options.all ? undefined : selected.family));
+  };
+  return { ok:true, code:'DNS_PUBLIC_ADDRESSES_PINNED', hostname:url.hostname, addresses, lookup:pinnedLookup };
+}
+
 function createCircuitBreaker({ failureThreshold=3, cooldownMs=30000, now=Date.now }={}) {
   if (!Number.isInteger(failureThreshold) || failureThreshold<1 || !Number.isFinite(cooldownMs) || cooldownMs<1 || typeof now!=='function') throw new TypeError('invalid_circuit_breaker_configuration');
   let failures=0, openedAt=0, probeInFlight=false, generation=0;
@@ -122,4 +156,4 @@ async function executeWithFailover({ routes, invoke, isRetryable=e=>!!(e&&e.retr
   }
   return {ok:false,code:'ALL_ROUTES_FAILED',attempts};
 }
-module.exports={EXPECTED_ROLE_COUNT,validateRoleParity,negotiateRoute,createCircuitBreaker,executeWithFailover,isPublicOnlineHost};
+module.exports={EXPECTED_ROLE_COUNT,validateRoleParity,negotiateRoute,createCircuitBreaker,executeWithFailover,isPublicOnlineHost,resolvePublicOnlineEndpoint};
