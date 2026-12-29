@@ -26,6 +26,7 @@ name: Inference mesh hosted verification
       - 'UnifiedField/LocalOrchestrator/orchestrator.cjs'
       - 'UnifiedField/LocalOrchestrator/durable-dot-state.cjs'
       - 'tools/inference-mesh/**'
+      - 'artifacts/supplied-inference/supplied-results.json'
       - '.github/workflows/inference-mesh-hosted.yml'
 permissions:
   contents: read
