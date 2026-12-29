@@ -5,6 +5,7 @@ const https = require('node:https');
 const EXPECTED_ROLE_COUNT = 16;
 const verifiedDnsResolutions = new WeakSet();
 function validateRoleParity(manifestRoles, canonicalRoles) {
+  try {
   if (!Array.isArray(manifestRoles) || !Array.isArray(canonicalRoles) || manifestRoles.length !== 16 || canonicalRoles.length !== 16) return { ok:false, code:'ROLE_COUNT_MISMATCH', expected:16 };
   const toMap = roles => new Map(roles.map(role => [role && role.id, role]));
   const manifest = toMap(manifestRoles), canonical = toMap(canonicalRoles);
@@ -25,6 +26,9 @@ function validateRoleParity(manifestRoles, canonicalRoles) {
   }
   for (const id of manifest.keys()) if (!visit(id)) return { ok:false, code:'ROLE_DAG_INVALID', role:id };
   return { ok:true, code:'ROLE_PARITY_VERIFIED', roles:manifest.size };
+  } catch {
+    return { ok:false, code:'ROLE_INPUT_INVALID' };
+  }
 }
 function isPublicIpv4(host) {
   const octets = host.split('.').map(Number);
@@ -67,14 +71,17 @@ function safeEndpoint(provider) {
   } catch { return false; }
 }
 function negotiateRoute({ task, providers, policy = {} }) {
+  try {
   if (!task || typeof task !== 'object' || !Array.isArray(providers)) return { ok:false, code:'INVALID_NEGOTIATION_INPUT', candidates:[] };
   const onlineAllowed = policy.allowOnline === true && policy.humanApproved === true && task.sensitivity === 'public' && task.externalDataAllowed === true;
   const candidates = providers.filter(p => p && ['offline','online'].includes(p.mode) && (p.mode !== 'online' || onlineAllowed) && p.healthy === true && p.circuitOpen !== true && safeEndpoint(p) && Number.isFinite(p.latencyMs) && p.latencyMs >= 0 && Number.isFinite(p.active) && p.active >= 0 && Number.isFinite(p.capacity) && p.capacity > 0 && p.active < p.capacity);
   candidates.sort((a,b) => (a.mode === 'offline' ? 0 : 1) - (b.mode === 'offline' ? 0 : 1) || a.active/a.capacity - b.active/b.capacity || a.latencyMs-b.latencyMs || String(a.id).localeCompare(String(b.id)));
   if (!candidates.length) return { ok:false, code:'NO_ELIGIBLE_ROUTE', candidates:[] };
   return { ok:true, code:'ROUTE_NEGOTIATED', selected:candidates[0].id, mode:candidates[0].mode, orderedCandidates:candidates.map(p=>p.id), policy:'offline-first; online requires explicit approval and public-data clearance' };
+  } catch {
+    return { ok:false, code:'INVALID_NEGOTIATION_INPUT', candidates:[] };
+  }
 }
-
 async function resolvePublicOnlineEndpoint(provider, { lookup = dns.lookup } = {}) {
   if (!provider || provider.mode !== 'online' || !safeEndpoint(provider) || typeof lookup !== 'function') {
     return { ok:false, code:'UNSAFE_ONLINE_ENDPOINT', addresses:[] };
