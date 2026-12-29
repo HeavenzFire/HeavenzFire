@@ -1,0 +1,7 @@
+name = "heavenzfire-mcp"
+main = "src/index.ts"
+compatibility_date = "2026-12-28"
+
+[vars]
+# SUPABASE_URL is a non-secret environment name/value; set in the Worker environment.
+# SUPABASE_SERVICE_ROLE_KEY must be configured as a Worker secret, never committed.
