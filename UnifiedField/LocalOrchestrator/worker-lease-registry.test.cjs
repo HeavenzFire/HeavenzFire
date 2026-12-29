@@ -532,3 +532,21 @@ test('incomplete coordinator journal tail blocks claims without modifying eviden
     assert.deepEqual(fs.readFileSync(file), before);
   } finally { cleanup(s); }
 });
+
+test('journal verifier rejects blank lines and noncanonical JSON without rewriting evidence', () => {
+  const s = setup();
+  try {
+    s.registry.registerWorker({ workerId: 'canonical-worker', role: 'auditor' });
+    const file = path.join(s.dir, 'events.jsonl');
+    const original = fs.readFileSync(file, 'utf8');
+    const withBlankLine = original.replace('\n', '\n\n');
+    fs.writeFileSync(file, withBlankLine);
+    assert.throws(() => s.registry.verify(), /worker_event_blank_line_at_line_2/);
+    assert.equal(fs.readFileSync(file, 'utf8'), withBlankLine);
+
+    const noncanonical = original.replace('{', '{ ');
+    fs.writeFileSync(file, noncanonical);
+    assert.throws(() => s.registry.verify(), /worker_event_noncanonical_at_line_1/);
+    assert.equal(fs.readFileSync(file, 'utf8'), noncanonical);
+  } finally { cleanup(s); }
+});
