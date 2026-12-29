@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "owner": "HeavenzFire",
+  "provisioning": "GitHub CLI using the already-authenticated owner account",
+  "execution": "powershell -NoProfile -File tools/inference-mesh/provision-private-repos.ps1",
+  "safety": {
+    "privateOnly": true,
+    "changeExistingVisibility": false,
+    "modelPulls": false,
+    "externalInferenceCalls": false,
+    "secretsReadOrPrinted": false,
+    "mainBranchChanges": false
+  },
+  "targets": [
+    {
+      "repository": "hf-inference-whisper",
+      "engine": "whisper",
+      "adapter": "local-whisper"
+    },
+    {
+      "repository": "hf-inference-embeddings",
+      "engine": "embeddings",
+      "adapter": "local-embeddings"
+    },
+    {
+      "repository": "hf-inference-ollama",
+      "engine": "ollama",
+      "adapter": "loopback-ollama"
+    },
+    {
+      "repository": "hf-inference-llama-cpp",
+      "engine": "llama.cpp",
+      "adapter": "loopback-llama-cpp"
+    },
+    {
+      "repository": "hf-inference-openai-compat",
+      "engine": "openai-compatible",
+      "adapter": "loopback-openai-compatible"
+    },
+    {
+      "repository": "hf-inference-supplied-gpt",
+      "engine": "supplied-gpt",
+      "adapter": "signed-supplied-receipt"
+    },
+    {
+      "repository": "hf-inference-gemini",
+      "engine": "gemini",
+      "adapter": "signed-supplied-receipt"
+    },
+    {
+      "repository": "hf-inference-muse",
+      "engine": "muse",
+      "adapter": "signed-supplied-receipt"
+    }
+  ]
+}
