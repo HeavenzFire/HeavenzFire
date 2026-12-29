@@ -2,13 +2,14 @@ name: Signed release set
 on:
   pull_request:
     paths:
+      - '.github/workflows/signed-release-set.yml'
       - 'src/core/signed-release-set.js'
       - 'tools/release/signed-release-set.cjs'
       - 'tools/release/signed-release-set.test.cjs'
-      - '.github/workflows/signed-release-set.yml'
   push:
     branches: [main, hardbake/local-orchestrator-dots]
     paths:
+      - '.github/workflows/signed-release-set.yml'
       - 'src/core/signed-release-set.js'
       - 'tools/release/signed-release-set.cjs'
       - 'tools/release/signed-release-set.test.cjs'
@@ -17,7 +18,6 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-      - '.github/workflows/signed-release-set.yml'
 
 jobs:
   signed-release-set:
