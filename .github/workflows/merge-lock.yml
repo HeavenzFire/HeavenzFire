@@ -15,6 +15,10 @@ on:
       - 'tools/swarm/merge-lock.test.cjs'
       - '.github/workflows/merge-lock.yml'
 
+concurrency:
+  group: merge-lock-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   merge-lock:
     runs-on: ubuntu-latest

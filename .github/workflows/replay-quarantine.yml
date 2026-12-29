@@ -8,6 +8,10 @@ on:
     paths: ['UnifiedField/LocalOrchestrator/replay-quarantine.cjs', 'UnifiedField/LocalOrchestrator/replay-quarantine.test.cjs', '.github/workflows/replay-quarantine.yml']
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   deterministic-replay:
     runs-on: ubuntu-latest

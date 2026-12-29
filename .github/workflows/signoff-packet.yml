@@ -15,6 +15,10 @@ on:
       - 'tools/release/signoff.test.cjs'
       - '.github/workflows/signoff-packet.yml'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   signoff-packet:
     runs-on: ubuntu-latest
