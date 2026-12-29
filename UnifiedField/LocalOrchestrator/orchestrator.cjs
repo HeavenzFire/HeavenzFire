@@ -192,7 +192,7 @@ async function invokeLlamaCppRuntime({ agent, goal, model, llamaCppUrl, timeoutM
 }
 
 function createOrchestrator(options = {}) {
-  validateProductionConfig({ host: options.host || DEFAULT_HOST, port: options.port ?? DEFAULT_PORT, timeoutMs: options.timeoutMs ?? 90000, maxQueue: options.maxQueue ?? 64, maxMemoryMb: options.maxMemoryMb ?? 2048 });
+  validateProductionConfig({ host: options.host || DEFAULT_HOST, port: options.port ?? DEFAULT_PORT, timeoutMs: options.timeoutMs ?? 90000, maxQueue: options.maxQueue ?? 256, maxMemoryMb: options.maxMemoryMb ?? 2048 });
   const manifest = options.manifest || readManifest(options.manifestPath);
   const host = options.host || DEFAULT_HOST;
   if (host !== '127.0.0.1' && host !== '::1' && host !== 'localhost') {
@@ -233,12 +233,12 @@ function createOrchestrator(options = {}) {
     roleMaxTokens = policy.maxTokens;
   }
   const capacityGovernor = options.capacityGovernor || createCapacityGovernor({
-    maxWorkers: Math.max(1, Math.min(manifest.maxParallel, effectiveMaxParallel)),
+    maxWorkers: Math.max(1, Math.min(manifest.maxParallel, effectiveMaxParallel, Math.floor((options.maxMemoryMb ?? 2048) / 128))),
     ...(options.capacityOptions || {})
   });
   const admissionController = options.admissionController || createAdmissionController({
     maxConcurrent: 1,
-    maxQueue: options.admissionMaxQueue ?? 256,
+    maxQueue: options.admissionMaxQueue ?? options.maxQueue ?? 256,
     agingMs: options.admissionAgingMs ?? 5000,
     bucketCapacity: options.admissionBucketCapacity ?? 100,
     refillPerSecond: options.admissionRefillPerSecond ?? 100,
