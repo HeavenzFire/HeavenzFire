@@ -23,3 +23,24 @@ test('dry-run registers, heartbeats, and inspects outbox without network or file
   if(prior.token===undefined)delete process.env.VORTEX_EDGE_TOKEN;else process.env.VORTEX_EDGE_TOKEN=prior.token;
  }
 });
+
+test('one-shot dry-run CLI exits with a JSON summary and leaves receipt queued',async()=>{
+ const {spawnSync}=require('node:child_process');
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'hf-dry-cli-')),outbox=path.join(root,'outbox');
+ await fs.mkdir(outbox);
+ const receiptPath=path.join(outbox,'cli.json');
+ await fs.writeFile(receiptPath,JSON.stringify({receipt_hash:'b'.repeat(64),seq:2}));
+ try{
+  const result=spawnSync(process.execPath,[path.join(__dirname,'zdh-swarm-daemon.cjs'),'--once'],{
+   cwd:__dirname,encoding:'utf8',
+   env:{...process.env,VORTEX_OUTBOX_DIR:outbox,SWARM_DRY_RUN:'1',VORTEX_EDGE_TOKEN:''}
+  });
+  assert.equal(result.status,0,result.stderr);
+  const summary=JSON.parse(result.stdout.trim());
+  assert.equal(summary.mode,'dry-run');
+  assert.equal(summary.outbox.examined,1);
+  assert.equal(summary.outbox.eligible,1);
+  assert.deepEqual(await fs.readdir(outbox),['cli.json']);
+  await assert.rejects(()=>fs.access(path.join(root,'sent')));
+ }finally{await fs.rm(root,{recursive:true,force:true});}
+});
