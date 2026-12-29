@@ -530,20 +530,26 @@ test('pinned HTTPS dispatch rejects redirects without following Location targets
   const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
   const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
   for (const statusCode of [300,301,302,303,305,307,308]) {
-    let requestCount=0;
+    let requestCount=0, requestDestroyed=false, responseDestroyed=false, dataListeners=-1;
     const fakeHttps={request(options,callback) {
       requestCount++;
       const request=new EventEmitter(); request.setTimeout=()=>{}; request.write=()=>{};
       request.end=()=>{
-        const response=new EventEmitter(); response.statusCode=statusCode; response.complete=true;
+        const response=new EventEmitter(); response.statusCode=statusCode; response.complete=false;
         response.headers={location:'https://redirect-target.example/collect'};
-        callback(response); queueMicrotask(()=>response.emit('end'));
+        response.destroy=()=>{responseDestroyed=true;};
+        callback(response);
+        dataListeners=response.listenerCount('data');
+        queueMicrotask(()=>response.emit('data',Buffer.from('untrusted redirect body')));
       };
-      request.destroy=()=>{}; return request;
+      request.destroy=()=>{requestDestroyed=true;}; return request;
     }};
     const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient:fakeHttps});
     assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_REDIRECT_REJECTED',statusCode});
     assert.equal(requestCount,1);
+    assert.equal(responseDestroyed,true);
+    assert.equal(requestDestroyed,true);
+    assert.equal(dataListeners,0);
   }
 });
 
