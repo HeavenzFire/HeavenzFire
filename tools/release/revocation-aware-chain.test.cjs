@@ -1,4 +1,5 @@
 'use strict';
+// Final hardbake revocation-chain regression rerun.
 const test=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const v=require('../../src/core/revocation-aware-chain.js'),control=require('../../src/core/emergency-root-control.js'),links=require('../../src/core/artifact-links.js');
 const root=crypto.generateKeyPairSync('ed25519'),artifactKeys=Object.fromEntries(links.NAMES.map(n=>[n,crypto.generateKeyPairSync('ed25519')]));
