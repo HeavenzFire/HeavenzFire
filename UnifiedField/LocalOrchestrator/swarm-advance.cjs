@@ -93,6 +93,7 @@ async function resolvePublicOnlineEndpoint(provider, { lookup = dns.lookup } = {
   catch { return { ok:false, code:'DNS_RESOLUTION_FAILED', addresses:[] }; }
   let recordSnapshot;
   try {
+    if (records === null || records === undefined) return { ok:false, code:'DNS_EMPTY_ANSWER', addresses:[] };
     if (!Array.isArray(records)) return { ok:false, code:'DNS_ADDRESS_REJECTED', addresses:[] };
     const descriptors = Object.getOwnPropertyDescriptors(records);
     const lengthDescriptor = descriptors.length;
@@ -151,7 +152,7 @@ async function resolvePublicOnlineEndpoint(provider, { lookup = dns.lookup } = {
       return queueMicrotask(() => callback(error));
     }
     const selected = addresses[cursor++ % addresses.length];
-    queueMicrotask(() => callback(null, options && options.all ? addresses.slice() : selected.address, options && options.all ? undefined : selected.family));
+    queueMicrotask(() => callback(null, options && options.all ? Object.freeze(addresses.slice()) : selected.address, options && options.all ? undefined : selected.family));
   };
   const resolution = { ok:true, code:'DNS_PUBLIC_ADDRESSES_PINNED', hostname:url.hostname, addresses, lookup:pinnedLookup };
   for (const address of addresses) Object.freeze(address);
@@ -231,7 +232,7 @@ function snapshotResponseHeaders(headers) {
   } catch {
     return null;
   }
-  const snapshot = {};
+  const snapshot = Object.create(null);
   const names = new Set();
   for (const key of Reflect.ownKeys(descriptors)) {
     const descriptor = descriptors[key];
@@ -243,7 +244,7 @@ function snapshotResponseHeaders(headers) {
     names.add(name);
     const value = descriptor.value;
     if (typeof value === 'string') {
-      Object.defineProperty(snapshot, name, { value, enumerable:true, configurable:false, writable:false });
+      snapshot[name] = value;
       continue;
     }
     if (!Array.isArray(value)) return null;
@@ -263,7 +264,7 @@ function snapshotResponseHeaders(headers) {
     if (Reflect.ownKeys(arrayDescriptors).some(item =>
         item !== 'length' && (typeof item !== 'string' ||
           !/^(0|[1-9][0-9]*)$/.test(item) || Number(item) >= length))) return null;
-    Object.defineProperty(snapshot, name, { value:Object.freeze(values), enumerable:true, configurable:false, writable:false });
+    snapshot[name] = Object.freeze(values);
   }
   return Object.freeze(snapshot);
 }
@@ -384,7 +385,9 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
           let rawSnapshot;
           try {
             if (!Array.isArray(raw)) throw new TypeError('invalid_raw_headers');
-            const rawLength = raw.length;
+            let rawLength;
+            try { rawLength = raw.length; }
+            catch { finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_INVALID' }); destroyTransportQuietly(response); destroyTransportQuietly(request); return; }
             const descriptors = Object.getOwnPropertyDescriptors(raw);
             const lengthDescriptor = descriptors.length;
             const length = lengthDescriptor && lengthDescriptor.value;
@@ -404,9 +407,7 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
               throw new TypeError('invalid_raw_header_properties');
             }
           } catch {
-            finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_INVALID' });
-            destroyTransportQuietly(response);
-            destroyTransportQuietly(request);
+            rejectResponseFraming('PINNED_HTTPS_RESPONSE_FRAMING_INVALID');
             return;
           }
           const framingCounts = new Map();
