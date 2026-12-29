@@ -14,7 +14,6 @@ on:
       - 'src/core/audit-receipt.js'
       - 'tools/release/receipt.cjs'
       - 'test/audit-parity-receipt.test.cjs'
-      - '.github/workflows/audit-parity-receipt.yml'
 
 permissions:
   contents: read
