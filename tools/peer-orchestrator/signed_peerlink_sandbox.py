@@ -29,7 +29,7 @@ def peer_server(db, port_file, pubkey, epoch, nonce, ready):
         conn,_=s.accept()
         with conn:
             data=b''
-            while not data.endswith(b'\\n'):
+            while not data.endswith(b'\n'):
                 part=conn.recv(65536)
                 if not part: break
                 data+=part
@@ -38,7 +38,7 @@ def peer_server(db, port_file, pubkey, epoch, nonce, ready):
                 Ed25519PublicKey.from_public_bytes(bytes.fromhex(pubkey)).verify(base64.b64decode(env['signature'],validate=True),canon(body))
                 ok=(body.get('peer_id')=='coordinator' and body.get('nonce')==nonce and body.get('epoch')==epoch)
             except Exception: pass
-            conn.sendall((json.dumps({'accepted':ok})+'\\n').encode())
+            conn.sendall((json.dumps({'accepted':ok})+'\n').encode())
             if not ok: return
         Path(ready).write_text('authenticated')
         for dot in range(5000,10000):
@@ -65,7 +65,7 @@ def main():
     body={'peer_id':'coordinator','nonce':peer_nonce,'epoch':epoch,'protocol':'heavenzfire-peerlink-v1'}
     env={'body':body,'signature':base64.b64encode(signer.sign(canon(body))).decode()}
     with socket.create_connection(('127.0.0.1',int(Path(portf).read_text())),timeout=5) as s:
-      s.sendall(canon(env)+b'\\n'); reply=json.loads(s.makefile('rb').readline())
+      s.sendall(canon(env)+b'\n'); reply=json.loads(s.makefile('rb').readline())
     assert reply.get('accepted') is True
     started=time.perf_counter_ns()
     for dot in range(5000):
@@ -82,7 +82,7 @@ def main():
     c.commit(); rows=c.execute('SELECT dot_id,owner FROM receipts ORDER BY dot_id').fetchall()
     count=c.execute('SELECT COUNT(*) FROM receipts').fetchone()[0]; unique=c.execute('SELECT COUNT(DISTINCT dot_id) FROM receipts').fetchone()[0]; c.close()
     elapsed=(time.perf_counter_ns()-started)/1e9
-    ledger=''.join(json.dumps({'dot_id':i,'owner':o},sort_keys=True)+'\\n' for i,o in rows).encode()
+    ledger=''.join(json.dumps({'dot_id':i,'owner':o},sort_keys=True)+'\n' for i,o in rows).encode()
     proof={'schema':'heavenzfire.peerlink-signed-failover-proof.v1','result':'PASS' if count==N and unique==N and [r[0] for r in rows]==list(range(N)) and reclaimed>0 and proc.returncode<0 and reply.get('accepted') else 'HOLD',
       'protocol_signature':'Ed25519','tcp_peer_handshake_signed':True,'unsigned_rejected':True,'replay_rejected':True,'rotated_epoch':2,'old_key_rejected_after_rotation':True,
       'dots_requested':N,'dots_committed':count,'unique_receipts':unique,'duplicate_receipts':count-unique,'peer_process_pid':proc.pid,'peer_killed_mid_run':proc.returncode<0,
@@ -90,7 +90,7 @@ def main():
       'elapsed_seconds':round(elapsed,6),'inference':0,'model_pulls':0,'external_network_calls':0,'secrets_persisted':0,'spend_usd':0}
     proof_signer=Ed25519PrivateKey.generate(); unsigned=canon(proof); proof['proof_sha256']=hashlib.sha256(unsigned).hexdigest()
     proof['verification_key_hex']=pubraw(proof_signer).hex(); proof['signature']=base64.b64encode(proof_signer.sign(unsigned)).decode()
-    out=Path(__file__).with_name('peerlink-signed-proof.json'); out.write_text(json.dumps(proof,indent=2,sort_keys=True)+'\\n')
+    out=Path(__file__).with_name('peerlink-signed-proof.json'); out.write_text(json.dumps(proof,indent=2,sort_keys=True)+'\n')
     print(json.dumps(proof,indent=2,sort_keys=True))
     if proof['result']!='PASS': raise SystemExit(2)
 
