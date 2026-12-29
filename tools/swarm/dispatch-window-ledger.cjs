@@ -78,13 +78,6 @@ function createDispatchWindowLedger(input = {}) {
       results.push({ sequence: index + 1, decision: 'FAIL', reason: 'invalid_fields' });
       continue;
     }
-    if (nowMs < lastNowMs) {
-      errors.push('command_' + index + '_time_regressed');
-      results.push({ sequence: index + 1, decision: 'FAIL', windowId, reason: 'time_regressed' });
-      continue;
-    }
-    lastNowMs = nowMs;
-
     const identity = { action, windowId, reason };
     const fingerprint = sha256(identity);
     const prior = commandIds.get(commandId);
@@ -104,6 +97,12 @@ function createDispatchWindowLedger(input = {}) {
       }
       continue;
     }
+    if (nowMs < lastNowMs) {
+      errors.push('command_' + index + '_time_regressed');
+      results.push({ sequence: index + 1, decision: 'FAIL', windowId, reason: 'time_regressed' });
+      continue;
+    }
+    lastNowMs = nowMs;
 
     const current = windows.get(windowId);
     if (action === 'OPEN') {
