@@ -97,7 +97,7 @@ jobs:
   zdh-inference:
     # Public repo: trusted manual dispatch only. Private repo: trusted branch push or dispatch.
     # Pull requests, including same-repository and fork PRs, never execute on ZDH.
-    if: ${{ github.event.repository.private == true && (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref == 'refs/heads/fix/hive-orchestrator-ready' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/hive-orchestrator-ready' }}
     runs-on: [self-hosted, Windows, X64, zdh-8gb, heavenzfire-inference]
     timeout-minutes: 90
     steps:
