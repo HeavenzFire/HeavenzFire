@@ -68,7 +68,7 @@ jobs:
           node --check UnifiedField/FieldCore/agent-role-registry.cjs
       - name: Test Hive admission, scheduling, failure handling, and workflow permissions
         run: |
-          node --test UnifiedField/FieldCore/agent-role-registry.test.cjs UnifiedField/AgentHive/cross-component-contract.test.cjs UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs UnifiedField/FieldCore/shared-task-contract.test.cjs UnifiedField/AgentHive/hive.test.cjs src/identity/index.test.cjs src/identity/dispatch-authorization.test.cjs src/identity/trust-bundle.test.cjs src/identity/trust-checkpoint.test.cjs src/identity/deployment-provider.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/AgentHive/workflow-permissions.test.cjs
+          node --test UnifiedField/FieldCore/agent-role-registry.test.cjs UnifiedField/AgentHive/cross-component-contract.test.cjs UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs UnifiedField/FieldCore/shared-task-contract.test.cjs UnifiedField/AgentHive/hive.test.cjs src/identity/index.test.cjs src/identity/dispatch-authorization.test.cjs src/identity/trust-bundle.test.cjs src/identity/trust-checkpoint.test.cjs src/identity/deployment-provider.test.cjs UnifiedField/AgentHive/identity-hive-integration.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/AgentHive/workflow-permissions.test.cjs
 
   approval-required:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.approve_execution != true }}
