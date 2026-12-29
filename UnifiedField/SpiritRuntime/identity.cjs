@@ -36,7 +36,7 @@ function signApprovalReceipt({identity,capabilityId,action,commitSha,expiresUtc}
  if(!identity||typeof identity.privateKeyPem!=='string')throw new TypeError('PRIVATE_SIGNING_KEY_REQUIRED');
  if(typeof identity.approverId!=='string'||!identity.approverId.trim()||typeof capabilityId!=='string'||!capabilityId.trim()||typeof action!=='string'||!action.trim())throw new TypeError('APPROVAL_SCOPE_REQUIRED');
  if(typeof commitSha!=='string'||!(/^[a-f0-9]{40}$/.test(commitSha)||/^[a-f0-9]{64}$/.test(commitSha)))throw new TypeError('APPROVAL_COMMIT_SHA_INVALID');
- if(typeof expiresUtc!=='string'||!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/.test(expiresUtc)||!Number.isFinite(Date.parse(expiresUtc)))throw new TypeError('APPROVAL_EXPIRY_INVALID');
+ if(typeof expiresUtc!=='string'||! /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(expiresUtc)||!Number.isFinite(Date.parse(expiresUtc)))throw new TypeError('APPROVAL_EXPIRY_INVALID');
  const body={approverId:identity.approverId,capabilityId,action,commitSha,expiresUtc,approved:true};
  const privateKey=crypto.createPrivateKey(identity.privateKeyPem);
  if(privateKey.asymmetricKeyType!=='ed25519')throw new TypeError('SIGNING_KEY_MUST_BE_ED25519');
