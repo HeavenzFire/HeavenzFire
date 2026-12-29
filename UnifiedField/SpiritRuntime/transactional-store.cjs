@@ -193,15 +193,15 @@ class TransactionalStore {
     const walExisted = fs.existsSync(this.walPath);
     const prepare = checkedRecord({ version: VERSION, type: 'prepare', sequence, txid, operations: normalized });
     this._fault('beforeJournalAppend', { txid, sequence });
-    const prepareFd = fs.openSync(this.walPath, 'a', 0o600);
-    try {
-      fs.writeSync(prepareFd, JSON.stringify(prepare) + '\n');
-      this._fault('afterAppendBeforeFsync', { txid, sequence });
-      fs.fsyncSync(prepareFd);
-    } finally { fs.closeSync(prepareFd); }
-    if (!walExisted) syncDirectory(path.dirname(this.walPath));
     const commit = checkedRecord({ version: VERSION, type: 'commit', sequence, txid, prepareChecksum: prepare.checksum });
-    this._append(commit, true);
+    const journalFd = fs.openSync(this.walPath, 'a', 0o600);
+    try {
+      fs.writeSync(journalFd, JSON.stringify(prepare) + '\n');
+      this._fault('afterAppendBeforeFsync', { txid, sequence });
+      fs.writeSync(journalFd, JSON.stringify(commit) + '\n');
+      fs.fsyncSync(journalFd);
+    } finally { fs.closeSync(journalFd); }
+    if (!walExisted) syncDirectory(path.dirname(this.walPath));
     this._applyAll(normalized);
     this.txids.add(txid);
     this.sequence = sequence;
