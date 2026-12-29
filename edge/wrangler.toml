@@ -6,3 +6,5 @@ compatibility_date = "2026-12-28"
 # SUPABASE_URL is a non-secret environment name/value; set in the Worker environment.
 # VORTEX_EDGE_TOKEN and SUPABASE_SERVICE_ROLE_KEY must be configured as Worker secrets, never committed.
 # VORTEX_EDGE_TOKEN authenticates receipt clients; service_role is used only for Supabase REST calls.
+
+SWARM_RATE_LIMIT_PER_MINUTE = "60"
