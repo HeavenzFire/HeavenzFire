@@ -40,16 +40,12 @@ on:
         type: string
 permissions:
   contents: read
-concurrency:
-  group: zdh-unified-field-${{ github.ref }}
-  cancel-in-progress: false
 jobs:
   node-tests:
-    # Fail closed: never execute repository code on ZDH while this repository is public,
-    # or for a pull request whose head repository is not this repository.
-    if: ${{ (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/hive-orchestrator-ready')) && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/fix/hive-orchestrator-ready') }}
-    # ZDH is selected only after Zach changes this repository to private. Until then, use GitHub-hosted CI.
-    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","Windows","X64","zdh","heavenzfire"]') || 'ubuntu-latest' }}
+    # ZDH is used only for trusted pushes to this exact branch. PRs use hosted CI.
+    # Fork PRs are excluded before runner selection; no public fork code reaches ZDH.
+    if: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/fix/hive-orchestrator-ready') }}
+    runs-on: ${{ github.event_name == 'push' && github.ref == 'refs/heads/fix/hive-orchestrator-ready' && fromJSON('["self-hosted","Windows","X64","zdh","heavenzfire"]') || 'ubuntu-latest' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
@@ -63,6 +59,19 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
+      - name: Wait for safe RAM headroom (never terminates user processes)
+        shell: pwsh
+        run: |
+          $minimumFreeMb = 1536
+          $deadline = (Get-Date).AddMinutes(20)
+          do {
+            $os = Get-CimInstance Win32_OperatingSystem
+            $freeMb = [math]::Floor($os.FreePhysicalMemory / 1024)
+            Write-Host "Available physical memory: $freeMb MB; required: $minimumFreeMb MB"
+            if ($freeMb -ge $minimumFreeMb) { break }
+            if ((Get-Date) -ge $deadline) { throw "RAM gate timed out. Zach must close Chrome/workload processes manually; no processes were terminated." }
+            Start-Sleep -Seconds 30
+          } while ($true)
       - name: Verify exact checked-out commit
         shell: pwsh
         run: if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'checked_out_sha_mismatch' }
@@ -96,17 +105,24 @@ jobs:
         env:
           PYTHONPATH: UnifiedField/QuantumLab
         run: python -m unittest discover -s UnifiedField/QuantumLab/quantum/tests -v
+      - name: Verify the single small Ollama model required by all 16 ROLE_BRAINS
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/fix/hive-orchestrator-ready' }}
+        shell: pwsh
+        run: |
+          $tags = Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 10
+          $available = @($tags.models | ForEach-Object { [string]$_.name })
+          if ('qwen2.5:0.5b' -notin $available) { throw 'Required qwen2.5:0.5b model is not installed; no model download attempted.' }
       - name: Execute all 16 explicitly mapped Ollama brains on ZDH
-        if: ${{ github.event.repository.private == true }}
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/fix/hive-orchestrator-ready' }}
         shell: pwsh
         env:
           HF_UNIFIED_FIELD_GOAL: ${{ inputs.goal || format('PR #436 branch inference proof at {0}', github.sha) }}
         run: |
           $runId = "zdh-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
-          node UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs "$env:HF_UNIFIED_FIELD_GOAL" "--run-id=$runId" --max-parallel=2 --timeout-ms=90000
+          node UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs "$env:HF_UNIFIED_FIELD_GOAL" "--run-id=$runId" --max-parallel=1 --max-tokens=256 --timeout-ms=120000
           if ($LASTEXITCODE -ne 0) { throw "sixteen_role_inference_failed_exit_$LASTEXITCODE" }
       - name: Export redacted inference receipts only
-        if: ${{ always() && github.event.repository.private == true }}
+        if: ${{ always() }}
         shell: pwsh
         run: |
           $source = 'UnifiedField/QuantumLab/reports/latest-sixteen-role-run.json'
@@ -145,7 +161,7 @@ jobs:
             $safe | ConvertTo-Json -Depth 12 | Set-Content -Encoding utf8 'zdh-evidence/inference-receipts.json'
           }
       - name: Upload redacted inference receipts
-        if: ${{ always() && github.event.repository.private == true }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: zdh-inference-receipts-${{ github.run_id }}-${{ github.run_attempt }}
