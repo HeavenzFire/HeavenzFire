@@ -1,0 +1,91 @@
+{
+  "schema": "heavenzfire.pr698.launch-artifact-audit.v1",
+  "auditedAt": "2026-12-29T19:57:00Z",
+  "repository": "HeavenzFire/HeavenzFire",
+  "targetBranch": "hardbake/local-orchestrator-dots",
+  "pr": 698,
+  "mergedCommit": "57303224593c8e902abb9ebafad08e54ed3a2027",
+  "artifact": {
+    "workflowRunId": 52527517835,
+    "runHeadSha": "4e38131166666c4699fbf701e2b31ee4fa8449bf",
+    "artifactId": 18178141543,
+    "name": "launch-10k-52527517835-1",
+    "sizeBytes": 1647729,
+    "receiptSha256": "c5c0b0c5779f3146ef3c673cf709d2ca254a216efb3117b715d1d8e923181125",
+    "receiptSignature": "Ed25519 verified independently against bundled public key",
+    "receiptSha256Verified": true,
+    "receiptDeclaredHashChainVerified": true,
+    "receiptDeclaredRegistryVerified": true
+  },
+  "measured": {
+    "chainLines": 10000,
+    "registryLines": 10000,
+    "registryIdsUnique": true,
+    "firstDot": "dot-00001",
+    "lastDot": "dot-10000",
+    "dotsProcessed": 10000,
+    "tasksExecuted": 10000,
+    "uniqueRegistryInstances": 10000,
+    "votesCast": 30000,
+    "consensusPassed": 10000,
+    "consensusRejected": 0,
+    "errors": 0,
+    "durationMs": 143.266,
+    "throughputDotsPerSecond": 69800.23
+  },
+  "limitations": {
+    "artifactExecutionType": "actual-local-logical-dot-run-with-optional-ollama-named-brain",
+    "ollamaHostConfigured": false,
+    "inferenceStatus": "unavailable",
+    "inferenceAttempts": 0,
+    "modelInferenceCount": 0,
+    "workerProcesses": 64,
+    "workerProcessCountVerified": false,
+    "integratedSwarmApiLaunchVerified": false,
+    "exactlyOnceApiSemanticsVerified": false,
+    "artifactHeadIsMergedPr698Commit": false,
+    "note": "This artifact proves a signed 10,000 logical-Dot execution on an earlier branch commit. It does not prove the PR698 integrated HTTP API or 64 forked OS workers. Do not promote production inference or hosted readiness from this artifact."
+  },
+  "readiness": {
+    "logicalDot10k": "PASS",
+    "receiptEd25519": "PASS",
+    "receiptSha256": "PASS",
+    "registryCountAndUniqueness": "PASS",
+    "integratedApi64Workers": "HOLD",
+    "productionInference": "HOLD",
+    "hostedExactEntrypointRestart": "HOLD",
+    "postMergeWorkflow": "HOLD"
+  },
+  "hostedRuns": {
+    "exactEntrypointKillRestart": {
+      "id": 52589240761,
+      "status": "queued",
+      "conclusion": null,
+      "headSha": "4cb07be7aad180e0df3d711000ceafaaaaa07d91"
+    },
+    "launch10k": {
+      "id": 52527517835,
+      "status": "completed",
+      "conclusion": "success",
+      "headSha": "4e38131166666c4699fbf701e2b31ee4fa8449bf"
+    },
+    "dotsCascade": {
+      "id": 52151447337,
+      "status": "queued",
+      "conclusion": null,
+      "headSha": "f7b3a203992368db7c1bb38ad0b2046ae4e1eaec"
+    },
+    "postMergeForkedScale": {
+      "id": 52597420237,
+      "status": "queued",
+      "conclusion": null,
+      "headSha": "57303224593c8e902abb9ebafad08e54ed3a2027"
+    },
+    "postMergeUnifiedField": {
+      "id": 52597420316,
+      "status": "completed",
+      "conclusion": "cancelled",
+      "headSha": "57303224593c8e902abb9ebafad08e54ed3a2027"
+    }
+  }
+}
