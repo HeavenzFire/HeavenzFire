@@ -17,6 +17,13 @@ function readOption(flag, envName, fallback) {
   return value;
 }
 
+function readStringOption(flag, envName, fallback) {
+  const index = process.argv.indexOf(flag);
+  const raw = index >= 0 ? process.argv[index + 1] : process.env[envName];
+  if (index >= 0 && (!raw || raw.startsWith('--'))) throw new Error('missing_value:' + flag);
+  return raw === undefined ? fallback : raw;
+}
+
 function outputPath() {
   const index = process.argv.indexOf('--out');
   if (index >= 0) {
@@ -50,6 +57,9 @@ async function main() {
   const delayMs = readOption('--delay-ms', 'HF_ORCHESTRATOR_SCALE_DELAY_MS', 30);
   const heartbeatMs = readOption('--heartbeat-ms', 'HF_ORCHESTRATOR_SCALE_HEARTBEAT_MS', 25);
   const leaseMs = readOption('--lease-ms', 'HF_ORCHESTRATOR_SCALE_LEASE_MS', 10000);
+  const serviceId = readStringOption('--service-id', 'HF_DOT_SERVICE_ID', 'launch-10k-default');
+  const stateRoot = readStringOption('--state-dir', 'HF_DOT_STATE_DIR', path.join(process.cwd(), 'data', 'swarm-state'));
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/.test(serviceId)) throw new Error('invalid_dot_service_id');
   if (!Number.isInteger(workers) || workers < 1 || workers > 256) throw new Error('scale_workers_must_be_integer_1_to_256');
   if (!Number.isInteger(dotCount) || dotCount < 1 || dotCount > 100000) throw new Error('scale_dots_must_be_integer_1_to_100000');
   if (!Number.isInteger(injectKills) || injectKills < 0 || injectKills > dotCount) throw new Error('scale_kills_out_of_range');
@@ -60,7 +70,9 @@ async function main() {
   const out = outputPath();
   fs.mkdirSync(out, { recursive: true });
   const dataDir = path.join(out, 'orchestrator-state');
+  const durableStateDir = path.resolve(stateRoot, serviceId);
   fs.mkdirSync(dataDir, { recursive: true });
+  fs.mkdirSync(durableStateDir, { recursive: true });
   const app = createOrchestrator({
     provider: 'llama-cpp',
     host: '127.0.0.1',
@@ -79,14 +91,14 @@ async function main() {
   const started = performance.now();
   try {
     const dots = Array.from({ length: dotCount }, (_, index) => ({
-      id: 'dot-' + String(index + 1).padStart(5, '0'),
+      id: serviceId + ':dot-' + String(index + 1).padStart(5, '0'),
       value: index,
       delayMs
     }));
     const result = await app.runScaleDots({
       dots, workers, injectKills, heartbeatMs, leaseMs, maxAttempts: 4,
       spawnWaveSize, spawnWaveIntervalMs, startupTimeoutMs, rssGuardBytes,
-      stateDir: path.join(dataDir, 'dots')
+      stateDir: durableStateDir
     });
     const completedIds = new Set(result.receipts.map(item => item.dotId));
     const completedDots = dots.filter(dot => completedIds.has(dot.id));
@@ -102,7 +114,7 @@ async function main() {
       runtime: { node: process.version, platform: process.platform, arch: process.arch, cpuCount: os.cpus().length },
       invocation: {
         argv: process.argv,
-        workers, dots: dotCount, injectKills, delayMs, heartbeatMs, leaseMs,
+        serviceId, stateDir: durableStateDir, workers, dots: dotCount, injectKills, delayMs, heartbeatMs, leaseMs,
         spawnWaveSize, spawnWaveIntervalMs, startupTimeoutMs, rssGuardBytes,
         environment: {
           HF_ORCHESTRATOR_SCALE_WORKERS: process.env.HF_ORCHESTRATOR_SCALE_WORKERS || null,
