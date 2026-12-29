@@ -1,0 +1,14 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "$id":"urn:heavenzfire:schemas:consensus-vote:v1",
+ "title":"HeavenzFire Consensus Vote","type":"object","additionalProperties":false,
+ "required":["proposal_hash","canonical_prompt_hash","voter_brain","verdict","claim_verdicts","evidence_hashes","tokens","inference_count","vote_hash"],
+ "properties":{
+  "proposal_hash":{"$ref":"#/$defs/hash"},"canonical_prompt_hash":{"$ref":"#/$defs/hash"},
+  "voter_brain":{"type":"string","minLength":1},"verdict":{"enum":["AGREE","REJECT","ABSTAIN"]},
+  "claim_verdicts":{"type":"object","minProperties":1,"additionalProperties":{"enum":["AGREE","REJECT","ABSTAIN"]}},
+  "evidence_hashes":{"type":"array","uniqueItems":true,"items":{"$ref":"#/$defs/hash"}},
+  "tokens":{"type":"integer","minimum":0},"inference_count":{"const":1},"vote_hash":{"$ref":"#/$defs/hash"}
+ },
+ "$defs":{"hash":{"type":"string","pattern":"^[a-f0-9]{64}$"}}
+}
