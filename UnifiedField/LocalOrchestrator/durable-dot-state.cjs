@@ -110,6 +110,7 @@ function createDurableDotState(options = {}) {
 
   function append(type, dotId, data = {}) {
     if (closed) throw new Error('durable_dot_state_closed');
+    const walExisted = fs.existsSync(walPath);
     if (type === 'completed' && terminal.has(dotId)) {
       if (stable(terminal.get(dotId)) === stable(data.receipt)) return { duplicate: true, dotId };
       throw new Error('durable_dot_state_conflicting_terminal_receipt');
@@ -119,6 +120,10 @@ function createDurableDotState(options = {}) {
     const fd = fs.openSync(walPath, 'a', 0o600);
     try { fs.writeSync(fd, stable(event) + '\\n'); fs.fsyncSync(fd); }
     finally { fs.closeSync(fd); }
+    if (!walExisted) {
+      const dirFd = fs.openSync(dir, 'r');
+      try { fs.fsyncSync(dirFd); } finally { fs.closeSync(dirFd); }
+    }
     apply(event);
     return event;
   }
