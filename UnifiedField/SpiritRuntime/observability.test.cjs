@@ -77,4 +77,5 @@ test('instrumentation P95 overhead is measured against a no-op baseline', () => 
   const p95=a=>{a.sort((x,y)=>x-y);return a[Math.floor(a.length*.95)];};
   const measured={baselineP95Ms:p95(baseline),instrumentedP95Ms:p95(instrumented)};
   assert.ok(Number.isFinite(measured.baselineP95Ms)&&Number.isFinite(measured.instrumentedP95Ms));
+  process.stdout.write('OBSERVABILITY_P95 '+JSON.stringify(measured)+'\\n');
 });

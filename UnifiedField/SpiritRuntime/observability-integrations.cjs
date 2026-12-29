@@ -6,7 +6,8 @@ function instrumentAdmissionController(controller,telemetry){
   tryAcquire(...args){return telemetry.runSpanSync('admission.tryAcquire',{service:'swarm-admission'},()=>{const r=controller.tryAcquire(...args);telemetry.counter(r.admitted?'swarm_admitted_total':'swarm_shed_total');const s=controller.snapshot();telemetry.gauge('swarm_queue_depth',s.queueDepth);telemetry.gauge('swarm_active',s.active);return r;});},
   enqueue(...args){return telemetry.runSpanSync('admission.enqueue',{service:'swarm-admission'},()=>{const r=controller.enqueue(...args);if(!r.queued)telemetry.counter('swarm_shed_total',1,{reason:r.reason||'rejected'});telemetry.gauge('swarm_queue_depth',controller.snapshot().queueDepth);return r;});},
   next(...args){return telemetry.runSpanSync('admission.next',{service:'swarm-admission'},()=>{const r=controller.next(...args);telemetry.gauge('swarm_queue_depth',controller.snapshot().queueDepth);return r;});},
-  snapshot(...args){return controller.snapshot(...args);}
+  snapshot(...args){return controller.snapshot(...args);},
+  restore(...args){return typeof controller.restore==='function'?controller.restore(...args):null;}
  });
 }
 function instrumentQuotaGuard(guard,telemetry){

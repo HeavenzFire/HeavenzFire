@@ -28,10 +28,11 @@ jobs:
           node --check UnifiedField/SpiritRuntime/specialist-router.cjs
           node --check UnifiedField/SpiritRuntime/dot-lease-coordinator.cjs
           node --check UnifiedField/SpiritRuntime/consensus.cjs
+          node --check shared/runtime/admission-controller.cjs
       - name: Observability tests
         run: |
-          node --test UnifiedField/SpiritRuntime/observability.test.cjs
-          node --test UnifiedField/SpiritRuntime/observability-integrations.test.cjs
+          node --test UnifiedField/SpiritRuntime/*.test.cjs
+          node --test shared/runtime/admission-controller.test.cjs
       - name: Secret-pattern scan
         shell: bash
         run: |
