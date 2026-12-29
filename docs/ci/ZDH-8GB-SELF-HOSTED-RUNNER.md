@@ -92,3 +92,16 @@ The artifact contains role/worker IDs, model/route, timing, status, output byte 
 - Injected/simulated test adapters are counted separately.
 - The 16-role quality gate must pass; no ABSTAIN-to-green conversion is allowed.
 - No runner step pushes commits. Repository permission remains contents: read; progress sync is through live Actions logs and the redacted evidence artifact.
+
+
+## Owned-floor branch update (2026-12-28)
+
+The private control template now requires `source_sha`, checks it is the exact current head of `fix/hive-orchestrator-ready`, checks out that SHA detached, and refuses a moved branch. Copy `.github/runner-control-template/zdh-inference.yml` to `.github/workflows/zdh-inference.yml` in the private controller.
+
+The template runs the role/Hive regression suite plus the Cloudflare edge and Supabase ledger contract suites. It executes the 16 named `ROLE_BRAINS` sequentially on one runner. RAM admission occurs before checkout; at least 2048 MiB must be free. No model download or process termination occurs.
+
+When configured in the private repository, set `SUPABASE_URL` and `SUPABASE_OWNER_ID` as repository variables and `SUPABASE_SERVICE_ROLE_KEY` as a repository secret. The workflow normalizes the run report, upserts the idempotent job, inserts append-only receipts, and reads both job and receipt rows back. If those settings are absent, it explicitly reports that no ledger sync was attempted. The SQL migrations remain unapplied until the owner authorizes deployment.
+
+The edge Worker implementation is `UnifiedField/CloudflareEdge/owned-dispatch-worker.mjs`. Configure `EDGE_BEARER_TOKEN`, `ZDH_RELAY_URL` (HTTPS only), and `ZDH_RELAY_HMAC_SECRET` in the Cloudflare Worker secret store. The Worker accepts only a pinned-SHA `inference` request and signs the fixed payload for the ZDH relay. An HTTP 202 / `accepted` response does not mean inference started; the relay must report `executionStarted` separately.
+
+See [the owned-floor execution contract](../owned-floor/EXECUTION-CONTRACT.md). All infrastructure setup and cloud deployment remain owner-controlled and revocable.
