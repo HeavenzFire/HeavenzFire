@@ -166,9 +166,13 @@ function createPinnedHttpsRequestOptions(provider, resolution, { method='GET', h
 }
 
 
-async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', headers={}, timeoutMs=10000, body, httpsClient=https, maxRequestBytes=1048576, maxResponseBytes=1048576 }={}) {
+async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', headers={}, timeoutMs=10000, body, httpsClient=https, maxRequestBytes=1048576, maxResponseBytes=1048576, signal }={}) {
   const prepared = createPinnedHttpsRequestOptions(provider, resolution, { method, headers, timeoutMs });
   if (!prepared.ok) return { ok:false, code:prepared.code };
+  if (signal !== undefined && (!signal || typeof signal.aborted !== 'boolean' || typeof signal.addEventListener !== 'function' || typeof signal.removeEventListener !== 'function')) {
+    return { ok:false, code:'PINNED_HTTPS_ABORT_SIGNAL_INVALID' };
+  }
+  if (signal && signal.aborted) return { ok:false, code:'PINNED_HTTPS_ABORTED' };
   if (!httpsClient || typeof httpsClient.request !== 'function' ||
       (body !== undefined && typeof body !== 'string' && !Buffer.isBuffer(body)) ||
       !Number.isInteger(maxRequestBytes) || maxRequestBytes < 1 || maxRequestBytes > 16777216 ||
@@ -186,10 +190,27 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
   }
   return new Promise(resolve => {
     let settled = false;
-    const finish = value => { if (!settled) { settled = true; resolve(value); } };
     let request;
+    let activeResponse;
+    let abortHandler;
+    const finish = value => {
+      if (settled) return;
+      settled = true;
+      if (signal && abortHandler) signal.removeEventListener('abort', abortHandler);
+      resolve(value);
+    };
+    if (signal) {
+      abortHandler = () => {
+        finish({ ok:false, code:'PINNED_HTTPS_ABORTED' });
+        if (activeResponse && typeof activeResponse.destroy === 'function') activeResponse.destroy();
+        if (request && typeof request.destroy === 'function') request.destroy();
+      };
+      signal.addEventListener('abort', abortHandler, { once:true });
+      if (signal.aborted) { abortHandler(); return; }
+    }
     try {
       request = httpsClient.request(prepared.options, response => {
+        activeResponse = response;
         const responseHeaders = response.headers || {};
         const contentLength = responseHeaders['content-length'];
         const transferEncoding = responseHeaders['transfer-encoding'];
