@@ -7,13 +7,9 @@ permissions:
   contents: read
 
 # Unique run IDs preserve every dispatch; one registered ZDH runner serializes all jobs.
-concurrency:
-  group: zdh-8gb-${{ github.run_id }}
-  cancel-in-progress: false
-
 jobs:
   execute-sixteen-role-dag:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/hive-orchestrator-ready' && github.actor == 'HeavenzFire' }}
+    if: ${{ github.event.repository.private == true && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/hive-orchestrator-ready' && github.actor == 'HeavenzFire' }}
     runs-on: [self-hosted, Windows, X64, zdh-8gb, heavenzfire-inference]
     # Exactly one registered runner with these labels enforces concurrency 1 across this lane.
     timeout-minutes: 45
@@ -141,6 +137,8 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: zdh-sixteen-role-evidence-${{ github.run_id }}
-          path: zdh-evidence/inference-receipts.json
+          path: |
+            zdh-evidence/inference-receipts.json
+            UnifiedField/QuantumLab/reports/runs/sixteen-role-zdh-*.checkpoints.jsonl
           if-no-files-found: warn
           retention-days: 14
