@@ -266,7 +266,7 @@ function createOrchestrator(options = {}) {
   const peerLinkFetch = options.fetchImpl || fetch;
   const peerLinkSignTaskPacket = options.peerLinkSignTaskPacket || null;
   const peerLinkAcknowledgeTaskPacket = options.peerLinkAcknowledgeTaskPacket || null;
-  const peerLinkRequireSignedPackets = options.peerLinkRequireSignedPackets === true || process.env.HF_PEERLINK_REQUIRE_SIGNED_PACKETS === 'true';
+  const peerLinkRequireSignedPackets = options.peerLinkRequireSignedPackets !== false && process.env.HF_PEERLINK_REQUIRE_SIGNED_PACKETS !== 'false';
   if (provider === 'llama-cpp') {
     let localRuntime;
     try { localRuntime = new URL(llamaCppUrl); } catch { throw new Error('llama_cpp_url_invalid'); }
