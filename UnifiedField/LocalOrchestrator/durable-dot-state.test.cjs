@@ -77,3 +77,52 @@ test('snapshot tampering and unsafe Dot identifiers fail closed without appendin
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('legacy v1 snapshot is validated and atomically migrated to checksummed v2 on open', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-dot-state-v1-migrate-'));
+  try {
+    const snapshotPath = path.join(dir, 'dots.snapshot.json');
+    const legacy = {
+      schema: 'heavenzfire.dot-state.snapshot.v1',
+      sequence: 7,
+      previousHash: 'a'.repeat(64),
+      records: [
+        ['legacy-running', { state: 'running', attempts: 2, lease: { leaseToken: 'legacy-token' } }],
+        ['legacy-done', { state: 'completed', attempts: 1, lease: null }]
+      ],
+      terminal: [['legacy-done', { dotId: 'legacy-done', signature: 'legacy-receipt' }]],
+      writtenAt: '2026-01-01T00:00:00.000Z'
+    };
+    fs.writeFileSync(snapshotPath, JSON.stringify(legacy));
+    const state = createDurableDotState({ dir });
+    assert.equal(state.get('legacy-running').state, 'running');
+    assert.equal(state.get('legacy-running').attempts, 2);
+    assert.equal(state.getTerminal('legacy-done').signature, 'legacy-receipt');
+    const migrated = JSON.parse(fs.readFileSync(snapshotPath, 'utf8'));
+    assert.equal(migrated.schema, 'heavenzfire.dot-state.snapshot.v2');
+    assert.equal(migrated.migratedFrom, 'heavenzfire.dot-state.snapshot.v1');
+    const { checksum, ...payload } = migrated;
+    const crypto = require('node:crypto');
+    assert.equal(checksum, crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex'));
+    assert.equal(state.stats().sequence, 7);
+    state.close();
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('malformed legacy v1 snapshot is rejected without being rewritten', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-dot-state-v1-invalid-'));
+  try {
+    const snapshotPath = path.join(dir, 'dots.snapshot.json');
+    const legacy = {
+      schema: 'heavenzfire.dot-state.snapshot.v1', sequence: 1,
+      previousHash: 'b'.repeat(64),
+      records: [['../escape', { state: 'running', attempts: 1 }]],
+      terminal: [], writtenAt: new Date().toISOString()
+    };
+    const original = JSON.stringify(legacy);
+    fs.writeFileSync(snapshotPath, original);
+    assert.throws(() => createDurableDotState({ dir }), /snapshot_record_invalid/);
+    assert.equal(fs.readFileSync(snapshotPath, 'utf8'), original);
+    fs.rmSync(path.join(dir, 'writer.lock'), { force: true });
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

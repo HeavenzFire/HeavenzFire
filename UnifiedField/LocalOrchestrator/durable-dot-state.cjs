@@ -84,29 +84,70 @@ function createDurableDotState(options = {}) {
     previousHash = event.hash;
   }
 
-  function loadSnapshot() {
-    if (!fs.existsSync(snapshotPath)) return;
-    const snap = JSON.parse(fs.readFileSync(snapshotPath, 'utf8'));
-    if (!snap || snap.schema !== 'heavenzfire.dot-state.snapshot.v2' || !Array.isArray(snap.records) ||
-        !Array.isArray(snap.terminal) || !Number.isSafeInteger(snap.sequence) || snap.sequence < 0 ||
+  function validateSnapshotEntries(snap) {
+    if (!Array.isArray(snap.records) || !Array.isArray(snap.terminal) ||
+        !Number.isSafeInteger(snap.sequence) || snap.sequence < 0 ||
         typeof snap.previousHash !== 'string' || !/^[a-f0-9]{64}$/.test(snap.previousHash) ||
-        typeof snap.checksum !== 'string') throw new Error('durable_dot_state_snapshot_invalid');
-    const { checksum, ...payload } = snap;
-    if (digest(payload) !== checksum) throw new Error('durable_dot_state_snapshot_integrity_failure');
+        (snap.sequence === 0 && snap.previousHash !== '0'.repeat(64))) {
+      throw new Error('durable_dot_state_snapshot_invalid');
+    }
     const seenRecords = new Set(), seenTerminal = new Set();
     for (const pair of snap.records) {
       if (!Array.isArray(pair) || pair.length !== 2 || !validDotId(pair[0]) || seenRecords.has(pair[0]) ||
           !pair[1] || typeof pair[1] !== 'object' || Array.isArray(pair[1]) ||
           !['pending', 'running', 'completed', 'failed'].includes(pair[1].state) ||
-          !Number.isSafeInteger(pair[1].attempts) || pair[1].attempts < 0) throw new Error('durable_dot_state_snapshot_record_invalid');
+          !Number.isSafeInteger(pair[1].attempts) || pair[1].attempts < 0 ||
+          (pair[1].lease !== null && pair[1].lease !== undefined && (typeof pair[1].lease !== 'object' || Array.isArray(pair[1].lease)))) {
+        throw new Error('durable_dot_state_snapshot_record_invalid');
+      }
       seenRecords.add(pair[0]);
     }
     for (const pair of snap.terminal) {
       if (!Array.isArray(pair) || pair.length !== 2 || !validDotId(pair[0]) || seenTerminal.has(pair[0]) ||
-          !pair[1] || typeof pair[1] !== 'object' || Array.isArray(pair[1])) throw new Error('durable_dot_state_snapshot_terminal_invalid');
+          !pair[1] || typeof pair[1] !== 'object' || Array.isArray(pair[1])) {
+        throw new Error('durable_dot_state_snapshot_terminal_invalid');
+      }
       seenTerminal.add(pair[0]);
     }
-    if (snap.sequence === 0 && snap.previousHash !== '0'.repeat(64)) throw new Error('durable_dot_state_snapshot_chain_invalid');
+  }
+
+  function writeV2Snapshot(payload) {
+    const value = { ...payload, schema: 'heavenzfire.dot-state.snapshot.v2' };
+    value.checksum = digest(value);
+    const temp = snapshotPath + '.migrate-' + process.pid;
+    const fd = fs.openSync(temp, 'wx', 0o600);
+    try { fs.writeSync(fd, JSON.stringify(value)); fs.fsyncSync(fd); }
+    finally { fs.closeSync(fd); }
+    fs.renameSync(temp, snapshotPath);
+    const dirFd = fs.openSync(dir, 'r');
+    try { fs.fsyncSync(dirFd); } finally { fs.closeSync(dirFd); }
+    return value;
+  }
+
+  function loadSnapshot() {
+    if (!fs.existsSync(snapshotPath)) return;
+    const snap = JSON.parse(fs.readFileSync(snapshotPath, 'utf8'));
+    if (!snap || !['heavenzfire.dot-state.snapshot.v1', 'heavenzfire.dot-state.snapshot.v2'].includes(snap.schema)) {
+      throw new Error('durable_dot_state_snapshot_invalid');
+    }
+    validateSnapshotEntries(snap);
+    if (snap.schema === 'heavenzfire.dot-state.snapshot.v2') {
+      if (typeof snap.checksum !== 'string') throw new Error('durable_dot_state_snapshot_invalid');
+      const { checksum, ...payload } = snap;
+      if (digest(payload) !== checksum) throw new Error('durable_dot_state_snapshot_integrity_failure');
+    } else {
+      // V1 had no integrity field. Strictly validate its structure, then atomically
+      // rewrite it as checksummed V2 before exposing any restored state.
+      writeV2Snapshot({
+        sequence: snap.sequence,
+        previousHash: snap.previousHash,
+        records: snap.records,
+        terminal: snap.terminal,
+        writtenAt: snap.writtenAt || new Date().toISOString(),
+        migratedFrom: 'heavenzfire.dot-state.snapshot.v1',
+        migratedAt: new Date().toISOString()
+      });
+    }
     sequence = snap.sequence;
     previousHash = snap.previousHash;
     for (const [id, value] of snap.records) records.set(id, value);
