@@ -221,6 +221,7 @@ begin
   update public.swarm_workers set status='idle' where worker_id=p_worker_id and status not in ('blocked','disabled');
   if p_receipt_hash is not null then
     insert into public.swarm_receipt_links(receipt_hash,task_id,worker_id,fencing_token) values(p_receipt_hash,p_task_id,p_worker_id,p_fencing_token) on conflict(receipt_hash) do nothing;
+    if not exists(select 1 from public.swarm_receipt_links where receipt_hash=p_receipt_hash and task_id=p_task_id and worker_id=p_worker_id and fencing_token=p_fencing_token) then raise exception 'RECEIPT_LINK_CONFLICT' using errcode='23505'; end if;
   end if;
   return jsonb_build_object('task_id',p_task_id,'status','completed','fencing_token',p_fencing_token,'receipt_hash',p_receipt_hash);
 end $;
@@ -234,6 +235,7 @@ begin
   insert into public.swarm_receipt_links(receipt_hash,task_id,worker_id,fencing_token,metadata)
   values(p_link->>'receipt_hash',l.task_id,l.worker_id,l.fencing_token,coalesce(p_link->'metadata','{}'::jsonb))
   on conflict(receipt_hash) do nothing;
+  if not exists(select 1 from public.swarm_receipt_links where receipt_hash=p_link->>'receipt_hash' and task_id=l.task_id and worker_id=l.worker_id and fencing_token=l.fencing_token) then raise exception 'RECEIPT_LINK_CONFLICT' using errcode='23505'; end if;
   return jsonb_build_object('receipt_hash',p_link->>'receipt_hash','linked',true);
 end $$;
 
@@ -276,7 +278,7 @@ begin
   insert into public.swarm_inference_slots(slot_key,worker_id,task_id,fencing_token,lease_until)
     values(1,p_worker_id,p_task_id,p_fencing_token,l.lease_until)
     on conflict(slot_key) do nothing returning slot_key into inserted;
-  return jsonb_build_object('admitted',inserted=1,'concurrency_limit',1,'worker_id',p_worker_id,'task_id',p_task_id);
+  return jsonb_build_object('admitted',coalesce(inserted=1,false),'concurrency_limit',1,'worker_id',p_worker_id,'task_id',p_task_id);
 end $$;
 
 create or replace function public.abort_swarm_inference(p_worker_id text,p_task_id uuid,p_fencing_token bigint)
