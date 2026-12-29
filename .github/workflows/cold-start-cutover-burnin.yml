@@ -1,0 +1,40 @@
+name: cold-start-cutover-burnin
+on:
+  pull_request:
+    paths:
+      - 'src/cutover/**'
+      - 'tests/cutover/**'
+      - 'docs/cutover/**'
+      - '.github/workflows/cold-start-cutover-burnin.yml'
+  push:
+    branches: [hardbake/local-orchestrator-dots]
+    paths:
+      - 'src/cutover/**'
+      - 'tests/cutover/**'
+      - 'docs/cutover/**'
+      - '.github/workflows/cold-start-cutover-burnin.yml'
+permissions:
+  contents: read
+concurrency:
+  group: cold-start-cutover-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax and regression tests
+        run: |
+          node --check src/cutover/cold-start-burnin.cjs
+          node --test tests/cutover/cold-start-burnin.test.cjs
+      - name: Scoped secret-pattern scan
+        shell: bash
+        run: |
+          if grep -nE '(-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})' src/cutover tests/cutover docs/cutover; then
+            echo 'Potential secret material detected in cutover slice'
+            exit 1
+          fi
