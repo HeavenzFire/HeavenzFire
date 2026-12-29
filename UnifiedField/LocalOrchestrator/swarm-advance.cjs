@@ -231,7 +231,7 @@ function snapshotResponseHeaders(headers) {
   } catch {
     return null;
   }
-  const snapshot = Object.create(null);
+  const snapshot = {};
   const names = new Set();
   for (const key of Reflect.ownKeys(descriptors)) {
     const descriptor = descriptors[key];
@@ -243,7 +243,7 @@ function snapshotResponseHeaders(headers) {
     names.add(name);
     const value = descriptor.value;
     if (typeof value === 'string') {
-      snapshot[name] = value;
+      Object.defineProperty(snapshot, name, { value, enumerable:true, configurable:false, writable:false });
       continue;
     }
     if (!Array.isArray(value)) return null;
@@ -263,7 +263,7 @@ function snapshotResponseHeaders(headers) {
     if (Reflect.ownKeys(arrayDescriptors).some(item =>
         item !== 'length' && (typeof item !== 'string' ||
           !/^(0|[1-9][0-9]*)$/.test(item) || Number(item) >= length))) return null;
-    snapshot[name] = Object.freeze(values);
+    Object.defineProperty(snapshot, name, { value:Object.freeze(values), enumerable:true, configurable:false, writable:false });
   }
   return Object.freeze(snapshot);
 }
@@ -384,10 +384,11 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
           let rawSnapshot;
           try {
             if (!Array.isArray(raw)) throw new TypeError('invalid_raw_headers');
+            const rawLength = raw.length;
             const descriptors = Object.getOwnPropertyDescriptors(raw);
             const lengthDescriptor = descriptors.length;
             const length = lengthDescriptor && lengthDescriptor.value;
-            if (!Number.isSafeInteger(length) || length < 0 || length > 16384 || length % 2 !== 0) {
+            if (!Number.isSafeInteger(rawLength) || rawLength !== length || !Number.isSafeInteger(length) || length < 0 || length > 16384 || length % 2 !== 0) {
               throw new TypeError('invalid_raw_header_length');
             }
             rawSnapshot = [];
@@ -403,7 +404,9 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
               throw new TypeError('invalid_raw_header_properties');
             }
           } catch {
-            rejectResponseFraming('PINNED_HTTPS_RESPONSE_FRAMING_INVALID');
+            finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_INVALID' });
+            destroyTransportQuietly(response);
+            destroyTransportQuietly(request);
             return;
           }
           const framingCounts = new Map();
@@ -492,6 +495,7 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
           chunks.push(data);
         });
         response.on('end', () => {
+          if (settled) return;
           let responseComplete;
           try { responseComplete = response.complete; }
           catch { rejectResponseFraming('PINNED_HTTPS_RESPONSE_INVALID'); return; }
@@ -624,7 +628,7 @@ function createCircuitBreaker({ failureThreshold=3, cooldownMs=30000, now=Date.n
 async function executeWithFailover({ routes, invoke, isRetryable=e=>!!(e&&e.retryable), maxAttempts=2, sideEffecting=false, idempotencyKey }) {
   if (!Array.isArray(routes) || typeof invoke!=='function' || !Number.isInteger(maxAttempts) || maxAttempts<1 || maxAttempts>8 || typeof sideEffecting!=='boolean') throw new TypeError('invalid_failover_configuration');
   if (sideEffecting && maxAttempts>1 && (typeof idempotencyKey!=='string' || !idempotencyKey.trim())) return {ok:false,code:'IDEMPOTENCY_KEY_REQUIRED',attempts:[]};
-  if (sideEffecting && idempotencyKey !== undefined && (typeof idempotencyKey !== 'string' || !/^[\x21-\x7E]{1,256}$/.test(idempotencyKey))) return {ok:false,code:'IDEMPOTENCY_KEY_INVALID',attempts:[]};
+  if (sideEffecting && idempotencyKey !== undefined && (typeof idempotencyKey !== 'string' || !/^(?!.*\\)[\x21-\x7E]{1,256}$/.test(idempotencyKey))) return {ok:false,code:'IDEMPOTENCY_KEY_INVALID',attempts:[]};
   const attempts=[];
   const selectedRoutes=routes.slice(0,maxAttempts);
   for(let index=0;index<selectedRoutes.length;index++) {

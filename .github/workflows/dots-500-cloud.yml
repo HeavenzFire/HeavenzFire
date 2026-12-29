@@ -7,7 +7,7 @@ name: Dots Cascade 10000
   workflow_dispatch:
   push:
     branches: [hardbake/local-orchestrator-dots]
-    paths: ['.github/workflows/dots-500-cloud.yml', 'UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs', 'UnifiedField/LocalOrchestrator/dots-hardbake.cjs']
+    paths: ['.github/workflows/dots-500-cloud.yml', 'UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs', 'UnifiedField/LocalOrchestrator/dots-hardbake.cjs', 'tools/readiness/cascade-proof.cjs', 'tools/readiness/head-proof.cjs']
 permissions:
   contents: read
 concurrency:
@@ -176,3 +176,95 @@ jobs:
           path: wave*-shard-*.json
           retention-days: 7
           if-no-files-found: error
+
+  cascade-proof:
+    needs: wave6
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dots-wave6-shard-*
+          path: cascade-shards
+          merge-multiple: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify and sign exact 10000-agent cascade evidence
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          HF_CASCADE_SHARDS_DIR: cascade-shards
+          HF_CASCADE_PROOF_OUT: cascade-proof.json
+        run: node tools/readiness/cascade-proof.cjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cascade-proof-${{ github.sha }}
+          path: cascade-proof.json
+          retention-days: 14
+          if-no-files-found: error
+
+  final-head-proof:
+    needs: cascade-proof
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          name: cascade-proof-${{ github.sha }}
+          path: cascade-proof
+      - name: Verify exact HEAD and supplied-result contracts
+        run: |
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          node --test tests/head-proof.test.cjs tests/supplied-inference.test.cjs
+          node --check tools/readiness/head-proof.cjs
+          node --check tools/readiness/cascade-proof.cjs
+          node --check tools/inference-mesh/consume-supplied-results.cjs
+      - name: Run signed 256-worker 10000-Dot launch with 128 injected kills
+        env:
+          HF_SKIP_SAMPLED_OLLAMA_INFERENCE: '1'
+          HF_DOT_OUTPUT_DIR: ${{ runner.temp }}/head-proof-launch
+          HF_DOT_STATE_DIR: ${{ runner.temp }}/head-proof-state
+          HF_ORCHESTRATOR_SCALE_WORKERS: '256'
+          HF_ORCHESTRATOR_SCALE_DOTS: '10000'
+          HF_ORCHESTRATOR_SCALE_KILLS: '128'
+          HF_ORCHESTRATOR_SCALE_DELAY_MS: '0'
+          HF_ORCHESTRATOR_SCALE_HEARTBEAT_MS: '100'
+          HF_ORCHESTRATOR_SCALE_LEASE_MS: '3000'
+        run: node tools/swarm/launch-10k.cjs --workers 256 --dots 10000 --inject-kills 128 --delay-ms 0 --heartbeat-ms 100 --lease-ms 3000
+      - name: Consume supplied Gemini and GPT model turns (fail closed)
+        env:
+          HF_HEAD_PROOF_DIR: ${{ runner.temp }}/head-proof
+        run: node tools/inference-mesh/consume-supplied-results.cjs artifacts/supplied-inference/supplied-results.json ${{ runner.temp }}/head-proof-launch/receipt.json
+      - name: Create signed cascade-bound HEAD readiness envelope
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+          HF_CASCADE_PROOF_FILE: cascade-proof/cascade-proof.json
+          HF_LAUNCH_PROOF_DIR: ${{ runner.temp }}/head-proof-launch
+          HF_HEAD_PROOF_DIR: ${{ runner.temp }}/head-proof
+        run: node tools/readiness/head-proof.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-head-proof-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/head-proof-launch/receipt.json
+            ${{ runner.temp }}/head-proof-launch/receipt.sig
+            ${{ runner.temp }}/head-proof-launch/receipt-public-key.pem
+            ${{ runner.temp }}/head-proof-launch/worker-receipts.jsonl
+            ${{ runner.temp }}/head-proof-launch/metrics.json
+            ${{ runner.temp }}/head-proof-launch/receipt-verification.json
+            ${{ runner.temp }}/head-proof/inference-receipt.json
+            cascade-proof/cascade-proof.json
+            ${{ runner.temp }}/head-proof/head-proof-envelope.json
+          if-no-files-found: warn
+          retention-days: 14

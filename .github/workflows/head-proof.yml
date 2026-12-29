@@ -1,21 +1,10 @@
 name: head-proof
 
 on:
-  push:
+  workflow_run:
+    workflows: ['Dots Cascade 10000']
+    types: [completed]
     branches: [hardbake/local-orchestrator-dots]
-    paths:
-      - 'tools/readiness/**'
-      - 'tools/inference-mesh/**'
-      - 'tools/swarm/**'
-      - 'UnifiedField/LocalOrchestrator/**'
-      - 'schemas/**'
-      - 'tests/head-proof.test.cjs'
-      - 'tests/supplied-inference.test.cjs'
-      - 'artifacts/supplied-inference/supplied-results.json'
-      - '.github/workflows/head-proof.yml'
-  pull_request:
-    branches: [hardbake/local-orchestrator-dots]
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -33,13 +22,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Download matching cascade proof from completed cascade run
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          name: cascade-proof-${{ github.event.workflow_run.head_sha }}
+          path: cascade-proof
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
       - name: Verify exact checkout and unit contracts
         run: |
-          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          test "$(git rev-parse HEAD)" = "${{ github.event.workflow_run.head_sha || github.sha }}"
           node --test tests/head-proof.test.cjs tests/supplied-inference.test.cjs
           node --check tools/readiness/head-proof.cjs
           node --check tools/inference-mesh/consume-supplied-results.cjs
@@ -62,7 +59,8 @@ jobs:
         run: node tools/inference-mesh/consume-supplied-results.cjs artifacts/supplied-inference/supplied-results.json ${{ runner.temp }}/head-proof-launch/receipt.json
       - name: Create signed HEAD-bound readiness envelope
         env:
-          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          HF_CASCADE_PROOF_FILE: cascade-proof/cascade-proof.json
           GITHUB_WORKSPACE: ${{ github.workspace }}
           HF_LAUNCH_PROOF_DIR: ${{ runner.temp }}/head-proof-launch
           HF_HEAD_PROOF_DIR: ${{ runner.temp }}/head-proof
@@ -71,7 +69,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: head-proof-${{ github.sha }}
+          name: head-proof-${{ github.event.workflow_run.head_sha || github.sha }}
           path: |
             ${{ runner.temp }}/head-proof-launch/receipt.json
             ${{ runner.temp }}/head-proof-launch/receipt.sig
@@ -81,6 +79,7 @@ jobs:
             ${{ runner.temp }}/head-proof-launch/receipt-verification.json
             ${{ runner.temp }}/head-proof/inference-receipt.json
             artifacts/supplied-inference/supplied-results.json
+            cascade-proof/cascade-proof.json
             ${{ runner.temp }}/head-proof/head-proof-envelope.json
           if-no-files-found: warn
           retention-days: 14
