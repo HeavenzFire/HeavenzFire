@@ -149,6 +149,43 @@ function auditInferenceLedger(filePath) {
   });
 }
 
+
+function auditLegacyRuntimeLedger(filePath) {
+  if (typeof filePath !== 'string' || !filePath.trim()) throw new Error('legacy_ledger_path_required');
+  const stat = fs.lstatSync(filePath);
+  if (stat.isSymbolicLink() || !stat.isFile()) throw new Error('legacy inference ledger path must be a regular file');
+  if (stat.size > MAX_LEDGER_BYTES) throw new Error('legacy inference ledger size limit exceeded');
+  const raw = fs.readFileSync(filePath, 'utf8');
+  if (raw && !raw.endsWith('\n')) throw new Error('legacy inference ledger has a torn tail');
+  const lines = raw ? raw.slice(0, -1).split('\n') : [];
+  const brains = Object.create(null);
+  const flagged = [];
+  let knownTokenTotal = 0;
+  for (let i = 0; i < lines.length; i += 1) {
+    let record;
+    try { record = JSON.parse(lines[i]); } catch { throw new Error('legacy inference ledger contains malformed JSON'); }
+    if (JSON.stringify(record) !== lines[i] || typeof record.model !== 'string' || !record.model.trim()) {
+      throw new Error('legacy inference ledger record invalid at line ' + (i + 1));
+    }
+    brains[record.model] = (brains[record.model] || 0) + 1;
+    if (Number.isSafeInteger(record.tokens) && record.tokens >= 0) knownTokenTotal += record.tokens;
+    else flagged.push({ line: i + 1, brain: record.model, status: 'UNKNOWN_NOT_RECORDED' });
+  }
+  return Object.freeze({
+    schema: 'heavenzfire.spirit-runtime.legacy-inference-ledger-audit.v1',
+    recordCount: lines.length,
+    hashChainStatus: 'NOT_PRESENT_IN_LEGACY_SCHEMA',
+    receiptHashFields: lines.length,
+    countsByBrain: Object.fromEntries(Object.entries(brains).sort(([a], [b]) => a.localeCompare(b))),
+    tokenAccounting: {
+      status: flagged.length ? 'PARTIAL_OR_UNKNOWN' : 'RECORDED',
+      knownTokenTotal,
+      unknownTokenRecords: flagged.length,
+      flagged
+    }
+  });
+}
+
 function createSyntheticLedger(filePath) {
   const ledger = createDotsInferenceLedger({ filePath, now: () => 1798520000000 });
   const rows = [['gpt-6','reasoning'],['gemini','review'],['muse','orchestration'],['gpt-6','implementation']];
@@ -179,9 +216,11 @@ function main() {
       createSyntheticLedger(ledgerPath);
       ledgerSource = 'synthetic_fixture';
     }
+    const legacyLedgerPath = path.join(__dirname, '..', 'SpiritRuntime', 'inference-ledger.jsonl');
     const report = {
       proof: runLogicalDotsProof({ count: 10000 }),
-      inferenceLedgerAudit: { ...auditInferenceLedger(ledgerPath), source: ledgerSource }
+      inferenceLedgerAudit: { ...auditInferenceLedger(ledgerPath), source: ledgerSource },
+      legacyRuntimeLedgerAudit: { ...auditLegacyRuntimeLedger(legacyLedgerPath), source: 'repository_file' }
     };
     const encoded = JSON.stringify(report, null, 2) + '\n';
     if (outputPath) fs.writeFileSync(outputPath, encoded, { flag: 'w', mode: 0o600 });
@@ -191,4 +230,4 @@ function main() {
   }
 }
 if (require.main === module) main();
-module.exports = { runLogicalDotsProof, auditInferenceLedger, createSyntheticLedger };
+module.exports = { runLogicalDotsProof, auditInferenceLedger, auditLegacyRuntimeLedger, createSyntheticLedger };
