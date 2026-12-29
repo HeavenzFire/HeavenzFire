@@ -2,6 +2,10 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const { createWaveProgressGuard, EXIT, TOTAL_DOTS, DOTS_PER_WAVE, identity, canonical } = require('./cascade-wave-progress-guard.cjs');
 
 function recordsForWave(wave, status = 'completed') {
@@ -65,6 +69,15 @@ test('completed 10k path reports completion only when every explicit record is c
   assert.equal(result.accounting.completedByThisGuard, 0);
 });
 
+test('partial completion is visible and remains a HOLD, not a false completed wave', () => {
+  const id = identity(1);
+  const result = createWaveProgressGuard({ observedProgress: { jobs: [{ jobId: id.jobId, dotId: id.dotId, wave: id.wave, shard: id.shard, status: 'completed' }] } });
+  assert.equal(result.verdict, 'HOLD');
+  assert.equal(result.waves[0].status, 'partial');
+  assert.equal(result.waves[0].counts.completed, 1);
+  assert.equal(result.waves[0].counts.planned, 999);
+});
+
 test('blocks later-wave progress until the previous wave is fully completed', () => {
   const jobs = [
     ...recordsForWave(1, 'completed').slice(0, 999),
@@ -91,4 +104,21 @@ test('canonical integrity digest verifies and no path performs dispatch', () => 
   assert.equal(integrity.sha256, require('node:crypto').createHash('sha256').update(canonical(payload)).digest('hex'));
   assert.equal(result.dispatchAuthorized, false);
   assert.equal(result.dispatchPerformed, false);
+});
+
+test('CLI exposes usage and operational exit codes without dispatch', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cascade-wave-guard-'));
+  try {
+    const script = path.join(__dirname, 'cascade-wave-progress-guard.cjs');
+    const usage = spawnSync(process.execPath, [script], { encoding: 'utf8' });
+    assert.equal(usage.status, EXIT.USAGE);
+    const input = path.join(dir, 'invalid.json');
+    fs.writeFileSync(input, '{');
+    const operational = spawnSync(process.execPath, [script, '--input', input], { encoding: 'utf8' });
+    assert.equal(operational.status, EXIT.OPERATIONAL);
+    const help = spawnSync(process.execPath, [script, '--help'], { encoding: 'utf8' });
+    assert.equal(help.status, EXIT.PLAN);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
