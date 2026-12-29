@@ -15,6 +15,7 @@ jobs:
   execute-sixteen-role-dag:
     if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/fix/hive-orchestrator-ready') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/hive-orchestrator-ready') }}
     runs-on: [self-hosted, Windows, X64, zdh-8gb, heavenzfire-inference]
+    # Exactly one registered runner with these labels enforces concurrency 1 across this lane.
     timeout-minutes: 90
     steps:
       - name: Check out exact triggering commit without persisted credentials
