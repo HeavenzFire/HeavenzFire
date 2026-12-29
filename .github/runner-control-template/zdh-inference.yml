@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       source_sha:
-        description: Exact current head SHA of fix/hive-orchestrator-ready
+        description: Exact current head SHA of feat/owned-floor-runtime-sync-20261228
         type: string
         required: true
       confirm:
@@ -51,7 +51,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           if ($env:SOURCE_SHA -notmatch '^[a-f0-9]{40}$') { throw 'A full lowercase source SHA is required.' }
           $projectDir = Join-Path $env:RUNNER_TEMP "project-$env:GITHUB_RUN_ID"
-          git clone --depth 1 --single-branch --branch fix/hive-orchestrator-ready https://github.com/HeavenzFire/HeavenzFire.git $projectDir
+          git clone --depth 1 --single-branch --branch feat/owned-floor-runtime-sync-20261228 https://github.com/HeavenzFire/HeavenzFire.git $projectDir
           if ($LASTEXITCODE -ne 0) { throw 'Public source checkout failed.' }
           $head = (git -C $projectDir rev-parse HEAD).Trim()
           if ($head -ne $env:SOURCE_SHA) { throw "Trusted branch moved. Expected $env:SOURCE_SHA; observed $head." }
