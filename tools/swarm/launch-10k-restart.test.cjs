@@ -112,7 +112,7 @@ test('exact launch-10k entrypoint survives orchestrator SIGKILL and resumes 128 
     resumed.once('error', error => { clearTimeout(timer); reject(error); });
     resumed.once('exit', (code, signal) => { clearTimeout(timer); resolve({ code, signal }); });
   });
-  assert.equal(resumedExit.code, 0, 'resumed exact entrypoint exited successfully; signal=' + resumedExit.signal);
+  assert.equal(resumedExit.code, 0, 'resumed exact entrypoint exited successfully; signal=' + resumedExit.signal + ':stderr=' + resumed.capture.stderr + ':stdout=' + resumed.capture.stdout);
 
   const receiptPath = path.join(resumedOut, 'receipt.json');
   const signaturePath = path.join(resumedOut, 'receipt.sig');
