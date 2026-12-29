@@ -68,12 +68,20 @@ function createLogicalSwarm(options={}) {
     const w=workers.get(text(input?.workerId,'workerId',128)), t=tasks.get(text(input?.taskId,'taskId',128));
     if(!w||!t||t.status!=='leased'||t.assignedWorkerId!==w.workerId) throw fail('inference_without_lease','inference requires task lease');
     if(w.kind!=='dots') throw fail('service_worker_cannot_infer','service worker is not a model brain');
+    if(!w.heartbeatAt||now()-Date.parse(w.heartbeatAt)>heartbeatTtlMs||!t.leaseUntil||now()>Date.parse(t.leaseUntil)) throw fail('lease_expired','fresh heartbeat and unexpired task lease required');
     if(activeInference>=maxConcurrentInference) throw fail('inference_capacity','concurrent inference ceiling reached');
     const slotId=text(input.slotId,'slotId',128);
     if(inferenceSlots.has(slotId)) throw fail('duplicate_inference_slot','inference slot already exists');
     inferenceSlots.set(slotId,{workerId:w.workerId,taskId:t.taskId,brain:w.brain});
     activeInference++;
     return {slotId,activeInference,maxConcurrentInference};
+  }
+  function abortInference(input) {
+    const slotId=text(input?.slotId,'slotId',128), slot=inferenceSlots.get(slotId);
+    if(!slot) throw fail('inference_slot_not_found','active inference slot not found');
+    if(slot.workerId!==input.workerId||slot.taskId!==input.taskId) throw fail('inference_slot_mismatch','inference slot owner mismatch');
+    inferenceSlots.delete(slotId);activeInference--;
+    return {slotId,released:true,activeInference};
   }
   function recordInference(input) {
     const eventId=text(input?.eventId,'eventId',128); if(inferenceEvents.has(eventId)) throw fail('duplicate_inference_event','event already counted');
@@ -122,6 +130,6 @@ function createLogicalSwarm(options={}) {
       inferenceCalls:inferenceEvents.size,inferenceByBrain,activeInferenceConcurrencyLimit:maxConcurrentInference,activeInference,
       semantics:{registeredIsNotRunning:true,heartbeatIsNotInference:true,serviceWorkersAreNotInference:true}};
   }
-  return Object.freeze({register,heartbeat,createTask,claimTask,beginInference,recordInference,completeTask,expireStale,snapshot});
+  return Object.freeze({register,heartbeat,createTask,claimTask,beginInference,abortInference,recordInference,completeTask,expireStale,snapshot});
 }
 module.exports={createLogicalSwarm,stableShard,WORKER_KINDS,WORKER_STATES,TASK_STATES};
