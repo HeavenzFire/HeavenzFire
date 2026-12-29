@@ -67,7 +67,7 @@ function result(decision, reason, extra = {}) {
     ok: decision === 'promote' || decision === 'rollback',
     decision,
     reason,
-    exitCode: decision === 'promote' ? 0 : decision === 'hold' ? 1 : 2,
+    exitCode: decision === 'promote' || decision === 'rollback' ? 0 : decision === 'hold' ? 1 : 2,
     ...extra
   };
 }
