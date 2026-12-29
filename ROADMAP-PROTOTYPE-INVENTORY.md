@@ -229,3 +229,34 @@ This checkpoint records the branch tip immediately before this document update:
 The latest exact-SHA inventory validation run observed during this checkpoint is pending. No green CI claim is made. The inventory CI workflow is read-only and scoped to this branch; it checks validator syntax, runs the registry/ownership tests, and validates the checked-in inventory and registry.
 
 The account-wide repository search snapshot remains dated 2026-10-20. The source tree is current to the observed branch tip, but account-wide discovery freshness remains blocked. Human component accountability also remains unresolved: all 25 records explicitly carry unassigned ownership rather than inferred ownership.
+
+
+## Source-of-truth checkpoint — Instance 29/48 refresh (2026-12-28)
+
+**Verified branch:** `fix/hive-orchestrator-ready`  
+**Verified source HEAD before this checkpoint:** `a20ace2bc113887b016ca0aad4daf64b3f7698aa`  
+**Branch comparison:** `fix/hive-orchestrator-ready` was identical to `a20ace2bc113887b016ca0aad4daf64b3f7698aa` immediately before this documentation write.
+
+### Inventory evidence
+
+- Registry read directly from this branch: 25 component records across 21 canonical repository identities.
+- Four repositories have two distinct component records each; these are intentionally separate component roles, not duplicate repository identities.
+- Accountable ownership: 25/25 records remain explicitly `unassigned`. No owner is inferred from the GitHub namespace or steward field. Assignment requires a named owner plus explicit ownership evidence.
+- The checked-in discovery snapshot contains 276 unique rows, with page counts [100, 100, 76, 0], and is complete only for the historical `user:HeavenzFire` installed-repository search query. Its source query and result set have not been refreshed in this pass. Do not present 276 as a current complete account-wide repository count.
+- The registry's own completeness field remains `branch-tree-observed;repository-discovery-snapshot-historical;component-source-review-partial;accountable-owners-unassigned-until-evidenced`.
+
+### Validator and test evidence
+
+The branch contains the ownership/grouping validator and negative tests. Source inspection confirms checks for canonical repository identity, stable group IDs, relationship classification, explicit ownership states, owner/evidence requirements, inventory steward, malformed containers, and duplicate identities. The test file contains 11 Node test cases. These are **source-level observations only**; they are not a claim that the tests have executed successfully in this checkpoint.
+
+### Exact-SHA CI evidence
+
+- At source HEAD `a20ace2bc113887b016ca0aad4daf64b3f7698aa`, the combined commit-status endpoint returned zero status contexts.
+- The push-workflow query for that exact SHA returned no workflow runs.
+- Therefore exact-SHA CI is **NOT RUN / UNVERIFIED**, not green. The dedicated `Repository Inventory Validation` workflow is configured to trigger when this roadmap changes on this branch; its run must be checked against the resulting commit SHA before any pass is claimed.
+
+### Evidence limits and next gates
+
+The GitHub connector did not expose a fresh, complete account-wide repository listing or a recursive branch-tree enumeration in this checkpoint. The last checked-in repository snapshot remains historical; do not manufacture a refreshed count. Human ownership cannot be assigned without owner-approved evidence. Enterprise production readiness remains **ABSTAIN** until source inventory freshness, accountable ownership, independent source/provenance review, exact-SHA CI, multi-host lease fencing, remote signed admission/isolation, crash/race/recovery, supported-OS parity, load qualification, and operational release evidence are closed.
+
+No main/default-branch write, merge, secret access, spend, external contact, or publication was performed.
