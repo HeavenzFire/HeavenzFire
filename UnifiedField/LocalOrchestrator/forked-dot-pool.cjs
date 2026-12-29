@@ -3,6 +3,7 @@
 const { fork } = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
 const WORKER_PATH = path.join(__dirname, 'forked-worker.cjs');
@@ -21,12 +22,16 @@ async function runForkedDotBatch(options = {}) {
   const leaseMs = Math.max(250, Math.min(60000, Number(options.leaseMs || 3000)));
   const heartbeatMs = Math.max(25, Math.min(leaseMs / 3, Number(options.heartbeatMs || 100)));
   const maxAttempts = Math.max(2, Math.min(10, Number(options.maxAttempts || 4)));
+  let cgroupMemoryChecked = false;
   if (process.platform === 'linux') {
     try {
       const current = Number(fs.readFileSync('/sys/fs/cgroup/memory.current', 'utf8').trim());
       const limitText = fs.readFileSync('/sys/fs/cgroup/memory.max', 'utf8').trim();
       const limit = limitText === 'max' ? Infinity : Number(limitText);
-      if (Number.isFinite(limit) && limit - current < workers * 8 * 1024 * 1024 + 256 * 1024 * 1024) throw new Error('scale_pool_memory_capacity_unavailable');
+      if (Number.isFinite(limit)) {
+        cgroupMemoryChecked = true;
+        if (limit - current < workers * 8 * 1024 * 1024 + 256 * 1024 * 1024) throw new Error('scale_pool_memory_capacity_unavailable');
+      }
     } catch (error) { if (error.message === 'scale_pool_memory_capacity_unavailable') throw error; }
     try {
       const current = Number(fs.readFileSync('/sys/fs/cgroup/pids.current', 'utf8').trim());
@@ -35,6 +40,7 @@ async function runForkedDotBatch(options = {}) {
       if (Number.isFinite(limit) && limit - current < workers + 32) throw new Error('scale_pool_process_capacity_unavailable');
     } catch (error) { if (error.message === 'scale_pool_process_capacity_unavailable') throw error; }
   }
+  if (!cgroupMemoryChecked && os.freemem() < workers * 8 * 1024 * 1024 + 256 * 1024 * 1024) throw new Error('scale_pool_memory_capacity_unavailable');
   const injectKills = Math.max(0, Math.min(10000, Number(options.injectKills || 0)));
   if (!Array.isArray(dots) || dots.length < 1 || dots.length > 100000) throw new Error('dots_must_be_array_1_to_100000');
   const ids = dots.map(dot => dot && dot.id);
