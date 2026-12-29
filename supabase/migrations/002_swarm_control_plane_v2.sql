@@ -177,6 +177,11 @@ begin
     update public.swarm_tasks t set status='queued',assigned_worker_id=null
     from expired e where t.task_id=e.task_id and t.status='leased' and t.lease_epoch=e.fencing_token
     returning t.task_id
+  ), released_workers as (
+    update public.swarm_workers w set status='idle'
+    from expired e where w.worker_id=e.worker_id and w.status='running'
+      and w.last_heartbeat_at>=now()-make_interval(secs=>p_heartbeat_ttl_seconds)
+    returning w.worker_id
   ) select count(*) into reclaimed from queued;
   update public.swarm_workers set status='stale' where status not in ('blocked','disabled') and
     (last_heartbeat_at is null or last_heartbeat_at<now()-make_interval(secs=>p_heartbeat_ttl_seconds));
@@ -207,7 +212,7 @@ begin
   select * into t from public.swarm_tasks where task_id=p_task_id for update;
   select * into l from public.swarm_leases where task_id=p_task_id and worker_id=p_worker_id and released_at is null for update;
   select * into w from public.swarm_workers where worker_id=p_worker_id for update;
-  if not found or t.status<>'leased' or t.assigned_worker_id<>p_worker_id or l.fencing_token<>p_fencing_token or l.lease_until<=now() then raise exception 'TASK_FENCE_REJECTED' using errcode='42501'; end if;
+  if t.task_id is null or l.task_id is null or w.worker_id is null or t.status<>'leased' or t.assigned_worker_id<>p_worker_id or l.fencing_token is distinct from p_fencing_token or l.lease_until<=now() then raise exception 'TASK_FENCE_REJECTED' using errcode='42501'; end if;
   if w.worker_kind='dots' and not exists(select 1 from public.swarm_inference_counters where task_id=p_task_id and worker_id=p_worker_id and fencing_token=p_fencing_token) then raise exception 'NAMED_INFERENCE_REQUIRED' using errcode='42501'; end if;
   update public.swarm_tasks set status='completed',completed_at=now() where task_id=p_task_id;
   update public.swarm_leases set released_at=now() where task_id=p_task_id and fencing_token=p_fencing_token;
