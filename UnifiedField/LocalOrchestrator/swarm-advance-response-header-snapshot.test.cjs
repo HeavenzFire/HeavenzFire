@@ -19,7 +19,7 @@ async function verifiedResolution() {
   });
 }
 
-async function dispatchWithHeaders(headers) {
+async function dispatchWithHeaders(headers, mutateAfterSnapshot) {
   const resolution = await verifiedResolution();
   let requestDestroyed = false;
   let responseDestroyed = false;
@@ -38,6 +38,7 @@ async function dispatchWithHeaders(headers) {
         response.headers = headers;
         response.destroy = () => { responseDestroyed = true; };
         callback(response);
+        if (mutateAfterSnapshot) mutateAfterSnapshot();
         response.emit('data', Buffer.from('ok'));
         response.emit('end');
       });
@@ -78,7 +79,10 @@ test('pinned HTTPS returns an immutable snapshot of normalized response headers 
     'x-origin': 'before',
     'set-cookie': ['session=one', 'theme=dark']
   });
-  const { result } = await dispatchWithHeaders(headers);
+  const { result } = await dispatchWithHeaders(headers, () => {
+    headers['x-origin'] = 'after';
+    headers['set-cookie'][0] = 'session=changed';
+  });
   assert.equal(result.ok, true);
   assert.equal(result.headers['x-origin'], 'before');
   assert.deepEqual(result.headers['set-cookie'], ['session=one', 'theme=dark']);
