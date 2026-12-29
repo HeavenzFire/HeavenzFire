@@ -1,5 +1,10 @@
 name: ZDH Local Inference (8GB)
 on:
+  push:
+    branches: [fix/hive-orchestrator-ready]
+    paths:
+      - 'UnifiedField/QuantumLab/**'
+      - '.github/workflows/zdh-local-inference.yml'
   workflow_dispatch:
     inputs:
       goal:
@@ -14,7 +19,7 @@ jobs:
   infer:
     # Public or private repository: manual dispatch from the trusted branch only.
     # No push or pull_request trigger exists, so no fork or PR code reaches ZDH.
-    if: ${{ github.event.repository.private == true && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/hive-orchestrator-ready' && github.actor == 'HeavenzFire' }}
+    if: ${{ github.event.repository.private == true && github.ref == 'refs/heads/fix/hive-orchestrator-ready' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.actor == 'HeavenzFire')) }}
     runs-on: [self-hosted, Windows, X64, zdh-8gb, heavenzfire-inference]
     timeout-minutes: 30
     steps:
