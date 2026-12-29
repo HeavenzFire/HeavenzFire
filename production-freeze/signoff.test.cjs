@@ -23,7 +23,7 @@ test('signoff remains fail-closed until every required evidence gate and operato
 });
 test('signoff amendment is bound to the immediately prior freeze manifest', () => {
  assert.equal(amendment.priorManifestSha256, '3b54f8afe54788b514eb3b9e997d9a4d59b196f7619be45c7df3658d6a4ca9c2');
- assert.equal(amendment.baseCommit, 'a479f518b0dbaea7dd36a35fedac0aa1e6a96e31');
+ assert.equal(amendment.baseCommit, '1188e03298e1fa76720930c95461870fe9d3c284');
  assert.deepEqual(amendment.paths, ['production-freeze/amendments/signoff-pack.v1.json','production-freeze/signoff/cutover-signoff.v1.json','production-freeze/signoff.test.cjs','production-freeze/README.md','production-freeze/manifest.json']);
 });
 
@@ -53,7 +53,7 @@ test('latest 10K Dots Core continuation is explicitly unmerged and unmeasured', 
 test('final pack accounts for all post-freeze merged work and latest unmerged 10K proof', () => {
  assert.equal(pack.mergedSlices.length, 26);
  assert.deepEqual(pack.mergedSlices, manifest.mergedSlices);
- assert.deepEqual(pack.additionalMergedWork.map(x => x.pr), [469,474,475,478,479,480]);
+ assert.deepEqual(pack.additionalMergedWork.map(x => x.pr), [469,474,475,478,479,480,482]);
  assert.equal(pack.tenKProof.pr477.state, 'CLOSED_UNMERGED');
  assert.equal(pack.tenKProof.pr477.measuredResult, 'NOT_VERIFIED');
  assert.equal(pack.goNoGo, 'NO_GO');
@@ -67,4 +67,10 @@ test('latest dispatch adapter and manifest correction are accounted without clai
  assert.equal(pack.workflowEvidence.swarmDispatchAdapterPR480.state, 'MERGED');
  assert.equal(pack.latestFreezeHead, 'a479f518b0dbaea7dd36a35fedac0aa1e6a96e31');
  assert.ok(pack.blockers.some(x => x.includes('PR #480')));
+});
+
+test('latest manifest hash-chain correction is accounted and still pending hosted validation', () => {
+ assert.equal(pack.workflowEvidence.manifestHashChainPR482.state, 'MERGED');
+ assert.ok(pack.blockers.some(x => x.includes('PR #482')));
+ assert.equal(pack.latestFreezeHead, '1188e03298e1fa76720930c95461870fe9d3c284');
 });
