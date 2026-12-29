@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const WORKER_PATH = path.join(__dirname, 'forked-worker.cjs');
+const WORKER_EXEC_ARGV = Object.freeze(['--max-old-space-size=16', '--max-semi-space-size=2', '--no-opt', '--v8-pool-size=1']);
 
 function percentile(values, fraction) {
   if (!values.length) return null;
@@ -72,6 +73,7 @@ async function runForkedDotBatch(options = {}) {
   let errors = 0;
   let completed = 0;
   let peakWorkerRssBytes = 0;
+  let peakWorkerPssBytes = 0;
   let peakTotalRssBytes = 0;
   let peakCgroupMemoryBytes = 0;
   let peakLiveWorkers = 0;
@@ -106,14 +108,27 @@ async function runForkedDotBatch(options = {}) {
       return match ? Number(match[1]) * 1024 : 0;
     } catch { return 0; }
   }
+  function readPssBytes(pid) {
+    if (process.platform !== 'linux') return 0;
+    try {
+      const status = fs.readFileSync('/proc/' + pid + '/smaps_rollup', 'utf8');
+      const match = /^Pss:\\s+(\\d+)\\s+kB/m.exec(status);
+      return match ? Number(match[1]) * 1024 : 0;
+    } catch { return 0; }
+  }
   function sampleRss() {
     let total = 0;
-    for (const entry of workersById.values()) if (entry.child.pid) total += readRssBytes(entry.child.pid);
+    let pss = 0;
+    for (const entry of workersById.values()) if (entry.child.pid) {
+      total += readRssBytes(entry.child.pid);
+      pss += readPssBytes(entry.child.pid);
+    }
     peakWorkerRssBytes = Math.max(peakWorkerRssBytes, total);
+    peakWorkerPssBytes = Math.max(peakWorkerPssBytes, pss);
     peakTotalRssBytes = Math.max(peakTotalRssBytes, total + process.memoryUsage().rss);
     try { peakCgroupMemoryBytes = Math.max(peakCgroupMemoryBytes, Number(fs.readFileSync('/sys/fs/cgroup/memory.current', 'utf8').trim()) || 0); } catch {}
     peakLiveWorkers = Math.max(peakLiveWorkers, workersById.size);
-    const observed = Math.max(total + process.memoryUsage().rss, peakCgroupMemoryBytes);
+    const observed = cgroupMemoryChecked ? peakCgroupMemoryBytes : Math.max(peakWorkerPssBytes + process.memoryUsage().rss, peakTotalRssBytes);
     if (observed > rssGuardBytes && !stopped) {
       stopped = true;
       errors++;
@@ -140,7 +155,7 @@ async function runForkedDotBatch(options = {}) {
         startupDurationMs: startupCompletedAt === null ? null : startupCompletedAt - startedAt,
         startupReadyWorkers: startupReady, spawnWaveCount,
         startupTimeoutMs, spawnWaveSize, spawnWaveIntervalMs, rssGuardBytes,
-        peakWorkerRssBytes, peakTotalRssBytes, peakCgroupMemoryBytes, peakLiveWorkers, rssMeasurement: process.platform === 'linux' ? 'sampled-/proc-vmRSS-plus-cgroup-memory.current' : 'parent-only-fallback',
+        peakWorkerRssBytes, peakWorkerPssBytes, peakTotalRssBytes, peakCgroupMemoryBytes, peakLiveWorkers, workerExecArgv: [...WORKER_EXEC_ARGV], rssMeasurement: process.platform === 'linux' ? 'sampled-/proc-vmRSS-plus-cgroup-memory.current' : 'parent-only-fallback',
         receipts
       };
       resolveDone(result);
@@ -200,7 +215,7 @@ async function runForkedDotBatch(options = {}) {
     try { child = fork(WORKER_PATH, [], {
       env: { ...process.env, HF_DOT_WORKER_ID: workerId, HF_DOT_HEARTBEAT_MS: String(heartbeatMs) },
       stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
-      execArgv: ['--max-old-space-size=16', '--max-semi-space-size=2', '--no-opt', '--v8-pool-size=1']
+      execArgv: WORKER_EXEC_ARGV
     }); } catch (error) {
       spawnFailures++; errors++;
       wave.remaining--;
