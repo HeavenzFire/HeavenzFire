@@ -1,16 +1,16 @@
 #!/usr/bin/env sh
 set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-COMPOSE="docker compose -f $HERE/docker-compose.yml"
+dc() { docker compose -f "$HERE/docker-compose.yml" "$@"; }
 TMP=$(mktemp -d)
 cleanup() {
-  $COMPOSE down --volumes --remove-orphans >/dev/null 2>&1 || true
+  dc down --volumes --remove-orphans >/dev/null 2>&1 || true
   rm -rf "$TMP"
 }
 trap cleanup EXIT INT TERM
 
-$COMPOSE up -d --wait
-$COMPOSE exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d swarm_test -f /migrations/001_receipts.sql
+dc up -d --wait
+dc exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d swarm_test -f /migrations/001_receipts.sql
 $COMPOSE exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d swarm_test -f /migrations/002_swarm_control_plane_v2.sql
 $COMPOSE exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d swarm_test -f /dev/stdin < "$HERE/tests/rpc.integration.sql"
 
