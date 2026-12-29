@@ -10,6 +10,7 @@ on:
       - '.github/workflows/tasker.yml'
       - '.github/workflows/browserbridge-parallel.yml'
       - '.github/workflows/cloud-agent-hive.yml'
+      - '.github/workflows/browser-platform.yml'
       - 'src/identity/**'
   pull_request:
     paths:
@@ -18,6 +19,7 @@ on:
       - '.github/workflows/tasker.yml'
       - '.github/workflows/browserbridge-parallel.yml'
       - '.github/workflows/cloud-agent-hive.yml'
+      - '.github/workflows/browser-platform.yml'
       - 'src/identity/**'
   workflow_dispatch:
 
