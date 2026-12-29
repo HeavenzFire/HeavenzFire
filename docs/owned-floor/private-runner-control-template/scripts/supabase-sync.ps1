@@ -50,14 +50,15 @@ try {
   $model = if ($models.Count -gt 0) { [string]$models[0] } else { 'qwen2.5:0.5b' }
   $receipts = @($report.inferenceReceipts)
   $provider = if ($receipts.Count -gt 0) { [string]$receipts[0].provider } else { 'ollama-local' }
-  $jobState = if ($report.ok -eq $true -and $report.qualityGate.passed -eq $true -and $report.status -eq 'succeeded') { 'succeeded' } elseif ($report.executionStarted -eq $true) { 'failed' } else { 'blocked' }
+  $jobState = if ($report.ok -eq $true -and $report.qualityGate.passed -eq $true -and $report.status -eq 'succeeded') { 'succeeded' } elseif ($report.executionStarted -eq $true -and $report.status -eq 'review_required') { 'blocked' } elseif ($report.executionStarted -eq $true) { 'failed' } else { 'blocked' }
+  $executionMode = 'hybrid'
 
   $job = [ordered]@{
     id = $jobId
     owner_id = $ownerId
     local_job_id = $runId
     idempotency_key = $runId
-    execution_mode = 'offline'
+    execution_mode = $executionMode
     state = $jobState
     provider = $provider
     model = $model
