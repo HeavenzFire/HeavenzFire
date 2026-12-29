@@ -56,7 +56,8 @@ function normalizeArtifact(a, publicKey) {
   const errors = [];
   if (!Number.isSafeInteger(item.id) || item.id <= 0) errors.push('artifact_id_invalid');
   if (!MATCH_ARTIFACT.test(item.name)) errors.push('artifact_name_not_receipt_or_launch');
-  if (item.digest && !/^[a-f0-9]{64}$/.test(item.digest)) errors.push('artifact_digest_malformed');
+  if (!item.digest) errors.push('artifact_digest_missing');
+  else if (!/^[a-f0-9]{64}$/.test(item.digest)) errors.push('artifact_digest_malformed');
   let embedded = null;
   if (a.receipt !== undefined) {
     embedded = verifyEmbeddedReceipt(a.receipt, publicKey);
