@@ -205,6 +205,17 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
           chunks.push(data);
         });
         response.on('end', () => {
+          if (response.complete !== true) {
+            finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_INCOMPLETE', statusCode:response.statusCode || null });
+            return;
+          }
+          const contentLength = response.headers && response.headers['content-length'];
+          const bodyExpected = method !== 'HEAD' && response.statusCode !== 204 && response.statusCode !== 304;
+          if (bodyExpected && contentLength !== undefined &&
+              (!/^(0|[1-9][0-9]*)$/.test(String(contentLength)) || Number(contentLength) !== received)) {
+            finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_LENGTH_INVALID', statusCode:response.statusCode || null });
+            return;
+          }
           finish({
             ok:true, code:'PINNED_HTTPS_RESPONSE_RECEIVED',
             statusCode:response.statusCode || null,
