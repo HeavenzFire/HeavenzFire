@@ -33,3 +33,24 @@ test('arbitrary paths and methods never dispatch', async () => {
   assert.equal((await handleOwnedDispatch(req('/admin/exec', 'POST'), env)).status, 404);
   assert.equal((await handleOwnedDispatch(req('/v1/dispatch', 'GET'), env)).status, 404);
 });
+
+test('valid dispatch relays only the pinned inference payload and separates accepted from started', async () => {
+  const original = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, init) => {
+    captured = { url: String(url), init };
+    return new Response(JSON.stringify({ accepted: true, executionStarted: false, jobId: 'job-42' }), { status: 202 });
+  };
+  try {
+    const headers = { authorization: 'Bearer ' + token, 'content-type': 'application/json' };
+    const body = JSON.stringify({ operation: 'inference', sourceSha: 'a'.repeat(40), idempotencyKey: 'request-1234', extra: 'ignored' });
+    const r = await handleOwnedDispatch(req('/v1/dispatch', 'POST', headers, body), env);
+    assert.equal(r.status, 202);
+    assert.deepEqual(await r.json(), { accepted: true, executionStarted: false, jobId: 'job-42' });
+    assert.equal(captured.url, env.ZDH_RELAY_URL);
+    assert.equal(captured.init.method, 'POST');
+    assert.equal(captured.init.headers['idempotency-key'], 'request-1234');
+    assert.match(captured.init.headers['x-heavenzfire-signature'], /^[a-f0-9]{64}$/);
+    assert.equal(captured.init.body, JSON.stringify({ operation: 'inference', sourceSha: 'a'.repeat(40), idempotencyKey: 'request-1234' }));
+  } finally { globalThis.fetch = original; }
+});
