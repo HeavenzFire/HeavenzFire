@@ -26,6 +26,7 @@ test('counts only completed inference attributed to registered brain and lease',
  const {swarm}=fixture();swarm.register({workerId:'dot-a',kind:'dots',role:'analyst',backend:'ollama',brain:'qwen2.5:0.5b'});
  swarm.heartbeat({workerId:'dot-a'});swarm.createTask({taskId:'t',idempotencyKey:'k',targetKind:'dots',payloadSha256:hash('p')});
  const lease=swarm.claimTask({workerId:'dot-a',taskId:'t'});
+ swarm.beginInference({slotId:'slot-1',workerId:'dot-a',taskId:'t'});
  const base={workerId:'dot-a',taskId:'t',model:'qwen2.5:0.5b',provider:'ollama',status:'completed',inputTokens:5,outputTokens:7,outputSha256:hash('out')};
  assert.throws(()=>swarm.recordInference({ ...base,eventId:'bad-brain',brain:'other'}),{code:'brain_attribution_mismatch'});
  assert.throws(()=>swarm.recordInference({ ...base,eventId:'queued',brain:'qwen2.5:0.5b',status:'queued'}),{code:'inference_not_completed'});
@@ -50,7 +51,7 @@ test('service workers complete service work but never count inference',()=>{
  const {swarm}=fixture();swarm.register({workerId:'edge-1',kind:'service',role:'edge-router',capabilities:['route']});
  swarm.heartbeat({workerId:'edge-1'});swarm.createTask({taskId:'edge-task',idempotencyKey:'edge-key',targetKind:'service',payloadSha256:hash('edge'),requiredCapabilities:['route']});
  const lease=swarm.claimTask({workerId:'edge-1',taskId:'edge-task'});
- assert.throws(()=>swarm.recordInference({eventId:'bad',workerId:'edge-1',taskId:'edge-task',brain:'fake',model:'none',provider:'none',status:'completed',inputTokens:0,outputTokens:0,outputSha256:hash('x')}),{code:'service_worker_cannot_infer'});
+ assert.throws(()=>swarm.beginInference({slotId:'bad-slot',workerId:'edge-1',taskId:'edge-task'}),{code:'service_worker_cannot_infer'});
  swarm.completeTask({workerId:'edge-1',taskId:'edge-task',leaseToken:lease.leaseToken});assert.equal(swarm.snapshot().inferenceCalls,0);
 });
 test('prevents identity mutation and idempotency collision',()=>{
