@@ -235,19 +235,36 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
     try {
       request = httpsClient.request(prepared.options, response => {
         activeResponse = response;
-        const responseHeaders = response.headers || {};
-        const contentLength = responseHeaders['content-length'];
-        const transferEncoding = responseHeaders['transfer-encoding'];
-        const statusCode = response.statusCode || null;
+        let responseHeaders, contentLength, transferEncoding, statusCode, rawHeaders;
+        const destroyQuietly = target => {
+          try {
+            if (target && typeof target.destroy === 'function') target.destroy();
+          } catch {}
+        };
+        try {
+          responseHeaders = response.headers || {};
+          contentLength = responseHeaders['content-length'];
+          transferEncoding = responseHeaders['transfer-encoding'];
+          statusCode = response.statusCode || null;
+          rawHeaders = response.rawHeaders;
+        } catch {
+          // Injected adapters and hostile response objects must not escape the
+          // asynchronous callback through metadata accessors or Proxy traps.
+          finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_INVALID' });
+          destroyQuietly(response);
+          destroyQuietly(request);
+          return;
+        }
         const rejectResponseFraming = code => {
           finish({ ok:false, code, statusCode });
-          if (typeof response.destroy === 'function') response.destroy();
-          if (request && typeof request.destroy === 'function') request.destroy();
+          destroyQuietly(response);
+          destroyQuietly(request);
         };
         // Node's normalized headers can hide duplicate framing fields. Inspect
         // the original header pairs as well and fail closed before reading bytes.
-        if (response.rawHeaders !== undefined) {
-          const raw = response.rawHeaders;
+        try {
+        if (rawHeaders !== undefined) {
+          const raw = rawHeaders;
           if (!Array.isArray(raw) || raw.length % 2 !== 0) {
             rejectResponseFraming('PINNED_HTTPS_RESPONSE_FRAMING_INVALID');
             return;
@@ -267,6 +284,11 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
             rejectResponseFraming('PINNED_HTTPS_RESPONSE_FRAMING_INVALID');
             return;
           }
+        }
+
+        } catch {
+          rejectResponseFraming('PINNED_HTTPS_RESPONSE_INVALID');
+          return;
         }
         // Reject ambiguous framing before attaching body consumers or reading bytes.
         if (contentLength !== undefined && transferEncoding !== undefined) {

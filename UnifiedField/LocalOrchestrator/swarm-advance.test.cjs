@@ -1230,3 +1230,57 @@ test('side-effecting failover enforces the complete printable ASCII idempotency 
     assert.equal(calls,0);
   }
 });
+
+test('pinned HTTPS dispatch fails closed on throwing asynchronous response-header accessors', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  let responseDestroyed=false, requestDestroyed=false;
+  const fakeHttps={request(options,callback) {
+    const request=new EventEmitter();
+    request.setTimeout=()=>{};
+    request.end=()=>queueMicrotask(()=>{
+      const response=new EventEmitter();
+      response.statusCode=200;
+      response.destroy=()=>{responseDestroyed=true;};
+      Object.defineProperty(response,'headers',{get(){throw new Error('hostile headers getter');}});
+      callback(response);
+    });
+    request.destroy=()=>{requestDestroyed=true;};
+    return request;
+  }};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient:fakeHttps});
+  assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_RESPONSE_INVALID'});
+  assert.equal(responseDestroyed,true);
+  assert.equal(requestDestroyed,true);
+});
+
+test('pinned HTTPS dispatch fails closed on throwing raw-header Proxy traps', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  let responseDestroyed=false, requestDestroyed=false;
+  const fakeHttps={request(options,callback) {
+    const request=new EventEmitter();
+    request.setTimeout=()=>{};
+    request.end=()=>queueMicrotask(()=>{
+      const response=new EventEmitter();
+      response.statusCode=200;
+      response.headers={};
+      response.rawHeaders=new Proxy([],{
+        get(target,key,receiver){
+          if(key==='length') throw new Error('hostile rawHeaders trap');
+          return Reflect.get(target,key,receiver);
+        }
+      });
+      response.destroy=()=>{responseDestroyed=true;};
+      callback(response);
+    });
+    request.destroy=()=>{requestDestroyed=true;};
+    return request;
+  }};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient:fakeHttps});
+  assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_RESPONSE_INVALID'});
+  assert.equal(responseDestroyed,true);
+  assert.equal(requestDestroyed,true);
+});
