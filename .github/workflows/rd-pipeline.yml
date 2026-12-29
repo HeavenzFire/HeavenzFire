@@ -1,16 +1,8 @@
-name: HeavenzFire continuous RD pipeline (cloud intensive)
+name: HeavenzFire bounded R&D pipeline (manual, no scheduled spend)
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '17,47 * * * *'
-  push:
-    branches: [feat/heavenzfire-forge-platform-20261227]
-    paths:
-      - 'UnifiedField/PeerLink/rd-pipeline.cjs'
-      - 'UnifiedField/PeerLink/rd-pipeline.test.cjs'
-      - '.github/workflows/rd-pipeline.yml'
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: rd-pipeline-${{ github.ref }}
   cancel-in-progress: false
@@ -67,12 +59,3 @@ jobs:
             .rd-pipeline/checkpoint.json
             .rd-pipeline/run.log
           retention-days: 30
-      - name: Commit status back to branch
-        if: github.event_name != 'push'
-        run: |
-          git config user.name "heavenzfire-rd-pipeline"
-          git config user.email "rd-pipeline@users.noreply.github.com"
-          git add docs/rd-pipeline-status.json docs/rd-pipeline-status.md docs/rd-pipeline-status.html docs/rd-pipeline-dispatch.json
-          if git diff --cached --quiet; then echo unchanged; exit 0; fi
-          git commit -m "rd-pipeline status dispatch [skip ci]"
-          git push origin "HEAD:${{ github.ref_name }}"
