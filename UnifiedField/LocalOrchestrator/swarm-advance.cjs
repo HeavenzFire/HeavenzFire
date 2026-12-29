@@ -77,11 +77,14 @@ function createCircuitBreaker({ failureThreshold=3, cooldownMs=30000, now=Date.n
     snapshot
   });
 }
-async function executeWithFailover({ routes, invoke, isRetryable=e=>!!(e&&e.retryable), maxAttempts=2 }) {
-  if (!Array.isArray(routes) || typeof invoke!=='function' || !Number.isInteger(maxAttempts) || maxAttempts<1 || maxAttempts>8) throw new TypeError('invalid_failover_configuration');
+async function executeWithFailover({ routes, invoke, isRetryable=e=>!!(e&&e.retryable), maxAttempts=2, sideEffecting=false, idempotencyKey }) {
+  if (!Array.isArray(routes) || typeof invoke!=='function' || !Number.isInteger(maxAttempts) || maxAttempts<1 || maxAttempts>8 || typeof sideEffecting!=='boolean') throw new TypeError('invalid_failover_configuration');
+  if (sideEffecting && maxAttempts>1 && (typeof idempotencyKey!=='string' || !idempotencyKey.trim())) return {ok:false,code:'IDEMPOTENCY_KEY_REQUIRED',attempts:[]};
   const attempts=[];
-  for(const route of routes.slice(0,maxAttempts)) {
-    try { const result=await invoke(route); if(!result || result.ok!==true) throw Object.assign(new Error('route_returned_non_success'),{retryable:!!(result&&result.retryable)}); return {ok:true,route:route.id,result,attempts}; }
+  const selectedRoutes=routes.slice(0,maxAttempts);
+  for(let index=0;index<selectedRoutes.length;index++) {
+    const route=selectedRoutes[index];
+    try { const result=await invoke(route,{attempt:index+1,idempotencyKey:sideEffecting?idempotencyKey:undefined}); if(!result || result.ok!==true) throw Object.assign(new Error('route_returned_non_success'),{retryable:!!(result&&result.retryable)}); return {ok:true,route:route.id,result,attempts}; }
     catch(error) { attempts.push({route:route.id,error:String(error&&error.message||'route_failed').slice(0,160)}); if(!isRetryable(error))break; }
   }
   return {ok:false,code:'ALL_ROUTES_FAILED',attempts};
