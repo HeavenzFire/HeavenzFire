@@ -343,7 +343,7 @@ async function runSixteenRoleField(options = {}) {
   if (!goal) throw new TypeError('goal is required');
   const context = String(options.context || '').trim().slice(0, 8000);
   const contextSha256 = context ? crypto.createHash('sha256').update(context).digest('hex') : null;
-  const endpoint = options.endpoint || 'http://127.0.0.1:11800';
+  const endpoint = options.endpoint || ROLE_BRAINS[ROLES[0].id].endpoint;
   validateEndpoint(endpoint);
   const model = String(options.model || 'per-role-explicit-brains').trim();
   if (!model || model.length > 128) throw new TypeError('model must be non-empty text up to 128 characters');
@@ -477,7 +477,7 @@ async function runSixteenRoleField(options = {}) {
       const role = byId.get(id);
       const terminalBadDependency = role.dependsOn.find(dep => records[dep] && records[dep].status !== 'completed' && records[dep].status !== 'running');
       if (terminalBadDependency) {
-        records[id] = { roleId: id, title: role.title, model: roleModels[id], status: 'blocked', response: '', usable: false, dependencyIds: role.dependsOn.slice(), blockedBy: role.dependsOn.filter(dep => records[dep] && records[dep].status !== 'completed'), reason: 'One or more prerequisites did not produce usable output' };
+        records[id] = { roleId: id, title: role.title, workerId: ROLE_BRAINS[id].workerId, provider: ROLE_BRAINS[id].provider, routePath: ROLE_BRAINS[id].routePath, model: roleModels[id], status: 'blocked', response: '', usable: false, dependencyIds: role.dependsOn.slice(), blockedBy: role.dependsOn.filter(dep => records[dep] && records[dep].status !== 'completed'), reason: 'One or more prerequisites did not produce usable output' };
         emitProgress({ type: 'role_blocked', roleId: id, title: role.title, model: roleModels[id], reason: records[id].reason, blockedBy: records[id].blockedBy });
         pending.delete(id);
         changed = true;
@@ -495,7 +495,7 @@ async function runSixteenRoleField(options = {}) {
       const dependencyResults = role.dependsOn.map(id => ({ id, status: records[id].status, response: records[id].response || '' }));
       const prompt = makePrompt(role, goal, dependencyResults, context);
       const task = Promise.resolve().then(() => invokeWithReceipt({
-        endpoint: roleBrain.endpoint || endpoint, routePath: roleBrain.routePath, model: roleModel, prompt, maxTokens, temperature: 0.1, timeoutMs, roleId: role.id
+        endpoint, routePath: roleBrain.routePath, model: roleModel, prompt, maxTokens, temperature: 0.1, timeoutMs, roleId: role.id
       })).then(async firstOutput => {
         const firstResponse = firstOutput && typeof firstOutput.response === 'string' ? firstOutput.response.trim() : '';
         const firstFinishReason = firstOutput && firstOutput.finishReason ? firstOutput.finishReason : 'unknown';
@@ -592,7 +592,7 @@ async function runSixteenRoleField(options = {}) {
     }
     if (pending.size && !changed) {
       for (const id of pending) {
-        records[id] = { roleId: id, title: byId.get(id).title, model: roleModels[id], status: 'blocked', response: '', usable: false, dependencyIds: byId.get(id).dependsOn.slice(), reason: 'No schedulable stage; dependency graph may contain a cycle' };
+        records[id] = { roleId: id, title: byId.get(id).title, workerId: ROLE_BRAINS[id].workerId, provider: ROLE_BRAINS[id].provider, routePath: ROLE_BRAINS[id].routePath, model: roleModels[id], status: 'blocked', response: '', usable: false, dependencyIds: byId.get(id).dependsOn.slice(), reason: 'No schedulable stage; dependency graph may contain a cycle' };
         emitProgress({ type: 'role_blocked', roleId: id, title: byId.get(id).title, model: roleModels[id], reason: records[id].reason });
       }
       pending.clear();
