@@ -1,0 +1,21 @@
+#!/usr/bin/env node
+'use strict';
+const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
+const path = require('node:path');
+const script = path.join(__dirname, 'brain-sample.cjs');
+const run = args => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
+const good = run(['--dots','10000','--sample-size','100','--inference-count','1','--inference-id','turn-1','--brain','named-brain']);
+assert.equal(good.status, 0, good.stderr);
+const receipt = JSON.parse(good.stdout);
+assert.equal(receipt.results.dotsProcessed, 10000);
+assert.equal(receipt.results.sampledDotsAssigned, 100);
+assert.equal(receipt.results.inferenceCount, 1);
+assert.equal(receipt.inference.assignmentCount, 100);
+assert.equal(receipt.cohort.unsampledDots, 9900);
+const bad = run(['--dots','10000','--sample-size','100','--inference-count','100','--inference-id','turn-1','--brain','named-brain']);
+assert.equal(bad.status, 2);
+assert.match(bad.stderr, /exactly one inference/);
+const self = run(['--test']);
+assert.equal(self.status, 0, self.stderr);
+process.stdout.write('brain-sample tests: PASS\n');
