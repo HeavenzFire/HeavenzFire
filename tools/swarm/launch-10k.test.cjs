@@ -14,7 +14,7 @@ test('tools/swarm launch-10k entrypoint runs 256 forked workers and persists sig
   fs.rmSync(out, { recursive: true, force: true });
   try {
     const run = spawnSync(process.execPath, [entrypoint, '--workers', '256', '--dots', '10000',
-      '--inject-kills', '64', '--delay-ms', '30', '--out', out], {
+      '--inject-kills', '64', '--delay-ms', '60', '--heartbeat-ms', '25', '--lease-ms', '10000', '--out', out], {
       cwd: root, encoding: 'utf8', timeout: 210000, maxBuffer: 16 * 1024 * 1024,
       env: { ...process.env }
     });
