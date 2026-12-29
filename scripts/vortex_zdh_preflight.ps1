@@ -61,13 +61,8 @@ $Reply = [string]$Inference.message.content
 if ($Reply.Trim() -ne 'VORTEX_PING_OK') { Stop-Preflight 'Local model returned an unexpected inference response' }
 Pass 'actual-local-inference=VORTEX_PING_OK'
 
-$Compile = @'
-from pathlib import Path
-p = Path("scripts/vortex_verify.py")
-compile(p.read_text(encoding="utf-8"), str(p), "exec")
-print("PY_COMPILE_OK")
-'@
-$Compile | python -B -
+$Compile = "from pathlib import Path; p=Path(r'scripts/vortex_verify.py'); compile(p.read_text(encoding='utf-8'), str(p), 'exec'); print('PY_COMPILE_OK')"
+python -B -c $Compile
 if ($LASTEXITCODE -ne 0) { Stop-Preflight 'Verifier compile check failed' }
 Pass 'verifier-compiles'
 
