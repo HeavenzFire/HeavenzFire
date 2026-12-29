@@ -60,6 +60,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Wait for safe RAM headroom (never terminates user processes)
+        if: ${{ github.event_name == 'push' }}
         shell: pwsh
         run: |
           $minimumFreeMb = 1536
