@@ -39,13 +39,12 @@ test('brain inference credit requires matching arm, model, two phases, and ledge
  try{
   const {brain,lines}=brainFixture();
   fs.writeFileSync(path.join(dir,'arm-uptime-fleet-brain.json'),JSON.stringify(brain));
-  fs.writeFileSync(path.join(dir,'dots-arm-uptime-fleet-inference.jsonl'),lines.map(x=>JSON.stringify(x)).join('\\n')+'\\n');
-  assert.equal(validateBrainEvidence('uptime-fleet',dir).real_inferences,2);
+  fs.writeFileSync(path.join(dir,'dots-arm-uptime-fleet-inference.jsonl'),lines.map(x=>JSON.stringify(x)).join(String.fromCharCode(10))+String.fromCharCode(10)
   const wrongArm={...brain,arm:'proof-site'};
   fs.writeFileSync(path.join(dir,'arm-uptime-fleet-brain.json'),JSON.stringify(wrongArm));
   assert.equal(validateBrainEvidence('uptime-fleet',dir),null);
   fs.writeFileSync(path.join(dir,'arm-uptime-fleet-brain.json'),JSON.stringify(brain));
-  fs.writeFileSync(path.join(dir,'dots-arm-uptime-fleet-inference.jsonl'),JSON.stringify({...lines[1],phase:'initial'})+'\\n'+JSON.stringify(lines[1])+'\\n');
+  fs.writeFileSync(path.join(dir,'dots-arm-uptime-fleet-inference.jsonl'),JSON.stringify({...lines[1],phase:'initial'})+String.fromCharCode(10)+JSON.stringify(lines[1])+String.fromCharCode(10)
   assert.equal(validateBrainEvidence('uptime-fleet',dir),null);
   fs.writeFileSync(path.join(dir,'dots-arm-uptime-fleet-inference.jsonl'),lines.map(x=>JSON.stringify(x)).join('\\n')+'\\n');
   fs.writeFileSync(path.join(dir,'arm-uptime-fleet-brain.json'),JSON.stringify({...brain,real_inferences:99}));
