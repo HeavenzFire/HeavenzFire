@@ -16,8 +16,24 @@ function createDurableDotState(options = {}) {
   const lockPath = path.join(dir, 'writer.lock');
   fs.mkdirSync(dir, { recursive: true });
   let lockFd;
-  try { lockFd = fs.openSync(lockPath, 'wx', 0o600); }
-  catch { throw new Error('durable_dot_state_writer_already_active'); }
+  function acquireWriterLock(retry = true) {
+    try { return fs.openSync(lockPath, 'wx', 0o600); }
+    catch (error) {
+      if (error.code !== 'EEXIST' || !retry) throw new Error('durable_dot_state_writer_already_active');
+      let owner;
+      try { owner = JSON.parse(fs.readFileSync(lockPath, 'utf8')); }
+      catch { throw new Error('durable_dot_state_writer_lock_unreadable'); }
+      if (!Number.isSafeInteger(owner.pid) || owner.pid < 1) throw new Error('durable_dot_state_writer_lock_invalid');
+      try { process.kill(owner.pid, 0); throw new Error('durable_dot_state_writer_already_active'); }
+      catch (probeError) {
+        if (probeError.message === 'durable_dot_state_writer_already_active') throw probeError;
+        if (probeError.code !== 'ESRCH') throw new Error('durable_dot_state_writer_owner_unverifiable');
+      }
+      try { fs.unlinkSync(lockPath); } catch (unlinkError) { if (unlinkError.code !== 'ENOENT') throw unlinkError; }
+      return acquireWriterLock(false);
+    }
+  }
+  lockFd = acquireWriterLock();
   fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }));
   fs.fsyncSync(lockFd);
 
