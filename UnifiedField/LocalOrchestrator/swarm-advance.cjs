@@ -87,12 +87,30 @@ async function resolvePublicOnlineEndpoint(provider, { lookup = dns.lookup } = {
   if (!Array.isArray(records) || records.length === 0) return { ok:false, code:'DNS_EMPTY_ANSWER', addresses:[] };
   const addresses = [];
   for (const record of records) {
-    if (!record || typeof record.address !== 'string') return { ok:false, code:'DNS_ADDRESS_REJECTED', addresses:[] };
-    const family = net.isIP(record.address);
-    if (family !== 4 || record.family !== 4 || !isPublicIpv4(record.address)) {
+    // DNS adapters are injectable in tests and deployments. Read only own
+    // data properties so accessor-backed records cannot change an address
+    // between validation and pinning.
+    if (!record || typeof record !== 'object') {
       return { ok:false, code:'DNS_ADDRESS_REJECTED', addresses:[] };
     }
-    if (!addresses.some(item => item.address === record.address)) addresses.push({ address:record.address, family:4 });
+    let addressDescriptor, familyDescriptor;
+    try {
+      addressDescriptor = Object.getOwnPropertyDescriptor(record, 'address');
+      familyDescriptor = Object.getOwnPropertyDescriptor(record, 'family');
+    } catch {
+      return { ok:false, code:'DNS_ADDRESS_REJECTED', addresses:[] };
+    }
+    if (!addressDescriptor || !Object.prototype.hasOwnProperty.call(addressDescriptor, 'value') ||
+        !familyDescriptor || !Object.prototype.hasOwnProperty.call(familyDescriptor, 'value')) {
+      return { ok:false, code:'DNS_ADDRESS_REJECTED', addresses:[] };
+    }
+    const address = addressDescriptor.value;
+    const recordFamily = familyDescriptor.value;
+    const family = typeof address === 'string' ? net.isIP(address) : 0;
+    if (family !== 4 || recordFamily !== 4 || !isPublicIpv4(address)) {
+      return { ok:false, code:'DNS_ADDRESS_REJECTED', addresses:[] };
+    }
+    if (!addresses.some(item => item.address === address)) addresses.push({ address, family:4 });
   }
   let cursor = 0;
   const pinnedLookup = (hostname, options, callback) => {
