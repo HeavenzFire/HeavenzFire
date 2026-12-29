@@ -247,8 +247,7 @@ function assessRoleSpecificity(roleId, response) {
       const fail = parts[2].match(/^FAIL:\s*(.+)$/i);
       return !!acceptance && Number(acceptance[1]) === index + 1 && acceptance[2].trim().length >= 12 &&
         !!pass && pass[1].trim().length >= 12 && !!fail && fail[1].trim().length >= 12;
-    });
-    return {
+    });    return {
       roleSpecificityPassed: valid && text.length >= 150,
       reason: valid && text.length >= 150 ? null : 'requirements_requires_three_testable_pass_fail_rows',
       requiredDeliverable: ROLE_DELIVERABLES.requirements
@@ -339,6 +338,29 @@ function verifyCheckpointJournal(filePath, runId) {
     previousHash = entry.hash;
   }
   return { enabled: true, valid: lines.length > 0, runId, eventCount: lines.length, sha256: previousHash };
+}
+
+function countVerifiedActualReceipts(receipts) {
+  const isVerified = receipt =>
+    receipt && receipt.evidenceClass === 'actual-local-provider' &&
+    receipt.status === 'success' &&
+    typeof receipt.providerRequestId === 'string' &&
+    receipt.providerRequestId.trim().length > 0 &&
+    typeof receipt.responseSha256 === 'string' &&
+    /^[a-f0-9]{64}$/.test(receipt.responseSha256);
+  const rows = Array.isArray(receipts) ? receipts : [];
+  const verified = rows.filter(isVerified);
+  const unverifiedSuccessful = rows.filter(receipt =>
+    receipt && receipt.evidenceClass === 'actual-local-provider' &&
+    receipt.status === 'success' && !isVerified(receipt)
+  );
+  const byWorker = Object.create(null);
+  for (const receipt of rows) {
+    if (!receipt || typeof receipt.workerId !== 'string' || !receipt.workerId) continue;
+    if (byWorker[receipt.workerId] === undefined) byWorker[receipt.workerId] = 0;
+    if (isVerified(receipt)) byWorker[receipt.workerId] += 1;
+  }
+  return { actualSuccessful: verified.length, unverifiedSuccessful: unverifiedSuccessful.length, byWorker };
 }
 
 async function runSixteenRoleField(options = {}) {
@@ -497,8 +519,7 @@ async function runSixteenRoleField(options = {}) {
       if (!role) break;
       pending.delete(role.id);
       const roleBrain = ROLE_BRAINS[role.id];
-      if (!roleBrain || !roleBrain.workerId || !roleBrain.model || !roleBrain.routePath) throw new Error('explicit_brain_missing:' + role.id);
-      const roleModel = roleModels[role.id];
+      if (!roleBrain || !roleBrain.workerId || !roleBrain.model || !roleBrain.routePath) throw new Error('explicit_brain_missing:' + role.id);      const roleModel = roleModels[role.id];
       records[role.id] = { roleId: role.id, title: role.title, model: roleModel, status: 'running', response: '', usable: false, dependencyIds: role.dependsOn.slice() };
       const dependencyResults = role.dependsOn.map(id => ({ id, status: records[id].status, response: records[id].response || '' }));
       const prompt = makePrompt(role, goal, dependencyResults, context);
@@ -621,6 +642,7 @@ async function runSixteenRoleField(options = {}) {
     record.status === 'completed' && record.roleSpecificity &&
     record.roleSpecificity.roleSpecificityPassed === true
   );
+  const verifiedInferenceCounts = countVerifiedActualReceipts(inferenceReceipts);
   const report = {
     schema: 'heavenzfire.sixteen-role-run-report.v1',
     runId, startedAt, finishedAt: nowIso(),
@@ -640,10 +662,14 @@ async function runSixteenRoleField(options = {}) {
     roleCount: ROLES.length, roleRecords, counts,
     inferenceReceipts,
     inferenceCounts: {
-      actualSuccessful: inferenceReceipts.filter(r => r.evidenceClass === 'actual-local-provider' && r.status === 'success').length,
+      actualSuccessful: verifiedInferenceCounts.actualSuccessful,
+      unverifiedSuccessful: verifiedInferenceCounts.unverifiedSuccessful,
       simulatedSuccessful: inferenceReceipts.filter(r => r.evidenceClass === 'injected-simulation' && r.status === 'success').length,
       failedInvocations: inferenceReceipts.filter(r => r.status === 'failed').length,
-      byWorker: Object.fromEntries(ROLES.map(role => [ROLE_BRAINS[role.id].workerId, inferenceReceipts.filter(r => r.workerId === ROLE_BRAINS[role.id].workerId && r.evidenceClass === 'actual-local-provider' && r.status === 'success').length]))
+      byWorker: Object.fromEntries(ROLES.map(role => {
+        const workerId = ROLE_BRAINS[role.id].workerId;
+        return [workerId, verifiedInferenceCounts.byWorker[workerId] || 0];
+      }))
     },
     modelsUsed: [...new Set(roleRecords.filter(record => ['completed', 'failed', 'review_required'].includes(record.status)).map(record => record.model).filter(Boolean))].sort(),
     qualityGate: {
@@ -747,8 +773,7 @@ async function main(argv) {
   const reportPath = path.join(runsDir, 'sixteen-role-' + stamp + '.json');
   const json = JSON.stringify(result, null, 2) + '\n';
   fs.writeFileSync(reportPath, json, { encoding: 'utf8', flag: 'wx' });
-  fs.writeFileSync(path.join(reportDir, 'latest-sixteen-role-run.json'), json, 'utf8');
-  const summary = {
+  fs.writeFileSync(path.join(reportDir, 'latest-sixteen-role-run.json'), json, 'utf8');  const summary = {
     ok: false,
     runId: result.runId,
     executionMode: result.executionMode,
@@ -775,4 +800,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { ROLES, validateEndpoint, isRefusal, assessRoleSpecificity, makePrompt, callLocalModel, parseRoleModelsJson, canonicalJson, verifyCheckpointJournal, runSixteenRoleField };
+module.exports = { ROLES, validateEndpoint, isRefusal, assessRoleSpecificity, makePrompt, callLocalModel, parseRoleModelsJson, canonicalJson, verifyCheckpointJournal, countVerifiedActualReceipts, runSixteenRoleField };
