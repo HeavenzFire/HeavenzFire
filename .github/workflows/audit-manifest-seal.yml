@@ -15,7 +15,6 @@ on:
       - 'src/core/audit-seal.js'
       - 'tools/release/audit-seal.cjs'
       - 'tools/release/audit-seal.test.cjs'
-      - '.github/workflows/audit-manifest-seal.yml'
 
 permissions:
   contents: read
