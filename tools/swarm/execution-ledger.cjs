@@ -87,8 +87,9 @@ function appendMany(file, events, options = {}) {
   fs.mkdirSync(path.dirname(absolute), { recursive: true });
   const lock = absolute + '.lock';
   let lockFd;
+  let ownsLock = false;
   try {
-    try { lockFd = fs.openSync(lock, 'wx', 0o600); }
+    try { lockFd = fs.openSync(lock, 'wx', 0o600); ownsLock = true; }
     catch { fail('Ledger is locked by another writer', EXIT.OPERATIONAL); }
     const state = readState(absolute);
     const staged = [];
@@ -119,7 +120,7 @@ function appendMany(file, events, options = {}) {
     return { appended: staged.length, firstSeq: staged[0].seq, lastSeq: staged[staged.length - 1].seq, head: prevHash };
   } finally {
     if (lockFd !== undefined) fs.closeSync(lockFd);
-    try { fs.unlinkSync(lock); } catch {}
+    if (ownsLock) { try { fs.unlinkSync(lock); } catch {} }
   }
 }
 function summaryExit(summary, options) {
