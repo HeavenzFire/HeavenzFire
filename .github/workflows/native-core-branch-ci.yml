@@ -3,12 +3,16 @@ on:
   pull_request:
     paths:
       - 'UnifiedField/NativeCore/**'
+      - 'UnifiedField/Consensus/**'
+      - 'UnifiedField/SpiritRuntime/**'
       - '.github/workflows/native-core-branch-ci.yml'
   push:
     branches:
       - 'hardbake/local-orchestrator-dots'
     paths:
       - 'UnifiedField/NativeCore/**'
+      - 'UnifiedField/Consensus/**'
+      - 'UnifiedField/SpiritRuntime/**'
       - '.github/workflows/native-core-branch-ci.yml'
   workflow_dispatch:
 permissions:
@@ -19,13 +23,24 @@ concurrency:
 jobs:
   native-core-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Run native core tests
+      - name: Native Core tests
         run: node --test UnifiedField/NativeCore/native-core.test.cjs
-      - name: Record accounting boundary
-        run: echo "Native core software tests only; actual model inference count is 0."
+      - name: Consensus tests
+        run: node --test UnifiedField/Consensus/consensus-engine.test.cjs
+      - name: Spirit Runtime tests
+        run: node --test UnifiedField/SpiritRuntime/spirit-runtime.test.cjs
+      - name: Transactional storage crash, concurrent-writer and corruption tests
+        run: node --test UnifiedField/SpiritRuntime/durable-storage.test.cjs
+      - name: 10k Dot service proxy benchmark
+        run: node UnifiedField/SpiritRuntime/scale-proof.cjs 10000 > spirit-scale-proof.json
+      - name: Upload measured scale proof
+        uses: actions/upload-artifact@v4
+        with:
+          name: spirit-scale-proof
+          path: spirit-scale-proof.json

@@ -1,0 +1,6 @@
+'use strict';
+const os=require('node:os'),{performance}=require('node:perf_hooks');
+const {makeDot,DotQueue}=require('./dots.cjs');
+async function runScaleProof(count=10000){const q=new DotQueue(),start=performance.now(),latencies=[];for(let i=0;i<count;i++){const t=performance.now();const d=makeDot({id:'dot-'+String(i).padStart(5,'0'),serviceId:'scale-proof-service',payload:{index:i}});q.enqueue(d);q.claim(d.id,'scale-proof-worker',60000);q.run(d.id);q.finish(d.id,{ok:true,index:i});latencies.push(performance.now()-t);}const elapsed=performance.now()-start;const sorted=latencies.sort((a,b)=>a-b);return {mode:'in-process deterministic software proxy; not distributed worker proof',serviceId:'scale-proof-service',enqueued:count,processed:[...q.items.values()].filter(d=>d.state==='COMMITTED').length,errors:[...q.items.values()].filter(d=>d.state!=='COMMITTED').length,throughputPerSecond:count/(elapsed/1000),p95LatencyMs:sorted[Math.ceil(sorted.length*.95)-1],elapsedMs:elapsed,memoryRssBytes:process.memoryUsage().rss,hostTotalMemoryBytes:os.totalmem(),concurrency:1};}
+if(require.main===module)runScaleProof(Number(process.argv[2]||10000)).then(x=>process.stdout.write(JSON.stringify(x,null,2)+'\n'));
+module.exports={runScaleProof};

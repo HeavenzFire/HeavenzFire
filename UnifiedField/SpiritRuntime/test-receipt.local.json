@@ -1,0 +1,30 @@
+{
+  "runtime": "Node.js v22.16.0",
+  "measuredUtc": "2026-12-29T05:59:00Z",
+  "suites": [
+    {
+      "name": "Native Core",
+      "tests": 6,
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "name": "Consensus",
+      "tests": 6,
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "name": "Spirit Runtime",
+      "tests": 10,
+      "passed": 10,
+      "failed": 0
+    }
+  ],
+  "totalTests": 22,
+  "passed": 22,
+  "failed": 0,
+  "cancelled": 0,
+  "skipped": 0,
+  "scope": "Local Node.js execution against a manually mirrored copy of the authored branch source files. A direct Git checkout was blocked by DNS resolution failure for github.com; hosted GitHub Actions remains pending with no runner assigned. These counts are local, not hosted-CI results."
+}
