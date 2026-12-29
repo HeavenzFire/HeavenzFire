@@ -29,6 +29,41 @@ function validateRepositoryInventory(snapshot, registry) {
       errors.push('every inventory row must have an owner/repository name');
     }
     if (new Set(names.filter(name => typeof name === 'string').map(name => name.toLowerCase())).size !== names.length) errors.push('inventory contains duplicate repository names');
+
+    const allowedProvenance = new Set(['not_reviewed', 'reviewed', 'blocked']);
+    const allowedLicense = new Set(['not_reviewed', 'reviewed', 'blocked']);
+    const allowedTests = new Set(['not_run', 'passed', 'failed', 'blocked']);
+    for (const item of repositories) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        errors.push('inventory row must be an object');
+        continue;
+      }
+      const review = item.review;
+      if (!review || typeof review !== 'object' || Array.isArray(review)) {
+        errors.push('repository ' + item.repository + ' has no explicit provenance/license/test review state');
+        continue;
+      }
+      if (!allowedProvenance.has(review.provenanceStatus) ||
+          !Array.isArray(review.provenanceEvidence)) {
+        errors.push('repository ' + item.repository + ' has invalid provenance review state');
+      } else if (review.provenanceStatus === 'reviewed' &&
+          (review.provenanceEvidence.length === 0 || typeof review.reviewedAt !== 'string' || !review.reviewedAt)) {
+        errors.push('reviewed provenance for ' + item.repository + ' requires evidence and reviewedAt');
+      }
+      if (!allowedLicense.has(review.licenseStatus) ||
+          !Array.isArray(review.licenseEvidence)) {
+        errors.push('repository ' + item.repository + ' has invalid license review state');
+      } else if (review.licenseStatus === 'reviewed' &&
+          (review.licenseEvidence.length === 0 || typeof review.reviewedAt !== 'string' || !review.reviewedAt)) {
+        errors.push('reviewed license for ' + item.repository + ' requires evidence and reviewedAt');
+      }
+      if (!allowedTests.has(review.testStatus) || !Array.isArray(review.testEvidence)) {
+        errors.push('repository ' + item.repository + ' has invalid test review state');
+      } else if (['passed', 'failed'].includes(review.testStatus) &&
+          (review.testEvidence.length === 0 || typeof review.reviewedAt !== 'string' || !review.reviewedAt)) {
+        errors.push('executed tests for ' + item.repository + ' require evidence and reviewedAt');
+      }
+    }
     if (snapshot.pagination.uniqueRepositoryCount !== repositories.length) {
       errors.push('uniqueRepositoryCount does not match repository rows');
     }
@@ -153,6 +188,9 @@ function validateRepositoryInventory(snapshot, registry) {
     repositoriesObserved: Array.isArray(repositories) ? repositories.length : 0,
     registryComponents: Array.isArray(components) ? components.length : 0,
     discoveredUnreviewed: unreviewed,
+    provenanceUnreviewed: Array.isArray(repositories) ? repositories.filter(item => item?.review?.provenanceStatus === 'not_reviewed').length : 0,
+    licensesUnreviewed: Array.isArray(repositories) ? repositories.filter(item => item?.review?.licenseStatus === 'not_reviewed').length : 0,
+    testsNotRun: Array.isArray(repositories) ? repositories.filter(item => item?.review?.testStatus === 'not_run').length : 0,
     externalRepositoryCodeExecution: false,
     note: 'Inventory integrity validation only. It does not inspect source code, approve licenses, or execute external repositories.'
   };
