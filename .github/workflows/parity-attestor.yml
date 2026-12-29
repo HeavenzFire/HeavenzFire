@@ -1,0 +1,32 @@
+name: Archive Parity Attestor
+
+on:
+  pull_request:
+    paths:
+      - 'src/core/parity-attestor.js'
+      - 'tools/swarm/parity-attest.cjs'
+      - 'tools/swarm/parity-attest.test.cjs'
+      - '.github/workflows/parity-attestor.yml'
+  push:
+    branches: [main, hardbake/local-orchestrator-dots]
+    paths:
+      - 'src/core/parity-attestor.js'
+      - 'tools/swarm/parity-attest.cjs'
+      - 'tools/swarm/parity-attest.test.cjs'
+      - '.github/workflows/parity-attestor.yml'
+
+jobs:
+  parity-attestor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/parity-attestor.js
+          node --check tools/swarm/parity-attest.cjs
+          node --check tools/swarm/parity-attest.test.cjs
+      - name: Parity attestor tests
+        run: node --test tools/swarm/parity-attest.test.cjs
