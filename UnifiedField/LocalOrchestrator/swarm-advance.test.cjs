@@ -1284,3 +1284,24 @@ test('pinned HTTPS dispatch fails closed on throwing raw-header Proxy traps', as
   assert.equal(responseDestroyed,true);
   assert.equal(requestDestroyed,true);
 });
+
+
+test('role parity contains hostile array metadata without throwing', () => {
+  const hostile = new Proxy(roles, { get(target, key, receiver) {
+    if (key === 'length') throw new Error('hostile role collection');
+    return Reflect.get(target, key, receiver);
+  }});
+  assert.deepEqual(validateRoleParity(hostile, roles), { ok:false, code:'ROLE_INPUT_INVALID' });
+});
+
+test('route negotiation contains hostile provider metadata without dispatching', () => {
+  const hostileProvider = new Proxy(providers[0], { get(target, key, receiver) {
+    if (key === 'mode') throw new Error('hostile provider metadata');
+    return Reflect.get(target, key, receiver);
+  }});
+  assert.deepEqual(negotiateRoute({
+    task: { sensitivity:'public', externalDataAllowed:true },
+    providers: [hostileProvider],
+    policy: { allowOnline:true, humanApproved:true }
+  }), { ok:false, code:'INVALID_NEGOTIATION_INPUT', candidates:[] });
+});
