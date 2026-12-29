@@ -16,38 +16,26 @@ on:
       - '.github/workflows/uf-tcp-local-orchestrator.yml'
 permissions:
   contents: read
+# Unique per-run groups avoid cancelling or replacing queued work.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.run_id }}
+  cancel-in-progress: false
 jobs:
   deterministic-node-tests:
-    # Trusted pushes to the dedicated branch use ZDH; PR validation stays hosted.
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
-    runs-on: ${{ github.event_name == 'push' && github.ref == 'refs/heads/fix/hive-orchestrator-ready' && fromJSON('["self-hosted","Windows","X64","zdh","heavenzfire"]') || 'ubuntu-latest' }}
-    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
           submodules: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84cf3d7d6820020 # v4.4.0
         with:
           node-version: '20'
-      - name: Wait for safe RAM headroom on ZDH (manual Chrome relief only)
-        if: ${{ github.event_name == 'push' }}
-        shell: pwsh
-        run: |
-          $minimumFreeMb = 1536
-          $deadline = (Get-Date).AddMinutes(20)
-          do {
-            $os = Get-CimInstance Win32_OperatingSystem
-            $freeMb = [math]::Floor($os.FreePhysicalMemory / 1024)
-            Write-Host "Available physical memory: $freeMb MB; required: $minimumFreeMb MB"
-            if ($freeMb -ge $minimumFreeMb) { break }
-            if ((Get-Date) -ge $deadline) { throw "RAM gate timed out. Zach must close Chrome/workload processes manually; no processes were terminated." }
-            Start-Sleep -Seconds 30
-          } while ($true)
       - name: Verify exact checked-out commit
-        shell: pwsh
-        run: if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'checked_out_sha_mismatch' }
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Syntax-check policy and orchestrator
         run: |
           node --check UnifiedField/QuantumLab/uf-tcp-policy.cjs
