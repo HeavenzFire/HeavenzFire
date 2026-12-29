@@ -1110,7 +1110,7 @@ function createOrchestrator(options = {}) {
       else res.destroy();
     }
   });
-  return { server, manifest, tasks, maxParallel: effectiveMaxParallel, roleModels, topologyBridge, workerLeaseRegistry, runScaleDots, scaleMaxWorkers };
+  return { server, manifest, tasks, maxParallel: effectiveMaxParallel, roleModels, topologyBridge, workerLeaseRegistry, runScaleDots, scaleMaxWorkers, peerLinkRequireSignedPackets };
 }
 
 if (require.main === module) {
