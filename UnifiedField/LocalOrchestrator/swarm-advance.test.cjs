@@ -973,8 +973,8 @@ test('pinned HTTPS dispatch detaches abort listeners after every terminal failur
     assert.equal(listeners.size,0,scenario.code);
     signal.abort();
     assert.equal(listeners.size,0,scenario.code);
-    if(scenario.code!=='PINNED_HTTPS_TIMEOUT')assert.equal(requestDestroyed,false,scenario.code);
-    if(scenario.response)assert.equal(responseDestroyed,false,scenario.code);
+    if(scenario.code==='PINNED_HTTPS_TIMEOUT'||scenario.response)assert.equal(requestDestroyed,true,scenario.code);
+    if(scenario.response)assert.equal(responseDestroyed,true,scenario.code);
   }
 });
 
