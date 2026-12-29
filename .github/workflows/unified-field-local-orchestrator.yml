@@ -99,7 +99,7 @@ jobs:
     # Pull requests, including same-repository and fork PRs, never execute on ZDH.
     if: ${{ github.event.repository.private == true && (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref == 'refs/heads/fix/hive-orchestrator-ready' }}
     runs-on: [self-hosted, Windows, X64, zdh-8gb, heavenzfire-inference]
-    timeout-minutes: 20
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
         with:
@@ -109,15 +109,21 @@ jobs:
       - name: ZDH RAM gate (8GB-class machine)
         shell: pwsh
         run: |
-          $os = Get-CimInstance Win32_OperatingSystem
-          $totalMb = [math]::Round($os.TotalVisibleMemorySize / 1024)
-          $freeMb = [math]::Round($os.FreePhysicalMemory / 1024)
-          "ZDH_TOTAL_RAM_MB=$totalMb"
-          "ZDH_FREE_RAM_MB=$freeMb"
-          "ZDH_MIN_FREE_RAM_MB=2048"
-          if ($freeMb -lt 2048) {
-            throw "ZDH_RAM_GATE_BLOCKED: free RAM $($freeMb)MB is below 2048MB. Zach must relieve Chrome/memory pressure; no processes will be killed."
-          }
+          $minimumFreeMb = 2048
+          $deadline = (Get-Date).AddMinutes(20)
+          do {
+            $os = Get-CimInstance Win32_OperatingSystem
+            $totalMb = [math]::Round($os.TotalVisibleMemorySize / 1024)
+            $freeMb = [math]::Round($os.FreePhysicalMemory / 1024)
+            "ZDH_TOTAL_RAM_MB=$totalMb"
+            "ZDH_FREE_RAM_MB=$freeMb"
+            "ZDH_MIN_FREE_RAM_MB=$minimumFreeMb"
+            if ($freeMb -ge $minimumFreeMb) { break }
+            if ((Get-Date) -ge $deadline) {
+              throw "ZDH_RAM_GATE_BLOCKED: free RAM remains below 2048MB. Zach must relieve Chrome/memory pressure; no processes were killed."
+            }
+            Start-Sleep -Seconds 30
+          } while ($true)
       - name: Verify local runtime and low-memory model
         shell: pwsh
         run: |
