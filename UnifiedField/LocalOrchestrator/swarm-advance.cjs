@@ -212,6 +212,14 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
       request = httpsClient.request(prepared.options, response => {
         activeResponse = response;
         const responseHeaders = response.headers || {};
+        const contentLength = responseHeaders['content-length'];
+        const transferEncoding = responseHeaders['transfer-encoding'];
+        const statusCode = response.statusCode || null;
+        const rejectResponseFraming = code => {
+          finish({ ok:false, code, statusCode });
+          if (typeof response.destroy === 'function') response.destroy();
+          if (request && typeof request.destroy === 'function') request.destroy();
+        };
         // Node's normalized headers can hide duplicate framing fields. Inspect
         // the original header pairs as well and fail closed before reading bytes.
         if (response.rawHeaders !== undefined) {
@@ -236,14 +244,6 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
             return;
           }
         }
-        const contentLength = responseHeaders['content-length'];
-        const transferEncoding = responseHeaders['transfer-encoding'];
-        const statusCode = response.statusCode || null;
-        const rejectResponseFraming = code => {
-          finish({ ok:false, code, statusCode });
-          if (typeof response.destroy === 'function') response.destroy();
-          if (request && typeof request.destroy === 'function') request.destroy();
-        };
         // Reject ambiguous framing before attaching body consumers or reading bytes.
         if (contentLength !== undefined && transferEncoding !== undefined) {
           rejectResponseFraming('PINNED_HTTPS_RESPONSE_FRAMING_INVALID');
