@@ -1,0 +1,8 @@
+{
+  "name":"dots-router-ping",
+  "version":"1",
+  "brain":"dots-router:qwen2.5:0.5b",
+  "fixture":"slices/fixtures/ping.json",
+  "limits":{"rss_cap_mb":6144,"concurrency":1,"timeout_seconds":30},
+  "inference":{"provider":"ollama","endpoint":"http://127.0.0.1:11434/v1/chat/completions","model":"qwen2.5:0.5b"}
+}
