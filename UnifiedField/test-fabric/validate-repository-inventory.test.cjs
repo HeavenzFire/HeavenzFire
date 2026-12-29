@@ -111,7 +111,7 @@ test('assigned component ownership requires a named owner and evidence', () => {
 
 test('repository groups must be stable and accurately describe shared repository identities', () => {
   const splitGroup = structuredClone(registry);
-  splitGroup.components[1].repositoryGroupId = 'repo-wrong-group';
+  splitGroup.components.find(item => item.id === 'unified-field-browser-bridge').repositoryGroupId = 'repo-wrong-group';
   assert.ok(validateRepositoryInventory(snapshot, splitGroup).errors.some(error => error.includes('inconsistent repositoryGroupId')));
 
   const sharedGroup = structuredClone(registry);
