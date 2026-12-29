@@ -61,6 +61,16 @@ function createSQLiteCheckpointAuthority({
     if (child.error || child.status !== 0) {
       throw new Error('checkpoint_authority_unavailable_or_rejected');
     }
+    if (operation === 'consumeNonce') {
+      let result;
+      try { result = JSON.parse(child.stdout); } catch {
+        throw new Error('checkpoint_authority_invalid_response');
+      }
+      if (!result || result.consumed !== true) {
+        throw new Error('checkpoint_authority_invalid_response');
+      }
+      return result;
+    }
     return parseAuthorityJson(child.stdout);
   }
 
@@ -70,6 +80,9 @@ function createSQLiteCheckpointAuthority({
     },
     advance(request) {
       return invoke('advance', request);
+    },
+    consumeNonce(request) {
+      return invoke('consumeNonce', request);
     }
   });
 }
