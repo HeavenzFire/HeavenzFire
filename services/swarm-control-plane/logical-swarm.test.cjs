@@ -28,7 +28,7 @@ test('counts only completed inference attributed to registered brain and lease',
  const lease=swarm.claimTask({workerId:'dot-a',taskId:'t'});
  swarm.beginInference({slotId:'slot-1',workerId:'dot-a',taskId:'t'});
  const base={workerId:'dot-a',taskId:'t',model:'qwen2.5:0.5b',provider:'ollama',status:'completed',inputTokens:5,outputTokens:7,outputSha256:hash('out')};
- assert.throws(()=>swarm.recordInference({ ...base,eventId:'bad-brain',brain:'other'}),{code:'brain_attribution_mismatch'});
+ assert.throws(()=>swarm.recordInference({ ...base,eventId:'bad-brain',slotId:'slot-1',brain:'other'}),{code:'brain_attribution_mismatch'});
  assert.throws(()=>swarm.recordInference({ ...base,eventId:'queued',slotId:'slot-1',brain:'qwen2.5:0.5b',status:'queued'}),{code:'inference_not_completed'});
  const event=swarm.recordInference({...base,eventId:'ev-1',slotId:'slot-1',brain:'qwen2.5:0.5b'});
  assert.equal(event.calls,1);assert.equal(swarm.snapshot().inferenceCalls,1);
