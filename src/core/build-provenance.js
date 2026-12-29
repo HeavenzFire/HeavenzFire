@@ -13,14 +13,15 @@ function canonical(value, seen = new Set()) {
   seen.add(value);
   let out;
   if (Array.isArray(value)) {
-    if (Object.keys(value).length !== value.length) fail('canonical_array_invalid');
-    out = '[' + value.map(v => canonical(v, seen)).join(',') + ']';
+    const keys = Reflect.ownKeys(value).filter(k => k !== 'length');
+    if (keys.length !== value.length || keys.some(k => typeof k !== 'string' || !/^(0|[1-9][0-9]*)$/.test(k) || Number(k) >= value.length)) fail('canonical_array_invalid');
+    out = '[' + Array.from({length:value.length}, (_,i) => { const d=Object.getOwnPropertyDescriptor(value,String(i)); if (!d || d.get || d.set) fail('canonical_array_invalid'); return canonical(d.value,seen); }).join(',') + ']';
   } else {
     const proto = Object.getPrototypeOf(value);
     if (proto !== Object.prototype && proto !== null) fail('canonical_object_invalid');
     const descriptors = Object.getOwnPropertyDescriptors(value);
     const keys = Object.keys(value).sort();
-    if (Reflect.ownKeys(value).some(k => typeof k !== 'string') || keys.some(k => !descriptors[k].enumerable || descriptors[k].get || descriptors[k].set || k === '__proto__')) fail('canonical_property_invalid');
+    if (Reflect.ownKeys(value).some(k => typeof k !== 'string' || !descriptors[k].enumerable) || keys.some(k => descriptors[k].get || descriptors[k].set || k === '__proto__')) fail('canonical_property_invalid');
     out = '{' + keys.map(k => JSON.stringify(k) + ':' + canonical(descriptors[k].value, seen)).join(',') + '}';
   }
   seen.delete(value);
@@ -51,7 +52,7 @@ function verify(record, {context, artifactBytes, publicKey}={}) {
         record.format !== FORMAT || !HASH.test(record.artifactSha256 || '') || !HASH.test(record.builderKeyId || '') ||
         !Number.isSafeInteger(record.artifactSize) || record.artifactSize <= 0 || typeof record.timestamp !== 'string' ||
         !Number.isFinite(Date.parse(record.timestamp)) || new Date(record.timestamp).toISOString() !== record.timestamp ||
-        typeof record.signature !== 'string') return outcome(false,'provenance_schema_invalid');
+        typeof record.signature !== 'string') return {ok:false,decision:'invalid',reason:'provenance_schema_invalid',exitCode:2};
     validateContext(record);
     if (!context || !Buffer.isBuffer(artifactBytes) || !publicKey) return {ok:false,decision:'invalid',reason:'provenance_sources_missing',exitCode:2};
     validateContext(context);
