@@ -106,6 +106,11 @@ test('CLI executes 10,000-command GO and contention HOLD with honest exit codes'
     const hold = spawnSync(process.execPath, [script, '--input', input], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
     assert.equal(hold.status, EXIT.HOLD);
     assert.equal(JSON.parse(hold.stdout).verdict, 'HOLD');
+    fs.writeFileSync(input, JSON.stringify({ commands: 'invalid' }));
+    assert.equal(spawnSync(process.execPath, [script, '--input', input], { encoding: 'utf8' }).status, EXIT.FAIL);
+    fs.writeFileSync(input, '{');
+    assert.equal(spawnSync(process.execPath, [script, '--input', input], { encoding: 'utf8' }).status, EXIT.OPERATIONAL);
     assert.equal(spawnSync(process.execPath, [script], { encoding: 'utf8' }).status, EXIT.USAGE);
+    assert.equal(spawnSync(process.execPath, [script, '--help'], { encoding: 'utf8' }).status, EXIT.GO);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
