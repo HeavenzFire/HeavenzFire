@@ -4,7 +4,8 @@ on:
     branches:
       - hardbake/local-orchestrator-dots
     paths:
-      - 'UnifiedField/LocalOrchestrator/**'\n      - 'tools/swarm/**'
+      - 'UnifiedField/LocalOrchestrator/**'
+      - 'tools/swarm/**'
       - '.github/workflows/orchestrator-forked-scale.yml'
 permissions:
   contents: read
