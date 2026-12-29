@@ -3,14 +3,15 @@ name: Audit parity receipt
 on:
   pull_request:
     paths:
+      - '.github/workflows/audit-parity-receipt.yml'
       - 'src/core/audit-receipt.js'
       - 'tools/release/receipt.cjs'
       - 'test/audit-parity-receipt.test.cjs'
-      - '.github/workflows/audit-parity-receipt.yml'
   push:
     branches:
       - hardbake/local-orchestrator-dots
     paths:
+      - '.github/workflows/audit-parity-receipt.yml'
       - 'src/core/audit-receipt.js'
       - 'tools/release/receipt.cjs'
       - 'test/audit-parity-receipt.test.cjs'
@@ -21,7 +22,6 @@ permissions:
 concurrency:
   group: proof-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-      - '.github/workflows/audit-parity-receipt.yml'
 
 jobs:
   receipt:
