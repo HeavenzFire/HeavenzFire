@@ -26,5 +26,5 @@
   "failed": 0,
   "cancelled": 0,
   "skipped": 0,
-  "scope": "Local test execution using a Node.js checkout-equivalent source tree; hosted GitHub Actions run remains queued."
+  "scope": "Local Node.js execution against a manually mirrored copy of the authored branch source files. A direct Git checkout was blocked by DNS resolution failure for github.com; hosted GitHub Actions remains pending with no runner assigned. These counts are local, not hosted-CI results."
 }
