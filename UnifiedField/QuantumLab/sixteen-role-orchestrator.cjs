@@ -98,7 +98,10 @@ async function callLocalModel({ endpoint, routePath = '/v1/chat/completions', mo
       response: text.trim(),
       finishReason: choice.finish_reason || 'unknown',
       durationMs: Date.now() - started,
-      model: data.model || model
+      model: data.model || model,
+      // Preserve the provider-issued response ID when the compatible API supplies one.
+      // Never synthesize a provider ID: absence remains explicit in the receipt.
+      providerRequestId: typeof data.id === 'string' && data.id.trim() ? data.id.trim() : null
     };
   } finally {
     clearTimeout(timer);
