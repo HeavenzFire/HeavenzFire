@@ -79,6 +79,7 @@ revoke all on public.hf_jobs from anon, authenticated;
 revoke all on public.hf_inference_receipts from anon, authenticated;
 grant select on public.hf_jobs to authenticated;
 grant select on public.hf_inference_receipts to authenticated;
+revoke delete, truncate, references, trigger on public.hf_jobs from service_role;
 grant select, insert, update on public.hf_jobs to service_role;
 revoke update, delete, truncate, references, trigger on public.hf_inference_receipts from service_role;
 grant select, insert on public.hf_inference_receipts to service_role;
