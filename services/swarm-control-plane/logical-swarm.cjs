@@ -105,6 +105,7 @@ function createLogicalSwarm(options={}) {
     if(!t) throw fail('task_not_found','task not registered');
     if(!w||t.assignedWorkerId!==w.workerId||t.status!=='leased') throw fail('lease_mismatch','lease owner mismatch');
     if(typeof input.leaseToken!=='string'||digest(input.leaseToken)!==t.leaseTokenHash) throw fail('invalid_lease_token','lease token invalid');
+    if(!t.leaseUntil||now()>Date.parse(t.leaseUntil)||!w.heartbeatAt||now()-Date.parse(w.heartbeatAt)>heartbeatTtlMs) throw fail('lease_expired','completion requires a fresh heartbeat and unexpired lease');
     if(w.kind==='dots'&&!t.inferenceEventId) throw fail('missing_inference_evidence','Dots completion requires named completed inference');
     if(w.kind==='service'&&t.inferenceEventId) throw fail('service_inference_forbidden','service task cannot carry inference');
     t.status='completed';t.completedAt=new Date(now()).toISOString();t.receiptId=input.receiptId?text(input.receiptId,'receiptId',128):null;
