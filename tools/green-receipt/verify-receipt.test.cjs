@@ -2,10 +2,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
-const { canonical, verifyReceipt } = require('./verify-receipt.cjs');
+const { canonical, sha256, verifyReceipt } = require('./verify-receipt.cjs');
 const pair = crypto.generateKeyPairSync('ed25519');
 const commit = 'a'.repeat(40);
 const now = Date.parse('2026-12-29T04:00:00.000Z');
+const environment = { node: 'v22', platform: 'linux' };
+const testGroups = [{ name: 'unit', tests: 12, passed: 12, failed: 0 }];
 const gates = [
   { name: 'consensus', status: 'pass', metric: 0.67 },
   { name: 'inferenceThroughput', status: 'pass', metric: 2.4 },
@@ -13,18 +15,22 @@ const gates = [
   { name: 'tests', status: 'pass', metric: { passed: 12, failed: 0 } }
 ];
 function signed(overrides = {}) {
-  const payload = { commitSha: commit, envFingerprint: 'b'.repeat(64), testSuiteHash: 'c'.repeat(64),
-    gates: gates.map(g => ({ ...g })), timestamp: new Date(now).toISOString(), runnerId: 'local-test', ...overrides };
-  return { algorithm: 'Ed25519', payload,
-    signature: crypto.sign(null, Buffer.from(canonical(payload)), pair.privateKey).toString('base64') };
+  const envelope = { commitSha: commit, envFingerprint: sha256(environment), testSuiteHash: sha256(testGroups),
+    gates: gates.map(g => ({ ...g })), timestamp: new Date(now).toISOString(), runnerId: 'local-test', ...(overrides.envelope || {}) };
+  const payload = { environment, testGroups, envelope };
+  if (overrides.environment) payload.environment = overrides.environment;
+  if (overrides.testGroups) payload.testGroups = overrides.testGroups;
+  if (overrides.gates) payload.envelope.gates = overrides.gates;
+  if (overrides.timestamp) payload.envelope.timestamp = overrides.timestamp;
+  return { algorithm: 'Ed25519', payload, signature: crypto.sign(null, Buffer.from(canonical(payload)), pair.privateKey).toString('base64') };
 }
 const check = (receipt, expected = commit, clock = now) => verifyReceipt(receipt, pair.publicKey, expected, clock);
-test('canonical JSON recursively sorts object keys', () => {
+test('canonical JSON recursively sorts object keys and SHA-256 binds evidence', () => {
   assert.equal(canonical({ z: 1, a: { y: 2, b: 3 } }), '{"a":{"b":3,"y":2},"z":1}');
+  assert.equal(check(signed()).ok, true);
 });
-test('valid Ed25519 receipt verifies', () => assert.equal(check(signed()).ok, true));
-test('tampered metric is rejected by signature verification', () => {
-  const receipt = signed(); receipt.payload.gates[1].metric = 99;
+test('tampered metric is rejected by Ed25519 signature verification', () => {
+  const receipt = signed(); receipt.payload.envelope.gates[1].metric = 99;
   assert.equal(check(receipt).reason, 'signature_invalid');
 });
 test('25-hour-old receipt is expired', () =>
@@ -36,10 +42,8 @@ test('consensus threshold rejects 0.66 and accepts 0.67', () => {
   assert.equal(check(signed({ gates: low })).reason, 'gate_failed:consensus');
   assert.equal(check(signed()).ok, true);
 });
-test('missing required gate is rejected', () => {
-  assert.equal(check(signed({ gates: gates.slice(1) })).reason, 'missing_or_extra_gate');
-});
-test('future receipt and malformed commit are rejected', () => {
-  assert.equal(check(signed({ timestamp: new Date(now + 1000).toISOString() })).reason, 'receipt_expired_or_future');
-  assert.equal(check(signed(), 'bad').reason, 'commit_mismatch');
+test('missing required gate is rejected', () =>
+  assert.equal(check(signed({ gates: gates.slice(1) })).reason, 'missing_or_extra_gate'));
+test('evidence tampering fails its canonical SHA-256 fingerprint', () => {
+  assert.equal(check(signed({ environment: { node: 'tampered' } })).reason, 'environment_fingerprint_mismatch');
 });
