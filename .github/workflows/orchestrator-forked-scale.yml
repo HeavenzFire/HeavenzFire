@@ -19,3 +19,11 @@ jobs:
           node-version: '22'
       - name: Run LocalOrchestrator regression and forked-scale entrypoint tests
         run: node --test UnifiedField/LocalOrchestrator/*.test.cjs tools/swarm/*.test.cjs
+      - name: Upload signed forked Dot execution proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: launch-10k-signed-proof
+          path: artifacts/launch-10k-ci-proof/
+          if-no-files-found: warn
+          retention-days: 30
