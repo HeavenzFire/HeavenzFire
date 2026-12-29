@@ -1050,3 +1050,28 @@ test('pinned HTTPS dispatch destroys an aborted partial response and ignores lat
   assert.equal(requestDestroyed,true);
   assert.equal(responseDestroyed,true);
 });
+
+
+test('pinned HTTPS dispatch destroys a request when abort fires during request construction', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const controller=new AbortController();
+  let requestDestroyed=false, requestEnded=false, requestWritten=false;
+  const httpsClient={request() {
+    controller.abort();
+    const request=new EventEmitter();
+    request.setTimeout=()=>{};
+    request.write=()=>{requestWritten=true;};
+    request.end=()=>{requestEnded=true;};
+    request.destroy=()=>{requestDestroyed=true;};
+    return request;
+  }};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const result=await dispatchPinnedHttpsRequest(provider,resolution,{
+    body:'must-not-send', signal:controller.signal, httpsClient
+  });
+  assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_ABORTED'});
+  assert.equal(requestDestroyed,true);
+  assert.equal(requestWritten,false);
+  assert.equal(requestEnded,false);
+});
