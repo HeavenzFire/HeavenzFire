@@ -5,6 +5,12 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { createInferenceMesh } = require('../../UnifiedField/LocalOrchestrator/inference-mesh.cjs');
 
+function canonical(value) {
+  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+  if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}';
+  return JSON.stringify(value);
+}
+
 async function main() {
   const mesh = createInferenceMesh({
     ollamaUrl: process.env.HF_OLLAMA_URL || 'http://127.0.0.1:11434',
@@ -30,9 +36,12 @@ async function main() {
     ledger: mesh.snapshot().signedLedger
   };
   const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
-  const canonical = JSON.stringify(unsigned, Object.keys(unsigned).sort());
-  const signature = crypto.sign(null, Buffer.from(canonical), privateKey).toString('base64');
-  const receipt = { ...unsigned, signing: { algorithm: 'Ed25519', publicKey: publicKey.export({ type: 'spki', format: 'pem' }).toString(), signature } };
+  const canonicalPayload = canonical(unsigned);
+  const signature = crypto.sign(null, Buffer.from(canonicalPayload), privateKey).toString('base64');
+  const verificationKey = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  const signatureVerified = crypto.verify(null, Buffer.from(canonicalPayload), verificationKey, Buffer.from(signature, 'base64'));
+  if (!signatureVerified || !unsigned.ledgerValid) throw new Error('hosted_receipt_signature_or_ledger_invalid');
+  const receipt = { ...unsigned, signing: { algorithm: 'Ed25519', publicKey: verificationKey, signature, signatureVerified } };
   const output = path.join(process.cwd(), 'artifacts', 'inference-mesh-hosted-receipt.json');
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output, JSON.stringify(receipt, null, 2) + '\n', { mode: 0o600 });
