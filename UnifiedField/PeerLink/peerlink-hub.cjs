@@ -45,7 +45,7 @@ function createPeerLinkHub(options = {}) {
   const leaseMs = Math.max(10000, Math.min(Number(options.leaseMs || 60000), 300000));
   const workerIsolationAttested = options.workerIsolationAttested === true || process.env.HF_PEERLINK_WORKER_ISOLATION_ATTESTED === 'true';
   const packetAuth = options.packetAuth || null;
-  const requireSignedPackets = options.requireSignedPackets === true || process.env.HF_PEERLINK_REQUIRE_SIGNED_PACKETS === 'true';
+  const requireSignedPackets = options.requireSignedPackets !== false && process.env.HF_PEERLINK_REQUIRE_SIGNED_PACKETS !== 'false';
   const validPacketStore = store => store && typeof store.accept === 'function' &&
     typeof store.canAccept === 'function' && typeof store.has === 'function';
   if (requireSignedPackets && (!packetAuth || !packetAuth.keyring || !validPacketStore(packetAuth.store))) {
