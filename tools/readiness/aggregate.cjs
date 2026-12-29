@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
-const BASE='3ba7f9816195ba017d40893f5acf4cdea37fd8de';
+const BASE='337ff7170d734e3a5efe65bc253ea62022d145a2';
 const PINS=[
 ['tools/swarm/distributed-agent-proof.attestation.json','4b8f01e2d54a8a8ab64f653a533b35fee0a37250'],
 ['tools/swarm/distributed-scale-proof.json','5e066703931995b80b95c2d9bc484ecae175582e'],
@@ -28,21 +28,23 @@ function aggregate(root){
  const host=json(root,'tools/readiness/hosted-runs.json'),sup=json(root,'tools/readiness/supervisor-validation.json'),run=id=>host.runs.find(x=>x.id===id)||{},ok=x=>x.status==='completed'&&x.conclusion==='success';
  const pinOk=pins.every(x=>x.expected===x.actual),shape=d.completedLogicalDots===10000&&d.uniqueReceiptDots===10000&&sc.stages.length===3&&sc.stages.every(x=>x.logicalDotsCompleted===10000)&&r.maxVerifiedTargetConcurrency===256&&pool.integratedOrchestratorEntrypointVerified===false&&failure.measured.completed<failure.invocation.dots&&slim.metrics.completed===10000&&slim.metrics.verifiedReceipts===10000&&inf.inference.inferenceEvents===0&&cr.classification==='independent-equivalent-sandbox-reproduction-not-production-entrypoint';
  const integrity=pinOk&&shape&&Object.values(sigs).every(Boolean);
- const runner=run(52583352747),launch=run(52527517835),cascade=run(52151447337);
+ const runner=run(52583352747),launch=run(52527517835),cascade=run(52151447337),exact=run(52600923112),inferenceMesh=run(52600923071),currentHead=host.currentHead||BASE;
  const gates=[
  {name:'proof-integrity',status:integrity?'PASS':'INVALID',pinsValid:pinOk,signatures:sigs},
  {name:'supervisor-startup',status:sup.nodeTestsPassed===5&&sup.nodeTestsFailed===0&&sup.syntaxChecksPassed===2?'PASS':'HOLD',skipped:sup.skipped},
  {name:'hosted-runner',status:ok(runner)&&runner.attestationVerified===true?'PASS':'HOLD',run:52583352747},
- {name:'sampled-inference',status:inf.inference.available===true&&inf.inference.inferenceEvents>0?'PASS':'HOLD',events:inf.inference.inferenceEvents},
- {name:'hosted-launch-10k',status:ok(launch)&&launch.signedProofVerified===true?'PASS':'HOLD',run:52527517835},
- {name:'dots-cascade',status:ok(cascade)?'PASS':'HOLD',run:52151447337,artifacts:cascade.artifacts},
- {name:'exact-entrypoint-kill-restart',status:ok(launch)&&launch.exactEntryPointProofVerified===true?'PASS':'HOLD',qualification:'PR689 is independent-equivalent, not production-entrypoint proof'},
+ {name:'sampled-inference',status:inf.inference.available===true&&inf.inference.inferenceEvents>0?'PASS':'HOLD',events:inf.inference.inferenceEvents,qualification:'Current signed launch receipt records zero inference events; InferenceMesh hosted probe is pending'},
+ {name:'hosted-launch-10k',status:ok(launch)&&launch.signedProofVerified===true?'PASS':'HOLD',run:52527517835,head:launch.head_sha,artifact:launch.artifact&&launch.artifact.id,qualification:'PASS is bound to the historical hosted commit only'},
+ {name:'hosted-launch-10k-current-head',status:ok(launch)&&launch.signedProofVerified===true&&launch.head_sha===currentHead?'PASS':'HOLD',run:52527517835,proofHead:launch.head_sha,currentHead},
+ {name:'inference-mesh-hosted',status:ok(inferenceMesh)&&inferenceMesh.attestationVerified===true?'PASS':'HOLD',run:52600923071,head:inferenceMesh.head_sha},
+ {name:'dots-cascade',status:ok(cascade)?'PASS':'HOLD',run:52151447337,artifacts:cascade.artifacts,wave1:cascade.jobStatus,qualification:'70 artifacts retained; Wave 1 has 10/20 jobs successful and 10 queued'},
+ {name:'exact-entrypoint-kill-restart',status:ok(exact)&&exact.attestationVerified===true?'PASS':'HOLD',run:52600923112,head:exact.head_sha},
  {name:'integrated-control-plane-api',status:'HOLD',qualification:'Production API launch proof must be collected from the integrated orchestrator entrypoint'},
  {name:'peer-orchestrator-failover',status:'HOLD',qualification:'PR695 is a separate sandbox proof; production peer failover remains unverified'},
  {name:'production-chaos-guards',status:'HOLD',qualification:'PR697 is a separate sandbox proof; production entrypoint chaos coverage remains unverified'}
  ];
  const verdict=gates.some(x=>x.status==='INVALID')?'INVALID':gates.every(x=>x.status==='PASS')?'PASS':'HOLD';
- return {schema:'heavenzfire.production-readiness.v1',baseline:{repository:'HeavenzFire/HeavenzFire',commit:BASE,targetBranch:'hardbake/local-orchestrator-dots'},sourcePullRequests:Array.from({length:14},(_,n)=>677+n),pins,signatureChecks:sigs,hostedRuns:[runner,launch,cascade],measured:{pr677Dots:d.completedLogicalDots,pr678Workers:sc.stages.map(x=>x.workerConcurrencyRequested),pr679Peak:r.maxVerifiedTargetConcurrency,pr683Dots:failure.measured.completed,pr684Dots:slim.metrics.completed,pr689Classification:cr.classification,pr685InferenceEvents:inf.inference.inferenceEvents},gates,verdict};
+ return {schema:'heavenzfire.production-readiness.v1',baseline:{repository:'HeavenzFire/HeavenzFire',commit:BASE,targetBranch:'hardbake/local-orchestrator-dots'},currentHeadAtCollection:currentHead,inferenceMeshPullRequest:host.inferenceMeshPullRequest||null,sourcePullRequests:Array.from({length:14},(_,n)=>677+n),pins,signatureChecks:sigs,hostedRuns:[runner,launch,cascade,exact,inferenceMesh],measured:{pr677Dots:d.completedLogicalDots,pr678Workers:sc.stages.map(x=>x.workerConcurrencyRequested),pr679Peak:r.maxVerifiedTargetConcurrency,pr683Dots:failure.measured.completed,pr684Dots:slim.metrics.completed,pr689Classification:cr.classification,pr685InferenceEvents:inf.inference.inferenceEvents},gates,verdict};
 }
 function signManifest(root,out){const m=aggregate(root),b=Buffer.from(JSON.stringify(m,null,2)+'\n'),kp=crypto.generateKeyPairSync('ed25519'),sig=crypto.sign(null,b,kp.privateKey),pub=kp.publicKey.export({type:'spki',format:'pem'}).toString();fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'readiness-manifest.json'),b);fs.writeFileSync(path.join(out,'readiness-manifest.sig'),sig.toString('base64')+'\n');fs.writeFileSync(path.join(out,'readiness-manifest-public-key.pem'),pub);if(!crypto.verify(null,b,crypto.createPublicKey(pub),sig))throw Error('signature_invalid');return {verdict:m.verdict,signatureVerified:true,sha256:sha(b)};}
 if(require.main===module){try{const root=path.resolve(process.argv[2]||process.cwd()),out=path.resolve(process.argv[3]||'artifacts/production-readiness');process.stdout.write(JSON.stringify(signManifest(root,out),null,2)+'\n');}catch(e){process.stderr.write(String(e.message||e)+'\n');process.exitCode=2;}}
