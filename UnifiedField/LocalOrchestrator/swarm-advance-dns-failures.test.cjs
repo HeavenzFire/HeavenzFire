@@ -32,10 +32,12 @@ test('DNS resolver failures fail closed without exposing partial addresses', asy
 });
 
 test('empty and non-array DNS answers fail closed', async () => {
-  for (const answer of [[], null, undefined, { address: '1.1.1.1', family: 4 }]) {
+  for (const answer of [[], null, undefined]) {
     const result = await resolvePublicOnlineEndpoint(provider, { lookup: async () => answer });
     assert.deepEqual(result, { ok: false, code: 'DNS_EMPTY_ANSWER', addresses: [] });
   }
+  const malformed = await resolvePublicOnlineEndpoint(provider, { lookup: async () => ({ address: '1.1.1.1', family: 4 }) });
+  assert.deepEqual(malformed, { ok: false, code: 'DNS_ADDRESS_REJECTED', addresses: [] });
 });
 
 test('malformed DNS records and inconsistent address families fail closed', async () => {
