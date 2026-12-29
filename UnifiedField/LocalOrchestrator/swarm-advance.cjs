@@ -231,7 +231,7 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
     let activeResponse;
     let abortHandler;
     let abortRequested = false;
-    const destroyQuietly = target => {
+    const destroyTransportQuietly = target => {
       try {
         if (!target) return;
         const destroy = target.destroy;
@@ -252,8 +252,8 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
         finish({ ok:false, code:'PINNED_HTTPS_ABORTED' });
         // Teardown is best-effort per transport: hostile destroy accessors or
         // methods must not escape the abort callback or skip the other target.
-        destroyQuietly(activeResponse);
-        destroyQuietly(request);
+        destroyTransportQuietly(activeResponse);
+        destroyTransportQuietly(request);
       };
       try { abortSignal.addEventListener.call(abortSignal.target, 'abort', abortHandler, { once:true }); }
       catch {
@@ -268,6 +268,9 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
     }
     try {
       request = httpsClient.request(prepared.options, response => {
+        // A transport may deliver a response after cancellation has already settled
+        // the request. Do not inspect or subscribe to that late response.
+        if (settled) { destroyTransportQuietly(response); return; }
         activeResponse = response;
         let responseHeaders, contentLength, transferEncoding, statusCode, rawHeaders;
         const destroyQuietly = target => {
@@ -434,7 +437,7 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
       // that has not yet been returned; destroy it now and never write/end it.
       if (settled || (abortSignal && (() => { try { return abortSignal.target.aborted; } catch { return true; } })())) {
         if (!settled) abortHandler();
-        else if (abortRequested) destroyQuietly(request);
+        else if (abortRequested) destroyTransportQuietly(request);
         return;
       }
       request.on('error', () => finish({ ok:false, code:'PINNED_HTTPS_REQUEST_FAILED' }));

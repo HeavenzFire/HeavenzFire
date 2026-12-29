@@ -261,3 +261,44 @@ test('pinned HTTPS contains hostile destroy hooks when abort fires during reques
   assert.equal(writes, 0);
   assert.equal(ends, 0);
 });
+
+
+test('pinned HTTPS destroys a late response without attaching handlers after abort', async () => {
+  const resolution = await resolvePublicOnlineEndpoint(provider, {
+    lookup: async () => [{ address:'8.8.8.8', family:4 }]
+  });
+  let abortHandler;
+  let responseCallback;
+  let responseDestroyCalls = 0;
+  let responseListenerCalls = 0;
+  const signal = {
+    aborted:false,
+    addEventListener(name, handler) { if (name === 'abort') abortHandler = handler; },
+    removeEventListener() {}
+  };
+  const httpsClient = {
+    request(options, callback) {
+      responseCallback = callback;
+      const request = new EventEmitter();
+      request.setTimeout = () => {};
+      request.write = () => {};
+      request.end = () => {};
+      request.destroy = () => {};
+      return request;
+    }
+  };
+  const pending = dispatchPinnedHttpsRequest(provider, resolution, { httpsClient, signal });
+  assert.equal(typeof responseCallback, 'function');
+  assert.equal(typeof abortHandler, 'function');
+  abortHandler();
+  assert.deepEqual(await pending, { ok:false, code:'PINNED_HTTPS_ABORTED' });
+  const lateResponse = {
+    statusCode:200,
+    headers:{},
+    destroy() { responseDestroyCalls++; },
+    on() { responseListenerCalls++; return this; }
+  };
+  assert.doesNotThrow(() => responseCallback(lateResponse));
+  assert.equal(responseDestroyCalls, 1);
+  assert.equal(responseListenerCalls, 0);
+});
