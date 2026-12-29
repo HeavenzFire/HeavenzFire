@@ -1,0 +1,25 @@
+name: Native Core Branch CI
+on:
+  pull_request:
+    paths:
+      - 'UnifiedField/NativeCore/**'
+      - '.github/workflows/native-core-branch-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: heavenzfire-native-core-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native-core-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run native core tests
+        run: node --test UnifiedField/NativeCore/native-core.test.cjs
+      - name: Record accounting boundary
+        run: echo "Native core software tests only; actual model inference count is 0."
