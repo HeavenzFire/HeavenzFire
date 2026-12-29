@@ -413,7 +413,7 @@ test('pinned HTTPS dispatch rejects oversized string and binary request bodies b
   const httpsClient={request(){calls++;throw new Error('must not connect');}};
   for (const body of ['12345',Buffer.from('12345')]) {
     const result=await dispatchPinnedHttpsRequest(provider,resolution,{body,maxRequestBytes:4,httpsClient});
-    assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_TRANSPORT_INPUT_INVALID'});
+    assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_REQUEST_TOO_LARGE'});
   }
   assert.equal(calls,0);
 });
