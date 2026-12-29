@@ -8,6 +8,12 @@ on:
       - 'UnifiedField/LocalOrchestrator/**'
       - 'scripts/dots-service-arms.mjs'
       - 'scripts/dots-service-arms.test.mjs'
+      - 'src/core/revocation-aware-chain.js'
+      - 'src/core/emergency-root-control.js'
+      - 'src/core/artifact-links.js'
+      - 'tools/release/revocation-aware-chain.cjs'
+      - 'tools/release/revocation-aware-chain.test.cjs'
+      - '.github/workflows/revocation-aware-chain.yml'
       - '.github/workflows/dots-hardbake-ci.yml'
   pull_request:
     paths:
@@ -15,6 +21,12 @@ on:
       - 'UnifiedField/LocalOrchestrator/**'
       - 'scripts/dots-service-arms.mjs'
       - 'scripts/dots-service-arms.test.mjs'
+      - 'src/core/revocation-aware-chain.js'
+      - 'src/core/emergency-root-control.js'
+      - 'src/core/artifact-links.js'
+      - 'tools/release/revocation-aware-chain.cjs'
+      - 'tools/release/revocation-aware-chain.test.cjs'
+      - '.github/workflows/revocation-aware-chain.yml'
       - '.github/workflows/dots-hardbake-ci.yml'
 permissions:
   contents: read
@@ -42,3 +54,9 @@ jobs:
         run: node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs
       - name: Dots service-arm evidence contract tests
         run: node --test scripts/dots-service-arms.test.mjs
+      - name: Revocation-aware release chain tests
+        run: |
+          node --check src/core/revocation-aware-chain.js
+          node --check tools/release/revocation-aware-chain.cjs
+          node --check tools/release/revocation-aware-chain.test.cjs
+          node --test tools/release/revocation-aware-chain.test.cjs
