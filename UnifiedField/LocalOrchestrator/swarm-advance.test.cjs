@@ -1,4 +1,5 @@
 'use strict';
+// Final compound proof rerun marker.
 const test=require('node:test'); const assert=require('node:assert/strict');
 const {validateRoleParity,negotiateRoute,createCircuitBreaker,executeWithFailover,isPublicOnlineHost,resolvePublicOnlineEndpoint,createPinnedHttpsRequestOptions,dispatchPinnedHttpsRequest}=require('./swarm-advance.cjs');
 const ids=['architect','planner','researcher','requirements','designer','builder','integrator','test-engineer','security-reviewer','adversarial-verifier','reliability-engineer','performance-analyst','documentation','evidence-auditor','release-manager','synthesis'];

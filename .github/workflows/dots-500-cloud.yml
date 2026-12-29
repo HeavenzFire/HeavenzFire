@@ -1,4 +1,5 @@
 name: Dots Cascade 10000
+# Final compound proof rerun marker.
 # Waves: 500 -> 1000 -> 2000 -> 4000 -> 8000 -> 10000 cap, prior artifacts.
 # Node24: upload-artifact v7, download-artifact v8. No checkout action:
 # manual sparse fetch avoids broken submodule planetary-mesh-global
