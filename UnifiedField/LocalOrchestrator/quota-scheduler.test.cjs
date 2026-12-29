@@ -32,6 +32,18 @@ test('deferred queue preserves each item and expires only after its deadline', a
   await assert.rejects(p,e=>e.code==='QUOTA_DEADLINE_EXPIRED');
   assert.equal(s.snapshot().queueDepth,0);
 });
+test('soft-limit deferral is retained and dispatched when reserved capacity returns', async () => {
+  const s=createQuotaScheduler({brains:{gpt:{budgetUnits:100,capabilities:['chat']}},softRatio:.68,hardRatio:.74});
+  const held=s.choose({estimatedUnits:68});
+  let ran=false;
+  const pending=s.schedule({estimatedUnits:1,deadlineAt:Date.now()+1000},async()=>{ran=true;return {ok:true};});
+  assert.equal(s.snapshot().queueDepth,1);
+  s.settle(held,0);
+  const result=await pending;
+  assert.equal(ran,true);
+  assert.equal(result.ok,true);
+  assert.equal(s.snapshot().queueDepth,0);
+});
 test('10k deterministic scheduling decisions meet throughput and p95 gate', () => {
   const s=createQuotaScheduler({brains:fixture(),softRatio:1,hardRatio:1,museMaxShare:.02});
   const samples=[];
