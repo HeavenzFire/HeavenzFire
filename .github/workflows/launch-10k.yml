@@ -26,13 +26,14 @@ name: Launch 10k Logical Dots
 permissions:
   contents: read
 
+# Keep only the newest launch for this branch/ref; a newer request cancels stale queued or running work.
 concurrency:
   group: launch-10k-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   launch-10k:
-    # A push to the project branch waits for the one-shot runner; manual runs can choose hosted or ephemeral.
+    # Manual dispatch can explicitly select hosted or ephemeral. Branch pushes use the ephemeral runner.
     runs-on: ${{ inputs.runner_target == 'hosted' && 'ubuntu-latest' || fromJSON('["self-hosted","heavenzfire-ephemeral"]') }}
     timeout-minutes: 30
     env:
