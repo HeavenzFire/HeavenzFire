@@ -241,8 +241,17 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
     if (abortSignal) {
       abortHandler = () => {
         finish({ ok:false, code:'PINNED_HTTPS_ABORTED' });
-        if (activeResponse && typeof activeResponse.destroy === 'function') activeResponse.destroy();
-        if (request && typeof request.destroy === 'function') request.destroy();
+        // Teardown is best-effort per transport: hostile destroy accessors or
+        // methods must not escape the abort callback or skip the other target.
+        const destroyQuietly = target => {
+          try {
+            if (!target) return;
+            const destroy = target.destroy;
+            if (typeof destroy === 'function') destroy.call(target);
+          } catch {}
+        };
+        destroyQuietly(activeResponse);
+        destroyQuietly(request);
       };
       try { abortSignal.addEventListener.call(abortSignal.target, 'abort', abortHandler, { once:true }); }
       catch {

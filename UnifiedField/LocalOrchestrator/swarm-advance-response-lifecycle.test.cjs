@@ -181,3 +181,46 @@ test('pinned HTTPS snapshots abort-listener methods and normalizes throwing meth
   assert.deepEqual(result, { ok:false, code:'PINNED_HTTPS_ABORT_SIGNAL_INVALID' });
   assert.equal(requestCalls, 0);
 });
+
+
+test('pinned HTTPS abort teardown contains hostile destroy hooks and attempts both transports', async () => {
+  const resolution = await resolvePublicOnlineEndpoint(provider, {
+    lookup: async () => [{ address:'8.8.8.8', family:4 }]
+  });
+  let abortHandler;
+  let requestDestroyCalls = 0;
+  let responseCallback;
+  const signal = {
+    aborted:false,
+    addEventListener(name, handler) { if (name === 'abort') abortHandler = handler; },
+    removeEventListener() {}
+  };
+  const httpsClient = {
+    request(options, callback) {
+      responseCallback = callback;
+      const request = new EventEmitter();
+      request.setTimeout = () => {};
+      request.write = () => {};
+      request.end = () => {
+        const response = new EventEmitter();
+        response.statusCode = 200;
+        response.headers = {};
+        Object.defineProperty(response, 'destroy', {
+          get() { throw new Error('hostile response destroy getter'); }
+        });
+        responseCallback(response);
+      };
+      request.destroy = () => {
+        requestDestroyCalls++;
+        throw new Error('hostile request destroy method');
+      };
+      return request;
+    }
+  };
+  const pending = dispatchPinnedHttpsRequest(provider, resolution, { httpsClient, signal });
+  assert.equal(typeof abortHandler, 'function');
+  assert.doesNotThrow(() => abortHandler());
+  const result = await pending;
+  assert.deepEqual(result, { ok:false, code:'PINNED_HTTPS_ABORTED' });
+  assert.equal(requestDestroyCalls, 1);
+});
