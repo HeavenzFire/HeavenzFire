@@ -132,3 +132,62 @@ A separate historical Gatekeeper v1.3.0 measurement records 24/24 Chromium harne
 8. Obtain a separate reviewer sign-off before any production-readiness claim.
 
 This report records a bounded static review, not a security certification, deployment approval, or completion claim for the other 47 workstreams.
+
+
+---
+
+## 7. Continued engineering pass — 2026-12-28
+
+**Verified branch:** `fix/hive-orchestrator-ready`  
+**Starting review HEAD:** `1c793926fe76b587636ccaf2763fff6d38ec147f`  
+**Scope:** signed evidence anchors, durable replay controls, and Gatekeeper network-boundary evidence.
+
+### 7.1 Signed evidence anchor implementation
+
+Added `UnifiedField/FieldCore/signed-evidence-anchor.cjs` (blob `fb3549afb22ff519560afec9364e26f2af2da482`) and `signed-evidence-anchor.test.cjs` (blob `132abd018ce438b4e9468b737aa86bd3f6a28719`).
+
+The signed payload binds repository, branch, exact commit SHA, ledger sequence, ledger head hash, the exact ledger-head artifact ID, manifest digest, signer ID, issue time, and predecessor anchor hash. The signer uses Ed25519 and derives a public-key fingerprint from the SPKI DER key. Both signing and verification check that the Merkle manifest contains the named ledger-head artifact with the exact expected digest.
+
+The verifier now requires the caller to provide all trust context: public key, manifest, expected repository, expected branch, expected commit SHA, minimum ledger sequence, and expected previous-anchor hash (explicit null for genesis). Missing trust context is rejected. This prevents the API from silently treating an untrusted envelope as the latest checkpoint.
+
+**Residual trust requirement:** the minimum sequence and previous-anchor hash must come from a separately protected monotonic source, not from the repository/ledger/backup being verified. The module does not itself operate that external trust store, perform key enrollment/rotation/revocation, or prove human identity. It also does not independently replay the full ledger to prove that the supplied head hash is the current on-disk ledger head; the caller must verify the ledger and its manifest before signing and during verification.
+
+### 7.2 Durable replay protection
+
+Updated `pediatric-oncology-fund/sqlite_nonce_store.py` (blob `8a2e7e4333ae969070dd8173b3ea127da7ba502c`):
+
+- Explicit `PRAGMA synchronous=FULL` is now applied to every database connection, not only initialization.
+- Connection cleanup is explicit for initialization and reads.
+- Added a concurrent-connection test with twelve contenders for one nonce; expected outcome is exactly one accepted claim.
+- Existing tests cover restart persistence, cross-scope replay rejection, all-or-nothing batches, duplicate batch values, expiry, timezone awareness, and empty batches.
+
+Updated `UnifiedField/FieldCore/ed25519-approval-broker.test.cjs` (blob `1591580a66dcc5f9b416edb9467c9640fc7b300b`) with sixteen concurrent verification attempts against the exclusive file-marker claim; expected outcome is exactly one success and fifteen replay rejections.
+
+**Important separation:** the Ed25519 broker's per-service file-marker store and the Python SQLite nonce store are separate implementations. The broker's marker uses exclusive file creation and file fsync; the SQLite store uses transactional uniqueness and WAL. They are not a shared global replay authority. Per-service replay stores are not sufficient for multiple replicas of one logical service. Distributed execution requires a shared transactional nonce authority or equivalent consensus-backed single-use claim. The approval-to-task-intent transition also remains non-atomic: a crash after nonce consumption can burn an approval before intent persistence. This is fail-closed against duplicate use but not a complete exactly-once execution protocol.
+
+### 7.3 Gatekeeper network-boundary evidence
+
+Reviewed the existing v1.3.0 userscript (blob `397cd52832c9d8b7d5259cb5a8c4025902203107`) and Playwright runner (blob `e4f77e5ae68ed4252c10bc21a244b1bc53c474e9`).
+
+The runner deliberately labels its boundary `PLAYWRIGHT_ROUTE_INTERCEPTION_ONLY` and `zeroTelemetryProof: NOT_ESTABLISHED`. It tests that disabling enforcement permits a mocked request to reach the Playwright route, and re-enabling enforcement returns the synthetic 204 before another route hit. This is evidence of the page-realm wrapper/kill-switch path under the local Chromium harness. It is not packet-level evidence, browser-wide network enforcement, or proof of zero telemetry.
+
+Historical measured evidence remains limited to run `49412982703` on commit `0c6e6ef5662afe72ea3999f128f2729d28c61d76`: 24/24 harness assertions, kill switch PASS, zero console errors and zero uncaught page errors. That run did not exercise a cross-origin fixture and does not establish target browser-manager behavior or live application compatibility.
+
+### 7.4 New CI workflow and exact evidence state
+
+Added `.github/workflows/instance31-integrity-evidence.yml` (blob `8e163b42ab8beaf58ea44638f69983dfa46f2949`). It defines three jobs:
+
+1. Node syntax, Merkle manifest, signed-anchor and Ed25519 approval/replay tests.
+2. Python SQLite durable replay tests.
+3. Chromium page-realm Gatekeeper harness and sanitized artifact upload.
+
+The workflow has read-only repository permissions and is scoped to `fix/hive-orchestrator-ready`. The first runs created during rapid sequential commits were cancelled or left queued/pending; the latest completed test result for the final exact branch HEAD has **not** been observed in this review. Do not treat a pending workflow as a pass.
+
+### 7.5 Current environment and release disposition
+
+- Local workstation checkout remains on `fix/e2e-local-only-20261228`, HEAD `5c4e8a5bb4be6ac42417dc1b7a94247088a96c9b`, with 27 dirty paths. No local checkout changes or test runs were made.
+- Local runtime integrity verification returned `verified=true`, sequence `16036`, head `6dcf30e6466d97d0bb54df02e34079067fb3cbb87697f07f664718c16f1faa81`. This is local runtime evidence and is not linked to the GitHub branch commit or the new signed-anchor trust root.
+- GitHub reports branch protection disabled for the target branch at the latest branch inspection.
+- No merge to main, deployment, key provisioning, or external publication was performed.
+
+**Updated disposition:** signed-anchor and replay-hardening code/tests are present, but exact-HEAD CI, actual Windows/NTFS crash/recovery testing, independent trust-store operation, key lifecycle governance, distributed replay authority, atomic approval-to-intent behavior, and packet-level Gatekeeper evidence remain open. Overall production certification remains **ABSTAIN (0)**.
