@@ -4,6 +4,7 @@ on:
     paths:
       - 'src/core/handoff-seal.js'
       - 'tools/release/seal.cjs'
+      - 'tools/release/seal.test.cjs'
       - 'tools/release/handoff-seal.test.cjs'
       - '.github/workflows/handoff-seal.yml'
   push:
@@ -11,6 +12,7 @@ on:
     paths:
       - 'src/core/handoff-seal.js'
       - 'tools/release/seal.cjs'
+      - 'tools/release/seal.test.cjs'
       - 'tools/release/handoff-seal.test.cjs'
       - '.github/workflows/handoff-seal.yml'
 jobs:
@@ -25,6 +27,7 @@ jobs:
         run: |
           node --check src/core/handoff-seal.js
           node --check tools/release/seal.cjs
+          node --check tools/release/seal.test.cjs
           node --check tools/release/handoff-seal.test.cjs
-      - name: Handoff seal tests
-        run: node --test tools/release/handoff-seal.test.cjs
+      - name: Release seal tests
+        run: node --test tools/release/seal.test.cjs tools/release/handoff-seal.test.cjs
