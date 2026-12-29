@@ -41,7 +41,7 @@ async function main(){
  if(DRY_RUN&&process.argv.includes('--once')){
   await heartbeat();
   const outbox=await flushOutbox();
-  process.stdout.write(JSON.stringify({mode:'dry-run',worker_id:WORKER_ID,heartbeat:'simulated',outbox})+'\\n');
+  process.stdout.write(JSON.stringify({mode:'dry-run',worker_id:WORKER_ID,heartbeat:'simulated',outbox})+'\n');
   return;
  }
  let stopped=false;const stop=()=>{stopped=true;};process.on('SIGINT',stop);process.on('SIGTERM',stop);
