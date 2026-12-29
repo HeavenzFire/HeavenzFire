@@ -1,7 +1,7 @@
 'use strict';
 
 const crypto = require('node:crypto');
-const { ROLES } = require('../FieldCore/agent-role-registry.cjs');
+const { ROLES, validateRoleRegistry } = require('../FieldCore/agent-role-registry.cjs');
 const { planDeterministicAgentFleet } = require('../QuantumLab/deterministic-agent-fleet.cjs');
 const { RISK, evaluateAutonomyAdmission } = require('../FieldCore/autonomy-core.cjs');
 const { createDeterministicEventQueue } = require('../FieldCore/deterministic-event-queue.cjs');
@@ -39,6 +39,7 @@ function makeRolePrompt(role, goal, dependencyResults) {
 
 function createAgentHive(options = {}) {
   const roles = options.roles || ROLES;
+  validateRoleRegistry(roles);
   const maxParallel = options.maxParallel === undefined ? 4 : options.maxParallel;
   if (!Number.isInteger(maxParallel) || maxParallel < 1 || maxParallel > MAX_PARALLEL) {
     throw new RangeError('maxParallel must be 1..16');
