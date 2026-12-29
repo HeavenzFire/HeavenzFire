@@ -1,7 +1,7 @@
 # Durable swarm control-plane v2 (branch artifact)
 
 ## Components
-- `supabase/migrations/002_swarm_control_plane_v2.sql`: durable workers, tasks, leases, heartbeats, named inference counters, receipt links, RLS, and RPCs.
+- `supabase/migrations/002_swarm_control_plane_v2.sql`: durable workers, tasks, leases, heartbeats, named inference counters, receipt links, a durable singleton inference-admission slot, RLS, and RPCs.
 - `edge/src/index.ts`: adds authenticated `/v1/swarm/*` routes to the existing `heavenzfire-mcp` Worker while retaining `/v1/receipts` and `/v1/receipts/head`.
 - `durable-swarm.mock.cjs`: deterministic in-memory contract model; not a database emulator.
 - `zdh-swarm-daemon.cjs`: single-loop service worker that registers, heartbeats, and flushes receipts sequentially. It does not execute model inference or claim Dots tasks.
@@ -13,7 +13,7 @@
 - POST `/v1/swarm/tasks`
 - POST `/v1/swarm/tasks/claim`
 - POST `/v1/swarm/tasks/complete`
-- POST `/v1/swarm/inference/record`
+- POST `/v1/swarm/inference/begin` and `/v1/swarm/inference/abort` (durable concurrency-one admission)\n- POST `/v1/swarm/inference/record`
 - POST `/v1/swarm/receipts/link`
 - POST `/v1/swarm/reclaim`
 
