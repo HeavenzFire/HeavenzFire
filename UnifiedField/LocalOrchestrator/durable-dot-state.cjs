@@ -157,20 +157,36 @@ function createDurableDotState(options = {}) {
   function replayWal() {
     if (!fs.existsSync(walPath)) return;
     const fd = fs.openSync(walPath, 'r+');
+    let legacyLines = null;
     try {
       const raw = fs.readFileSync(fd, 'utf8');
-      const lastNewline = raw.lastIndexOf('\\n');
-      const complete = lastNewline < 0 ? '' : raw.slice(0, lastNewline + 1);
+      // Older builds emitted the two-character "\n" delimiter instead of
+      // a physical JSONL newline. Read that format once, then normalize it.
+      const legacyFormat = !raw.includes('\n') && raw.includes('\\n');
+      const delimiter = legacyFormat ? '\\n' : '\n';
+      const lastDelimiter = raw.lastIndexOf(delimiter);
+      const complete = lastDelimiter < 0 ? '' : raw.slice(0, lastDelimiter + delimiter.length);
       if (complete.length !== raw.length) {
         fs.ftruncateSync(fd, Buffer.byteLength(complete));
         fs.fsyncSync(fd);
       }
-      for (const line of complete.split('\\n').filter(Boolean)) {
+      const lines = complete.split(delimiter).filter(Boolean);
+      for (const line of lines) {
         const event = JSON.parse(line);
         if (event.sequence <= sequence) continue;
         apply(event);
       }
+      if (legacyFormat && lines.length) legacyLines = lines;
     } finally { fs.closeSync(fd); }
+    if (legacyLines) {
+      const temp = walPath + '.normalize-' + process.pid;
+      const out = fs.openSync(temp, 'wx', 0o600);
+      try { fs.writeSync(out, legacyLines.join('\n') + '\n'); fs.fsyncSync(out); }
+      finally { fs.closeSync(out); }
+      fs.renameSync(temp, walPath);
+      const dirFd = fs.openSync(dir, 'r');
+      try { fs.fsyncSync(dirFd); } finally { fs.closeSync(dirFd); }
+    }
   }
 
   loadSnapshot();
@@ -189,7 +205,7 @@ function createDurableDotState(options = {}) {
     const body = { sequence: sequence + 1, previousHash, type, dotId, data };
     const event = { ...body, hash: digest(body) };
     const fd = fs.openSync(walPath, 'a', 0o600);
-    try { fs.writeSync(fd, stable(event) + '\\n'); fs.fsyncSync(fd); }
+    try { fs.writeSync(fd, stable(event) + '\n');
     finally { fs.closeSync(fd); }
     if (!walExisted) {
       const dirFd = fs.openSync(dir, 'r');
