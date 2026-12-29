@@ -1,5 +1,9 @@
 name: Abundance Engine
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   pull_request:
     paths: ['abundance_engine/**', 'examples/abundance-engine-baseline.json', 'tests/test_abundance_engine.py', 'tests/test_abundance_uncertainty.py', 'tests/test_abundance_properties.py', '.github/workflows/abundance-engine.yml', 'examples/abundance-engine-benchmark.json', 'tests/test_abundance_benchmarks.py']
