@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
+import re
 import sqlite3
 from pathlib import Path
 from threading import Barrier
@@ -173,8 +174,8 @@ class SQLiteCheckpointAuthority:
     """
 
     ZERO_HASH = "0" * 64
-    HASH_RE = __import__("re").compile(r"^[a-f0-9]{64}$")
-    COMMIT_RE = __import__("re").compile(r"^[a-f0-9]{40}$")
+    HASH_RE = re.compile(r"^[a-f0-9]{64}$")
+    COMMIT_RE = re.compile(r"^[a-f0-9]{40}$")
 
     def __init__(self, database: PathLike) -> None:
         self.database = str(database)
@@ -197,11 +198,30 @@ class SQLiteCheckpointAuthority:
                 )
             """)
             connection.execute("""
+                CREATE TABLE IF NOT EXISTS trusted_checkpoint_history (
+                    sequence INTEGER PRIMARY KEY CHECK (sequence >= 0),
+                    previous_anchor_hash TEXT NOT NULL,
+                    anchor_hash TEXT NOT NULL UNIQUE,
+                    repository TEXT NOT NULL,
+                    branch TEXT NOT NULL,
+                    commit_sha TEXT NOT NULL,
+                    key_id TEXT NOT NULL,
+                    recorded_at TEXT NOT NULL
+                )
+            """)
+            genesis_time = datetime.now(timezone.utc).isoformat()
+            connection.execute("""
                 INSERT OR IGNORE INTO trusted_checkpoint
                     (singleton, sequence, anchor_hash, repository, branch,
                      commit_sha, key_id, recorded_at)
                 VALUES (1, 0, ?, '', '', '', '', ?)
-            """, (self.ZERO_HASH, datetime.now(timezone.utc).isoformat()))
+            """, (self.ZERO_HASH, genesis_time))
+            connection.execute("""
+                INSERT OR IGNORE INTO trusted_checkpoint_history
+                    (sequence, previous_anchor_hash, anchor_hash, repository,
+                     branch, commit_sha, key_id, recorded_at)
+                VALUES (0, ?, ?, '', '', '', '', ?)
+            """, (self.ZERO_HASH, self.ZERO_HASH, genesis_time))
         finally:
             connection.close()
 
@@ -221,14 +241,13 @@ class SQLiteCheckpointAuthority:
         connection = self._connect()
         try:
             row = connection.execute("""
-                SELECT sequence, anchor_hash, repository, branch, commit_sha,
-                       key_id, recorded_at
-                FROM trusted_checkpoint WHERE singleton = 1
+                SELECT sequence, previous_anchor_hash, anchor_hash, repository,
+                       branch, commit_sha, key_id, recorded_at
+                FROM trusted_checkpoint_history ORDER BY sequence DESC LIMIT 1
             """).fetchone()
             if row is None:
-                raise RuntimeError("checkpoint authority row missing")
-            sequence, anchor_hash, repository, branch, commit_sha, key_id, recorded_at = row
-            previous = self.ZERO_HASH if sequence == 0 else ""
+                raise RuntimeError("checkpoint authority history missing")
+            sequence, previous, anchor_hash, repository, branch, commit_sha, key_id, recorded_at = row
             return TrustedCheckpoint(
                 sequence, anchor_hash, previous, repository, branch, commit_sha,
                 key_id, datetime.fromisoformat(recorded_at)
@@ -269,6 +288,13 @@ class SQLiteCheckpointAuthority:
             """).fetchone()
             if row is None or row[0] != expected_sequence or row[1] != expected_hash:
                 raise CheckpointConflict("trusted checkpoint changed; refresh authority state")
+            connection.execute("""
+                INSERT INTO trusted_checkpoint_history
+                    (sequence, previous_anchor_hash, anchor_hash, repository,
+                     branch, commit_sha, key_id, recorded_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """, (sequence, expected_hash, new_hash, repository, branch,
+                  commit_sha, key_id, timestamp))
             connection.execute("""
                 UPDATE trusted_checkpoint
                 SET sequence = ?, anchor_hash = ?, repository = ?, branch = ?,
