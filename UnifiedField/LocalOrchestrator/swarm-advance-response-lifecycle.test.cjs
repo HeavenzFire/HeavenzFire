@@ -41,7 +41,7 @@ test('pinned HTTPS contains a throwing completion getter at the asynchronous end
     get() { throw new Error('hostile completion getter'); }
   });
   const { result, requestDestroyed } = await runResponse(() => response);
-  assert.deepEqual(result, { ok:false, code:'PINNED_HTTPS_RESPONSE_INVALID' });
+  assert.deepEqual(result, { ok:false, code:'PINNED_HTTPS_RESPONSE_INVALID', statusCode:200 });
   assert.equal(response.destroyed, true);
   assert.equal(requestDestroyed, true);
 });
