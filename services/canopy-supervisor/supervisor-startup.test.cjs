@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const { check, waitForHealthy } = require('./healthcheck.cjs');
 test('healthcheck accepts healthy supervisor JSON over loopback HTTP', async () => {
   const result = await check('http://127.0.0.1:18994/health', async () => ({ ok: true, json: async () => ({ ok: true, healthy: true, service: 'guardian-test' }) }));
@@ -21,18 +22,32 @@ test('healthcheck rejects remote, credentialed, query-bearing, and unhealthy tar
   await assert.rejects(check('http://127.0.0.1/health', async () => ({ ok: true, json: async () => ({ ok: true, healthy: false }) })), /supervisor_unhealthy/);
   await assert.rejects(check('http://127.0.0.1/health', async () => ({ ok: false, status: 503 })), /health_http_503/);
 });
+test('Linux launcher rejects unsafe state namespaces before starting services', () => {
+  const result = spawnSync('bash', [path.join(__dirname, 'start-canopy-stack.sh')], { env: { ...process.env, HF_CANOPY_NAMESPACE: '../escape' }, encoding: 'utf8' });
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /invalid_state_namespace/);
+});
 test('Linux startup and systemd unit enforce namespace, restart limits, and no embedded secrets', () => {
   const script = fs.readFileSync(path.join(__dirname, 'start-canopy-stack.sh'), 'utf8');
   const unit = fs.readFileSync(path.join(__dirname, 'systemd', 'heavenzfire-guardian.service'), 'utf8');
   assert.match(script, /HF_CANOPY_NAMESPACE/);
   assert.match(script, /invalid_state_namespace/);
   assert.match(script, /HF_CANOPY_STATE_DIR/);
-  assert.match(script, /guardian\.cjs.*--serve/);
+  assert.match(script, /guardian\\.cjs.*--serve/);
   assert.match(unit, /Restart=on-failure/);
   assert.match(unit, /RestartSec=2s/);
   assert.match(unit, /StartLimitBurst=8/);
   assert.match(unit, /NoNewPrivileges=true/);
   assert.match(unit, /UMask=0077/);
-  assert.match(unit, /healthcheck\.cjs --wait/);
+  assert.match(unit, /healthcheck\\.cjs --wait/);
   assert.doesNotMatch(unit, /Environment=.*(TOKEN|SECRET|KEY)=/i);
+});
+test('Windows Scheduled Task persists a validated namespace into its launcher action', () => {
+  const launcher = fs.readFileSync(path.join(__dirname, 'start-canopy-stack.ps1'), 'utf8');
+  const task = fs.readFileSync(path.join(__dirname, 'install-canopy-task.ps1'), 'utf8');
+  assert.match(launcher, /param\\(\\[string\\]\\$Namespace/);
+  assert.match(launcher, /invalid_state_namespace/);
+  assert.match(task, /param\\(\\[string\\]\\$Namespace/);
+  assert.match(task, /invalid_state_namespace/);
+  assert.match(task, /-Namespace "' \\+ \\$Namespace \\+ '"/);
 });
