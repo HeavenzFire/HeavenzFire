@@ -129,6 +129,7 @@ function createWaveProgressGuard(input = {}) {
   const completedWaves = byWave.filter(w => w.status === 'completed').length;
   const activeWaves = byWave.filter(w => w.status === 'queued' || w.status === 'running').length;
   const verdict = counts.queued || counts.running || (counts.completed > 0 && counts.planned > 0) ? 'HOLD' : 'PLAN';
+  const observedById = new Map(observed.map(job => [job.jobId, job]));
   const payload = {
     schema: SCHEMA,
     verdict,
