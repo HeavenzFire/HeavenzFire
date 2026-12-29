@@ -1,6 +1,10 @@
 name: HeavenzFire Cloud Agent Hive
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/identity/**'
   push:
     branches:
       - fix/hive-orchestrator-ready
