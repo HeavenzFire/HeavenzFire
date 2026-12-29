@@ -36,6 +36,9 @@ test('LocalOrchestrator launch-10k entrypoint runs a bounded forked worker smoke
   assert.equal(report.staleResultMessages, 0);
   assert.equal(report.errors, 0);
   assert.ok(report.distinctPids >= 10);
+  assert.ok(report.peakWorkerRssBytes > 0);
+  assert.ok(report.peakTotalRssBytes >= report.peakWorkerRssBytes);
+  assert.equal(report.pids.length, report.distinctPids);
   assert.ok(report.latencyMs.p50 > 0);
   assert.ok(report.latencyMs.p95 >= report.latencyMs.p50);
 });
