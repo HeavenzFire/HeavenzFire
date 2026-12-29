@@ -54,3 +54,5 @@ jobs:
           path: artifacts/inference-mesh-hosted-receipt.json
           if-no-files-found: error
           retention-days: 30
+
+# Retry marker: rerun fail-closed hosted InferenceMesh verification on the current hardbake HEAD.
