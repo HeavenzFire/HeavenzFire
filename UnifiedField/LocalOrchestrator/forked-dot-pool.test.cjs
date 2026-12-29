@@ -11,6 +11,7 @@ test('forked pool recovers killed OS workers and signs one terminal receipt per 
   assert.equal(result.verifiedReceipts, 1000);
   assert.equal(result.killCount, 8);
   assert.equal(result.recoveries, 8);
+  assert.ok(result.heartbeatCount > 0);
   assert.equal(result.errors, 0);
   assert.equal(result.peakLiveWorkers, 32);
   assert.equal(result.peakActiveWorkers, 32);
