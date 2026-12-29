@@ -220,6 +220,7 @@ function createTasker(options = {}) {
   function cancel(id) {
     const job = jobs.get(id);
     if (!job) throw new Error('job_not_found');
+    if (job.state === 'quarantined' || quarantine.isQuarantined(id)) throw new Error('job_quarantined');
     if (job.state === 'running') throw new Error('job_running_cannot_be_cancelled');
     if (['completed', 'cancelled'].includes(job.state)) throw new Error('job_not_cancellable');
     job.state = 'cancelled';
