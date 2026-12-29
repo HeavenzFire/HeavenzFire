@@ -18,7 +18,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: heavenzfire-native-core-\${{ github.ref }}
+  group: heavenzfire-native-core-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   native-core-tests:
@@ -35,8 +35,20 @@ jobs:
         run: node --test UnifiedField/Consensus/consensus-engine.test.cjs
       - name: Spirit Runtime tests
         run: node --test UnifiedField/SpiritRuntime/spirit-runtime.test.cjs
+      - name: Advanced mirror tests
+        run: node --test UnifiedField/SpiritRuntime/mirror-advanced.test.cjs
       - name: Transactional storage crash, concurrent-writer and corruption tests
         run: node --test UnifiedField/SpiritRuntime/durable-storage.test.cjs
+      - name: Secret scan and whitespace validation
+        shell: bash
+        run: |
+          git diff --check "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}"
+          if git grep -nI -E '(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|AKIA[0-9A-Z]{16})' -- UnifiedField/SpiritRuntime/mirror-*.cjs; then
+            echo "Potential credential material found"
+            exit 1
+          else
+            echo "Secret scan passed for mirror implementation files"
+          fi
       - name: 10k Dot service proxy benchmark
         run: node UnifiedField/SpiritRuntime/scale-proof.cjs 10000 > spirit-scale-proof.json
       - name: Upload measured scale proof
