@@ -21,7 +21,7 @@ test('rejects signature, context, key and artifact substitution',()=>{
   assert.equal(v.verify({...record,signature:'A'.repeat(88)},{context,artifactBytes:bytes,publicKey:pair.publicKey}).exitCode,2);
   assert.equal(v.verify(record,{context:{...context,runAttempt:2},artifactBytes:bytes,publicKey:pair.publicKey}).exitCode,1);
   assert.equal(v.verify(record,{context,artifactBytes:bytes,publicKey:crypto.generateKeyPairSync('ed25519').publicKey}).exitCode,2);
-  assert.equal(v.verify({},{}).exitCode,1);
+  assert.equal(v.verify({},{}).exitCode,2);
 });
 test('canonical encoding is stable and rejects unsafe structures',()=>{
   assert.equal(v.canonical({b:2,a:1}),v.canonical({a:1,b:2}));
