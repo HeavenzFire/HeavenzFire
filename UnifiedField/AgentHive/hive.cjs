@@ -1,7 +1,7 @@
 'use strict';
 
 const crypto = require('node:crypto');
-const { ROLES } = require('../QuantumLab/sixteen-role-orchestrator.cjs');
+const { ROLES } = require('../FieldCore/agent-role-registry.cjs');
 const { planDeterministicAgentFleet } = require('../QuantumLab/deterministic-agent-fleet.cjs');
 const { RISK, evaluateAutonomyAdmission } = require('../FieldCore/autonomy-core.cjs');
 const { createDeterministicEventQueue } = require('../FieldCore/deterministic-event-queue.cjs');
