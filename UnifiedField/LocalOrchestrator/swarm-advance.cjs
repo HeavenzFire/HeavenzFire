@@ -127,12 +127,35 @@ function createPinnedHttpsRequestOptions(provider, resolution, { method='GET', h
       !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 120000) {
     return { ok:false, code:'PINNED_HTTPS_OPTIONS_INVALID' };
   }
-  const headerKeys = Reflect.ownKeys(headers);
-  if (headerKeys.some(name => typeof name !== 'string') ||
-      Object.values(headers).some(value => !['string','number'].includes(typeof value))) {
+  // Snapshot own data properties exactly once: getters can otherwise change a
+  // value between validation and copying, invalidating the policy decision.
+  const headerPrototype = Object.getPrototypeOf(headers);
+  if (headerPrototype !== Object.prototype && headerPrototype !== null) {
     return { ok:false, code:'PINNED_HTTPS_OPTIONS_INVALID' };
   }
-  const safeHeaders = Object.freeze({ ...headers });
+  const descriptors = Object.getOwnPropertyDescriptors(headers);
+  const headerKeys = Reflect.ownKeys(descriptors);
+  const safeHeaders = Object.create(null);
+  const normalizedHeaderNames = new Set();
+  for (const name of headerKeys) {
+    const descriptor = descriptors[name];
+    if (typeof name !== 'string' || !descriptor || !descriptor.enumerable ||
+        !Object.prototype.hasOwnProperty.call(descriptor, 'value') ||
+        !/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name) ||
+        ['host', ':authority'].includes(name.toLowerCase()) ||
+        normalizedHeaderNames.has(name.toLowerCase()) ||
+        !['string','number'].includes(typeof descriptor.value) ||
+        (typeof descriptor.value === 'number' && !Number.isFinite(descriptor.value))) {
+      return { ok:false, code:'PINNED_HTTPS_OPTIONS_INVALID' };
+    }
+    const value = String(descriptor.value);
+    if (/[\\u0000-\\u0008\\u000a-\\u001f\\u007f]/.test(value)) {
+      return { ok:false, code:'PINNED_HTTPS_OPTIONS_INVALID' };
+    }
+    normalizedHeaderNames.add(name.toLowerCase());
+    safeHeaders[name] = value;
+  }
+  Object.freeze(safeHeaders);
   const options = Object.freeze({
     protocol:'https:', hostname:url.hostname, port:url.port ? Number(url.port) : 443,
     servername:url.hostname, path:url.pathname || '/', method, headers:safeHeaders,
