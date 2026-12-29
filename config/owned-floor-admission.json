@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "target": "ZDH",
+  "hardware_profile": { "memory_total_mb": 8192, "minimum_free_mb": 2048, "maximum_model_memory_mb": 6144 },
+  "scheduler": {
+    "max_concurrent_inferences": 1,
+    "queue_enabled": false,
+    "busy_behavior": "fail_fast",
+    "model_switch": "finish_unload_load_run_receipt_readback",
+    "require_receipt_readback_before_next": true
+  },
+  "admission": {
+    "require_local_ollama_health": true,
+    "require_free_memory_floor": true,
+    "allow_more_than_one_loaded_model": false,
+    "deny_if_host_total_memory_exceeds_profile": false
+  },
+  "synchronization": {
+    "receipt_sink": "supabase",
+    "evidence_sink": "github",
+    "sync_mode": "sequential",
+    "sync_after_each_receipt": true,
+    "retain_raw_prompt": false,
+    "retain_raw_output": false
+  },
+  "safety": {
+    "allow_arbitrary_shell": false,
+    "allow_remote_desktop_control": false,
+    "allow_public_posting": false,
+    "allow_spend": false,
+    "allow_force_push": false,
+    "allow_main_merge": false,
+    "require_explicit_owner_approval_per_pr": true
+  }
+}
