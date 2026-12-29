@@ -1,0 +1,33 @@
+name: Deterministic Consensus Branch CI
+
+on:
+  pull_request:
+    paths:
+      - 'UnifiedField/Consensus/**'
+      - '.github/workflows/consensus-branch-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deterministic-consensus-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  consensus-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run deterministic consensus tests
+        run: node --test UnifiedField/Consensus/consensus-engine.test.cjs
+      - name: State inference accounting boundary
+        run: |
+          echo "Consensus CI tests are deterministic software tests."
+          echo "Actual model inference count: 0"
