@@ -123,8 +123,8 @@ def build(c):
  now=dt.datetime.now(dt.timezone.utc)
  r={"schema_version":"1.0","receipt_id":str(uuid.uuid4()),"seq":seq,"timestamp_utc":now.isoformat(timespec="milliseconds").replace("+00:00","Z"),"repo":c["repo"],"branch":git["branch"] or c["branch"],"prev_hash":prev,"machine":m,"git":git,"checks":checks,"inference_counters":inf,"green":False}
  r["receipt_hash"]=digest(canon(r))
- future=dt.datetime.fromisoformat(r["timestamp_utc"].replace("Z","+00:00"))>now+dt.timedelta(seconds=300)
- r["green"]=all(x["passed"] for x in checks) and not git["dirty"] and verify_chain(c) and not future
+ within_skew=timestamp_within_future_skew(r["timestamp_utc"],now)
+ r["green"]=all(x["passed"] for x in checks) and not git["dirty"] and verify_chain(c) and within_skew
  # green is covered by hash; recompute after setting final value.
  r["receipt_hash"]=digest(canon({k:v for k,v in r.items() if k!="receipt_hash"}))
  return r
