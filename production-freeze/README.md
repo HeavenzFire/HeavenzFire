@@ -36,3 +36,5 @@ The merged-slice inventory remains #440-#468 (26 merged, three superseded). PR #
 Production remains NO-GO until exact-head CI, secret scan, artifact attestations, exact-base signed green receipt, production restore/burn-in/rollback evidence, and explicit operator approval are complete.
 
 PR #475 has merged the exact-checkout Ed25519 signed-green-receipt generator and verifier. Its Actions runs are still queued; no receipt artifact is verified yet. The receipt must bind to the exact workflow HEAD and tree and is not production approval by itself.
+
+The first 10K ledger/proof attempt (#472) and its rebased Dots Core lifecycle continuation (#477) are both closed unmerged because their exact-head workflows remained queued/pending. The final pack records both heads and run IDs; no measured values or artifacts are claimed. PR #478 is a separate open swarm-routing workstream on the freeze branch and must be reconciled before any later production signoff.
