@@ -87,6 +87,16 @@ function verifySignedEvidenceAnchor(envelope, { publicKey, manifest, expectedRep
   expectedCommitSha, minimumSequence, expectedPreviousAnchorHash, now = Date.now(),
   maxClockSkewMs = MAX_CLOCK_SKEW_MS } = {}) {
   if (!envelope || typeof envelope !== 'object' || Array.isArray(envelope)) throw new TypeError('anchor_envelope_invalid');
+  if (!publicKey || !manifest || typeof expectedRepository !== 'string' ||
+      typeof expectedBranch !== 'string' || typeof expectedCommitSha !== 'string' ||
+      !Number.isSafeInteger(minimumSequence) || minimumSequence < 1 ||
+      expectedPreviousAnchorHash === undefined) {
+    throw new Error('anchor_trust_context_required');
+  }
+  if (!COMMIT_RE.test(expectedCommitSha)) throw new Error('anchor_expected_commit_invalid');
+  if (expectedPreviousAnchorHash !== null && !SHA256_RE.test(expectedPreviousAnchorHash)) {
+    throw new Error('anchor_expected_predecessor_invalid');
+  }
   const manifestCheck = verifyAnchorManifest(manifest);
   const payload = normalizePayload(envelope.payload);
   if (manifest.manifestSha3_256 !== payload.manifestSha3_256) throw new Error('anchor_manifest_digest_mismatch');
@@ -100,12 +110,10 @@ function verifySignedEvidenceAnchor(envelope, { publicKey, manifest, expectedRep
       !crypto.verify(null, Buffer.from(canonical(payload), 'utf8'), key, signatureBytes)) {
     throw new Error('anchor_signature_invalid');
   }
-  if (expectedRepository && payload.repository !== expectedRepository) throw new Error('anchor_repository_mismatch');
-  if (expectedBranch && payload.branch !== expectedBranch) throw new Error('anchor_branch_mismatch');
-  if (expectedCommitSha && payload.commitSha !== expectedCommitSha) throw new Error('anchor_commit_mismatch');
-  if (minimumSequence != null && (!Number.isSafeInteger(minimumSequence) || payload.ledgerSequence < minimumSequence)) {
-    throw new Error('anchor_rollback_detected');
-  }
+  if (payload.repository !== expectedRepository) throw new Error('anchor_repository_mismatch');
+  if (payload.branch !== expectedBranch) throw new Error('anchor_branch_mismatch');
+  if (payload.commitSha !== expectedCommitSha) throw new Error('anchor_commit_mismatch');
+  if (payload.ledgerSequence < minimumSequence) throw new Error('anchor_rollback_detected');
   if (expectedPreviousAnchorHash !== undefined && payload.previousAnchorHash !== expectedPreviousAnchorHash) {
     throw new Error('anchor_predecessor_mismatch');
   }
