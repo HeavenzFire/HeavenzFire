@@ -64,6 +64,8 @@ test("private runner-control template is branch-only and single-worker", async (
   assert.match(workflow, /concurrency:/);
   assert.ok(workflow.includes("runner-policy.example.json"));
   const admission = await readFile(new URL("../private-runner-control-template/scripts/Test-OwnedFloorAdmission.ps1", import.meta.url), "utf8");
+  assert.match(admission, /totalMb -lt 6144/);
+  assert.match(admission, /totalMb -gt 10240/);
   assert.match(admission, /max_concurrent_inferences = 1/);
   assert.match(admission, /queue_enabled = \$false/);
 });
