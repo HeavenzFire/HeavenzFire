@@ -1,0 +1,44 @@
+name: Owned Floor Contracts
+on:
+  push:
+    branches: [feat/owned-floor-contracts]
+    paths:
+      - 'config/owned-floor-admission.json'
+      - 'config/dots-brains.json'
+      - 'contracts/**'
+      - 'cloudflare/owned-floor-worker.mjs'
+      - 'supabase/migrations/**'
+      - 'scripts/Test-OwnedFloorAdmission.ps1'
+      - 'tests/owned-floor-contracts.test.mjs'
+      - '.github/workflows/owned-floor-contracts.yml'
+  pull_request:
+    paths:
+      - 'config/owned-floor-admission.json'
+      - 'config/dots-brains.json'
+      - 'contracts/**'
+      - 'cloudflare/owned-floor-worker.mjs'
+      - 'supabase/migrations/**'
+      - 'scripts/Test-OwnedFloorAdmission.ps1'
+      - 'tests/owned-floor-contracts.test.mjs'
+      - '.github/workflows/owned-floor-contracts.yml'
+permissions:
+  contents: read
+concurrency:
+  group: owned-floor-contracts-${{ github.repository }}
+  cancel-in-progress: false
+jobs:
+  contract-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax-check edge worker
+        run: node --check cloudflare/owned-floor-worker.mjs
+      - name: Run contract tests
+        run: node --test tests/owned-floor-contracts.test.mjs
+      - name: Validate JSON contracts
+        run: |
+          node -e "for (const p of ['config/owned-floor-admission.json','config/dots-brains.json','contracts/dispatch-request.schema.json','contracts/inference-receipt.schema.json']) JSON.parse(require('fs').readFileSync(p,'utf8'))"
