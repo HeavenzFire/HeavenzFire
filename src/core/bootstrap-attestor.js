@@ -7,7 +7,7 @@ const HASH = /^[a-f0-9]{64}$/;
 const MAX_BOOT_TIME_MS = 30000;
 const MAX_ACTIVE_DOTS = 10000;
 const REQUIRED_KEYS = [
-  'activeDots', 'attestationId', 'bootTimeMs', 'checkpointHash', 'commitSha',
+  'version', 'activeDots', 'attestationId', 'bootTimeMs', 'checkpointHash', 'commitSha',
   'decision', 'nodeVersion', 'platform', 'releasePackHash', 'signature', 'timestamp'
 ].sort();
 
