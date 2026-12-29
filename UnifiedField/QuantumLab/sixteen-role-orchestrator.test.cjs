@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { ROLES, validateEndpoint, parseRoleModelsJson, assessRoleSpecificity, makePrompt, verifyCheckpointJournal, runSixteenRoleField } = require('./sixteen-role-orchestrator.cjs');
+const { ROLE_BRAINS, validateRoleBrains } = require('./agent-brain-registry.cjs');
 
 function validRoleResponse(roleId) {
   const responses = {
@@ -693,4 +694,48 @@ test('bounded repository context is included as untrusted data and recorded by d
   assert.match(result.contextSha256, /^[a-f0-9]{64}$/);
   assert.equal(result.qualityGate.semanticReviewRequired, true);
   assert.equal(result.status, 'review_required');
+});
+
+
+test('all sixteen roles have explicit named worker brains and local inference paths', () => {
+  assert.equal(validateRoleBrains(), true);
+  assert.equal(Object.keys(ROLE_BRAINS).length, 16);
+  for (const role of ROLES) {
+    const brain = ROLE_BRAINS[role.id];
+    assert.equal(brain.roleId, role.id);
+    assert.equal(brain.workerId, 'hf-role-' + role.id);
+    assert.ok(brain.provider);
+    assert.ok(brain.model);
+    assert.equal(brain.endpoint, 'http://127.0.0.1:11434');
+    assert.equal(brain.routePath, '/v1/chat/completions');
+  }
+});
+
+test('all-role execution emits per-worker simulated receipts without inflating actual inference counts', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Verify explicit brain routing and honest inference receipts.',
+    maxParallel: 2,
+    invoke: async task => ({
+      response: validRoleResponse(task.roleId),
+      finishReason: 'stop',
+      durationMs: 2,
+      model: task.model
+    })
+  });
+  assert.equal(result.counts.completed, 16);
+  assert.equal(result.roleRecords.length, 16);
+  for (const record of result.roleRecords) {
+    const brain = ROLE_BRAINS[record.roleId];
+    assert.equal(record.workerId, brain.workerId);
+    assert.equal(record.provider, brain.provider);
+    assert.equal(record.routePath, brain.routePath);
+    assert.equal(record.model, brain.model);
+  }
+  assert.equal(result.inferenceCounts.actualSuccessful, 0);
+  assert.equal(result.inferenceCounts.simulatedSuccessful, 16);
+  assert.equal(result.inferenceCounts.failedInvocations, 0);
+  assert.equal(result.inferenceReceipts.length, 16);
+  assert.ok(result.inferenceReceipts.every(receipt => receipt.evidenceClass === 'injected-simulation'));
+  assert.ok(result.inferenceReceipts.every(receipt => /^[a-f0-9]{64}$/.test(receipt.responseSha256)));
+  assert.equal(Object.values(result.inferenceCounts.byWorker).reduce((sum, count) => sum + count, 0), 0);
 });
