@@ -1,0 +1,73 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const { createInferenceMesh } = require('./inference-mesh.cjs');
+const { canonical } = require('../InferenceMesh/supplied-receipt.cjs');
+
+test('requires an explicit engine and fails closed when its endpoint is absent', async () => {
+  const mesh = createInferenceMesh({ env: {} });
+  await assert.rejects(mesh.infer({ prompt: 'hello' }), /inference_engine_selection_required/);
+  await assert.rejects(mesh.infer({ engine: 'vllm', prompt: 'hello' }), /inference_engine_endpoint_not_configured/);
+});
+
+test('probes and routes a selected Ollama engine only through loopback', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    calls.push({ url: String(url), method: init.method || 'GET' });
+    if ((init.method || 'GET') === 'GET') return { ok: true, json: async () => ({ models: [{ name: 'local-model' }] }) };
+    return { ok: true, json: async () => ({ model: 'local-model', message: { content: 'local answer' } }) };
+  };
+  const mesh = createInferenceMesh({ env: {}, ollamaUrl: 'http://127.0.0.1:11434', fetchImpl });
+  const result = await mesh.infer({ engine: 'ollama', prompt: 'hello' });
+  assert.equal(result.inference, true);
+  assert.equal(result.output, 'local answer');
+  assert.match(calls[0].url, /^http:\/\/127\.0\.0\.1:11434\/api\/tags$/);
+  assert.match(calls[1].url, /^http:\/\/127\.0\.0\.1:11434\/api\/chat$/);
+  assert.equal(mesh.snapshot().ledgerValid, true);
+});
+
+test('supports a separately configured vLLM-compatible loopback runtime', async () => {
+  const fetchImpl = async (url, init = {}) => {
+    if ((init.method || 'GET') === 'GET') return { ok: true, json: async () => ({ data: [{ id: 'vllm-model' }] }) };
+    return { ok: true, json: async () => ({ model: 'vllm-model', choices: [{ message: { content: 'vllm answer' } }] }) };
+  };
+  const mesh = createInferenceMesh({ env: { HF_INFER_VLLM_URL: 'http://127.0.0.1:8000' }, fetchImpl });
+  const result = await mesh.infer({ engine: 'vllm', prompt: 'hello' });
+  assert.equal(result.engine, 'vllm');
+  assert.equal(result.output, 'vllm answer');
+});
+
+test('rejects non-loopback engine endpoints before any network request', () => {
+  assert.throws(() => createInferenceMesh({ env: { HF_INFER_SGLANG_URL: 'https://inference.example.com' } }), /sglang_must_be_loopback_without_credentials/);
+});
+
+test('GPT, Gemini, and Muse only count signed supplied receipts', async () => {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+  const publicPem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  const output = 'supplied and verified';
+  const unsigned = {
+    provider: 'Gemini', model: 'owner-supplied', output,
+    outputHash: crypto.createHash('sha256').update(output).digest('hex'),
+    assignments: 200, events: 2
+  };
+  const receipt = { ...unsigned, signature: crypto.sign(null, Buffer.from(canonical(unsigned)), privateKey).toString('base64') };
+  const mesh = createInferenceMesh({ env: { HF_INFERENCE_RECEIPT_PUBLIC_KEY: publicPem } });
+  const result = await mesh.infer({ engine: 'gemini-supplied', receipt });
+  assert.equal(result.inference, true);
+  assert.equal(result.source, 'verified-supplied-result');
+  assert.equal(result.output, output);
+  assert.equal(mesh.health().inferenceCount, 1);
+  await assert.rejects(mesh.infer({ engine: 'gpt-supplied', receipt }), /inference_receipt_provider_engine_mismatch/);
+  await assert.rejects(mesh.infer({ engine: 'muse-supplied', receipt: { ...receipt, output: 'tampered' } }), /inference_receipt_hash_mismatch/);
+});
+
+test('catalog lists every requested engine family without claiming repo or model installation', () => {
+  const mesh = createInferenceMesh({ env: {} });
+  const ids = mesh.health().engines.map(item => item.id);
+  for (const id of ['ollama','llama.cpp','vllm','sglang','tgi','localai','openai-compatible','transformers','onnx-runtime','whisper','embeddings','gpt-supplied','gemini-supplied','muse-supplied']) {
+    assert.ok(ids.includes(id), 'missing ' + id);
+  }
+  assert.equal(mesh.health().engines.find(item => item.id === 'vllm').available, false);
+});

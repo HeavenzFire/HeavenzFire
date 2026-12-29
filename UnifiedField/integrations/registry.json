@@ -168,6 +168,19 @@
         "UnifiedField/UNIFIED-FIELD-ARCHITECTURE.md"
       ],
       "notes": "Design-level evidence only; hardware-in-loop verification required."
+    },
+    {
+      "id": "inference-mesh-catalog",
+      "domain": "inference",
+      "component": "UnifiedField/InferenceMesh + UnifiedField/LocalOrchestrator/inference-mesh.cjs",
+      "contract": "heavenzfire.inference-mesh.v2",
+      "status": "implemented",
+      "evidence": [
+        "UnifiedField/InferenceMesh/README.md",
+        "UnifiedField/InferenceMesh/catalog.json",
+        "UnifiedField/LocalOrchestrator/inference-mesh.test.cjs"
+      ],
+      "notes": "Catalog covers 11 local engine adapters and signed supplied GPT/Gemini/Muse receipts; runtime availability remains false until a configured loopback endpoint reports an installed model. Source licenses are recorded separately from model-weight licenses. Private engine repo targets are provisioning-required."
     }
   ],
   "completeness_registry": {

@@ -1,0 +1,107 @@
+{
+  "schema": "heavenzfire.inference-mesh.private-repo-provisioning.v1",
+  "owner": "HeavenzFire",
+  "connectorRepositoryCreationSupported": false,
+  "executionPerformed": false,
+  "policy": "Provisioning-only. No repository is claimed created until GitHub confirms it. No clone, pull, model download, secret read, or spend.",
+  "repositories": [
+    {
+      "name": "heavenzfire-inference-ollama",
+      "visibility": "private",
+      "status": "not-created",
+      "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
+      "sourceId": "ollama"
+    },
+    {
+      "name": "heavenzfire-inference-llama-cpp",
+      "visibility": "private",
+      "status": "not-created",
+      "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
+      "sourceId": "llama-cpp"
+    },
+    {
+      "name": "heavenzfire-inference-vllm",
+      "visibility": "private",
+      "status": "not-created",
+      "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
+      "sourceId": "vllm"
+    },
+    {
+      "name": "heavenzfire-inference-sglang",
+      "visibility": "private",
+      "status": "not-created",
+      "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
+      "sourceId": "sglang"
+    },
+    {
+      "name": "heavenzfire-inference-tgi",
+      "visibility": "private",
+      "status": "not-created",
+      "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
+      "sourceId": "tgi"
+    },
+    {
+      "name": "heavenzfire-inference-localai",
+      "visibility": "private",
+      "status": "not-created",
+      "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
+      "sourceId": "localai"
+    },
+    {
+      "name": "heavenzfire-inference-openai-compat",
+      "visibility": "private",
+      "status": "not-created",
+      "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
+      "sourceId": "openai-compat"
+    },
+    {
+      "name": "heavenzfire-inference-transformers",
+      "visibility": "private",
+      "status": "not-created",
+      "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
+      "sourceId": "transformers"
+    },
+    {
+      "name": "heavenzfire-inference-onnx-runtime",
+      "visibility": "private",
+      "status": "not-created",
+      "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
+      "sourceId": "onnx-runtime"
+    },
+    {
+      "name": "heavenzfire-inference-whisper",
+      "visibility": "private",
+      "status": "not-created",
+      "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
+      "sourceId": "whisper"
+    },
+    {
+      "name": "heavenzfire-inference-embeddings",
+      "visibility": "private",
+      "status": "not-created",
+      "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
+      "sourceId": "embeddings"
+    },
+    {
+      "name": "heavenzfire-brain-samples-gpt",
+      "visibility": "private",
+      "status": "not-created",
+      "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
+      "sourceId": "gpt"
+    },
+    {
+      "name": "heavenzfire-brain-samples-gemini",
+      "visibility": "private",
+      "status": "not-created",
+      "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
+      "sourceId": "gemini"
+    },
+    {
+      "name": "heavenzfire-brain-samples-muse",
+      "visibility": "private",
+      "status": "not-created",
+      "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
+      "sourceId": "muse"
+    }
+  ]
+}
