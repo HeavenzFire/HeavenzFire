@@ -4,6 +4,12 @@ on:
     paths:
       - 'UnifiedField/NativeCore/**'
       - '.github/workflows/native-core-branch-ci.yml'
+  push:
+    branches:
+      - 'hardbake/local-orchestrator-dots'
+    paths:
+      - 'UnifiedField/NativeCore/**'
+      - '.github/workflows/native-core-branch-ci.yml'
   workflow_dispatch:
 permissions:
   contents: read
