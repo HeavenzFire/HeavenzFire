@@ -219,6 +219,13 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
           const contentLength = response.headers && response.headers['content-length'];
           // RFC 9110 §15.3.6: a 205 response cannot carry content. If
           // Content-Length is used, it must describe the empty content.
+          // RFC 9110 §8.6 and §15.3.5: a 204 response cannot carry
+          // Content-Length or Transfer-Encoding, even when the length is zero.
+          const transferEncoding = response.headers && response.headers['transfer-encoding'];
+          if (response.statusCode === 204 && (contentLength !== undefined || transferEncoding !== undefined)) {
+            finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_FRAMING_INVALID', statusCode:response.statusCode });
+            return;
+          }
           if (response.statusCode === 205 && contentLength !== undefined &&
               (!/^(0|[1-9][0-9]*)$/.test(String(contentLength)) || Number(contentLength) !== 0)) {
             finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_LENGTH_INVALID', statusCode:response.statusCode });
