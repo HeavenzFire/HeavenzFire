@@ -9,6 +9,7 @@ on:
       - 'cloudflare/owned-floor-worker.mjs'
       - 'supabase/migrations/**'
       - 'scripts/Test-OwnedFloorAdmission.ps1'
+      - 'scripts/Write-VerifyInferenceReceipt.ps1'
       - 'tests/owned-floor-contracts.test.mjs'
       - '.github/workflows/owned-floor-contracts.yml'
   pull_request:
@@ -38,6 +39,8 @@ jobs:
       - name: Syntax-check edge worker
         run: node --check cloudflare/owned-floor-worker.mjs
       - name: Run contract tests
+        run: node --test tests/owned-floor-contracts.test.mjs
+      - name: Validate receipt verifier contract
         run: node --test tests/owned-floor-contracts.test.mjs
       - name: Validate JSON contracts
         run: |
