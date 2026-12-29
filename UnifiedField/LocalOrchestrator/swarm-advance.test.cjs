@@ -694,3 +694,22 @@ test('pinned HTTPS dispatch accepts an empty chunked 205 response', async () => 
   const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient});
   assert.deepEqual(result,{ok:true,code:'PINNED_HTTPS_RESPONSE_RECEIVED',statusCode:205,headers:{'transfer-encoding':'chunked'},body:''});
 });
+
+test('pinned HTTPS dispatch settles when a complete response closes without end', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const httpsClient={request(options,callback) {
+    const request=new EventEmitter(); request.setTimeout=()=>{}; request.write=()=>{};
+    request.destroy=()=>{};
+    request.end=()=>{
+      const response=new EventEmitter(); response.statusCode=200; response.complete=true;
+      response.headers={}; response.destroy=()=>{};
+      callback(response);
+      queueMicrotask(()=>response.emit('close'));
+    };
+    return request;
+  }};
+  const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient});
+  assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_RESPONSE_CLOSED_BEFORE_END'});
+});
