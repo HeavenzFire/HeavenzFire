@@ -562,3 +562,25 @@ test('pinned HTTPS dispatch preserves non-redirect 304 responses', async () => {
   const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient:fakeHttps});
   assert.equal(result.ok,true); assert.equal(result.statusCode,304);
 });
+
+test('pinned HTTPS dispatch rejects response bytes on 205 Reset Content', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  let requestDestroyed=false, responseDestroyed=false;
+  const httpsClient={request(options,callback) {
+    const request=new EventEmitter(); request.setTimeout=()=>{}; request.write=()=>{};
+    request.destroy=()=>{requestDestroyed=true;};
+    request.end=()=>{
+      const response=new EventEmitter(); response.statusCode=205; response.complete=false; response.headers={};
+      response.destroy=()=>{responseDestroyed=true;};
+      callback(response);
+      queueMicrotask(()=>response.emit('data',Buffer.from('unexpected')));
+    };
+    return request;
+  }};
+  const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient});
+  assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_UNEXPECTED_RESPONSE_BODY',statusCode:205});
+  assert.equal(responseDestroyed,true);
+  assert.equal(requestDestroyed,true);
+});

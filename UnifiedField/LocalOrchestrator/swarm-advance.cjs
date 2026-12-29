@@ -192,7 +192,7 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
       request = httpsClient.request(prepared.options, response => {
         const chunks = [];
         let received = 0;
-        const bodyExpected = method !== 'HEAD' && response.statusCode !== 204 && response.statusCode !== 304;
+        const bodyExpected = method !== 'HEAD' && response.statusCode !== 204 && response.statusCode !== 205 && response.statusCode !== 304;
         response.on('data', chunk => {
           if (settled) return;
           const data = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
