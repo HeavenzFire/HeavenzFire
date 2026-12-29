@@ -4,7 +4,21 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { createInferenceMesh } = require('./inference-mesh.cjs');
-const { canonical } = require('../InferenceMesh/supplied-receipt.cjs');
+const { canonical, sha256 } = require('../InferenceMesh/supplied-receipt.cjs');
+
+function makeReceipt({ provider = 'Gemini', prompt = 'please summarize', output = 'supplied and verified', nonce = crypto.randomUUID() } = {}) {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+  const publicPem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  const inputSha256 = sha256(prompt);
+  const outputSha256 = sha256(output);
+  const provenance = { inputSha256, outputSha256, modelId: 'gemini-2.5-pro', latencyMs: 812, tokenCount: 37 };
+  const unsigned = { provider, model: 'Gemini 2.5 Pro', modelId: provenance.modelId, output,
+    inputSha256, outputSha256, provenanceSha256: sha256(canonical(provenance)),
+    latencyMs: provenance.latencyMs, tokenCount: provenance.tokenCount,
+    assignments: 200, events: 2, nonce };
+  return { publicPem, prompt, receipt: { ...unsigned,
+    signature: crypto.sign(null, Buffer.from(canonical(unsigned)), privateKey).toString('base64') } };
+}
 
 test('requires an explicit engine and fails closed when its endpoint is absent', async () => {
   const mesh = createInferenceMesh({ env: {} });
@@ -17,12 +31,17 @@ test('probes and routes a selected Ollama engine only through loopback', async (
   const fetchImpl = async (url, init = {}) => {
     calls.push({ url: String(url), method: init.method || 'GET' });
     if ((init.method || 'GET') === 'GET') return { ok: true, json: async () => ({ models: [{ name: 'local-model' }] }) };
-    return { ok: true, json: async () => ({ model: 'local-model', message: { content: 'local answer' } }) };
+    return { ok: true, json: async () => ({ model: 'local-model', message: { content: 'local answer' }, prompt_eval_count: 1, eval_count: 2 }) };
   };
   const mesh = createInferenceMesh({ env: {}, ollamaUrl: 'http://127.0.0.1:11434', fetchImpl });
   const result = await mesh.infer({ engine: 'ollama', prompt: 'hello' });
   assert.equal(result.inference, true);
   assert.equal(result.output, 'local answer');
+  assert.equal(result.modelId, 'local-model');
+  assert.equal(result.tokenCount, 3);
+  assert.ok(result.latencyMs >= 0);
+  assert.match(result.provenance.inputSha256, /^[a-f0-9]{64}$/);
+  assert.match(result.provenance.outputSha256, /^[a-f0-9]{64}$/);
   assert.match(calls[0].url, /^http:\/\/127\.0\.0\.1:11434\/api\/tags$/);
   assert.match(calls[1].url, /^http:\/\/127\.0\.0\.1:11434\/api\/chat$/);
   assert.equal(mesh.snapshot().ledgerValid, true);
@@ -31,36 +50,56 @@ test('probes and routes a selected Ollama engine only through loopback', async (
 test('supports a separately configured vLLM-compatible loopback runtime', async () => {
   const fetchImpl = async (url, init = {}) => {
     if ((init.method || 'GET') === 'GET') return { ok: true, json: async () => ({ data: [{ id: 'vllm-model' }] }) };
-    return { ok: true, json: async () => ({ model: 'vllm-model', choices: [{ message: { content: 'vllm answer' } }] }) };
+    return { ok: true, json: async () => ({ model: 'vllm-model', choices: [{ message: { content: 'vllm answer' } }], usage: { total_tokens: 3 } }) };
   };
   const mesh = createInferenceMesh({ env: { HF_INFER_VLLM_URL: 'http://127.0.0.1:8000' }, fetchImpl });
   const result = await mesh.infer({ engine: 'vllm', prompt: 'hello' });
   assert.equal(result.engine, 'vllm');
   assert.equal(result.output, 'vllm answer');
+  assert.equal(result.tokenCount, 3);
+  assert.ok(result.latencyMs >= 0);
 });
 
 test('rejects non-loopback engine endpoints before any network request', () => {
   assert.throws(() => createInferenceMesh({ env: { HF_INFER_SGLANG_URL: 'https://inference.example.com' } }), /sglang_must_be_loopback_without_credentials/);
 });
 
-test('GPT, Gemini, and Muse only count signed supplied receipts', async () => {
-  const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
-  const publicPem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
-  const output = 'supplied and verified';
-  const unsigned = {
-    provider: 'Gemini', model: 'owner-supplied', output,
-    outputHash: crypto.createHash('sha256').update(output).digest('hex'),
-    assignments: 200, events: 2
-  };
-  const receipt = { ...unsigned, signature: crypto.sign(null, Buffer.from(canonical(unsigned)), privateKey).toString('base64') };
-  const mesh = createInferenceMesh({ env: { HF_INFERENCE_RECEIPT_PUBLIC_KEY: publicPem } });
-  const result = await mesh.infer({ engine: 'gemini-supplied', receipt });
+test('Gemini supplied receipts enforce SHA256 provenance, Ed25519, model metrics and distinct ledger counts', async () => {
+  const fixture = makeReceipt();
+  const mesh = createInferenceMesh({ env: { HF_INFERENCE_RECEIPT_PUBLIC_KEY: fixture.publicPem } });
+  const result = await mesh.infer({ engine: 'gemini-supplied', prompt: fixture.prompt, receipt: fixture.receipt });
   assert.equal(result.inference, true);
   assert.equal(result.source, 'verified-supplied-result');
-  assert.equal(result.output, output);
+  assert.equal(result.output, fixture.receipt.output);
+  assert.equal(result.modelId, 'gemini-2.5-pro');
+  assert.equal(result.latencyMs, 812);
+  assert.equal(result.tokenCount, 37);
   assert.equal(mesh.health().inferenceCount, 1);
-  await assert.rejects(mesh.infer({ engine: 'gpt-supplied', receipt }), /inference_receipt_provider_engine_mismatch/);
-  await assert.rejects(mesh.infer({ engine: 'muse-supplied', receipt: { ...receipt, output: 'tampered' } }), /inference_receipt_hash_mismatch/);
+  const snapshot = mesh.snapshot();
+  assert.equal(snapshot.assignments.length, 1);
+  assert.equal(snapshot.events.length, 1);
+  assert.notEqual(snapshot.assignments, snapshot.events);
+  assert.equal(snapshot.ledgerValid, true);
+  await assert.rejects(mesh.infer({ engine: 'gpt-supplied', prompt: fixture.prompt, receipt: fixture.receipt }),
+    /inference_receipt_provider_engine_mismatch/);
+  await assert.rejects(mesh.infer({ engine: 'gemini-supplied', prompt: 'different input', receipt: fixture.receipt }),
+    /inference_receipt_input_hash_mismatch/);
+  await assert.rejects(mesh.infer({ engine: 'gemini-supplied', prompt: fixture.prompt, receipt: fixture.receipt }),
+    /inference_receipt_replay_detected/);
+});
+
+test('supplied receipt rejects missing provenance metrics, wrong assignment/event counts and signature tampering', async () => {
+  const fixture = makeReceipt();
+  const mesh = createInferenceMesh({ env: { HF_INFERENCE_RECEIPT_PUBLIC_KEY: fixture.publicPem } });
+  const altered = { ...fixture.receipt, tokenCount: 0 };
+  await assert.rejects(mesh.infer({ engine: 'gemini-supplied', prompt: fixture.prompt, receipt: altered }),
+    /inference_receipt_metrics_invalid/);
+  const wrongCounts = { ...fixture.receipt, nonce: crypto.randomUUID(), assignments: 199 };
+  await assert.rejects(mesh.infer({ engine: 'gemini-supplied', prompt: fixture.prompt, receipt: wrongCounts }),
+    /inference_receipt_counts_invalid/);
+  const badSignature = { ...fixture.receipt, nonce: crypto.randomUUID(), output: 'tampered' };
+  await assert.rejects(mesh.infer({ engine: 'gemini-supplied', prompt: fixture.prompt, receipt: badSignature }),
+    /inference_receipt_hash_mismatch/);
 });
 
 test('explicit failover probes the selected runtime kind and records one successful inference', async () => {
@@ -74,7 +113,7 @@ test('explicit failover probes the selected runtime kind and records one success
         : { ok: true, json: async () => ({ data: [{ id: 'vllm-model' }] }) };
     }
     if (target.includes(':11434')) return { ok: false, status: 503, json: async () => ({}) };
-    return { ok: true, json: async () => ({ model: 'vllm-model', choices: [{ message: { content: 'recovered' } }] }) };
+    return { ok: true, json: async () => ({ model: 'vllm-model', choices: [{ message: { content: 'recovered' } }], usage: { total_tokens: 4 } }) };
   };
   const mesh = createInferenceMesh({
     env: { HF_INFER_VLLM_URL: 'http://127.0.0.1:8000' },

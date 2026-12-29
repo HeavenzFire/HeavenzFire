@@ -4,7 +4,9 @@ name: Inference mesh hosted verification
     branches: [hardbake/local-orchestrator-dots]
     paths:
       - 'UnifiedField/LocalOrchestrator/inference-mesh.cjs'
-      - 'UnifiedField/LocalOrchestrator/test-inference-mesh.cjs'
+      - 'UnifiedField/LocalOrchestrator/inference-mesh.test.cjs'
+      - 'UnifiedField/InferenceMesh/supplied-receipt.cjs'
+      - 'UnifiedField/InferenceMesh/supplied-receipt-v2.schema.json'
       - 'UnifiedField/LocalOrchestrator/orchestrator.cjs'
       - 'tools/inference-mesh/**'
       - '.github/workflows/inference-mesh-hosted.yml'
@@ -12,15 +14,16 @@ name: Inference mesh hosted verification
     branches: [hardbake/local-orchestrator-dots]
     paths:
       - 'UnifiedField/LocalOrchestrator/inference-mesh.cjs'
-      - 'UnifiedField/LocalOrchestrator/test-inference-mesh.cjs'
+      - 'UnifiedField/LocalOrchestrator/inference-mesh.test.cjs'
+      - 'UnifiedField/InferenceMesh/supplied-receipt.cjs'
+      - 'UnifiedField/InferenceMesh/supplied-receipt-v2.schema.json'
       - 'UnifiedField/LocalOrchestrator/orchestrator.cjs'
       - 'tools/inference-mesh/**'
       - '.github/workflows/inference-mesh-hosted.yml'
 permissions:
   contents: read
 
-# Keep the hosted inference proof aligned with the HEAD-bound readiness proof commit.
-# Inference verification has its own latest-wins group and cannot cancel other proof workflows.
+# Independent latest-wins group; cannot cancel head-proof, exact-kill, or cascade runs.
 concurrency:
   group: inference-mesh-hosted-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -39,9 +42,10 @@ jobs:
       - name: Compile and run isolated sandbox tests
         run: |
           node --check UnifiedField/LocalOrchestrator/inference-mesh.cjs
+          node --check UnifiedField/InferenceMesh/supplied-receipt.cjs
           node --check UnifiedField/LocalOrchestrator/orchestrator.cjs
-          node --test UnifiedField/LocalOrchestrator/test-inference-mesh.cjs
-      - name: Probe only cached loopback engines and write signed receipt
+          node --test UnifiedField/LocalOrchestrator/inference-mesh.test.cjs
+      - name: Probe only cached loopback engines and write signed acceptance receipt
         run: node tools/inference-mesh/hosted-probe.cjs
         env:
           HF_OLLAMA_URL: http://127.0.0.1:11434
@@ -55,4 +59,4 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-# Retry marker: rerun fail-closed hosted InferenceMesh verification on the current hardbake HEAD.
+# Acceptance v2 rerun marker: SHA-256 provenance, Ed25519, model ID, latency, tokens, split ledgers and nonce.
