@@ -45,7 +45,7 @@ test('existing receipt head route remains reachable on same worker',async()=>{
 });
 test('oversized swarm request is rejected before ledger access',async()=>{
  let calls=0;const old=globalThis.fetch;globalThis.fetch=async()=>{calls++;return json({});};
- try{const r=await worker.fetch(req('/v1/swarm/workers/register',{headers:{'content-length':'262145'}}),env);assert.equal(r.status,413);assert.equal(calls,0);}
+ try{const r=await worker.fetch(req('/v1/swarm/workers/register',{ip:'198.51.100.88',headers:{'content-length':'262145'}}),env);assert.equal(r.status,413);assert.equal(calls,0);}
  finally{globalThis.fetch=old;}
 });
 test('per-isolate rate guard rejects requests beyond configured limit',async()=>{
@@ -57,7 +57,7 @@ test('per-isolate rate guard rejects requests beyond configured limit',async()=>
 });
 test('ledger conflict is surfaced as HTTP 409 without exposing provider body',async()=>{
  const old=globalThis.fetch;globalThis.fetch=async()=>new Response('TASK_FENCE_REJECTED internal details',{status:403});
- try{const r=await worker.fetch(req('/v1/swarm/tasks/complete',{body:{task_id:'t',worker_id:'w',fencing_token:1}}),env);
+ try{const r=await worker.fetch(req('/v1/swarm/tasks/complete',{ip:'198.51.100.99',body:{task_id:'t',worker_id:'w',fencing_token:1}}),env);
  assert.equal(r.status,409);assert.deepEqual(await r.json(),{error:'conflict'});}
  finally{globalThis.fetch=old;}
 });
