@@ -13,7 +13,7 @@ function canonical(v){
 function sha256(v){return crypto.createHash('sha256').update(Buffer.isBuffer(v)?v:Buffer.from(canonical(v),'utf8')).digest('hex');}
 function validTimestamp(v){return typeof v==='string'&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString()===v;}
 function keyObject(value,type){const k=value&&value.type===type?value:type==='private'?crypto.createPrivateKey(value):crypto.createPublicKey(value);if(k.asymmetricKeyType!=='ed25519')throw new TypeError('ed25519_key_required');return k;}
-function keyId(key){const k=keyObject(key,key.type==='private'?'private':'public');return sha256(k.export({type:'spki',format:'der'}));}
+function keyId(key){const k=keyObject(key,key&&key.type==='private'?'private':'public');const pub=k.type==='private'?crypto.createPublicKey(k):k;return sha256(pub.export({type:'spki',format:'der'}));}
 function validState(s){
  return !!s&&typeof s==='object'&&!Array.isArray(s)&&Object.keys(s).sort().join(',')==='controlHash,frozen,revokedKeyIds,sequence'&&HASH.test(s.controlHash||'')&&Number.isSafeInteger(s.sequence)&&s.sequence>=0&&typeof s.frozen==='boolean'&&Array.isArray(s.revokedKeyIds)&&s.revokedKeyIds.every(x=>HASH.test(x))&&s.revokedKeyIds.join(',')===[...new Set(s.revokedKeyIds)].sort().join(',');
 }
