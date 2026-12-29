@@ -15,6 +15,10 @@ on:
       - '.github/workflows/provenance-trust-policy.yml'
 permissions:
   contents: read
+concurrency:
+  group: proof-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   provenance-trust-policy:
     runs-on: ubuntu-latest
