@@ -343,7 +343,8 @@ async function runSixteenRoleField(options = {}) {
   if (!goal) throw new TypeError('goal is required');
   const context = String(options.context || '').trim().slice(0, 8000);
   const contextSha256 = context ? crypto.createHash('sha256').update(context).digest('hex') : null;
-  const endpoint = options.endpoint || ROLE_BRAINS[ROLES[0].id].endpoint;
+  const endpointOverride = options.endpoint === undefined || options.endpoint === null ? null : String(options.endpoint);
+  const endpoint = endpointOverride === null ? ROLE_BRAINS[ROLES[0].id].endpoint : endpointOverride;
   validateEndpoint(endpoint);
   const model = String(options.model || 'per-role-explicit-brains').trim();
   if (!model || model.length > 128) throw new TypeError('model must be non-empty text up to 128 characters');
@@ -390,17 +391,21 @@ async function runSixteenRoleField(options = {}) {
       const output = await invoke(request);
       const responseText = output && typeof output.response === 'string' ? output.response.trim() : '';
       const success = Boolean(responseText);
+      const completedAt = nowIso();
       inferenceReceipts.push({
-        ...base, completedAt: nowIso(), status: success ? 'success' : 'failed',
+        ...base, completedAt, durationMs: Math.max(0, Date.parse(completedAt) - Date.parse(startedAt)),
+        status: success ? 'success' : 'failed',
         providerModel: output && typeof output.model === 'string' ? output.model : request.model,
         providerRequestId: output && typeof output.providerRequestId === 'string' ? output.providerRequestId : null,
+        outputBytes: success ? Buffer.byteLength(responseText, 'utf8') : 0,
         responseSha256: success ? crypto.createHash('sha256').update(responseText).digest('hex') : null
       });
       if (!success) throw new Error('inference_response_empty');
       return output;
     } catch (error) {
       if (!inferenceReceipts.some(receipt => receipt.receiptId === receiptId)) {
-        inferenceReceipts.push({ ...base, completedAt: nowIso(), status: 'failed', errorCode: String(error && error.message || error).slice(0, 160), responseSha256: null });
+        const completedAt = nowIso();
+        inferenceReceipts.push({ ...base, completedAt, durationMs: Math.max(0, Date.parse(completedAt) - Date.parse(startedAt)), status: 'failed', outputBytes: 0, errorCode: String(error && error.message || error).slice(0, 160), responseSha256: null });
       }
       throw error;
     }
@@ -495,7 +500,7 @@ async function runSixteenRoleField(options = {}) {
       const dependencyResults = role.dependsOn.map(id => ({ id, status: records[id].status, response: records[id].response || '' }));
       const prompt = makePrompt(role, goal, dependencyResults, context);
       const task = Promise.resolve().then(() => invokeWithReceipt({
-        endpoint, routePath: roleBrain.routePath, model: roleModel, prompt, maxTokens, temperature: 0.1, timeoutMs, roleId: role.id
+        endpoint: endpointOverride === null ? roleBrain.endpoint : endpointOverride, routePath: roleBrain.routePath, model: roleModel, prompt, maxTokens, temperature: 0.1, timeoutMs, roleId: role.id
       })).then(async firstOutput => {
         const firstResponse = firstOutput && typeof firstOutput.response === 'string' ? firstOutput.response.trim() : '';
         const firstFinishReason = firstOutput && firstOutput.finishReason ? firstOutput.finishReason : 'unknown';
@@ -523,7 +528,7 @@ async function runSixteenRoleField(options = {}) {
           });
           try {
             const retryOutput = await invokeWithReceipt({
-              endpoint: roleBrain.endpoint || endpoint, routePath: roleBrain.routePath, model: roleModel, prompt: retryPrompt, maxTokens: retryMaxTokens,
+              endpoint: endpointOverride === null ? roleBrain.endpoint : endpointOverride, routePath: roleBrain.routePath, model: roleModel, prompt: retryPrompt, maxTokens: retryMaxTokens,
               temperature: 0, timeoutMs, roleId: role.id, repairAttempt: 1
             });
             output = retryOutput || {};
