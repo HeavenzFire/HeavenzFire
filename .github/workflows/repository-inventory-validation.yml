@@ -9,6 +9,7 @@ on:
       - 'UnifiedField/unified-field-repository-registry.json'
       - 'UnifiedField/test-fabric/validate-repository-inventory.cjs'
       - 'UnifiedField/test-fabric/validate-repository-inventory.test.cjs'
+      - 'ROADMAP-PROTOTYPE-INVENTORY.md'
       - '.github/workflows/repository-inventory-validation.yml'
 
 permissions:
