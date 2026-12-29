@@ -205,7 +205,7 @@ function createDurableDotState(options = {}) {
     const body = { sequence: sequence + 1, previousHash, type, dotId, data };
     const event = { ...body, hash: digest(body) };
     const fd = fs.openSync(walPath, 'a', 0o600);
-    try { fs.writeSync(fd, stable(event) + '\n');
+    try { fs.writeSync(fd, stable(event) + '\n'); fs.fsyncSync(fd); }
     finally { fs.closeSync(fd); }
     if (!walExisted) {
       const dirFd = fs.openSync(dir, 'r');
