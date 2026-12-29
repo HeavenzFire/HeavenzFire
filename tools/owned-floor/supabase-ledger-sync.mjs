@@ -34,7 +34,7 @@ export function normalizeEvidence(input, ownerId) {
   const updatedAt = iso(job.updatedAt || job.createdAt);
   const receipts = Array.isArray(input.receipts) ? input.receipts : [];
   const jobRow = {
-    id: jobId, owner_id, local_job_id: job.localJobId, idempotency_key: job.idempotencyKey,
+    id: jobId, owner_id, local_job_id: job.localJobId, idempotency_key: job.idempotencyKey, source_sha: job.sourceSha,
     execution_mode: job.executionMode || 'hybrid', state: job.state || 'succeeded',
     provider: job.provider || null, model: job.model || null, created_at: createdAt,
     updated_at: updatedAt, execution_started_at: job.executionStartedAt ? iso(job.executionStartedAt) : null,
@@ -73,6 +73,9 @@ export async function syncEvidence(input, env, fetchImpl = fetch) {
     return response;
   };
   await call('hf_jobs?on_conflict=owner_id,idempotency_key', { method: 'POST', headers: { prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(jobRow) });
+  const jobRead = await call('hf_jobs?id=eq.' + jobRow.id + '&owner_id=eq.' + owner + '&select=id,state,source_sha');
+  const jobRows = await jobRead.json();
+  if (!Array.isArray(jobRows) || jobRows.length !== 1 || jobRows[0].id !== jobRow.id || jobRows[0].source_sha !== jobRow.source_sha) throw new Error('ledger_job_readback_mismatch');
   if (receiptRows.length) {
     await call('hf_inference_receipts?on_conflict=job_id,inference_sequence', {
       method: 'POST', headers: { prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify(receiptRows),
