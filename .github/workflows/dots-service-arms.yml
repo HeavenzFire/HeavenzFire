@@ -2,6 +2,10 @@ name: Dots bounded autonomous service arms
 on:
   push:
     branches: ['feat/**', 'ci/**', 'hardbake/**']
+    paths:
+      - 'scripts/dots-service-arms.mjs'
+      - 'scripts/dots-service-arms.test.mjs'
+      - '.github/workflows/dots-service-arms.yml'
   workflow_dispatch:
   schedule:
     - cron: '23 */6 * * *'
