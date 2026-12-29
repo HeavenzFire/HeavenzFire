@@ -15,6 +15,10 @@ on:
       - '.github/workflows/deployment-consumption-ledger.yml'
 permissions:
   contents: read
+concurrency:
+  group: proof-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   deployment-consumption-ledger:
     runs-on: ubuntu-latest
