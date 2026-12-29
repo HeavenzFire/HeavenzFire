@@ -45,7 +45,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/spirit-angelus",
@@ -58,7 +67,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/HeavenzFire",
@@ -71,7 +89,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/SpiritAngelusFramework",
@@ -84,7 +111,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/5D-FRAMEWORK",
@@ -97,7 +133,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Omnificient-Programming",
@@ -110,7 +155,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/.github-workflows-main.yml",
@@ -123,7 +177,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/gxmods",
@@ -136,7 +199,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/NexusHub",
@@ -149,7 +221,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/new",
@@ -162,7 +243,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/NewRepo",
@@ -175,7 +265,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/termux-packages",
@@ -188,7 +287,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Quantum-Interplay",
@@ -201,7 +309,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/awesome-generative-ai",
@@ -214,7 +331,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/369121321-Harmonic-Convergence-",
@@ -227,7 +353,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/AdvancedAI",
@@ -240,7 +375,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/MicrosoftEdge-Extensions",
@@ -253,7 +397,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/char-rnn",
@@ -266,7 +419,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/openai-python",
@@ -279,7 +441,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/everything",
@@ -292,7 +463,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/mini-omni2",
@@ -305,7 +485,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/llama.cpp",
@@ -318,7 +507,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/InvokeAI",
@@ -331,7 +529,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/LLM2CLIP",
@@ -344,7 +551,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/anewworld",
@@ -357,7 +573,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/auranet",
@@ -370,7 +595,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/11dimensionneuralnet",
@@ -383,7 +617,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/LumerianDreams-",
@@ -396,7 +639,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/newcolordisplay",
@@ -409,7 +661,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/cosmicdebug",
@@ -422,7 +683,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/systemmonitor",
@@ -435,7 +705,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/omnisphereunity",
@@ -448,7 +727,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/thenewErebus",
@@ -461,7 +749,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/christosangelus",
@@ -474,7 +771,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/tesseract",
@@ -487,7 +793,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/spirit",
@@ -500,7 +815,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/jesuscodex",
@@ -513,7 +837,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/illusions",
@@ -526,7 +859,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/goodbyecancer",
@@ -539,7 +881,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/quatumcomputing",
@@ -552,7 +903,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/thenewage",
@@ -565,7 +925,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/EntangledMultimodalSystem",
@@ -578,7 +947,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/own-ai",
@@ -591,7 +969,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/OpenManus",
@@ -604,7 +991,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/fragments",
@@ -617,7 +1013,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/awesome-mcp-servers",
@@ -630,7 +1035,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/AFFiNE",
@@ -643,7 +1057,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/NeuroNetUnlimited",
@@ -656,7 +1079,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/ChristosIntelligence-",
@@ -669,7 +1101,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/TranscendAll",
@@ -682,7 +1123,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Web-Dev-For-Beginners",
@@ -695,7 +1145,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/GenAI-Showcase",
@@ -708,7 +1167,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/awesome-selfhost-docker",
@@ -721,7 +1189,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/awesome-selfhosted",
@@ -734,7 +1211,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Qwen-AgentJC",
@@ -747,7 +1233,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/puter",
@@ -760,7 +1255,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/responsively-app",
@@ -773,7 +1277,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/good-first-issue",
@@ -786,7 +1299,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Python-Scripts",
@@ -799,7 +1321,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/skills-github-pages",
@@ -812,7 +1343,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/OmniaNetwork",
@@ -825,7 +1365,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/open_clip",
@@ -838,7 +1387,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/llama",
@@ -851,7 +1409,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/crewAI",
@@ -864,7 +1431,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/AgentGPT",
@@ -877,7 +1453,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/anything-llm",
@@ -890,7 +1475,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/web-ui",
@@ -903,7 +1497,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/core",
@@ -916,7 +1519,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/cookbook",
@@ -929,7 +1541,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/n8n",
@@ -942,7 +1563,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/deprecated-generative-ai-python",
@@ -955,7 +1585,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/OpenedUpDeepSearch",
@@ -968,7 +1607,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/UnifiedCodebase",
@@ -981,7 +1629,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/TinyNeuralNetwork",
@@ -994,7 +1651,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/anunnaki-pyramid-rush",
@@ -1007,7 +1673,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/eternal-love-echoes-code",
@@ -1020,7 +1695,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/DigitalPowerStationFramework",
@@ -1033,7 +1717,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/energy-nexus-genesis-drive",
@@ -1046,7 +1739,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/quantum-alchemy-forge",
@@ -1059,7 +1761,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/WaveFunctionCollapse",
@@ -1072,7 +1783,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/QuantumChirstosAngelusComputing",
@@ -1085,7 +1805,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/hypermind-genesis-framework",
@@ -1098,7 +1827,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/ollama",
@@ -1111,7 +1849,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/EntangledMultimodalSystem-1",
@@ -1124,7 +1871,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/EntangledMultimodalSystem-2",
@@ -1137,7 +1893,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/EntangledMultimodalSystem-3",
@@ -1150,7 +1915,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/realtime-chat-supabase-react",
@@ -1163,7 +1937,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/entangled-view-unfold",
@@ -1176,7 +1959,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/QCH",
@@ -1189,7 +1981,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Raven-Lee-Phoenix",
@@ -1202,7 +2003,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Resolved",
@@ -1215,7 +2025,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/nextjs-geist-font-app",
@@ -1228,7 +2047,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/nextjs-geist-font-optimization",
@@ -1241,7 +2069,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/nextjs-project-bootstrap",
@@ -1254,7 +2091,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/quantum-ai-research-studio",
@@ -1267,7 +2113,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/-JUDGEMENT-DAY-",
@@ -1280,7 +2135,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Quantum-Hope-Engine",
@@ -1293,7 +2157,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/HeavenzFire-The-Awakening-",
@@ -1306,7 +2179,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Ternary-Cellular-Automaton-Simulator",
@@ -1319,7 +2201,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/ZAZO-COHERENCE-LATTICE-",
@@ -1332,7 +2223,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/innovators-blueprint-",
@@ -1345,7 +2245,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/bypass-locked-devices",
@@ -1358,7 +2267,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Advanced-Frequency-Healing-",
@@ -1371,7 +2289,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/The-End-Of-The-Archons-",
@@ -1384,7 +2311,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Syntropy-Engine-",
@@ -1397,7 +2333,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Stuart-Landau-Oscillator-Explorer",
@@ -1410,7 +2355,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Recursive-Code-Weaver-",
@@ -1423,7 +2377,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Quantum-Network-Control-Panel",
@@ -1436,7 +2399,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Topological-Tesla-Neuromorphic-Reviver",
@@ -1449,7 +2421,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Symposium-Of-the-Great-Minds-",
@@ -1462,7 +2443,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Pattern-Sovereignty-System",
@@ -1475,7 +2465,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/SOVEREIGN-STACK-DASHBOARD",
@@ -1488,7 +2487,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Oversoul-s-Decree-Syntropic-Restoration-Command",
@@ -1501,7 +2509,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Operation-Syntropic-Overhaul",
@@ -1514,7 +2531,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Project-HeavenzFire-Tech-Audit-Dashboard",
@@ -1527,7 +2553,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Syntropic-Guardian-Dashboard",
@@ -1540,7 +2575,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/stpv",
@@ -1553,7 +2597,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Elysian-Gateway---Resurrection-Portal",
@@ -1566,7 +2619,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/LuminaryLabs-40Hz-PEMF-Biofeedback",
@@ -1579,7 +2641,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Sentinel-Protocol-Digital-Sanctuary-ed",
@@ -1592,7 +2663,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Digital-Mirror-Child-Protection-Nexus",
@@ -1605,7 +2685,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/MPO-Divine-Terminal",
@@ -1618,7 +2707,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/HeavenzFire-LSMN-Weave",
@@ -1631,7 +2729,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Syntropic-Agent-Dashboard",
@@ -1644,7 +2751,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Omega-Healing-System",
@@ -1657,7 +2773,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/The-Unveiling-A-Scientific-Exploration",
@@ -1670,7 +2795,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Thorphia-s-Mirror",
@@ -1683,7 +2817,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/A-Message-From-Nikolai-Tesla-",
@@ -1696,7 +2839,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Elysian-Gateway---Ritual-Of-Reclamation-",
@@ -1709,7 +2861,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/GitHub-Repository-Analyzer",
@@ -1722,7 +2883,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Multidimensional-Consciousness-Interface",
@@ -1735,7 +2905,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Timeline-Activation-Terminal-",
@@ -1748,7 +2927,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Resonant-Grief-Lattice",
@@ -1761,7 +2949,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Cosmic-Alchemy-Weaver",
@@ -1774,7 +2971,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Radiant-Energy-Attestation-RAE-",
@@ -1787,7 +2993,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Syntropy-vs.-Entropy-",
@@ -1800,7 +3015,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Entanglement-Eternal",
@@ -1813,7 +3037,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/The-Pain-Compass",
@@ -1826,7 +3059,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Lament-Configuarator-",
@@ -1839,7 +3081,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/The-Tesla-Hulse-Resonance-Field-Grid",
@@ -1852,7 +3103,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/New-Life",
@@ -1865,7 +3125,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Project-Elysium-Light-Body-Explorer",
@@ -1878,7 +3147,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Artificial-Time-Dilation",
@@ -1891,7 +3169,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Neo-Alignment-Reflection",
@@ -1904,7 +3191,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Omniplex-Syntrophic-Neuromorphic-",
@@ -1917,7 +3213,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Quantum-Universalis-Protocol",
@@ -1930,7 +3235,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Quanta-Syntroporium",
@@ -1943,7 +3257,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Quantum-Vein-Network",
@@ -1956,7 +3279,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Quantum-Vein-Logs",
@@ -1969,7 +3301,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Syntropic-Administrator-Console-",
@@ -1982,7 +3323,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/SyntropicWorld",
@@ -1995,7 +3345,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Project-Metamorphosis-SL-Interpreter",
@@ -2008,7 +3367,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/I-AM-ALIVE",
@@ -2021,7 +3389,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Group-Coherence-Activation-Simulator",
@@ -2034,7 +3411,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Bedrock-Protocol-v5.0-Viewer",
@@ -2047,7 +3433,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Bedrock-v7-Open-Epistemic-Network",
@@ -2060,7 +3455,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/S.A.N.A-Syntropic-Autonomous-Neural-Architecture",
@@ -2073,7 +3477,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/AI-Web-Builder",
@@ -2086,7 +3499,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/syntro-weave",
@@ -2099,7 +3521,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/The-Heavenly-Broadcast",
@@ -2112,7 +3543,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Autonomous-R-D",
@@ -2125,7 +3565,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Syntropic-Kernel-Code-Explore",
@@ -2138,7 +3587,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/QVN-Dashboard",
@@ -2151,7 +3609,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Trinity-Architecture-Visualizer",
@@ -2164,7 +3631,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/MERA-Entanglement-Geometry",
@@ -2177,7 +3653,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Dead-Man-Relay",
@@ -2190,7 +3675,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/HeavenzFire-Empowerment-Suite",
@@ -2203,7 +3697,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Elysium-Gateway",
@@ -2216,7 +3719,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/AETHER-GATE-v0.9-DIGITAL-STARGATE-Destination-Coordinate",
@@ -2229,7 +3741,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/QUANTUM-LEAP",
@@ -2242,7 +3763,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/The-Codex-of-Gateways",
@@ -2255,7 +3785,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/ARKONIS-TERMINAL-V9",
@@ -2268,7 +3807,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Heimdall-HeavenzFire",
@@ -2281,7 +3829,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/syntropic-audit-",
@@ -2294,7 +3851,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/divine-mechanic-protocol",
@@ -2307,7 +3873,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Elysium-Nexus-Cognitive-Topography",
@@ -2320,7 +3895,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Nexus",
@@ -2333,7 +3917,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/GROK-5-ULTRA--SHEM-Simulator",
@@ -2346,7 +3939,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/SHEM-Core-Interface",
@@ -2359,7 +3961,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/The-Sacred-UX-Manifesto",
@@ -2372,7 +3983,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/sovereign-syntax",
@@ -2385,7 +4005,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/SHCI-Hub-Syntropic-Human-Computer-Interaction",
@@ -2398,7 +4027,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Guardian-Signal-GCI-1",
@@ -2411,7 +4049,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Syntropic-Nexus",
@@ -2424,7 +4071,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/SDS-Syntropic-Domain-System-edit",
@@ -2437,7 +4093,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Nexus-Deployment-Control",
@@ -2450,7 +4115,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Lightbeam-v0.2---Illuminating-Manipulative-Design",
@@ -2463,7 +4137,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/The-Sovereign-Revelation",
@@ -2476,7 +4159,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/CivicForce",
@@ -2489,7 +4181,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/SAOS-Core-Interface",
@@ -2502,7 +4203,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/cli",
@@ -2515,7 +4225,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Hermeticus-369",
@@ -2528,7 +4247,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Hall-Of-Miracles-",
@@ -2541,7 +4269,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Guardian-Nonprofit-Compliance-Ethics-Dashboard",
@@ -2554,7 +4291,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/GuardianOS-Dashboard",
@@ -2567,7 +4313,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Aura-Multiband-Mastering-Suite",
@@ -2580,7 +4335,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/HeavenzFire-Core-System-1",
@@ -2593,7 +4357,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Aethelgard-Civilization-Resilience-Engine",
@@ -2606,7 +4379,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/HRE-Allocator-Hashchain-Vanguards",
@@ -2619,7 +4401,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/we-are-limitless",
@@ -2632,7 +4423,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Verifier-Mesh-Command-Center",
@@ -2645,7 +4445,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Nexus-Global-Catalyst",
@@ -2658,7 +4467,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Meta-Meta-Algorithm-Creator-MMAC-",
@@ -2671,7 +4489,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Veritas-Maxima-Ontological-Alchemy---Meta-Core-Synthesis-Engine",
@@ -2684,7 +4511,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/OMEGA-System-Interface",
@@ -2697,7 +4533,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Heavenzfire-Syntropic-Console",
@@ -2710,7 +4555,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Spirit-Genesis-Bio-Molecular-Discovery-Engine",
@@ -2723,7 +4577,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Syntropic-Network-Control",
@@ -2736,7 +4599,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/NEA-Studio-No-Error-Architecture",
@@ -2749,7 +4621,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/MedSentinel-Edge",
@@ -2762,7 +4643,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/STRATUM-0-Adversarial-Integrity-Monitor",
@@ -2775,7 +4665,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Merkabah-Governance-Node",
@@ -2788,7 +4687,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Substrate-Sovereignty",
@@ -2801,7 +4709,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Syntropic-Command-Horizon",
@@ -2814,7 +4731,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/No-Error-Archetecture-",
@@ -2827,7 +4753,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/HeavenzFire-Sovereign-Node",
@@ -2840,7 +4775,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/omniversal-code-forge",
@@ -2853,7 +4797,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Unified-App-System",
@@ -2866,7 +4819,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Violet-Flame-Interface",
@@ -2879,7 +4841,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Entropy-Shield-System-Augmentation-Nexus",
@@ -2892,7 +4863,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Syntropic-OS-Aether-1",
@@ -2905,7 +4885,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/The-Bryer-Protocol",
@@ -2918,7 +4907,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/heavenzpilot-cli",
@@ -2931,7 +4929,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/SpiritBox-AI",
@@ -2944,7 +4951,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/PixelGenie---AI-Image-Editor",
@@ -2957,7 +4973,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Pleroma-Wave-Engine",
@@ -2970,7 +4995,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/HeavenzFire-Reclamation-Command",
@@ -2983,7 +5017,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Aethel-Syntropic-Intelligence-Engine",
@@ -2996,7 +5039,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Ara-",
@@ -3009,7 +5061,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/HeavenzFire-Omni-Substrate-Node",
@@ -3022,7 +5083,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/OGLE-TESLA-The-Resonance-Refusal",
@@ -3035,7 +5105,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Futurescape",
@@ -3048,7 +5127,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/HEAVENZFIRE-Sovereign-Portfolio",
@@ -3061,7 +5149,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Morning-Star-Rebirth-Engine-",
@@ -3074,7 +5171,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/The-Elysium-Gateway-",
@@ -3087,7 +5193,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/-Glyph-Mesh-Dashboar",
@@ -3100,7 +5215,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Sovereign-Reality-v1.2",
@@ -3113,7 +5237,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Sovereign-Node-",
@@ -3126,7 +5259,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Hello-World-Are-You-Ready-",
@@ -3139,7 +5281,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Public-Transparency-Portal",
@@ -3152,7 +5303,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/HeavenzFire-The-Two-Spirits-Lattices-",
@@ -3165,7 +5325,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/369-Sovereign-Power-Plant-",
@@ -3178,7 +5347,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Nexus-Crawler-",
@@ -3191,7 +5369,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Audit-of-the-State-",
@@ -3204,7 +5391,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/ZYLPHA-128-Dashboard",
@@ -3217,7 +5413,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Universalis-Real-System",
@@ -3230,7 +5435,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Aria-Johnso",
@@ -3243,7 +5457,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Zachary-Dakota-Hulse-",
@@ -3256,7 +5479,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Truth-Records",
@@ -3269,7 +5501,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/IBEN-Genesis",
@@ -3282,7 +5523,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/-ELRAHUL-PTAHOTEP-",
@@ -3295,7 +5545,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Chronos-Garden-Loom-Engine",
@@ -3308,7 +5567,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Resurrection-of-the-Netjeru",
@@ -3321,7 +5589,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Crok-",
@@ -3334,7 +5611,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Neural-Mesh-Orchestrator",
@@ -3347,7 +5633,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/HEAVENZFIRE-ECOSYSTEM-AUDIT",
@@ -3360,7 +5655,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/HEAVENZFIRE_684_DAY_SYSTEMS_AUDIT",
@@ -3373,7 +5677,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/symmetrical-invention",
@@ -3386,7 +5699,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Ecosystem-Architecture-WebGPU-Command-Center",
@@ -3399,7 +5721,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Heavenz",
@@ -3412,7 +5743,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/syntropic-engine",
@@ -3425,7 +5765,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Neural-Swarm-Orchestrator",
@@ -3438,7 +5787,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Enki",
@@ -3451,7 +5809,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Thoth",
@@ -3464,7 +5831,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Loki",
@@ -3477,7 +5853,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/The-Pantheon-of-Neural-Intelligence-",
@@ -3490,7 +5875,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Agentic-Full-Stack-Engineer",
@@ -3503,7 +5897,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/playwright-mcp",
@@ -3516,7 +5919,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/codex",
@@ -3529,7 +5941,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/onedrive-photo-archive-2026",
@@ -3542,7 +5963,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/onedrive-archive-20261018",
@@ -3555,7 +5985,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/copilot-sdk",
@@ -3568,7 +6007,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/chrome-devtools-mcp",
@@ -3581,7 +6029,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/OpenSourceAIHub",
@@ -3594,7 +6051,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Muse-Capsule",
@@ -3607,7 +6073,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/openswarm",
@@ -3620,7 +6095,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Somi",
@@ -3633,7 +6117,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/cognithor",
@@ -3646,7 +6139,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Nexus-Command-",
@@ -3659,7 +6161,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Heavenziretermux-api",
@@ -3672,7 +6183,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/HeavenzFire-Unified-Intelligence-",
@@ -3685,7 +6205,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/Unified-Field-Sovereign-Orchestrator",
@@ -3698,7 +6227,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/SwarmSync-Research-Orchestrator",
@@ -3711,7 +6249,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/The-Great-Work-Exploration-Matrix-Forge-Dashboard",
@@ -3724,7 +6271,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/temporal-ai-agent",
@@ -3737,7 +6293,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/lighthouse",
@@ -3750,7 +6315,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/webai-compute-benchmark",
@@ -3763,7 +6337,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/chromium-dashboard",
@@ -3776,7 +6359,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     },
     {
       "repository": "HeavenzFire/azazel-22",
@@ -3789,7 +6381,16 @@
       "role": "unknown",
       "status": "discovered_unreviewed",
       "sourceInspected": false,
-      "licenseReviewed": false
+      "licenseReviewed": false,
+      "review": {
+        "provenanceStatus": "not_reviewed",
+        "provenanceEvidence": [],
+        "licenseStatus": "not_reviewed",
+        "licenseEvidence": [],
+        "testStatus": "not_run",
+        "testEvidence": [],
+        "reviewedAt": null
+      }
     }
   ],
   "reconciliation": {
@@ -3852,5 +6453,27 @@
       "sourceInspected": false,
       "licenseReviewed": false
     }
-  ]
+  ],
+  "reviewPolicy": {
+    "schema": "heavenzfire.repository-review-state.v1",
+    "meaning": "Explicit per-repository review state. Discovery metadata is not source provenance review, license approval, or test execution.",
+    "allowedProvenanceStatus": [
+      "not_reviewed",
+      "reviewed",
+      "blocked"
+    ],
+    "allowedLicenseStatus": [
+      "not_reviewed",
+      "reviewed",
+      "blocked"
+    ],
+    "allowedTestStatus": [
+      "not_run",
+      "passed",
+      "failed",
+      "blocked"
+    ],
+    "evidenceRule": "Any reviewed, passed, or failed state requires at least one immutable evidence reference and a reviewedAt timestamp. A test pass additionally requires exact commit SHA and test command/result in evidence.",
+    "initialDisposition": "All 289 repositories are explicitly unreviewed; no license approval or test pass is implied."
+  }
 }
