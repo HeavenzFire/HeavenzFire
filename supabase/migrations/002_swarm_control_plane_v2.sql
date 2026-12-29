@@ -224,7 +224,7 @@ begin
     if not exists(select 1 from public.swarm_receipt_links where receipt_hash=p_receipt_hash and task_id=p_task_id and worker_id=p_worker_id and fencing_token=p_fencing_token) then raise exception 'RECEIPT_LINK_CONFLICT' using errcode='23505'; end if;
   end if;
   return jsonb_build_object('task_id',p_task_id,'status','completed','fencing_token',p_fencing_token,'receipt_hash',p_receipt_hash);
-end $;
+end $$;
 
 create or replace function public.link_swarm_receipt(p_link jsonb)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
