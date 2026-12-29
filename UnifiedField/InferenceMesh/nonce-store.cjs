@@ -3,8 +3,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const { setTimeout: sleep } = require('node:timers/promises');
-
 const NONCE_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
 
 function resolveStorePath(explicitPath) {
@@ -44,6 +42,7 @@ function consumeNonce(nonce, options = {}) {
     let contents = '';
     try { contents = fs.readFileSync(filePath, 'utf8'); }
     catch (error) { if (!error || error.code !== 'ENOENT') throw error; }
+    if (contents && !contents.endsWith('\n')) throw new Error('inference_nonce_store_corrupt');
     const seen = new Set();
     for (const line of contents.split('\n')) {
       if (!line) continue;
