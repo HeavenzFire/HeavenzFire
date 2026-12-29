@@ -10,7 +10,9 @@ $freeMb = [int][math]::Round($os.FreePhysicalMemory / 1024)
 $loaded = @()
 $ollamaHealthy = $false
 try {
-  $loaded = @(Invoke-RestMethod -Uri "$($OllamaBaseUrl.TrimEnd('/'))/api/ps" -Method Get -TimeoutSec 3)
+  $response = Invoke-RestMethod -Uri "$($OllamaBaseUrl.TrimEnd('/'))/api/ps" -Method Get -TimeoutSec 3
+  if ($null -ne $response.models) { $loaded = @($response.models) }
+  elseif ($null -ne $response) { $loaded = @($response) }
   $ollamaHealthy = $true
 } catch { $ollamaHealthy = $false }
 $reasons = @()
