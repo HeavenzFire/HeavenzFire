@@ -69,8 +69,11 @@
       "upstream": "https://github.com/vllm-project/vllm",
       "sourceLicense": "Apache-2.0",
       "modelLicense": "per-model",
-      "privateRepo": "HeavenzFire/heavenzfire-inference-vllm",
-      "repoStatus": "provisioning-required"
+      "privateRepo": "HeavenzFire/hf-inference-vllm",
+      "repoStatus": "existing-private-adapter-branch",
+      "existingRepo": "HeavenzFire/hf-inference-vllm",
+      "existingRepoVisibility": "private",
+      "adapterStatus": "branch-committed-pending-merge"
     },
     {
       "id": "sglang",
@@ -86,8 +89,11 @@
       "upstream": "https://github.com/sgl-project/sglang",
       "sourceLicense": "Apache-2.0",
       "modelLicense": "per-model",
-      "privateRepo": "HeavenzFire/heavenzfire-inference-sglang",
-      "repoStatus": "provisioning-required"
+      "privateRepo": "HeavenzFire/hf-inference-sglang",
+      "repoStatus": "existing-private-adapter-branch",
+      "existingRepo": "HeavenzFire/hf-inference-sglang",
+      "existingRepoVisibility": "private",
+      "adapterStatus": "branch-committed-pending-merge"
     },
     {
       "id": "tgi",
@@ -102,8 +108,11 @@
       "upstream": "https://github.com/huggingface/text-generation-inference",
       "sourceLicense": "Apache-2.0",
       "modelLicense": "per-model",
-      "privateRepo": "HeavenzFire/heavenzfire-inference-tgi",
-      "repoStatus": "provisioning-required"
+      "privateRepo": "HeavenzFire/hf-inference-tgi",
+      "repoStatus": "existing-private-adapter-branch",
+      "existingRepo": "HeavenzFire/hf-inference-tgi",
+      "existingRepoVisibility": "private",
+      "adapterStatus": "branch-committed-pending-merge"
     },
     {
       "id": "localai",
@@ -119,8 +128,11 @@
       "upstream": "https://github.com/mudler/LocalAI",
       "sourceLicense": "MIT",
       "modelLicense": "per-model",
-      "privateRepo": "HeavenzFire/heavenzfire-inference-localai",
-      "repoStatus": "provisioning-required"
+      "privateRepo": "HeavenzFire/hf-inference-localai",
+      "repoStatus": "existing-private-adapter-branch",
+      "existingRepo": "HeavenzFire/hf-inference-localai",
+      "existingRepoVisibility": "private",
+      "adapterStatus": "branch-committed-pending-merge"
     },
     {
       "id": "openai-compatible",
@@ -152,8 +164,11 @@
       "upstream": "https://github.com/huggingface/transformers",
       "sourceLicense": "Apache-2.0",
       "modelLicense": "per-model",
-      "privateRepo": "HeavenzFire/heavenzfire-inference-transformers",
-      "repoStatus": "provisioning-required"
+      "privateRepo": "HeavenzFire/hf-inference-transformers",
+      "repoStatus": "existing-private-adapter-branch",
+      "existingRepo": "HeavenzFire/hf-inference-transformers",
+      "existingRepoVisibility": "private",
+      "adapterStatus": "branch-committed-pending-merge"
     },
     {
       "id": "onnx-runtime",
@@ -168,8 +183,11 @@
       "upstream": "https://github.com/microsoft/onnxruntime",
       "sourceLicense": "MIT",
       "modelLicense": "per-model",
-      "privateRepo": "HeavenzFire/heavenzfire-inference-onnx-runtime",
-      "repoStatus": "provisioning-required"
+      "privateRepo": "HeavenzFire/hf-inference-onnx",
+      "repoStatus": "existing-private-adapter-branch",
+      "existingRepo": "HeavenzFire/hf-inference-onnx",
+      "existingRepoVisibility": "private",
+      "adapterStatus": "branch-committed-pending-merge"
     },
     {
       "id": "whisper",
@@ -265,7 +283,8 @@
       "role": "local-model-discovery-and-hub",
       "sourceLicense": "project-specific",
       "status": "existing",
-      "notes": "README documents Ollama inventory, Hugging Face model discovery, and local multi-stage pipeline; it is a hub, not an engine."
+      "notes": "README documents Ollama inventory, Hugging Face model discovery, and local multi-stage pipeline; it is a hub, not an engine.",
+      "adapterStatus": "loopback-bridge-branch-committed-pending-merge"
     },
     {
       "repository": "HeavenzFire/Muse-Capsule",
@@ -282,6 +301,54 @@
       "sourceLicense": "project-specific",
       "status": "existing",
       "notes": "README describes a self-hosted framework using Ollama; not an independent inference runtime."
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-vllm",
+      "visibility": "private",
+      "role": "engine-adapter",
+      "sourceLicense": "Apache-2.0",
+      "status": "existing",
+      "notes": "Private InferenceMesh adapter repository; isolated adapter branch and PR opened, pending merge."
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-sglang",
+      "visibility": "private",
+      "role": "engine-adapter",
+      "sourceLicense": "Apache-2.0",
+      "status": "existing",
+      "notes": "Private InferenceMesh adapter repository; isolated adapter branch and PR opened, pending merge."
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-tgi",
+      "visibility": "private",
+      "role": "engine-adapter",
+      "sourceLicense": "Apache-2.0",
+      "status": "existing",
+      "notes": "Private InferenceMesh adapter repository; isolated adapter branch and PR opened, pending merge."
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-localai",
+      "visibility": "private",
+      "role": "engine-adapter",
+      "sourceLicense": "MIT",
+      "status": "existing",
+      "notes": "Private InferenceMesh adapter repository; isolated adapter branch and PR opened, pending merge."
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-transformers",
+      "visibility": "private",
+      "role": "engine-adapter",
+      "sourceLicense": "Apache-2.0",
+      "status": "existing",
+      "notes": "Private InferenceMesh adapter repository; isolated adapter branch and PR opened, pending merge."
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-onnx",
+      "visibility": "private",
+      "role": "engine-adapter",
+      "sourceLicense": "MIT",
+      "status": "existing",
+      "notes": "Private InferenceMesh adapter repository; isolated adapter branch and PR opened, pending merge."
     }
   ]
 }
