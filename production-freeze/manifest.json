@@ -214,7 +214,9 @@
       "GitHub-hosted runner queue: seven post-merge workflows queued/pending; no completed job evidence.",
       "Exact-base signed green receipt unavailable; #447/#449 provide tooling, not this commit's receipt.",
       "PR #472 10K logical proof closed unmerged; no exact-head benchmark artifact or numeric measurements verified.",
-      "PR #475 exact-checkout receipt workflow remains queued; no signed green receipt artifact is verified."
+      "PR #475 exact-checkout receipt workflow remains queued; no signed green receipt artifact is verified.",
+      "PR #477 latest 10K Dots Core continuation closed unmerged; exact-head checks queued and artifact unavailable.",
+      "PR #478 is a separate open workstream targeting hardbake/local-orchestrator-dots and must be reconciled before any subsequent freeze-base approval."
     ],
     "cutover": {
       "pr": 470,
@@ -235,7 +237,7 @@
     },
     "signoffPack": {
       "path": "production-freeze/signoff/cutover-signoff.v1.json",
-      "sha256": "79f03aa0425781e42de20084d52fd3c880027bea81ead5ad6ccc9b9b742da360",
+      "sha256": "ee924eadc9d1718b4e1c4076cd43964adbbea39c2e3b95d3eae55ef1459b6530",
       "status": "NOT_APPROVED",
       "gateState": "PENDING_CI",
       "productionCutover": false
@@ -255,7 +257,22 @@
         52474220599,
         52474220594,
         52474220633
-      ]
+      ],
+      "latestContinuation": {
+        "pr": 477,
+        "state": "CLOSED_UNMERGED",
+        "head": "254a969a5b80be776e478b770cf3e3b549f848ff",
+        "runs": [
+          52474734331,
+          52474734312,
+          52474734393,
+          52474734397,
+          52474734402,
+          52474734414
+        ],
+        "artifact": "NOT_RETRIEVED",
+        "measuredResult": "NOT_VERIFIED"
+      }
     },
     "finalCutoverSignoff": {
       "pr": 474,
@@ -277,7 +294,17 @@
         52474499834
       ],
       "artifact": "NOT_VERIFIED"
-    }
+    },
+    "currentSeparateOpenPRs": [
+      {
+        "pr": 478,
+        "title": "feat(swarm): advance offline-first negotiation and self-healing routing",
+        "base": "hardbake/local-orchestrator-dots",
+        "head": "d6310c9ac928ba3c320908b3130394230d8a72ab",
+        "status": "OPEN",
+        "scope": "separate additive routing/circuit-breaker workstream"
+      }
+    ]
   },
   "signoff": {
     "approved": false,
@@ -404,7 +431,7 @@
     {
       "id": "cutover-signoff-pack-evidence-update",
       "priorManifestSha256": "5f749b2ae981b10d157e2ea0fa045febdf4482d9e7f825574d6f33f9265614a4",
-      "amendmentSha256": "faccd1585af9695914791cd2a17b201d0642df7a165c26f48a29f3a97d921a7d",
+      "amendmentSha256": "effc16bb41fc0a94359e573db0c207e62176b95f0f93d14e5b5942814b2accf8",
       "baseCommit": "26e37265093fbf64cde284b78b9853e130ce241a",
       "paths": [
         "production-freeze/amendments/signoff-pack.v1.json",
@@ -416,5 +443,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "809261190f198eb4366858a0e2fc0b6d138661bd4ff56accb39f23502304cc29"
+  "manifestSha256": "a84b75c81b4e3ec15a36ad963ef2a7bc3d3bb26750b2e929d11731b8b8b9b00c"
 }
