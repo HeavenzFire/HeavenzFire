@@ -21,7 +21,7 @@ async function authorized(req:Request,env:Env):Promise<boolean>{
   return diff===0;
 }
 function rateAllowed(req:Request,env:Env):boolean{
-  const now=Date.now(),limit=Math.max(1,Math.min(600,Number(env.SWARM_RATE_LIMIT_PER_MINUTE||"60")));
+  const now=Date.now(),raw=Number(env.SWARM_RATE_LIMIT_PER_MINUTE||"60"),limit=Number.isFinite(raw)?Math.max(1,Math.min(600,Math.floor(raw))):60;
   const ip=req.headers.get("cf-connecting-ip")||"unknown";
   const old=buckets.get(ip);
   if(!old||now-old.window>=60000){buckets.set(ip,{window:now,count:1});}
