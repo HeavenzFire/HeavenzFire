@@ -4,7 +4,6 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { runSampledOllamaInference } = require('../../UnifiedField/PeerLink/ollama-sampled-inference.cjs');
 const { performance } = require('node:perf_hooks');
 const { createOrchestrator } = require('../../UnifiedField/LocalOrchestrator/orchestrator.cjs');
 
@@ -141,7 +140,7 @@ async function main() {
           reason: 'live-model-inference-disabled-supplied-result-mode',
           modelPullPerformed: false
         })
-      : await runSampledOllamaInference({ dots: completedDots, sampleLimit: 100, concurrency: 4 });
+      : await require('../../UnifiedField/PeerLink/ollama-sampled-inference.cjs').runSampledOllamaInference({ dots: completedDots, sampleLimit: 100, concurrency: 4 });
     const durationMs = Number((performance.now() - started).toFixed(3));
     const { receipts, ...poolMetrics } = result;
     const receipt = {
