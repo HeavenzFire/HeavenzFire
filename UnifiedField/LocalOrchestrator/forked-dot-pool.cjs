@@ -200,7 +200,7 @@ async function runForkedDotBatch(options = {}) {
     try { child = fork(WORKER_PATH, [], {
       env: { ...process.env, HF_DOT_WORKER_ID: workerId, HF_DOT_HEARTBEAT_MS: String(heartbeatMs) },
       stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
-      execArgv: ['--max-old-space-size=16', '--v8-pool-size=1']
+      execArgv: ['--max-old-space-size=16', '--max-semi-space-size=2', '--no-opt', '--v8-pool-size=1']
     }); } catch (error) {
       spawnFailures++; errors++;
       wave.remaining--;
