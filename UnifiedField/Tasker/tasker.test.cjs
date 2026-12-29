@@ -255,6 +255,7 @@ test('production Tasker quarantine persists across restart and blocks dispatch',
     assert.equal(reopened.listQuarantined().length, 1);
     assert.equal(calls, 0);
     assert.throws(() => reopened.resume(job.id), /job_quarantined/);
+    assert.throws(() => reopened.cancel(job.id), /job_quarantined/);
     await reopened.stop();
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
