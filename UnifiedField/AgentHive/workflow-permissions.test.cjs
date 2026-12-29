@@ -52,7 +52,7 @@ test('remaining checkout workflows declare only the required contents:read token
     assert.ok(permissionBlock, filename + ' must declare a permission mapping');
     assert.deepEqual(
       permissionBlock[1].trim().split('\n'),
-      ['  contents: read'],
+      ['contents: read'],
       filename + ' must grant exactly contents: read'
     );
   }
