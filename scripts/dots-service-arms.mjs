@@ -46,6 +46,29 @@ function validateArmResult(result){
  return result;
 }
 
+export function validateBrainEvidence(arm,root=ROOT){
+ const workerId=`dots-arm-${arm}`;
+ const brainPath=path.join(root,`arm-${arm}-brain.json`);
+ const ledgerPath=path.join(root,`dots-arm-${arm}-inference.jsonl`);
+ try{
+  const brain=JSON.parse(fs.readFileSync(brainPath,'utf8'));
+  const lines=fs.readFileSync(ledgerPath,'utf8').split(/\\r?\\n/).filter(Boolean);
+  if(brain.arm!==arm||brain.worker_id!==workerId||brain.model!=='qwen2.5:0.5b'||brain.real_inferences!==2||lines.length!==2)return null;
+  const records=lines.map(line=>JSON.parse(line));
+  const phases=['initial','refinement'];
+  for(let i=0;i<records.length;i++){
+   const r=records[i];
+   if(r.worker_id!==workerId||r.model!==brain.model||r.phase!==phases[i])return null;
+   if(typeof r.timestamp!=='string'||!Number.isFinite(Date.parse(r.timestamp)))return null;
+   if(!/^[a-f0-9]{64}$/.test(r.prompt_sha256||'')||!/^[a-f0-9]{64}$/.test(r.response_sha256||''))return null;
+   if(!Number.isSafeInteger(r.prompt_length)||r.prompt_length<1||!Number.isSafeInteger(r.response_length)||r.response_length<1)return null;
+   if(!Number.isFinite(r.latency_ms)||r.latency_ms<=0||!Number.isSafeInteger(r.eval_count)||r.eval_count<1||!Number.isSafeInteger(r.eval_duration_ns)||r.eval_duration_ns<1)return null;
+   const summary=brain[phases[i]];
+   if(!summary||['timestamp','worker_id','model','phase','prompt_sha256','prompt_length','response_sha256','response_length','latency_ms','eval_count','eval_duration_ns','tokens_per_second'].some(k=>summary[k]!==r[k]))return null;
+  }
+  return brain;
+ }catch{return null;}
+}
 export function executeArm(arm){
  const checks=[];let status='PASS',detail={};
  if(arm==='uptime-fleet'){checks.push(execute('node',['--check','ops/uptime100/fleet.mjs']),execute('node',['--test','ops/uptime100/fleet.test.mjs']));detail={scope:'Uptime100 syntax and regression suite; expected topology 8 archetypes x 13 replicas = 104.'};}
@@ -57,14 +80,7 @@ export function executeArm(arm){
  else throw new Error('Unknown arm '+arm);
  if(checks.some(c=>!c.ok))status='FAIL';
  const tests=checks.reduce((a,c)=>c.tests?{total:a.total+c.tests.total,passed:a.passed+c.tests.passed,failed:a.failed+c.tests.failed}:a,{total:0,passed:0,failed:0});
- const brainFile=`arm-${arm}-brain.json`;
- let inference=null;
- if(fs.existsSync(path.join(ROOT,brainFile))){
-  try{
-   const brain=JSON.parse(fs.readFileSync(path.join(ROOT,brainFile),'utf8'));
-   if(Number.isSafeInteger(brain.real_inferences)&&brain.real_inferences>0) inference=brain;
-  }catch{}
- }
+ const inference=validateBrainEvidence(arm);
  return {schema:'heavenzfire.dots.service-arm-result.v1',arm,status,completed_at:new Date().toISOString(),worker_kind:'bounded_validation_arm',execution_mode:'ephemeral_ci_job',model_inference:Boolean(inference),real_inference_count:inference?.real_inferences||0,model:inference?.model||null,runner:process.env.RUNNER_NAME||'local',persistence:'ephemeral job; evidence retained as workflow artifacts',provenance:provenance(),checks,tests,detail};
 }
 export function aggregateResults(results){
