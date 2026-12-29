@@ -116,6 +116,7 @@ jobs:
             $r = Get-Content -Raw $source | ConvertFrom-Json
             $safe = [ordered]@{
               schema = 'heavenzfire.zdh-inference-evidence.v1'
+              projectCommit = $env:PROJECT_COMMIT
               runId = $r.runId
               startedAt = $r.startedAt
               finishedAt = $r.finishedAt
