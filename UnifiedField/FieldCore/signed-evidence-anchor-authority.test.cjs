@@ -109,19 +109,52 @@ test('does not advance authority when signature or evidence verification fails',
   assert.equal(authority.current().sequence, 0);
 });
 
-test('advances a second anchor only when it extends the first authority head', () => {
+test('advances a second anchor only when it extends the first ledger checkpoint', () => {
   const authority = memoryAuthority();
-  const first = anchor(ZERO_HASH);
-  verifySignedEvidenceAnchorWithAuthority(first, {
-    ...context, checkpointAuthority: authority
+  const chainedLedgerPath = path.join(tempDir, 'chained-evidence.jsonl');
+  const firstEntry = appendEvidence(chainedLedgerPath, {
+    taskId: 'anchor-chain-1', kind: 'checkpoint', summary: 'First chained ledger event.',
+    actor: 'automated-test', observedAt: '2026-12-28T12:00:00.000Z'
   });
-  const second = anchor(first.anchorHash, {
-    issuedAt: '2026-12-28T12:00:30.000Z'
+  const firstManifest = createAnchorManifest({
+    entries: [{ artifactId: 'ledger-head', sha256: firstEntry.entryHash }],
+    createdAt: '2026-12-28T12:00:00.000Z'
+  });
+  const first = createSignedEvidenceAnchor({
+    manifest: firstManifest, ledgerPath: chainedLedgerPath,
+    repository: context.expectedRepository, branch: context.expectedBranch,
+    commitSha: context.expectedCommitSha, ledgerSequence: 1,
+    ledgerHeadHash: firstEntry.entryHash, ledgerHeadArtifactId: 'ledger-head',
+    signerId: 'operator-key-01', privateKey: keys.privateKey,
+    issuedAt: '2026-12-28T12:00:00.000Z', previousAnchorHash: ZERO_HASH
+  });
+  verifySignedEvidenceAnchorWithAuthority(first, {
+    ...context, manifest: firstManifest, ledgerPath: chainedLedgerPath,
+    checkpointAuthority: authority
+  });
+
+  const secondEntry = appendEvidence(chainedLedgerPath, {
+    taskId: 'anchor-chain-2', kind: 'checkpoint', summary: 'Second chained ledger event.',
+    actor: 'automated-test', observedAt: '2026-12-28T12:00:30.000Z'
+  });
+  const secondManifest = createAnchorManifest({
+    entries: [{ artifactId: 'ledger-head', sha256: secondEntry.entryHash }],
+    createdAt: '2026-12-28T12:00:30.000Z'
+  });
+  const second = createSignedEvidenceAnchor({
+    manifest: secondManifest, ledgerPath: chainedLedgerPath,
+    repository: context.expectedRepository, branch: context.expectedBranch,
+    commitSha: context.expectedCommitSha, ledgerSequence: 2,
+    ledgerHeadHash: secondEntry.entryHash, ledgerHeadArtifactId: 'ledger-head',
+    signerId: 'operator-key-01', privateKey: keys.privateKey,
+    issuedAt: '2026-12-28T12:00:30.000Z', previousAnchorHash: first.anchorHash
   });
   const result = verifySignedEvidenceAnchorWithAuthority(second, {
-    ...context, checkpointAuthority: authority
+    ...context, manifest: secondManifest, ledgerPath: chainedLedgerPath,
+    checkpointAuthority: authority
   });
   assert.equal(result.checkpointSequence, 2);
+  assert.equal(result.checkpointLedgerSequence, 2);
   assert.equal(result.previousCheckpointHash, first.anchorHash);
 });
 
