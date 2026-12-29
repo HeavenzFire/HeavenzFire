@@ -191,6 +191,31 @@ jobs:
         run: git init -q . && git remote add origin https://x-access-token:$TOKEN@github.com/$REPO.git && git sparse-checkout init --cone && git sparse-checkout set UnifiedField/LocalOrchestrator tools tests scripts artifacts && git fetch -q --depth=1 origin $SHA && git checkout -q FETCH_HEAD
       - uses: actions/download-artifact@v8
         with:
+          pattern: dots-wave1-shard-*
+          path: cascade-shards
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dots-wave2-shard-*
+          path: cascade-shards
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dots-wave3-shard-*
+          path: cascade-shards
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dots-wave4-shard-*
+          path: cascade-shards
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dots-wave5-shard-*
+          path: cascade-shards
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
           pattern: dots-wave6-shard-*
           path: cascade-shards
           merge-multiple: true
