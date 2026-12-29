@@ -63,6 +63,8 @@ export function validateBrainEvidence(arm,root=ROOT){
    if(!/^[a-f0-9]{64}$/.test(r.prompt_sha256||'')||!/^[a-f0-9]{64}$/.test(r.response_sha256||''))return null;
    if(!Number.isSafeInteger(r.prompt_length)||r.prompt_length<1||!Number.isSafeInteger(r.response_length)||r.response_length<1)return null;
    if(!Number.isFinite(r.latency_ms)||r.latency_ms<=0||!Number.isSafeInteger(r.eval_count)||r.eval_count<1||!Number.isSafeInteger(r.eval_duration_ns)||r.eval_duration_ns<1)return null;
+   const measuredRate=r.eval_count/(r.eval_duration_ns/1000000000);
+   if(!Number.isFinite(r.tokens_per_second)||r.tokens_per_second<=0||Math.abs(r.tokens_per_second-measuredRate)>0.0051)return null;
    const summary=brain[phases[i]];
    if(!summary||['timestamp','worker_id','model','phase','prompt_sha256','prompt_length','response_sha256','response_length','latency_ms','eval_count','eval_duration_ns','tokens_per_second'].some(k=>summary[k]!==r[k]))return null;
   }

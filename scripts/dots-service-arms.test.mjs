@@ -44,6 +44,15 @@ test('brain inference credit requires matching arm, model, two phases, and ledge
   fs.writeFileSync(brainPath,JSON.stringify(brain));
   fs.writeFileSync(ledgerPath,lines.map(x=>JSON.stringify(x)).join(nl)+nl);
   assert.equal(validateBrainEvidence('uptime-fleet',dir).real_inferences,2);
+  const invalidRate={...brain,initial:{...brain.initial,tokens_per_second:null},refinement:{...brain.refinement,tokens_per_second:null}};
+  fs.writeFileSync(brainPath,JSON.stringify(invalidRate));
+  fs.writeFileSync(ledgerPath,lines.map(x=>JSON.stringify({...x,tokens_per_second:null})).join(nl)+nl);
+  assert.equal(validateBrainEvidence('uptime-fleet',dir),null);
+  const inflatedRate={...brain,initial:{...brain.initial,tokens_per_second:999}};
+  fs.writeFileSync(brainPath,JSON.stringify(inflatedRate));
+  assert.equal(validateBrainEvidence('uptime-fleet',dir),null);
+  fs.writeFileSync(brainPath,JSON.stringify(brain));
+  fs.writeFileSync(ledgerPath,lines.map(x=>JSON.stringify(x)).join(nl)+nl);
   fs.writeFileSync(brainPath,JSON.stringify({...brain,arm:'proof-site'}));
   assert.equal(validateBrainEvidence('uptime-fleet',dir),null);
   fs.writeFileSync(brainPath,JSON.stringify(brain));
