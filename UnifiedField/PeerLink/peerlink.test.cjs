@@ -41,6 +41,10 @@ function request(base, route, token, body, method = 'POST') {
   });
 }
 
+test('production hub defaults to signed-only admission and fails closed without trust state', () => {
+  assert.throws(() => createPeerLinkHubImpl({ token: TOKEN, host: '127.0.0.1', port: 0 }), /signed_packet_auth_configuration_required/);
+});
+
 test('remote URLs require HTTPS while loopback development may use HTTP', () => {
   assert.equal(validateBaseUrl('http://127.0.0.1:18990/').hostname, '127.0.0.1');
   assert.equal(validateBaseUrl('https://peer.example/').hostname, 'peer.example');
