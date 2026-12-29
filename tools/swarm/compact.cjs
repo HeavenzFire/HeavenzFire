@@ -6,7 +6,8 @@ const { build, verify } = require('../../src/core/cold-storage.js');
 
 function main(argv) {
   const [inputFile = '-', privateKeyFile = process.env.COLD_STORAGE_PRIVATE_KEY,
-    publicKeyFile = process.env.COLD_STORAGE_PUBLIC_KEY] = argv;
+    publicKeyFile = process.env.COLD_STORAGE_PUBLIC_KEY,
+    auditPublicKeyFile = process.env.COLD_STORAGE_AUDIT_PUBLIC_KEY || publicKeyFile] = argv;
   if (!privateKeyFile || !publicKeyFile) {
     process.stderr.write('private and public keys required (arguments or COLD_STORAGE_*_KEY)\n');
     return 2;
@@ -16,8 +17,9 @@ function main(argv) {
     const input = JSON.parse(raw);
     const privateKey = fs.readFileSync(path.resolve(privateKeyFile), 'utf8');
     const publicKey = fs.readFileSync(path.resolve(publicKeyFile), 'utf8');
-    const index = build(input, privateKey, { auditPublicKey: publicKey });
-    const outcome = verify(index, { audit: input.audit, publicKey, auditPublicKey: publicKey });
+    const auditPublicKey = fs.readFileSync(path.resolve(auditPublicKeyFile), 'utf8');
+    const index = build(input, privateKey, { auditPublicKey });
+    const outcome = verify(index, { audit: input.audit, publicKey, auditPublicKey });
     process.stdout.write(JSON.stringify({ ...outcome, index }) + '\n');
     return outcome.exitCode;
   } catch (error) {
