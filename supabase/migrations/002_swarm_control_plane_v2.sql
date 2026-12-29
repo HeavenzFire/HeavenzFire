@@ -243,3 +243,68 @@ do $$ declare f text; begin
     execute 'grant execute on function public.'||f||' to service_role';
   end loop;
 end $$;
+
+
+-- A single durable admission slot enforces the ZDH concurrency-one inference boundary.
+create table if not exists public.swarm_inference_slots (
+  slot_key smallint primary key default 1 check(slot_key=1),
+  worker_id text not null references public.swarm_workers(worker_id),
+  task_id uuid not null references public.swarm_tasks(task_id),
+  fencing_token bigint not null,
+  lease_until timestamptz not null,
+  started_at timestamptz not null default now()
+);
+alter table public.swarm_inference_slots enable row level security;
+drop policy if exists swarm_inference_slots_service_role on public.swarm_inference_slots;
+create policy swarm_inference_slots_service_role on public.swarm_inference_slots for all to service_role using(true) with check(true);
+revoke all on public.swarm_inference_slots from anon,authenticated;
+grant select,insert,update,delete on public.swarm_inference_slots to service_role;
+
+create or replace function public.begin_swarm_inference(p_worker_id text,p_task_id uuid,p_fencing_token bigint)
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+declare w public.swarm_workers%rowtype; t public.swarm_tasks%rowtype; l public.swarm_leases%rowtype; inserted smallint;
+begin
+  select * into w from public.swarm_workers where worker_id=p_worker_id;
+  select * into t from public.swarm_tasks where task_id=p_task_id;
+  select * into l from public.swarm_leases where task_id=p_task_id and worker_id=p_worker_id and released_at is null;
+  if w.worker_id is null or w.worker_kind<>'dots' or t.task_id is null or t.status<>'leased'
+    or t.assigned_worker_id<>p_worker_id or l.task_id is null or l.fencing_token<>p_fencing_token or l.lease_until<=now()
+    or w.last_heartbeat_at<now()-interval '90 seconds' then
+    raise exception 'INFERENCE_ADMISSION_FENCE_REJECTED' using errcode='42501';
+  end if;
+  delete from public.swarm_inference_slots where lease_until<=now();
+  insert into public.swarm_inference_slots(slot_key,worker_id,task_id,fencing_token,lease_until)
+    values(1,p_worker_id,p_task_id,p_fencing_token,l.lease_until)
+    on conflict(slot_key) do nothing returning slot_key into inserted;
+  return jsonb_build_object('admitted',inserted=1,'concurrency_limit',1,'worker_id',p_worker_id,'task_id',p_task_id);
+end $$;
+
+create or replace function public.abort_swarm_inference(p_worker_id text,p_task_id uuid,p_fencing_token bigint)
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+declare n integer;
+begin
+  delete from public.swarm_inference_slots where slot_key=1 and worker_id=p_worker_id and task_id=p_task_id and fencing_token=p_fencing_token;
+  get diagnostics n=row_count;
+  return jsonb_build_object('released',n=1);
+end $$;
+
+create or replace function public.consume_swarm_inference_slot()
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
+declare slot public.swarm_inference_slots%rowtype;
+begin
+  select * into slot from public.swarm_inference_slots where slot_key=1 for update;
+  if slot.slot_key is null or slot.worker_id<>new.worker_id or slot.task_id<>new.task_id
+    or slot.fencing_token<>new.fencing_token or slot.lease_until<=now() then
+    raise exception 'INFERENCE_SLOT_REQUIRED' using errcode='42501';
+  end if;
+  delete from public.swarm_inference_slots where slot_key=1;
+  return new;
+end $$;
+drop trigger if exists swarm_inference_slot_guard on public.swarm_inference_counters;
+create trigger swarm_inference_slot_guard before insert on public.swarm_inference_counters
+for each row execute function public.consume_swarm_inference_slot();
+
+revoke all on function public.begin_swarm_inference(text,uuid,bigint) from public,anon,authenticated;
+revoke all on function public.abort_swarm_inference(text,uuid,bigint) from public,anon,authenticated;
+grant execute on function public.begin_swarm_inference(text,uuid,bigint) to service_role;
+grant execute on function public.abort_swarm_inference(text,uuid,bigint) to service_role;
