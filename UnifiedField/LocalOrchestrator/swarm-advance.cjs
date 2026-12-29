@@ -1,4 +1,5 @@
 'use strict';
+const net = require('node:net');
 const EXPECTED_ROLE_COUNT = 16;
 function validateRoleParity(manifestRoles, canonicalRoles) {
   if (!Array.isArray(manifestRoles) || !Array.isArray(canonicalRoles) || manifestRoles.length !== 16 || canonicalRoles.length !== 16) return { ok:false, code:'ROLE_COUNT_MISMATCH', expected:16 };
@@ -22,12 +23,37 @@ function validateRoleParity(manifestRoles, canonicalRoles) {
   for (const id of manifest.keys()) if (!visit(id)) return { ok:false, code:'ROLE_DAG_INVALID', role:id };
   return { ok:true, code:'ROLE_PARITY_VERIFIED', roles:manifest.size };
 }
+function isPublicIpv4(host) {
+  const octets = host.split('.').map(Number);
+  if (octets.length !== 4 || octets.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return false;
+  const [a,b,c] = octets;
+  if (a === 0 || a === 10 || a === 127 || a >= 224) return false;
+  if (a === 100 && b >= 64 && b <= 127) return false;
+  if (a === 169 && b === 254) return false;
+  if (a === 172 && b >= 16 && b <= 31) return false;
+  if (a === 192 && (b === 0 || b === 168 || (b === 0 && c === 2))) return false;
+  if (a === 198 && (b === 18 || b === 19 || b === 51)) return false;
+  if (a === 203 && b === 0 && c === 113) return false;
+  if (a === 192 && b === 0 && c === 2) return false;
+  if (a === 192 && b === 88 && c === 99) return false;
+  if (a === 192 && b === 0 && c === 0) return false;
+  return true;
+}
+function isPublicOnlineHost(hostname) {
+  const host = String(hostname || '').toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+  if (!host || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal') || host === 'metadata.google.internal' || host === 'metadata') return false;
+  const ipVersion = net.isIP(host);
+  if (ipVersion === 4) return isPublicIpv4(host);
+  // Conservative: IPv6 literals are rejected until a vetted global-unicast parser is available.
+  if (ipVersion === 6) return false;
+  return true;
+}
 function safeEndpoint(provider) {
   try {
     const url = new URL(provider.endpoint);
     if (url.username || url.password || url.search || url.hash) return false;
     if (provider.mode === 'offline') return url.protocol === 'http:' && ['127.0.0.1','localhost','::1','[::1]'].includes(url.hostname.toLowerCase());
-    return provider.mode === 'online' && url.protocol === 'https:';
+    return provider.mode === 'online' && url.protocol === 'https:' && isPublicOnlineHost(url.hostname);
   } catch { return false; }
 }
 function negotiateRoute({ task, providers, policy = {} }) {
@@ -89,4 +115,4 @@ async function executeWithFailover({ routes, invoke, isRetryable=e=>!!(e&&e.retr
   }
   return {ok:false,code:'ALL_ROUTES_FAILED',attempts};
 }
-module.exports={EXPECTED_ROLE_COUNT,validateRoleParity,negotiateRoute,createCircuitBreaker,executeWithFailover};
+module.exports={EXPECTED_ROLE_COUNT,validateRoleParity,negotiateRoute,createCircuitBreaker,executeWithFailover,isPublicOnlineHost};

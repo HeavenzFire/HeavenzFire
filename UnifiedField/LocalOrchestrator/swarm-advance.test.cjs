@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'); const assert=require('node:assert/strict');
-const {validateRoleParity,negotiateRoute,createCircuitBreaker,executeWithFailover}=require('./swarm-advance.cjs');
+const {validateRoleParity,negotiateRoute,createCircuitBreaker,executeWithFailover,isPublicOnlineHost}=require('./swarm-advance.cjs');
 const ids=['architect','planner','researcher','requirements','designer','builder','integrator','test-engineer','security-reviewer','adversarial-verifier','reliability-engineer','performance-analyst','documentation','evidence-auditor','release-manager','synthesis'];
 const roles=ids.map((id,i)=>({id,dependsOn:i===0?[]:[ids[i-1]]}));
 const providers=[
@@ -16,7 +16,6 @@ test('breaker permits one half-open probe and resets on success',()=>{let now=10
 test('failover advances only on retryable failures',async()=>{const calls=[];const r=await executeWithFailover({routes:[{id:'local'},{id:'approved-online'}],invoke:async route=>{calls.push(route.id);if(route.id==='local')throw Object.assign(new Error('offline_timeout'),{retryable:true});return {ok:true,value:'accepted'};}});assert.deepEqual(calls,['local','approved-online']);assert.equal(r.ok,true);assert.equal(r.route,'approved-online');assert.equal(r.attempts.length,1);});
 test('policy denial stops without dispatching a second route',async()=>{const calls=[];const r=await executeWithFailover({routes:[{id:'first'},{id:'second'}],invoke:async route=>{calls.push(route.id);throw new Error('policy_denied');}});assert.deepEqual(calls,['first']);assert.equal(r.code,'ALL_ROUTES_FAILED');});
 test('failed half-open probe restarts cooldown before another probe',()=>{let now=100;const b=createCircuitBreaker({failureThreshold:1,cooldownMs:10,now:()=>now});b.recordFailure();now+=11;assert.deepEqual(b.acquire(),{allowed:true,probe:true});b.recordFailure();assert.equal(b.snapshot().state,'OPEN');assert.equal(b.snapshot().openedAt,111);assert.equal(b.acquire().allowed,false);now+=11;assert.deepEqual(b.acquire(),{allowed:true,probe:true});});
-
 test('offline providers are restricted to loopback and reject URL credentials or routing suffixes', () => {
   const unsafe = [
     { ...providers[1], id: 'public-http', endpoint: 'http://192.0.2.10:11434' },
@@ -28,7 +27,6 @@ test('offline providers are restricted to loopback and reject URL credentials or
   assert.equal(result.code, 'NO_ELIGIBLE_ROUTE');
   assert.deepEqual(result.candidates, []);
 });
-
 test('online providers require HTTPS plus explicit approval and public-data clearance', () => {
   const remoteHttp = { ...providers[0], endpoint: 'http://inference.example/v1' };
   const remoteWithCredentials = { ...providers[0], endpoint: 'https://user:pass@inference.example/v1' };
@@ -42,7 +40,6 @@ test('online providers require HTTPS plus explicit approval and public-data clea
   assert.equal(approved.ok, true);
   assert.equal(approved.selected, 'remote-fast');
 });
-
 test('stale in-flight completions cannot mutate a newer breaker generation',()=> {
   let now=100;
   const b=createCircuitBreaker({failureThreshold:1,cooldownMs:10,now:()=>now});
@@ -72,7 +69,30 @@ test('stale in-flight completions cannot mutate a newer breaker generation',()=>
   assert.equal(b.snapshot().state,'CLOSED');
   assert.equal(b.snapshot().failures,0);
 });
-
 test('side-effecting failover rejects retries without an idempotency key before dispatch',async()=>{let calls=0;const r=await executeWithFailover({routes:[{id:'one'},{id:'two'}],sideEffecting:true,invoke:async()=>{calls++;return {ok:true};}});assert.equal(r.code,'IDEMPOTENCY_KEY_REQUIRED');assert.deepEqual(r.attempts,[]);assert.equal(calls,0);});
 test('side-effecting retries propagate one stable idempotency key and attempt numbers',async()=>{const seen=[];const r=await executeWithFailover({routes:[{id:'one'},{id:'two'}],sideEffecting:true,idempotencyKey:'task-42-operation-7',invoke:async(route,context)=>{seen.push({route:route.id,...context});if(route.id==='one')throw Object.assign(new Error('temporary'),{retryable:true});return {ok:true};}});assert.equal(r.ok,true);assert.deepEqual(seen,[{route:'one',attempt:1,idempotencyKey:'task-42-operation-7'},{route:'two',attempt:2,idempotencyKey:'task-42-operation-7'}]);});
 test('side-effecting single-attempt execution does not require retry idempotency',async()=>{const r=await executeWithFailover({routes:[{id:'one'}],maxAttempts:1,sideEffecting:true,invoke:async()=>({ok:true})});assert.equal(r.ok,true);});
+test('online endpoints reject loopback, private, link-local, and metadata destinations', () => {
+  const blocked = [
+    'https://localhost/v1',
+    'https://worker.local/v1',
+    'https://service.internal/v1',
+    'https://127.0.0.1/v1',
+    'https://10.1.2.3/v1',
+    'https://172.20.1.4/v1',
+    'https://192.168.1.5/v1',
+    'https://169.254.169.254/latest/meta-data',
+    'https://100.64.0.1/v1',
+    'https://[::1]/v1',
+    'https://[fd00::1]/v1'
+  ];
+  for (const endpoint of blocked) {
+    assert.equal(negotiateRoute({ task: { sensitivity: 'public', externalDataAllowed: true }, providers: [{ ...providers[0], endpoint }], policy: { allowOnline: true, humanApproved: true } }).code, 'NO_ELIGIBLE_ROUTE', endpoint);
+  }
+});
+test('online endpoint host classifier accepts public DNS and public IPv4 literals', () => {
+  assert.equal(isPublicOnlineHost('inference.example'), true);
+  assert.equal(isPublicOnlineHost('8.8.8.8'), true);
+  assert.equal(isPublicOnlineHost('localhost'), false);
+  assert.equal(isPublicOnlineHost('metadata.google.internal'), false);
+});
