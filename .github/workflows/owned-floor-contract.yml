@@ -1,0 +1,35 @@
+name: Owned-Floor Runner Control Contract
+
+on:
+  push:
+    branches: [owned-floor/private-runner-control-template]
+    paths:
+      - 'docs/owned-floor/private-runner-control-template/**'
+      - 'UnifiedField/CloudflareEdge/**'
+      - '.github/workflows/owned-floor-contract.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: owned-floor-contract-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  owned-floor-contract:
+    name: Owned-floor private runner safety contract (Node 22)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out exact branch commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          submodules: false
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84cf3d7d6820020
+        with:
+          node-version: '22.24.0'
+      - name: Run owned-floor safety contract
+        run: node --test docs/owned-floor/private-runner-control-template/owned-floor-contract.test.cjs
