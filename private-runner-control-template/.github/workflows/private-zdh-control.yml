@@ -1,0 +1,40 @@
+name: Private ZDH Runner Control
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "Explicitly approved bounded operation"
+        required: true
+        type: choice
+        options:
+          - admission-check
+          - receipt-sync
+permissions:
+  contents: read
+concurrency:
+  group: zdh-private-runner-control
+  cancel-in-progress: false
+jobs:
+  bounded-operation:
+    if: github.repository == 'HeavenzFire/runner-control' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, zdh, windows]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify operation and single-worker policy
+        shell: powershell
+        run: |
+          if ($env:GITHUB_REPOSITORY -ne 'HeavenzFire/runner-control') { throw 'Repository guard rejected execution.' }
+          if ($env:GITHUB_REF -ne 'refs/heads/main') { throw 'Ref guard rejected execution.' }
+          $policy = Get-Content './runner-policy.json' -Raw | ConvertFrom-Json
+          if ($policy.admission.max_concurrent_inferences -ne 1 -or $policy.admission.queue_enabled) { throw 'Runner policy rejected execution.' }
+      - name: Execute approved bounded operation
+        shell: powershell
+        env:
+          HF_OPERATION: ${{ inputs.operation }}
+        run: |
+          if ($env:HF_OPERATION -eq 'admission-check') {
+            ./scripts/Test-OwnedFloorAdmission.ps1
+          } elseif ($env:HF_OPERATION -eq 'receipt-sync') {
+            ./scripts/Sync-VerifiedReceipts.ps1
+          } else { throw 'Unsupported operation.' }
