@@ -1,0 +1,35 @@
+name: External root rotation guard
+on:
+  pull_request:
+    paths:
+      - 'src/core/root-rotation.js'
+      - 'tools/release/root-rotation.cjs'
+      - 'tools/release/root-rotation.test.cjs'
+      - '.github/workflows/external-root-rotation.yml'
+  push:
+    branches:
+      - main
+      - hardbake/local-orchestrator-dots
+      - hardbake/external-root-rotation
+    paths:
+      - 'src/core/root-rotation.js'
+      - 'tools/release/root-rotation.cjs'
+      - 'tools/release/root-rotation.test.cjs'
+      - '.github/workflows/external-root-rotation.yml'
+permissions:
+  contents: read
+jobs:
+  root-rotation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/root-rotation.js
+          node --check tools/release/root-rotation.cjs
+          node --check tools/release/root-rotation.test.cjs
+      - name: Root rotation tests
+        run: node --test tools/release/root-rotation.test.cjs
