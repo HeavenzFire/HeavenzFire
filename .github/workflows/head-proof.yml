@@ -1,0 +1,80 @@
+name: head-proof
+
+on:
+  push:
+    branches: [hardbake/local-orchestrator-dots]
+    paths:
+      - 'tools/readiness/**'
+      - 'tools/inference-mesh/**'
+      - 'tools/swarm/**'
+      - 'UnifiedField/LocalOrchestrator/**'
+      - 'schemas/**'
+      - 'tests/head-proof.test.cjs'
+      - '.github/workflows/head-proof.yml'
+  pull_request:
+    branches: [hardbake/local-orchestrator-dots]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: head-proof-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  head-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify exact checkout and unit contracts
+        run: |
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          node --test tests/head-proof.test.cjs
+          node --check tools/readiness/head-proof.cjs
+          node --check tools/inference-mesh/head-proof-probe.cjs
+      - name: Run 256-worker 10000-Dot launch with exactly 128 injected kills
+        env:
+          HF_DOT_OUTPUT_DIR: ${{ runner.temp }}/head-proof-launch
+          HF_DOT_STATE_DIR: ${{ runner.temp }}/head-proof-state
+          HF_ORCHESTRATOR_SCALE_WORKERS: '256'
+          HF_ORCHESTRATOR_SCALE_DOTS: '10000'
+          HF_ORCHESTRATOR_SCALE_KILLS: '128'
+          HF_ORCHESTRATOR_SCALE_DELAY_MS: '0'
+          HF_ORCHESTRATOR_SCALE_HEARTBEAT_MS: '100'
+          HF_ORCHESTRATOR_SCALE_LEASE_MS: '3000'
+        run: |
+          node tools/swarm/launch-10k.cjs --workers 256 --dots 10000 --inject-kills 128 --delay-ms 0 --heartbeat-ms 100 --lease-ms 3000
+      - name: Probe InferenceMesh without invoking inference
+        env:
+          HF_HEAD_PROOF_DIR: ${{ runner.temp }}/head-proof
+        run: node tools/inference-mesh/head-proof-probe.cjs
+      - name: Create signed HEAD-bound readiness envelope
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+          HF_LAUNCH_PROOF_DIR: ${{ runner.temp }}/head-proof-launch
+          HF_HEAD_PROOF_DIR: ${{ runner.temp }}/head-proof
+        run: node tools/readiness/head-proof.cjs
+      - name: Publish signed proof artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: head-proof-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/head-proof-launch/receipt.json
+            ${{ runner.temp }}/head-proof-launch/receipt.sig
+            ${{ runner.temp }}/head-proof-launch/receipt-public-key.pem
+            ${{ runner.temp }}/head-proof-launch/worker-receipts.jsonl
+            ${{ runner.temp }}/head-proof-launch/metrics.json
+            ${{ runner.temp }}/head-proof-launch/receipt-verification.json
+            ${{ runner.temp }}/head-proof/inference-receipt.json
+            ${{ runner.temp }}/head-proof/head-proof-envelope.json
+          if-no-files-found: warn
+          retention-days: 14
