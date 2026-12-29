@@ -22,7 +22,7 @@ function requiredString(value, field, max = 256) {
 }
 
 function publicKeyId(publicKey) {
-  const key = crypto.createPublicKey(publicKey);
+  const key = publicKey && publicKey.type === 'public' ? publicKey : crypto.createPublicKey(publicKey);
   if (key.asymmetricKeyType !== 'ed25519') throw new TypeError('anchor_key_must_be_ed25519');
   return crypto.createHash('sha256').update(key.export({ type: 'spki', format: 'der' })).digest('hex');
 }
@@ -74,7 +74,7 @@ function createSignedEvidenceAnchor({ manifest, repository, branch, commitSha, l
     signerId, issuedAt, previousAnchorHash
   });
   assertManifestBindsLedgerHead(manifest, payload);
-  const privateObject = crypto.createPrivateKey(privateKey);
+  const privateObject = privateKey && privateKey.type === 'private' ? privateKey : crypto.createPrivateKey(privateKey);
   if (privateObject.asymmetricKeyType !== 'ed25519') throw new TypeError('anchor_key_must_be_ed25519');
   const publicObject = crypto.createPublicKey(privateObject);
   const keyId = publicKeyId(publicObject);
@@ -91,7 +91,7 @@ function verifySignedEvidenceAnchor(envelope, { publicKey, manifest, expectedRep
   const payload = normalizePayload(envelope.payload);
   if (manifest.manifestSha3_256 !== payload.manifestSha3_256) throw new Error('anchor_manifest_digest_mismatch');
   assertManifestBindsLedgerHead(manifest, payload);
-  const key = crypto.createPublicKey(publicKey);
+  const key = publicKey && publicKey.type === 'public' ? publicKey : crypto.createPublicKey(publicKey);
   const keyId = publicKeyId(key);
   if (envelope.keyId !== keyId) throw new Error('anchor_signer_key_mismatch');
   if (typeof envelope.signature !== 'string' || envelope.signature.length > 2048) throw new Error('anchor_signature_invalid');
