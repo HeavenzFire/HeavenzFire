@@ -37,6 +37,14 @@ jobs:
         run: node --test UnifiedField/SpiritRuntime/spirit-runtime.test.cjs
       - name: Transactional storage crash, concurrent-writer and corruption tests
         run: node --test UnifiedField/SpiritRuntime/durable-storage.test.cjs
+      - name: Spirit Runtime slices A-D acceptance tests
+        run: node --test UnifiedField/SpiritRuntime/slices-a-d.test.cjs
+      - name: Secret-pattern scan
+        run: |
+          if grep -RInE --exclude='*.md' '(-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})' UnifiedField/SpiritRuntime; then
+            echo 'Secret-like material found in Spirit Runtime source' >&2
+            exit 1
+          fi
       - name: 10k Dot service proxy benchmark
         run: node UnifiedField/SpiritRuntime/scale-proof.cjs 10000 > spirit-scale-proof.json
       - name: Upload measured scale proof
