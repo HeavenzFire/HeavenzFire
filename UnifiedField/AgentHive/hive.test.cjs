@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { ROLES } = require('../QuantumLab/sixteen-role-orchestrator.cjs');
+const { ROLES } = require('../FieldCore/agent-role-registry.cjs');
 const { createAgentHive, stableRunId } = require('./hive.cjs');
 const { createFailClosedAdmissionConfiguration } = require('./cloud-hive-runner.cjs');
 const { planDeterministicAgentFleet } = require('../QuantumLab/deterministic-agent-fleet.cjs');
