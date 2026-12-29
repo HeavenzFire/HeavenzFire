@@ -102,7 +102,7 @@ function validateReceipt(receipt, options = {}) {
     else if (!options.publicKey) errors.push('signature_public_key_required');
     else {
       try {
-        const key = crypto.createPublicKey(options.publicKey);
+        const key = options.publicKey && options.publicKey.type === 'public' ? options.publicKey : crypto.createPublicKey(options.publicKey);
         const signedPayload = { ...payload, integrity: { sha256: integrity.sha256 } };
         const bytes = Buffer.from(sig.value, 'base64');
         signatureVerified = bytes.length === 64 && crypto.verify(null, Buffer.from(canonical(signedPayload)), key, bytes);
