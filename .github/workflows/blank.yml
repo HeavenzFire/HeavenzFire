@@ -1,8 +1,16 @@
 name: Unified Field dashboard and local worker checks
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: ["main", "feat/unified-field-local-model-workers", "fix/worker-result-aggregation", "feat/worker-forge-child-blueprints", "fix/worker-forge-draft-repair", "fix/worker-forge-template-fallback", "feat/worker-adversarial-smoke-suite", "feat/worker-registry", "feat/worker-smoke-artifact-import", "fix/worker-registry-windows-replace", "feat/worker-forge-remediation"]
+    paths:
+      - 'UnifiedField/QuantumLab/**'
+      - '.github/workflows/blank.yml'
+
   pull_request:
     branches: ["main"]
   workflow_dispatch:
