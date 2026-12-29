@@ -4,7 +4,6 @@ services:
     environment:
       POSTGRES_DB: swarm_test
       POSTGRES_USER: postgres
-    environment:
       POSTGRES_HOST_AUTH_METHOD: trust
     volumes:
       - ./init:/docker-entrypoint-initdb.d:ro
