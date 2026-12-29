@@ -56,3 +56,9 @@ test('job ledger persists the exact pinned source commit SHA', () => {
   assert.match(provenance, /add column if not exists source_sha text/);
   assert.match(provenance, /source_sha ~ '\^\[a-f0-9\]\{40\}\$'/);
 });
+
+test('job ledger provenance is append-only after insert', () => {
+  const appendOnly = fs.readFileSync(path.join(__dirname, 'migrations', '20261229000400_hf_jobs_append_only.sql'), 'utf8').toLowerCase();
+  assert.match(appendOnly, /revoke update, delete, truncate, references, trigger on public\.hf_jobs from service_role/);
+  assert.match(appendOnly, /grant select, insert on public\.hf_jobs to service_role/);
+});
