@@ -114,10 +114,8 @@ function verifyMigration(document) {
   if (!record || record.fromVersion !== 1 || record.toVersion !== 2 || typeof record.checksum !== 'string') {
     throw new Error('schema_migration_record_invalid');
   }
-  const material = migrationMaterial(1, 2, {
-    ...document,
-    migration: undefined
-  });
+  const { migration: ignoredMigration, ...documentWithoutMigration } = document;
+  const material = migrationMaterial(1, 2, documentWithoutMigration);
   if (checksum(material) !== record.checksum) throw new Error('schema_migration_checksum_mismatch');
   return true;
 }
