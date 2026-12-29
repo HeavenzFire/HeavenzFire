@@ -45,7 +45,8 @@ permissions:
 
 concurrency:
   group: unifiedfield-test-fabric-${{ github.ref }}
-  cancel-in-progress: true
+  # Preserve an in-flight exact-SHA verification when parallel instances push newer commits.
+  cancel-in-progress: false
 
 jobs:
   browser-contracts:
