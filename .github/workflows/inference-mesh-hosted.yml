@@ -4,7 +4,10 @@ name: Inference mesh hosted verification
     branches: [hardbake/local-orchestrator-dots]
     paths:
       - 'UnifiedField/LocalOrchestrator/inference-mesh.cjs'
-      - 'UnifiedField/LocalOrchestrator/test-inference-mesh.cjs'
+      - 'UnifiedField/LocalOrchestrator/inference-mesh.test.cjs'
+      - 'UnifiedField/InferenceMesh/supplied-receipt.cjs'
+      - 'UnifiedField/LocalOrchestrator/inference-mesh.test.cjs'
+      - 'UnifiedField/InferenceMesh/supplied-receipt.cjs'
       - 'UnifiedField/LocalOrchestrator/orchestrator.cjs'
       - 'tools/inference-mesh/**'
       - '.github/workflows/inference-mesh-hosted.yml'
@@ -40,7 +43,7 @@ jobs:
         run: |
           node --check UnifiedField/LocalOrchestrator/inference-mesh.cjs
           node --check UnifiedField/LocalOrchestrator/orchestrator.cjs
-          node --test UnifiedField/LocalOrchestrator/test-inference-mesh.cjs
+          node --test UnifiedField/LocalOrchestrator/inference-mesh.test.cjs
       - name: Probe only cached loopback engines and write signed receipt
         run: node tools/inference-mesh/hosted-probe.cjs
         env:
