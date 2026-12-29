@@ -1,0 +1,11 @@
+# Template only. Copy into an owner-controlled Worker project and configure secrets
+# with `wrangler secret put`; never commit secret values.
+name = "heavenzfire-owned-dispatch"
+main = "owned-dispatch-worker.mjs"
+compatibility_date = "2026-12-28"
+workers_dev = false
+
+# Bind a custom domain/route only after owner review.
+# [routes]
+# pattern = "edge.example.com/v1/*"
+# zone_name = "example.com"
