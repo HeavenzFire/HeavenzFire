@@ -23,7 +23,6 @@ function parseAuthorityJson(stdout) {
 function createSQLiteCheckpointAuthority({
   databasePath,
   pythonExecutable = process.platform === 'win32' ? 'python' : 'python3',
-  cliPath = path.resolve(__dirname, '../../pediatric-oncology-fund/checkpoint_authority_cli.py'),
   timeoutMs = 10000
 } = {}) {
   if (typeof databasePath !== 'string' || !path.isAbsolute(databasePath)) {
@@ -32,17 +31,24 @@ function createSQLiteCheckpointAuthority({
   if (typeof pythonExecutable !== 'string' || !pythonExecutable.trim()) {
     throw new TypeError('checkpoint_python_executable_invalid');
   }
-  if (typeof cliPath !== 'string' || !path.isAbsolute(cliPath)) {
-    throw new TypeError('checkpoint_cli_path_must_be_absolute');
-  }
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 100 || timeoutMs > 60000) {
     throw new TypeError('checkpoint_timeout_invalid');
   }
 
+  const repositoryRoot = path.resolve(__dirname, '../..');
+  const resolvedDatabase = path.resolve(databasePath);
+  const relativeDatabase = path.relative(repositoryRoot, resolvedDatabase);
+  if (relativeDatabase === '' ||
+      (relativeDatabase !== '..' && !relativeDatabase.startsWith('..' + path.sep) &&
+       !path.isAbsolute(relativeDatabase))) {
+    throw new TypeError('checkpoint_database_must_be_outside_repository');
+  }
+  const cliPath = path.resolve(__dirname, '../../pediatric-oncology-fund/checkpoint_authority_cli.py');
+
   function invoke(operation, request) {
     const child = spawnSync(
       pythonExecutable,
-      [cliPath, databasePath, operation],
+      [cliPath, resolvedDatabase, operation],
       {
         input: request === undefined ? undefined : JSON.stringify(request),
         encoding: 'utf8',
