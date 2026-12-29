@@ -172,9 +172,11 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
   if (!httpsClient || typeof httpsClient.request !== 'function' ||
       (body !== undefined && typeof body !== 'string' && !Buffer.isBuffer(body)) ||
       !Number.isInteger(maxRequestBytes) || maxRequestBytes < 1 || maxRequestBytes > 16777216 ||
-      (body !== undefined && (typeof body === 'string' ? Buffer.byteLength(body, 'utf8') : body.length) > maxRequestBytes) ||
       !Number.isInteger(maxResponseBytes) || maxResponseBytes < 1 || maxResponseBytes > 16777216) {
     return { ok:false, code:'PINNED_HTTPS_TRANSPORT_INPUT_INVALID' };
+  }
+  if (body !== undefined && (typeof body === 'string' ? Buffer.byteLength(body, 'utf8') : body.length) > maxRequestBytes) {
+    return { ok:false, code:'PINNED_HTTPS_REQUEST_TOO_LARGE' };
   }
   return new Promise(resolve => {
     let settled = false;
