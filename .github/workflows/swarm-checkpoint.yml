@@ -1,0 +1,29 @@
+name: Swarm checkpoint integrity
+
+on:
+  pull_request:
+    paths:
+      - 'services/swarm-checkpoint/**'
+      - '.github/workflows/swarm-checkpoint.yml'
+  push:
+    branches:
+      - hardbake/local-orchestrator-dots
+    paths:
+      - 'services/swarm-checkpoint/**'
+      - '.github/workflows/swarm-checkpoint.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  checkpoint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: node --check services/swarm-checkpoint/checkpoint.js
+      - name: Swarm checkpoint tests
+        run: node --test services/swarm-checkpoint/checkpoint.test.js
