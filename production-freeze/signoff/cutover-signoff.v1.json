@@ -233,6 +233,14 @@
       "state": "CLOSED_UNMERGED",
       "scope": "duplicate signoff attempt",
       "disposition": "superseded by merged PR #474"
+    },
+    {
+      "pr": 477,
+      "state": "CLOSED_UNMERGED",
+      "branch": "work/gpt-10k-proof-ledger",
+      "head": "254a969a5b80be776e478b770cf3e3b549f848ff",
+      "scope": "10,000 serial Dots Core create/approve/claim/complete lifecycle proof and ledger audit",
+      "disposition": "latest continuation after #472; all six exact-head Actions runs queued; no artifact or measured values verified"
     }
   ],
   "tenKProof": {
@@ -268,7 +276,23 @@
       ],
       "artifact": "NOT_RETRIEVED"
     },
-    "measuredResult": "NOT_VERIFIED; no numeric P95, throughput, memory, or 10K fleet-capacity claim"
+    "measuredResult": "NOT_VERIFIED; no numeric P95, throughput, memory, or 10K fleet-capacity claim",
+    "pr477": {
+      "state": "CLOSED_UNMERGED",
+      "head": "254a969a5b80be776e478b770cf3e3b549f848ff",
+      "runs": {
+        "queued": [
+          52474734331,
+          52474734312,
+          52474734393,
+          52474734397,
+          52474734402,
+          52474734414
+        ]
+      },
+      "artifact": "NOT_RETRIEVED",
+      "measuredResult": "NOT_VERIFIED"
+    }
   },
   "workflowEvidence": {
     "mergedCutoverPR474": {
@@ -344,7 +368,19 @@
     "PR #472 10K logical proof is closed unmerged; its six latest-head runs are queued/pending and its artifact is unavailable.",
     "Production restore, production load, and infrastructure rollback have not been executed.",
     "Zach production approval is not granted.",
-    "PR #475 exact-checkout signed-receipt tooling is merged, but all four receipt-workflow runs remain queued and no signed receipt artifact is verified."
+    "PR #475 exact-checkout signed-receipt tooling is merged, but all four receipt-workflow runs remain queued and no signed receipt artifact is verified.",
+    "PR #477 is the latest 10K Dots Core continuation and is closed unmerged; its six exact-head Actions runs are queued and no artifact or measured values are verified.",
+    "PR #478 is a separate open swarm-routing workstream on the freeze branch; review its changes before any later freeze-base signoff."
   ],
-  "packSha256": "79f03aa0425781e42de20084d52fd3c880027bea81ead5ad6ccc9b9b742da360"
+  "currentSeparateOpenPRs": [
+    {
+      "pr": 478,
+      "title": "feat(swarm): advance offline-first negotiation and self-healing routing",
+      "base": "hardbake/local-orchestrator-dots",
+      "head": "d6310c9ac928ba3c320908b3130394230d8a72ab",
+      "status": "OPEN",
+      "scope": "separate additive routing/circuit-breaker workstream; not part of production signoff"
+    }
+  ],
+  "packSha256": "ee924eadc9d1718b4e1c4076cd43964adbbea39c2e3b95d3eae55ef1459b6530"
 }
