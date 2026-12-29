@@ -29,6 +29,8 @@ jobs:
           node --check UnifiedField/CloudflareEdge/owned-dispatch-worker.mjs
           node --check tools/owned-floor/supabase-ledger-sync.mjs
           node --check tools/owned-floor/prepare-ledger-evidence.mjs
-      - name: Run isolated edge and ledger contract tests
+          node --check UnifiedField/QuantumLab/agent-brain-registry.cjs
+          node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
+      - name: Run isolated edge, ledger, and named-brain contract tests
         run: |
-          node --test UnifiedField/CloudflareEdge/owned-dispatch-worker.test.mjs UnifiedField/CloudflareEdge/edge-contract.test.cjs tools/owned-floor/supabase-ledger-sync.test.mjs tools/owned-floor/prepare-ledger-evidence.test.mjs supabase/schema-contract.test.cjs
+          node --test UnifiedField/CloudflareEdge/owned-dispatch-worker.test.mjs UnifiedField/CloudflareEdge/edge-contract.test.cjs tools/owned-floor/supabase-ledger-sync.test.mjs tools/owned-floor/prepare-ledger-evidence.test.mjs supabase/schema-contract.test.cjs UnifiedField/QuantumLab/agent-brain-registry.test.cjs UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs
