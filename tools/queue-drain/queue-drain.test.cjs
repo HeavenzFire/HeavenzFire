@@ -3,6 +3,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const q = require('./queue-drain.cjs');
 
 const NOW = Date.parse('2026-12-29T20:00:00.000Z');
@@ -69,4 +73,26 @@ test('10k deterministic active run collection has stable ordering and valid rece
   assert.equal(a.integrity.sha256, b.integrity.sha256);
   assert.equal(a.summary.total, 10000);
   assert.equal(q.validateReceipt(a).valid, true);
+});
+
+
+test('CLI exit codes distinguish clean, stale, invalid receipt, and usage', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'queue-drain-'));
+  try {
+    const fixture = path.join(dir, 'runs.json');
+    const clean = run(1, 'Docs lint', 'queued', new Date(NOW - 1000).toISOString());
+    const stale = run(2, 'Launch worker', 'queued', new Date(NOW - 13 * 60 * 60 * 1000).toISOString());
+    fs.writeFileSync(fixture, JSON.stringify([clean]));
+    const script = path.join(__dirname, 'queue-drain.cjs');
+    const base = ['--repo', 'o/r', '--branch', 'b', '--input', fixture, '--now', new Date(NOW).toISOString()];
+    assert.equal(spawnSync(process.execPath, [script, ...base], { encoding: 'utf8' }).status, 0);
+    fs.writeFileSync(fixture, JSON.stringify([stale]));
+    assert.equal(spawnSync(process.execPath, [script, ...base], { encoding: 'utf8' }).status, 1);
+    const invalid = path.join(dir, 'invalid.json');
+    fs.writeFileSync(invalid, JSON.stringify({ schema: 'wrong' }));
+    assert.equal(spawnSync(process.execPath, [script, '--verify', invalid], { encoding: 'utf8' }).status, 3);
+    assert.equal(spawnSync(process.execPath, [script, '--repo'], { encoding: 'utf8' }).status, 2);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
