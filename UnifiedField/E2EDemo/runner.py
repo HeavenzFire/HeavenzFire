@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Local, stdlib-only request -> Ollama -> ComfyUI/HF -> Forge inbox runner."""
 from __future__ import annotations
-import argparse, base64, hashlib, json, os, shutil, sys, time, urllib.parse, urllib.request, uuid
+import argparse, base64, hashlib, json, math, os, shutil, sys, time, urllib.parse, urllib.request, uuid
 from pathlib import Path
 
 REQUEST = ("Create a character portrait for Human Forge: adult woman, long dark hair "
@@ -31,8 +31,8 @@ def positive_env_float(name, default):
         value = float(raw)
     except ValueError as exc:
         raise ValueError(name + " must be a positive number") from exc
-    if value <= 0:
-        raise ValueError(name + " must be a positive number")
+    if not math.isfinite(value) or value <= 0:
+        raise ValueError(name + " must be a finite positive number")
     return value
 
 def lcm_enabled():
