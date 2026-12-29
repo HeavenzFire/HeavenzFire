@@ -38,6 +38,12 @@ async function flushOutbox(){
 async function main(){
  if(!DRY_RUN&&!TOKEN)throw new Error('VORTEX_EDGE_TOKEN_REQUIRED');
  await register();
+ if(DRY_RUN&&process.argv.includes('--once')){
+  await heartbeat();
+  const outbox=await flushOutbox();
+  process.stdout.write(JSON.stringify({mode:'dry-run',worker_id:WORKER_ID,heartbeat:'simulated',outbox})+'\\n');
+  return;
+ }
  let stopped=false;const stop=()=>{stopped=true;};process.on('SIGINT',stop);process.on('SIGTERM',stop);
  while(!stopped){
   try{await heartbeat();const sent=await flushOutbox();if(sent)process.stdout.write('outbox_sent='+sent+'\n');}
