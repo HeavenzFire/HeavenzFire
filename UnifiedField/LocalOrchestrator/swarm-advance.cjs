@@ -127,11 +127,18 @@ function createPinnedHttpsRequestOptions(provider, resolution, { method='GET', h
       !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 120000) {
     return { ok:false, code:'PINNED_HTTPS_OPTIONS_INVALID' };
   }
-  return { ok:true, code:'PINNED_HTTPS_OPTIONS_READY', options:{
+  const headerKeys = Reflect.ownKeys(headers);
+  if (headerKeys.some(name => typeof name !== 'string') ||
+      Object.values(headers).some(value => !['string','number'].includes(typeof value))) {
+    return { ok:false, code:'PINNED_HTTPS_OPTIONS_INVALID' };
+  }
+  const safeHeaders = Object.freeze({ ...headers });
+  const options = Object.freeze({
     protocol:'https:', hostname:url.hostname, port:url.port ? Number(url.port) : 443,
-    servername:url.hostname, path:url.pathname || '/', method, headers:{...headers},
+    servername:url.hostname, path:url.pathname || '/', method, headers:safeHeaders,
     lookup:resolution.lookup, rejectUnauthorized:true, agent:false, timeout:timeoutMs
-  }};
+  });
+  return Object.freeze({ ok:true, code:'PINNED_HTTPS_OPTIONS_READY', options });
 }
 
 function createCircuitBreaker({ failureThreshold=3, cooldownMs=30000, now=Date.now }={}) {
