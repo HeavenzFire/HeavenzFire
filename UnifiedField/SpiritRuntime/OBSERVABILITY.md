@@ -15,7 +15,7 @@ observability.cjs is a Node-built-ins-only telemetry core. It provides a version
 
 ## Boundedness and sampling
 
-The ring retains at most capacity events (default 2048). Sampling is deterministic by trace, not by individual span event: once a root trace is selected, all of its span starts/ends and receipt-correlation events remain present. Unselected traces are omitted. The metrics registry is independent of event sampling so aggregate metrics remain exact. Metric label cardinality must be controlled by callers.
+The ring retains at most capacity events (default 2048). The metric registry also caps distinct series (256 by default) and counts rejected new label series in droppedMetricSeries, preventing unbounded label-cardinality growth. Sampling is deterministic by trace, not by individual span event: once a root trace is selected, all of its span starts/ends and receipt-correlation events remain present. Unselected traces are omitted. The metrics registry is independent of event sampling so aggregate metrics remain exact. Metric label cardinality must be controlled by callers.
 
 ## Validation
 

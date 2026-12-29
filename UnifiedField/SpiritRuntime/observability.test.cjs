@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { SwarmObservability, redact } = require('./observability.cjs');
+const { SwarmObservability, MetricsRegistry, redact } = require('./observability.cjs');
 const { SpecialistRouter } = require('./specialist-router.cjs');
 const { DotLeaseCoordinator } = require('./dot-lease-coordinator.cjs');
 const { makeVote, decide } = require('./consensus.cjs');
@@ -30,6 +30,7 @@ test('redacts secret keys and common credential values', () => {
   const value=redact({ authorization:'Bearer abcdefghijklmnopqrstuvwxyz', api_key:'hidden', note:'token sk-abcdefghijklmnopqr', nested:{password:'pw'} });
   assert.equal(value.authorization,'[REDACTED]'); assert.equal(value.api_key,'[REDACTED]');
   assert.ok(!JSON.stringify(value).includes('abcdefghijklmnopqr')); assert.equal(value.nested.password,'[REDACTED]');
+  assert.equal(redact({prompt:'private prompt'}).prompt,'[REDACTED]');
 });
 test('metrics match ground truth and deterministic replay', () => {
   const o=new SwarmObservability();
@@ -42,6 +43,7 @@ test('metrics match ground truth and deterministic replay', () => {
   assert.equal(replay.find(m=>m.name==='swarm_shed_total').value,2);
   assert.equal(replay.find(m=>m.name==='swarm_queue_depth').value,7);
 });
+test('metric registry cardinality is bounded', () => { const m=new MetricsRegistry({maxSeries:8}); for(let i=0;i<10000;i++)m.inc('requests',1,{dot:'dot-'+i}); assert.equal(m.snapshot().length,8); assert.equal(m.droppedSeries,9992); });
 test('health reports registry and errors', async () => {
   const o=new SwarmObservability();
   await assert.rejects(o.runSpan('failed-op',{},async()=>{throw new Error('no details');}));
