@@ -444,3 +444,40 @@ test('pinned HTTPS request body limit rejects invalid and over-cap configuration
     assert.equal(result.code,'PINNED_HTTPS_TRANSPORT_INPUT_INVALID');
   }
 });
+
+
+test('pinned HTTPS dispatch rejects conflicting request framing before connecting', async () => {
+  let calls=0;
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const httpsClient={request(){calls++;throw new Error('must not connect');}};
+  const cases=[
+    {body:'hello',headers:{'content-length':'4'}},
+    {body:'hello',headers:{'Content-Length':'05'}},
+    {body:'hello',headers:{'transfer-encoding':'chunked'}},
+    {body:undefined,headers:{'content-length':'1'}},
+    {body:undefined,headers:{'transfer-encoding':'chunked'}}
+  ];
+  for (const input of cases) {
+    const result=await dispatchPinnedHttpsRequest(provider,resolution,{...input,httpsClient});
+    assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_REQUEST_FRAMING_INVALID'});
+  }
+  assert.equal(calls,0);
+});
+
+test('pinned HTTPS dispatch accepts exact content length and empty framing', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  for (const input of [{body:'éé',headers:{'content-length':'4'}},{body:undefined,headers:{'content-length':'0'}}]) {
+    let written;
+    const fakeHttps={request(options,callback) {
+      const request=new EventEmitter(); request.setTimeout=()=>{}; request.write=value=>{written=value;};
+      request.end=()=>{const response=new EventEmitter();response.statusCode=200;response.complete=true;callback(response);queueMicrotask(()=>response.emit('end'));};
+      request.destroy=()=>{}; return request;
+    }};
+    const result=await dispatchPinnedHttpsRequest(provider,resolution,{...input,httpsClient:fakeHttps});
+    assert.equal(result.ok,true);
+    if(input.body!==undefined) assert.equal(written,input.body);
+  }
+});
