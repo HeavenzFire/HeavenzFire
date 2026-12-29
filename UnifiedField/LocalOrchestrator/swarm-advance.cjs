@@ -46,6 +46,13 @@ function isPublicOnlineHost(hostname) {
   if (ipVersion === 4) return isPublicIpv4(host);
   // Conservative: IPv6 literals are rejected until a vetted global-unicast parser is available.
   if (ipVersion === 6) return false;
+  // Reject single-label names (which may be expanded by resolver search domains)
+  // and special-use namespaces that are not globally delegated public DNS names.
+  const labels = host.split('.');
+  if (labels.length < 2 || labels.some(label => !label || label.length > 63 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label))) return false;
+  if (host.length > 253) return false;
+  const reservedSuffixes = ['.test', '.example', '.invalid', '.onion', '.alt', '.arpa', '.home.arpa'];
+  if (reservedSuffixes.some(suffix => host === suffix.slice(1) || host.endsWith(suffix))) return false;
   return true;
 }
 function safeEndpoint(provider) {
