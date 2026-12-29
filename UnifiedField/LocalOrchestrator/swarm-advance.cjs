@@ -149,7 +149,7 @@ function createPinnedHttpsRequestOptions(provider, resolution, { method='GET', h
       return { ok:false, code:'PINNED_HTTPS_OPTIONS_INVALID' };
     }
     const value = String(descriptor.value);
-    if (/[\\u0000-\\u0008\\u000a-\\u001f\\u007f]/.test(value)) {
+    if (/[\u0000-\u0008\u000a-\u001f\u007f]/.test(value)) {
       return { ok:false, code:'PINNED_HTTPS_OPTIONS_INVALID' };
     }
     normalizedHeaderNames.add(name.toLowerCase());
