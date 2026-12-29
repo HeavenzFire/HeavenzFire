@@ -24,8 +24,8 @@ function createReceiptEnvelope(input) {
   if (typeof commitSha !== 'string' || !COMMIT_RE.test(commitSha)) throw new TypeError('commitSha must be 40 lowercase hexadecimal characters');
   if (!environment || typeof environment !== 'object' || Array.isArray(environment)) throw new TypeError('environment must be an object');
   if (!Array.isArray(testGroups) || testGroups.length === 0) throw new TypeError('testGroups must be a non-empty array');
-  if (typeof timestamp !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(timestamp) || new Date(timestamp).toISOString() !== timestamp) throw new TypeError('timestamp must be canonical UTC ISO-8601');
-  if (typeof runnerId !== 'string' || !runnerId.trim() || runnerId.length > 128 || /[\\u0000-\\u001f\\u007f]/.test(runnerId)) throw new TypeError('runnerId is invalid');
+  if (typeof timestamp !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(timestamp) || new Date(timestamp).toISOString() !== timestamp) throw new TypeError('timestamp must be canonical UTC ISO-8601');
+  if (typeof runnerId !== 'string' || !runnerId.trim() || runnerId.length > 128 || /[\u0000-\u001f\u007f]/.test(runnerId)) throw new TypeError('runnerId is invalid');
 
   const consensusRatio = input.consensusRatio;
   const inferenceThroughput = input.inferenceThroughput;
@@ -59,7 +59,7 @@ function verifyReceiptEnvelope(envelope, options = {}) {
   if (typeof envelope.commitSha !== 'string' || !COMMIT_RE.test(envelope.commitSha)) reasons.push('commit_sha_invalid');
   if (typeof envelope.envFingerprint !== 'string' || !HASH_RE.test(envelope.envFingerprint)) reasons.push('environment_fingerprint_invalid');
   if (typeof envelope.testSuiteHash !== 'string' || !HASH_RE.test(envelope.testSuiteHash)) reasons.push('test_suite_hash_invalid');
-  if (typeof envelope.runnerId !== 'string' || !envelope.runnerId.trim() || envelope.runnerId.length > 128 || /[\\u0000-\\u001f\\u007f]/.test(envelope.runnerId)) reasons.push('runner_id_invalid');
+  if (typeof envelope.runnerId !== 'string' || !envelope.runnerId.trim() || envelope.runnerId.length > 128 || /[\u0000-\u001f\u007f]/.test(envelope.runnerId)) reasons.push('runner_id_invalid');
   const timestampMs = typeof envelope.timestamp === 'string' ? Date.parse(envelope.timestamp) : NaN;
   if (!Number.isFinite(timestampMs) || new Date(timestampMs).toISOString() !== envelope.timestamp) reasons.push('timestamp_invalid');
   if (options.expectedCommitSha && envelope.commitSha !== options.expectedCommitSha) reasons.push('commit_mismatch');
