@@ -253,24 +253,39 @@
     ]
   },
   "allowedChanges": [
+    ".github/workflows/cold-start-cutover-burnin.yml",
     ".github/workflows/dots-hardbake-ci.yml",
     ".github/workflows/production-freeze.yml",
     "UnifiedField/Dots/dots-10k-proof.cjs",
     "UnifiedField/Dots/dots-10k-proof.test.cjs",
+    "docs/cutover/COLD-START-BURNIN.md",
     "docs/dots-10k-proof.md",
     "production-freeze/README.md",
     "production-freeze/freeze-guard.cjs",
     "production-freeze/freeze-guard.test.cjs",
-    "production-freeze/manifest.json"
+    "production-freeze/manifest.json",
+    "src/cutover/cold-start-burnin.cjs",
+    "tests/cutover/cold-start-burnin.test.cjs"
   ],
   "accounting": {
     "inference": "+1 GPT",
     "capital": "zero"
   },
   "scopeAmendments": [
-    "Allowlisted the measured 10,000 logical Dots proof, inference-ledger audit, its regression tests, documentation, and exact-head Dots workflow.",
-    "The proof is in-process only; it does not represent live agents or provider inference.",
-    "PR #470 remains closed and unmerged; no cutover code or CI success is represented as merged."
+    "Allowlisted the measured 10,000 logical Dots proof, inference-ledger audit, regression tests, documentation, and exact-head Dots workflow.",
+    "The Dots proof exercises createDotsCore with one serial logical worker and a temporary local journal; it is not live-agent capacity or provider inference.",
+    "Collected the four deterministic cold-start/burn-in implementation paths from closed-unmerged PR #470 into PR #472; #470 itself remains closed and is not marked merged."
   ],
-  "manifestSha256": "300c97bb6fa022ccc3330e9d8e59fc810abec1fa2a014595354114d88c2470f2"
+  "collectedWork": [
+    {
+      "sourcePr": 470,
+      "sourceBranch": "work/gpt-cutover-burnin",
+      "sourceHead": "b4d807b8eb0921fdb8351f9508d55499bcff1a42",
+      "sourceState": "closed_unmerged",
+      "collectionPr": 472,
+      "collectionBranch": "work/gpt-10k-proof-ledger",
+      "status": "ported_as_four_reviewed_paths; original PR remains closed_unmerged"
+    }
+  ],
+  "manifestSha256": "aa75ebd7a54578ad37ca714cb95407946e8789ba92c0eca02a97b883b31e22be"
 }
