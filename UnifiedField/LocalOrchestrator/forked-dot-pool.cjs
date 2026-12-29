@@ -310,7 +310,7 @@ async function runForkedDotBatch(options = {}) {
         if (lease && lease.workerId === workerId) {
           leases.delete(entry.currentDot);
           active = Math.max(0, active - 1);
-          if (!terminal.has(entry.currentDot)) { if (durableState) durableState.append('requeued', entry.currentDot, { reason: 'worker_exit', previousLeaseToken: lease.leaseToken }); queue.unshift(lease.job); recoveries++; }
+          if (!terminal.has(entry.currentDot)) { if (!stopped && durableState) durableState.append('requeued', entry.currentDot, { reason: 'worker_exit', previousLeaseToken: lease.leaseToken }); queue.unshift(lease.job); recoveries++; }
         }
       }
       workersById.delete(workerId);
@@ -358,8 +358,17 @@ async function runForkedDotBatch(options = {}) {
     clearInterval(rssTimer);
     if (startupTimer) clearTimeout(startupTimer);
     if (waveDelayTimer) clearTimeout(waveDelayTimer);
-    for (const entry of workersById.values()) { try { entry.child.kill('SIGKILL'); } catch {} }
-    if (durableState) { try { durableState.snapshot(); } finally { durableState.close(); } }
+    const children = [...workersById.values()].map(entry => entry.child);
+    for (const child of children) { try { child.kill('SIGKILL'); } catch {} }
+    await Promise.all(children.map(child => new Promise(resolve => {
+      if (child.exitCode !== null || child.signalCode !== null) return resolve();
+      const timer = setTimeout(resolve, 10000);
+      child.once('exit', () => { clearTimeout(timer); resolve(); });
+    })));
+    if (durableState) {
+      try { durableState.snapshot(); }
+      finally { durableState.close(); }
+    }
     throw error;
   }
 }
