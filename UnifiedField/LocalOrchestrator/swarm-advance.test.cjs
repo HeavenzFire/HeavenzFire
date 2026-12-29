@@ -924,7 +924,8 @@ test('pinned HTTPS dispatch detaches abort listeners after success and ignores l
     return request;
   }};
   const result=await dispatchPinnedHttpsRequest(provider,resolution,{signal,httpsClient});
-  assert.deepEqual(result,{ok:true,code:'PINNED_HTTPS_RESPONSE_RECEIVED',statusCode:200,headers:{'content-length':'2'},body:'ok'});
+  assert.deepEqual({...result,headers:{...result.headers}},{ok:true,code:'PINNED_HTTPS_RESPONSE_RECEIVED',statusCode:200,headers:{'content-length':'2'},body:'ok'});
+  assert.equal(Object.getPrototypeOf(result.headers),null);
   assert.equal(listeners.size,0);
   signal.abort();
   assert.equal(requestDestroyed,false);
