@@ -4,7 +4,7 @@
 - `supabase/migrations/002_swarm_control_plane_v2.sql`: durable workers, tasks, leases, heartbeats, named inference counters, receipt links, a durable singleton inference-admission slot, RLS, and RPCs.
 - `edge/src/index.ts`: adds authenticated `/v1/swarm/*` routes to the existing `heavenzfire-mcp` Worker while retaining `/v1/receipts` and `/v1/receipts/head`.
 - `durable-swarm.mock.cjs`: deterministic in-memory contract model; not a database emulator.
-- `zdh-swarm-daemon.cjs`: single-loop service worker that registers, heartbeats, and flushes receipts sequentially. It does not execute model inference or claim Dots tasks.
+- `zdh-swarm-daemon.cjs`: single-loop service worker that registers, heartbeats, and flushes receipts sequentially. It does not execute model inference or claim Dots tasks. `SWARM_DRY_RUN=1` simulates registration/heartbeat and scans the outbox without network calls or file moves; add `--once` to exit after one dry-run cycle.
 - Windows Task Scheduler and Linux systemd definitions are templates only.
 
 ## API routes
@@ -24,6 +24,8 @@ Nothing here has been applied to Supabase, deployed to Cloudflare, installed on 
 
 ## ZDH daemon
 Set `VORTEX_EDGE_TOKEN`, optional `SWARM_EDGE_URL`, and optional `VORTEX_OUTBOX_DIR` in the service account environment. It runs one sequential loop, so receipt flush concurrency is one. Successfully acknowledged outbox files are moved to a sibling `sent` folder, not discarded.
+
+Dry-run on Windows PowerShell: `$env:SWARM_DRY_RUN='1'; node .\\zdh-swarm-daemon.cjs --once`. Dry-run does not require an edge token and does not create the sent directory or move outbox files. Review the JSON summary before any separately authorized live operation.
 
 Windows installer: `install-zdh-swarm-task.ps1` registers an AtStartup task with IgnoreNew and restart settings; it deliberately does not start the task.
 Linux unit: `heavenzfire-swarm-outbox.service`; review paths/user and install manually.
