@@ -312,3 +312,27 @@ Before this roadmap checkpoint, the exact source SHA `cbbd64fef9d687efe06f1707db
 - Close orchestration architecture gates already documented above: multi-host lease fencing, remote signed admission and isolation, crash/race/recovery, supported-OS parity, load/capacity qualification, and operational release evidence.
 
 **Disposition:** inventory query freshness improved and reconciliation recorded; accountable ownership remains unresolved; enterprise production readiness remains **ABSTAIN**. No merge, default-branch write, secret access, spend, external contact, or publication was performed.
+
+
+## Instance 29/48 — current evidence gate checkpoint (2026-12-28)
+
+- **Observed source HEAD:** `b189a55f87f603fe91e90c7b2554f611ab478676` on `fix/hive-orchestrator-ready`.
+- **Accountability:** 25 component records across 21 repository identities; 25/25 owner states remain `unassigned`. No owner evidence was supplied or inferred.
+- **Discovery:** 289 unique repository rows, complete only for the recorded literal `HeavenzFire` installed-repository search query.
+- **Review states:** all 289 explicitly `provenanceStatus=not_reviewed`, `licenseStatus=not_reviewed`, and `testStatus=not_run`. No source, license, or test completion is claimed.
+- **Validator:** requires immutable commit-bound references and review timestamps for reviewed/blocked provenance and license states; executed test states additionally require command and result.
+- **Test source inventory:** 19 Node test cases; execution is not yet independently confirmed.
+- **CI history:** inventory validation runs for earlier intermediate SHAs were cancelled as concurrent branch pushes replaced pending runs. The workflow concurrency group has been changed from branch-scoped to exact-SHA-scoped so unrelated later branch pushes no longer replace the pending validation for a commit.
+- **Branch protection:** disabled; required status-check enforcement is off. A green workflow alone would not enforce release gates until protection is enabled through an explicitly authorized change.
+
+### Outstanding work
+
+1. Obtain owner-approved accountability evidence for all 25 components.
+2. Complete source provenance and license review across all 289 discovered repositories.
+3. Inspect repository source trees and execute tests at immutable SHAs, recording evidence per row.
+4. Confirm successful inventory workflow and all jobs on the exact resulting SHA.
+5. Establish enforced required checks and close distributed replay, lease fencing, recovery, cross-OS, load, privacy-boundary, and operational release proofs.
+
+**Disposition: ABSTAIN (0).** The inventory now distinguishes discovery from review and rejects unsupported evidence-state promotion. It is not yet enterprise-production-ready.
+
+No merge, default-branch write, secret access, spend, external contact, or publication was performed.
