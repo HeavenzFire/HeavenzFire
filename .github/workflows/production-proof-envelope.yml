@@ -1,0 +1,32 @@
+name: Production Proof Envelope
+
+on:
+  pull_request:
+    paths:
+      - 'src/core/proof-envelope.js'
+      - 'tools/release/proof.cjs'
+      - 'tools/release/proof.test.cjs'
+      - '.github/workflows/production-proof-envelope.yml'
+  push:
+    branches: [main, hardbake/local-orchestrator-dots]
+    paths:
+      - 'src/core/proof-envelope.js'
+      - 'tools/release/proof.cjs'
+      - 'tools/release/proof.test.cjs'
+      - '.github/workflows/production-proof-envelope.yml'
+
+jobs:
+  production-proof-envelope:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/proof-envelope.js
+          node --check tools/release/proof.cjs
+          node --check tools/release/proof.test.cjs
+      - name: Production proof envelope tests
+        run: node --test tools/release/proof.test.cjs
