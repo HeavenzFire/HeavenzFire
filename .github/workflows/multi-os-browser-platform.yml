@@ -9,12 +9,16 @@ on:
       - '.github/workflows/multi-os-browser-platform.yml'
       - '.github/workflows/tasker.yml'
       - '.github/workflows/browserbridge-parallel.yml'
+      - '.github/workflows/cloud-agent-hive.yml'
+      - 'src/identity/**'
   pull_request:
     paths:
       - 'UnifiedField/BrowserPlatform/**'
       - '.github/workflows/multi-os-browser-platform.yml'
       - '.github/workflows/tasker.yml'
       - '.github/workflows/browserbridge-parallel.yml'
+      - '.github/workflows/cloud-agent-hive.yml'
+      - 'src/identity/**'
   workflow_dispatch:
 
 permissions:
@@ -60,7 +64,7 @@ jobs:
           node-version: ${{ matrix.node }}
 
       - name: Install locked dependencies without lifecycle scripts
-        run: npm ci --ignore-scripts --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund 2>&1 | tee "npm-ci-${{ matrix.os }}-node-${{ matrix.node }}.log"
 
       - name: Install Chromium and Linux system dependencies
         if: runner.os == 'Linux'
@@ -71,10 +75,10 @@ jobs:
         run: npx --no-install playwright install chromium
 
       - name: Validate JavaScript syntax
-        run: npm run check
+        run: npm run check 2>&1 | tee "check-${{ matrix.os }}-node-${{ matrix.node }}.log"
 
       - name: Run unit and browser integration tests
-        run: npm test
+        run: npm test 2>&1 | tee "test-${{ matrix.os }}-node-${{ matrix.node }}.log"
 
       - name: Record exact candidate test evidence
         if: success()
@@ -85,6 +89,7 @@ jobs:
             echo "- Tested commit SHA: $GITHUB_SHA"
             echo "- Runner: \`${{ matrix.os }}\`"
             echo "- Node: \`$(node --version)\`"
+            echo "- npm: \`$(npm --version)\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Create deterministic source archive digest
@@ -96,13 +101,18 @@ jobs:
           git -C "$GITHUB_WORKSPACE" archive --format=tar "$GITHUB_SHA" UnifiedField/BrowserPlatform > source.tar
           node -e 'const fs=require("node:fs");const crypto=require("node:crypto");const digest=crypto.createHash("sha256").update(fs.readFileSync("source.tar")).digest("hex");const name="source-"+process.env.MATRIX_OS+"-node-"+process.env.MATRIX_NODE+".sha256";fs.writeFileSync(name,digest+" "+process.env.GITHUB_SHA+" "+process.env.PR_HEAD_SHA+"\n");'
 
-      - name: Upload source digest evidence
+      - name: Upload source digest and clean-install/test logs
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: source-check-${{ matrix.os }}-node-${{ matrix.node }}
-          path: UnifiedField/BrowserPlatform/source-${{ matrix.os }}-node-${{ matrix.node }}.sha256
-          if-no-files-found: error
-          retention-days: 14
+          path: |
+            UnifiedField/BrowserPlatform/source-${{ matrix.os }}-node-${{ matrix.node }}.sha256
+            UnifiedField/BrowserPlatform/npm-ci-${{ matrix.os }}-node-${{ matrix.node }}.log
+            UnifiedField/BrowserPlatform/check-${{ matrix.os }}-node-${{ matrix.node }}.log
+            UnifiedField/BrowserPlatform/test-${{ matrix.os }}-node-${{ matrix.node }}.log
+          if-no-files-found: warn
+          retention-days: 7
 
   verify-reproducible-source-archive:
     name: Verify six-platform source reproducibility
@@ -191,6 +201,16 @@ jobs:
           subject-path: browser-platform-source.tar
           sbom-path: browser-platform.sbom.json
 
+      - name: Verify SLSA source provenance attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh attestation verify browser-platform-source.tar --repo HeavenzFire/HeavenzFire --signer-workflow .github/workflows/multi-os-browser-platform.yml
+
+      - name: Verify CycloneDX SBOM attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh attestation verify browser-platform-source.tar --repo HeavenzFire/HeavenzFire --signer-workflow .github/workflows/multi-os-browser-platform.yml --predicate-type https://cyclonedx.org/bom
+
       - name: Upload source archive and SBOM
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -199,4 +219,4 @@ jobs:
             browser-platform-source.tar
             browser-platform.sbom.json
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
