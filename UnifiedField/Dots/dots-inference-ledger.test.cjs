@@ -114,3 +114,27 @@ test('ledger refuses symlink paths', t => {
   fs.symlinkSync(target, filePath);
   assert.throws(() => createDotsInferenceLedger({ filePath }), /regular file/);
 });
+
+test('ledger rejects control characters in bounded identity fields', t => {
+  const { filePath } = createLedgerFixture(t);
+  const ledger = createDotsInferenceLedger({ filePath, now: () => 0 });
+
+  for (const value of ['model\\nname', 'model\\u0000name', 'model\\u007fname']) {
+    assert.throws(() => ledger.append(recordInput({ model: value })), /record is incomplete/);
+  }
+  for (const value of ['task\\rname', 'task\\u001fname', 'task\\u007fname']) {
+    assert.throws(() => ledger.append(recordInput({ taskId: value })), /record is incomplete/);
+  }
+  assert.equal(fs.readFileSync(filePath, 'utf8'), '');
+});
+
+test('ledger accepts an exact canonical UTC timestamp with millisecond precision', t => {
+  const { filePath } = createLedgerFixture(t);
+  const ledger = createDotsInferenceLedger({ filePath });
+  const timestamp = '2026-12-29T04:05:00.123Z';
+
+  const record = ledger.append(recordInput({ timestamp }));
+  assert.equal(record.timestamp, timestamp);
+  assert.equal(record.sequence, 1);
+  assert.equal(fs.readFileSync(filePath, 'utf8').endsWith('\\n'), true);
+});
