@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { runLogicalDotsProof, auditInferenceLedger, createSyntheticLedger } = require('./dots-10k-proof.cjs');
+const { runLogicalDotsProof, auditInferenceLedger, auditLegacyRuntimeLedger, createSyntheticLedger } = require('./dots-10k-proof.cjs');
 
 function fixture(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dots-10k-proof-test-'));
@@ -60,4 +60,19 @@ test('inference ledger audit rejects a torn tail', t => {
   createSyntheticLedger(filePath);
   fs.writeFileSync(filePath, fs.readFileSync(filePath, 'utf8').trimEnd());
   assert.throws(() => auditInferenceLedger(filePath), /torn tail/);
+});
+
+test('legacy Spirit Runtime ledger counts brains and flags unknown tokens without inventing a chain', t => {
+  const filePath = fixture(t);
+  const rows = [
+    { model: 'GPT-6', tokens: 'unknown', receiptHash: 'a'.repeat(64) },
+    { model: 'Muse', tokens: 'unknown', receiptHash: 'b'.repeat(64) },
+    { model: 'GPT-6', tokens: 'unknown', receiptHash: 'c'.repeat(64) }
+  ];
+  fs.writeFileSync(filePath, rows.map(row => JSON.stringify(row)).join('\\n') + '\\n');
+  const audit = auditLegacyRuntimeLedger(filePath);
+  assert.equal(audit.recordCount, 3);
+  assert.equal(audit.hashChainStatus, 'NOT_PRESENT_IN_LEGACY_SCHEMA');
+  assert.deepEqual(audit.countsByBrain, { 'GPT-6': 2, Muse: 1 });
+  assert.equal(audit.tokenAccounting.unknownTokenRecords, 3);
 });
