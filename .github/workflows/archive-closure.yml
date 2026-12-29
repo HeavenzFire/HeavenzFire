@@ -1,0 +1,32 @@
+name: Archive Closure & Final Proof
+
+on:
+  pull_request:
+    paths:
+      - 'src/core/archive-closure.js'
+      - 'tools/release/close.cjs'
+      - 'tools/release/archive-closure.test.cjs'
+      - '.github/workflows/archive-closure.yml'
+  push:
+    branches: [main, hardbake/local-orchestrator-dots]
+    paths:
+      - 'src/core/archive-closure.js'
+      - 'tools/release/close.cjs'
+      - 'tools/release/archive-closure.test.cjs'
+      - '.github/workflows/archive-closure.yml'
+
+jobs:
+  archive-closure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/archive-closure.js
+          node --check tools/release/close.cjs
+          node --check tools/release/archive-closure.test.cjs
+      - name: Archive closure tests
+        run: node --test tools/release/archive-closure.test.cjs
