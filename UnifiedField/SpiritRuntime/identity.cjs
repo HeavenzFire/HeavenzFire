@@ -37,7 +37,7 @@ function signApprovalReceipt({identity,capabilityId,action,commitSha,expiresUtc}
  const body={approverId:identity.approverId,capabilityId,action,commitSha,expiresUtc,approved:true};
  const privateKey=crypto.createPrivateKey(identity.privateKeyPem);
  if(privateKey.asymmetricKeyType!=='ed25519')throw new TypeError('SIGNING_KEY_MUST_BE_ED25519');
- const signature=crypto.sign(null,Buffer.from(canonicalize(body)),privateKey).toString('base64');
+ const signature=crypto.sign(null,Buffer.from(canonicalJson(body)),privateKey).toString('base64');
  return Object.freeze({...body,approvalHash:sha256(body),signature});
 }
 module.exports={generateIdentity,IdentityRegistry,signApprovalReceipt};
