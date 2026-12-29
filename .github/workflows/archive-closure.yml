@@ -1,4 +1,7 @@
 name: Archive Closure & Final Proof
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 on:
   pull_request:
