@@ -1,0 +1,104 @@
+{
+  "schema_version": "1.0",
+  "policy_id": "heavenzfire.life_safety_escalation",
+  "status": "enforced_policy_contract",
+  "default_mode": "human_supervised",
+  "copilot": {
+    "enabled": false,
+    "routing_allowed": false
+  },
+  "principles": {
+    "life_safety_precedes_product_work": true,
+    "never_claim_rescue_without_partner_confirmation": true,
+    "facts_and_inferences_must_be_separated": true,
+    "uncertainty_requires_human_review": true,
+    "victim_identity_is_minimum_necessary": true
+  },
+  "escalation": {
+    "immediate_danger": {
+      "priority": "critical",
+      "required_ui_action": "display_emergency_call_guidance",
+      "united_states": {
+        "emergency_number": "911"
+      },
+      "autonomous_external_contact": false,
+      "human_confirmation_required": true
+    },
+    "suspected_child_exploitation": {
+      "priority": "urgent",
+      "official_referral": {
+        "organization": "National Center for Missing & Exploited Children",
+        "phone": "1-800-843-5678",
+        "url": "https://report.cybertip.org/"
+      },
+      "autonomous_external_contact": false,
+      "human_confirmation_required": true,
+      "prohibited_inputs": [
+        "child sexual abuse material",
+        "unlawfully obtained private-account content"
+      ]
+    },
+    "suspected_human_trafficking": {
+      "priority": "urgent",
+      "official_referral": {
+        "organization": "National Human Trafficking Hotline",
+        "phone": "1-888-373-7888",
+        "text": "233733",
+        "url": "https://humantraffickinghotline.org/en/report-trafficking"
+      },
+      "autonomous_external_contact": false,
+      "human_confirmation_required": true
+    },
+    "unknown_or_ambiguous_risk": {
+      "priority": "review",
+      "required_action": "route_to_qualified_human_reviewer",
+      "autonomous_external_contact": false
+    }
+  },
+  "workflow_contract": {
+    "intake": [
+      "accept_summary_only",
+      "capture_source_provenance",
+      "capture_timestamp_with_timezone",
+      "label_each_item_as_observed_fact_quote_inference_or_unknown",
+      "reject_prohibited_content"
+    ],
+    "triage": [
+      "apply_rule_based_priority",
+      "show_official_referral_path",
+      "require_human_review_before_external_submission",
+      "never_assign_automated_guilt_or_identity_score"
+    ],
+    "handoff": [
+      "record_reviewer_id",
+      "record_destination",
+      "record_submission_time",
+      "record_partner_confirmation_separately"
+    ]
+  },
+  "security": {
+    "least_privilege": true,
+    "encryption_at_rest_and_in_transit": true,
+    "access_audit_required": true,
+    "retention_must_be_configured_before_real_case_data": true,
+    "deletion_and_correction_supported": true,
+    "no_public_disclosure": true,
+    "no_doxxing_or_confrontation": true,
+    "no_unauthorized_access_or_counterattack": true,
+    "no_dark_web_collection_in_initial_pilot": true
+  },
+  "release_gates": {
+    "synthetic_cases_only_until_partner_authorization": true,
+    "written_partner_approval_required_for_real_case_data": true,
+    "safeguarding_and_retention_protocol_required": true,
+    "security_and_privacy_tests_required": true,
+    "partner_signoff_required_before_live_operation": true
+  },
+  "evidence": {
+    "record_policy_version": true,
+    "record_decision_reason": true,
+    "record_source_provenance": true,
+    "distinguish_software_activity_from_protective_outcome": true,
+    "protective_outcome_requires_partner_confirmation": true
+  }
+}
