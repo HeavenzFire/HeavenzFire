@@ -57,8 +57,10 @@ function readStore(storePath) {
   const root = path.resolve(storePath);
   const stateFile = JSON.parse(fs.readFileSync(path.join(root, 'state.json'), 'utf8'));
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
-  if (!stateFile || !manifest || stateFile.sequence !== manifest.sequence || stateFile.stateHash !== manifest.stateHash || hash(stateFile.state) !== stateFile.stateHash) throw new Error('restored_store_integrity_invalid');
-  return { sequence: stateFile.sequence, state: canonical(stateFile.state), stateHash: stateFile.stateHash, manifest };
+  const verified = validateEnvelope({ manifest, state: stateFile.state });
+  if (!stateFile || stateFile.sequence !== verified.manifest.sequence ||
+      stateFile.stateHash !== verified.stateHash) throw new Error('restored_store_integrity_invalid');
+  return { sequence: stateFile.sequence, state: verified.state, stateHash: verified.stateHash, manifest: verified.manifest };
 }
 function createSnapshot({ snapshotPath, state, sequence, sourceCommit, createdAt }) {
   if (!snapshotPath) throw new TypeError('snapshot_path_required');
@@ -90,9 +92,18 @@ function restoreSnapshot({ snapshotPath, storePath }) {
     if (staged.stateHash !== verified.stateHash || staged.sequence !== verified.manifest.sequence) throw new Error('restore_staging_verification_failed');
     syncDirectory(stage);
     if (fs.existsSync(target)) { fs.renameSync(target, rollbackPath); previousMoved = true; }
-    try { fs.renameSync(stage, target); syncDirectory(parent); }
+    try { fs.renameSync(stage, target); }
     catch (error) {
       if (previousMoved) { fs.renameSync(rollbackPath, target); previousMoved = false; syncDirectory(parent); }
+      throw error;
+    }
+    try { syncDirectory(parent); }
+    catch (error) {
+      const failedActivation = target + '.activation-failed-' + crypto.randomUUID();
+      fs.renameSync(target, failedActivation);
+      if (previousMoved) { fs.renameSync(rollbackPath, target); previousMoved = false; }
+      fs.rmSync(failedActivation, { recursive: true, force: true });
+      syncDirectory(parent);
       throw error;
     }
     return Object.freeze({ sequence: staged.sequence, stateHash: staged.stateHash, recordCount: Array.isArray(staged.state) ? staged.state.length : null, rollbackPath: previousMoved ? rollbackPath : null });
