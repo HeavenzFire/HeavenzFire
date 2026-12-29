@@ -75,8 +75,64 @@ function validateRepositoryInventory(snapshot, registry) {
           (typeof component.evidence !== 'string' || !component.evidence.trim())) {
         errors.push('verified component ' + component.id + ' has no evidence description');
       }
+
+      const groupId = component.repositoryGroupId;
+      if (typeof groupId !== 'string' || !/^repo-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(groupId)) {
+        errors.push('component ' + component.id + ' has no valid repositoryGroupId');
+      }
+      const accountability = component.accountability;
+      if (!accountability || typeof accountability !== 'object' || Array.isArray(accountability)) {
+        errors.push('component ' + component.id + ' has no accountability record');
+      } else {
+        if (accountability.ownershipStatus === 'unassigned') {
+          if (accountability.accountableOwner !== null || accountability.ownershipEvidence !== null) {
+            errors.push('unassigned component ' + component.id + ' must not claim an owner or ownership evidence');
+          }
+        } else if (accountability.ownershipStatus === 'assigned') {
+          if (typeof accountability.accountableOwner !== 'string' || !accountability.accountableOwner.trim() ||
+              typeof accountability.ownershipEvidence !== 'string' || !accountability.ownershipEvidence.trim()) {
+            errors.push('assigned component ' + component.id + ' requires owner and ownership evidence');
+          }
+        } else {
+          errors.push('component ' + component.id + ' has an unsupported ownershipStatus');
+        }
+        if (typeof accountability.inventorySteward !== 'string' || !accountability.inventorySteward.trim()) {
+          errors.push('component ' + component.id + ' has no inventory steward');
+        }
+      }
+      if (!['single_component_record_for_repository', 'same_repository_distinct_component_record'].includes(component.repositoryRelationship)) {
+        errors.push('component ' + component.id + ' has no valid repositoryRelationship');
+      }
     }
   }
+
+    const groupByRepository = new Map();
+    const repositoryByGroup = new Map();
+    for (const component of components) {
+      if (!component || typeof component !== 'object' || Array.isArray(component) || !isRepositoryIdentity(component.repository)) continue;
+      const repositoryKey = component.repository.toLowerCase();
+      const groupId = component.repositoryGroupId;
+      if (typeof groupId !== 'string') continue;
+      if (groupByRepository.has(repositoryKey) && groupByRepository.get(repositoryKey) !== groupId) {
+        errors.push('repository ' + component.repository + ' has inconsistent repositoryGroupId values');
+      } else {
+        groupByRepository.set(repositoryKey, groupId);
+      }
+      if (repositoryByGroup.has(groupId) && repositoryByGroup.get(groupId) !== repositoryKey) {
+        errors.push('repositoryGroupId ' + groupId + ' is shared by different repositories');
+      } else {
+        repositoryByGroup.set(groupId, repositoryKey);
+      }
+    }
+    for (const component of components) {
+      if (!component || typeof component !== 'object' || Array.isArray(component) || !isRepositoryIdentity(component.repository)) continue;
+      const expectedRelationship = components.filter(item => item && item.repository?.toLowerCase() === component.repository.toLowerCase()).length > 1
+        ? 'same_repository_distinct_component_record'
+        : 'single_component_record_for_repository';
+      if (component.repositoryRelationship !== expectedRelationship) {
+        errors.push('component ' + component.id + ' has incorrect repositoryRelationship for its repository group');
+      }
+    }
 
   const unreviewed = Array.isArray(repositories)
     ? repositories.filter(item => item?.status === 'discovered_unreviewed').length
