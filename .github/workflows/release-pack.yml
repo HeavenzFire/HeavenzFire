@@ -1,0 +1,35 @@
+name: Release pack deterministic archiver
+
+on:
+  pull_request:
+    paths:
+      - 'src/core/release-pack.js'
+      - 'tools/release/pack.cjs'
+      - 'tools/release/release-pack.test.cjs'
+      - '.github/workflows/release-pack.yml'
+  push:
+    branches:
+      - hardbake/local-orchestrator-dots
+    paths:
+      - 'src/core/release-pack.js'
+      - 'tools/release/pack.cjs'
+      - 'tools/release/release-pack.test.cjs'
+      - '.github/workflows/release-pack.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  release-pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/release-pack.js
+          node --check tools/release/pack.cjs
+      - name: Release pack regression tests
+        run: node --test tools/release/release-pack.test.cjs
