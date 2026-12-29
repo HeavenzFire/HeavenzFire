@@ -25,7 +25,7 @@ for(const [name,files] of groups){
   if(!tests||failed!==0||passed!==tests)throw new Error(name+': incomplete or failing TAP summary');
   controlCharacters+=countControlCharacters(output);
   for(const file of files)controlCharacters+=countControlCharacters(fs.readFileSync(path.join(root,file),'utf8'));
-  results.push({name,files,tests,passed,failed});
+  results.push({name,files,fileHashes:files.map(file=>({file,sha256:crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex')})),tests,passed,failed});
 }
 const scan=spawnSync('git',['grep','-nE','(-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})','--','UnifiedField/SpiritRuntime'],{cwd:root,encoding:'utf8'});
 if(scan.status===0)throw new Error('Secret-pattern scan matched:\n'+scan.stdout);if(scan.status!==1)throw new Error('Secret-pattern scan failed: '+scan.stderr);
