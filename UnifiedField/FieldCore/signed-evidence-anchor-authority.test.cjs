@@ -158,6 +158,22 @@ test('advances a second anchor only when it extends the first ledger checkpoint'
   assert.equal(result.previousCheckpointHash, first.anchorHash);
 });
 
+test('rejects a newly signed anchor that rolls the ledger sequence backward', () => {
+  const authority = memoryAuthority();
+  const first = anchor(ZERO_HASH);
+  verifySignedEvidenceAnchorWithAuthority(first, {
+    ...context, checkpointAuthority: authority
+  });
+  const staleLedgerPosition = anchor(first.anchorHash, {
+    issuedAt: '2026-12-28T12:00:30.000Z',
+    ledgerSequence: 1
+  });
+  assert.throws(() => verifySignedEvidenceAnchorWithAuthority(staleLedgerPosition, {
+    ...context, checkpointAuthority: authority
+  }), /rollback_detected/);
+  assert.equal(authority.current().sequence, 1);
+});
+
 test('real Python SQLite bridge persists the trusted head across invocations', () => {
   const databasePath = path.join(tempDir, 'trusted-checkpoint.sqlite3');
   const authority = createSQLiteCheckpointAuthority({ databasePath });
