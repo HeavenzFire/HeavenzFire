@@ -95,7 +95,7 @@ async function resolvePublicOnlineEndpoint(provider, { lookup = dns.lookup } = {
   let cursor = 0;
   const pinnedLookup = (hostname, options, callback) => {
     if (typeof options === 'function') { callback = options; options = {}; }
-    if (String(hostname || '').toLowerCase().replace(/\\.$/, '') !== url.hostname.toLowerCase().replace(/\\.$/, '')) {
+    if (String(hostname || '').toLowerCase().replace(/\.$/, '') !== url.hostname.toLowerCase().replace(/\.$/, '')) {
       const error = Object.assign(new Error('pinned_hostname_mismatch'), { code:'ENOTFOUND' });
       return queueMicrotask(() => callback(error));
     }
