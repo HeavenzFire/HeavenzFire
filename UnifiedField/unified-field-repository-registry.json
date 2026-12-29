@@ -2,10 +2,10 @@
   "schema": "heavenzfire.unified-field.repository-registry.v1",
   "purpose": "Federated registry for the combined HeavenzFire repository ecosystem",
   "model": "A repository is a component node; integration occurs through versioned adapters and shared task/evidence contracts, not by blindly copying all source into one repository.",
-  "completeness": "inventory-paginated-but-code-review-partial",
+  "completeness": "branch-tree-observed;repository-discovery-snapshot-historical;component-source-review-partial;accountable-owners-unassigned-until-evidenced",
   "inventorySnapshot": "UnifiedField/unified-field-repository-inventory.snapshot.json",
-  "inventoryLimitations": "The separate list_repositories endpoint returned 100 names at offset 0 and zero at offset 100, omitting the known OpenSourceAIHub repository. The paginated installed-repository search for user:HeavenzFire returned 276 unique repositories (pages 100, 100, 76, then 0), including OpenSourceAIHub. This is complete for that query result set, not proof that every account repository is indexed or accessible; all entries still need code-level review.",
-  "lastReviewed": "2026-11-01",
+  "inventoryLimitations": "The separate list_repositories endpoint returned 100 names at offset 0 and zero at offset 100, omitting the known OpenSourceAIHub repository. The paginated installed-repository search for user:HeavenzFire returned 276 unique repositories (pages 100, 100, 76, then 0), including OpenSourceAIHub. This is complete for that query result set, not proof that every account repository is indexed or accessible; all entries still need code-level review. Branch-tree observation was refreshed at c17f0682fcd8735a26656fabf9e881bb4bc315ca and is documented in ROADMAP-PROTOTYPE-INVENTORY.md. The GitHub connector did not permit account repository-list/search endpoints during this refresh; therefore the 276-result discovery set remains historical, not freshly re-enumerated. GitHub namespace ownership is not evidence of accountable component ownership; all accountable owners remain explicitly unassigned until supported by owner evidence.",
+  "lastReviewed": "2026-12-28",
   "taskContract": "heavenzfire.shared-task.v1",
   "invariants": [
     "pending approval never implies approved",
@@ -19,14 +19,30 @@
       "repository": "HeavenzFire/HeavenzFire",
       "role": "shared-contract-and-integration-documentation",
       "status": "in-progress",
-      "evidence": "draft PR feat/shared-task-contract-v1"
+      "evidence": "draft PR feat/shared-task-contract-v1",
+      "repositoryGroupId": "repo-heavenzfire-heavenzfire",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "same_repository_distinct_component_record"
     },
     {
       "id": "open-source-ai-hub",
       "repository": "HeavenzFire/OpenSourceAIHub",
       "role": "local-first-model-inventory-and-agent-handoff",
       "status": "adapter-proposed",
-      "evidence": "README.md plus draft adapter PR #1: https://github.com/HeavenzFire/OpenSourceAIHub/pull/1; connected-PC server/pipeline/inbox syntax checks passed; 20 combined tests passed including actual cross-repository proposal delivery; persistent inbox deployment and full live R&D cycle not verified"
+      "evidence": "README.md plus draft adapter PR #1: https://github.com/HeavenzFire/OpenSourceAIHub/pull/1; connected-PC server/pipeline/inbox syntax checks passed; 20 combined tests passed including actual cross-repository proposal delivery; persistent inbox deployment and full live R&D cycle not verified",
+      "repositoryGroupId": "repo-heavenzfire-opensourceaihub",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "single_component_record_for_repository"
     },
     {
       "id": "unified-codebase",
@@ -38,91 +54,195 @@
       "sourceRefs": [
         "https://github.com/HeavenzFire/UnifiedCodebase/pull/16",
         "https://github.com/HeavenzFire/UnifiedCodebase/commit/17836902fcb5832688400a1fc8f0e985159d47eb"
-      ]
+      ],
+      "repositoryGroupId": "repo-heavenzfire-unifiedcodebase",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "single_component_record_for_repository"
     },
     {
       "id": "ollama-runtime",
       "repository": "HeavenzFire/ollama",
       "role": "inference-runtime-dependency",
       "status": "dependency-review-required",
-      "evidence": "repository metadata; provenance of changes must be audited before attribution"
+      "evidence": "repository metadata; provenance of changes must be audited before attribution",
+      "repositoryGroupId": "repo-heavenzfire-ollama",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "single_component_record_for_repository"
     },
     {
       "id": "llama-cpp-backend",
       "repository": "HeavenzFire/llama.cpp",
       "role": "inference-backend-dependency",
       "status": "dependency-review-required",
-      "evidence": "repository metadata"
+      "evidence": "repository metadata",
+      "repositoryGroupId": "repo-heavenzfire-llama-cpp",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "single_component_record_for_repository"
     },
     {
       "id": "qwen-agent",
       "repository": "HeavenzFire/Qwen-AgentJC",
       "role": "agent-capability-candidate",
       "status": "candidate-review-required",
-      "evidence": "README links QwenLM/Qwen-Agent documentation and resources; root package.json was not found. Treat as an upstream agent-framework candidate until fork provenance, license, interfaces, and isolated smoke tests are verified."
+      "evidence": "README links QwenLM/Qwen-Agent documentation and resources; root package.json was not found. Treat as an upstream agent-framework candidate until fork provenance, license, interfaces, and isolated smoke tests are verified.",
+      "repositoryGroupId": "repo-heavenzfire-qwen-agentjc",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "single_component_record_for_repository"
     },
     {
       "id": "edge-extensions",
       "repository": "HeavenzFire/MicrosoftEdge-Extensions",
       "role": "browser-integration-candidate",
       "status": "candidate-review-required",
-      "evidence": "repository metadata"
+      "evidence": "repository metadata",
+      "repositoryGroupId": "repo-heavenzfire-microsoftedge-extensions",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "same_repository_distinct_component_record"
     },
     {
       "id": "multimodal-root",
       "repository": "HeavenzFire/EntangledMultimodalSystem",
       "role": "multimodal-research-candidate",
       "status": "candidate-review-required",
-      "evidence": "repository metadata"
+      "evidence": "repository metadata",
+      "repositoryGroupId": "repo-heavenzfire-entangledmultimodalsystem",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "same_repository_distinct_component_record"
     },
     {
       "id": "multimodal-variant-1",
       "repository": "HeavenzFire/EntangledMultimodalSystem-1",
       "role": "multimodal-research-candidate",
       "status": "candidate-review-required",
-      "evidence": "repository metadata"
+      "evidence": "repository metadata",
+      "repositoryGroupId": "repo-heavenzfire-entangledmultimodalsystem-1",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "single_component_record_for_repository"
     },
     {
       "id": "multimodal-variant-2",
       "repository": "HeavenzFire/EntangledMultimodalSystem-2",
       "role": "multimodal-research-candidate",
       "status": "candidate-review-required",
-      "evidence": "repository metadata"
+      "evidence": "repository metadata",
+      "repositoryGroupId": "repo-heavenzfire-entangledmultimodalsystem-2",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "single_component_record_for_repository"
     },
     {
       "id": "multimodal-variant-3",
       "repository": "HeavenzFire/EntangledMultimodalSystem-3",
       "role": "multimodal-research-candidate",
       "status": "candidate-review-required",
-      "evidence": "repository metadata"
+      "evidence": "repository metadata",
+      "repositoryGroupId": "repo-heavenzfire-entangledmultimodalsystem-3",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "single_component_record_for_repository"
     },
     {
       "id": "spirit-engine",
       "repository": "HeavenzFire/Spirit_Engine",
       "role": "framework-candidate",
       "status": "candidate-review-required",
-      "evidence": "repository metadata"
+      "evidence": "repository metadata",
+      "repositoryGroupId": "repo-heavenzfire-spirit-engine",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "same_repository_distinct_component_record"
     },
     {
       "id": "spirit-angelus",
       "repository": "HeavenzFire/spirit-angelus",
       "role": "framework-candidate",
       "status": "candidate-review-required",
-      "evidence": "repository metadata"
+      "evidence": "repository metadata",
+      "repositoryGroupId": "repo-heavenzfire-spirit-angelus",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "single_component_record_for_repository"
     },
     {
       "id": "spirit-angelus-framework",
       "repository": "HeavenzFire/SpiritAngelusFramework",
       "role": "framework-candidate",
       "status": "candidate-review-required",
-      "evidence": "repository metadata"
+      "evidence": "repository metadata",
+      "repositoryGroupId": "repo-heavenzfire-spiritangelusframework",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "single_component_record_for_repository"
     },
     {
       "id": "5d-framework",
       "repository": "HeavenzFire/5D-FRAMEWORK",
       "role": "framework-candidate",
       "status": "candidate-review-required",
-      "evidence": "repository metadata"
+      "evidence": "repository metadata",
+      "repositoryGroupId": "repo-heavenzfire-5d-framework",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "single_component_record_for_repository"
     },
     {
       "id": "elysium-gateway",
@@ -135,7 +255,15 @@
       "sourceRefs": [
         "https://github.com/HeavenzFire/Elysium-Gateway/blob/main/vite.config.ts",
         "https://github.com/HeavenzFire/Elysium-Gateway/blob/main/services/geminiService.ts"
-      ]
+      ],
+      "repositoryGroupId": "repo-heavenzfire-elysium-gateway",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "single_component_record_for_repository"
     },
     {
       "id": "sovereign-node-prototype",
@@ -149,7 +277,15 @@
         "https://github.com/HeavenzFire/Sovereign-Node-/blob/main/server.ts",
         "https://github.com/HeavenzFire/Sovereign-Node-/blob/main/src/lib/syntropic-engine.ts",
         "https://github.com/HeavenzFire/Sovereign-Node-/blob/main/src/lib/model-advisors.ts"
-      ]
+      ],
+      "repositoryGroupId": "repo-heavenzfire-sovereign-node",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "single_component_record_for_repository"
     },
     {
       "id": "spirit-engine-recovery",
@@ -163,7 +299,15 @@
         "https://github.com/HeavenzFire/Spirit_Engine/blob/main/README.md",
         "https://github.com/HeavenzFire/Spirit_Engine/blob/main/scripts/recovery.py",
         "https://github.com/HeavenzFire/Spirit_Engine/blob/main/tests/test_recovery.py"
-      ]
+      ],
+      "repositoryGroupId": "repo-heavenzfire-spirit-engine",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "same_repository_distinct_component_record"
     },
     {
       "id": "edge-extensions-upstream-samples",
@@ -175,7 +319,15 @@
       "sourceRefs": [
         "https://github.com/HeavenzFire/MicrosoftEdge-Extensions/blob/main/README.md",
         "https://github.com/HeavenzFire/MicrosoftEdge-Extensions/blob/main/package.json"
-      ]
+      ],
+      "repositoryGroupId": "repo-heavenzfire-microsoftedge-extensions",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "same_repository_distinct_component_record"
     },
     {
       "id": "syntropic-kernel-explore",
@@ -187,7 +339,15 @@
       "sourceRefs": [
         "https://github.com/HeavenzFire/Syntropic-Kernel-Code-Explore/blob/main/README.md",
         "https://github.com/HeavenzFire/Syntropic-Kernel-Code-Explore/blob/main/package.json"
-      ]
+      ],
+      "repositoryGroupId": "repo-heavenzfire-syntropic-kernel-code-explore",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "single_component_record_for_repository"
     },
     {
       "id": "pantheon-neural-intelligence",
@@ -198,7 +358,15 @@
       "evidence": "Root README.md was not found in the inspected default branch. package.json declares a tsx server.ts entry, Vite build, Express/WebSocket/Gemini-related dependencies. Route behavior, permissions, secrets handling, tests, and deployment binding have not yet been reviewed.",
       "sourceRefs": [
         "https://github.com/HeavenzFire/The-Pantheon-of-Neural-Intelligence-/blob/main/package.json"
-      ]
+      ],
+      "repositoryGroupId": "repo-heavenzfire-the-pantheon-of-neural-intelligence",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "single_component_record_for_repository"
     },
     {
       "id": "ecosystem-audit-docs",
@@ -209,7 +377,15 @@
       "evidence": "README claims a complete 256+ repository inventory and production readiness, but direct default-branch fetches of the linked root paths 1-COMPLETE_REPO_INVENTORY.csv and 2-ARCHITECTURE_MAP.json returned 404. Treat the README's completeness/production claims as unverified until the referenced artifacts are located and reconciled against the 276-result paginated search snapshot.",
       "sourceRefs": [
         "https://github.com/HeavenzFire/HEAVENZFIRE-ECOSYSTEM-AUDIT/blob/main/README.md"
-      ]
+      ],
+      "repositoryGroupId": "repo-heavenzfire-heavenzfire-ecosystem-audit",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "single_component_record_for_repository"
     },
     {
       "id": "entangled-multimodal-root",
@@ -220,7 +396,15 @@
       "evidence": "README includes claims that its equations prove consciousness collapses quantum waves and measure collective consciousness impact, but the inspected root README did not provide reproducible experiments or empirical validation for those claims; package.json was not found at the root. Preserve as speculative research material until testable definitions, methods, data, and independent replication are supplied.",
       "sourceRefs": [
         "https://github.com/HeavenzFire/EntangledMultimodalSystem/blob/main/README.md"
-      ]
+      ],
+      "repositoryGroupId": "repo-heavenzfire-entangledmultimodalsystem",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "same_repository_distinct_component_record"
     },
     {
       "id": "unified-field-browser-bridge",
@@ -233,7 +417,15 @@
         "UnifiedField/BrowserBridge/README.md",
         "UnifiedField/BrowserBridge/manifest.json",
         "UnifiedField/BrowserBridge/browser-bridge.test.cjs"
-      ]
+      ],
+      "repositoryGroupId": "repo-heavenzfire-heavenzfire",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "same_repository_distinct_component_record"
     },
     {
       "id": "orloj-agent-infrastructure",
@@ -244,7 +436,15 @@
       "upstreamRevision": "00091ac69b8f72a20969e7b02a73248b075125f2",
       "license": "Apache-2.0",
       "adapter": "UnifiedField/OrlojAdapter/orloj-adapter.cjs",
-      "evidence": "Pinned upstream API reviewed. HeavenzFire PR #128 merged as 907180b70bc6f371003fb939a5904ee8ce6a3552; adapter-contract CI passed on PR head. Adapter reads /healthz and /v1/capabilities, submits Task resources only for explicitly approved HeavenzFire records with approval evidence, and reads task status. No live Orloj service was available; live task execution remains unverified."
+      "evidence": "Pinned upstream API reviewed. HeavenzFire PR #128 merged as 907180b70bc6f371003fb939a5904ee8ce6a3552; adapter-contract CI passed on PR head. Adapter reads /healthz and /v1/capabilities, submits Task resources only for explicitly approved HeavenzFire records with approval evidence, and reads task status. No live Orloj service was available; live task execution remains unverified.",
+      "repositoryGroupId": "repo-orlojhq-orloj",
+      "accountability": {
+        "accountableOwner": null,
+        "ownershipStatus": "unassigned",
+        "ownershipEvidence": null,
+        "inventorySteward": "Instance 29/48"
+      },
+      "repositoryRelationship": "single_component_record_for_repository"
     }
   ],
   "requiredComponentStatuses": [
