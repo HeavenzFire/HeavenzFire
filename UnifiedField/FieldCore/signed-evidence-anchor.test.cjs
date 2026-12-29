@@ -27,7 +27,10 @@ function signed(overrides = {}) {
 }
 function verify(anchor, overrides = {}) {
   return verifySignedEvidenceAnchor(anchor, {
-    publicKey: keys.publicKey, manifest, now, ...overrides
+    publicKey: keys.publicKey, manifest, now,
+    expectedRepository: base.repository, expectedBranch: base.branch,
+    expectedCommitSha: base.commitSha, minimumSequence: 42,
+    expectedPreviousAnchorHash: null, ...overrides
   });
 }
 
@@ -51,9 +54,7 @@ test('rejects a manifest that does not contain the exact signed ledger head arti
     createdAt: '2026-12-28T12:00:00.000Z'
   });
   const anchor = signed();
-  assert.throws(() => verifySignedEvidenceAnchor(anchor, {
-    publicKey: keys.publicKey, manifest: otherManifest, now
-  }), /manifest_digest_mismatch|does_not_bind_ledger_head/);
+  assert.throws(() => verify(anchor, { manifest: otherManifest }), /manifest_digest_mismatch|does_not_bind_ledger_head/);
 });
 
 test('rejects payload, signature, anchor digest, and wrong-key tampering', () => {
@@ -66,7 +67,7 @@ test('rejects payload, signature, anchor digest, and wrong-key tampering', () =>
   const changedHash = { ...anchor, anchorHash: '0'.repeat(64) };
   assert.throws(() => verify(changedHash), /digest_mismatch/);
   const other = crypto.generateKeyPairSync('ed25519');
-  assert.throws(() => verifySignedEvidenceAnchor(anchor, { publicKey: other.publicKey, manifest, now }), /key_mismatch/);
+  assert.throws(() => verify(anchor, { publicKey: other.publicKey }), /key_mismatch/);
 });
 
 test('rejects wrong repository, branch, commit, rollback sequence, and predecessor', () => {
@@ -97,4 +98,11 @@ test('rejects malformed manifests, timestamps, sequences, and non-Ed25519 keys',
   assert.throws(() => signed({ issuedAt: 'not-a-date' }), /timestamp/);
   const rsa = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
   assert.throws(() => signed({ privateKey: rsa.privateKey }), /ed25519/);
+});
+
+test('requires an independent trusted rollback floor and exact branch/commit context', () => {
+  const anchor = signed();
+  assert.throws(() => verifySignedEvidenceAnchor(anchor, {
+    publicKey: keys.publicKey, manifest, now
+  }), /trust_context_required/);
 });
