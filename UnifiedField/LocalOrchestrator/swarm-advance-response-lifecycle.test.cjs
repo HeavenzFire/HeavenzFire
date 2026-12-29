@@ -69,7 +69,8 @@ test('pinned HTTPS uses the initial status and header snapshots throughout respo
   assert.equal(result.ok, true);
   assert.equal(result.code, 'PINNED_HTTPS_RESPONSE_RECEIVED');
   assert.equal(result.statusCode, 200);
-  assert.deepEqual(result.headers, {});
+  assert.deepEqual({...result.headers}, {});
+  assert.equal(Object.getPrototypeOf(result.headers), null);
   assert.equal(result.body, 'ok');
   assert.equal(statusReads, 1);
   assert.equal(headerReads, 1);
