@@ -147,3 +147,45 @@ test('malformed registry containers and repository values return validation erro
   assert.doesNotThrow(() => validateRepositoryInventory(snapshot, malformedRepository));
   assert.ok(validateRepositoryInventory(snapshot, malformedRepository).errors.includes('component malformed-repository-fixture has no owner/repository identity'));
 });
+
+
+test('every discovered repository has explicit provenance, license, and test review state', () => {
+  const report = validateRepositoryInventory(snapshot, registry);
+  assert.equal(report.ok, true, report.errors.join('; '));
+  assert.equal(report.provenanceUnreviewed, snapshot.repositories.length);
+  assert.equal(report.licensesUnreviewed, snapshot.repositories.length);
+  assert.equal(report.testsNotRun, snapshot.repositories.length);
+});
+
+test('missing per-repository review state fails closed', () => {
+  const invalid = structuredClone(snapshot);
+  delete invalid.repositories[0].review;
+  const report = validateRepositoryInventory(invalid, registry);
+  assert.equal(report.ok, false);
+  assert.ok(report.errors.some(error => error.includes('has no explicit provenance/license/test review state')));
+});
+
+test('reviewed provenance and licenses require evidence and a review timestamp', () => {
+  for (const field of ['provenance', 'license']) {
+    const invalid = structuredClone(snapshot);
+    invalid.repositories[0].review[field + 'Status'] = 'reviewed';
+    assert.ok(validateRepositoryInventory(invalid, registry).errors.some(error => error.includes('requires evidence and reviewedAt')));
+  }
+});
+
+test('test pass or failure requires evidence and a review timestamp', () => {
+  for (const state of ['passed', 'failed']) {
+    const invalid = structuredClone(snapshot);
+    invalid.repositories[0].review.testStatus = state;
+    assert.ok(validateRepositoryInventory(invalid, registry).errors.some(error => error.includes('require evidence and reviewedAt')));
+  }
+});
+
+test('malformed evidence state and unsupported review labels fail closed', () => {
+  const invalid = structuredClone(snapshot);
+  invalid.repositories[0].review.licenseStatus = 'approved-without-review';
+  invalid.repositories[1].review.testEvidence = null;
+  const errors = validateRepositoryInventory(invalid, registry).errors;
+  assert.ok(errors.some(error => error.includes('invalid license review state')));
+  assert.ok(errors.some(error => error.includes('invalid test review state')));
+});
