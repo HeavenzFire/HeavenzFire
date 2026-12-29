@@ -1,0 +1,34 @@
+name: Final air-gap seal
+on:
+  pull_request:
+    paths:
+      - 'src/core/final-seal.js'
+      - 'tools/release/final-seal.cjs'
+      - 'tools/release/final-seal.test.cjs'
+      - '.github/workflows/final-airgap-seal.yml'
+  push:
+    branches:
+      - main
+      - hardbake/local-orchestrator-dots
+    paths:
+      - 'src/core/final-seal.js'
+      - 'tools/release/final-seal.cjs'
+      - 'tools/release/final-seal.test.cjs'
+      - '.github/workflows/final-airgap-seal.yml'
+permissions:
+  contents: read
+jobs:
+  final-airgap-seal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/final-seal.js
+          node --check tools/release/final-seal.cjs
+          node --check tools/release/final-seal.test.cjs
+      - name: Final air-gap seal tests
+        run: node --test tools/release/final-seal.test.cjs
