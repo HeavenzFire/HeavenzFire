@@ -345,20 +345,20 @@
       "merge": "0ee964548a31f924f7811b98112c44de8a7d44f8",
       "runs": {
         "queued": [
-          52474792657,
-          52474792632,
-          52474792574,
-          52474792623,
-          52474792655,
-          52474792668,
-          52474792578,
-          52474792624,
-          52474792588,
-          52474792913
+          52474917696,
+          52474917979,
+          52474917731,
+          52474917663,
+          52474917739,
+          52474917652,
+          52474917708,
+          52474917662,
+          52474917655
         ],
-        "cancelled": [
-          52474792631,
-          52474792780
+        "pending": [
+          52474917722,
+          52474917754,
+          52474917687
         ]
       },
       "tests": "NOT_EXECUTED"
@@ -395,10 +395,10 @@
   "blockers": [
     "PR #474 cutover/signoff merge workflows remain queued/pending; no completed full regression or secret-scan pass is verified.",
     "PR #475 exact-checkout receipt tooling is merged, but its four workflow runs are queued and no signed green receipt artifact is verified.",
-    "PR #478 is merged into the latest freeze branch; its freeze, Local Orchestrator, Dots, parity, and secret-scan workflows are queued; no pass is verified.",
     "PR #472 and latest continuation #477 are closed unmerged; no 10K artifact or numeric P95/throughput/memory result is verified.",
     "Production restore, production load, and infrastructure rollback have not been executed.",
-    "Zach production approval is not granted."
+    "Zach production approval is not granted.",
+    "PR #478 is merged into latest freeze branch; all 12 exact-head Actions runs are queued or pending, so its tests and secret scan are not verified."
   ],
   "currentSeparateOpenPRs": [
     [
@@ -460,5 +460,5 @@
       "scope": "additive Local Orchestrator routing/circuit-breaker workstream"
     }
   ],
-  "packSha256": "4d087647853950de287695134d597f20738d7587f12b6144d4a572de7a646ddc"
+  "packSha256": "b194e88a3bb65558c9934f7b35cc842850b95f36a47551b23ed6ba0cdf1be0ec"
 }
