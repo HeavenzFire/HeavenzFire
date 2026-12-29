@@ -1,87 +1,32 @@
 # Private ZDH runner-control bootstrap
 
-This folder is a copy-ready template for a separate private repository. It does
-not change the visibility of `HeavenzFire/HeavenzFire`.
+The application repository `HeavenzFire/HeavenzFire` remains public.
 
-## Target repository
+## Required private repository
 
-Create an empty private repository named:
+Zachary must create `HeavenzFire/HeavenzFire-runner-control` as a private repository. GitHub currently returns 404 for this target, and the connected GitHub actions do not expose repository creation.
 
-`HeavenzFire/heavenzfire-runner-control`
+Do not repurpose `HeavenzFire/Enki` or any other existing private repository unless Zachary explicitly designates it. A branch-only preparation branch exists in Enki from an earlier mistaken assumption; it is not the designated controller and must not be activated or used.
 
-The connected GitHub controls available to this workspace can read repositories
-and commit files to an existing branch, but do not expose a repository-creation
-operation. Therefore the empty private repository must be created by Zachary in
-GitHub's New repository UI. Choose **Private**, do not initialize with a README,
-license, or .gitignore. No paid features are required.
+## Canonical workflow
 
-## Copy these files
+Copy `.github/runner-control-template/zdh-inference.yml` from the public application branch `feat/owned-floor-runtime-sync-20261228` into the new private repository as `.github/workflows/zdh-inference.yml`.
 
-Copy this workflow from the public PR branch into the private repository at the
-root path shown:
+The workflow requires the exact full SHA of the current owned-floor feature branch and typed `RUN` confirmation. It checks the branch tip before detached checkout, checks 8GB-class RAM and at least 2048 MB free, verifies installed models, runs tests, then executes named role brains sequentially. A single repository-level ZDH runner enforces concurrency one; each dispatch receives a unique concurrency group so GitHub does not replace pending dispatches.
 
-- Source: `runner-control-bootstrap/.github/workflows/zdh-local-inference.yml`
-- Destination: `.github/workflows/zdh-local-inference.yml`
+## Runner and access boundary
 
-This workflow is deliberately manual-dispatch only. Each run requires:
-1. The exact current 40-character head SHA of public
-   `HeavenzFire/HeavenzFire` branch `fix/hive-orchestrator-ready`.
-2. The operator to type `RUN` into the confirmation input.
+Register exactly one runner at repository scope in the private controller, with labels `self-hosted`, `Windows`, `X64`, `zdh-8gb`, and `heavenzfire-inference`. Never register it to the public application repository or a broad organization runner group. Keep the process under Zachary's Windows account. No hidden service, tunnel, or alternate account is authorized.
 
-It fetches only that branch's current head and refuses to run if the supplied
-SHA does not exactly match. It never checks out a PR merge ref, arbitrary fork,
-or caller-supplied URL. The workflow performs no git push or commit to either
-repository. Its redacted evidence is uploaded as a private-repository Actions
-artifact.
+## Evidence and integrations
 
-## Register the one ZDH runner
+- Actual inference counts require a successful local-provider receipt with named worker, provider, model, route, provider-issued request ID, and response SHA-256.
+- Simulated calls and queued jobs count as zero actual inference.
+- Supabase ledger writes count only after exact job and receipt readback. Configure secrets only in the private repository after owner review; no secret values belong in source or logs.
+- Cloudflare edge deployment is separate and owner-controlled. HTTP 202 is not proof that inference started.
+- No SQL migration is applied by this workflow.
+- No model download, paid API, Copilot, or paid runner is allowed.
 
-In the private repository, open Settings → Actions → Runners → New self-hosted
-runner → Windows → x64. Install the official runner package in a dedicated
-folder such as `C:\\actions-runner-zdh`, outside personal documents and the
-Spirit Engine workspace.
+## Revocation
 
-Register exactly one runner named `ZDH` with custom labels:
-
-- `zdh-8gb`
-- `heavenzfire-inference`
-
-GitHub supplies `self-hosted`, `Windows`, and `X64` automatically. Do not
-register a second runner with these labels and do not use `--replace`.
-
-Use a dedicated least-privilege Windows service account. Do not grant access to
-unrelated user files or credentials. Keep Ollama on loopback
-`http://127.0.0.1:11434`.
-
-## Execution contract
-
-- One registered runner serializes every matching job across this private repo.
-- Role inference is sequential: `--max-parallel=1`.
-- RAM admission requires a 6–10 GB detected host and at least 2,048 MB free.
-  The gate runs before checkout and model work. It never kills Chrome or any
-  process.
-- Only the preinstalled `qwen2.5:0.5b` model is accepted. No model download,
-  paid API, Copilot, or cloud inference occurs.
-- Syntax and full role/Hive/worker regression suites must pass before inference.
-- Successful provider receipts are counted only when marked actual and backed
-  by provider evidence. Configured role identities, mocks, and queued jobs count
-  as zero.
-- Artifacts are retained for 14 days in the private control repository. Local
-  checkpoint files remain the detailed per-role journal.
-- GitHub's scheduler and runner polling interval are not deterministic; the
-  single runner provides automatic next-job pickup, not a zero-second SLA.
-
-## Revocation and ownership
-
-Zachary can pause or remove the runner service from the private repository's
-runner settings and can revoke the runner registration there. The workflow
-contains no runner token, API key, Supabase key, Cloudflare secret, or other
-credential. Do not paste registration tokens into chat or commit them.
-
-## Not yet connected
-
-This bootstrap does not create or configure Cloudflare resources, DNS, Supabase
-projects, database credentials, or a sync service. The Cloudflare edge contract
-and Supabase schema migration in the public source repository are design/test
-artifacts only. Connect the Supabase app and separately authorize project
-selection and migration application before any remote database changes.
+Zachary can disable the private repository runner, stop the owner-controlled runner process, and revoke Cloudflare and Supabase credentials from their respective owner consoles.
