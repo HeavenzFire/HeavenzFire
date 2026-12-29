@@ -1,0 +1,44 @@
+{
+  "schema": "heavenzfire.private-runner-policy.v1",
+  "repository_visibility": "private",
+  "control_repository": "HeavenzFire/HeavenzFire-Runner-Control",
+  "control_branch": "runner-control",
+  "authorized_actor": "HeavenzFire",
+  "source_repository": "HeavenzFire/HeavenzFire",
+  "source_branch": "fix/hive-orchestrator-ready",
+  "source_sha_required": true,
+  "source_sha_must_equal_branch_tip": true,
+  "runner_labels": ["self-hosted", "Windows", "X64", "zdh", "heavenzfire", "hive"],
+  "concurrency": 1,
+  "cancel_in_progress": false,
+  "ram": {
+    "expected_total_mb_min": 6144,
+    "expected_total_mb_max": 10240,
+    "minimum_free_mb": 2048,
+    "terminate_processes": false
+  },
+  "inference": {
+    "provider": "ollama-local",
+    "model": "qwen2.5:0.5b",
+    "max_parallel": 1,
+    "max_tokens": 128,
+    "timeout_ms": 60000,
+    "named_roles": 16,
+    "role_count_is_not_model_instance_count": true
+  },
+  "evidence": {
+    "github_artifact_retention_days": 14,
+    "actual_and_simulated_counts_separate": true,
+    "no_response_text_in_receipt_artifact": true
+  },
+  "forbidden": [
+    "pull_request-triggered-self-hosted-execution",
+    "fork-execution",
+    "arbitrary-command-input",
+    "secret-values-in-source-or-logs",
+    "force-push",
+    "automatic-main-merge",
+    "automatic-deployment",
+    "process-termination"
+  ]
+}
