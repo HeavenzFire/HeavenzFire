@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param([string]$Namespace = 'default')
 $ErrorActionPreference = 'Stop'
-if ($Namespace -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,47}
+if ($Namespace -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$') { throw 'invalid_state_namespace' }
 $taskName = 'HeavenzFire-CANOPY-LocalStack'
 $launcher = Join-Path $PSScriptRoot 'start-canopy-stack.ps1'
 $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
@@ -28,7 +28,7 @@ if (-not (Test-Path -LiteralPath $launcher)) { throw 'canopy_launcher_not_found'
 if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) {
   throw 'canopy_task_already_exists_inspect_before_replacing'
 }
-$arguments = '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + $launcher + '"'
+$arguments = '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + $launcher + '" -Namespace "' + $Namespace + '"'
 $workingDirectory = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $action = New-ScheduledTaskAction -Execute $powershell -Argument $arguments -WorkingDirectory $workingDirectory
 $atLogon = New-ScheduledTaskTrigger -AtLogOn -User $user
