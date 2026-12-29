@@ -1120,3 +1120,32 @@ test('side-effecting failover rejects control characters and oversized idempoten
     assert.equal(calls,0);
   }
 });
+
+
+test('side-effecting failover enforces the complete printable ASCII idempotency boundary', async () => {
+  const validKey='!'.repeat(256);
+  const seen=[];
+  const accepted=await executeWithFailover({
+    routes:[{id:'primary'}],
+    sideEffecting:true,
+    idempotencyKey:validKey,
+    invoke:async(route,context)=>{seen.push(context.idempotencyKey);return {ok:true};}
+  });
+  assert.equal(accepted.ok,true);
+  assert.deepEqual(seen,[validKey]);
+
+  for(const idempotencyKey of [
+    ' key', 'key ', 'bad\\0key', 'bad\\tkey', 'bad\\rkey',
+    'bad\\x7fkey', 'café', 'x'.repeat(257)
+  ]) {
+    let calls=0;
+    const result=await executeWithFailover({
+      routes:[{id:'primary'},{id:'fallback'}],
+      sideEffecting:true,
+      idempotencyKey,
+      invoke:async()=>{calls++;return {ok:true};}
+    });
+    assert.deepEqual(result,{ok:false,code:'IDEMPOTENCY_KEY_INVALID',attempts:[]});
+    assert.equal(calls,0);
+  }
+});
