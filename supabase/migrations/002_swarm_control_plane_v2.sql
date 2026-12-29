@@ -151,7 +151,7 @@ declare w public.swarm_workers%rowtype; t public.swarm_tasks%rowtype; token bigi
 begin
   if p_lease_ms<1000 or p_lease_ms>3600000 then raise exception 'INVALID_LEASE_DURATION' using errcode='22023'; end if;
   select * into w from public.swarm_workers where worker_id=p_worker_id for update;
-  if not found or w.status in ('blocked','disabled') or w.last_heartbeat_at is null or w.last_heartbeat_at<now()-interval '90 seconds' then raise exception 'WORKER_NOT_LIVE' using errcode='P0002'; end if;
+  if not found or w.status in ('blocked','disabled') or w.last_heartbeat_at is null or w.last_heartbeat_at is null or w.last_heartbeat_at<now()-interval '90 seconds' then raise exception 'WORKER_NOT_LIVE' using errcode='P0002'; end if;
   if exists(select 1 from public.swarm_leases where worker_id=p_worker_id and released_at is null and lease_until>now()) then return null; end if;
   select * into t from public.swarm_tasks where status='queued' and target_kind=w.worker_kind
     and required_capabilities <@ w.capabilities order by created_at,task_id for update skip locked limit 1;
