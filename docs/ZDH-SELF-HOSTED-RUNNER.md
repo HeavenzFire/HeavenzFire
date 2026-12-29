@@ -12,7 +12,7 @@ The repository was verified public when this runbook was prepared. Do not regist
 
 ## Required labels
 
-The Windows runner has GitHub's default labels plus one custom label: self-hosted, windows, x64, zdh.
+The Windows runner has GitHub's default labels plus two custom labels: zdh and heavenzfire, in addition to the defaults self-hosted, windows, and x64.
 
 The workflow requires:
 
@@ -35,7 +35,7 @@ Set-Location 'C:\actions-runner-zdh'
 $secureToken = Read-Host 'One-time GitHub runner registration token' -AsSecureString
 $runnerToken = [System.Net.NetworkCredential]::new('', $secureToken).Password
 try {
-    $configArgs = @('--unattended', '--url', 'https://github.com/HeavenzFire/HeavenzFire', '--token', $runnerToken, '--name', 'ZDH', '--labels', 'zdh', '--work', '_work')
+    $configArgs = @('--unattended', '--url', 'https://github.com/HeavenzFire/HeavenzFire', '--token', $runnerToken, '--name', 'ZDH', '--labels', 'zdh,heavenzfire', '--work', '_work')
     & .\config.cmd @configArgs
     if ($LASTEXITCODE -ne 0) { throw 'Runner registration did not complete successfully.' }
 }
@@ -66,24 +66,24 @@ Run on ZDH. These commands do not pull models or change the repository:
 $ErrorActionPreference = 'Stop'
 $tags = Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 10
 $available = @($tags.models | ForEach-Object { [string]$_.name })
-$required = @('qwen2.5:0.5b', 'heavenzfire-runtime:latest', 'heavenzfire:latest', 'llama3.2:1b')
+$required = @('qwen2.5:0.5b')
 $missing = @($required | Where-Object { $_ -notin $available })
 if ($missing.Count) { throw ('Missing local models: ' + ($missing -join ', ')) }
 node --version
 ~~~
 
-These are the exact model IDs in UnifiedField/QuantumLab/agent-brain-registry.cjs. Missing models cause a preflight failure; the workflow does not silently substitute another model.
+This is the exact model ID in UnifiedField/QuantumLab/agent-brain-registry.cjs. Missing models cause a preflight failure; the workflow does not silently substitute another model.
 
 ## Start and verify the exact-head run
 
-After the repository is private and GitHub shows runner ZDH as Idle with all four labels:
+After the repository is private and GitHub shows runner ZDH as Idle with all five labels:
 
 1. Open Actions → Unified Field 16-role inference diagnostic (ZDH local).
 2. Select branch fix/hive-orchestrator-ready.
 3. Select Run workflow.
 4. In the job details, verify the assigned runner is ZDH.
 
-The same-repository PR event can also start the workflow after the privacy gate is satisfied. Fork PRs are excluded.
+The workflow accepts only pushes or manual dispatches on fix/hive-orchestrator-ready, and only while the repository is private. It has no pull_request trigger, so fork PRs cannot start it.
 
 ## Evidence and acceptance rules
 

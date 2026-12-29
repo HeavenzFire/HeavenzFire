@@ -6,13 +6,14 @@ on:
     paths:
       - 'UnifiedField/QuantumLab/**'
       - '.github/workflows/unified-field-role-execution.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   execute-sixteen-role-dag:
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/fix/hive-orchestrator-ready' }}
+    if: ${{ github.event.repository.private == true && github.ref == 'refs/heads/fix/hive-orchestrator-ready' }}
     runs-on: [self-hosted, Windows, X64, zdh, heavenzfire]
     timeout-minutes: 90
     steps:
