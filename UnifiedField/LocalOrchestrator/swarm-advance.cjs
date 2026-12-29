@@ -148,11 +148,18 @@ function createPinnedHttpsRequestOptions(provider, resolution, { method='GET', h
   }
   // Snapshot own data properties exactly once: getters can otherwise change a
   // value between validation and copying, invalidating the policy decision.
-  const headerPrototype = Object.getPrototypeOf(headers);
-  if (headerPrototype !== Object.prototype && headerPrototype !== null) {
+  let headerPrototype, descriptors;
+  try {
+    headerPrototype = Object.getPrototypeOf(headers);
+    if (headerPrototype !== Object.prototype && headerPrototype !== null) {
+      return { ok:false, code:'PINNED_HTTPS_OPTIONS_INVALID' };
+    }
+    descriptors = Object.getOwnPropertyDescriptors(headers);
+  } catch {
+    // Proxies can throw from prototype, ownKeys, or descriptor traps.
+    // Treat hostile header containers as invalid input, not transport errors.
     return { ok:false, code:'PINNED_HTTPS_OPTIONS_INVALID' };
   }
-  const descriptors = Object.getOwnPropertyDescriptors(headers);
   const headerKeys = Reflect.ownKeys(descriptors);
   const safeHeaders = Object.create(null);
   const normalizedHeaderNames = new Set();
