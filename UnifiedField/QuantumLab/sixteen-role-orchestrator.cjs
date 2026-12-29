@@ -374,6 +374,37 @@ async function runSixteenRoleField(options = {}) {
     if (!Number.isFinite(parsed.getTime())) throw new TypeError('now must return a valid date or ISO timestamp');
     return parsed.toISOString();
   };
+  const inferenceReceipts = [];
+  const actualProviderAdapter = options.invoke === undefined;
+  async function invokeWithReceipt(request) {
+    const receiptId = crypto.randomUUID();
+    const startedAt = nowIso();
+    const brain = ROLE_BRAINS[request.roleId];
+    const base = {
+      schema: 'heavenzfire.inference-receipt.v1', receiptId, runId,
+      workerId: brain.workerId, roleId: request.roleId, provider: brain.provider,
+      model: request.model, endpoint: request.endpoint, routePath: request.routePath,
+      startedAt, evidenceClass: actualProviderAdapter ? 'actual-local-provider' : 'injected-simulation'
+    };
+    try {
+      const output = await invoke(request);
+      const responseText = output && typeof output.response === 'string' ? output.response.trim() : '';
+      const success = Boolean(responseText);
+      inferenceReceipts.push({
+        ...base, completedAt: nowIso(), status: success ? 'success' : 'failed',
+        providerModel: output && typeof output.model === 'string' ? output.model : request.model,
+        providerRequestId: output && typeof output.providerRequestId === 'string' ? output.providerRequestId : null,
+        responseSha256: success ? crypto.createHash('sha256').update(responseText).digest('hex') : null
+      });
+      if (!success) throw new Error('inference_response_empty');
+      return output;
+    } catch (error) {
+      if (!inferenceReceipts.some(receipt => receipt.receiptId === receiptId)) {
+        inferenceReceipts.push({ ...base, completedAt: nowIso(), status: 'failed', errorCode: String(error && error.message || error).slice(0, 160), responseSha256: null });
+      }
+      throw error;
+    }
+  }
   const checkpointEnabled = options.persistCheckpoints === true;
   if (executionMode === 'deterministic' && !checkpointEnabled) {
     throw new TypeError('deterministic execution requires persistCheckpoints=true for duplicate-run protection');
@@ -463,7 +494,7 @@ async function runSixteenRoleField(options = {}) {
       records[role.id] = { roleId: role.id, title: role.title, model: roleModel, status: 'running', response: '', usable: false, dependencyIds: role.dependsOn.slice() };
       const dependencyResults = role.dependsOn.map(id => ({ id, status: records[id].status, response: records[id].response || '' }));
       const prompt = makePrompt(role, goal, dependencyResults, context);
-      const task = Promise.resolve().then(() => invoke({
+      const task = Promise.resolve().then(() => invokeWithReceipt({
         endpoint: roleBrain.endpoint || endpoint, routePath: roleBrain.routePath, model: roleModel, prompt, maxTokens, temperature: 0.1, timeoutMs, roleId: role.id
       })).then(async firstOutput => {
         const firstResponse = firstOutput && typeof firstOutput.response === 'string' ? firstOutput.response.trim() : '';
@@ -491,7 +522,7 @@ async function runSixteenRoleField(options = {}) {
             model: roleModel, reason, retryMaxTokens
           });
           try {
-            const retryOutput = await invoke({
+            const retryOutput = await invokeWithReceipt({
               endpoint: roleBrain.endpoint || endpoint, routePath: roleBrain.routePath, model: roleModel, prompt: retryPrompt, maxTokens: retryMaxTokens,
               temperature: 0, timeoutMs, roleId: role.id, repairAttempt: 1
             });
@@ -523,7 +554,7 @@ async function runSixteenRoleField(options = {}) {
         const usable = Boolean(response) && !refusal && finishReason !== 'length' &&
           specificity.roleSpecificityPassed;
         records[role.id] = {
-          roleId: role.id, title: role.title,
+          roleId: role.id, title: role.title, workerId: roleBrain.workerId, provider: roleBrain.provider, routePath: roleBrain.routePath,
           status: usable ? 'completed' : 'review_required',
           model: roleModel,
           providerRequestId: output && typeof output.providerRequestId === 'string' ? output.providerRequestId : null,
@@ -599,6 +630,13 @@ async function runSixteenRoleField(options = {}) {
     executionModel: executionMode === 'deterministic' ? 'deterministic-sequential-dag' : 'classical-concurrent-dag',
     modelOutputPolicy: 'all-model-generated-role-content-is-unverified-until-independent-review',
     roleCount: ROLES.length, roleRecords, counts,
+    inferenceReceipts,
+    inferenceCounts: {
+      actualSuccessful: inferenceReceipts.filter(r => r.evidenceClass === 'actual-local-provider' && r.status === 'success').length,
+      simulatedSuccessful: inferenceReceipts.filter(r => r.evidenceClass === 'injected-simulation' && r.status === 'success').length,
+      failedInvocations: inferenceReceipts.filter(r => r.status === 'failed').length,
+      byWorker: Object.fromEntries(ROLES.map(role => [ROLE_BRAINS[role.id].workerId, inferenceReceipts.filter(r => r.workerId === ROLE_BRAINS[role.id].workerId && r.evidenceClass === 'actual-local-provider' && r.status === 'success').length]))
+    },
     modelsUsed: [...new Set(roleRecords.filter(record => ['completed', 'failed', 'review_required'].includes(record.status)).map(record => record.model).filter(Boolean))].sort(),
     qualityGate: {
       passed: structuralPassed && roleSpecificityPassed,
