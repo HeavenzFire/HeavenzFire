@@ -9,8 +9,8 @@ The deterministic aggregator pins proof/source Git blob IDs, verifies detached E
 
 ## Hosted evidence snapshot (2026-12-29)
 
-- Hosted launch run **52527517835**: SUCCESS on commit `4e38131166666c4699fbf701e2b31ee4fa8449bf`. Artifact **18178141543**, SHA-256 `f7e2ecada28495496f1787e54ba0abd22be4caaa27e74dfb56fc640cb42334ee`; 10,000 Dots, 30,000 votes, zero errors. Ed25519 receipt signature, receipt SHA-256, 10,000-entry hash chain and 10,000-entry unique registry verified. This PASS is historical and does not qualify the later current HEAD.
-- Current application HEAD at collection: `337ff7170d734e3a5efe65bc253ea62022d145a2`. Current-head hosted launch gate remains HOLD pending a new hosted proof.
+- Hosted launch run **52527517835**: SUCCESS on commit `4e38131166666c4699fbf701e2b31ee4fa8449bf`. Artifact **18178141543**, SHA-256 `f7e2ecada28495496f1787e54ba0abd22be4caaa27e74dfb56fc640cb42334ee`; 10,000 Dots, 30,000 votes, zero errors. The downloaded ZIP digest matches GitHub's artifact digest; the receipt SHA-256 and detached Ed25519 signature verify independently; all 10,000 hash-chain links recompute, and the 10,000-entry registry plus Dot IDs are unique. This PASS is historical and does not qualify the later current HEAD.
+- Current application HEAD at collection: `7d0db2b860dd41d6ae4ff534c893cdbeff4da51e` (PR705 merge). Current-head hosted launch gate remains HOLD pending a new hosted proof.
 - Inference is HOLD: the hosted receipt records zero model inference events and reports Ollama unavailable. InferenceMesh PR703 is merged; its hosted verification run **52600923071** is queued.
 - Exact production-entrypoint kill/restart run **52600923112** is pending. Earlier run **52589240761** remains queued; neither is a PASS.
 - Cascade run **52151447337** retains 70 artifacts across six waves. Wave 1 has 10/20 jobs successful and 10 queued; cascade remains HOLD.

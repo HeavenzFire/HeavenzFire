@@ -28,6 +28,15 @@ test('hosted receipt is commit-bound and inference/exact-restart remain separate
  assert.equal(launch.signedProofVerified,true);
  assert.equal(launch.artifact.dotsProcessed,10000); assert.equal(launch.artifact.votesCast,30000);
  assert.equal(launch.artifact.errors,0); assert.equal(launch.artifact.inferenceEvents,0);
+ assert.equal(launch.artifact.sha256,'f7e2ecada28495496f1787e54ba0abd22be4caaa27e74dfb56fc640cb42334ee');
+ assert.equal(launch.artifact.archiveSha256VerifiedAgainstGitHubDigest,true);
+ assert.equal(launch.artifact.receiptSha256Verified,true);
+ assert.equal(launch.artifact.signatureAlgorithm,'Ed25519');
+ assert.equal(launch.artifact.hashChainVerifiedEntries,10000);
+ assert.equal(launch.artifact.registryUniqueEntries,10000);
+ assert.equal(launch.artifact.uniqueDotIds,10000);
+ assert.equal(launch.artifact.inferenceStatus,'unavailable');
+ assert.equal(snapshot.currentHead,'7d0db2b860dd41d6ae4ff534c893cdbeff4da51e');
  assert.notEqual(launch.head_sha,snapshot.currentHead);
  assert.equal(inference.status,'queued'); assert.equal(exact.status,'pending');
  assert.equal(cascade.artifacts,70); assert.equal(cascade.jobStatus.completedSuccess,10);
