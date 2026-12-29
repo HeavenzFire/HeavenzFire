@@ -11,9 +11,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: owned-floor-contract-${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
   owned-floor-contract:
