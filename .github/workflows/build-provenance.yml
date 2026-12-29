@@ -12,7 +12,6 @@ on:
       - 'src/core/build-provenance.js'
       - 'tools/release/build-provenance.cjs'
       - 'tools/release/build-provenance.test.cjs'
-      - '.github/workflows/build-provenance.yml'
 permissions:
   contents: read
 concurrency:
