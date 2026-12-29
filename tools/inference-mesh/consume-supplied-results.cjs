@@ -57,10 +57,8 @@ function main() {
   };
   const receipt=sign(unsigned);
   fs.mkdirSync(outDir,{recursive:true});
-  fs.writeFileSync(path.join(outDir,'inference-receipt.json'),JSON.stringify(receipt,null,2)+'
-',{mode:0o600});
-  process.stdout.write(JSON.stringify({status:receipt.status,actualInference:receipt.counts.actualInference,inferenceEvents:receipt.counts.inferenceEvents,dotAssignments:receipt.counts.dotAssignments,rejectionReason:receipt.rejectionReason})+'
-');
+  fs.writeFileSync(path.join(outDir,'inference-receipt.json'),JSON.stringify(receipt,null,2)+String.fromCharCode(10),{mode:0o600});
+  process.stdout.write(JSON.stringify({status:receipt.status,actualInference:receipt.counts.actualInference,inferenceEvents:receipt.counts.inferenceEvents,dotAssignments:receipt.counts.dotAssignments,rejectionReason:receipt.rejectionReason})+String.fromCharCode(10));
   if(receipt.status!=='PASS') process.exitCode=2;
 }
 main();
