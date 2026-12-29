@@ -458,3 +458,77 @@ test('verify is read-only and does not expire an overdue lease', () => {
     assert.equal(after, before);
   } finally { cleanup(s); }
 });
+
+test('high-contention claims across eight independent processes grant exactly one lease', async () => {
+  const s = setup();
+  try {
+    const workers = Array.from({ length: 8 }, (_, index) => 'contender-' + index);
+    for (const workerId of workers) s.registry.registerWorker({ workerId, role: 'worker' });
+    s.registry.enqueueTask({ taskId: 'contended-task', goal: 'one task must have one owner' });
+    const script = [
+      "const {createWorkerLeaseRegistry}=require(process.argv[1]);",
+      "const r=createWorkerLeaseRegistry({eventLogPath:process.argv[2],leaseMs:5000,workerStaleMs:15000,now:()=>1000000});",
+      "const c=r.claimTask({workerId:process.argv[3]});",
+      "process.stdout.write(JSON.stringify({taskId:c.task&&c.task.taskId,reason:c.reason||null,fenceGeneration:c.task&&c.task.fenceGeneration}));"
+    ].join('');
+    const claim = workerId => new Promise((resolve, reject) => {
+      const child = require('node:child_process').spawn(process.execPath, [
+        '-e', script,
+        path.join(__dirname, 'worker-lease-registry.cjs'),
+        path.join(s.dir, 'events.jsonl'),
+        workerId
+      ], { stdio: ['ignore', 'pipe', 'pipe'] });
+      let stdout = '', stderr = '';
+      child.stdout.on('data', chunk => { stdout += chunk; });
+      child.stderr.on('data', chunk => { stderr += chunk; });
+      child.on('error', reject);
+      child.on('close', code => code === 0 ? resolve(JSON.parse(stdout)) : reject(new Error(stderr || 'contender exited ' + code)));
+    });
+    const results = await Promise.all(workers.map(claim));
+    const winners = results.filter(result => result.taskId === 'contended-task');
+    assert.equal(winners.length, 1);
+    assert.equal(winners[0].fenceGeneration, 1);
+    assert.equal(s.registry.snapshot().counts.leasedTasks, 1);
+    assert.equal(s.registry.verify().ok, true);
+  } finally { cleanup(s); }
+});
+
+test('dead lock owner is reclaimed only after its process has exited and lock is stale', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-worker-dead-lock-owner-'));
+  const eventLogPath = path.join(dir, 'events.jsonl');
+  const lockPath = eventLogPath + '.lock';
+  const registry = createWorkerLeaseRegistry({ eventLogPath, lockTimeoutMs: 100, staleLockMs: 1 });
+  let child;
+  try {
+    child = require('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+    await new Promise((resolve, reject) => {
+      child.once('spawn', resolve);
+      child.once('error', reject);
+    });
+    const deadPid = child.pid;
+    child.kill();
+    await new Promise(resolve => child.once('close', resolve));
+    fs.writeFileSync(lockPath, JSON.stringify({ pid: deadPid, token: 'dead-owner-token', createdAt: Date.now() - 60000 }), { mode: 0o600 });
+    assert.equal(registry.verify().ok, true);
+    assert.equal(fs.existsSync(lockPath), false);
+  } finally {
+    if (child && child.exitCode === null) child.kill();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('incomplete coordinator journal tail blocks claims without modifying evidence', () => {
+  const s = setup();
+  try {
+    s.registry.registerWorker({ workerId: 'tail-worker', role: 'worker' });
+    s.registry.enqueueTask({ taskId: 'tail-task', goal: 'preserve incomplete evidence' });
+    const file = path.join(s.dir, 'events.jsonl');
+    fs.appendFileSync(file, '{"schema":"partial');
+    const before = fs.readFileSync(file);
+    assert.throws(() => s.registry.claimTask({ workerId: 'tail-worker' }), /worker_event_incomplete_tail/);
+    const verified = s.registry.verify();
+    assert.equal(verified.ok, false);
+    assert.equal(verified.error, 'worker_event_incomplete_tail');
+    assert.deepEqual(fs.readFileSync(file), before);
+  } finally { cleanup(s); }
+});
