@@ -208,7 +208,7 @@ begin
 end $$;
 
 create or replace function public.complete_swarm_task(p_task_id uuid,p_worker_id text,p_fencing_token bigint,p_receipt_hash text default null)
-returns jsonb language plpgsql security definer set search_path=public,pg_temp as $
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
 declare t public.swarm_tasks%rowtype; l public.swarm_leases%rowtype; w public.swarm_workers%rowtype;
 begin
   select * into t from public.swarm_tasks where task_id=p_task_id for update;
