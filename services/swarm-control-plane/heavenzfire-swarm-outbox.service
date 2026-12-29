@@ -1,0 +1,25 @@
+[Unit]
+Description=HeavenzFire ZDH swarm heartbeat and receipt outbox service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=heavenzfire
+Group=heavenzfire
+WorkingDirectory=/opt/heavenzfire
+EnvironmentFile=/etc/heavenzfire/swarm-daemon.env
+ExecStart=/usr/bin/node /opt/heavenzfire/services/swarm-control-plane/zdh-swarm-daemon.cjs
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/heavenzfire/.vortex/receipts
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
