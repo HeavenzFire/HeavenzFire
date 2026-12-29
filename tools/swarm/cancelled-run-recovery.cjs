@@ -69,7 +69,7 @@ function main(argv) {
     const args = {};
     for (let i = 0; i < argv.length; i++) {
       if (argv[i] === '--help') {
-        process.stdout.write('node cancelled-run-recovery.cjs --input runs.json [--output recovery-plan.json]\\n');
+        process.stdout.write('node cancelled-run-recovery.cjs --input runs.json [--output recovery-plan.json]\n');
         return EXIT.PLAN;
       }
       if (!argv[i].startsWith('--') || !argv[i + 1] || argv[i + 1].startsWith('--')) throw Error('usage_invalid');
@@ -77,12 +77,12 @@ function main(argv) {
     }
     if (!args.input) throw Error('usage_requires_input');
     const plan = createRecoveryPlan(JSON.parse(fs.readFileSync(args.input, 'utf8')));
-    const output = JSON.stringify(plan, null, 2) + '\\n';
+    const output = JSON.stringify(plan, null, 2) + '\n';
     if (args.output) fs.writeFileSync(args.output, output, { flag: 'w', mode: 0o600 });
     process.stdout.write(output);
     return plan.exitCode;
   } catch (error) {
-    process.stderr.write(String(error.message || error) + '\\n');
+    process.stderr.write(String(error.message || error) + '\n');
     return String(error.message || error).startsWith('usage') ? EXIT.USAGE : EXIT.OPERATIONAL;
   }
 }
