@@ -18,6 +18,8 @@ name: Inference mesh hosted verification
       - 'UnifiedField/LocalOrchestrator/inference-mesh.cjs'
       - 'UnifiedField/LocalOrchestrator/inference-mesh.test.cjs'
       - 'UnifiedField/InferenceMesh/supplied-receipt.cjs'
+      - 'UnifiedField/InferenceMesh/nonce-store.cjs'
+      - 'UnifiedField/InferenceMesh/nonce-store.test.cjs'
       - 'UnifiedField/InferenceMesh/supplied-receipt-v2.schema.json'
       - 'UnifiedField/LocalOrchestrator/orchestrator.cjs'
       - 'tools/inference-mesh/**'
@@ -25,10 +27,10 @@ name: Inference mesh hosted verification
 permissions:
   contents: read
 
-# Independent latest-wins group; cannot cancel head-proof, exact-kill, or cascade runs.
+# Serialize inference verification runs without cancelling an active proof.
 concurrency:
   group: inference-mesh-hosted-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   verify-inference-mesh:
