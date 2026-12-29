@@ -45,14 +45,15 @@ jobs:
           if ($totalMb -lt 6144 -or $totalMb -gt 10240) { throw "Expected an 8GB-class host; found $totalMb MB." }
           if ($freeMb -lt 2048) { throw "RAM gate blocked: $freeMb MB free; need 2048 MB. No processes will be terminated." }
 
-      - name: Check out public application branch
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          repository: HeavenzFire/HeavenzFire
-          ref: ${{ inputs.project_ref }}
-          path: project
-          persist-credentials: false
-          submodules: false
+      - name: Fetch public application branch without credentials
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git clone --depth 1 --single-branch --branch '${{ inputs.project_ref }}' https://github.com/HeavenzFire/HeavenzFire.git project
+          if ($LASTEXITCODE -ne 0) { throw 'Public application branch checkout failed.' }
+          $projectSha = (git -C project rev-parse HEAD).Trim()
+          "PROJECT_COMMIT=$projectSha" | Add-Content -LiteralPath $env:GITHUB_ENV
+          Write-Host "Checked out public project commit $projectSha without a repository token."
 
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84cf3d7d6820020
