@@ -68,6 +68,8 @@ export function validateBrainEvidence(arm,root=ROOT){
    const summary=brain[phases[i]];
    if(!summary||['timestamp','worker_id','model','phase','prompt_sha256','prompt_length','response_sha256','response_length','latency_ms','eval_count','eval_duration_ns','tokens_per_second'].some(k=>summary[k]!==r[k]))return null;
   }
+  if(Date.parse(records[0].timestamp)>=Date.parse(records[1].timestamp))return null;
+  if(records[0].prompt_sha256===records[1].prompt_sha256)return null;
   return brain;
  }catch{return null;}
 }

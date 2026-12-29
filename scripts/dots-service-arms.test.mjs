@@ -30,7 +30,7 @@ function allArms(statusOverrides={}) {
 
 function brainFixture(arm='uptime-fleet'){
  const worker_id=`dots-arm-${arm}`,model='qwen2.5:0.5b';
- const make=(phase)=>({timestamp:'2026-12-29T00:00:00.000Z',worker_id,model,phase,prompt_sha256:'a'.repeat(64),prompt_length:20,response_sha256:'b'.repeat(64),response_length:30,latency_ms:100,eval_count:10,eval_duration_ns:500000000,tokens_per_second:20});
+ const make=(phase)=>({timestamp:phase==='initial'?'2026-12-29T00:00:00.000Z':'2026-12-29T00:00:01.000Z',worker_id,model,phase,prompt_sha256:(phase==='initial'?'a':'c').repeat(64),prompt_length:20,response_sha256:(phase==='initial'?'b':'d').repeat(64),response_length:30,latency_ms:100,eval_count:10,eval_duration_ns:500000000,tokens_per_second:20});
  const initial=make('initial'),refinement=make('refinement');
  return {brain:{arm,worker_id,model,real_inferences:2,initial,refinement},lines:[initial,refinement]};
 }
@@ -44,6 +44,20 @@ test('brain inference credit requires matching arm, model, two phases, and ledge
   fs.writeFileSync(brainPath,JSON.stringify(brain));
   fs.writeFileSync(ledgerPath,lines.map(x=>JSON.stringify(x)).join(nl)+nl);
   assert.equal(validateBrainEvidence('uptime-fleet',dir).real_inferences,2);
+  const replay={...brain,refinement:{...brain.refinement,prompt_sha256:brain.initial.prompt_sha256}};
+  fs.writeFileSync(brainPath,JSON.stringify(replay));
+  fs.writeFileSync(ledgerPath,[replay.initial,replay.refinement].map(x=>JSON.stringify(x)).join(nl)+nl);
+  assert.equal(validateBrainEvidence('uptime-fleet',dir),null);
+  const sameInstant={...brain,refinement:{...brain.refinement,timestamp:brain.initial.timestamp}};
+  fs.writeFileSync(brainPath,JSON.stringify(sameInstant));
+  fs.writeFileSync(ledgerPath,[sameInstant.initial,sameInstant.refinement].map(x=>JSON.stringify(x)).join(nl)+nl);
+  assert.equal(validateBrainEvidence('uptime-fleet',dir),null);
+  const reversed={...brain,initial:{...brain.initial,timestamp:'2026-12-29T00:00:02.000Z'}};
+  fs.writeFileSync(brainPath,JSON.stringify(reversed));
+  fs.writeFileSync(ledgerPath,[reversed.initial,reversed.refinement].map(x=>JSON.stringify(x)).join(nl)+nl);
+  assert.equal(validateBrainEvidence('uptime-fleet',dir),null);
+  fs.writeFileSync(brainPath,JSON.stringify(brain));
+  fs.writeFileSync(ledgerPath,lines.map(x=>JSON.stringify(x)).join(nl)+nl);
   const invalidRate={...brain,initial:{...brain.initial,tokens_per_second:null},refinement:{...brain.refinement,tokens_per_second:null}};
   fs.writeFileSync(brainPath,JSON.stringify(invalidRate));
   fs.writeFileSync(ledgerPath,lines.map(x=>JSON.stringify({...x,tokens_per_second:null})).join(nl)+nl);
