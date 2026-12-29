@@ -230,6 +230,14 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
     let request;
     let activeResponse;
     let abortHandler;
+    let abortRequested = false;
+    const destroyQuietly = target => {
+      try {
+        if (!target) return;
+        const destroy = target.destroy;
+        if (typeof destroy === 'function') destroy.call(target);
+      } catch {}
+    };
     const finish = value => {
       if (settled) return;
       settled = true;
@@ -240,16 +248,10 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
     };
     if (abortSignal) {
       abortHandler = () => {
+        abortRequested = true;
         finish({ ok:false, code:'PINNED_HTTPS_ABORTED' });
         // Teardown is best-effort per transport: hostile destroy accessors or
         // methods must not escape the abort callback or skip the other target.
-        const destroyQuietly = target => {
-          try {
-            if (!target) return;
-            const destroy = target.destroy;
-            if (typeof destroy === 'function') destroy.call(target);
-          } catch {}
-        };
         destroyQuietly(activeResponse);
         destroyQuietly(request);
       };
@@ -432,7 +434,7 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
       // that has not yet been returned; destroy it now and never write/end it.
       if (settled || (abortSignal && (() => { try { return abortSignal.target.aborted; } catch { return true; } })())) {
         if (!settled) abortHandler();
-        if (request && typeof request.destroy === 'function') request.destroy();
+        else if (abortRequested) destroyQuietly(request);
         return;
       }
       request.on('error', () => finish({ ok:false, code:'PINNED_HTTPS_REQUEST_FAILED' }));
