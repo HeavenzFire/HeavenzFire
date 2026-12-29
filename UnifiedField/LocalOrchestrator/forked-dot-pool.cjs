@@ -80,6 +80,7 @@ async function runForkedDotBatch(options = {}) {
   let stopped = false;
   let startupReady = 0;
   let startupCompletedAt = null;
+  let spawnWaveCount = 0;
   let queuedSpawns = 0;
   let currentWave = null;
   let waveDelayTimer = null;
@@ -137,6 +138,7 @@ async function runForkedDotBatch(options = {}) {
         latencyMs: { p50: percentile(latencies, 0.50), p95: percentile(latencies, 0.95), max: latencies.length ? Math.max(...latencies) : null },
         elapsedMs, dotsPerSecond: Number((dots.length / Math.max(elapsedMs / 1000, 0.001)).toFixed(2)),
         startupDurationMs: startupCompletedAt === null ? null : startupCompletedAt - startedAt,
+        startupReadyWorkers: startupReady, spawnWaveCount,
         startupTimeoutMs, spawnWaveSize, spawnWaveIntervalMs, rssGuardBytes,
         peakWorkerRssBytes, peakTotalRssBytes, peakCgroupMemoryBytes, peakLiveWorkers, rssMeasurement: process.platform === 'linux' ? 'sampled-/proc-vmRSS-plus-cgroup-memory.current' : 'parent-only-fallback',
         receipts
@@ -181,6 +183,7 @@ async function runForkedDotBatch(options = {}) {
     if (stopped || currentWave || queuedSpawns < 1) return;
     const count = Math.min(spawnWaveSize, queuedSpawns);
     queuedSpawns -= count;
+    spawnWaveCount++;
     const wave = { remaining: count };
     currentWave = wave;
     for (let i = 0; i < count; i++) spawnOne(wave);
@@ -200,15 +203,18 @@ async function runForkedDotBatch(options = {}) {
       execArgv: ['--max-old-space-size=16', '--v8-pool-size=1']
     }); } catch (error) {
       spawnFailures++; errors++;
-      if (spawnFailures >= 8) { stopped = true; rejectDone(new Error('scale_pool_worker_spawn_failed:' + String(error.code || error.message))); }
       wave.remaining--;
       if (wave.remaining === 0 && currentWave === wave) {
         currentWave = null;
         waveDelayTimer = setTimeout(pumpSpawnWaves, spawnWaveIntervalMs);
         waveDelayTimer.unref();
       }
-      if (spawnFailures >= 8) { stopped = true; rejectDone(new Error('scale_pool_worker_spawn_failed')); }
-      else setTimeout(queueSpawn, 50 * spawnFailures).unref();
+      if (spawnFailures >= 8) {
+        stopped = true;
+        rejectDone(new Error('scale_pool_worker_spawn_failed:' + String(error.code || error.message)));
+      } else {
+        setTimeout(queueSpawn, 50 * spawnFailures).unref();
+      }
       return;
     }
     const entry = { workerId, child, ready: false, busy: false, dead: false, currentDot: null, wave, waveSettled: false };
