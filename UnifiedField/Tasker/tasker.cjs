@@ -109,6 +109,7 @@ function createTasker(options = {}) {
     filePath: options.quarantinePath || (options.ledgerPath || path.join(__dirname, 'data', 'tasker.jsonl')) + '.quarantine.jsonl'
   });
   let tickPromise = null;
+  const activeControllers = new Map();
   let timer = null;
   let stopped = false;
   const onEvent = typeof options.onEvent === 'function' ? options.onEvent : () => {};
@@ -238,6 +239,8 @@ function createTasker(options = {}) {
       actualHash: details.actualHash || null,
       metadata: details.metadata || { jobId: id }
     });
+    const controller = activeControllers.get(id);
+    if (controller && !controller.signal.aborted) controller.abort(new Error('job_quarantined'));
     job.state = 'quarantined';
     job.enabled = false;
     job.nextRunAtMs = null;
@@ -264,6 +267,8 @@ function createTasker(options = {}) {
     const handler = handlerEntries.get(job.handler);
     const dueAtMs = job.nextRunAtMs;
     const attempt = Number(job.attempts || 0) + 1;
+    const controller = new AbortController();
+    activeControllers.set(job.id, controller);
     job.state = 'running';
     job.attempts = attempt;
     job.lastError = null;
@@ -276,8 +281,18 @@ function createTasker(options = {}) {
         job: publicJob(job),
         previousResult: jsonClone(job.lastResult),
         attempt,
-        idempotencyKey: job.id + ':' + dueAtMs + ':' + attempt
+        idempotencyKey: job.id + ':' + dueAtMs + ':' + attempt,
+        signal: controller.signal
       });
+      if (quarantine.isQuarantined(job.id)) {
+        job.state = 'quarantined';
+        job.enabled = false;
+        job.nextRunAtMs = null;
+        job.quarantine = quarantine.get(job.id);
+        save(job);
+        emit('job_quarantined', job, { reason: job.quarantine.reason });
+        return;
+      }
       const safeResult = validateJsonObject(result === undefined ? {} : result, 'handler_result', MAX_RESULT_BYTES);
       const completedAt = now();
       job.lastRunAt = new Date(completedAt).toISOString();
@@ -305,6 +320,15 @@ function createTasker(options = {}) {
       save(job);
       emit('job_succeeded', job, { skippedIntervals: 0, changeDetected: safeResult.changed === true, baselineEstablished: safeResult.baselineEstablished === true });
     } catch (error) {
+      if (quarantine.isQuarantined(job.id)) {
+        job.state = 'quarantined';
+        job.enabled = false;
+        job.nextRunAtMs = null;
+        job.quarantine = quarantine.get(job.id);
+        save(job);
+        emit('job_quarantined', job, { reason: job.quarantine.reason });
+        return;
+      }
       const failedAt = now();
       job.lastRunAt = new Date(failedAt).toISOString();
       job.lastError = safeError(error);
@@ -318,6 +342,8 @@ function createTasker(options = {}) {
       }
       save(job);
       emit('job_failed', job, { attempt, retrying: job.state === 'scheduled' });
+    } finally {
+      activeControllers.delete(job.id);
     }
   }
 
