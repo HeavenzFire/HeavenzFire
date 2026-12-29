@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeLedger,verifyLedger,aggregateResults,readArmResults,ARMS} from './dots-service-arms.mjs';
+import {makeLedger,verifyLedger,aggregateResults,readArmResults,ARMS,validateBrainEvidence} from './dots-service-arms.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -26,6 +26,34 @@ function allArms(statusOverrides={}) {
   detail:statusOverrides[arm]==='ABSTAIN'?{reason:'not executed by design'}:{scope:'test'}
  }));
 }
+
+
+function brainFixture(arm='uptime-fleet'){
+ const worker_id=`dots-arm-${arm}`,model='qwen2.5:0.5b';
+ const make=(phase)=>({timestamp:'2026-12-29T00:00:00.000Z',worker_id,model,phase,prompt_sha256:'a'.repeat(64),prompt_length:20,response_sha256:'b'.repeat(64),response_length:30,latency_ms:100,eval_count:10,eval_duration_ns:500000000,tokens_per_second:20});
+ const initial=make('initial'),refinement=make('refinement');
+ return {brain:{arm,worker_id,model,real_inferences:2,initial,refinement},lines:[initial,refinement]};
+}
+test('brain inference credit requires matching arm, model, two phases, and ledger records',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'dots-brain-proof-'));
+ const nl=String.fromCharCode(10);
+ try{
+  const {brain,lines}=brainFixture();
+  const brainPath=path.join(dir,'arm-uptime-fleet-brain.json');
+  const ledgerPath=path.join(dir,'dots-arm-uptime-fleet-inference.jsonl');
+  fs.writeFileSync(brainPath,JSON.stringify(brain));
+  fs.writeFileSync(ledgerPath,lines.map(x=>JSON.stringify(x)).join(nl)+nl);
+  assert.equal(validateBrainEvidence('uptime-fleet',dir).real_inferences,2);
+  fs.writeFileSync(brainPath,JSON.stringify({...brain,arm:'proof-site'}));
+  assert.equal(validateBrainEvidence('uptime-fleet',dir),null);
+  fs.writeFileSync(brainPath,JSON.stringify(brain));
+  fs.writeFileSync(ledgerPath,[{...lines[1],phase:'initial'},lines[1]].map(x=>JSON.stringify(x)).join(nl)+nl);
+  assert.equal(validateBrainEvidence('uptime-fleet',dir),null);
+  fs.writeFileSync(ledgerPath,lines.map(x=>JSON.stringify(x)).join(nl)+nl);
+  fs.writeFileSync(brainPath,JSON.stringify({...brain,real_inferences:99}));
+  assert.equal(validateBrainEvidence('uptime-fleet',dir),null);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
 
 test('ledger links sequential records',()=>{const r=makeLedger([{v:1},{v:2},{v:3}]);assert.equal(r[0].previous_hash,'0'.repeat(64));assert.equal(r[1].previous_hash,r[0].record_hash);assert.equal(verifyLedger(r),true);});
 test('ledger detects content tampering',()=>{const r=makeLedger([{v:'safe'}]);r[0].entry.v='changed';assert.equal(verifyLedger(r),false);});
