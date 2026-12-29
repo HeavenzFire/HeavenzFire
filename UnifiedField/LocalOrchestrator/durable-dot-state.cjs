@@ -94,6 +94,10 @@ function createDurableDotState(options = {}) {
 
   function append(type, dotId, data = {}) {
     if (closed) throw new Error('durable_dot_state_closed');
+    if (type === 'completed' && terminal.has(dotId)) {
+      if (stable(terminal.get(dotId)) === stable(data.receipt)) return { duplicate: true, dotId };
+      throw new Error('durable_dot_state_conflicting_terminal_receipt');
+    }
     const body = { sequence: sequence + 1, previousHash, type, dotId, data };
     const event = { ...body, hash: digest(body) };
     const fd = fs.openSync(walPath, 'a', 0o600);
