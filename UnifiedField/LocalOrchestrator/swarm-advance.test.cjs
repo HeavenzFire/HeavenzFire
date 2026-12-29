@@ -501,6 +501,37 @@ test('pinned HTTPS dispatch rejects an end event for an incomplete response', as
   assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_RESPONSE_INCOMPLETE',statusCode:200});
 });
 
+test('pinned HTTPS dispatch destroys response and request when end reports an incomplete response', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  let requestDestroyed=false, responseDestroyed=false;
+  const fakeHttps={request(options,callback) {
+    const request=new EventEmitter();
+    request.setTimeout=()=>{};
+    request.write=()=>{};
+    request.destroy=()=>{requestDestroyed=true;};
+    request.end=()=>{
+      const response=new EventEmitter();
+      response.statusCode=503;
+      response.complete=false;
+      response.headers={};
+      response.destroy=()=>{responseDestroyed=true;};
+      callback(response);
+      queueMicrotask(()=>{
+        response.emit('end');
+        response.emit('data',Buffer.from('late bytes'));
+        response.emit('close');
+      });
+    };
+    return request;
+  }};
+  const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient:fakeHttps});
+  assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_RESPONSE_INCOMPLETE',statusCode:503});
+  assert.equal(responseDestroyed,true);
+  assert.equal(requestDestroyed,true);
+});
+
 test('pinned HTTPS dispatch enforces exact response Content-Length bytes', async () => {
   const { EventEmitter } = require('node:events');
   const provider={...providers[0],endpoint:'https://inference.example.com/v1'};

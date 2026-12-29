@@ -267,6 +267,8 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
         response.on('end', () => {
           if (response.complete !== true) {
             finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_INCOMPLETE', statusCode:response.statusCode || null });
+            if (typeof response.destroy === 'function') response.destroy();
+            if (request && typeof request.destroy === 'function') request.destroy();
             return;
           }
           // Bodyless-status framing was validated before response bytes were consumed.
