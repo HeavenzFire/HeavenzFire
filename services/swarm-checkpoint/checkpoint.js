@@ -127,12 +127,14 @@ function verifyWal(walPath, publicKey, options = {}) {
   let parentHash = options.genesisHash || GENESIS;
   let inferenceCount = 0;
   const now = options.now === undefined ? Date.now() : options.now;
+  const maxAgeMs = options.maxAgeMs === undefined ? MAX_AGE_MS : options.maxAgeMs;
   for (let index = 0; index < ledger.length; index++) {
     const result = verifyCheckpoint(ledger[index], publicKey, {
       expectedParentHash: parentHash,
       previousInferenceCount: inferenceCount,
       now,
-      maxAgeMs: options.maxAgeMs === undefined ? MAX_AGE_MS : options.maxAgeMs
+      // Historical WAL entries remain verifiable; freshness applies to the current head.
+      maxAgeMs: index === ledger.length - 1 ? maxAgeMs : Number.POSITIVE_INFINITY
     });
     if (!result.ok) return { ...result, index };
     parentHash = ledger[index].ledgerHash;
