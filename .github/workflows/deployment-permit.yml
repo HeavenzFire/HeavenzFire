@@ -1,0 +1,32 @@
+name: Signed deployment permit
+on:
+  pull_request:
+    paths:
+      - 'src/core/deployment-permit.js'
+      - 'tools/release/deployment-permit.cjs'
+      - 'tools/release/deployment-permit.test.cjs'
+      - '.github/workflows/deployment-permit.yml'
+  push:
+    branches: [main, hardbake/local-orchestrator-dots]
+    paths:
+      - 'src/core/deployment-permit.js'
+      - 'tools/release/deployment-permit.cjs'
+      - 'tools/release/deployment-permit.test.cjs'
+      - '.github/workflows/deployment-permit.yml'
+permissions:
+  contents: read
+jobs:
+  deployment-permit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/deployment-permit.js
+          node --check tools/release/deployment-permit.cjs
+          node --check tools/release/deployment-permit.test.cjs
+      - name: Real Ed25519 deployment permit tests
+        run: node --test tools/release/deployment-permit.test.cjs
