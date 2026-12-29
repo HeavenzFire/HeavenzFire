@@ -1,5 +1,7 @@
 import base64,hashlib,json,unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey,Ed25519PublicKey
 from signed_peerlink_sandbox import Trust,signed_challenge
 class SignedPeerLinkTests(unittest.TestCase):
