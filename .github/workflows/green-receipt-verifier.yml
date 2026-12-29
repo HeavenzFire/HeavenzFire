@@ -9,6 +9,8 @@ on:
       - hardbake/local-orchestrator-dots
     paths:
       - 'tools/green-receipt/**'
+      - '.github/workflows/green-receipt-verifier.yml'
+
 permissions:
   contents: read
 concurrency:
