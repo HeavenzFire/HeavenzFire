@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: repository-inventory-validation-${{ github.ref }}
+  group: repository-inventory-validation-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
