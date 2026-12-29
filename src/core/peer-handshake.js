@@ -21,6 +21,10 @@ function canonicalPayload(handshake) {
   return Buffer.from(JSON.stringify(payload), 'utf8');
 }
 
+function canonicalHash(handshake) {
+  return crypto.createHash('sha256').update(canonicalPayload(handshake)).digest();
+}
+
 function isHex64(value) {
   return typeof value === 'string' && /^[a-f0-9]{64}$/i.test(value);
 }
@@ -58,7 +62,7 @@ function verifySignature(handshake, publicKey) {
   try {
     const signature = Buffer.from(handshake.signature, 'base64');
     if (signature.length !== 64) return false;
-    return crypto.verify(null, canonicalPayload(handshake), publicKey, signature);
+    return crypto.verify(null, canonicalHash(handshake), publicKey, signature);
   } catch {
     return false;
   }
@@ -95,14 +99,14 @@ function evaluate(handshake, options = {}) {
 }
 
 function sign(handshake, privateKey) {
-  const payload = canonicalPayload(handshake);
-  return crypto.sign(null, payload, privateKey).toString('base64');
+  return crypto.sign(null, canonicalHash(handshake), privateKey).toString('base64');
 }
 
 module.exports = {
   VERSION,
   MAX_QUOTA,
   canonicalPayload,
+  canonicalHash,
   evaluate,
   sign
 };
