@@ -2,19 +2,48 @@
   "schema_version": "1.0",
   "provider": "ollama",
   "endpoint": "http://127.0.0.1:11434",
-  "execution": { "concurrency": 1, "queue_enabled": false, "count_only_completed_and_readback_verified": true },
+  "execution": {
+    "concurrency": 1,
+    "queue_enabled": false,
+    "count_only_completed_and_readback_verified": true
+  },
   "brains": [
-    { "agent_id": "dots-planner", "role": "planner", "model": "qwen2.5:0.5b", "provider": "ollama", "enabled": true },
-    { "agent_id": "dots-builder", "role": "builder", "model": "qwen2.5:0.5b", "provider": "ollama", "enabled": true },
-    { "agent_id": "dots-validator", "role": "validator", "model": "qwen2.5:0.5b", "provider": "ollama", "enabled": true },
-    { "agent_id": "dots-auditor", "role": "auditor", "model": "qwen2.5:0.5b", "provider": "ollama", "enabled": true }
+    {
+      "agent_id": "dots-planner",
+      "role": "planner",
+      "model": "qwen2.5:0.5b",
+      "provider": "ollama",
+      "enabled": true
+    },
+    {
+      "agent_id": "dots-builder",
+      "role": "builder",
+      "model": "qwen2.5:0.5b",
+      "provider": "ollama",
+      "enabled": true
+    },
+    {
+      "agent_id": "dots-validator",
+      "role": "validator",
+      "model": "qwen2.5:0.5b",
+      "provider": "ollama",
+      "enabled": true
+    },
+    {
+      "agent_id": "dots-auditor",
+      "role": "auditor",
+      "model": "qwen2.5:0.5b",
+      "provider": "ollama",
+      "enabled": true
+    }
   ],
   "accounting": {
     "receipt_schema": "contracts/inference-receipt.schema.json",
-    "inference_count_increment": "one_per_successful_model_invocation",
-    "failed_or_abstained_count_as_inference": true,
+    "count_each_actual_provider_invocation": true,
+    "completed_receipt_count_requires": "completed_and_readback_verified",
+    "failed_or_abstained_invocations": "count_as_attempts_not_completed_receipts",
     "require_receipt_write": true,
-    "require_receipt_readback": true
+    "require_external_readback": true
   },
   "note": "Explicit role-to-model assignments; not evidence that any role has executed."
 }
