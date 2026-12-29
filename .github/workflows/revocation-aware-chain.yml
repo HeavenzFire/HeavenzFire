@@ -19,6 +19,10 @@ on:
       - '.github/workflows/revocation-aware-chain.yml'
 permissions:
   contents: read
+concurrency:
+  group: proof-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   revocation-aware-chain:
     runs-on: ubuntu-latest
