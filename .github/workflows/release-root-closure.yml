@@ -1,0 +1,36 @@
+name: Release root closure
+on:
+  pull_request:
+    paths:
+      - 'src/core/release-root-closure.js'
+      - 'tools/release/release-root-closure.cjs'
+      - 'tools/release/release-root-closure.test.cjs'
+      - '.github/workflows/release-root-closure.yml'
+      - 'src/core/signed-release-set.js'
+      - 'tools/release/signed-release-set.cjs'
+  push:
+    branches: [main, hardbake/local-orchestrator-dots]
+    paths:
+      - 'src/core/release-root-closure.js'
+      - 'tools/release/release-root-closure.cjs'
+      - 'tools/release/release-root-closure.test.cjs'
+      - '.github/workflows/release-root-closure.yml'
+      - 'src/core/signed-release-set.js'
+      - 'tools/release/signed-release-set.cjs'
+permissions:
+  contents: read
+jobs:
+  release-root-closure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/release-root-closure.js
+          node --check tools/release/release-root-closure.cjs
+          node --check tools/release/release-root-closure.test.cjs
+      - name: Real-key root closure tests
+        run: node --test tools/release/release-root-closure.test.cjs
