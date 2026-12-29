@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   infer:
-    if: ${{ github.event.repository.private == true && github.actor == 'HeavenzFire' && github.ref == 'refs/heads/runner-control' }}
+    if: ${{ github.event.repository.private == true && github.actor == github.repository_owner && github.ref == 'refs/heads/runner-control' }}
     runs-on: [self-hosted, Windows, X64, zdh, heavenzfire, hive]
     timeout-minutes: 30
     steps:
@@ -71,7 +71,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84cf3d7d6820020
         with:
-          node-version: '20.19.0'
+          node-version: '22.24.0'
 
       - name: Verify Ollama and the one admitted model
         shell: pwsh
