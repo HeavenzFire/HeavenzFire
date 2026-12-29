@@ -29,7 +29,7 @@ permissions:
 # Keep only the newest launch for this branch/ref; a newer request cancels stale queued or running work.
 concurrency:
   group: launch-10k-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   launch-10k:
