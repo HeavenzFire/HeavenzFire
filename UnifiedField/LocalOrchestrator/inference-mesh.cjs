@@ -110,7 +110,7 @@ function createInferenceMesh(options = {}) {
   }
 
   async function probe(selectedIds) {
-    const selected = selectedIds ? registry.filter(item => selectedIds.includes(item.id) && item.kind === 'local') : registry.filter(item => item.kind === 'local');
+    const selected = selectedIds ? registry.filter(item => selectedIds.includes(item.id) && item.kind === 'local-runtime') : registry.filter(item => item.kind === 'local');
     for (const engine of selected) {
       engine.available = false;
       engine.cachedModels = [];
@@ -138,7 +138,11 @@ function createInferenceMesh(options = {}) {
       engines: registry.map(({ id, kind, protocol, endpoint, model, available, cachedModels, quotaLimit, used, lastError, sourceLicense, modelLicense }) =>
         ({ id, kind, protocol, endpoint, model, available, cachedModels: [...cachedModels],
           quota: { limit: quotaLimit, used, remaining: Math.max(0, quotaLimit - used) },
-          sourceLicense, modelLicense, lastError }))
+          sourceLicense, modelLicense, lastError })),
+      modelCatalog: registry.flatMap(({ id, kind, available, cachedModels, sourceLicense, modelLicense }) =>
+        cachedModels.map(model => ({ engineId: id, model, availability: available ? 'available' : 'inventory-only',
+          sourceLicense, modelLicense, weightLicense: 'unverified-until-model-attestation',
+          openSourceVerified: false, downloadable: false })))
     };
   }
 
@@ -228,6 +232,25 @@ function createInferenceMesh(options = {}) {
       engine.available = false; engine.lastError = assignment.error;
       requestRecord.state = 'failed'; requestRecord.error = assignment.error; requestRecord.completedAt = new Date().toISOString();
       emit('engine-failed-closed', { requestId, engineId: engine.id, reason: assignment.error, inference: false });
+      if (input.allowFailover === true && input.failoverAttempt !== true) {
+        const candidates = registry.filter(candidate => {
+          if (candidate.id === engine.id || candidate.kind !== 'local-runtime' ||
+              !candidate.endpoint || candidate.used >= candidate.quotaLimit) return false;
+          const definition = catalog.engines.find(item => item.id === candidate.id);
+          return Boolean(definition && definition.capabilities.includes(task));
+        });
+        for (const candidate of candidates) {
+          try {
+            const recovered = await infer({ ...input, engine: candidate.id, requestId: crypto.randomUUID(),
+              allowFailover: false, failoverAttempt: true });
+            emit('inference-failover-completed', { requestId, fromEngine: engine.id,
+              toEngine: candidate.id, task, inference: true });
+            return { ...recovered, failover: { from: engine.id, to: candidate.id, originalRequestId: requestId } };
+          } catch {
+            emit('inference-failover-candidate-rejected', { requestId, candidateEngineId: candidate.id, inference: false });
+          }
+        }
+      }
       throw error;
     }
   }
