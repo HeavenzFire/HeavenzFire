@@ -26,7 +26,7 @@ The edge endpoint accepts only an authenticated, bounded `inference` operation w
 
 ## Cloud ledger
 
-Supabase is a mirror, not a scheduler or source of truth. Keep RLS enabled, owner-scope authenticated reads, and keep write credentials server-side. Receipt rows are append-only. Do not apply the migration without explicit owner authorization.
+Supabase is a mirror, not a scheduler or source of truth. Keep RLS enabled, owner-scope authenticated reads, and keep write credentials server-side. Job and receipt rows are append-only after their idempotent insert. Do not apply the migration without explicit owner authorization.
 
 ## Cost and quota
 
