@@ -1,4 +1,4 @@
-interface Env { SUPABASE_URL: string; SUPABASE_SERVICE_ROLE_KEY: string; }
+interface Env { SUPABASE_URL: string; SUPABASE_SERVICE_ROLE_KEY: string; VORTEX_EDGE_TOKEN: string; }
 const MAX = 262144;
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {status, headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 async function sha(s:string):Promise<string>{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
@@ -11,7 +11,7 @@ export default {
   const u=new URL(req.url);
   if(req.method==="GET"&&u.pathname==="/v1/health") return json({ok:true,service:"heavenzfire-mcp",version:"v1"});
   if(!["/v1/receipts","/v1/receipts/head"].includes(u.pathname)) return json({error:"not_found"},404);
-  if(req.headers.get("authorization")!=="Bearer "+env.SUPABASE_SERVICE_ROLE_KEY) return json({error:"unauthorized"},401);
+  if(req.headers.get("authorization")!=="Bearer "+env.VORTEX_EDGE_TOKEN) return json({error:"unauthorized"},401);
   if(req.method==="GET"&&u.pathname==="/v1/receipts/head"){
    const repo=u.searchParams.get("repo"),branch=u.searchParams.get("branch");
    if(repo!=="HeavenzFire/HeavenzFire"||!branch) return json({error:"invalid_query"},400);
