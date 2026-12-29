@@ -14,7 +14,7 @@ jobs:
   infer:
     # Public or private repository: manual dispatch from the trusted branch only.
     # No push or pull_request trigger exists, so no fork or PR code reaches ZDH.
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/hive-orchestrator-ready' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/hive-orchestrator-ready' && github.actor == 'HeavenzFire' }}
     runs-on: [self-hosted, Windows, X64, zdh-8gb, heavenzfire-inference]
     timeout-minutes: 30
     steps:
