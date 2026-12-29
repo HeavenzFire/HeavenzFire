@@ -14,23 +14,26 @@ function canonical(value) {
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
   return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + canonical(value[k])).join(',') + '}';
 }
+function sha256(value) { return crypto.createHash('sha256').update(canonical(value), 'utf8').digest('hex'); }
 function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
   const fail = reason => ({ ok: false, reason });
   if (!receipt || typeof receipt !== 'object' || !receipt.payload) return fail('receipt_shape');
-  const p = receipt.payload;
+  const p = receipt.payload, e = p.envelope;
   if (receipt.algorithm !== 'Ed25519' || typeof receipt.signature !== 'string') return fail('signature_shape');
-  if (!COMMIT.test(p.commitSha || '') || p.commitSha !== expectedCommit || !COMMIT.test(expectedCommit || '')) return fail('commit_mismatch');
-  if (!HASH.test(p.envFingerprint || '') || !HASH.test(p.testSuiteHash || '')) return fail('hash_format');
-  if (typeof p.runnerId !== 'string' || !p.runnerId.trim() || p.runnerId.length > 128) return fail('runner_id');
-  if (typeof p.timestamp !== 'string') return fail('timestamp');
-  const timestamp = Date.parse(p.timestamp);
-  if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString() !== p.timestamp) return fail('timestamp');
+  if (!e || typeof e !== 'object' || !COMMIT.test(e.commitSha || '') || e.commitSha !== expectedCommit || !COMMIT.test(expectedCommit || '')) return fail('commit_mismatch');
+  if (!p.environment || typeof p.environment !== 'object' || !Array.isArray(p.testGroups)) return fail('evidence_missing');
+  if (!HASH.test(e.envFingerprint || '') || sha256(p.environment) !== e.envFingerprint) return fail('environment_fingerprint_mismatch');
+  if (!HASH.test(e.testSuiteHash || '') || sha256(p.testGroups) !== e.testSuiteHash) return fail('test_suite_hash_mismatch');
+  if (typeof e.runnerId !== 'string' || !e.runnerId.trim() || e.runnerId.length > 128) return fail('runner_id');
+  if (typeof e.timestamp !== 'string') return fail('timestamp');
+  const timestamp = Date.parse(e.timestamp);
+  if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString() !== e.timestamp) return fail('timestamp');
   const age = now - timestamp;
   if (age < 0 || age >= DAY) return fail('receipt_expired_or_future');
-  if (!Array.isArray(p.gates) || p.gates.length !== REQUIRED.length) return fail('missing_or_extra_gate');
-  const names = p.gates.map(g => g && g.name);
+  if (!Array.isArray(e.gates) || e.gates.length !== REQUIRED.length) return fail('missing_or_extra_gate');
+  const names = e.gates.map(g => g && g.name);
   if (new Set(names).size !== names.length || REQUIRED.some(name => !names.includes(name))) return fail('missing_or_duplicate_gate');
-  for (const gate of p.gates) {
+  for (const gate of e.gates) {
     if (!gate || typeof gate !== 'object') return fail('gate_shape');
     let passes = false;
     if (gate.name === 'consensus') passes = Number.isFinite(gate.metric) && gate.metric >= 0.67;
@@ -43,7 +46,7 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
     const signature = Buffer.from(receipt.signature, 'base64');
     if (signature.length !== 64 || !crypto.verify(null, Buffer.from(canonical(p)), publicKey, signature)) return fail('signature_invalid');
   } catch { return fail('signature_invalid'); }
-  return { ok: true, commitSha: p.commitSha, ageMs: age };
+  return { ok: true, commitSha: e.commitSha, ageMs: age };
 }
 function main(argv) {
   if (argv.length !== 4 || argv[2] !== '--commit' || !COMMIT.test(argv[3])) {
@@ -60,4 +63,4 @@ function main(argv) {
   } catch (error) { process.stderr.write(String(error.message || error) + '\n'); return 1; }
 }
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
-module.exports = { canonical, verifyReceipt, main };
+module.exports = { canonical, sha256, verifyReceipt, main };
