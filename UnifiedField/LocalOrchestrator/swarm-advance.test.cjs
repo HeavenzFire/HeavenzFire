@@ -139,3 +139,44 @@ test('online endpoint URL parsing rejects legacy and alternate IPv4 encodings', 
     assert.deepEqual(result.candidates, []);
   }
 });
+
+test('online host classifier rejects the full reserved IPv4 boundary set', () => {
+  const blocked = [
+    '0.1.2.3',
+    '10.0.0.1',
+    '100.64.0.1',
+    '100.127.255.254',
+    '127.255.255.254',
+    '169.254.1.1',
+    '172.16.0.1',
+    '172.31.255.254',
+    '192.0.0.1',
+    '192.0.2.1',
+    '192.31.196.1',
+    '192.52.193.1',
+    '192.88.99.1',
+    '192.168.0.1',
+    '192.175.48.1',
+    '198.18.0.1',
+    '198.19.255.254',
+    '198.51.100.1',
+    '203.0.113.1',
+    '224.0.0.1',
+    '239.255.255.254',
+    '240.0.0.1',
+    '255.255.255.255'
+  ];
+  for (const host of blocked) assert.equal(isPublicOnlineHost(host), false, host);
+});
+
+test('online host classifier preserves representative globally routable IPv4 addresses', () => {
+  for (const host of ['1.1.1.1', '8.8.8.8', '9.9.9.9', '93.184.216.34', '208.67.222.222']) {
+    assert.equal(isPublicOnlineHost(host), true, host);
+  }
+});
+
+test('online host classifier rejects IPv6 literals including mapped and scoped forms', () => {
+  for (const host of ['::1', '::', 'fc00::1', 'fe80::1', '::ffff:127.0.0.1', '::ffff:10.0.0.1', '2001:db8::1', 'fe80::1%eth0']) {
+    assert.equal(isPublicOnlineHost(host), false, host);
+  }
+});
