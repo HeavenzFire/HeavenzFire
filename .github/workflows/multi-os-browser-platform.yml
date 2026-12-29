@@ -11,6 +11,7 @@ on:
       - '.github/workflows/browserbridge-parallel.yml'
       - '.github/workflows/cloud-agent-hive.yml'
       - '.github/workflows/browser-platform.yml'
+      - '.github/workflows/supply-chain-assurance.yml'
       - 'src/identity/**'
   pull_request:
     paths:
@@ -20,6 +21,7 @@ on:
       - '.github/workflows/browserbridge-parallel.yml'
       - '.github/workflows/cloud-agent-hive.yml'
       - '.github/workflows/browser-platform.yml'
+      - '.github/workflows/supply-chain-assurance.yml'
       - 'src/identity/**'
   workflow_dispatch:
 
