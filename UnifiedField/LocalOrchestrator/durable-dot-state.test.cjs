@@ -43,3 +43,16 @@ test('WAL and snapshot restore terminal receipts and unfinished leases after res
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('stale writer lock is recovered only when the recorded PID is absent', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-dot-stale-lock-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'writer.lock'), JSON.stringify({ pid: 2147483647 }));
+    const state = createDurableDotState({ dir });
+    state.append('assigned', 'dot-recovered', { attempt: 1 });
+    assert.equal(state.get('dot-recovered').state, 'running');
+    state.close();
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
