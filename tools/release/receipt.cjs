@@ -12,7 +12,7 @@ function readInput(file) {
 function main(argv) {
   const [inputFile = '-', publicKeyFile = process.env.AUDIT_PARITY_RECEIPT_PUBLIC_KEY] = argv;
   if (!publicKeyFile) {
-    process.stderr.write('public key required (argument or AUDIT_PARITY_RECEIPT_PUBLIC_KEY)\\n');
+    process.stderr.write('public key required (argument or AUDIT_PARITY_RECEIPT_PUBLIC_KEY)\n');
     return 2;
   }
   let receipt, publicKey;
@@ -20,11 +20,11 @@ function main(argv) {
     receipt = JSON.parse(readInput(inputFile));
     publicKey = fs.readFileSync(path.resolve(publicKeyFile), 'utf8');
   } catch (error) {
-    process.stderr.write('invalid input: ' + error.message + '\\n');
+    process.stderr.write('invalid input: ' + error.message + '\n');
     return 2;
   }
   const result = verify(receipt, { publicKey });
-  process.stdout.write(JSON.stringify(result) + '\\n');
+  process.stdout.write(JSON.stringify(result) + '\n');
   return result.exitCode;
 }
 
