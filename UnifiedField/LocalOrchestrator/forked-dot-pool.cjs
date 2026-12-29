@@ -51,6 +51,9 @@ async function runForkedDotBatch(options = {}) {
   let active = 0;
   let peakActive = 0;
   let killCount = 0;
+  let heartbeatCount = 0;
+  let staleResultMessages = 0;
+  let leaseTimeoutKills = 0;
   let recoveries = 0;
   let errors = 0;
   let completed = 0;
@@ -103,7 +106,7 @@ async function runForkedDotBatch(options = {}) {
         completed: receipts.length, uniqueReceipts: new Set(receipts.map(r => r.dotId)).size,
         verifiedReceipts: receipts.filter(verifyReceipt).length,
         pids: [...seenPids].sort((a, b) => a - b), distinctPids: seenPids.size,
-        peakActiveWorkers: peakActive, killCount, recoveries, errors,
+        peakActiveWorkers: peakActive, killCount, recoveries, heartbeatCount, staleResultMessages, leaseTimeoutKills, errors,
         latencyMs: { p50: percentile(latencies, 0.50), p95: percentile(latencies, 0.95), max: latencies.length ? Math.max(...latencies) : null },
         elapsedMs, dotsPerSecond: Number((dots.length / Math.max(elapsedMs / 1000, 0.001)).toFixed(2)),
         peakWorkerRssBytes, peakTotalRssBytes, peakCgroupMemoryBytes, peakLiveWorkers, rssMeasurement: process.platform === 'linux' ? 'sampled-/proc-vmRSS-plus-cgroup-memory.current' : 'parent-only-fallback',
@@ -158,7 +161,7 @@ async function runForkedDotBatch(options = {}) {
       if (message.type === 'ready') { entry.ready = true; schedule(entry); return; }
       if (message.type === 'heartbeat') {
         const lease = leases.get(message.dotId);
-        if (lease && lease.leaseToken === message.leaseToken && lease.fencingToken === message.fencingToken && lease.workerId === workerId) lease.heartbeatAt = Date.now();
+        if (lease && lease.leaseToken === message.leaseToken && lease.fencingToken === message.fencingToken && lease.workerId === workerId) { lease.heartbeatAt = Date.now(); heartbeatCount++; }
         return;
       }
       if (message.type === 'started') {
@@ -171,7 +174,7 @@ async function runForkedDotBatch(options = {}) {
       }
       if (message.type === 'result') {
         const lease = leases.get(message.dotId);
-        if (!lease || lease.leaseToken !== message.leaseToken || lease.fencingToken !== message.fencingToken || lease.workerId !== workerId || terminal.has(message.dotId)) return;
+        if (!lease || lease.leaseToken !== message.leaseToken || lease.fencingToken !== message.fencingToken || lease.workerId !== workerId || terminal.has(message.dotId)) { staleResultMessages++; return; }
         const finishedAt = Date.now();
         const latencyMs = finishedAt - lease.startedAt;
         latencies.push(latencyMs);
@@ -205,7 +208,7 @@ async function runForkedDotBatch(options = {}) {
     for (const [dotId, lease] of leases) {
       if (now - lease.heartbeatAt <= leaseMs) continue;
       const entry = workersById.get(lease.workerId);
-      if (entry && !entry.dead) entry.child.kill('SIGKILL');
+      if (entry && !entry.dead) { leaseTimeoutKills++; entry.child.kill('SIGKILL'); }
     }
   }, Math.max(50, Math.floor(leaseMs / 3)));
   leaseTimer.unref();
