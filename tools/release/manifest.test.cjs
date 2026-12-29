@@ -5,6 +5,7 @@ const crypto=require('node:crypto');
 const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
+const {spawnSync}=require('node:child_process');
 const {VERSION,canonicalPayload,build,verify}=require('../../src/core/bundle-manifest.js');
 const keys=crypto.generateKeyPairSync('ed25519');
 const base={commitSha:'a'.repeat(40),sealHash:'b'.repeat(64),parentHash:'c'.repeat(64),seq:1,decision:'ok',timestamp:'2026-12-29T11:29:00.000Z'};
@@ -14,7 +15,7 @@ const options={publicKey:keys.publicKey};
 test('builds and verifies canonical BundleManifest v1',()=>{
  const manifest=signed(); assert.equal(VERSION,'BundleManifest v1');
  assert.match(manifest.manifestId,/^[a-f0-9]{64}$/);
- assert.match(canonicalPayload(manifest).toString('utf8'),/^\\{"version":"BundleManifest v1"/);
+ assert.ok(canonicalPayload(manifest).toString('utf8').startsWith('{"version":"BundleManifest v1"'));
  const result=verify(manifest,options); assert.equal(result.decision,'ok'); assert.equal(result.exitCode,0);
  assert.equal(result.seq,1); assert.equal(result.parentHash,base.parentHash); assert.equal(result.sealHash,base.sealHash);
 });
@@ -40,9 +41,9 @@ test('CLI exits 0 for ok, 1 for hold, and 2 for invalid signature or input',()=>
   const input=path.join(dir,'manifest.json'),key=path.join(dir,'public.pem');
   fs.writeFileSync(key,keys.publicKey.export({type:'spki',format:'pem'}));
   const cli=path.resolve(__dirname,'manifest.cjs');
-  const run=value=>{fs.writeFileSync(input,JSON.stringify(value));return require('node:child_process').spawnSync(process.execPath,[cli,input,key],{encoding:'utf8'});};
+  const run=value=>{fs.writeFileSync(input,JSON.stringify(value));return spawnSync(process.execPath,[cli,input,key],{encoding:'utf8'});};
   assert.equal(run(signed()).status,0);assert.equal(run(signed({decision:'hold'})).status,1);
   const invalid=signed();invalid.signature='bad';assert.equal(run(invalid).status,2);
-  fs.writeFileSync(input,'{invalid');assert.equal(require('node:child_process').spawnSync(process.execPath,[cli,input,key],{encoding:'utf8'}).status,2);
+  fs.writeFileSync(input,'{invalid');assert.equal(spawnSync(process.execPath,[cli,input,key],{encoding:'utf8'}).status,2);
  } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 });
