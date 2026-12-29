@@ -118,6 +118,77 @@ test('heartbeat extends lease; stale token and wrong worker cannot complete', ()
   } finally { cleanup(s); }
 });
 
+
+test('worker process crash expires its lease, fences stale completion, and rejects replay', async () => {
+  const s = setup();
+  try {
+    s.registry.registerWorker({ workerId: 'crashed-worker', role: 'worker' });
+    s.registry.registerWorker({ workerId: 'recovery-worker', role: 'worker' });
+    s.registry.enqueueTask({ taskId: 'crash-recovery-task', goal: 'recover after abrupt worker exit', maxAttempts: 2 });
+
+    const script = [
+      "const {createWorkerLeaseRegistry}=require(process.argv[1]);",
+      "const r=createWorkerLeaseRegistry({eventLogPath:process.argv[2],leaseMs:5000,workerStaleMs:15000,now:()=>1000000});",
+      "const c=r.claimTask({workerId:'crashed-worker'});",
+      "if(!c.task) process.exit(2);",
+      "process.stdout.write(JSON.stringify({taskId:c.task.taskId,fenceGeneration:c.task.fenceGeneration,leaseToken:c.leaseToken}));",
+      "process.exit(0);"
+    ].join('');
+    const crashedClaim = await new Promise((resolve, reject) => {
+      const child = require('node:child_process').spawn(process.execPath, [
+        '-e', script,
+        path.join(__dirname, 'worker-lease-registry.cjs'),
+        path.join(s.dir, 'events.jsonl')
+      ], { stdio: ['ignore', 'pipe', 'pipe'] });
+      let stdout = '', stderr = '';
+      child.stdout.on('data', chunk => { stdout += chunk; });
+      child.stderr.on('data', chunk => { stderr += chunk; });
+      child.on('error', reject);
+      child.on('close', code => {
+        if (code !== 0) return reject(new Error(stderr || 'crashed worker exited ' + code));
+        try { resolve(JSON.parse(stdout)); } catch (error) { reject(error); }
+      });
+    });
+
+    assert.equal(crashedClaim.taskId, 'crash-recovery-task');
+    assert.equal(crashedClaim.fenceGeneration, 1);
+    s.advance(6000);
+
+    const recovered = s.registry.claimTask({ workerId: 'recovery-worker' });
+    assert.equal(recovered.task.taskId, 'crash-recovery-task');
+    assert.equal(recovered.task.attempts, 2);
+    assert.equal(recovered.task.fenceGeneration, 2);
+    assert.throws(() => s.registry.heartbeat({
+      workerId: 'crashed-worker',
+      taskId: 'crash-recovery-task',
+      leaseToken: crashedClaim.leaseToken,
+      fenceGeneration: crashedClaim.fenceGeneration
+    }), /lease_invalid_or_expired/);
+    assert.throws(() => s.registry.completeTask({
+      workerId: 'crashed-worker',
+      taskId: 'crash-recovery-task',
+      leaseToken: crashedClaim.leaseToken,
+      fenceGeneration: crashedClaim.fenceGeneration,
+      outputSha256: sha('stale crashed-worker output')
+    }), /lease_invalid_or_expired/);
+
+    const done = s.registry.completeTask({
+      workerId: 'recovery-worker',
+      taskId: 'crash-recovery-task',
+      leaseToken: recovered.leaseToken,
+      fenceGeneration: recovered.task.fenceGeneration,
+      outputSha256: sha('recovered worker output'),
+      evidenceRef: 'artifacts/crash-recovery.json'
+    });
+    assert.equal(done.task.status, 'completed');
+    assert.equal(done.task.result.fenceGeneration, 2);
+    assert.equal(s.registry.verify().ok, true);
+    const journal = fs.readFileSync(path.join(s.dir, 'events.jsonl'), 'utf8');
+    assert.equal(journal.includes(crashedClaim.leaseToken), false);
+    assert.equal(journal.includes(recovered.leaseToken), false);
+  } finally { cleanup(s); }
+});
+
 test('expired lease requeues only within attempt budget and stale workers become offline', () => {
   const s = setup();
   try {
