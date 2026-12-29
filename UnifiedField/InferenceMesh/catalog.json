@@ -70,10 +70,11 @@
       "sourceLicense": "Apache-2.0",
       "modelLicense": "per-model",
       "privateRepo": "HeavenzFire/hf-inference-vllm",
-      "repoStatus": "existing-private-adapter-branch",
+      "repoStatus": "existing-private-adapter-merged",
       "existingRepo": "HeavenzFire/hf-inference-vllm",
       "existingRepoVisibility": "private",
-      "adapterStatus": "branch-committed-pending-merge"
+      "adapterStatus": "merged-to-main",
+      "mergeCommitSha": "cbdc5e89f2f0cd1f5de3a907a36a96b83eb8a0bc"
     },
     {
       "id": "sglang",
@@ -90,10 +91,11 @@
       "sourceLicense": "Apache-2.0",
       "modelLicense": "per-model",
       "privateRepo": "HeavenzFire/hf-inference-sglang",
-      "repoStatus": "existing-private-adapter-branch",
+      "repoStatus": "existing-private-adapter-merged",
       "existingRepo": "HeavenzFire/hf-inference-sglang",
       "existingRepoVisibility": "private",
-      "adapterStatus": "branch-committed-pending-merge"
+      "adapterStatus": "merged-to-main",
+      "mergeCommitSha": "392485097ed7f91736331f445ee9fba46be8b378"
     },
     {
       "id": "tgi",
@@ -109,10 +111,11 @@
       "sourceLicense": "Apache-2.0",
       "modelLicense": "per-model",
       "privateRepo": "HeavenzFire/hf-inference-tgi",
-      "repoStatus": "existing-private-adapter-branch",
+      "repoStatus": "existing-private-adapter-merged",
       "existingRepo": "HeavenzFire/hf-inference-tgi",
       "existingRepoVisibility": "private",
-      "adapterStatus": "branch-committed-pending-merge"
+      "adapterStatus": "merged-to-main",
+      "mergeCommitSha": "7b7ecb840c4a63669a357b6a39b9bf2f1734a4f9"
     },
     {
       "id": "localai",
@@ -129,10 +132,11 @@
       "sourceLicense": "MIT",
       "modelLicense": "per-model",
       "privateRepo": "HeavenzFire/hf-inference-localai",
-      "repoStatus": "existing-private-adapter-branch",
+      "repoStatus": "existing-private-adapter-merged",
       "existingRepo": "HeavenzFire/hf-inference-localai",
       "existingRepoVisibility": "private",
-      "adapterStatus": "branch-committed-pending-merge"
+      "adapterStatus": "merged-to-main",
+      "mergeCommitSha": "ebd4b91866fe4080922b42a15a069e99e14f05a4"
     },
     {
       "id": "openai-compatible",
@@ -165,10 +169,11 @@
       "sourceLicense": "Apache-2.0",
       "modelLicense": "per-model",
       "privateRepo": "HeavenzFire/hf-inference-transformers",
-      "repoStatus": "existing-private-adapter-branch",
+      "repoStatus": "existing-private-adapter-merged",
       "existingRepo": "HeavenzFire/hf-inference-transformers",
       "existingRepoVisibility": "private",
-      "adapterStatus": "branch-committed-pending-merge"
+      "adapterStatus": "merged-to-main",
+      "mergeCommitSha": "c30b95cf77e633be1afbbae1db78829cde77885e"
     },
     {
       "id": "onnx-runtime",
@@ -184,10 +189,11 @@
       "sourceLicense": "MIT",
       "modelLicense": "per-model",
       "privateRepo": "HeavenzFire/hf-inference-onnx",
-      "repoStatus": "existing-private-adapter-branch",
+      "repoStatus": "existing-private-adapter-merged",
       "existingRepo": "HeavenzFire/hf-inference-onnx",
       "existingRepoVisibility": "private",
-      "adapterStatus": "branch-committed-pending-merge"
+      "adapterStatus": "merged-to-main",
+      "mergeCommitSha": "72b9315a50c5ad8c383416fa5d2df16c3fe323be"
     },
     {
       "id": "whisper",
