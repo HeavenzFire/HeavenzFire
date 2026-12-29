@@ -1,0 +1,22 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { runForkedDotBatch } = require('./forked-dot-pool.cjs');
+
+test('forked pool recovers killed OS workers and signs one terminal receipt per Dot', async () => {
+  const dots = Array.from({ length: 1000 }, (_, i) => ({ id: 'test-dot-' + i, value: i }));
+  const result = await runForkedDotBatch({ dots, workers: 32, injectKills: 8, leaseMs: 3000, heartbeatMs: 25 });
+  assert.equal(result.completed, 1000);
+  assert.equal(result.uniqueReceipts, 1000);
+  assert.equal(result.verifiedReceipts, 1000);
+  assert.equal(result.killCount, 8);
+  assert.equal(result.recoveries, 8);
+  assert.equal(result.errors, 0);
+  assert.equal(result.peakLiveWorkers, 32);
+  assert.equal(result.peakActiveWorkers, 32);
+  assert.ok(result.distinctPids >= 40);
+});
+
+test('forked pool rejects duplicate Dot IDs before starting child processes', async () => {
+  await assert.rejects(() => runForkedDotBatch({ dots: [{ id: 'same' }, { id: 'same' }], workers: 2 }), /dot_ids_must_be_unique/);
+});
