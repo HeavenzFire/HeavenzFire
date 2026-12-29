@@ -1,0 +1,24 @@
+name: Green receipt verifier
+on:
+  pull_request:
+    paths:
+      - 'tools/green-receipt/**'
+      - '.github/workflows/green-receipt-verifier.yml'
+  push:
+    branches:
+      - hardbake/local-orchestrator-dots
+    paths:
+      - 'tools/green-receipt/**'
+      - '.github/workflows/green-receipt-verifier.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run zero-dependency receipt verifier tests
+        run: node --test tools/green-receipt/verify-receipt.test.cjs
