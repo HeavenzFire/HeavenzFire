@@ -151,7 +151,7 @@ jobs:
               throw new Error("Matrix digest evidence does not bind to the exact PR head SHA");
             }
             console.log(JSON.stringify({ result: "PASS", matrixCells: rows.length, sourceSha256: rows[0].digest, testedCommitSha: rows[0].testedCommit, prHeadSha: rows[0].prHeadCommit, files: rows.map((row) => row.name) }, null, 2));
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, "source_sha256=" + rows[0].digest + "\\n");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, "source_sha256=" + rows[0].digest + "\n");
           '
 
   source-provenance:
