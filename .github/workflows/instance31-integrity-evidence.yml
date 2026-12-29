@@ -15,7 +15,6 @@ on:
       - 'userscripts/integrity-gatekeeper/1.3.0/**'
       - 'tests/integrity-gatekeeper/1.3.0/**'
       - 'docs/security/SIGNED-EVIDENCE-ANCHORS-AND-REPLAY-BOUNDARIES.md'
-      - 'docs/security/INTEGRITY-GATEKEEPER-INSTANCE-31-REVIEW.md'
       - '.github/workflows/instance31-integrity-evidence.yml'
 
 permissions:
