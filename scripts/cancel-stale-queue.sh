@@ -28,32 +28,10 @@ failed=0
 for status in queued pending; do
   endpoint="repos/$REPO/actions/runs?branch=$BRANCH&status=$status&per_page=100"
   pages="$(gh api --paginate --slurp "$endpoint")"
-  while IFS=
-      select((.id|tostring) as $id | ($id != "52527517835" and $id != "52151447337")) |
-      select(((.name // "") + " " + (.path // "")) | test("launch|cascade"; "i") | not) |
-      [.id, (.name // "unnamed"), (.head_branch // ""), (.status // "")] | @tsv
-    ] | unique[]?')
-  for item in "${runs[@]}"; do
-    IFS=$'\t' read -r id name head status_value <<< "$item"
+  while IFS=$'\t' read -r id name head status_value; do
     [ -n "${id:-}" ] || continue
     total=$((total + 1))
     printf '%s run=%s workflow=%q branch=%q status=%s\n' "$([ "$APPLY" -eq 1 ] && echo CANCEL || echo DRY-RUN)" "$id" "$name" "$head" "$status_value"
-    if [ "$APPLY" -eq 1 ]; then
-      if gh api -X POST "repos/$REPO/actions/runs/$id/cancel" >/dev/null; then
-        cancelled=$((cancelled + 1))
-      else
-        failed=$((failed + 1))
-      fi
-    fi
-  done
-done
-
-printf 'eligible=%s cancelled=%s failed=%s mode=%s protected=%s\n' "$total" "$cancelled" "$failed" "$([ "$APPLY" -eq 1 ] && echo apply || echo dry-run)" "$PROTECTED_IDS"
-[ "$failed" -eq 0 ]
-\\t' read -r id name head status_value; do
-    [ -n "${id:-}" ] || continue
-    total=$((total + 1))
-    printf '%s run=%s workflow=%q branch=%q status=%s\\n' "$([ "$APPLY" -eq 1 ] && echo CANCEL || echo DRY-RUN)" "$id" "$name" "$head" "$status_value"
     if [ "$APPLY" -eq 1 ]; then
       if gh api -X POST "repos/$REPO/actions/runs/$id/cancel" >/dev/null; then
         cancelled=$((cancelled + 1))
@@ -67,19 +45,6 @@ printf 'eligible=%s cancelled=%s failed=%s mode=%s protected=%s\n' "$total" "$ca
       select(((.name // "") + " " + (.path // "")) | test("launch|cascade"; "i") | not) |
       [.id, (.name // "unnamed"), (.head_branch // ""), (.status // "")] | @tsv
     ] | unique[]?')
-  for item in "${runs[@]}"; do
-    IFS=$'\t' read -r id name head status_value <<< "$item"
-    [ -n "${id:-}" ] || continue
-    total=$((total + 1))
-    printf '%s run=%s workflow=%q branch=%q status=%s\n' "$([ "$APPLY" -eq 1 ] && echo CANCEL || echo DRY-RUN)" "$id" "$name" "$head" "$status_value"
-    if [ "$APPLY" -eq 1 ]; then
-      if gh api -X POST "repos/$REPO/actions/runs/$id/cancel" >/dev/null; then
-        cancelled=$((cancelled + 1))
-      else
-        failed=$((failed + 1))
-      fi
-    fi
-  done
 done
 
 printf 'eligible=%s cancelled=%s failed=%s mode=%s protected=%s\n' "$total" "$cancelled" "$failed" "$([ "$APPLY" -eq 1 ] && echo apply || echo dry-run)" "$PROTECTED_IDS"
