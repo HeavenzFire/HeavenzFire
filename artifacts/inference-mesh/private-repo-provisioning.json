@@ -1,0 +1,125 @@
+{
+  "schema": "heavenzfire.inferencemesh.private-repo-provisioning.v1",
+  "branch": "hardbake/local-orchestrator-dots",
+  "purpose": "Track the eight explicitly requested private inference repositories without creating duplicates or changing visibility of existing public repositories.",
+  "status": "PROVISIONING_BLOCKED",
+  "repositoryCreation": {
+    "connectorCapability": "unavailable",
+    "repositoryCreateActionExposed": false,
+    "actionTaken": "manifest_only",
+    "noRepositoryWasCreated": true,
+    "noPublicRepositoryVisibilityWasChanged": true
+  },
+  "existingPrivateRepositories": [
+    "hf-inference-vllm",
+    "hf-inference-sglang",
+    "hf-inference-tgi",
+    "hf-inference-localai",
+    "hf-inference-transformers",
+    "hf-inference-onnx",
+    "OpenSourceAIHub"
+  ],
+  "existingPublicRepositoriesPreserved": [
+    "ollama",
+    "llama.cpp"
+  ],
+  "targets": [
+    {
+      "repository": "hf-inference-whisper",
+      "engine": "Whisper",
+      "visibility": "private",
+      "status": "NOT_CREATED",
+      "adapter": "NOT_HARDBAKED",
+      "licenseValidation": "PENDING_NO_PULL",
+      "loopbackFailClosed": "NOT_VERIFIED"
+    },
+    {
+      "repository": "hf-inference-embeddings",
+      "engine": "Embeddings",
+      "visibility": "private",
+      "status": "NOT_CREATED",
+      "adapter": "NOT_HARDBAKED",
+      "licenseValidation": "PENDING_NO_PULL",
+      "loopbackFailClosed": "NOT_VERIFIED"
+    },
+    {
+      "repository": "hf-inference-ollama",
+      "engine": "Ollama",
+      "visibility": "private",
+      "status": "NOT_CREATED",
+      "adapter": "NOT_HARDBAKED",
+      "licenseValidation": "PENDING_NO_PULL",
+      "loopbackFailClosed": "NOT_VERIFIED"
+    },
+    {
+      "repository": "hf-inference-llama-cpp",
+      "engine": "llama.cpp",
+      "visibility": "private",
+      "status": "NOT_CREATED",
+      "adapter": "NOT_HARDBAKED",
+      "licenseValidation": "PENDING_NO_PULL",
+      "loopbackFailClosed": "NOT_VERIFIED"
+    },
+    {
+      "repository": "hf-inference-openai-compat",
+      "engine": "OpenAI-compatible",
+      "visibility": "private",
+      "status": "NOT_CREATED",
+      "adapter": "NOT_HARDBAKED",
+      "licenseValidation": "PENDING_NO_PULL",
+      "loopbackFailClosed": "NOT_VERIFIED"
+    },
+    {
+      "repository": "hf-inference-supplied-gpt",
+      "engine": "GPT supplied-result receipt adapter",
+      "visibility": "private",
+      "status": "NOT_CREATED",
+      "adapter": "SUPPLIED_RESULT_ONLY",
+      "licenseValidation": "NOT_APPLICABLE_TO_SUPPLIED_RECEIPT",
+      "loopbackFailClosed": "NOT_VERIFIED"
+    },
+    {
+      "repository": "hf-inference-gemini",
+      "engine": "Gemini supplied-result receipt adapter",
+      "visibility": "private",
+      "status": "NOT_CREATED",
+      "adapter": "SUPPLIED_RESULT_ONLY",
+      "licenseValidation": "NOT_APPLICABLE_TO_SUPPLIED_RECEIPT",
+      "loopbackFailClosed": "NOT_VERIFIED"
+    },
+    {
+      "repository": "hf-inference-muse",
+      "engine": "Muse supplied-result receipt adapter",
+      "visibility": "private",
+      "status": "NOT_CREATED",
+      "adapter": "SUPPLIED_RESULT_NOT_SUPPLIED",
+      "licenseValidation": "PENDING",
+      "loopbackFailClosed": "NOT_VERIFIED"
+    }
+  ],
+  "hostedProof": {
+    "inferenceRun": 52626750401,
+    "headRun": 52626750485,
+    "adapterRun": 52626750302,
+    "headCommit": "60d57853b1c8d3e31498d97bd98b171012f3a1db",
+    "suppliedResultAccounting": {
+      "assignments": 200,
+      "events": 2,
+      "modelPulls": 0,
+      "externalNetworkCalls": 0,
+      "spendUsd": 0
+    },
+    "providerIdentityAttested": false,
+    "liveProviderCalls": false
+  },
+  "constraints": {
+    "mainBranchTouched": false,
+    "secretsReadOrWritten": false,
+    "modelPulls": false,
+    "externalNetworkCalls": false,
+    "spendUsd": 0,
+    "repositoryPulls": false,
+    "existingPublicRepositoriesRemainPublic": true
+  },
+  "productionReadiness": "BLOCKED_UNTIL_EIGHT_PRIVATE_REPOS_CREATED_AND_ADAPTERS_LICENSED_WIRED_AND_LOOPBACK_FAIL_CLOSED_TESTED"
+}
