@@ -15,9 +15,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: cloudflare-edge-contract-${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
   contract-tests:
