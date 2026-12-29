@@ -11,7 +11,7 @@ const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 export function readArmResults(dir){return fs.readdirSync(dir).filter(name=>ARMS.some(arm=>name===`arm-${arm}.json`)).map(name=>JSON.parse(fs.readFileSync(path.join(dir,name),'utf8')));}
 export function makeLedger(entries){let prev='0'.repeat(64);return entries.map((entry,i)=>{const body={sequence:i+1,previous_hash:prev,entry};const record_hash=hash(JSON.stringify(body));prev=record_hash;return {...body,record_hash};});}
 export function verifyLedger(rows){let prev='0'.repeat(64);for(let i=0;i<rows.length;i++){const {sequence,previous_hash,entry,record_hash}=rows[i];if(sequence!==i+1||previous_hash!==prev)return false;if(hash(JSON.stringify({sequence,previous_hash,entry}))!==record_hash)return false;prev=record_hash;}return true;}
-function execute(command,args){const r=spawnSync(command,args,{cwd:ROOT,encoding:'utf8',timeout:240000,maxBuffer:4*1024*1024});const stdout=String(r.stdout||''),stderr=String(r.stderr||'');const m=stdout.match(/# tests (\d+)[\s\S]*?# pass (\d+)[\s\S]*?# fail (\d+)/)||stdout.match(/PBPK_CI_SUMMARY total=(\d+) passed=(\d+) failed=(\d+)/);return {command:[command,...args],exitCode:r.status,ok:r.status===0&&!r.error,timedOut:Boolean(r.error&&r.error.code==='ETIMEDOUT'),tests:m?{total:+m[1],passed:+m[2],failed:+m[3]}:null,stdout:stdout.slice(-16000),stderr:stderr.slice(-4000)};}
+function execute(command,args){const r=spawnSync(command,args,{cwd:ROOT,encoding:'utf8',timeout:240000,maxBuffer:4*1024*1024});const stdout=String(r.stdout||''),stderr=String(r.stderr||'');const m=stdout.match(/# tests (\d+)[\s\S]*?# pass (\d+)[\s\S]*?# fail (\d+)/)||stdout.match(/PBPK_CI_SUMMARY total=(\d+) passed=(\d+) failed=(\d+)/);return {command:[command,...args],exitCode:Number.isSafeInteger(r.status)&&r.status>=0?r.status:1,ok:r.status===0&&!r.error,timedOut:Boolean(r.error&&r.error.code==='ETIMEDOUT'),tests:m?{total:+m[1],passed:+m[2],failed:+m[3]}:null,stdout:stdout.slice(-16000),stderr:stderr.slice(-4000)};}
 function save(file,value){fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,JSON.stringify(value,null,2)+'\n');}
 function provenance(){
  const attempt=Number(process.env.GITHUB_RUN_ATTEMPT||1);
@@ -33,8 +33,7 @@ function validateArmResult(result){
  if(!Array.isArray(result.checks)||result.checks.length===0)throw new Error('arm_result_checks_missing');
  for(const check of result.checks){
   if(!check||typeof check.ok!=='boolean'||!Array.isArray(check.command)||check.command.length===0||check.command.some(x=>typeof x!=='string'))throw new Error('arm_result_check_invalid');
-  if(check.ok&&check.exitCode!==0)throw new Error('arm_result_check_exit_code_mismatch');
-  if(!check.ok&&check.exitCode===0)throw new Error('arm_result_check_exit_code_mismatch');
+  if(!Number.isSafeInteger(check.exitCode)||check.exitCode<0||check.ok!==(check.exitCode===0))throw new Error('arm_result_check_exit_code_mismatch');
  }
  const t=result.tests;
  if(!t||!Number.isSafeInteger(t.total)||!Number.isSafeInteger(t.passed)||!Number.isSafeInteger(t.failed)||t.total<0||t.passed<0||t.failed<0||t.total!==t.passed+t.failed)throw new Error('arm_result_test_counts_invalid');
