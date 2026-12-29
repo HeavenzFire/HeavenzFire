@@ -344,6 +344,10 @@ function countVerifiedActualReceipts(receipts) {
   const isVerified = receipt =>
     receipt && receipt.evidenceClass === 'actual-local-provider' &&
     receipt.status === 'success' &&
+    typeof receipt.workerId === 'string' && receipt.workerId.trim().length > 0 &&
+    typeof receipt.provider === 'string' && receipt.provider.trim().length > 0 &&
+    typeof receipt.model === 'string' && receipt.model.trim().length > 0 &&
+    typeof receipt.routePath === 'string' && receipt.routePath.trim().length > 0 &&
     typeof receipt.providerRequestId === 'string' &&
     receipt.providerRequestId.trim().length > 0 &&
     typeof receipt.responseSha256 === 'string' &&
