@@ -746,6 +746,7 @@ test('all-role execution emits per-worker simulated receipts without inflating a
   assert.equal(result.inferenceReceipts.length, 16);
   assert.ok(result.inferenceReceipts.every(receipt => receipt.evidenceClass === 'injected-simulation'));
   assert.ok(result.inferenceReceipts.every(receipt => /^[a-f0-9]{64}$/.test(receipt.responseSha256)));
+});
 
 test('actual inference counts require a provider request ID and response hash', () => {
   const rows = [
