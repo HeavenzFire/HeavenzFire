@@ -146,6 +146,22 @@ test('real Python SQLite bridge persists the trusted head across invocations', (
   assert.equal(authority.current().anchorHash, 'b'.repeat(64));
 });
 
+test('real SQLite bridge verifies and consumes a signed anchor end-to-end', () => {
+  const databasePath = path.join(tempDir, 'end-to-end-authority.sqlite3');
+  const authority = createSQLiteCheckpointAuthority({ databasePath });
+  const signed = anchor(ZERO_HASH);
+  const result = verifySignedEvidenceAnchorWithAuthority(signed, {
+    ...context, checkpointAuthority: authority
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.checkpointSequence, 1);
+  assert.equal(authority.current().anchorHash, signed.anchorHash);
+  assert.throws(() => verifySignedEvidenceAnchorWithAuthority(signed, {
+    ...context, checkpointAuthority: authority
+  }), /predecessor_mismatch/);
+  assert.equal(authority.current().sequence, 1);
+});
+
 test('requires an absolute authority database path and fails closed on missing authority', () => {
   assert.throws(() => createSQLiteCheckpointAuthority({ databasePath: 'relative.sqlite' }), /absolute/);
   assert.throws(() => createSQLiteCheckpointAuthority({
