@@ -16,6 +16,10 @@ on:
       - '.github/workflows/digital-brain-local-voice.yml'
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   local-voice:
     runs-on: ubuntu-latest
