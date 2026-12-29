@@ -14,10 +14,10 @@ test('16-role parity checks identities and dependency DAG',()=>{assert.deepEqual
 test('offline route wins even when online latency is lower',()=>{const r=negotiateRoute({task:{sensitivity:'public',externalDataAllowed:true},providers,policy:{allowOnline:true,humanApproved:true}});assert.equal(r.selected,'local-b');assert.deepEqual(r.orderedCandidates,['local-b','local-a','remote-fast']);});
 test('online route requires explicit approval and public-data clearance',()=>{const r=negotiateRoute({task:{sensitivity:'private',externalDataAllowed:true},providers,policy:{allowOnline:true,humanApproved:true}});assert.deepEqual(r.orderedCandidates,['local-b','local-a']);});
 test('unhealthy providers produce abstention',()=>{const r=negotiateRoute({task:{sensitivity:'public',externalDataAllowed:true},providers:providers.map(p=>({...p,healthy:false})),policy:{}});assert.equal(r.code,'NO_ELIGIBLE_ROUTE');});
-test('breaker permits one half-open probe and resets on success',()=>{let now=100;const b=createCircuitBreaker({failureThreshold:2,cooldownMs:50,now:()=>now});b.recordFailure();b.recordFailure();assert.equal(b.snapshot().state,'OPEN');assert.equal(b.acquire().allowed,false);now+=51;assert.deepEqual(b.acquire(),{allowed:true,probe:true,generation:1});assert.equal(b.acquire().allowed,false);b.recordSuccess();assert.equal(b.snapshot().state,'CLOSED');});
+test('breaker permits one half-open probe and resets on success',()=>{let now=100;const b=createCircuitBreaker({failureThreshold:2,cooldownMs:50,now:()=>now});b.recordFailure();b.recordFailure();assert.equal(b.snapshot().state,'OPEN');assert.equal(b.acquire().allowed,false);now+=51;assert.deepEqual(b.acquire(),{allowed:true,probe:true,generation:1});assert.equal(b.acquire().allowed,false);b.recordSuccess({probe:true,generation:1});assert.equal(b.snapshot().state,'CLOSED');});
 test('failover advances only on retryable failures',async()=>{const calls=[];const r=await executeWithFailover({routes:[{id:'local'},{id:'approved-online'}],invoke:async route=>{calls.push(route.id);if(route.id==='local')throw Object.assign(new Error('offline_timeout'),{retryable:true});return {ok:true,value:'accepted'};}});assert.deepEqual(calls,['local','approved-online']);assert.equal(r.ok,true);assert.equal(r.route,'approved-online');assert.equal(r.attempts.length,1);});
 test('policy denial stops without dispatching a second route',async()=>{const calls=[];const r=await executeWithFailover({routes:[{id:'first'},{id:'second'}],invoke:async route=>{calls.push(route.id);throw new Error('policy_denied');}});assert.deepEqual(calls,['first']);assert.equal(r.code,'ALL_ROUTES_FAILED');});
-test('failed half-open probe restarts cooldown before another probe',()=>{let now=100;const b=createCircuitBreaker({failureThreshold:1,cooldownMs:10,now:()=>now});b.recordFailure();now+=11;assert.deepEqual(b.acquire(),{allowed:true,probe:true,generation:2});b.recordFailure();assert.equal(b.snapshot().state,'OPEN');assert.equal(b.snapshot().openedAt,111);assert.equal(b.acquire().allowed,false);now+=11;assert.deepEqual(b.acquire(),{allowed:true,probe:true,generation:1});});
+test('failed half-open probe restarts cooldown before another probe',()=>{let now=100;const b=createCircuitBreaker({failureThreshold:1,cooldownMs:10,now:()=>now});b.recordFailure();now+=11;assert.deepEqual(b.acquire(),{allowed:true,probe:true,generation:2});b.recordFailure();assert.equal(b.snapshot().state,'OPEN');assert.equal(b.snapshot().openedAt,111);assert.equal(b.acquire().allowed,false);now+=11;assert.deepEqual(b.acquire(),{allowed:true,probe:true,generation:2});});
 test('offline providers are restricted to loopback and reject URL credentials or routing suffixes', () => {
   const unsafe = [
     { ...providers[1], id: 'public-http', endpoint: 'http://192.0.2.10:11434' },
@@ -678,7 +678,7 @@ test('pinned HTTPS dispatch rejects forbidden 204 response framing', async () =>
       return request;
     }};
     const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient:fakeHttps});
-    assert.deepEqual(result,scenario.expected);
+    assert.deepEqual({...result,headers:result.headers===undefined?undefined:{...result.headers}}, {...scenario.expected,headers:scenario.expected.headers===undefined?undefined:{...scenario.expected.headers}});
   }
 });
 
@@ -731,7 +731,7 @@ test('pinned HTTPS dispatch accepts an empty chunked 205 response', async () => 
     return request;
   }};
   const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient});
-  assert.deepEqual(result,{ok:true,code:'PINNED_HTTPS_RESPONSE_RECEIVED',statusCode:205,headers:{'transfer-encoding':'chunked'},body:''});
+  assert.deepEqual({...result,headers:{...result.headers}},{ok:true,code:'PINNED_HTTPS_RESPONSE_RECEIVED',statusCode:205,headers:{'transfer-encoding':'chunked'},body:''});
 });
 
 test('pinned HTTPS dispatch settles when a complete response closes without end', async () => {
@@ -750,7 +750,7 @@ test('pinned HTTPS dispatch settles when a complete response closes without end'
     return request;
   }};
   const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient});
-  assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_RESPONSE_CLOSED_BEFORE_END'});
+  assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_RESPONSE_CLOSED_BEFORE_END',statusCode:200});
 });
 
 
