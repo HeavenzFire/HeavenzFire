@@ -19,6 +19,7 @@ const { createCapacityGovernor } = require('../../shared/runtime/capacity-govern
 const { createAdmissionController } = require('../../shared/runtime/admission-controller.cjs');
 const { validateProductionConfig, sanitizeInput, safeError } = require('./production-hardening.cjs');
 const { createQuotaScheduler } = require('./quota-scheduler.cjs');
+const { createInferenceMesh } = require('./inference-mesh.cjs');
 const { runForkedDotBatch } = require('./forked-dot-pool.cjs');
 
 const DEFAULT_HOST = '127.0.0.1';
@@ -361,6 +362,12 @@ function createOrchestrator(options = {}) {
   }
 
   const now = options.now || (() => new Date().toISOString());
+  const inferenceMesh = options.inferenceMesh || createInferenceMesh({
+    ollamaUrl, openaiUrl: options.openaiUrl || process.env.HF_OPENAI_COMPAT_URL || llamaCppUrl,
+    ollamaModel: options.ollamaModel || model, openaiModel: options.openaiModel || model,
+    fetchImpl: options.fetchImpl || fetch, quotaLimits: options.inferenceQuotaLimits,
+    timeoutMs: options.inferenceTimeoutMs
+  });
   const ledger = options.ledger || createTaskLedger({ filePath: options.ledgerPath || process.env.HF_TASK_LEDGER_PATH || path.join(__dirname, 'data', 'tasks.jsonl') });
   const workerLeaseRegistry = options.workerLeaseRegistry || createWorkerLeaseRegistry({ eventLogPath: options.workerLeaseLogPath || process.env.HF_WORKER_LEASE_LOG_PATH || path.join(__dirname, 'data', 'worker-leases.jsonl'), leaseMs: options.workerLeaseMs || 30000, workerStaleMs: options.workerStaleMs || 90000 });
   const tasks = new Map(ledger.load().map(task => [task.id, task]));
@@ -507,6 +514,25 @@ function createOrchestrator(options = {}) {
         const peerCapacity = provider === 'peerlink' ? await readPeerLinkCapacity() : null;
         const peerCapacityPlan = peerCapacity ? capacityGovernor.inspect(Math.max(1, peerCapacity.available), { backendSlots: peerCapacity.available, workloadClass: 'io' }) : null;
         return json(res, 200, { ok: true, service: 'heavenzfire-local-16-agent-orchestrator', bind: host, port, agentRoles: manifest.agents.length, maxParallel: provider === 'peerlink' ? peerCapacityPlan.grantedWorkers : effectiveMaxParallel, capacity: provider === 'peerlink' ? peerCapacityPlan : capacityGovernor.inspect(effectiveMaxParallel, { backendSlots: effectiveMaxParallel }), peerLinkWorkersOnline: peerCapacity ? peerCapacity.peersOnline : null, peerLinkActiveLeases: peerCapacity ? peerCapacity.activeLeases : null, peerLinkAvailableWorkers: peerCapacity ? peerCapacity.available : null, peerLinkHealthError: peerCapacity ? peerCapacity.error : null, activeRuns: active, scaleWorkerPool: { mode: 'forked-os-processes', maxWorkers: scaleMaxWorkers }, admission: admissionController.snapshot(), dispatchTelemetry: { schemaVersion: 1, mode: 'priority-admission-single-slot', activeRuns: active, waitingRuns: admissionController.snapshot().queueDepth, waitingRunsAvailable: true, acceptedRuns: dispatchMetrics.acceptedRuns, completedRuns: dispatchMetrics.completedRuns, failedRuns: dispatchMetrics.failedRuns, rejectedBusyRuns: dispatchMetrics.rejectedBusyRuns, currentRunStartedAt: dispatchMetrics.currentRunStartedAt, lastRunStartedAt: dispatchMetrics.lastRunStartedAt, lastRunFinishedAt: dispatchMetrics.lastRunFinishedAt, lastRunDurationMs: dispatchMetrics.lastRunDurationMs, maxRunDurationMs: dispatchMetrics.maxRunDurationMs, meanRunDurationMs: dispatchMetrics.completedRuns + dispatchMetrics.failedRuns ? Number((dispatchMetrics.totalRunDurationMs / (dispatchMetrics.completedRuns + dispatchMetrics.failedRuns)).toFixed(3)) : null, roleEvents: dispatchMetrics.roleEvents, roleDispatches: dispatchMetrics.roleDispatches, roleTerminalEvents: dispatchMetrics.roleTerminalEvents, activeRoles: dispatchMetrics.activeRoles, pendingUndispatchedRoles: Object.values(dispatchMetrics.roleStates).filter(state => state.status === 'pending').length, roleStates: Object.fromEntries(Object.entries(dispatchMetrics.roleStates).map(([roleId, state]) => [roleId, { status: state.status, dispatchedAt: state.dispatchedAt || null, terminalAt: state.terminalAt || null, durationMs: state.durationMs ?? null }])) }, modelAssignments: provider === 'ollama' ? Object.keys(roleModels).length : 0, assignedModelCount: provider === 'ollama' ? new Set(Object.values(roleModels)).size : 0, assignedModels: provider === 'ollama' ? [...new Set(Object.values(roleModels))].sort() : [], modelResidencyPolicy: provider === 'ollama' ? 'advisory-not-enforced-by-orchestrator' : null, modelResidencyEnforced: false, timeoutPolicy: provider === 'peerlink' ? 'peerlink-client-bounded' : options.timeoutMs === 0 ? 'disabled-explicitly' : 'bounded-' + String(options.timeoutMs ?? 90000) + 'ms', peerLinkTimeoutMs: provider === 'peerlink' ? peerLinkTimeoutMs : null, provider: provider === 'heavenzfire-api' ? gatewayProvider : provider === 'llama-cpp' ? 'llama.cpp' : provider === 'peerlink' ? 'peerlink' : 'ollama', model, execution: provider === 'heavenzfire-api' ? (gatewayTransport === 'tailnet-https' ? 'authenticated-tailnet-https-heavenzfire-api' : gatewayTransport === 'tailnet-ip' ? 'authenticated-tailnet-ip-heavenzfire-api' : 'authenticated-loopback-heavenzfire-api') : provider === 'peerlink' ? 'authenticated-peerlink-worker-queue-dependency-dag' : provider === 'llama-cpp' ? (useDependencyDag ? 'loopback-openai-compatible-llama.cpp-dependency-dag' : 'loopback-openai-compatible-llama.cpp') : 'local-multimodel-dependency-dag-analysis-only', approvalVerifierConfigured: typeof approvalVerifier === 'function', authConfigured: Boolean(apiToken), gatewayTransport: provider === 'heavenzfire-api' ? gatewayTransport : null, browserExtensionRequired: false, topology: topologyBridge ? topologyBridge.health() : { enabled: false } , quota: quotaScheduler ? quotaScheduler.snapshot() : { enabled: false, reason: 'quota_brains_not_configured' }, readinessGates: swarmReadiness() });
+      }
+
+      if (url.pathname === '/api/inference/health' && req.method === 'GET') {
+        if (!requireApiAuth(req, res)) return;
+        return json(res, 200, await inferenceMesh.probe());
+      }
+      if (url.pathname === '/api/inference/state' && req.method === 'GET') {
+        if (!requireApiAuth(req, res)) return;
+        return json(res, 200, inferenceMesh.snapshot());
+      }
+      if (url.pathname === '/api/inference/chat' && req.method === 'POST') {
+        if (!requireApiAuth(req, res)) return;
+        const input = await readBody(req);
+        try {
+          const result = await inferenceMesh.infer(input);
+          return json(res, result.fallback ? 503 : 200, result);
+        } catch (error) {
+          return json(res, 400, { error: safeError(error) });
+        }
       }
 
       if (url.pathname.startsWith('/swarm/')) {
@@ -1110,7 +1136,7 @@ function createOrchestrator(options = {}) {
       else res.destroy();
     }
   });
-  return { server, manifest, tasks, maxParallel: effectiveMaxParallel, roleModels, topologyBridge, workerLeaseRegistry, runScaleDots, scaleMaxWorkers, peerLinkRequireSignedPackets };
+  return { server, manifest, tasks, maxParallel: effectiveMaxParallel, roleModels, topologyBridge, workerLeaseRegistry, runScaleDots, scaleMaxWorkers, peerLinkRequireSignedPackets, inferenceMesh };
 }
 
 if (require.main === module) {
