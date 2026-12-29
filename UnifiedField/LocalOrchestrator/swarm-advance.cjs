@@ -268,6 +268,9 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
     }
     try {
       request = httpsClient.request(prepared.options, response => {
+        // A transport may deliver a response after cancellation has already settled
+        // the request. Do not inspect or subscribe to that late response.
+        if (settled) { destroyQuietly(response); return; }
         activeResponse = response;
         let responseHeaders, contentLength, transferEncoding, statusCode, rawHeaders;
         const destroyQuietly = target => {
