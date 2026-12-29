@@ -3,13 +3,14 @@ name: Production Proof Envelope
 on:
   pull_request:
     paths:
+      - '.github/workflows/production-proof-envelope.yml'
       - 'src/core/proof-envelope.js'
       - 'tools/release/proof.cjs'
       - 'tools/release/proof.test.cjs'
-      - '.github/workflows/production-proof-envelope.yml'
   push:
     branches: [main, hardbake/local-orchestrator-dots]
     paths:
+      - '.github/workflows/production-proof-envelope.yml'
       - 'src/core/proof-envelope.js'
       - 'tools/release/proof.cjs'
       - 'tools/release/proof.test.cjs'
@@ -17,7 +18,6 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-      - '.github/workflows/production-proof-envelope.yml'
 
 jobs:
   production-proof-envelope:
@@ -34,5 +34,4 @@ jobs:
           node --check tools/release/proof.test.cjs
       - name: Production proof envelope tests
         run: node --test tools/release/proof.test.cjs
-      - '.github/workflows/production-proof-envelope.yml'
 
