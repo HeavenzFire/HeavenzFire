@@ -54,6 +54,9 @@ test('migration checksum is deterministic and detects tampering', () => {
   assert.equal(verifyMigration(a), true);
   a.payload.state = 'tampered';
   assert.throws(() => verifyMigration(a), /schema_migration_checksum_mismatch/);
+  const rollbackTamper = migrateDocument(source).document;
+  rollbackTamper.migration.rollbackSnapshot.payload.state = 'tampered';
+  assert.throws(() => verifyMigration(rollbackTamper), /schema_migration_checksum_mismatch/);
 });
 
 test('rollback restores the exact pre-migration document', () => {
