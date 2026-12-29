@@ -62,8 +62,6 @@ begin
   select * into saved from public.owned_floor_inference_receipts
   where receipt_id = (p_receipt->>'receipt_id')::uuid;
   if not found then raise exception 'receipt_write_readback_failed'; end if;
-  update public.owned_floor_inference_receipts set readback_verified = true
-  where receipt_id = saved.receipt_id returning * into saved;
   return to_jsonb(saved);
 end;
 $$;
