@@ -1,0 +1,30 @@
+{
+  "runtime": "Node.js v22.16.0",
+  "measuredUtc": "2026-12-29T05:55:34Z",
+  "suites": [
+    {
+      "name": "Native Core",
+      "tests": 6,
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "name": "Consensus",
+      "tests": 6,
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "name": "Spirit Runtime",
+      "tests": 9,
+      "passed": 9,
+      "failed": 0
+    }
+  ],
+  "totalTests": 21,
+  "passed": 21,
+  "failed": 0,
+  "cancelled": 0,
+  "skipped": 0,
+  "scope": "Local test execution using a Node.js checkout-equivalent source tree; hosted GitHub Actions run remains queued."
+}
