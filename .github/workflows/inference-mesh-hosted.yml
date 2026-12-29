@@ -10,6 +10,7 @@ name: Inference mesh hosted verification
       - 'UnifiedField/InferenceMesh/nonce-store.test.cjs'
       - 'UnifiedField/InferenceMesh/supplied-receipt-v2.schema.json'
       - 'UnifiedField/LocalOrchestrator/orchestrator.cjs'
+      - 'UnifiedField/LocalOrchestrator/durable-dot-state.cjs'
       - 'tools/inference-mesh/**'
       - '.github/workflows/inference-mesh-hosted.yml'
   pull_request:
@@ -22,6 +23,7 @@ name: Inference mesh hosted verification
       - 'UnifiedField/InferenceMesh/nonce-store.test.cjs'
       - 'UnifiedField/InferenceMesh/supplied-receipt-v2.schema.json'
       - 'UnifiedField/LocalOrchestrator/orchestrator.cjs'
+      - 'UnifiedField/LocalOrchestrator/durable-dot-state.cjs'
       - 'tools/inference-mesh/**'
       - '.github/workflows/inference-mesh-hosted.yml'
 permissions:
