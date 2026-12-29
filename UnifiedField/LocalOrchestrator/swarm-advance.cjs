@@ -216,6 +216,10 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
             finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_LENGTH_INVALID', statusCode:response.statusCode || null });
             return;
           }
+          if (response.statusCode >= 300 && response.statusCode < 400 && response.statusCode !== 304) {
+            finish({ ok:false, code:'PINNED_HTTPS_REDIRECT_REJECTED', statusCode:response.statusCode });
+            return;
+          }
           finish({
             ok:true, code:'PINNED_HTTPS_RESPONSE_RECEIVED',
             statusCode:response.statusCode || null,

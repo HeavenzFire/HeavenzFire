@@ -523,3 +523,42 @@ test('pinned HTTPS dispatch enforces exact response Content-Length bytes', async
     assert.equal(result.code,scenario.expected);
   }
 });
+
+
+test('pinned HTTPS dispatch rejects redirects without following Location targets', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  for (const statusCode of [300,301,302,303,305,307,308]) {
+    let requestCount=0;
+    const fakeHttps={request(options,callback) {
+      requestCount++;
+      const request=new EventEmitter(); request.setTimeout=()=>{}; request.write=()=>{};
+      request.end=()=>{
+        const response=new EventEmitter(); response.statusCode=statusCode; response.complete=true;
+        response.headers={location:'https://redirect-target.example/collect'};
+        callback(response); queueMicrotask(()=>response.emit('end'));
+      };
+      request.destroy=()=>{}; return request;
+    }};
+    const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient:fakeHttps});
+    assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_REDIRECT_REJECTED',statusCode});
+    assert.equal(requestCount,1);
+  }
+});
+
+test('pinned HTTPS dispatch preserves non-redirect 304 responses', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const fakeHttps={request(options,callback) {
+    const request=new EventEmitter(); request.setTimeout=()=>{}; request.write=()=>{};
+    request.end=()=>{
+      const response=new EventEmitter(); response.statusCode=304; response.complete=true;
+      response.headers={}; callback(response); queueMicrotask(()=>response.emit('end'));
+    };
+    request.destroy=()=>{}; return request;
+  }};
+  const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient:fakeHttps});
+  assert.equal(result.ok,true); assert.equal(result.statusCode,304);
+});
