@@ -19,6 +19,9 @@ on:
       - 'tools/release/revocation-aware-chain.test.cjs'
       - '.github/workflows/revocation-aware-chain.yml'
       - '.github/workflows/dots-hardbake-ci.yml'
+      - 'tools/swarm/launch-10k.cjs'
+      - 'tools/swarm/launch-10k-restart.test.cjs'
+      - '.github/workflows/launch-10k-restart-proof.yml'
   pull_request:
     paths:
       - 'UnifiedField/Dots/**'
@@ -32,6 +35,9 @@ on:
       - 'tools/release/revocation-aware-chain.test.cjs'
       - '.github/workflows/revocation-aware-chain.yml'
       - '.github/workflows/dots-hardbake-ci.yml'
+      - 'tools/swarm/launch-10k.cjs'
+      - 'tools/swarm/launch-10k-restart.test.cjs'
+      - '.github/workflows/launch-10k-restart-proof.yml'
 permissions:
   contents: read
 jobs:
@@ -64,3 +70,41 @@ jobs:
           node --check tools/release/revocation-aware-chain.cjs
           node --check tools/release/revocation-aware-chain.test.cjs
           node --test tools/release/revocation-aware-chain.test.cjs
+
+  exact-entrypoint-kill-restart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax-check exact production entrypoint and recovery test
+        run: |
+          node --check tools/swarm/launch-10k.cjs
+          node --check tools/swarm/launch-10k-restart.test.cjs
+          node --check UnifiedField/LocalOrchestrator/orchestrator.cjs
+          node --check UnifiedField/LocalOrchestrator/forked-dot-pool.cjs
+          node --check UnifiedField/LocalOrchestrator/durable-dot-state.cjs
+      - name: SIGKILL orchestrator and resume exact 128-worker / 10000-dot entrypoint
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+        run: node --test tools/swarm/launch-10k-restart.test.cjs
+      - name: Upload signed restart proof
+        uses: actions/upload-artifact@v4
+        with:
+          name: exact-launch-10k-restart-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/launch-10k-restart-proof/restart-proof.json
+            artifacts/launch-10k-restart-proof/restart-proof.sig
+            artifacts/launch-10k-restart-proof/restart-proof-public-key.pem
+            artifacts/launch-10k-restart-proof/restart-proof.sha256
+            artifacts/launch-10k-restart-proof/resumed-entrypoint/receipt.json
+            artifacts/launch-10k-restart-proof/resumed-entrypoint/receipt.sig
+            artifacts/launch-10k-restart-proof/resumed-entrypoint/receipt-public-key.pem
+            artifacts/launch-10k-restart-proof/resumed-entrypoint/receipt-verification.json
+            artifacts/launch-10k-restart-proof/resumed-entrypoint/metrics.json
+          if-no-files-found: error
+          retention-days: 30

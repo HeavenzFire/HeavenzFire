@@ -67,3 +67,40 @@ jobs:
         env:
           PYTHONPATH: UnifiedField/QuantumLab
         run: python -m unittest discover -s UnifiedField/QuantumLab/quantum/tests -v
+
+  exact-entrypoint-kill-restart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax-check exact launch-10k recovery harness
+        run: |
+          node --check tools/swarm/launch-10k.cjs
+          node --check tools/swarm/launch-10k-restart.test.cjs
+          node --check UnifiedField/LocalOrchestrator/launch-10k-restart-ci.test.cjs
+          node --check UnifiedField/LocalOrchestrator/durable-dot-state.cjs
+      - name: SIGKILL exact entrypoint and resume 128 workers / 10000 dots
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+        run: node --test UnifiedField/LocalOrchestrator/launch-10k-restart-ci.test.cjs
+      - name: Upload signed restart evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: exact-entrypoint-restart-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/launch-10k-restart-proof/restart-proof.json
+            artifacts/launch-10k-restart-proof/restart-proof.sig
+            artifacts/launch-10k-restart-proof/restart-proof-public-key.pem
+            artifacts/launch-10k-restart-proof/restart-proof.sha256
+            artifacts/launch-10k-restart-proof/resumed-entrypoint/receipt.json
+            artifacts/launch-10k-restart-proof/resumed-entrypoint/receipt.sig
+            artifacts/launch-10k-restart-proof/resumed-entrypoint/receipt-public-key.pem
+            artifacts/launch-10k-restart-proof/resumed-entrypoint/receipt-verification.json
+            artifacts/launch-10k-restart-proof/resumed-entrypoint/metrics.json
+          if-no-files-found: error
+          retention-days: 30
