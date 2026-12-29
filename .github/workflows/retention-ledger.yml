@@ -1,0 +1,32 @@
+name: Retention Ledger Chain
+
+on:
+  pull_request:
+    paths:
+      - 'src/core/retention-ledger.js'
+      - 'tools/swarm/retention.cjs'
+      - 'tools/swarm/retention.test.cjs'
+      - '.github/workflows/retention-ledger.yml'
+  push:
+    branches: [main, hardbake/local-orchestrator-dots]
+    paths:
+      - 'src/core/retention-ledger.js'
+      - 'tools/swarm/retention.cjs'
+      - 'tools/swarm/retention.test.cjs'
+      - '.github/workflows/retention-ledger.yml'
+
+jobs:
+  retention-ledger:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/retention-ledger.js
+          node --check tools/swarm/retention.cjs
+          node --check tools/swarm/retention.test.cjs
+      - name: Retention ledger tests
+        run: node --test tools/swarm/retention.test.cjs
