@@ -303,6 +303,14 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
           if (request && typeof request.destroy === 'function') request.destroy();
         });
       });
+      // An abort may fire synchronously while an injected HTTPS adapter is
+      // constructing the request. The abort handler cannot destroy a request
+      // that has not yet been returned; destroy it now and never write/end it.
+      if (settled || (signal && signal.aborted)) {
+        if (!settled) abortHandler();
+        if (request && typeof request.destroy === 'function') request.destroy();
+        return;
+      }
       request.on('error', () => finish({ ok:false, code:'PINNED_HTTPS_REQUEST_FAILED' }));
       // This adapter accepts ordinary HTTPS responses only; never hand an
       // upgraded or CONNECT tunnel socket to a caller outside the framing guard.
