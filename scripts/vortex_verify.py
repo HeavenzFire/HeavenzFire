@@ -102,6 +102,10 @@ def check(name,fn):
  try: evidence=str(fn()); passed=True
  except Exception as e: evidence=type(e).__name__+":"+str(e);passed=False
  return {"name":name,"passed":passed,"duration_ms":int((time.monotonic()-start)*1000),"evidence_hash":digest(evidence.encode())}
+def timestamp_within_future_skew(timestamp, now=None):
+ if now is None: now=dt.datetime.now(dt.timezone.utc)
+ parsed=dt.datetime.fromisoformat(timestamp.replace("Z","+00:00"))
+ return parsed <= now + dt.timedelta(seconds=300)
 def build(c):
  git=git_state(); m=machine()
  inf=[]
