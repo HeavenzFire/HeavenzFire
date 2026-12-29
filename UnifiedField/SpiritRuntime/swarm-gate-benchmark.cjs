@@ -16,8 +16,8 @@ const ms=fn=>{const t=process.hrtime.bigint();fn();return Number(process.hrtime.
   const n=new CapabilityNegotiator({localP95Ms:1}),input={id:'n'+i,taskRequest:{id:'t'+i,schemaVersion:'2.1.0',requiredCapabilities:['planning']},dotCapability:{dotId:'d'+i,schemaVersion:'2.1.2',capabilities:['planning','routing']}};
   negotiation.push(ms(()=>{n.request(input);n.commit(input.id);}));
  }
- const router=new SpecialistRouter({reputation:()=>.9}),dots=Array.from({length:64},(_,i)=>({dotId:'dot-'+String(i).padStart(3,'0'),capabilities:i%4===0?['planning','research']:['planning'],health:'healthy',loadRatio:(i%10)/10,quotaRatio:(i%7)/7}));
- for(let i=0;i<iterations;i++)routerTimes.push(ms(()=>{const selected=router.route({requiredCapabilities:['planning','research'],dots});if(!selected.dotId)throw new Error('ROUTE_NO_MATCH');}));
+ let routingCorrect=0;const router=new SpecialistRouter({reputation:()=>.9}),dots=Array.from({length:64},(_,i)=>({dotId:'dot-'+String(i).padStart(3,'0'),capabilities:i%4===0?['planning','research']:['planning'],health:'healthy',loadRatio:(i%10)/10,quotaRatio:(i%7)/7}));
+ for(let i=0;i<iterations;i++)routerTimes.push(ms(()=>{const selected=router.route({requiredCapabilities:['planning','research'],dots});if(!selected.dotId)throw new Error('ROUTE_NO_MATCH');const chosen=dots.find(d=>d.dotId===selected.dotId);if(chosen&&['planning','research'].every(c=>chosen.capabilities.includes(c)))routingCorrect++;}));
  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'hf-swarm-gates-'));
  let recoveryGate;
  try{
@@ -27,7 +27,7 @@ const ms=fn=>{const t=process.hrtime.bigint();fn();return Number(process.hrtime.
  const consensusInput={proposal:{plan:'measured-gate'},brains:['GPT','Gemini','Muse','Dot-A'],createdUtc:'2026-12-29T00:00:00.000Z',reputation:()=>.8,capabilityWeight:()=>1};
  const first=weightedConsensus(consensusInput);let consensusMatches=0;for(let i=0;i<100;i++)if(weightedConsensus(consensusInput).decisionHash===first.decisionHash)consensusMatches++;
  const scale=await runScaleProof(10000,{batchSize:Number(process.env.SWARM_BATCH_SIZE||250),shards:Number(process.env.SWARM_SHARDS||16)});
- const result={schema:'heavenzfire.swarm-gate-benchmark.v1',mode:'measured in-process microbenchmark; not distributed agents or model inference',iterations:{negotiation:iterations,routing:iterations,recovery:recovery.length,consensusReplay:100},negotiationP95Ms:p95(negotiation),routingP95Ms:p95(routerTimes),routingAccuracy:router.lastMetrics.matched/router.lastMetrics.evaluated,recoveryP95Ms:p95(recovery),consensusDeterministic:consensusMatches+'/100',consensusMatches,scale,memory:{rssBytes:process.memoryUsage().rss,heapUsedBytes:process.memoryUsage().heapUsed,totalMemoryBytes:os.totalmem()},configuration:{batchSize:scale.batchSize,shards:scale.shards}};
+ const result={schema:'heavenzfire.swarm-gate-benchmark.v1',mode:'measured in-process microbenchmark; not distributed agents or model inference',iterations:{negotiation:iterations,routing:iterations,recovery:recovery.length,consensusReplay:100},negotiationP95Ms:p95(negotiation),routingP95Ms:p95(routerTimes),routingAccuracy:routingCorrect/iterations,recoveryP95Ms:p95(recovery),consensusDeterministic:consensusMatches+'/100',consensusMatches,scale,memory:{rssBytes:process.memoryUsage().rss,heapUsedBytes:process.memoryUsage().heapUsed,totalMemoryBytes:os.totalmem()},configuration:{batchSize:scale.batchSize,shards:scale.shards}};
  if(!(result.negotiationP95Ms<50))throw new Error('NEGOTIATION_P95_GATE');
  if(!(result.routingP95Ms<200&&result.routingAccuracy===1))throw new Error('ROUTING_GATE');
  if(!(result.recoveryP95Ms<2000))throw new Error('RECOVERY_P95_GATE');
