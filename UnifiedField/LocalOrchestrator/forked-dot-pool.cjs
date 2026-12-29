@@ -1,0 +1,241 @@
+'use strict';
+
+const { fork } = require('node:child_process');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const WORKER_PATH = path.join(__dirname, 'forked-worker.cjs');
+
+function percentile(values, fraction) {
+  if (!values.length) return null;
+  const sorted = values.slice().sort((a, b) => a - b);
+  return Number(sorted[Math.min(sorted.length - 1, Math.ceil(fraction * sorted.length) - 1)].toFixed(3));
+}
+
+async function runForkedDotBatch(options = {}) {
+  const dots = options.dots;
+  const requestedWorkers = Number(options.workers || 1);
+  const workers = Math.max(1, Math.min(256, Math.floor(requestedWorkers)));
+  if (!Number.isInteger(requestedWorkers) || requestedWorkers !== workers) throw new Error('scale_workers_must_be_integer_1_to_256');
+  const leaseMs = Math.max(250, Math.min(60000, Number(options.leaseMs || 3000)));
+  const heartbeatMs = Math.max(25, Math.min(leaseMs / 3, Number(options.heartbeatMs || 100)));
+  const maxAttempts = Math.max(2, Math.min(10, Number(options.maxAttempts || 4)));
+  let cgroupMemoryChecked = false;
+  if (process.platform === 'linux') {
+    try {
+      const current = Number(fs.readFileSync('/sys/fs/cgroup/memory.current', 'utf8').trim());
+      const limitText = fs.readFileSync('/sys/fs/cgroup/memory.max', 'utf8').trim();
+      const limit = limitText === 'max' ? Infinity : Number(limitText);
+      if (Number.isFinite(limit)) {
+        cgroupMemoryChecked = true;
+        if (limit - current < workers * 8 * 1024 * 1024 + 256 * 1024 * 1024) throw new Error('scale_pool_memory_capacity_unavailable');
+      }
+    } catch (error) { if (error.message === 'scale_pool_memory_capacity_unavailable') throw error; }
+    try {
+      const current = Number(fs.readFileSync('/sys/fs/cgroup/pids.current', 'utf8').trim());
+      const limitText = fs.readFileSync('/sys/fs/cgroup/pids.max', 'utf8').trim();
+      const limit = limitText === 'max' ? Infinity : Number(limitText);
+      if (Number.isFinite(limit) && limit - current < workers + 32) throw new Error('scale_pool_process_capacity_unavailable');
+    } catch (error) { if (error.message === 'scale_pool_process_capacity_unavailable') throw error; }
+  }
+  if (!cgroupMemoryChecked && os.freemem() < workers * 8 * 1024 * 1024 + 256 * 1024 * 1024) throw new Error('scale_pool_memory_capacity_unavailable');
+  const injectKills = Math.max(0, Math.min(10000, Number(options.injectKills || 0)));
+  if (!Array.isArray(dots) || dots.length < 1 || dots.length > 100000) throw new Error('dots_must_be_array_1_to_100000');
+  const ids = dots.map(dot => dot && dot.id);
+  if (ids.some(id => typeof id !== 'string' || !id || id.length > 160) || new Set(ids).size !== ids.length) throw new Error('dot_ids_must_be_unique_nonempty_strings');
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+  const publicKeyDer = publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
+  const queue = dots.map((dot, index) => ({ dotId: dot.id, value: dot.value === undefined ? index : dot.value, delayMs: dot.delayMs === undefined ? 30 : dot.delayMs, attempts: 0, index }));
+  const terminal = new Map();
+  const leases = new Map();
+  const workersById = new Map();
+  const seenPids = new Set();
+  const latencies = [];
+  const startedAt = Date.now();
+  let active = 0;
+  let peakActive = 0;
+  let killCount = 0;
+  let heartbeatCount = 0;
+  let staleResultMessages = 0;
+  let leaseTimeoutKills = 0;
+  let recoveries = 0;
+  let errors = 0;
+  let completed = 0;
+  let peakWorkerRssBytes = 0;
+  let peakTotalRssBytes = 0;
+  let peakCgroupMemoryBytes = 0;
+  let peakLiveWorkers = 0;
+  let nextWorkerId = 0;
+  let spawnFailures = 0;
+  let stopped = false;
+  let resolveDone;
+  let rejectDone;
+  const done = new Promise((resolve, reject) => { resolveDone = resolve; rejectDone = reject; });
+
+  function signReceipt(receipt) {
+    const body = JSON.stringify(receipt);
+    const signature = crypto.sign(null, Buffer.from(body), privateKey).toString('base64');
+    return { ...receipt, signature, publicKey: publicKeyDer };
+  }
+  function verifyReceipt(receipt) {
+    const { signature, publicKey: key, ...body } = receipt;
+    return crypto.verify(null, Buffer.from(JSON.stringify(body)), crypto.createPublicKey({ key: Buffer.from(key, 'base64'), type: 'spki', format: 'der' }), Buffer.from(signature, 'base64'));
+  }
+  function readRssBytes(pid) {
+    if (process.platform !== 'linux') return 0;
+    try {
+      const status = fs.readFileSync('/proc/' + pid + '/status', 'utf8');
+      const match = /^VmRSS:\s+(\d+)\s+kB/m.exec(status);
+      return match ? Number(match[1]) * 1024 : 0;
+    } catch { return 0; }
+  }
+  function sampleRss() {
+    let total = 0;
+    for (const entry of workersById.values()) if (entry.child.pid) total += readRssBytes(entry.child.pid);
+    peakWorkerRssBytes = Math.max(peakWorkerRssBytes, total);
+    peakTotalRssBytes = Math.max(peakTotalRssBytes, total + process.memoryUsage().rss);
+    try { peakCgroupMemoryBytes = Math.max(peakCgroupMemoryBytes, Number(fs.readFileSync('/sys/fs/cgroup/memory.current', 'utf8').trim()) || 0); } catch {}
+    peakLiveWorkers = Math.max(peakLiveWorkers, workersById.size);
+  }
+  function maybeFinish() {
+    if (completed === dots.length && active === 0 && queue.length === 0 && leases.size === 0 && !stopped) {
+      stopped = true;
+      for (const entry of workersById.values()) {
+        if (entry.child.connected) entry.child.send({ type: 'stop' });
+      }
+      const receipts = [...terminal.values()];
+      const elapsedMs = Date.now() - startedAt;
+      const result = {
+        schemaVersion: 1, requestedWorkers: workers, dotCount: dots.length,
+        completed: receipts.length, uniqueReceipts: new Set(receipts.map(r => r.dotId)).size,
+        verifiedReceipts: receipts.filter(verifyReceipt).length,
+        pids: [...seenPids].sort((a, b) => a - b), distinctPids: seenPids.size,
+        peakActiveWorkers: peakActive, killCount, recoveries, heartbeatCount, staleResultMessages, leaseTimeoutKills, errors,
+        latencyMs: { p50: percentile(latencies, 0.50), p95: percentile(latencies, 0.95), max: latencies.length ? Math.max(...latencies) : null },
+        elapsedMs, dotsPerSecond: Number((dots.length / Math.max(elapsedMs / 1000, 0.001)).toFixed(2)),
+        peakWorkerRssBytes, peakTotalRssBytes, peakCgroupMemoryBytes, peakLiveWorkers, rssMeasurement: process.platform === 'linux' ? 'sampled-/proc-vmRSS-plus-cgroup-memory.current' : 'parent-only-fallback',
+        receipts
+      };
+      resolveDone(result);
+    }
+  }
+  function schedule(entry) {
+    if (stopped || entry.busy || entry.dead || !entry.child.connected || entry.ready !== true) return;
+    const job = queue.shift();
+    if (!job) { maybeFinish(); return; }
+    job.attempts++;
+    if (job.attempts > maxAttempts) {
+      errors++;
+      rejectDone(new Error('dot_max_attempts_exceeded:' + job.dotId));
+      return;
+    }
+    const leaseToken = crypto.randomUUID();
+    const fencingToken = job.attempts;
+    const lease = { dotId: job.dotId, leaseToken, fencingToken, workerId: entry.workerId, pid: entry.child.pid, startedAt: Date.now(), heartbeatAt: Date.now(), job };
+    leases.set(job.dotId, lease);
+    entry.busy = true;
+    entry.currentDot = job.dotId;
+    active++;
+    peakActive = Math.max(peakActive, active);
+    const injectThisKill = killCount < injectKills && job.attempts === 1 && job.index < injectKills;
+    try { entry.child.send({ type: 'run', job: { dotId: job.dotId, value: job.value, delayMs: injectThisKill ? Math.max(job.delayMs, 1000) : job.delayMs, leaseToken, fencingToken } }); }
+    catch { leases.delete(job.dotId); entry.busy = false; entry.currentDot = null; active = Math.max(0, active - 1); queue.unshift(job); try { entry.child.kill('SIGKILL'); } catch {} }
+    if (injectThisKill) lease.injectKill = true;
+  }
+  function spawn() {
+    if (stopped) return;
+    const workerId = 'dot-worker-' + (++nextWorkerId);
+    let child;
+    try { child = fork(WORKER_PATH, [], {
+      env: { ...process.env, HF_DOT_WORKER_ID: workerId, HF_DOT_HEARTBEAT_MS: String(heartbeatMs) },
+      stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+      execArgv: ['--max-old-space-size=16', '--v8-pool-size=1']
+    }); } catch (error) {
+      spawnFailures++; errors++;
+      if (spawnFailures >= 8) { stopped = true; rejectDone(new Error('scale_pool_worker_spawn_failed:' + String(error.code || error.message))); }
+      else setTimeout(spawn, 50 * spawnFailures).unref();
+      return;
+    }
+    const entry = { workerId, child, ready: false, busy: false, dead: false, currentDot: null };
+    workersById.set(workerId, entry);
+    if (child.pid) seenPids.add(child.pid);
+    child.on('error', () => { entry.dead = true; });
+    child.on('message', message => {
+      if (!message || message.workerId !== workerId) return;
+      if (message.type === 'ready') { entry.ready = true; schedule(entry); return; }
+      if (message.type === 'heartbeat') {
+        const lease = leases.get(message.dotId);
+        if (lease && lease.leaseToken === message.leaseToken && lease.fencingToken === message.fencingToken && lease.workerId === workerId) { lease.heartbeatAt = Date.now(); heartbeatCount++; }
+        return;
+      }
+      if (message.type === 'started') {
+        const lease = leases.get(message.dotId);
+        if (lease && lease.leaseToken === message.leaseToken && lease.injectKill && killCount < injectKills) {
+          killCount++;
+          child.kill('SIGKILL');
+        }
+        return;
+      }
+      if (message.type === 'result') {
+        const lease = leases.get(message.dotId);
+        if (!lease || lease.leaseToken !== message.leaseToken || lease.fencingToken !== message.fencingToken || lease.workerId !== workerId || terminal.has(message.dotId)) { staleResultMessages++; return; }
+        const finishedAt = Date.now();
+        const latencyMs = finishedAt - lease.startedAt;
+        latencies.push(latencyMs);
+        const receipt = signReceipt({ dotId: message.dotId, outcome: 'completed', fencingToken: lease.fencingToken, attempt: lease.job.attempts, workerId, pid: child.pid, startedAt: lease.startedAt, finishedAt, latencyMs, resultSha256: crypto.createHash('sha256').update(JSON.stringify(message.result)).digest('hex') });
+        if (!verifyReceipt(receipt)) { errors++; rejectDone(new Error('receipt_signature_invalid')); return; }
+        terminal.set(message.dotId, receipt);
+        leases.delete(message.dotId);
+        entry.busy = false; entry.currentDot = null; active = Math.max(0, active - 1); completed++;
+        schedule(entry); maybeFinish();
+      }
+      if (message.type === 'idle' && !entry.busy) schedule(entry);
+    });
+    child.on('exit', () => {
+      entry.dead = true;
+      if (entry.busy && entry.currentDot) {
+        const lease = leases.get(entry.currentDot);
+        if (lease && lease.workerId === workerId) {
+          leases.delete(entry.currentDot);
+          active = Math.max(0, active - 1);
+          if (!terminal.has(entry.currentDot)) { queue.unshift(lease.job); recoveries++; }
+        }
+      }
+      workersById.delete(workerId);
+      if (!stopped && (completed < dots.length || queue.length || leases.size)) spawn();
+      maybeFinish();
+    });
+  }
+  const rssTimer = setInterval(sampleRss, 250);
+  const leaseTimer = setInterval(() => {
+    const now = Date.now();
+    for (const [dotId, lease] of leases) {
+      if (now - lease.heartbeatAt <= leaseMs) continue;
+      const entry = workersById.get(lease.workerId);
+      if (entry && !entry.dead) { leaseTimeoutKills++; entry.child.kill('SIGKILL'); }
+    }
+  }, Math.max(50, Math.floor(leaseMs / 3)));
+  leaseTimer.unref();
+  for (let i = 0; i < workers; i++) spawn();
+  try {
+    const result = await done;
+    clearInterval(leaseTimer);
+    clearInterval(rssTimer);
+    sampleRss();
+    await Promise.all([...workersById.values()].map(entry => new Promise(resolve => {
+      if (entry.dead || entry.child.exitCode !== null) return resolve();
+      const timer = setTimeout(() => { try { entry.child.kill('SIGKILL'); } catch {} resolve(); }, 1000);
+      entry.child.once('exit', () => { clearTimeout(timer); resolve(); });
+    })));
+    return result;
+  } catch (error) {
+    clearInterval(leaseTimer);
+    clearInterval(rssTimer);
+    for (const entry of workersById.values()) { try { entry.child.kill('SIGKILL'); } catch {} }
+    throw error;
+  }
+}
+
+module.exports = { runForkedDotBatch };
