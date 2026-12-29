@@ -22,7 +22,7 @@ function assess(packet,controlLog,rootPublicKey,publicKeys){
  for(let i=0;i<controlLog.length;i++){
   const r=controls.verify(controlLog[i],state,rootPublicKey);
   if(r.exitCode===2)return outcome('invalid','root_control_chain_invalid',{index:i,control:r});
-  if(r.exitCode===1)return outcome('hold','emergency_root_freeze_active',{index:i,state:r.nextState||state,control:r});
+  if(r.exitCode===1){const frozen=r.nextState||state;return outcome('hold','emergency_root_freeze_active',{index:i,state:frozen,controlSequence:frozen.sequence,controlHash:frozen.controlHash,revokedKeyIds:frozen.revokedKeyIds});}
   state=r.nextState;
  }
  const names=links.NAMES;
