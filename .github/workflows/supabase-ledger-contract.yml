@@ -2,7 +2,7 @@ name: Supabase Ledger Schema Contract
 
 on:
   push:
-    branches: [fix/hive-orchestrator-ready]
+    branches: [fix/hive-orchestrator-ready, owned-floor/private-runner-control-template]
     paths:
       - 'supabase/**'
       - '.github/workflows/supabase-ledger-contract.yml'
