@@ -115,3 +115,27 @@ test('online endpoint host classifier accepts public DNS and public IPv4 literal
   assert.equal(isPublicOnlineHost('localhost'), false);
   assert.equal(isPublicOnlineHost('metadata.google.internal'), false);
 });
+
+test('online endpoint URL parsing rejects legacy and alternate IPv4 encodings', () => {
+  // WHATWG URL parsing canonicalizes these forms to private/loopback IPv4
+  // literals. The policy must evaluate the canonical hostname, not the
+  // attacker-supplied spelling.
+  const blocked = [
+    'https://2130706433/v1',
+    'https://0177.0.0.1/v1',
+    'https://0x7f000001/v1',
+    'https://127.1/v1',
+    'https://0x7f.1/v1',
+    'https://0300.0250.1.1/v1',
+    'https://0xc0a80101/v1'
+  ];
+  for (const endpoint of blocked) {
+    const result = negotiateRoute({
+      task: { sensitivity: 'public', externalDataAllowed: true },
+      providers: [{ ...providers[0], endpoint }],
+      policy: { allowOnline: true, humanApproved: true }
+    });
+    assert.equal(result.code, 'NO_ELIGIBLE_ROUTE', endpoint);
+    assert.deepEqual(result.candidates, []);
+  }
+});
