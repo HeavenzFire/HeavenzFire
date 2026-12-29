@@ -1,0 +1,75 @@
+{
+  "schema": "heavenzfire.readiness-evidence-collection.v1",
+  "repository": "HeavenzFire/HeavenzFire",
+  "baseline": {
+    "commit": "3ba7f9816195ba017d40893f5acf4cdea37fd8de",
+    "branch": "hardbake/local-orchestrator-dots"
+  },
+  "sourcePullRequests": [
+    677, 678, 679, 680, 681, 682, 683, 684, 685, 686, 687, 688, 689, 690
+  ],
+  "hostedRuns": [
+    {
+      "id": 52583352747,
+      "role": "runner-attestation",
+      "status": "queued",
+      "jobs": 1,
+      "artifacts": 0
+    },
+    {
+      "id": 52527517835,
+      "role": "launch-10k",
+      "status": "queued",
+      "jobs": 1,
+      "artifacts": 0
+    },
+    {
+      "id": 52151447337,
+      "role": "dots-cascade",
+      "status": "queued",
+      "jobs": 20,
+      "artifacts": 60
+    }
+  ],
+  "evidence": {
+    "pr677Dots": 10000,
+    "pr678Stages": [32, 64, 128],
+    "pr679VerifiedConcurrency": 256,
+    "pr679ResourceStopConcurrency": 311,
+    "pr683Completed": 874,
+    "pr684SandboxEquivalentDots": 10000,
+    "pr685InferenceEvents": 0,
+    "pr689RestartDots": 10000,
+    "pr689Classification": "independent-equivalent-not-production-entrypoint",
+    "pr690SupervisorTests": {
+      "passed": 5,
+      "failed": 0,
+      "skipped": 1,
+      "syntaxChecks": 2
+    }
+  },
+  "gates": [
+    { "name": "proof-integrity", "status": "HOLD" },
+    { "name": "supervisor-startup", "status": "PASS" },
+    { "name": "hosted-runner", "status": "HOLD" },
+    { "name": "sampled-inference", "status": "HOLD" },
+    { "name": "hosted-launch-10k", "status": "HOLD" },
+    { "name": "dots-cascade", "status": "HOLD" },
+    { "name": "exact-entrypoint-kill-restart", "status": "HOLD" }
+  ],
+  "verdict": "HOLD",
+  "constraints": {
+    "mainModified": false,
+    "secretsUsed": false,
+    "modelPulls": false,
+    "dispatch": false,
+    "hostedRunnerProvisioned": false,
+    "spendUsd": 0
+  },
+  "qualifications": [
+    "PR679 and PR684 are sandbox or reconstructed scale evidence, not exact production-entrypoint evidence.",
+    "PR689 is independent-equivalent and must not be relabeled production-entrypoint proof.",
+    "PR685 proves fail-closed behavior only; the provider was unavailable and inference count was zero.",
+    "60 cascade artifacts exist, but the 20 workflow jobs were queued when collected."
+  ]
+}
