@@ -7,7 +7,7 @@ name: Dots Cascade 10000
   workflow_dispatch:
   push:
     branches: [hardbake/local-orchestrator-dots]
-    paths: ['.github/workflows/dots-500-cloud.yml', 'UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs', 'UnifiedField/LocalOrchestrator/dots-hardbake.cjs', 'tools/readiness/cascade-proof.cjs', 'tools/readiness/head-proof.cjs']
+    paths: ['.github/workflows/dots-500-cloud.yml', 'UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs', 'UnifiedField/LocalOrchestrator/dots-hardbake.cjs', 'tools/readiness/cascade-proof.cjs', 'tools/readiness/head-proof.cjs', 'UnifiedField/LocalOrchestrator/swarm-advance.cjs', 'UnifiedField/LocalOrchestrator/swarm-advance.test.cjs']
 permissions:
   contents: read
 concurrency:
