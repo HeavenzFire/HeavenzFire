@@ -87,3 +87,23 @@ test('GitHub artifact export is redacted and never uploads raw prompts or checkp
   assert.match(workflow, /responseSha256/);
   assert.doesNotMatch(workflow, /responseText|promptText|roleRecords/);
 });
+
+test('hybrid mode means local inference plus ledger mirror, never paid or hidden inference fallback', () => {
+  const readme = read('README.md');
+  assert.match(readme, /hybrid.*same local inference plus optional Supabase evidence mirroring/);
+  assert.match(readme, /online.*not wired/);
+  assert.match(readme, /No work is held in a queue/);
+});
+
+test('Supabase ledger records review-required runs as blocked and applies one execution mode to jobs and receipts', () => {
+  assert.match(sync, /report\.status -eq 'review_required'.*\{ 'blocked' \}/);
+  assert.equal((sync.match(/execution_mode = \$executionMode/g) || []).length, 2);
+  assert.match(sync, /SUPABASE_SYNC_READBACK_OK/);
+});
+
+test('redacted receipt export excludes response content and checkpoint journal uploads', () => {
+  assert.match(workflow, /Export redacted inference receipts/);
+  assert.match(workflow, /zdh-evidence\/inference-receipts\.json/);
+  assert.doesNotMatch(workflow, /sixteen-role-zdh-\*\.checkpoints\.jsonl/);
+  assert.doesNotMatch(workflow, /responseText|promptText|roleRecords/);
+});
