@@ -146,7 +146,8 @@ async function invokeGatewayRuntime({ agent, goal, model, gatewayUrl, gatewayTok
       output: content.slice(0, 12000),
       model: payload.model || model,
       provider: gatewayProvider,
-      providerRequestId: typeof payload.id === 'string' ? payload.id : null
+      providerRequestId: typeof payload.id === 'string' ? payload.id : null,
+      usage: payload.usage && Number.isSafeInteger(payload.usage.total_tokens) ? payload.usage : null
     };
   } catch (error) {
     return {
@@ -805,14 +806,14 @@ function createOrchestrator(options = {}) {
                 };
               } : provider === 'heavenzfire-api' ? async request => {
                 const agent = manifest.agents.find(item => item.id === request.roleId);
-                const reserveUnits = Math.max(Number(request.maxTokens) || 384, Math.ceil(String(request.prompt || '').length / 4) + (Number(request.maxTokens) || 384));
+                const reserveUnits = Math.max(Number(request.maxTokens) || 384, String(request.prompt || '').length + (Number(request.maxTokens) || 384));
                 const invokeBrain = async brain => {
                   const result = await invokeGatewayRuntime({
                     agent, goal: task.goal, model: brain.model || request.model, gatewayUrl, gatewayToken,
                     gatewayProvider: brain.provider, prompt: request.prompt, systemPrompt: request.systemPrompt,
                     maxTokens: request.maxTokens, timeoutMs: request.timeoutMs, fetchImpl: options.fetchImpl || fetch
                   });
-                  return { ...result, usageUnits: result.state === 'completed' ? reserveUnits : 0 };
+                  return { ...result, usageUnits: result.usage && Number.isSafeInteger(result.usage.total_tokens) && result.usage.total_tokens <= reserveUnits ? result.usage.total_tokens : (result.state === 'completed' ? reserveUnits : 0) };
                 };
                 const result = quotaScheduler
                   ? await quotaScheduler.schedule({
