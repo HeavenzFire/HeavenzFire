@@ -19,8 +19,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: heavenzfire-native-core-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   native-core-tests:
     runs-on: ${{ fromJSON(vars.NATIVE_CORE_RUNNER || '"ubuntu-latest"') }}
