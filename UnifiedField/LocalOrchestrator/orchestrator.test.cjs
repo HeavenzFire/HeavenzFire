@@ -144,6 +144,12 @@ function validConsensus(candidateCommit) {
   };
 }
 
+test('orchestrator defaults PeerLink packet admission to signed-only', () => {
+  const app = createOrchestratorImpl({});
+  assert.equal(app.peerLinkRequireSignedPackets, true);
+  assert.equal(createOrchestratorImpl({ peerLinkRequireSignedPackets: false }).peerLinkRequireSignedPackets, false);
+});
+
 test('manifest contains 16 unique named roles and permits up to 16 peer-backed slots', () => {
   const manifest = readManifest();
   assert.equal(manifest.agents.length, 16);
