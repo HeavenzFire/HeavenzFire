@@ -116,15 +116,17 @@ async function runForkedDotBatch(options = {}) {
       return match ? Number(match[1]) * 1024 : 0;
     } catch { return 0; }
   }
+  let rssSampleCount = 0;
   function sampleRss() {
     let total = 0;
     let pss = 0;
+    const samplePss = (++rssSampleCount % 10 === 0);
     for (const entry of workersById.values()) if (entry.child.pid) {
       total += readRssBytes(entry.child.pid);
-      pss += readPssBytes(entry.child.pid);
+      if (samplePss) pss += readPssBytes(entry.child.pid);
     }
     peakWorkerRssBytes = Math.max(peakWorkerRssBytes, total);
-    peakWorkerPssBytes = Math.max(peakWorkerPssBytes, pss);
+    if (samplePss) peakWorkerPssBytes = Math.max(peakWorkerPssBytes, pss);
     peakTotalRssBytes = Math.max(peakTotalRssBytes, total + process.memoryUsage().rss);
     try { peakCgroupMemoryBytes = Math.max(peakCgroupMemoryBytes, Number(fs.readFileSync('/sys/fs/cgroup/memory.current', 'utf8').trim()) || 0); } catch {}
     peakLiveWorkers = Math.max(peakLiveWorkers, workersById.size);
