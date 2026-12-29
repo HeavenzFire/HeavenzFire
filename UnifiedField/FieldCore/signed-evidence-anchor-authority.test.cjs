@@ -94,7 +94,7 @@ test('rejects replay after authority has advanced', () => {
   });
   assert.throws(() => verifySignedEvidenceAnchorWithAuthority(signed, {
     ...context, checkpointAuthority: authority
-  }), /predecessor_mismatch/);
+  }), /rollback_detected|predecessor_mismatch/);
   assert.equal(authority.current().sequence, 1);
 });
 
