@@ -116,6 +116,10 @@ function createTaskerServer(options = {}) {
         if (match[2] === 'resume') return json(res, 200, { job: tasker.resume(match[1]) });
         if (match[2] === 'cancel') return json(res, 200, { job: tasker.cancel(match[1]) });
         if (match[2] === 'run-now') return json(res, 200, { job: await tasker.runNow(match[1]) });
+        if (match[2] === 'quarantine') {
+          const input = await readBody(req);
+          return json(res, 200, { job: tasker.quarantine(match[1], input) });
+        }
       }
       return json(res, 404, { error: 'not_found' });
     } catch (error) {
