@@ -22,6 +22,8 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84cf3d7d6820020
         with:
           node-version: '20'
+      - name: Confirm runtime
+        run: node --version
       - name: Validate syntax
         run: |
           node --check UnifiedField/CloudflareEdge/owned-dispatch-worker.mjs
