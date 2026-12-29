@@ -55,3 +55,13 @@ test("Dots accounting separates attempted invocations from verified completions"
   assert.equal(registry.accounting.count_each_actual_provider_invocation, true);
   assert.equal(registry.accounting.completed_receipt_count_requires, "completed_and_readback_verified");
 });
+
+test("private runner-control template is branch-only and single-worker", async () => {
+  const policy = await readJson("../private-runner-control-template/runner-policy.example.json");
+  const workflow = await readFile(new URL("../private-runner-control-template/.github/workflows/private-zdh-control.yml", import.meta.url), "utf8");
+  assert.equal(policy.admission.max_concurrent_inferences, 1);
+  assert.equal(policy.admission.queue_enabled, false);
+  assert.equal(policy.execution.workflow_dispatch_only, true);
+  assert.match(workflow, /refs\/heads\/feat\/owned-floor-contracts/);
+  assert.match(workflow, /concurrency:/);
+});
