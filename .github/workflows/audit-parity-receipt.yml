@@ -21,6 +21,7 @@ permissions:
 concurrency:
   group: proof-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+      - '.github/workflows/audit-parity-receipt.yml'
 
 jobs:
   receipt:
