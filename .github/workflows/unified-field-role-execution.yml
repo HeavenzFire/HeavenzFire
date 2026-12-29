@@ -1,79 +1,101 @@
-name: Unified Field 16-role inference diagnostic (ABSTAIN allowed)
+name: Unified Field 16-role inference diagnostic (ZDH local)
 
 on:
   push:
-    branches: ["ci/*"]
+    branches: [fix/hive-orchestrator-ready]
+    paths:
+      - 'UnifiedField/QuantumLab/**'
+      - '.github/workflows/unified-field-role-execution.yml'
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'UnifiedField/QuantumLab/**'
+      - '.github/workflows/unified-field-role-execution.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: unified-field-role-execution-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
+  group: unified-field-role-execution-zdh-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
   execute-sixteen-role-dag:
-    runs-on: ubuntu-latest
+    if: >-
+      github.event.repository.private == true &&
+      (
+        (github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref == 'fix/hive-orchestrator-ready') ||
+        (github.event_name == 'push' &&
+          github.ref == 'refs/heads/fix/hive-orchestrator-ready') ||
+        (github.event_name == 'workflow_dispatch' &&
+          github.ref == 'refs/heads/fix/hive-orchestrator-ready')
+      )
+    runs-on: [self-hosted, windows, x64, zdh]
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Check out exact triggering commit without persisted credentials
+        uses: actions/checkout@v4
         with:
-          node-version: "22"
-      - name: Start local Ollama inference server
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          submodules: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify local Ollama and exact registered role models
+        shell: pwsh
         run: |
-          docker run -d --name ollama -p 11434:11434 ollama/ollama:latest
-          for attempt in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then
-              break
-            fi
-            sleep 2
-          done
-          curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
-      - name: Pull explicit per-role inference models
+          $ErrorActionPreference = 'Stop'
+          $tags = Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 10
+          $available = @($tags.models | ForEach-Object { [string]$_.name })
+          $required = @('qwen2.5:0.5b', 'heavenzfire-runtime:latest', 'heavenzfire:latest', 'llama3.2:1b')
+          $missing = @($required | Where-Object { $_ -notin $available })
+          if ($missing.Count -gt 0) {
+            Write-Error ('Required ROLE_BRAINS models are not installed locally: ' + ($missing -join ', '))
+            exit 1
+          }
+          Write-Host ('Ollama reachable; verified ' + $required.Count + ' exact model IDs. No model downloads attempted.')
+
+      - name: Validate role registry and run full regression suites
+        shell: pwsh
         run: |
-          docker exec ollama ollama pull qwen2.5:0.5b
-          docker exec ollama ollama pull qwen2.5:3b
-          docker exec ollama ollama pull gemma3:1b
-          docker exec ollama ollama pull llama3.2:1b
-          docker exec ollama ollama show qwen2.5:0.5b
-          docker exec ollama ollama show qwen2.5:3b
-          docker exec ollama ollama show gemma3:1b
-          docker exec ollama ollama show llama3.2:1b
-      - name: Validate the DAG runner and its unit suite
-        run: |
+          $ErrorActionPreference = 'Stop'
+          node --check UnifiedField/QuantumLab/agent-brain-registry.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
-          node --test UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs
-      - name: Execute all 16 roles against local loopback inference
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --test UnifiedField/QuantumLab/agent-brain-registry.test.cjs UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs UnifiedField/AgentHive/hive.test.cjs UnifiedField/AgentHive/cross-component-contract.test.cjs UnifiedField/LocalOrchestrator/worker-agent.test.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Execute 16 named ROLE_BRAINS sequentially against ZDH Ollama
+        shell: pwsh
         env:
           HF_UNIFIED_FIELD_INFERENCE_URL: http://127.0.0.1:11434
-          HF_UNIFIED_FIELD_ROLE_MODELS: '{"architect":"qwen2.5:0.5b","planner":"qwen2.5:3b","researcher":"gemma3:1b","requirements":"llama3.2:1b","designer":"qwen2.5:0.5b","builder":"qwen2.5:3b","integrator":"gemma3:1b","test-engineer":"llama3.2:1b","security-reviewer":"qwen2.5:3b","adversarial-verifier":"gemma3:1b","reliability-engineer":"llama3.2:1b","performance-analyst":"qwen2.5:3b","documentation":"qwen2.5:0.5b","evidence-auditor":"gemma3:1b","release-manager":"llama3.2:1b","synthesis":"qwen2.5:3b"}'
-          HF_UNIFIED_FIELD_MAX_PARALLEL: "1"
-          HF_UNIFIED_FIELD_MAX_TOKENS: "512"
-          HF_UNIFIED_FIELD_TIMEOUT_MS: "120000"
+          HF_UNIFIED_FIELD_MAX_PARALLEL: '1'
+          HF_UNIFIED_FIELD_MAX_TOKENS: '512'
+          HF_UNIFIED_FIELD_TIMEOUT_MS: '120000'
         run: |
-          set +e
-          node UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs "Audit this repository and the live CI run. Report repository-backed facts, exact test evidence, defects, missing proof, and safe next steps. Do not claim files changed or tests passed unless an artifact proves it." 2>&1 | tee /tmp/role-execution.log
-          command_status=${PIPESTATUS[0]}
-          if [ "$command_status" -eq 0 ]; then
-            exit 0
-          fi
-          if grep -q '"status": "review_required"' /tmp/role-execution.log &&
-             grep -q '"roleCount": 16' /tmp/role-execution.log &&
-             grep -q '"executionStarted": true' /tmp/role-execution.log &&
-             grep -q '"passed": false' /tmp/role-execution.log; then
-            echo "::warning title=ABSTAIN::All 16 roles were attempted, but the quality gate did not pass. Review is required; this is not an acceptance pass."
-            exit 0
-          fi
-          exit "$command_status"
-      - name: Retain role execution records
+          $ErrorActionPreference = 'Stop'
+          $goal = 'Audit this repository and this exact CI run. Report repository-backed facts, exact test evidence, defects, missing proof, and safe next steps. Do not claim files changed or tests passed unless an artifact proves it.'
+          $runId = 'zdh-' + $env:GITHUB_RUN_ID + '-' + $env:GITHUB_RUN_ATTEMPT
+          node UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs $goal "--execution-mode=deterministic" "--run-id=$runId" '--max-parallel=1' '--max-tokens=512' '--timeout-ms=120000'
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error 'The 16-role quality gate failed. The workflow remains failed; no ABSTAIN-to-green conversion is permitted.'
+            exit $LASTEXITCODE
+          }
+
+      - name: Retain exact-head inference receipts and role report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: unified-field-sixteen-role-execution
+          name: zdh-sixteen-role-evidence-${{ github.run_id }}
           path: UnifiedField/QuantumLab/reports/
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 1
