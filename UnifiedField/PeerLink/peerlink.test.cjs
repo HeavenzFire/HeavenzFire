@@ -7,7 +7,9 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const net = require('node:net');
-const { createPeerLinkHub } = require('./peerlink-hub.cjs');
+const { createPeerLinkHub: createPeerLinkHubImpl } = require('./peerlink-hub.cjs');
+// Existing transport fixtures intentionally exercise legacy unsigned behavior; production defaults are tested separately.
+const createPeerLinkHub = options => createPeerLinkHubImpl({ requireSignedPackets: false, ...options });
 const { generateEd25519KeyPair, createSignedPacket, InMemoryChainStore, FileChainStore } = require('../QuantumLab/signed-packet-auth.cjs');
 const { PeerLinkKeyRegistry, PeerLinkTrustStore } = require('./peerlink-key-registry.cjs');
 const { PeerLinkTaskSigner } = require('./peerlink-task-signer.cjs');
