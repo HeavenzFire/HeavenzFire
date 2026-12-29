@@ -124,6 +124,14 @@ test('aggregate binds check success to a zero exit code and requires a command',
  const emptyCommand=allArms();
  emptyCommand[0]={...emptyCommand[0],checks:[{command:[],ok:true,exitCode:0}]};
  assert.throws(()=>aggregateResults(emptyCommand),/check_invalid/);
+ for(const exitCode of [null,undefined,-1,1.5,"1",NaN]){
+  const malformed=allArms();
+  malformed[0]={...malformed[0],checks:[{command:['node','--test'],ok:false,exitCode}]};
+  assert.throws(()=>aggregateResults(malformed),/check_exit_code_mismatch/);
+ }
+ const validFailure=allArms();
+ validFailure[0]={...validFailure[0],status:'FAIL',checks:[{command:['node','--test'],ok:false,exitCode:2}]};
+ assert.equal(aggregateResults(validFailure).counts.FAIL,1);
 });
 
 test('aggregate rejects invalid status, missing evidence, and contradictory PASS',()=>{
