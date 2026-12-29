@@ -1,0 +1,33 @@
+name: Handoff Manifest Seal
+on:
+  pull_request:
+    paths:
+      - 'src/core/handoff-seal.js'
+      - 'tools/release/seal.cjs'
+      - 'tools/release/seal.test.cjs'
+      - 'tools/release/handoff-seal.test.cjs'
+      - '.github/workflows/handoff-seal.yml'
+  push:
+    branches: [main, hardbake/local-orchestrator-dots]
+    paths:
+      - 'src/core/handoff-seal.js'
+      - 'tools/release/seal.cjs'
+      - 'tools/release/seal.test.cjs'
+      - 'tools/release/handoff-seal.test.cjs'
+      - '.github/workflows/handoff-seal.yml'
+jobs:
+  handoff-seal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/handoff-seal.js
+          node --check tools/release/seal.cjs
+          node --check tools/release/seal.test.cjs
+          node --check tools/release/handoff-seal.test.cjs
+      - name: Release seal tests
+        run: node --test tools/release/seal.test.cjs tools/release/handoff-seal.test.cjs
