@@ -1,0 +1,228 @@
+{
+  "schema": "heavenzfire.inference-mesh.catalog.v1",
+  "policy": {
+    "defaultEngine": null,
+    "failClosed": true,
+    "network": "loopback-only",
+    "autoDownload": false,
+    "autoInstall": false,
+    "modelWeightsVendored": false,
+    "externalInference": "supplied-result-only"
+  },
+  "engines": [
+    {
+      "id": "ollama",
+      "kind": "local-runtime",
+      "capabilities": [
+        "chat",
+        "embeddings"
+      ],
+      "transport": "ollama-http",
+      "defaultPort": 11434,
+      "endpointEnv": "HF_INFER_OLLAMA_URL",
+      "upstream": "https://github.com/ollama/ollama",
+      "sourceLicense": "MIT",
+      "modelLicense": "per-model",
+      "privateRepo": "HeavenzFire/heavenzfire-inference-ollama",
+      "repoStatus": "provisioning-required",
+      "existingRepo": "HeavenzFire/ollama",
+      "existingRepoVisibility": "public"
+    },
+    {
+      "id": "llama.cpp",
+      "kind": "local-runtime",
+      "capabilities": [
+        "chat",
+        "embeddings",
+        "multimodal"
+      ],
+      "transport": "openai-http",
+      "defaultPort": 8080,
+      "endpointEnv": "HF_INFER_LLAMA_CPP_URL",
+      "upstream": "https://github.com/ggml-org/llama.cpp",
+      "sourceLicense": "MIT",
+      "modelLicense": "per-model",
+      "privateRepo": "HeavenzFire/heavenzfire-inference-llama-cpp",
+      "repoStatus": "provisioning-required",
+      "existingRepo": "HeavenzFire/llama.cpp",
+      "existingRepoVisibility": "public"
+    },
+    {
+      "id": "vllm",
+      "kind": "local-runtime",
+      "capabilities": [
+        "chat",
+        "embeddings"
+      ],
+      "transport": "openai-http",
+      "defaultPort": 8000,
+      "endpointEnv": "HF_INFER_VLLM_URL",
+      "upstream": "https://github.com/vllm-project/vllm",
+      "sourceLicense": "Apache-2.0",
+      "modelLicense": "per-model",
+      "privateRepo": "HeavenzFire/heavenzfire-inference-vllm",
+      "repoStatus": "provisioning-required"
+    },
+    {
+      "id": "sglang",
+      "kind": "local-runtime",
+      "capabilities": [
+        "chat",
+        "embeddings",
+        "multimodal"
+      ],
+      "transport": "openai-http",
+      "defaultPort": 30000,
+      "endpointEnv": "HF_INFER_SGLANG_URL",
+      "upstream": "https://github.com/sgl-project/sglang",
+      "sourceLicense": "Apache-2.0",
+      "modelLicense": "per-model",
+      "privateRepo": "HeavenzFire/heavenzfire-inference-sglang",
+      "repoStatus": "provisioning-required"
+    },
+    {
+      "id": "tgi",
+      "kind": "local-runtime",
+      "capabilities": [
+        "chat",
+        "embeddings"
+      ],
+      "transport": "openai-http",
+      "defaultPort": 8080,
+      "endpointEnv": "HF_INFER_TGI_URL",
+      "upstream": "https://github.com/huggingface/text-generation-inference",
+      "sourceLicense": "Apache-2.0",
+      "modelLicense": "per-model",
+      "privateRepo": "HeavenzFire/heavenzfire-inference-tgi",
+      "repoStatus": "provisioning-required"
+    },
+    {
+      "id": "localai",
+      "kind": "local-runtime",
+      "capabilities": [
+        "chat",
+        "embeddings",
+        "speech-to-text"
+      ],
+      "transport": "openai-http",
+      "defaultPort": 8080,
+      "endpointEnv": "HF_INFER_LOCALAI_URL",
+      "upstream": "https://github.com/mudler/LocalAI",
+      "sourceLicense": "MIT",
+      "modelLicense": "per-model",
+      "privateRepo": "HeavenzFire/heavenzfire-inference-localai",
+      "repoStatus": "provisioning-required"
+    },
+    {
+      "id": "openai-compatible",
+      "kind": "local-runtime",
+      "capabilities": [
+        "chat",
+        "embeddings"
+      ],
+      "transport": "openai-http",
+      "defaultPort": null,
+      "endpointEnv": "HF_INFER_OPENAI_COMPAT_URL",
+      "upstream": null,
+      "sourceLicense": "adapter-original",
+      "modelLicense": "per-model",
+      "privateRepo": "HeavenzFire/heavenzfire-inference-openai-compat",
+      "repoStatus": "provisioning-required"
+    },
+    {
+      "id": "transformers",
+      "kind": "local-runtime",
+      "capabilities": [
+        "chat",
+        "embeddings",
+        "multimodal"
+      ],
+      "transport": "openai-http",
+      "defaultPort": 8001,
+      "endpointEnv": "HF_INFER_TRANSFORMERS_URL",
+      "upstream": "https://github.com/huggingface/transformers",
+      "sourceLicense": "Apache-2.0",
+      "modelLicense": "per-model",
+      "privateRepo": "HeavenzFire/heavenzfire-inference-transformers",
+      "repoStatus": "provisioning-required"
+    },
+    {
+      "id": "onnx-runtime",
+      "kind": "local-runtime",
+      "capabilities": [
+        "embeddings",
+        "speech-to-text"
+      ],
+      "transport": "openai-http",
+      "defaultPort": 8002,
+      "endpointEnv": "HF_INFER_ONNX_URL",
+      "upstream": "https://github.com/microsoft/onnxruntime",
+      "sourceLicense": "MIT",
+      "modelLicense": "per-model",
+      "privateRepo": "HeavenzFire/heavenzfire-inference-onnx-runtime",
+      "repoStatus": "provisioning-required"
+    },
+    {
+      "id": "whisper",
+      "kind": "local-runtime",
+      "capabilities": [
+        "speech-to-text"
+      ],
+      "transport": "openai-http",
+      "defaultPort": 8081,
+      "endpointEnv": "HF_INFER_WHISPER_URL",
+      "upstream": "https://github.com/ggml-org/whisper.cpp",
+      "sourceLicense": "MIT",
+      "modelLicense": "per-model",
+      "privateRepo": "HeavenzFire/heavenzfire-inference-whisper",
+      "repoStatus": "provisioning-required"
+    },
+    {
+      "id": "embeddings",
+      "kind": "local-runtime",
+      "capabilities": [
+        "embeddings"
+      ],
+      "transport": "openai-http",
+      "defaultPort": 8003,
+      "endpointEnv": "HF_INFER_EMBEDDINGS_URL",
+      "upstream": "https://github.com/UKPLab/sentence-transformers",
+      "sourceLicense": "Apache-2.0",
+      "modelLicense": "per-model",
+      "privateRepo": "HeavenzFire/heavenzfire-inference-embeddings",
+      "repoStatus": "provisioning-required"
+    }
+  ],
+  "suppliedBrains": [
+    {
+      "id": "gpt-supplied",
+      "provider": "GPT",
+      "kind": "supplied-result",
+      "networkCalls": false,
+      "privateRepo": "HeavenzFire/heavenzfire-brain-samples-gpt",
+      "repoStatus": "provisioning-required"
+    },
+    {
+      "id": "gemini-supplied",
+      "provider": "Gemini",
+      "kind": "supplied-result",
+      "networkCalls": false,
+      "privateRepo": "HeavenzFire/heavenzfire-brain-samples-gemini",
+      "repoStatus": "provisioning-required"
+    },
+    {
+      "id": "muse-supplied",
+      "provider": "Muse",
+      "kind": "supplied-result",
+      "networkCalls": false,
+      "privateRepo": "HeavenzFire/heavenzfire-brain-samples-muse",
+      "repoStatus": "provisioning-required"
+    }
+  ],
+  "licensePolicy": [
+    "Engine source license does not grant rights to model weights, datasets, tokenizer assets, or fine-tunes.",
+    "Record each exact model revision and its own license/terms before use.",
+    "Do not mirror gated, non-redistributable, or unknown-license weights into private repositories.",
+    "Private repository status does not change upstream license obligations."
+  ]
+}
