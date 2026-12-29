@@ -782,3 +782,37 @@ test('actual local provider adapter preserves the provider-issued response ID fo
     global.fetch = originalFetch;
   }
 });
+
+
+test('actual provider receipts count only real local responses and retain provider request IDs', async () => {
+  const originalFetch = global.fetch;
+  const root = fs.mkdtempSync(path.join(__dirname, 'reports', 'actual-provider-receipt-'));
+  let sequence = 0;
+  global.fetch = async () => new Response(JSON.stringify({
+    id: 'ollama-response-' + (++sequence),
+    model: 'qwen2.5:0.5b',
+    choices: [{ message: { content: validRoleResponse('architect') }, finish_reason: 'stop' }]
+  }), { status: 200, headers: { 'content-type': 'application/json' } });
+  try {
+    const result = await runSixteenRoleField({
+      goal: 'Prove actual-provider receipt classification and request-ID propagation.',
+      executionMode: 'deterministic',
+      runId: 'actual-provider-receipt-fixture-0001',
+      persistCheckpoints: true,
+      checkpointDir: root,
+      endpoint: 'http://127.0.0.1:11434',
+      maxParallel: 1,
+      maxTokens: 128,
+      timeoutMs: 5000
+    });
+    assert.ok(result.inferenceReceipts.length > 0);
+    assert.equal(result.inferenceCounts.actualSuccessful, result.inferenceReceipts.length);
+    assert.equal(result.inferenceCounts.simulatedSuccessful, 0);
+    assert.equal(result.inferenceCounts.failedInvocations, 0);
+    assert.ok(result.inferenceReceipts.every(receipt => receipt.evidenceClass === 'actual-local-provider'));
+    assert.ok(result.inferenceReceipts.every(receipt => /^ollama-response-[0-9]+$/.test(receipt.providerRequestId)));
+  } finally {
+    global.fetch = originalFetch;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
