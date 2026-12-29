@@ -25,6 +25,14 @@ jobs:
     runs-on: [self-hosted, Windows, X64, zdh, heavenzfire, hive]
     timeout-minutes: 30
     steps:
+      - name: Check out private runner-control policy and sync scripts
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: runner-control
+          path: control
+          persist-credentials: false
+          submodules: false
+
       - name: Validate exact authorized source head
         id: source
         shell: pwsh
@@ -98,6 +106,16 @@ jobs:
           node UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs "$env:HF_UNIFIED_FIELD_GOAL" "--run-id=$runId" --execution-mode=deterministic --max-parallel=1 --max-tokens=128 --timeout-ms=60000
           if ($LASTEXITCODE -ne 0) { throw 'zdh_inference_or_quality_gate_failed' }
           if (-not (Test-Path 'UnifiedField/QuantumLab/reports/latest-sixteen-role-run.json')) { throw 'inference_report_missing' }
+
+      - name: Optional Supabase append-only write and readback
+        if: always()
+        shell: pwsh
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_OWNER_ID: ${{ secrets.SUPABASE_OWNER_ID }}
+        run: |
+          ./control/scripts/supabase-sync.ps1 -ReportPath './source/UnifiedField/QuantumLab/reports/latest-sixteen-role-run.json'
 
       - name: Upload redacted inference receipts to private GitHub run
         if: always()
