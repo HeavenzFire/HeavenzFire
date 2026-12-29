@@ -190,6 +190,31 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
     let request;
     try {
       request = httpsClient.request(prepared.options, response => {
+        const responseHeaders = response.headers || {};
+        const contentLength = responseHeaders['content-length'];
+        const transferEncoding = responseHeaders['transfer-encoding'];
+        const statusCode = response.statusCode || null;
+        const rejectResponseFraming = code => {
+          finish({ ok:false, code, statusCode });
+          if (typeof response.destroy === 'function') response.destroy();
+          if (request && typeof request.destroy === 'function') request.destroy();
+        };
+        // Reject ambiguous framing before attaching body consumers or reading bytes.
+        if (contentLength !== undefined && transferEncoding !== undefined) {
+          rejectResponseFraming('PINNED_HTTPS_RESPONSE_FRAMING_INVALID');
+          return;
+        }
+        // RFC 9110 §8.6 and §15.3.5: 204 forbids both framing fields.
+        if (response.statusCode === 204 && (contentLength !== undefined || transferEncoding !== undefined)) {
+          rejectResponseFraming('PINNED_HTTPS_RESPONSE_FRAMING_INVALID');
+          return;
+        }
+        // RFC 9110 §15.3.6: a 205 may declare only a canonical zero length.
+        if (response.statusCode === 205 && contentLength !== undefined &&
+            (!/^(0|[1-9][0-9]*)$/.test(String(contentLength)) || Number(contentLength) !== 0)) {
+          rejectResponseFraming('PINNED_HTTPS_RESPONSE_LENGTH_INVALID');
+          return;
+        }
         const chunks = [];
         let received = 0;
         const bodyExpected = method !== 'HEAD' && response.statusCode !== 204 && response.statusCode !== 205 && response.statusCode !== 304;
@@ -216,21 +241,7 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
             finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_INCOMPLETE', statusCode:response.statusCode || null });
             return;
           }
-          const contentLength = response.headers && response.headers['content-length'];
-          // RFC 9110 §15.3.6: a 205 response cannot carry content. If
-          // Content-Length is used, it must describe the empty content.
-          // RFC 9110 §8.6 and §15.3.5: a 204 response cannot carry
-          // Content-Length or Transfer-Encoding, even when the length is zero.
-          const transferEncoding = response.headers && response.headers['transfer-encoding'];
-          if (response.statusCode === 204 && (contentLength !== undefined || transferEncoding !== undefined)) {
-            finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_FRAMING_INVALID', statusCode:response.statusCode });
-            return;
-          }
-          if (response.statusCode === 205 && contentLength !== undefined &&
-              (!/^(0|[1-9][0-9]*)$/.test(String(contentLength)) || Number(contentLength) !== 0)) {
-            finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_LENGTH_INVALID', statusCode:response.statusCode });
-            return;
-          }
+          // Bodyless-status framing was validated before response bytes were consumed.
           if (bodyExpected && contentLength !== undefined &&
               (!/^(0|[1-9][0-9]*)$/.test(String(contentLength)) || Number(contentLength) !== received)) {
             finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_LENGTH_INVALID', statusCode:response.statusCode || null });
