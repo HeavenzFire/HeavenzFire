@@ -2,11 +2,11 @@
 
 ## Scope
 
-This is a measured **single-process, in-memory logical Dots proof**. It does not create 10,000 operating-system processes, live agents, provider sessions, or external inference calls. One in-process loop advances 10,000 deterministic logical task records and hashes each completion into a local proof chain.
+This is a measured **single-process, single-logical-worker Dots Core proof**. It creates, signs approval for, leases, and completes 10,000 logical tasks through the existing `createDotsCore` implementation using a temporary local journal. It does not create 10,000 operating-system processes, live agents, provider sessions, or external inference calls. Each task lifecycle is executed serially in one process.
 
 ## Measurements
 
-The runner records elapsed wall time, completed count, errors, throughput, per-task latency p50/p95/p99, and process heap/RSS deltas. Latencies and throughput are measured values and vary by runner. The state digest excludes timing and memory measurements so repeated runs can prove deterministic logical output while reporting independent performance measurements.
+The runner records elapsed wall time, completed count, errors, throughput, per-task lifecycle latency p50/p95/p99, temporary journal bytes, and process heap/RSS deltas. Latencies and throughput are measured values and vary by runner. The deterministic state digest excludes timestamps, randomized Ed25519 signatures, timing, and memory measurements so repeated runs can prove deterministic task identity/completion output while reporting independent performance measurements.
 
 The GitHub Actions artifact `dots-10k-proof` contains the exact-head JSON report. A successful test does not substitute for a completed workflow artifact.
 
@@ -23,4 +23,4 @@ node UnifiedField/Dots/dots-10k-proof.cjs --out dots-10k-proof.json
 node --test UnifiedField/Dots/dots-10k-proof.test.cjs UnifiedField/Dots/dots-inference-ledger.test.cjs
 ```
 
-The default CLI creates and removes a temporary synthetic inference ledger. It does not modify a repository ledger or persist application telemetry.
+The CLI creates and removes a temporary Dots Core journal and synthetic inference ledger. It does not modify a repository ledger or persist application telemetry.
