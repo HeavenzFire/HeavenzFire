@@ -804,3 +804,36 @@ test('pinned HTTPS dispatch rejects malformed abort signals without connecting',
   assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_ABORT_SIGNAL_INVALID'});
   assert.equal(requestCalls,0);
 });
+
+test('pinned HTTPS dispatch detaches abort listeners after success and ignores late aborts', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const listeners=new Set();
+  const signal={
+    aborted:false,
+    addEventListener(type,listener){if(type==='abort')listeners.add(listener);},
+    removeEventListener(type,listener){if(type==='abort')listeners.delete(listener);},
+    abort(){this.aborted=true;for(const listener of [...listeners])listener();}
+  };
+  let requestDestroyed=false, responseDestroyed=false;
+  const httpsClient={request(options,callback) {
+    const request=new EventEmitter(); request.setTimeout=()=>{}; request.write=()=>{};
+    request.destroy=()=>{requestDestroyed=true;};
+    request.end=()=>{
+      const response=new EventEmitter(); response.statusCode=200; response.headers={'content-length':'2'}; response.complete=true;
+      response.destroy=()=>{responseDestroyed=true;};
+      callback(response);
+      response.emit('data',Buffer.from('ok'));
+      response.emit('end');
+    };
+    return request;
+  }};
+  const result=await dispatchPinnedHttpsRequest(provider,resolution,{signal,httpsClient});
+  assert.deepEqual(result,{ok:true,code:'PINNED_HTTPS_RESPONSE_RECEIVED',statusCode:200,headers:{'content-length':'2'},body:'ok'});
+  assert.equal(listeners.size,0);
+  signal.abort();
+  assert.equal(requestDestroyed,false);
+  assert.equal(responseDestroyed,false);
+  assert.equal(listeners.size,0);
+});
