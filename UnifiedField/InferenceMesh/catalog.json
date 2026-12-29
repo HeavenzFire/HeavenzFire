@@ -7,7 +7,16 @@
     "autoDownload": false,
     "autoInstall": false,
     "modelWeightsVendored": false,
-    "externalInference": "supplied-result-only"
+    "externalInference": "supplied-result-only",
+    "modelCatalog": {
+      "mode": "runtime-inventory",
+      "scope": "all model identifiers reported by configured loopback engine inventory endpoints",
+      "networkDiscovery": false,
+      "modelDownloads": false,
+      "weightLicense": "unverified-until-model-attestation",
+      "openSourceStatus": "must-be-verified-per-exact-model-revision",
+      "note": "A runtime inventory is not a complete index of every publicly obtainable model and does not grant redistribution or use rights."
+    }
   },
   "engines": [
     {
