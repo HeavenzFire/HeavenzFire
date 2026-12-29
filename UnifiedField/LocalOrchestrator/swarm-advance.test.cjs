@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'); const assert=require('node:assert/strict');
-const {validateRoleParity,negotiateRoute,createCircuitBreaker,executeWithFailover,isPublicOnlineHost,resolvePublicOnlineEndpoint}=require('./swarm-advance.cjs');
+const {validateRoleParity,negotiateRoute,createCircuitBreaker,executeWithFailover,isPublicOnlineHost,resolvePublicOnlineEndpoint,createPinnedHttpsRequestOptions}=require('./swarm-advance.cjs');
 const ids=['architect','planner','researcher','requirements','designer','builder','integrator','test-engineer','security-reviewer','adversarial-verifier','reliability-engineer','performance-analyst','documentation','evidence-auditor','release-manager','synthesis'];
 const roles=ids.map((id,i)=>({id,dependsOn:i===0?[]:[ids[i-1]]}));
 const providers=[
@@ -222,4 +222,28 @@ test('pinned DNS lookup refuses a different hostname instead of resolving it', a
   const result=await resolvePublicOnlineEndpoint({...providers[0],endpoint:'https://inference.example.com/v1'},{lookup:async()=>[{address:'8.8.8.8',family:4}]});
   const error=await new Promise(resolve=>result.lookup('attacker.example.com',{},err=>resolve(err)));
   assert.equal(error.code,'ENOTFOUND');
+});
+
+test('pinned HTTPS options bind DNS lookup and TLS identity to the approved hostname', async () => {
+  const provider={...providers[0],endpoint:'https://inference.example.com:8443/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const result=createPinnedHttpsRequestOptions(provider,resolution,{method:'POST',headers:{'content-type':'application/json'},timeoutMs:5000});
+  assert.equal(result.ok,true);
+  assert.equal(result.options.protocol,'https:');
+  assert.equal(result.options.hostname,'inference.example.com');
+  assert.equal(result.options.servername,'inference.example.com');
+  assert.equal(result.options.port,8443);
+  assert.equal(result.options.path,'/v1');
+  assert.equal(result.options.lookup,resolution.lookup);
+  assert.equal(result.options.rejectUnauthorized,true);
+  assert.equal(result.options.agent,false);
+  assert.equal(result.options.timeout,5000);
+  assert.equal(result.options.method,'POST');
+});
+test('pinned HTTPS options reject DNS identity drift and invalid transport settings', async () => {
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  assert.equal(createPinnedHttpsRequestOptions(provider,{...resolution,hostname:'attacker.example.com'}).code,'PINNED_HTTPS_RESOLUTION_MISMATCH');
+  assert.equal(createPinnedHttpsRequestOptions(provider,resolution,{timeoutMs:0}).code,'PINNED_HTTPS_OPTIONS_INVALID');
+  assert.equal(createPinnedHttpsRequestOptions({...provider,endpoint:'http://inference.example.com/v1'},resolution).code,'PINNED_HTTPS_INPUT_REJECTED');
 });
