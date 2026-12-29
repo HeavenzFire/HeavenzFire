@@ -29,4 +29,4 @@ jobs:
           node --check tools/owned-floor/prepare-ledger-evidence.mjs
       - name: Run isolated edge and ledger contract tests
         run: |
-          node --test UnifiedField/CloudflareEdge/owned-dispatch-worker.test.mjs UnifiedField/CloudflareEdge/edge-contract.test.cjs tools/owned-floor/supabase-ledger-sync.test.mjs tools/owned-floor/prepare-ledger-evidence.test.mjs
+          node --test UnifiedField/CloudflareEdge/owned-dispatch-worker.test.mjs UnifiedField/CloudflareEdge/edge-contract.test.cjs tools/owned-floor/supabase-ledger-sync.test.mjs tools/owned-floor/prepare-ledger-evidence.test.mjs supabase/schema-contract.test.cjs
