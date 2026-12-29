@@ -268,6 +268,20 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
         response.on('error', () => finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_FAILED' }));
       });
       request.on('error', () => finish({ ok:false, code:'PINNED_HTTPS_REQUEST_FAILED' }));
+      // This adapter accepts ordinary HTTPS responses only; never hand an
+      // upgraded or CONNECT tunnel socket to a caller outside the framing guard.
+      const rejectProtocolTransition = (code, response, socket, fallbackStatus) => {
+        finish({ ok:false, code, statusCode:response && response.statusCode || fallbackStatus });
+        if (response && typeof response.destroy === 'function') response.destroy();
+        if (socket && typeof socket.destroy === 'function') socket.destroy();
+        if (typeof request.destroy === 'function') request.destroy();
+      };
+      request.on('upgrade', (response, socket) => {
+        rejectProtocolTransition('PINNED_HTTPS_PROTOCOL_UPGRADE_REJECTED', response, socket, 101);
+      });
+      request.on('connect', (response, socket) => {
+        rejectProtocolTransition('PINNED_HTTPS_CONNECT_REJECTED', response, socket, 200);
+      });
       request.setTimeout(timeoutMs, () => {
         finish({ ok:false, code:'PINNED_HTTPS_TIMEOUT' });
         if (typeof request.destroy === 'function') request.destroy();
