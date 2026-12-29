@@ -1,0 +1,30 @@
+name: HeavenzFire operational CLI
+'on':
+  pull_request:
+    branches: [hardbake/local-orchestrator-dots]
+    paths:
+      - 'tools/ops/**'
+      - '.github/workflows/heavenzfire-ops.yml'
+  push:
+    branches: [hardbake/local-orchestrator-dots]
+    paths:
+      - 'tools/ops/**'
+      - '.github/workflows/heavenzfire-ops.yml'
+permissions:
+  contents: read
+jobs:
+  ops-cli:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax check and operational CLI tests
+        run: |
+          node --check tools/ops/heavenzfire-ops.cjs
+          node --check tools/ops/heavenzfire-ops.test.cjs
+          node --test tools/ops/heavenzfire-ops.test.cjs
