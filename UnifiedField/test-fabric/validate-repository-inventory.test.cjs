@@ -74,3 +74,52 @@ test('reports null registry components as validation errors instead of throwing'
   assert.equal(report.ok, false);
   assert.ok(report.errors.includes('registry component must be an object'));
 });
+
+test('component accountability is explicit and never inferred from repository namespace', () => {
+  const missing = structuredClone(registry);
+  delete missing.components[0].accountability;
+  assert.ok(validateRepositoryInventory(snapshot, missing).errors.includes('component core-project-hub has no accountability record'));
+
+  const falseOwner = structuredClone(registry);
+  falseOwner.components[0].accountability.accountableOwner = 'HeavenzFire';
+  assert.ok(validateRepositoryInventory(snapshot, falseOwner).errors.includes('unassigned component core-project-hub must not claim an owner or ownership evidence'));
+
+  const unsupported = structuredClone(registry);
+  unsupported.components[0].accountability.ownershipStatus = 'unknown';
+  assert.ok(validateRepositoryInventory(snapshot, unsupported).errors.includes('component core-project-hub has an unsupported ownershipStatus'));
+});
+
+test('assigned component ownership requires a named owner and evidence', () => {
+  const missingEvidence = structuredClone(registry);
+  missingEvidence.components[0].accountability = {
+    accountableOwner: 'approved-owner',
+    ownershipStatus: 'assigned',
+    ownershipEvidence: null,
+    inventorySteward: 'Instance 29/48'
+  };
+  assert.ok(validateRepositoryInventory(snapshot, missingEvidence).errors.includes('assigned component core-project-hub requires owner and ownership evidence'));
+
+  const valid = structuredClone(registry);
+  valid.components[0].accountability = {
+    accountableOwner: 'approved-owner',
+    ownershipStatus: 'assigned',
+    ownershipEvidence: 'owner-approved component assignment record',
+    inventorySteward: 'Instance 29/48'
+  };
+  assert.equal(validateRepositoryInventory(snapshot, valid).ok, true);
+});
+
+test('repository groups must be stable and accurately describe shared repository identities', () => {
+  const splitGroup = structuredClone(registry);
+  splitGroup.components[1].repositoryGroupId = 'repo-wrong-group';
+  assert.ok(validateRepositoryInventory(snapshot, splitGroup).errors.some(error => error.includes('inconsistent repositoryGroupId')));
+
+  const sharedGroup = structuredClone(registry);
+  sharedGroup.components.find(item => item.repository === 'HeavenzFire/OpenSourceAIHub').repositoryGroupId =
+    sharedGroup.components[0].repositoryGroupId;
+  assert.ok(validateRepositoryInventory(snapshot, sharedGroup).errors.some(error => error.includes('shared by different repositories')));
+
+  const wrongRelationship = structuredClone(registry);
+  wrongRelationship.components[0].repositoryRelationship = 'single_component_record_for_repository';
+  assert.ok(validateRepositoryInventory(snapshot, wrongRelationship).errors.some(error => error.includes('incorrect repositoryRelationship')));
+});
