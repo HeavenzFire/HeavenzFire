@@ -9,16 +9,21 @@ on:
       - 'UnifiedField/NativeCore/**'
       - 'UnifiedField/Consensus/**'
       - 'UnifiedField/SpiritRuntime/**'
+      - 'tools/green-receipt/**'
+      - 'scripts/ephemeral-runner.sh'
+      - 'docs/CI-WAY-OUT.md'
+      - '.actrc'
+      - '.gitlab-ci.yml'
       - '.github/workflows/native-core-branch-ci.yml'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: heavenzfire-native-core-\${{ github.event.pull_request.number || github.ref }}
+  group: heavenzfire-native-core-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 jobs:
   native-core-tests:
-    runs-on: \${{ fromJSON(vars.NATIVE_CORE_RUNNER || '"ubuntu-latest"') }}
+    runs-on: ${{ fromJSON(vars.NATIVE_CORE_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -52,10 +57,9 @@ jobs:
         with:
           name: swarm-scale-proof
           path: swarm-scale-proof.json
-
   signed-green-receipt:
     needs: native-core-tests
-    runs-on: \${{ fromJSON(vars.NATIVE_CORE_RUNNER || '"ubuntu-latest"') }}
+    runs-on: ${{ fromJSON(vars.NATIVE_CORE_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -74,7 +78,6 @@ jobs:
           name: signed-green-receipt
           path: artifacts/green-receipt/
           if-no-files-found: error
-
       - name: Measure swarm latency, routing, recovery, consensus and 10k scale gates
         run: node UnifiedField/SpiritRuntime/swarm-gate-benchmark.cjs > swarm-gate-benchmark.json
       - name: Upload measured swarm gate evidence
