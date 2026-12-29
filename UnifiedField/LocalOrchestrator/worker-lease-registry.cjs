@@ -117,13 +117,15 @@ function createWorkerLeaseRegistry({
       error.incompleteTailBytes = buffer.length - (lastNewline + 1);
       throw error;
     }
-    const lines = buffer.toString('utf8').split('\n').filter(Boolean);
+    const lines = buffer.toString('utf8').slice(0, -1).split('\n');
     const events = [];
     let previousHash = '0'.repeat(64);
     for (let index = 0; index < lines.length; index++) {
+      if (!lines[index]) throw new Error('worker_event_blank_line_at_line_' + (index + 1));
       if (Buffer.byteLength(lines[index]) > MAX_EVENT_BYTES) throw new Error('worker_event_too_large_at_line_' + (index + 1));
       let event;
       try { event = JSON.parse(lines[index]); } catch { throw new Error('worker_event_corrupt_at_line_' + (index + 1)); }
+      if (JSON.stringify(event) !== lines[index]) throw new Error('worker_event_noncanonical_at_line_' + (index + 1));
       if (!event || event.schema !== SCHEMA || event.seq !== index + 1 || event.previousHash !== previousHash ||
           typeof event.eventId !== 'string' || typeof event.type !== 'string' || typeof event.at !== 'string' ||
           !HASH_RE.test(event.eventHash || '')) throw new Error('worker_event_chain_invalid_at_line_' + (index + 1));
