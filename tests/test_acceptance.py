@@ -20,7 +20,7 @@ class Acceptance(unittest.TestCase):
  def test_at2_chain_continuity(self):
   a=make(1,"GENESIS");b=make(2,a["receipt_hash"]);v.write_receipt(self.c,a);v.write_receipt(self.c,b);self.assertTrue(v.verify_chain(self.c))
  def test_at3_tamper_detected(self):
-  a=make(1,"GENESIS");v.write_receipt(self.c,a);p=next(Path(self.tmp.name).glob("*.json"));p.write_text(p.read_text().replace('"hostname":"test"','"hostname":"evil"'));self.assertFalse(v.verify_chain(self.c))
+  a=make(1,"GENESIS");v.write_receipt(self.c,a);p=next(Path(self.tmp.name).glob("[0-9]*.json"));p.write_text(p.read_text().replace('"hostname":"test"','"hostname":"evil"'));self.assertFalse(v.verify_chain(self.c))
  def test_at4_duplicate_hash_idempotent_local(self):
   a=make(1,"GENESIS");v.write_receipt(self.c,a);v.write_receipt(self.c,a);self.assertEqual(len([p for p in Path(self.tmp.name).glob("*.json") if p.name!="head.json"]),1)
  def test_at5_offline_outbox_flush_is_ordered(self):
