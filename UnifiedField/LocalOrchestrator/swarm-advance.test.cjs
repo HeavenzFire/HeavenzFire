@@ -1,4 +1,5 @@
 'use strict';
+// Probe failures are fenced by the generation returned from acquire().
 // Final compound proof regression rerun.
 // Final compound proof rerun marker.
 const test=require('node:test'); const assert=require('node:assert/strict');
