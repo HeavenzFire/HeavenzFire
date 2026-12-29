@@ -1,6 +1,7 @@
 import hashlib,json,os,tempfile,unittest
 from pathlib import Path
 import sys
+from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 import vortex_verify as v
 
@@ -23,17 +24,26 @@ class Acceptance(unittest.TestCase):
  def test_at4_duplicate_hash_idempotent_local(self):
   a=make(1,"GENESIS");v.write_receipt(self.c,a);v.write_receipt(self.c,a);self.assertEqual(len([p for p in Path(self.tmp.name).glob("*.json") if p.name!="head.json"]),1)
  def test_at5_offline_outbox_flush_is_ordered(self):
-  d=Path(self.tmp.name)/"outbox";d.mkdir();a=make(1,"GENESIS");b=make(2,a["receipt_hash"])
+  d=Path(self.tmp.name)/"outbox";d.mkdir();a=make(1,"GENESIS");b=make(2,a["receipt_hash"]);seen=[]
   (d/"0002.json").write_text(json.dumps(b));(d/"0001.json").write_text(json.dumps(a))
-  self.assertEqual([p.name for p in sorted(d.glob("*.json"))],["0001.json","0002.json"])
+  def send(c,method,path,payload=None,headers=None):
+   seen.append(payload["seq"]);return 201,{}
+  with patch.object(v,"edge",side_effect=send):self.assertEqual(v.flush(self.c),2)
+  self.assertEqual(seen,[1,2]);self.assertEqual(list(d.glob("*.json")),[])
  def test_at6_latest_opened_first(self):
   a=make(1,"GENESIS");v.write_receipt(self.c,a);self.assertTrue((Path(self.tmp.name)/"LATEST.txt").exists());self.assertTrue((Path(self.tmp.name)/"head.json").exists())
  def test_dirty_never_green(self):
-  r=make(1,"GENESIS");r["git"]["dirty"]=True;self.assertFalse(r["git"]["dirty"] is False)
+  dirty={"repo":"HeavenzFire/HeavenzFire","branch":"test","commit":"0123456789abcdef0123456789abcdef01234567","dirty":True}
+  with patch.object(v,"git_state",return_value=dirty),patch.object(v,"process_rss_mb",return_value=1),patch.object(v,"ollama_ping",return_value={"brain":"dots-router:qwen2.5:0.5b","calls":1,"input_tokens":1,"output_tokens":1}):
+   r=v.build(self.c)
+  self.assertTrue(r["git"]["dirty"]);self.assertFalse(r["green"])
  def test_future_skew_boundary(self):
   import datetime as dt
-  future=dt.datetime.now(dt.timezone.utc)+dt.timedelta(seconds=301)
-  self.assertGreater(future,dt.datetime.now(dt.timezone.utc)+dt.timedelta(seconds=300))
+  now=dt.datetime(2026,1,1,tzinfo=dt.timezone.utc)
+  at=now+dt.timedelta(seconds=300);over=now+dt.timedelta(seconds=301);past=now-dt.timedelta(days=1)
+  self.assertTrue(v.timestamp_within_future_skew(at.isoformat().replace("+00:00","Z"),now))
+  self.assertFalse(v.timestamp_within_future_skew(over.isoformat().replace("+00:00","Z"),now))
+  self.assertTrue(v.timestamp_within_future_skew(past.isoformat().replace("+00:00","Z"),now))
  def test_fixture_matches_smoke_slice(self):
   fixture=json.loads((Path(__file__).resolve().parents[1]/"slices/fixtures/ping.json").read_text())
   spec=json.loads((Path(__file__).resolve().parents[1]/"slices/dots_smoke.json").read_text())
