@@ -1108,7 +1108,7 @@ test('side-effecting failover forwards the exact same idempotency key on every a
 });
 
 test('side-effecting failover rejects control characters and oversized idempotency keys before dispatch', async () => {
-  for(const idempotencyKey of ['bad\\nkey','x'.repeat(257)]){
+  for(const idempotencyKey of ['bad\nkey','x'.repeat(257)]){
     let calls=0;
     const result=await executeWithFailover({
       routes:[{id:'primary'},{id:'fallback'}],
