@@ -2,7 +2,7 @@
   "schema": "heavenzfire.cutover-signoff.v1",
   "repository": "HeavenzFire/HeavenzFire",
   "targetBranch": "hardbake/local-orchestrator-dots",
-  "baseCommit": "a479f518b0dbaea7dd36a35fedac0aa1e6a96e31",
+  "baseCommit": "1188e03298e1fa76720930c95461870fe9d3c284",
   "sourcePRs": [
     470,
     471
@@ -414,6 +414,26 @@
         ]
       },
       "tests": "NOT_EXECUTED"
+    },
+    "manifestHashChainPR482": {
+      "state": "MERGED",
+      "head": "0e5c449e9a0ea86d41139b0d23cd75f4b5c43aea",
+      "merge": "1188e03298e1fa76720930c95461870fe9d3c284",
+      "runs": {
+        "prQueued": [
+          52475342534,
+          52475342710,
+          52475342569,
+          52475342522
+        ],
+        "pushQueued": [
+          52475354779
+        ],
+        "pushPending": [
+          52475354819,
+          52475354768
+        ]
+      }
     }
   },
   "goNoGo": "NO_GO",
@@ -451,7 +471,8 @@
     "PR #479 manifest hash correction is merged, but its freeze/guard workflow remains queued; the corrected digest is deterministic but not CI-verified.",
     "PR #472 and latest continuation #477 are closed unmerged; no 10K artifact or numeric P95/throughput/memory result is verified.",
     "Production restore, production load, and infrastructure rollback have not been executed.",
-    "Zach production approval is not granted."
+    "Zach production approval is not granted.",
+    "PR #482 canonical manifest/amendment-chain correction is merged, but its exact-head freeze/guard and post-merge workflows remain queued/pending; no green receipt is verified."
   ],
   "currentSeparateOpenPRs": [
     [
@@ -486,7 +507,7 @@
     ]
   ],
   "freezeAnchorCommit": "36d16e9386e5fc56950b66de3c22db6dba7f57e8",
-  "latestFreezeHead": "a479f518b0dbaea7dd36a35fedac0aa1e6a96e31",
+  "latestFreezeHead": "1188e03298e1fa76720930c95461870fe9d3c284",
   "additionalMergedWork": [
     {
       "pr": 469,
@@ -523,7 +544,13 @@
       "title": "idempotency-gated offline-first dispatch adapter",
       "mergeSha": "a479f518b0dbaea7dd36a35fedac0aa1e6a96e31",
       "scope": "guarded dispatch adapter; not wired into production dispatch"
+    },
+    {
+      "pr": 482,
+      "title": "canonical manifest SHA-256 and amendment-chain correction",
+      "mergeSha": "1188e03298e1fa76720930c95461870fe9d3c284",
+      "scope": "correct manifest digest and prior-amendment binding"
     }
   ],
-  "packSha256": "76421b713783c20af6ae75a37b0afd41821cb7c00afdf00a867dfd891e06060e"
+  "packSha256": "db627e49982295551e9890b56a7a9fd211925720c21d80fdbde77820193df195"
 }
