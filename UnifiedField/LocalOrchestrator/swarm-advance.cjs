@@ -192,9 +192,16 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
       request = httpsClient.request(prepared.options, response => {
         const chunks = [];
         let received = 0;
+        const bodyExpected = method !== 'HEAD' && response.statusCode !== 204 && response.statusCode !== 304;
         response.on('data', chunk => {
           if (settled) return;
           const data = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+          if (!bodyExpected && data.length > 0) {
+            finish({ ok:false, code:'PINNED_HTTPS_UNEXPECTED_RESPONSE_BODY', statusCode:response.statusCode || null });
+            if (typeof response.destroy === 'function') response.destroy();
+            if (request && typeof request.destroy === 'function') request.destroy();
+            return;
+          }
           received += data.length;
           if (received > maxResponseBytes) {
             finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_TOO_LARGE', statusCode:response.statusCode || null });
@@ -210,7 +217,6 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
             return;
           }
           const contentLength = response.headers && response.headers['content-length'];
-          const bodyExpected = method !== 'HEAD' && response.statusCode !== 204 && response.statusCode !== 304;
           if (bodyExpected && contentLength !== undefined &&
               (!/^(0|[1-9][0-9]*)$/.test(String(contentLength)) || Number(contentLength) !== received)) {
             finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_LENGTH_INVALID', statusCode:response.statusCode || null });
