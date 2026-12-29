@@ -3,15 +3,16 @@ name: Audit manifest seal
 on:
   pull_request:
     paths:
+      - '.github/workflows/audit-manifest-seal.yml'
       - 'src/core/audit-seal.js'
       - 'tools/release/audit-seal.cjs'
       - 'tools/release/audit-seal.test.cjs'
-      - '.github/workflows/audit-manifest-seal.yml'
   push:
     branches:
       - main
       - hardbake/local-orchestrator-dots
     paths:
+      - '.github/workflows/audit-manifest-seal.yml'
       - 'src/core/audit-seal.js'
       - 'tools/release/audit-seal.cjs'
       - 'tools/release/audit-seal.test.cjs'
@@ -22,7 +23,6 @@ permissions:
 concurrency:
   group: proof-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-      - '.github/workflows/audit-manifest-seal.yml'
 
 jobs:
   audit-manifest-seal:
