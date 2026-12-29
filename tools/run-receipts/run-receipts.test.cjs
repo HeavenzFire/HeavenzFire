@@ -23,6 +23,8 @@ test('keeps only receipt/launch artifacts and orders deterministically',()=>{
 test('reports missing and malformed artifact digests as findings',()=>{
  const report=q.createReport([run(1,'Cascade','completed',[{id:1,name:'receipt-x',digest:'bad'}])],{now:NOW});
  assert.equal(report.summary.invalidRuns,1);
+ const missing=q.createReport([run(2,'Launch','completed',[{id:2,name:'launch-output'}])],{now:NOW});
+ assert.ok(missing.runs[0].errors.includes('artifact_2:artifact_digest_missing'));
 });
 test('computes embedded receipt SHA-256 and detects tampering',()=>{
  const payload={schema:'sample.receipt.v1',count:3};
