@@ -45,7 +45,7 @@ test('holds promotion when previous commit is absent or equals target', () => {
 test('accepts rollback only with a valid previous commit and signature', () => {
   const plan = make({ action: 'rollback' });
   const result = evaluate(plan, { publicKey: pair.publicKey });
-  assert.equal(result.exitCode, 2 === result.exitCode ? 2 : 0);
+  assert.equal(result.exitCode, 0);
   assert.equal(result.decision, 'rollback');
   assert.equal(result.rollbackTo, base.previousCommitSha);
 });
