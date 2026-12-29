@@ -3,6 +3,9 @@ name: Post-merge canary rollback guard
 on:
   push:
     branches: [hardbake/local-orchestrator-dots]
+    paths:
+      - 'UnifiedField/LocalOrchestrator/post-merge-canary/**'
+      - '.github/workflows/post-merge-canary.yml'
   pull_request:
     branches: [hardbake/local-orchestrator-dots]
   workflow_dispatch:
