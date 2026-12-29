@@ -25,6 +25,8 @@ runner controller and cannot execute on ZDH from this repository.
 
 ## Execution contract
 
+- Fast-switch semantics are deliberately bounded: `offline` means local Ollama inference with no cloud ledger write; `hybrid` means the same local inference plus optional Supabase evidence mirroring. This template does not silently switch to a paid/API model. `online` model inference is not wired and remains blocked until an explicitly authenticated, owner-approved provider adapter is implemented. No work is held in a queue waiting for a model seat; one admitted local run proceeds sequentially or fails closed.
+
 - Manual dispatch only; actor and private-repository checks fail closed.
 - The supplied full SHA must equal the current authorized public branch tip.
 - Only that exact public commit is checked out, with checkout credentials
