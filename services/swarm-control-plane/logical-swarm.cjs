@@ -109,7 +109,7 @@ function createLogicalSwarm(options={}) {
     for(const w of workers.values()){
       const fresh=w.heartbeatAt&&now()-Date.parse(w.heartbeatAt)<=heartbeatTtlMs;
       if(!fresh&&!['disabled','blocked'].includes(w.status)){w.status='stale';staleWorkers++;
-        if(w.currentTaskId){const t=tasks.get(w.currentTaskId);if(t&&t.status==='leased'){t.status='queued';t.assignedWorkerId=null;delete t.leaseTokenHash;delete t.leaseUntil;t.inferenceEventId=null;expiredTasks++;}w.currentTaskId=null;}}
+        if(w.currentTaskId){const t=tasks.get(w.currentTaskId);if(t&&t.status==='leased'){t.status='queued';t.assignedWorkerId=null;delete t.leaseTokenHash;delete t.leaseUntil;t.inferenceEventId=null;for(const [slotId,slot] of inferenceSlots){if(slot.taskId===t.taskId){inferenceSlots.delete(slotId);activeInference--;}}expiredTasks++;}w.currentTaskId=null;}}
     }
     return {staleWorkers,expiredTasks};
   }
