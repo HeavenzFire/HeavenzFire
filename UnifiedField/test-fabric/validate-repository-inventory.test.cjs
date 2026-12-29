@@ -123,3 +123,27 @@ test('repository groups must be stable and accurately describe shared repository
   wrongRelationship.components[0].repositoryRelationship = 'single_component_record_for_repository';
   assert.ok(validateRepositoryInventory(snapshot, wrongRelationship).errors.some(error => error.includes('incorrect repositoryRelationship')));
 });
+
+test('malformed registry containers and repository values return validation errors without throwing', () => {
+  const missingComponents = structuredClone(registry);
+  delete missingComponents.components;
+  assert.doesNotThrow(() => validateRepositoryInventory(snapshot, missingComponents));
+  assert.ok(validateRepositoryInventory(snapshot, missingComponents).errors.includes('registry components must be an array'));
+
+  const malformedRepository = structuredClone(registry);
+  malformedRepository.components.push({
+    id: 'malformed-repository-fixture',
+    repository: 42,
+    status: 'reviewed',
+    repositoryGroupId: 'repo-malformed',
+    accountability: {
+      accountableOwner: null,
+      ownershipStatus: 'unassigned',
+      ownershipEvidence: null,
+      inventorySteward: 'Instance 29/48'
+    },
+    repositoryRelationship: 'single_component_record_for_repository'
+  });
+  assert.doesNotThrow(() => validateRepositoryInventory(snapshot, malformedRepository));
+  assert.ok(validateRepositoryInventory(snapshot, malformedRepository).errors.includes('component malformed-repository-fixture has no owner/repository identity'));
+});
