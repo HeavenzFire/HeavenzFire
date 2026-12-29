@@ -10,7 +10,7 @@ function make(overrides = {}) {
   return createReceiptEnvelope({
     commitSha: commit, environment, testGroups,
     timestamp: '2026-12-29T04:00:00.000Z', runnerId: 'local-node',
-    consensusRatio: 2 / 3, inferenceThroughput: 1.25,
+    consensusRatio: 0.75, inferenceThroughput: 1.25,
     controlCharacters: 0, testsPassed: 8, testsFailed: 0, ...overrides
   });
 }
