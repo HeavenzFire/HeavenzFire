@@ -3,7 +3,7 @@ on:
   pull_request:
     paths:
       - 'UnifiedField/LocalOrchestrator/swarm-advance.cjs'
-      - 'UnifiedField/LocalOrchestrator/swarm-advance.test.cjs'
+      - 'UnifiedField/LocalOrchestrator/swarm-advance*.test.cjs'
       - 'UnifiedField/LocalOrchestrator/SWARM-ADVANCE.md'
       - '.github/workflows/swarm-advance-ci.yml'
   push:
@@ -11,7 +11,7 @@ on:
       - hardbake/local-orchestrator-dots
     paths:
       - 'UnifiedField/LocalOrchestrator/swarm-advance.cjs'
-      - 'UnifiedField/LocalOrchestrator/swarm-advance.test.cjs'
+      - 'UnifiedField/LocalOrchestrator/swarm-advance*.test.cjs'
       - 'UnifiedField/LocalOrchestrator/SWARM-ADVANCE.md'
       - '.github/workflows/swarm-advance-ci.yml'
 permissions:
@@ -28,6 +28,8 @@ jobs:
       - name: Syntax checks
         run: |
           node --check UnifiedField/LocalOrchestrator/swarm-advance.cjs
-          node --check UnifiedField/LocalOrchestrator/swarm-advance.test.cjs
+          for test_file in UnifiedField/LocalOrchestrator/swarm-advance*.test.cjs; do
+            node --check "$test_file"
+          done
       - name: Swarm advance regression tests
-        run: node --test UnifiedField/LocalOrchestrator/swarm-advance.test.cjs
+        run: node --test UnifiedField/LocalOrchestrator/swarm-advance*.test.cjs
