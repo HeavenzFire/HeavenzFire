@@ -1,5 +1,14 @@
 name: VORTEX v1 acceptance
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "scripts/vortex_verify.py"
+      - "schemas/**"
+      - "slices/**"
+      - "tests/**"
+      - ".github/workflows/vortex-acceptance.yml"
   push:
     branches:
       - feat/first-green-receipt
