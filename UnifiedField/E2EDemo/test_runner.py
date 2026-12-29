@@ -34,6 +34,12 @@ class RunnerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "COMFY_STEPS"):
                 comfy_dimensions()
 
+    def test_cfg_rejects_non_finite_values(self):
+        for raw in ("nan", "inf", "-inf", "0"):
+            with self.subTest(raw=raw), mock.patch.dict(os.environ, {"COMFY_CFG": raw}, clear=True):
+                with self.assertRaisesRegex(ValueError, "COMFY_CFG"):
+                    comfy_dimensions()
+
     def test_lcm_workflow_shape_with_fake_backend(self):
         with mock.patch.dict(os.environ, {
             "COMFY_CHECKPOINT":"v1-5-pruned-emaonly-fp16.safetensors",
