@@ -242,7 +242,8 @@ function createOrchestrator(options = {}) {
     refillPerSecond: options.admissionRefillPerSecond ?? 100,
     journalPath: options.admissionJournalPath || process.env.HF_ADMISSION_WAL_PATH || path.join(__dirname, 'data', 'admission.jsonl'),
     serviceLimits: options.admissionServiceLimits || {},
-    dotLimits: options.admissionDotLimits || {}
+    dotLimits: options.admissionDotLimits || {},
+    quotaLimits: options.admissionQuotaLimits || {}
   });
   const gatewayUrl = options.gatewayUrl || DEFAULT_GATEWAY;
   const gatewayToken = options.gatewayToken || process.env.HF_GATEWAY_API_KEY || '';
@@ -423,7 +424,7 @@ function createOrchestrator(options = {}) {
     return task;
   }
   function publicTask(task) {
-    return { id: task.id, goal: task.goal, candidateCommit: task.candidateCommit || null, state: task.state, verificationStatus: task.verificationStatus || 'not_run', consensus: task.consensus || null, approval: task.approval || null, workerLease: task.workerLease || null, createdAt: task.createdAt, updatedAt: task.updatedAt, approvedAt: task.approvedAt || null, completedAt: task.completedAt || null, error: task.error || null, execution: task.execution || null, results: task.results || null };
+    return { id: task.id, goal: task.goal, candidateCommit: task.candidateCommit || null, priority: task.priority || 'NORMAL', state: task.state, verificationStatus: task.verificationStatus || 'not_run', consensus: task.consensus || null, approval: task.approval || null, workerLease: task.workerLease || null, createdAt: task.createdAt, updatedAt: task.updatedAt, approvedAt: task.approvedAt || null, completedAt: task.completedAt || null, error: task.error || null, execution: task.execution || null, results: task.results || null };
   }
 
   const server = http.createServer(async (req, res) => {
@@ -558,7 +559,9 @@ function createOrchestrator(options = {}) {
         const taskId = requestedTaskId || crypto.randomUUID();
         if (tasks.has(taskId)) return json(res, 409, { error: 'task_id_already_exists', taskId });
         const timestamp = now();
-        const task = { id: taskId, goal: input.goal.trim(), candidateCommit: input.candidateCommit ? input.candidateCommit.toLowerCase() : null, state: 'proposed', verificationStatus: 'not_run', consensus: null, createdAt: timestamp, updatedAt: timestamp };
+        const priority = input.priority === undefined ? 'NORMAL' : input.priority;
+        if (!['CRITICAL', 'HIGH', 'NORMAL', 'LOW'].includes(priority)) return json(res, 400, { error: 'task_priority_invalid' });
+        const task = { id: taskId, goal: input.goal.trim(), candidateCommit: input.candidateCommit ? input.candidateCommit.toLowerCase() : null, priority, state: 'proposed', verificationStatus: 'not_run', consensus: null, createdAt: timestamp, updatedAt: timestamp };
         tasks.set(task.id, task);
         ledger.save(task);
         return json(res, 201, { task: publicTask(task), executionStarted: false });
@@ -617,15 +620,7 @@ function createOrchestrator(options = {}) {
           });
         }
         const requestedRunMaxParallel = provider === 'peerlink' ? peerCapacity.available : effectiveMaxParallel;
-        const capacityReservation = capacityGovernor.reserve(
-          requestedRunMaxParallel,
-          { backendSlots: requestedRunMaxParallel, workloadClass: 'io' }
-        );
-        if (capacityReservation && capacityReservation.grantedWorkers < 1) {
-          return json(res, 503, { error: 'capacity_unavailable', retryable: true, capacity: capacityReservation.plan });
-        }
-        const runMaxParallel = capacityReservation ? capacityReservation.grantedWorkers : requestedRunMaxParallel;
-        const admissionLease = admissionController.tryAcquire({
+        const admissionLease = await admissionController.acquire({
           service: provider === 'heavenzfire-api' ? gatewayProvider : provider,
           dot: topologyOwner,
           priority: task.priority || 'NORMAL',
@@ -633,11 +628,25 @@ function createOrchestrator(options = {}) {
           cost: 1
         });
         if (!admissionLease.admitted) {
-          if (capacityReservation) capacityReservation.release();
           dispatchMetrics.rejectedBusyRuns++;
           res.setHeader('retry-after', String(admissionLease.retryAfter));
           return json(res, 429, { error: 'admission_shed', retryable: true, retryAfter: admissionLease.retryAfter, reasons: admissionLease.reasons, admission: admissionController.snapshot() });
         }
+        let capacityReservation;
+        try {
+          capacityReservation = capacityGovernor.reserve(
+            requestedRunMaxParallel,
+            { backendSlots: requestedRunMaxParallel, workloadClass: 'io' }
+          );
+        } catch (error) {
+          admissionLease.release();
+          throw error;
+        }
+        if (capacityReservation && capacityReservation.grantedWorkers < 1) {
+          admissionLease.release();
+          return json(res, 503, { error: 'capacity_unavailable', retryable: true, capacity: capacityReservation.plan });
+        }
+        const runMaxParallel = capacityReservation ? capacityReservation.grantedWorkers : requestedRunMaxParallel;
         // Admission WAL is fsynced before task state is advanced or work is dispatched.
         active++;
         let slotReleased = false;

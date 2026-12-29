@@ -7,6 +7,8 @@ const crypto = require('node:crypto');
 const PRIORITIES = Object.freeze(['CRITICAL', 'HIGH', 'NORMAL', 'LOW']);
 const WEIGHTS = Object.freeze({ CRITICAL: 8, HIGH: 4, NORMAL: 2, LOW: 1 });
 const MAX_QUEUE = 10000;
+const MAX_KEYS = 4096;
+const MAX_WAL_BYTES = 64 * 1024 * 1024;
 const ZERO_HASH = '0'.repeat(64);
 
 function integer(value, name, min, max) {
@@ -35,6 +37,7 @@ function createAdmissionController(options = {}) {
   const queues = Object.fromEntries(PRIORITIES.map(p => [p, []]));
   const activeByService = new Map(), activeByDot = new Map(), buckets = new Map(), quotaUsed = new Map();
   let active = 0, sequence = 0, virtualTime = 0, lastGranted = null;
+  const classFinish = Object.fromEntries(PRIORITIES.map(p => [p, 0]));
   let admitted = 0, shed = 0, queued = 0, completed = 0, waitSamples = [];
   let chainHash = ZERO_HASH, eventSeq = 0;
   const journalPath = options.journalPath ? path.resolve(options.journalPath) : null;
@@ -45,6 +48,9 @@ function createAdmissionController(options = {}) {
     const event = { ...unsigned, eventHash: sha(canonical(unsigned)) };
     const line = JSON.stringify(event) + '\n';
     if (journalPath) {
+      let size = 0;
+      try { size = fs.statSync(journalPath).size; } catch (error) { if (error.code !== 'ENOENT') throw error; }
+      if (size + Buffer.byteLength(line) > MAX_WAL_BYTES) throw new Error('admission_wal_capacity_exceeded');
       const fd = fs.openSync(journalPath, 'a', 0o600);
       try { const b = Buffer.from(line); let offset = 0; while (offset < b.length) offset += fs.writeSync(fd, b, offset, b.length - offset); fs.fsyncSync(fd); }
       finally { fs.closeSync(fd); }
@@ -54,7 +60,7 @@ function createAdmissionController(options = {}) {
   }
   function bucketFor(key, now) {
     let b = buckets.get(key);
-    if (!b) { b = { tokens: bucketCapacity, at: now }; buckets.set(key, b); }
+    if (!b) { if (buckets.size >= MAX_KEYS) throw new Error('admission_identity_capacity_exceeded'); b = { tokens: bucketCapacity, at: now }; buckets.set(key, b); }
     const elapsed = Math.max(0, now - b.at);
     b.tokens = Math.min(bucketCapacity, b.tokens + elapsed * refillPerSecond / 1000);
     b.at = now;
@@ -74,6 +80,7 @@ function createAdmissionController(options = {}) {
     const quotaKey = String(request.quotaKey || service);
     const bucket = bucketFor('service:' + service, now);
     const dotBucket = bucketFor('dot:' + dot, now);
+    if (!quotaUsed.has(quotaKey) && quotaUsed.size >= MAX_KEYS) throw new Error('admission_quota_key_capacity_exceeded');
     const quotaLimit = quotaLimits[quotaKey];
     const reasons = [];
     if (bucket.tokens < cost || dotBucket.tokens < cost) reasons.push('rate_limited');
@@ -91,22 +98,27 @@ function createAdmissionController(options = {}) {
     let released = false;
     return { admitted: true, id, service, dot, priority: p, release() {
       if (released) return;
-      released = true; active = Math.max(0, active - 1);
-      activeByService.set(service, Math.max(0, count(activeByService, service) - 1));
-      activeByDot.set(dot, Math.max(0, count(activeByDot, dot) - 1));
-      completed++; append('released', { id, service, dot, at: clock() });
+      try { append('released', { id, service, dot, at: clock() }); }
+      finally { released = true; active = Math.max(0, active - 1); activeByService.set(service, Math.max(0, count(activeByService, service) - 1)); activeByDot.set(dot, Math.max(0, count(activeByDot, dot) - 1)); completed++; pump(); }
     } };
   }
-  function enqueue(request) {
+  function enqueue(request, resolve = null) {
     const p = priority(request.priority);
     const size = PRIORITIES.reduce((n, key) => n + queues[key].length, 0);
-    if (size >= maxQueue) { shed++; append('shed', { reason: 'queue_full', priority: p, requestId: request.id || null }); return { queued: false, status: 429, retryAfter: retryAfterSeconds, reason: 'queue_full' }; }
-    const item = { ...request, priority: p, enqueuedAt: clock(), sequence: ++sequence, virtualFinish: 0 };
-    const weight = WEIGHTS[p];
-    item.virtualFinish = Math.max(virtualTime, lastGranted ? lastGranted.virtualFinish : 0) + 1 / weight;
+    if (size >= maxQueue) {
+      const victims = p === 'CRITICAL' ? ['LOW', 'NORMAL', 'HIGH'] : p === 'HIGH' ? ['LOW', 'NORMAL'] : [];
+      let victim = null;
+      for (const rank of victims) { if (queues[rank].length) { victim = queues[rank].shift(); break; } }
+      if (!victim) { shed++; append('shed', { reason: 'queue_full', priority: p, requestId: request.id || null }); return { queued: false, status: 429, retryAfter: retryAfterSeconds, reason: 'queue_full' }; }
+      if (typeof victim.resolve === 'function') victim.resolve({ admitted: false, status: 429, retryAfter: retryAfterSeconds, reasons: ['priority_evicted'] });
+      shed++; append('shed', { reason: 'priority_eviction', priority: victim.priority, requestId: victim.id || String(victim.sequence) });
+    }
+    const item = { ...request, priority: p, enqueuedAt: clock(), sequence: ++sequence, virtualFinish: 0, resolve };
+    item.virtualFinish = Math.max(virtualTime, classFinish[p]) + 1 / WEIGHTS[p];
+    classFinish[p] = item.virtualFinish;
     queues[p].push(item); queued++;
     append('queued', { id: item.id || String(item.sequence), priority: p, sequence: item.sequence, at: item.enqueuedAt });
-    return { queued: true, sequence: item.sequence, queueDepth: size + 1 };
+    return { queued: true, sequence: item.sequence, queueDepth: Math.min(maxQueue, size + 1) };
   }
   function next() {
     const now = clock();
@@ -123,6 +135,29 @@ function createAdmissionController(options = {}) {
     if (waitSamples.length > 2048) waitSamples.shift();
     append('dequeued', { id: chosen.id || String(chosen.sequence), priority: chosen.priority, waitMs: Math.max(0, now - chosen.enqueuedAt) });
     return chosen;
+  }
+  function pump() {
+    const deferred = [];
+    const initialDepth = PRIORITIES.reduce((n, p) => n + queues[p].length, 0);
+    for (let attempt = 0; attempt < initialDepth && active < maxConcurrent; attempt++) {
+      const item = next(); if (!item) break;
+      const lease = decision(item, clock());
+      if (lease.admitted) { if (typeof item.resolve === 'function') item.resolve(lease); }
+      else if (lease.reasons.length && lease.reasons.every(reason => ['service_limit', 'dot_limit'].includes(reason))) {
+        deferred.push(item);
+      } else {
+        shed++; append('shed', { service: lease.service, dot: lease.dot, priority: lease.priority, reasons: lease.reasons, at: clock() });
+        if (typeof item.resolve === 'function') item.resolve(lease);
+      }
+    }
+    for (const item of deferred) queues[item.priority].push(item);
+  }
+  function acquire(request = {}) {
+    const result = decision(request, clock());
+    if (result.admitted) return Promise.resolve(result);
+    const queueable = result.reasons.length > 0 && result.reasons.every(reason => ['concurrency_limit', 'service_limit', 'dot_limit'].includes(reason));
+    if (!queueable) { shed++; append('shed', { service: result.service, dot: result.dot, priority: result.priority, reasons: result.reasons, at: clock() }); return Promise.resolve(result); }
+    return new Promise(resolve => { const queuedResult = enqueue(request, resolve); if (!queuedResult.queued) resolve({ admitted: false, status: queuedResult.status, retryAfter: queuedResult.retryAfter, reasons: [queuedResult.reason] }); });
   }
   function snapshot() {
     const sorted = [...waitSamples].sort((a,b)=>a-b);
@@ -143,6 +178,7 @@ function createAdmissionController(options = {}) {
   }
   function readJournal() {
     if (!journalPath || !fs.existsSync(journalPath)) return [];
+    if (fs.statSync(journalPath).size > MAX_WAL_BYTES) throw new Error('admission_wal_capacity_exceeded');
     const raw = fs.readFileSync(journalPath, 'utf8');
     if (raw && !raw.endsWith('\n')) throw new Error('admission_wal_torn_record');
     const events = raw.split('\n').filter(Boolean).map(line => JSON.parse(line));
@@ -152,10 +188,27 @@ function createAdmissionController(options = {}) {
   function restore() {
     const events = readJournal();
     const checked = replay(events);
+    for (const event of events) {
+      const p = event.payload || {};
+      if (event.type === 'admitted') {
+        const at = Number(p.at) || 0;
+        sequence = Math.max(sequence, Number(p.id) || 0);
+        const serviceBucket = bucketFor('service:' + p.service, at);
+        const dotBucket = bucketFor('dot:' + p.dot, at);
+        serviceBucket.tokens = Math.max(0, serviceBucket.tokens - p.cost);
+        dotBucket.tokens = Math.max(0, dotBucket.tokens - p.cost);
+        const quotaKey = p.quotaKey || p.service;
+        quotaUsed.set(quotaKey, count(quotaUsed, quotaKey) + p.cost);
+        admitted++;
+      } else if (event.type === 'released') completed++;
+      else if (event.type === 'shed') shed++;
+      else if (event.type === 'queued') { queued++; sequence = Math.max(sequence, Number(p.sequence) || 0); }
+    }
     eventSeq = events.length; chainHash = checked.head;
     return checked;
   }
-  return Object.freeze({ tryAcquire(request = {}) { const result = decision(request, clock()); if (!result.admitted) { shed++; append('shed', { service: result.service, dot: result.dot, priority: result.priority, reasons: result.reasons, at: clock() }); } return result; }, enqueue, next, snapshot, replay, restore });
+  restore();
+  return Object.freeze({ tryAcquire(request = {}) { const result = decision(request, clock()); if (!result.admitted) { shed++; append('shed', { service: result.service, dot: result.dot, priority: result.priority, reasons: result.reasons, at: clock() }); } return result; }, acquire, enqueue, next, snapshot, replay, restore });
 }
 
 module.exports = { PRIORITIES, WEIGHTS, createAdmissionController };
