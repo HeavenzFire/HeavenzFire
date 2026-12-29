@@ -1,4 +1,8 @@
 name: Production freeze manifest and guard
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 on:
   pull_request:
     branches: [hardbake/local-orchestrator-dots]
