@@ -105,7 +105,7 @@ function main() {
     status = 'launched';
     exitCode = 0;
     reason = 'receipt verified and both hosted workflow runs completed successfully';
-  } else if (runs.every(run => ['queued', 'in_progress', 'requested', 'waiting', 'pending'].includes(run.status))) {
+  } else if (runs.some(run => ['queued', 'in_progress', 'requested', 'waiting', 'pending'].includes(run.status)) &&\n      runs.every(run => ['queued', 'in_progress', 'requested', 'waiting', 'pending'].includes(run.status) ||\n        (run.status === 'completed' && run.conclusion === 'success'))) {
     status = 'queued';
     exitCode = 1;
     reason = 'receipt verified; one or more hosted workflow runs are still queued or running';
