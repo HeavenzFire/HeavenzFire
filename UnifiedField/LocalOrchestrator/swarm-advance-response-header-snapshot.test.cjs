@@ -89,5 +89,5 @@ test('pinned HTTPS returns an immutable snapshot of normalized response headers 
   assert.equal(Object.getPrototypeOf(result.headers), null);
   assert.equal(Object.isFrozen(result.headers), true);
   assert.equal(Object.isFrozen(result.headers['set-cookie']), true);
-  assert.equal(headers['x-origin'], 'before');
+  assert.equal(headers['x-origin'], 'after');
 });

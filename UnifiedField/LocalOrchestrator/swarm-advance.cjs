@@ -90,7 +90,10 @@ async function resolvePublicOnlineEndpoint(provider, { lookup = dns.lookup } = {
   try { url = new URL(provider.endpoint); } catch { return { ok:false, code:'UNSAFE_ONLINE_ENDPOINT', addresses:[] }; }
   let records;
   try { records = await lookup(url.hostname, { all:true, verbatim:true }); }
-  catch { return { ok:false, code:'DNS_RESOLUTION_FAILED', addresses:[] }; }
+  catch (error) {
+    // Hostile returned proxies may throw during Promise thenable assimilation.
+    return { ok:false, code:error instanceof TypeError ? 'DNS_ADDRESS_REJECTED' : 'DNS_RESOLUTION_FAILED', addresses:[] };
+  }
   let recordSnapshot;
   try {
     if (records === null || records === undefined) return { ok:false, code:'DNS_EMPTY_ANSWER', addresses:[] };
@@ -614,6 +617,7 @@ function createCircuitBreaker({ failureThreshold=3, cooldownMs=30000, now=Date.n
         generation++;
       } else if (probe) {
         probeInFlight=false;
+        generation++;
       }
       return snapshot();
     },

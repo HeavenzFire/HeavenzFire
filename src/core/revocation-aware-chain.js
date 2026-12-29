@@ -56,6 +56,10 @@ function verify(record,input){
  const a=assess(input.packet,input.controlLog,input.rootPublicKey,input.publicKeys);
  if(a.exitCode===2)return outcome('invalid','revocation_chain_reassessment_invalid',{assessment:a});
  const expectedDecision=a.decision;
+ if(a.reason==='emergency_root_freeze_active'){
+  if(record.decision!=='hold'||record.controlSequence!==input.controlLog.length||canonical(record.revokedKeyIds)!==canonical(a.revokedKeyIds||[]))return outcome('invalid','revocation_chain_assessment_mismatch',{assessment:a});
+  return outcome('hold','revocation_aware_release_hold',{verificationId,commitSha:record.commitSha,controlSequence:record.controlSequence,assessment:a});
+ }
  if(record.decision!==expectedDecision||record.controlSequence!==(a.controlSequence===undefined?input.controlLog.length:a.controlSequence)||canonical(record.signerKeyIds)!==canonical(a.signerKeyIds||{})||canonical(record.revokedKeyIds)!==canonical(a.revokedKeyIds||[]))return outcome('invalid','revocation_chain_assessment_mismatch',{assessment:a});
  return outcome(expectedDecision,expectedDecision==='release'?'revocation_aware_release_chain_verified':'revocation_aware_release_hold',{verificationId,commitSha:record.commitSha,controlSequence:record.controlSequence,assessment:a});
 }
