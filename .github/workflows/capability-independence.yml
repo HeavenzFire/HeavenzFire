@@ -1,5 +1,9 @@
 name: Capability Independence Layer
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [feat/capability-independence-layer-v0.1]
