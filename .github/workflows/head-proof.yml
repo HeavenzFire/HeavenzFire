@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 # Preserve the original group key so this policy also supersedes the old pending run.
 # Keep the HEAD-bound readiness proof aligned with the hosted inference proof commit.
@@ -20,9 +21,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Fetch exact commit without broken submodule gitlinks
+        env:
+          TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          REPO: ${{ github.repository }}
+        run: git init -q . && git remote add origin https://x-access-token:$TOKEN@github.com/$REPO.git && git sparse-checkout init --cone && git sparse-checkout set UnifiedField/LocalOrchestrator tools tests scripts artifacts && git fetch -q --depth=1 origin $SHA && git checkout -q FETCH_HEAD
       - uses: actions/setup-node@v4
         with:
           node-version: 22
