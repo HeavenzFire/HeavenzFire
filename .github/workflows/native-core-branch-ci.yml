@@ -33,6 +33,8 @@ jobs:
         run: node --test UnifiedField/SpiritRuntime/spirit-runtime.test.cjs
       - name: Advanced mirror and capability parity tests
         run: node --test UnifiedField/SpiritRuntime/mirror-advanced.test.cjs UnifiedField/SpiritRuntime/capability-registry.test.cjs
+      - name: Fenced lease and exactly-once commit tests
+        run: node --test UnifiedField/SpiritRuntime/dot-lease-coordinator.test.cjs
       - name: Transactional storage crash, concurrent-writer and corruption tests
         run: node --test UnifiedField/SpiritRuntime/durable-storage.test.cjs
       - name: Spirit Runtime slices A-D acceptance tests
