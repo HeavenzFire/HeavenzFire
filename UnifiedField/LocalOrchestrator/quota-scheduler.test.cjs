@@ -8,9 +8,9 @@ const fixture = () => ({
   muse: { provider: 'muse', model: 'muse-test', budgetUnits: 10000, capabilities: ['chat'] }
 });
 test('hard budgets cannot be reserved or spent beyond 74 percent', () => {
-  const s = createQuotaScheduler({ brains: fixture(), softRatio: .74, hardRatio: .74, museMaxShare: .02 });
-  for (let i=0;i<74;i++) { const d=s.choose({ preferredBrain:'gpt', estimatedUnits:1000 }); assert.ok(d.brain); s.settle(d,1000); }
-  assert.equal(s.choose({ preferredBrain:'gpt', estimatedUnits:1 }).reason, 'quota_exhausted');
+  const s = createQuotaScheduler({ brains: { gpt: { provider: 'openai', budgetUnits: 10000 } }, softRatio: .74, hardRatio: .74 });
+  for (let i=0;i<74;i++) { const d=s.choose({ preferredBrain:'openai', estimatedUnits:100 }); assert.equal(d.brain,'gpt'); s.settle(d,100); }
+  assert.equal(s.choose({ preferredBrain:'openai', estimatedUnits:1 }).reason, 'quota_exhausted');
   assert.ok(s.snapshot().usage.gpt <= 7400);
 });
 test('Muse share remains minimal and cannot exceed its aggregate cap', () => {
@@ -18,6 +18,12 @@ test('Muse share remains minimal and cannot exceed its aggregate cap', () => {
   const cap=s.snapshot().museCap;
   for(let i=0;i<cap;i++){const d=s.choose({preferredBrain:'muse',estimatedUnits:1,soft:false});if(!d.brain)break;s.settle(d,1);}
   assert.ok(s.snapshot().usage.muse <= cap);
+});
+test('provider-name preference resolves to the configured brain id', () => {
+  const s=createQuotaScheduler({brains:{gpt:{provider:'openai',budgetUnits:1000},gemini:{provider:'gemini',budgetUnits:1000}}});
+  const d=s.choose({preferredBrain:'openai',estimatedUnits:1});
+  assert.equal(d.brain,'gpt');
+  assert.equal(d.reason,'preferred_or_best_remaining');
 });
 test('capability and health filter routes; deterministic replay is stable', () => {
   const s=createQuotaScheduler({brains:fixture()});

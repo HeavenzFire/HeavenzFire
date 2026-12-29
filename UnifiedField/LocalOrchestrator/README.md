@@ -151,9 +151,9 @@ The default policy has a 68% soft threshold and a 74% hard ceiling per configure
 
 Example configuration (replace the illustrative limits with current provider quota units; units are token budgets, not currency):
 ```powershell
-$env:HF_QUOTA_BRAINS_JSON = '{"gpt":{"provider":"openai","model":"gpt-4.1-mini","budgetUnits":1000000,"remainingUnits":1000000,"capabilities":["chat","code"]},"gemini":{"provider":"gemini","model":"gemini-2.5-flash","budgetUnits":1000000,"remainingUnits":1000000,"capabilities":["chat","code"]},"muse":{"provider":"muse","model":"<configured-muse-model>","budgetUnits":100000,"remainingUnits":100000,"capabilities":["chat"]}}'
+$env:HF_QUOTA_BRAINS_JSON = '{"gpt":{"provider":"openai","model":"gpt-4.1-mini","budgetUnits":1000000,"remainingUnits":1000000,"capabilities":["chat","code"]},"gemini":{"provider":"gemini","model":"gemini-2.5-flash","budgetUnits":1000000,"remainingUnits":1000000,"capabilities":["chat","code"]},"muse":{"provider":"openai","model":"<muse-model-enabled-on-openai-adapter>","budgetUnits":100000,"remainingUnits":100000,"capabilities":["chat"]}}'
 ```
-The configured `budgetUnits` and `remainingUnits` must be refreshed from authoritative provider quota data; the scheduler does not scrape provider accounts. Provider calls are still made through the existing authenticated gateway, which must permit each selected provider/model. The 74% ceiling is a safety allocation policy, not a promise that provider quota resets on a particular calendar date.
+`muse` is a quota-accounting brain label, not a gateway provider name; its `provider` must be one of the existing supported gateway adapters (`openai`, `gemini`, `ollama`, `anthropic`, `mistral`, `qwen`, `groq`, `openrouter`, or `custom`) and the selected model must be enabled there. The configured `budgetUnits` and `remainingUnits` must be refreshed from authoritative provider quota data; the scheduler does not scrape provider accounts. Provider calls are still made through the existing authenticated gateway, which must permit each selected provider/model. The 74% ceiling is a safety allocation policy, not a promise that provider quota resets on a particular calendar date.
 
 ## Authenticated PeerLink worker transport
 
