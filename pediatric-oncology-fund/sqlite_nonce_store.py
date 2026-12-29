@@ -146,6 +146,146 @@ class SQLiteNonceStore:
             connection.close()
 
 
+class CheckpointConflict(ValueError):
+    """Raised when a checkpoint does not extend the currently trusted head."""
+
+
+@dataclass(frozen=True)
+class TrustedCheckpoint:
+    sequence: int
+    anchor_hash: str
+    previous_anchor_hash: str
+    repository: str
+    branch: str
+    commit_sha: str
+    key_id: str
+    recorded_at: datetime
+
+
+class SQLiteCheckpointAuthority:
+    """Durable compare-and-swap authority for signed-anchor rollback floors.
+
+    Keep this database outside the repository and outside the evidence-ledger
+    backup/restore domain. SQLite provides local-host transactional serialization,
+    not multi-host consensus or protection against an administrator who can rewrite
+    the database. A verifier must obtain the returned sequence and anchor hash from
+    this independently controlled authority before verifying a signed anchor.
+    """
+
+    ZERO_HASH = "0" * 64
+    HASH_RE = __import__("re").compile(r"^[a-f0-9]{64}$")
+    COMMIT_RE = __import__("re").compile(r"^[a-f0-9]{40}$")
+
+    def __init__(self, database: PathLike) -> None:
+        self.database = str(database)
+        if self.database == ":memory:":
+            raise ValueError("checkpoint authority requires a durable file-backed database")
+        Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+        connection = self._connect()
+        try:
+            connection.execute("PRAGMA journal_mode=WAL")
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS trusted_checkpoint (
+                    singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+                    sequence INTEGER NOT NULL CHECK (sequence >= 0),
+                    anchor_hash TEXT NOT NULL,
+                    repository TEXT NOT NULL,
+                    branch TEXT NOT NULL,
+                    commit_sha TEXT NOT NULL,
+                    key_id TEXT NOT NULL,
+                    recorded_at TEXT NOT NULL
+                )
+            """)
+            connection.execute("""
+                INSERT OR IGNORE INTO trusted_checkpoint
+                    (singleton, sequence, anchor_hash, repository, branch,
+                     commit_sha, key_id, recorded_at)
+                VALUES (1, 0, ?, '', '', '', '', ?)
+            """, (self.ZERO_HASH, datetime.now(timezone.utc).isoformat()))
+        finally:
+            connection.close()
+
+    def _connect(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(self.database, timeout=15.0, isolation_level=None)
+        connection.execute("PRAGMA busy_timeout=15000")
+        connection.execute("PRAGMA synchronous=FULL")
+        return connection
+
+    @classmethod
+    def _hash(cls, value: str, field: str) -> str:
+        if not isinstance(value, str) or not cls.HASH_RE.fullmatch(value):
+            raise ValueError(f"{field} must be lowercase SHA-256 hex")
+        return value
+
+    def current(self) -> TrustedCheckpoint:
+        connection = self._connect()
+        try:
+            row = connection.execute("""
+                SELECT sequence, anchor_hash, repository, branch, commit_sha,
+                       key_id, recorded_at
+                FROM trusted_checkpoint WHERE singleton = 1
+            """).fetchone()
+            if row is None:
+                raise RuntimeError("checkpoint authority row missing")
+            sequence, anchor_hash, repository, branch, commit_sha, key_id, recorded_at = row
+            previous = self.ZERO_HASH if sequence == 0 else ""
+            return TrustedCheckpoint(
+                sequence, anchor_hash, previous, repository, branch, commit_sha,
+                key_id, datetime.fromisoformat(recorded_at)
+            )
+        finally:
+            connection.close()
+
+    def advance(self, *, expected_sequence: int, expected_anchor_hash: str,
+                sequence: int, anchor_hash: str, repository: str, branch: str,
+                commit_sha: str, key_id: str, recorded_at: datetime) -> TrustedCheckpoint:
+        """Atomically advance exactly one signed anchor using compare-and-swap.
+
+        expected_anchor_hash is the caller's previously read trusted head.
+        This method stores the new anchor hash only after the expected head matches.
+        It does not verify Ed25519 signatures; call it only after signature,
+        manifest, ledger and repository/branch/commit verification have succeeded.
+        """
+        if not isinstance(expected_sequence, int) or isinstance(expected_sequence, bool) or expected_sequence < 0:
+            raise ValueError("expected_sequence must be a non-negative integer")
+        if not isinstance(sequence, int) or isinstance(sequence, bool) or sequence != expected_sequence + 1:
+            raise ValueError("checkpoint sequence must advance by exactly one")
+        expected_hash = self._hash(expected_anchor_hash, "expected_anchor_hash")
+        new_hash = self._hash(anchor_hash, "anchor_hash")
+        if not isinstance(repository, str) or not repository.strip() or len(repository) > 200:
+            raise ValueError("repository is required")
+        if not isinstance(branch, str) or not branch.strip() or len(branch) > 255:
+            raise ValueError("branch is required")
+        if not isinstance(commit_sha, str) or not self.COMMIT_RE.fullmatch(commit_sha):
+            raise ValueError("commit_sha must be a 40-character lowercase commit SHA")
+        self._hash(key_id, "key_id")
+        timestamp = SQLiteNonceStore._utc(recorded_at, "recorded_at").isoformat()
+
+        connection = self._connect()
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute("""
+                SELECT sequence, anchor_hash FROM trusted_checkpoint WHERE singleton = 1
+            """).fetchone()
+            if row is None or row[0] != expected_sequence or row[1] != expected_hash:
+                raise CheckpointConflict("trusted checkpoint changed; refresh authority state")
+            connection.execute("""
+                UPDATE trusted_checkpoint
+                SET sequence = ?, anchor_hash = ?, repository = ?, branch = ?,
+                    commit_sha = ?, key_id = ?, recorded_at = ?
+                WHERE singleton = 1
+            """, (sequence, new_hash, repository, branch, commit_sha, key_id, timestamp))
+            connection.commit()
+        except Exception:
+            if connection.in_transaction:
+                connection.rollback()
+            raise
+        finally:
+            connection.close()
+        return TrustedCheckpoint(sequence, new_hash, expected_hash, repository,
+                                  branch, commit_sha, key_id, datetime.fromisoformat(timestamp))
+
+
 if __name__ == "__main__":
     import tempfile
     import unittest
@@ -241,5 +381,115 @@ if __name__ == "__main__":
             finally:
                 connection.close()
             self.assertEqual(mode, 2)
+
+
+    class SQLiteCheckpointAuthorityTests(unittest.TestCase):
+        def setUp(self):
+            self.temp = tempfile.TemporaryDirectory()
+            self.database = str(Path(self.temp.name) / "shared-authority.sqlite3")
+            self.now = datetime(2026, 12, 28, 12, 0, tzinfo=timezone.utc)
+            self.authority = SQLiteCheckpointAuthority(self.database)
+
+        def tearDown(self):
+            self.temp.cleanup()
+
+        def advance_one(self, authority=None):
+            authority = authority or self.authority
+            current = authority.current()
+            return authority.advance(
+                expected_sequence=current.sequence,
+                expected_anchor_hash=current.anchor_hash,
+                sequence=current.sequence + 1,
+                anchor_hash="a" * 64,
+                repository="HeavenzFire/HeavenzFire",
+                branch="fix/hive-orchestrator-ready",
+                commit_sha="b" * 40,
+                key_id="c" * 64,
+                recorded_at=self.now,
+            )
+
+        def test_genesis_is_explicit_and_persisted(self):
+            current = self.authority.current()
+            self.assertEqual(current.sequence, 0)
+            self.assertEqual(current.anchor_hash, SQLiteCheckpointAuthority.ZERO_HASH)
+            saved = self.advance_one()
+            reopened = SQLiteCheckpointAuthority(self.database).current()
+            self.assertEqual(reopened.sequence, 1)
+            self.assertEqual(reopened.anchor_hash, saved.anchor_hash)
+
+        def test_checkpoint_requires_exact_monotonic_successor(self):
+            with self.assertRaises(ValueError):
+                self.authority.advance(
+                    expected_sequence=0, expected_anchor_hash="0" * 64,
+                    sequence=2, anchor_hash="a" * 64,
+                    repository="HeavenzFire/HeavenzFire",
+                    branch="fix/hive-orchestrator-ready", commit_sha="b" * 40,
+                    key_id="c" * 64, recorded_at=self.now,
+                )
+
+        def test_stale_or_wrong_predecessor_is_rejected(self):
+            self.advance_one()
+            with self.assertRaises(CheckpointConflict):
+                self.authority.advance(
+                    expected_sequence=0, expected_anchor_hash="0" * 64,
+                    sequence=1, anchor_hash="d" * 64,
+                    repository="HeavenzFire/HeavenzFire",
+                    branch="fix/hive-orchestrator-ready", commit_sha="b" * 40,
+                    key_id="c" * 64, recorded_at=self.now,
+                )
+
+        def test_parallel_competing_successors_have_one_winner(self):
+            authorities = [SQLiteCheckpointAuthority(self.database) for _ in range(10)]
+            barrier = Barrier(len(authorities))
+
+            def attempt(pair):
+                index, authority = pair
+                barrier.wait(timeout=10)
+                try:
+                    authority.advance(
+                        expected_sequence=0, expected_anchor_hash="0" * 64,
+                        sequence=1, anchor_hash=f"{index + 1:064x}",
+                        repository="HeavenzFire/HeavenzFire",
+                        branch="fix/hive-orchestrator-ready", commit_sha="b" * 40,
+                        key_id="c" * 64, recorded_at=self.now,
+                    )
+                    return "accepted"
+                except CheckpointConflict:
+                    return "conflict"
+
+            with ThreadPoolExecutor(max_workers=len(authorities)) as pool:
+                outcomes = list(pool.map(attempt, enumerate(authorities)))
+            self.assertEqual(outcomes.count("accepted"), 1)
+            self.assertEqual(outcomes.count("conflict"), 9)
+            self.assertEqual(self.authority.current().sequence, 1)
+
+        def test_second_checkpoint_must_extend_first(self):
+            first = self.advance_one()
+            second = self.authority.advance(
+                expected_sequence=1, expected_anchor_hash=first.anchor_hash,
+                sequence=2, anchor_hash="d" * 64,
+                repository="HeavenzFire/HeavenzFire",
+                branch="fix/hive-orchestrator-ready", commit_sha="e" * 40,
+                key_id="c" * 64, recorded_at=self.now,
+            )
+            self.assertEqual(second.previous_anchor_hash, first.anchor_hash)
+            self.assertEqual(self.authority.current().sequence, 2)
+
+        def test_invalid_anchor_and_key_hashes_are_rejected(self):
+            with self.assertRaises(ValueError):
+                self.authority.advance(
+                    expected_sequence=0, expected_anchor_hash="0" * 64,
+                    sequence=1, anchor_hash="not-a-hash",
+                    repository="HeavenzFire/HeavenzFire",
+                    branch="fix/hive-orchestrator-ready", commit_sha="b" * 40,
+                    key_id="c" * 64, recorded_at=self.now,
+                )
+
+        def test_authority_database_uses_full_synchronous_mode(self):
+            connection = self.authority._connect()
+            try:
+                self.assertEqual(connection.execute("PRAGMA synchronous").fetchone()[0], 2)
+            finally:
+                connection.close()
 
     unittest.main()
