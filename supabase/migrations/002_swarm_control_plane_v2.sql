@@ -159,7 +159,9 @@ begin
   update public.swarm_tasks set status='leased',assigned_worker_id=p_worker_id,lease_epoch=lease_epoch+1 where task_id=t.task_id returning * into t;
   token=t.lease_epoch;
   insert into public.swarm_leases(task_id,worker_id,fencing_token,lease_until)
-    values(t.task_id,p_worker_id,token,now()+make_interval(secs=>p_lease_ms::double precision/1000));
+    values(t.task_id,p_worker_id,token,now()+make_interval(secs=>p_lease_ms::double precision/1000))
+  on conflict(task_id) do update set worker_id=excluded.worker_id,fencing_token=excluded.fencing_token,
+    lease_until=excluded.lease_until,claimed_at=now(),released_at=null;
   update public.swarm_workers set status='running' where worker_id=p_worker_id;
   return jsonb_build_object('task_id',t.task_id,'worker_id',p_worker_id,'fencing_token',token,'lease_until',now()+make_interval(secs=>p_lease_ms::double precision/1000));
 end $$;
