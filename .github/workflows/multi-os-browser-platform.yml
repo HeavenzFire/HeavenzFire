@@ -38,7 +38,7 @@ jobs:
           - macos-latest
         node:
           - '24.24.0'
-          - '26.15.0'
+          - '26.15.1'
     defaults:
       run:
         working-directory: UnifiedField/BrowserPlatform

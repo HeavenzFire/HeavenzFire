@@ -30,7 +30,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        node: ['24.24.0', '26.15.0']
+        node: ['24.24.0', '26.15.1']
     steps:
       - name: Fetch exact commit without submodule recursion
         shell: bash
