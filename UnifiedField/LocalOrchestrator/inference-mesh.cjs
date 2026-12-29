@@ -52,8 +52,8 @@ function endpointEnvName(id) {
   return 'HF_INFER_' + id.toUpperCase().replace(/[^A-Z0-9]+/g, '_') + '_URL';
 }
 
-function modelEnvName(id) {
-  return 'HF_INFER_' + id.toUpperCase().replace(/[^A-Z0-9]+/g, '_') + '_MODEL';
+function modelEnvName(item) {
+  return typeof item.endpointEnv === 'string' ? item.endpointEnv.replace(/_URL$/, '_MODEL') : null;
 }
 
 function createInferenceMesh(options = {}) {
@@ -70,7 +70,7 @@ function createInferenceMesh(options = {}) {
     if (item.id === 'ollama') configured = configured || options.ollamaUrl || 'http://127.0.0.1:11434';
     if (item.id === 'openai-compatible') configured = configured || options.openaiUrl || 'http://127.0.0.1:18080';
     const endpoint = configured ? loopbackEndpoint(configured, item.id).origin : null;
-    const model = env[modelEnvName(item.id)] ||
+    const model = (modelEnvName(item) && env[modelEnvName(item)]) ||
       (item.id === 'ollama' ? options.ollamaModel : item.id === 'openai-compatible' ? options.openaiModel : null) || null;
     const quota = quotaLimits[item.id];
     return {
