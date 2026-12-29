@@ -176,3 +176,4 @@ main().catch(error => {
   process.stderr.write(String(error.stack || error) + '\n');
   process.exitCode = 1;
 });
+// Readiness rerun marker: exercise hosted launch and exact-entrypoint restart on merged HEAD.

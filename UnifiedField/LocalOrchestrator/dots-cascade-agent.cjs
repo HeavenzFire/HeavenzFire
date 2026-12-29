@@ -37,3 +37,4 @@ for(let i=1;i<=per;i++){
 }
 fs.writeFileSync('wave'+wave+'-shard-'+shard+'.json',JSON.stringify({wave,shard,ms:Date.now()-t0,repo_files:files.length,prev_agents:prev.length,parent_hash:parentHash,agents},null,2));
 console.log('wave'+wave+' shard '+shard+': '+per+' completed in '+(Date.now()-t0)+'ms');
+// Readiness rerun marker: execute cascade evidence against the merged branch HEAD.

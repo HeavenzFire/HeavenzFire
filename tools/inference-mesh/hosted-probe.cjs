@@ -53,3 +53,4 @@ main().catch(error => {
   process.stderr.write(String(error && error.message || error) + '\n');
   process.exitCode = 1;
 });
+// Readiness rerun marker: execute fail-closed hosted inference verification against merged HEAD.
