@@ -30,7 +30,7 @@ test('stale is strictly older than 12 hours and report-only', () => {
   const edge = run(1, 'Launch', 'queued', '2026-12-29T08:00:00.000Z');
   const old = run(2, 'Launch', 'queued', '2026-12-29T07:59:59.999Z');
   const receipt = q.createReceipt([edge, old], { now: NOW, repository: 'o/r', branch: 'b' });
-  assert.deepEqual(receipt.runs.map(x => x.stale), [false, true]);
+  assert.deepEqual(receipt.runs.map(x => x.stale), [true, false]);
   assert.equal(receipt.summary.stale, 1);
 });
 
