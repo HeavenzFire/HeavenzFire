@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - worker/iot-21-locks-access
+    paths:
+      - 'src/locks-access/**'
+      - '.github/workflows/iot-21-locks-access.yml'
   pull_request:
     branches:
       - main
