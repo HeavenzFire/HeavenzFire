@@ -22,6 +22,7 @@ permissions:
 concurrency:
   group: proof-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+      - '.github/workflows/audit-manifest-seal.yml'
 
 jobs:
   audit-manifest-seal:
