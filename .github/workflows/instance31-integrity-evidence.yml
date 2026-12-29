@@ -23,7 +23,7 @@ permissions:
 
 concurrency:
   group: instance31-integrity-evidence-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   signed-anchor-and-ed25519:
