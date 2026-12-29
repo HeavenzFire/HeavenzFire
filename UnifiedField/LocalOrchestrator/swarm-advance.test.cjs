@@ -912,7 +912,7 @@ test('pinned HTTPS dispatch rejects an incomplete response that closes before en
   }};
   const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient});
   assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_RESPONSE_CLOSED_EARLY',statusCode:200});
-  assert.equal(requestDestroyed,false);
+  assert.equal(requestDestroyed,true);
 });
 
 
@@ -944,7 +944,7 @@ test('pinned HTTPS dispatch rejects partial bytes followed by an early close and
   }};
   const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient});
   assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_RESPONSE_CLOSED_EARLY',statusCode:200});
-  assert.equal(requestDestroyed,false);
+  assert.equal(requestDestroyed,true);
   assert.equal(responseDestroyed,false);
 });
 
