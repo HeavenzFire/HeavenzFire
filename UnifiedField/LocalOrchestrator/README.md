@@ -142,6 +142,19 @@ Tests inject a deterministic stub and do not require Ollama. A passing stub test
 `/health` means the coordinator process answers. `/api/agents` lists configured roles and explicitly labels them `AVAILABLE_ROLE_NOT_PROCESS_HEALTH`. Only a completed task with sixteen successful results establishes that all role calls returned for that task. Runtime, browser extension installation, and real Windows end-to-end integration still require local smoke tests.
 
 
+
+## Quota-aware hosted inference scheduling
+
+Quota scheduling is enabled only when `HF_QUOTA_BRAINS_JSON` is configured (or `quotaBrains` is supplied to `createOrchestrator`). It routes hosted gateway role calls across configured GPT/OpenAI, Gemini, and Muse brain entries, filters unhealthy or capability-incompatible entries, and accounts provider-reported `usage.total_tokens` when it fits within the conservative reservation. Otherwise a successful call is charged at its reserved estimate. No provider credentials are copied into quota configuration.
+
+The default policy has a 68% soft threshold and a 74% hard ceiling per configured brain. Muse is additionally capped at 2% of aggregate configured hard-budget units. Requests that cross a soft threshold are retained in a deadline-ordered deferral queue; expired requests fail explicitly. When a reservation is released, queued work is reconsidered and routed to a healthy fallback where possible. A missing quota configuration leaves the existing gateway path unchanged and reports `quota.enabled=false` in health; it does not pretend to know provider account balances.
+
+Example configuration (replace the illustrative limits with current provider quota units; units are token budgets, not currency):
+```powershell
+$env:HF_QUOTA_BRAINS_JSON = '{"gpt":{"provider":"openai","model":"gpt-4.1-mini","budgetUnits":1000000,"remainingUnits":1000000,"capabilities":["chat","code"]},"gemini":{"provider":"gemini","model":"gemini-2.5-flash","budgetUnits":1000000,"remainingUnits":1000000,"capabilities":["chat","code"]},"muse":{"provider":"muse","model":"<configured-muse-model>","budgetUnits":100000,"remainingUnits":100000,"capabilities":["chat"]}}'
+```
+The configured `budgetUnits` and `remainingUnits` must be refreshed from authoritative provider quota data; the scheduler does not scrape provider accounts. Provider calls are still made through the existing authenticated gateway, which must permit each selected provider/model. The 74% ceiling is a safety allocation policy, not a promise that provider quota resets on a particular calendar date.
+
 ## Authenticated PeerLink worker transport
 
 The 16-role dependency DAG dispatches bounded inference requests through the authenticated PeerLink hub and worker agents. The controller measures live worker availability and caps concurrent roles to the lesser of the manifest limit and available peers. See [PEERLINK-WORKERS.md](PEERLINK-WORKERS.md) for secure controller and worker setup.
