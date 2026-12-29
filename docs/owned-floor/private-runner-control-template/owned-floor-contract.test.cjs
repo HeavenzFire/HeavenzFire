@@ -63,8 +63,8 @@ test('Supabase sync is optional, secret-backed, append-only for receipts, and re
 });
 
 test('Cloudflare edge dispatch requires bearer auth and confirmed execution start', () => {
-  const edge = read('../../../../UnifiedField/CloudflareEdge/edge-contract.cjs');
-  const tests = read('../../../../UnifiedField/CloudflareEdge/edge-contract.test.cjs');
+  const edge = read('../../../UnifiedField/CloudflareEdge/edge-contract.cjs');
+  const tests = read('../../../UnifiedField/CloudflareEdge/edge-contract.test.cjs');
   assert.match(edge, /dispatchJob/);
   assert.match(edge, /started !== true/);
   assert.match(edge, /zdh_start_not_confirmed/);
