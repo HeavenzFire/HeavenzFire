@@ -106,7 +106,7 @@ function createTaskerServer(options = {}) {
         const job = tasker.create(input);
         return json(res, 201, { job });
       }
-      const match = url.pathname.match(/^\/api\/jobs\/([0-9a-f-]{36})(?:\/(pause|resume|cancel|run-now))?$/);
+      const match = url.pathname.match(/^\/api\/jobs\/([0-9a-f-]{36})(?:\/(pause|resume|cancel|run-now|quarantine))?$/);
       if (match && req.method === 'GET' && !match[2]) {
         const job = tasker.get(match[1]);
         return job ? json(res, 200, { job }) : json(res, 404, { error: 'job_not_found' });
